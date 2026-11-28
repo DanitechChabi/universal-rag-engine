@@ -248,3 +248,35 @@ test("export d'une réponse en PDF et en Word, avec ses sources (§10.4)", async
     expect(body.length).toBeGreaterThan(1000);
   }
 });
+
+test("écran de connexion et récupération de compte par code (§10.2)", async ({ browser }) => {
+  // L'écran de connexion affiche le nom de l'organisation (installation à une organisation).
+  const visitor = await browser.newPage();
+  await visitor.goto("/connexion");
+  await expect(visitor.locator(".brand-tag")).toHaveText("Cabinet Démo");
+  // L'administrateur crée un compte puis lui émet un code.
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=utilisateurs");
+  const name = `essai.recup.${Date.now() % 100000}`;
+  await admin.getByLabel("Identifiant").fill(name);
+  await admin.getByLabel("Nom").fill("Essai Récupération");
+  await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
+  await admin.getByRole("button", { name: "Créer" }).click();
+  const row = admin.getByRole("row").filter({ hasText: name });
+  await row.getByRole("button", { name: "Code de récupération" }).click();
+  const code = (await admin.locator(".code-value").textContent())!.trim();
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  // L'utilisateur choisit un nouveau mot de passe depuis l'écran de connexion.
+  await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await visitor.getByLabel("Identifiant").fill(name);
+  await visitor.getByLabel("Code de récupération").fill(code.toLowerCase());
+  await visitor.getByLabel("Nouveau mot de passe (12 caractères au moins)").fill("nouveau mot de passe 2026");
+  await visitor.getByLabel("Confirmez le nouveau mot de passe").fill("nouveau mot de passe 2026");
+  await visitor.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(visitor.getByRole("status")).toContainText("Mot de passe modifié");
+  await visitor.getByLabel("Identifiant").fill(name);
+  await visitor.getByLabel("Mot de passe").fill("nouveau mot de passe 2026");
+  await visitor.getByRole("button", { name: "Se connecter" }).click();
+  await expect(visitor.getByLabel("Posez votre question…")).toBeVisible();
+});

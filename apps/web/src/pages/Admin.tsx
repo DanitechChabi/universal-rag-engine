@@ -74,6 +74,13 @@ function Users() {
     onSuccess: () => void refresh(),
     onError: notice.error,
   });
+  const [issued, setIssued] = useState<{ login: string; code: string; expires_at: string } | null>(null);
+  const issue = useMutation({
+    mutationFn: (u: User) =>
+      post<{ code: string; expires_at: string }>(`/users/${u.id}/password-reset`).then((r) => ({ ...r, login: u.login })),
+    onSuccess: (r) => setIssued(r),
+    onError: notice.error,
+  });
   const create = useMutation({
     mutationFn: (body: object) => post("/users", body),
     onSuccess: () => {
@@ -99,6 +106,18 @@ function Users() {
   return (
     <>
       {notice.view}
+      {issued && (
+        <div className="card card-pad code-card" role="status">
+          <h2>{m.codeFor(issued.login)}</h2>
+          <p className="code-value mono">{issued.code}</p>
+          <p className="small muted">
+            {m.codeUntil(new Date(issued.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}
+          </p>
+          <button className="btn btn-ghost small" type="button" onClick={() => setIssued(null)}>
+            {m.close}
+          </button>
+        </div>
+      )}
       <div className="card table-wrap">
         <table className="table">
           <thead>
@@ -146,6 +165,16 @@ function Users() {
                       {u.status === "active" ? m.disable : m.enable}
                     </button>
                   )}
+                  {u.id !== me?.user_id && (
+                    <button
+                      className="btn btn-ghost small"
+                      type="button"
+                      disabled={issue.isPending}
+                      onClick={() => issue.mutate(u)}
+                    >
+                      {m.issueCode}
+                    </button>
+                  )}
                 </div>
                 </td>
               </tr>
@@ -185,7 +214,53 @@ function Users() {
           </button>
         </div>
       </form>
+      <RecoverySettings />
     </>
+  );
+}
+
+function RecoverySettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["recovery"],
+    queryFn: () => api<{ enabled: boolean; help: string | null }>("/admin/settings/recovery"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings/recovery", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["recovery"] });
+    },
+    onError: notice.error,
+  });
+  if (!current.data) return null;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({ enabled: Boolean(f.get("enabled")), help: String(f.get("help") ?? "") || null });
+      }}
+    >
+      <h2 className="span-all">{m.recoveryTitle}</h2>
+      <p className="small muted span-all">{m.recoveryIntro}</p>
+      {notice.view}
+      <label className="check span-all">
+        <input type="checkbox" name="enabled" defaultChecked={current.data.enabled} />
+        {m.recoveryEnabled}
+      </label>
+      <div className="field span-all">
+        <label htmlFor="rc-help">{m.recoveryHelp}</label>
+        <input className="input" id="rc-help" name="help" maxLength={300} defaultValue={current.data.help ?? ""} />
+      </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
   );
 }
 

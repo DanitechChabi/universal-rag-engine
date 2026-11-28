@@ -34,6 +34,26 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
 
 
+def check_ip_limit(conn, state: AppState, ip: str | None) -> None:
+    """Même mot de passe (ou code) essayé sur de nombreux comptes : limite par adresse, avant toute
+    vérification (le blocage par compte ne voit pas cette attaque)."""
+    if (
+        ip
+        and conn.execute(
+            text("SELECT urag_login_failures_from(CAST(:ip AS inet), :w)"), {"ip": ip, "w": IP_WINDOW_S}
+        ).scalar_one()
+        >= state.settings.login_max_failures_per_ip
+    ):
+        raise HTTPException(
+            429,
+            detail={
+                "code": "auth.too_many_attempts",
+                "title": "Trop d'essais depuis cette adresse, réessayez plus tard",
+            },
+            headers={"Retry-After": str(IP_WINDOW_S)},
+        )
+
+
 def _client_ip(request: Request) -> str | None:
     host = request.client.host if request.client else None
     try:
@@ -92,23 +112,7 @@ def _set_cookies(response: Response, state: AppState, access: str, refresh: str)
 def login(body: LoginIn, request: Request, response: Response, state: AppState = Depends(get_state)):
     ip = _client_ip(request)
     with state.db.anonymous() as conn:
-        # Même mot de passe essayé sur de nombreux comptes : limite par adresse, avant toute
-        # vérification (le blocage par compte ne voit pas cette attaque).
-        if (
-            ip
-            and conn.execute(
-                text("SELECT urag_login_failures_from(CAST(:ip AS inet), :w)"), {"ip": ip, "w": IP_WINDOW_S}
-            ).scalar_one()
-            >= state.settings.login_max_failures_per_ip
-        ):
-            raise HTTPException(
-                429,
-                detail={
-                    "code": "auth.too_many_attempts",
-                    "title": "Trop d'essais depuis cette adresse, réessayez plus tard",
-                },
-                headers={"Retry-After": str(IP_WINDOW_S)},
-            )
+        check_ip_limit(conn, state, ip)
         account = conn.execute(text("SELECT * FROM urag_auth_lookup(:l)"), {"l": body.login}).first()
     now = datetime.now(UTC)
     if account is None:

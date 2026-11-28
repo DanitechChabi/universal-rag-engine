@@ -100,6 +100,10 @@ Un changement de droits change le hachage des clés et invalide le cache.
   compte sont traités l'un après l'autre (ligne verrouillée en base) : des essais simultanés
   ne contournent pas le blocage. Le compte super-administrateur ne peut être ni désactivé ni
   modifié dans ses rôles par un administrateur d'organisation.
+- Récupération de compte (§10.2 du cahier des charges, ADR-0028) : code à usage unique (≈ 60 bits)
+  émis par un administrateur et remis de vive voix, valable 1 h ; seul son hachage est stocké ;
+  un nouveau code annule le précédent ; les échecs comptent dans la limite par adresse ; le
+  changement de mot de passe ferme toutes les sessions. Option désactivable par l'organisation.
 - Comptes désactivés : refus immédiat, sessions révoquées. **À chaque requête**, l'API vérifie en
   base que la session est ouverte et le compte actif, et relit les rôles : un rôle retiré ou une
   session fermée s'applique à la requête suivante, sans attendre l'expiration du jeton (phase 4).

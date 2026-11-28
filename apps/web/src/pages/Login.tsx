@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
-import { ApiError } from "../api";
+import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { t } from "../i18n";
 
@@ -9,18 +10,41 @@ export function Login() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [mode, setMode] = useState<"login" | "recover">("login");
+  const [notice, setNotice] = useState<string | null>(null);
+  const page = useQuery({
+    queryKey: ["login-page"],
+    queryFn: () =>
+      api<{
+        organization: string | null;
+        recovery: { enabled: boolean; help: string | null };
+      }>("/auth/login-page"),
+    retry: false,
+  });
+  const recovery = page.data?.recovery;
 
-  if (me) return <Navigate to={(location.state as { from?: string } | null)?.from ?? "/"} replace />;
+  if (me)
+    return (
+      <Navigate
+        to={(location.state as { from?: string } | null)?.from ?? "/"}
+        replace
+      />
+    );
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
-      await login(String(form.get("login") ?? ""), String(form.get("password") ?? ""));
+      await login(
+        String(form.get("login") ?? ""),
+        String(form.get("password") ?? ""),
+      );
     } catch (err) {
-      if (!(err instanceof ApiError) || err.status >= 500) setError(t.login.unavailable);
+      if (!(err instanceof ApiError) || err.status >= 500)
+        setError(t.login.unavailable);
       else if (err.status === 423) setError(t.login.locked);
       else if (err.status === 429) setError(t.login.tooMany);
       else setError(t.login.invalid);
@@ -29,17 +53,144 @@ export function Login() {
     }
   }
 
+  async function submitRecovery(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const password = String(form.get("new_password") ?? "");
+    if (password !== String(form.get("confirm") ?? "")) {
+      setError(t.login.mismatch);
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      await api("/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({
+          login: form.get("login"),
+          code: form.get("code"),
+          new_password: password,
+        }),
+      });
+      setMode("login");
+      setNotice(t.login.resetDone);
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status >= 500)
+        setError(t.login.unavailable);
+      else if (err.status === 429) setError(t.login.tooMany);
+      else if (err.status === 422) setError(err.message);
+      else setError(t.login.resetInvalid);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const brand = (
+    <div className="brand">
+      <img src="/logo.svg" alt="" />
+      <div>
+        <div className="brand-name">{t.product}</div>
+        <div className="brand-tag">{page.data?.organization ?? t.tagline}</div>
+      </div>
+    </div>
+  );
+
+  if (mode === "recover") {
+    return (
+      <main className="login-page">
+        <form
+          className="login-card"
+          onSubmit={submitRecovery}
+          aria-labelledby="recover-title"
+        >
+          {brand}
+          <h1 id="recover-title">{t.login.recoveryTitle}</h1>
+          <p className="small muted">
+            {recovery?.help || t.login.recoveryHelp}
+          </p>
+          {error && (
+            <div className="alert alert-error" role="alert">
+              {error}
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor="r-login">{t.login.login}</label>
+            <input
+              className="input"
+              id="r-login"
+              name="login"
+              autoComplete="username"
+              required
+              autoFocus
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="r-code">{t.login.code}</label>
+            <input
+              className="input"
+              id="r-code"
+              name="code"
+              autoComplete="one-time-code"
+              required
+              maxLength={40}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="r-new">{t.login.newPassword}</label>
+            <input
+              className="input"
+              id="r-new"
+              name="new_password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={12}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="r-confirm">{t.login.confirmPassword}</label>
+            <input
+              className="input"
+              id="r-confirm"
+              name="confirm"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={12}
+            />
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={pending}>
+            {t.login.resetSubmit}
+          </button>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            onClick={() => {
+              setMode("login");
+              setError(null);
+            }}
+          >
+            {t.login.back}
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   return (
     <main className="login-page">
-      <form className="login-card" onSubmit={submit} aria-labelledby="login-title">
-        <div className="brand">
-          <img src="/logo.svg" alt="" />
-          <div>
-            <div className="brand-name">{t.product}</div>
-            <div className="brand-tag">{t.tagline}</div>
-          </div>
-        </div>
+      <form
+        className="login-card"
+        onSubmit={submit}
+        aria-labelledby="login-title"
+      >
+        {brand}
         <h1 id="login-title">{t.login.title}</h1>
+        {notice && (
+          <div className="alert alert-ok" role="status">
+            {notice}
+          </div>
+        )}
         {error && (
           <div className="alert alert-error" role="alert">
             {error}
@@ -47,15 +198,42 @@ export function Login() {
         )}
         <div className="field">
           <label htmlFor="login">{t.login.login}</label>
-          <input className="input" id="login" name="login" autoComplete="username" required autoFocus />
+          <input
+            className="input"
+            id="login"
+            name="login"
+            autoComplete="username"
+            required
+            autoFocus
+          />
         </div>
         <div className="field">
           <label htmlFor="password">{t.login.password}</label>
-          <input className="input" id="password" name="password" type="password" autoComplete="current-password" required />
+          <input
+            className="input"
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
         </div>
         <button className="btn btn-primary" type="submit" disabled={pending}>
           {pending ? t.login.pending : t.login.submit}
         </button>
+        {recovery?.enabled && (
+          <button
+            className="btn btn-ghost small"
+            type="button"
+            onClick={() => {
+              setMode("recover");
+              setError(null);
+              setNotice(null);
+            }}
+          >
+            {t.login.forgot}
+          </button>
+        )}
       </form>
     </main>
   );

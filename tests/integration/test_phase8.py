@@ -297,3 +297,77 @@ def test_13_export_respecte_le_retrait_des_droits(env):
         assert "masquée" in md and "450 000" not in md and "devenu inaccessible" in md
     finally:
         c.put(f"/api/v1/spaces/{env['space']}/grants", headers=env["admin_a"], json=grants)
+
+
+def test_14_ecran_de_connexion_public(env):
+    """§10.2 : informations de l'écran de connexion, sans authentification ; plusieurs organisations
+    dans cette base de test : aucun nom affiché (on ne révèle pas les organisations hébergées)."""
+    r = env["client"].get("/api/v1/auth/login-page")
+    assert r.status_code == 200
+    assert r.json() == {"organization": None, "recovery": {"enabled": True, "help": None}}
+
+
+def test_15_recuperation_de_compte_par_code(env, database):
+    """§10.2 : code à usage unique émis par l'administrateur, nouveau mot de passe, sessions fermées."""
+    c = env["client"]
+    name, uid = _new_user(env)
+    old_session = {
+        "Authorization": "Bearer "
+        + c.post("/api/v1/auth/login", json={"login": name, "password": PASSWORD}).json()["access_token"]
+    }
+    assert c.post(f"/api/v1/users/{uid}/password-reset", headers=env["carol"]).status_code == 403
+    r = c.post(f"/api/v1/users/{uid}/password-reset", headers=env["admin_a"])
+    assert r.status_code == 201
+    code = r.json()["code"]
+    assert len(code) == 14 and code.count("-") == 2
+    new = "nouveau mot de passe solide 2026"
+
+    def reset(code_value, password=new):
+        return c.post("/api/v1/auth/reset-password", json={"login": name, "code": code_value, "new_password": password})
+
+    assert reset("AAAA-BBBB-CCCC").status_code == 400  # mauvais code
+    assert reset(code, "court").status_code == 422  # mot de passe trop faible, code non consommé
+    assert reset(code.lower().replace("-", " ")).status_code == 204  # saisie tolérante (casse, séparateurs)
+    assert reset(code).status_code == 400  # usage unique
+    assert c.get("/api/v1/auth/me", headers=old_session).status_code == 401  # sessions fermées
+    assert c.post("/api/v1/auth/login", json={"login": name, "password": PASSWORD}).status_code == 401
+    assert c.post("/api/v1/auth/login", json={"login": name, "password": new}).status_code == 200
+    assert (
+        c.post(
+            "/api/v1/auth/reset-password", json={"login": "inconnu.xyz", "code": code, "new_password": new}
+        ).status_code
+        == 400
+    )
+    with create_engine(database["admin_url"]).connect() as conn:
+        failures = conn.execute(
+            text("""SELECT count(*) FROM audit_log WHERE action = 'auth.login' AND outcome = 'failure'
+                    AND actor_user_id = :u AND details->>'recuperation' = 'true'"""),
+            {"u": uid},
+        ).scalar_one()
+        stored = conn.execute(text("SELECT code_hash FROM password_resets WHERE user_id = :u"), {"u": uid}).scalar_one()
+    assert failures == 2 and code not in stored  # échecs comptés (limite par adresse) ; code jamais en clair
+
+
+def test_16_code_expire_ou_option_desactivee(env, database):
+    c = env["client"]
+    name, uid = _new_user(env)
+    new = "nouveau mot de passe solide 2026"
+    code = c.post(f"/api/v1/users/{uid}/password-reset", headers=env["admin_a"]).json()["code"]
+    with create_engine(database["admin_url"]).begin() as conn:
+        conn.execute(
+            text("UPDATE password_resets SET expires_at = now() - interval '1 minute' WHERE user_id = :u"), {"u": uid}
+        )
+    assert (
+        c.post("/api/v1/auth/reset-password", json={"login": name, "code": code, "new_password": new}).status_code
+        == 400
+    )
+    code = c.post(f"/api/v1/users/{uid}/password-reset", headers=env["admin_a"]).json()["code"]
+    settings = {"enabled": False, "help": "Contactez le service informatique, poste 210"}
+    assert c.put("/api/v1/admin/settings/recovery", headers=env["admin_a"], json=settings).status_code == 204
+    try:
+        assert c.get("/api/v1/admin/settings/recovery", headers=env["admin_a"]).json() == settings
+        assert c.post(f"/api/v1/users/{uid}/password-reset", headers=env["admin_a"]).status_code == 409
+        r = c.post("/api/v1/auth/reset-password", json={"login": name, "code": code, "new_password": new})
+        assert r.status_code == 400  # code émis avant la désactivation : refusé
+    finally:
+        c.put("/api/v1/admin/settings/recovery", headers=env["admin_a"], json={"enabled": True, "help": None})

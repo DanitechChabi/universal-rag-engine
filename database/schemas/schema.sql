@@ -136,6 +136,21 @@ CREATE TABLE sessions (
 );
 CREATE INDEX sessions_user_idx ON sessions (user_id) WHERE revoked_at IS NULL;
 
+-- Récupération de compte (§10.2, migration 0011) : code à usage unique émis par un
+-- administrateur ; seul son hachage est stocké.
+CREATE TABLE password_resets (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id      uuid NOT NULL,
+    user_id     uuid NOT NULL,
+    code_hash   text NOT NULL,
+    expires_at  timestamptz NOT NULL,
+    used_at     timestamptz,
+    created_by  uuid,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE
+);
+CREATE INDEX password_resets_user_idx ON password_resets (user_id) WHERE used_at IS NULL;
+
 -- -----------------------------------------------------------------------------
 -- Secrets chiffrés (AES-256-GCM, clé maîtresse hors base) — ADR-0012
 -- -----------------------------------------------------------------------------
@@ -698,6 +713,14 @@ $$;
 
 -- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite
 -- contre l'essai d'un même mot de passe sur de nombreux comptes (migration 0010).
+-- Écran de connexion (§10.2, migration 0011) : nom de l'organisation et réglage de la
+-- récupération, quand l'installation n'en sert qu'une (décision Q2) ; rien sinon.
+CREATE FUNCTION urag_login_page() RETURNS TABLE (organization text, recovery jsonb)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT o.name, (SELECT s.value FROM settings s WHERE s.org_id = o.id AND s.key = 'auth.recovery')
+    FROM organizations o WHERE (SELECT count(*) FROM organizations) = 1
+$$;
+
 CREATE FUNCTION urag_login_failures_from(client_ip inet, window_seconds integer) RETURNS integer
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT count(*)::integer FROM audit_log
@@ -735,7 +758,7 @@ BEGIN
         'spaces', 'space_grants', 'sources', 'external_principals', 'external_group_members',
         'principal_links', 'documents', 'document_versions', 'chunks', 'conversations',
         'messages', 'citations', 'ai_providers', 'ai_models', 'ai_policies', 'usage_records',
-        'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups'
+        'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
@@ -776,5 +799,7 @@ ALTER FUNCTION urag_orgs_with_stale_jobs(integer) OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_orgs_with_stale_jobs(integer) FROM PUBLIC;
 ALTER FUNCTION urag_login_failures_from(inet, integer) OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_login_failures_from(inet, integer) FROM PUBLIC;
+ALTER FUNCTION urag_login_page() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_login_page() FROM PUBLIC;
 
 COMMIT;

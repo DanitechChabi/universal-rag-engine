@@ -39,6 +39,8 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | POST | `/auth/refresh` | public (jeton de rafraîchissement) | rotation ; réutilisation d'un ancien jeton ⇒ famille révoquée, 401 |
 | POST | `/auth/logout` | Tous | révoque la session courante |
 | GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) |
+| GET | `/auth/login-page` | public | nom de l'organisation (installation à une organisation) et réglage de récupération de compte (§10.2) |
+| POST | `/auth/reset-password` | public | `{login, code, new_password}` ⇒ 204 ; code à usage unique ; échecs comptés dans la limite par adresse ; sessions fermées (ADR-0028) |
 | POST | `/auth/password` | Tous | changement de son mot de passe (ancien requis) ; révoque les autres sessions |
 
 ### Utilisateurs, groupes, rôles
@@ -50,6 +52,8 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | GET | `/users/{id}` | OA, SA ; soi-même | — |
 | PUT | `/users/{id}` | OA, SA | nom, courriel, rôles, statut ; désactivation ⇒ sessions révoquées |
 | DELETE | `/users/{id}` | OA, SA | désactive et anonymise (l'historique d'audit est conservé) |
+| POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
+| GET/PUT | `/admin/settings/recovery` | OA | `{enabled, help}` : option « Mot de passe oublié ? » et consigne affichée |
 | GET/POST | `/groups` | OA, SA | — |
 | PUT/DELETE | `/groups/{id}` | OA, SA | — |
 | PUT | `/groups/{id}/members` | OA, SA | remplace la liste des membres |
