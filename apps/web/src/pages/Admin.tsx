@@ -695,8 +695,17 @@ function Identities() {
 }
 
 function Jobs() {
+  const qc = useQueryClient();
+  const notice = useNotice();
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => api<{ items: Job[] }>("/admin/jobs"), refetchInterval: 5000 });
+  const act = useMutation({
+    mutationFn: ({ id, what }: { id: number; what: "retry" | "cancel" }) => post(`/admin/jobs/${id}/${what}`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["jobs"] }),
+    onError: notice.error,
+  });
   return (
+    <>
+    {notice.view}
     <div className="card table-wrap">
       <table className="table">
         <thead>
@@ -707,6 +716,7 @@ function Jobs() {
             <th>{m.created}</th>
             <th>{m.finished}</th>
             <th>{m.lastError}</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -722,10 +732,23 @@ function Jobs() {
               <td>{formatDate(j.created_at, true)}</td>
               <td>{formatDate(j.finished_at, true)}</td>
               <td className="small text-danger">{j.last_error ?? ""}</td>
+              <td>
+                {(j.status === "failed" || j.status === "cancelled") && (
+                  <button className="btn btn-ghost small" type="button" disabled={act.isPending} onClick={() => act.mutate({ id: j.id, what: "retry" })}>
+                    {m.retryJob}
+                  </button>
+                )}
+                {j.status === "queued" && (
+                  <button className="btn btn-ghost small" type="button" disabled={act.isPending} onClick={() => act.mutate({ id: j.id, what: "cancel" })}>
+                    {m.cancelJob}
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    </>
   );
 }

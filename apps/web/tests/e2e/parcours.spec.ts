@@ -358,3 +358,27 @@ test("journal d'audit : un auditeur arrive sur le journal et le filtre (§12.5)"
   for (const text of await rows.locator("td:nth-child(2)").allTextContents()) expect(text).toBe("user.create");
   await expect(page.getByRole("link", { name: "Assistant" })).toHaveCount(0);
 });
+
+test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Ajouter un dossier" }).click();
+  const form = page.getByRole("form", { name: /Nouvelle source/ });
+  const name = `Dossier essai ${Date.now() % 100000}`;
+  await form.getByLabel("Nom").fill(name);
+  await expect(form.getByText(/Dossiers autorisés par l'installation/)).toBeVisible();
+  // Un dossier hors de l'installation est refusé avec un message clair.
+  await form.getByLabel("Dossiers à indexer (un par ligne)").fill("/etc");
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(form.getByRole("alert")).toContainText("non autorisé");
+  const allowed = (await form.getByText(/Dossiers autorisés par l'installation/).textContent())!.match(/: (\S+?) \(/)![1];
+  await form.getByLabel("Dossiers à indexer (un par ligne)").fill(`${allowed}/corpus`);
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(page.getByRole("status")).toContainText("Source créée");
+  const row = page.getByRole("row").filter({ hasText: name });
+  await row.getByRole("button", { name: "Modifier" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await edit.getByLabel("Nom").fill(`${name} (renommé)`);
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("row").filter({ hasText: `${name} (renommé)` })).toBeVisible();
+});

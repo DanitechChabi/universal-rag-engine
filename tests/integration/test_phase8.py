@@ -688,3 +688,60 @@ def test_26_journal_d_audit_consultable(env):
     exported = c.get("/api/v1/admin/audit", headers=auditor, params={"action": "audit.export"}).json()["items"]
     assert exported and exported[0]["details"]["lignes"] >= 1  # l'export est lui-même journalisé
     assert c.get("/api/v1/admin/audit", headers=auditor, params={"outcome": "x"}).status_code == 422
+
+
+def test_27_modifier_une_source(env):
+    """§10.5 : nom, dossiers et héritage modifiables ; dossier hors installation refusé ; resynchronisation."""
+    sync(env)
+    c, admin, src = env["client"], env["admin_a"], env["source"]
+    listing = c.get("/api/v1/sources", headers=admin).json()
+    assert listing["local_roots"]  # dossiers autorisés indiqués au formulaire
+    before = c.get(f"/api/v1/sources/{src}", headers=admin).json()
+    r = c.put(f"/api/v1/sources/{src}", headers=admin, json={"name": "Partage juridique (renommé)"})
+    assert r.status_code == 200 and r.json()["resync"] is False
+    assert c.get(f"/api/v1/sources/{src}", headers=admin).json()["name"] == "Partage juridique (renommé)"
+    bad = c.put(f"/api/v1/sources/{src}", headers=admin, json={"config": {"roots": ["/etc"]}})
+    assert bad.status_code == 422 and bad.json()["code"] == "source.root_not_allowed"
+    secret = c.put(f"/api/v1/sources/{src}", headers=admin, json={"config": {**before["config"], "password": "x"}})
+    assert secret.status_code == 422
+    assert c.put(f"/api/v1/sources/{src}", headers=env["bob"], json={"name": "x"}).status_code == 403
+    r = c.put(f"/api/v1/sources/{src}", headers=admin, json={"config": before["config"], "inherit_space_access": True})
+    assert r.json()["resync"] is True  # droits recalculés par une synchronisation complète
+    env["worker"].run_until_idle()
+    assert c.post("/api/v1/search", headers=env["bob"], json={"query": "loyer mensuel"}).json()["items"]
+    c.put(f"/api/v1/sources/{src}", headers=admin, json={"name": before["name"]})
+
+
+def test_28_relancer_et_annuler_des_taches(env, database):
+    """§10.7 : relancer une tâche en échec ou annulée ; annuler une tâche en attente ; sinon 409."""
+    c, admin = env["client"], env["admin_a"]
+    engine = create_engine(database["admin_url"])
+    with engine.begin() as conn:
+        org = conn.execute(text("SELECT org_id FROM users WHERE id = :b"), {"b": env["bob_id"]}).scalar_one()
+        queued, failed = (
+            conn.execute(
+                text("""INSERT INTO jobs (org_id, kind, payload, status, run_after, last_error)
+                        VALUES (:o, 'sync_source', '{}'::jsonb, CAST(:s AS job_status), now() + interval '1 hour', :e)
+                        RETURNING id"""),
+                {"o": org, "s": s, "e": e},
+            ).scalar_one()
+            for s, e in (("queued", None), ("failed", "erreur de test"))
+        )
+    try:
+        assert c.post(f"/api/v1/admin/jobs/{failed}/cancel", headers=admin).status_code == 409
+        assert c.post(f"/api/v1/admin/jobs/{queued}/retry", headers=admin).status_code == 409
+        assert c.post(f"/api/v1/admin/jobs/{queued}/cancel", headers=env["bob"]).status_code == 403
+        assert c.post(f"/api/v1/admin/jobs/{queued}/cancel", headers=admin).status_code == 204
+        assert c.post(f"/api/v1/admin/jobs/{failed}/retry", headers=admin).status_code == 204
+        assert c.post("/api/v1/admin/jobs/999999999/retry", headers=admin).status_code == 404
+        with engine.connect() as conn:
+            states = dict(
+                conn.execute(
+                    text("SELECT id, status::text || '/' || attempts FROM jobs WHERE id IN (:a, :b)"),
+                    {"a": queued, "b": failed},
+                ).all()
+            )
+        assert states == {queued: "cancelled/0", failed: "queued/0"}
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM jobs WHERE id IN (:a, :b)"), {"a": queued, "b": failed})

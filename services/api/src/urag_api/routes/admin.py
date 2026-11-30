@@ -11,6 +11,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from urag_connectors_base import AccessDeniedError, ConnectorError, load_connector_class
+
+try:  # connecteur de fichiers locaux livré avec le produit
+    from urag_connector_local_files import allowed_roots as allowed_local_roots
+except ImportError:  # pragma: no cover
+
+    def allowed_local_roots() -> list:
+        return []
+
+
 from urag_core.audit import record
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
@@ -222,7 +231,9 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                 "inherit_space_access": r.inherit_space_access,
             }
             for r in rows
-        ]
+        ],
+        # Dossiers que l'installation autorise pour les sources « fichiers locaux » (ADR-0026).
+        "local_roots": [str(p) for p in allowed_local_roots()],
     }
 
 
@@ -233,6 +244,68 @@ def _source_row(conn, source_id):
     if row is None:
         raise problem(404, "source.not_found", "Source introuvable")
     return row
+
+
+class SourcePatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    config: dict | None = None
+    inherit_space_access: bool | None = None
+
+
+@router.put("/sources/{source_id}")
+def update_source(
+    source_id: uuid.UUID,
+    body: SourcePatch,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Nom, paramètres (sans secret) et héritage des droits de l'espace (§10.5). Un changement de
+    paramètres ou de droits relance une synchronisation complète : documents et droits recalculés."""
+    with state.db.org(user.org_id) as conn:
+        row = _source_row(conn, source_id)
+    if body.config is not None:
+        if SECRET_FIELDS & {k.lower() for k in body.config}:
+            raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
+        try:
+            load_connector_class(row.kind)(dict(body.config))  # dossiers autorisés, paramètres valides
+        except AccessDeniedError as e:
+            raise problem(422, "source.root_not_allowed", str(e)) from None
+        except ConnectorError as e:
+            raise problem(422, "source.bad_config", str(e)) from None
+    resync = body.config is not None or body.inherit_space_access is not None
+    with state.db.org(user.org_id) as conn:
+        if body.name is not None:
+            conn.execute(text("UPDATE sources SET name = :n WHERE id = :s"), {"n": body.name.strip(), "s": source_id})
+        if body.config is not None:
+            conn.execute(
+                text("UPDATE sources SET config = CAST(:c AS jsonb) WHERE id = :s"),
+                {"c": json.dumps(body.config), "s": source_id},
+            )
+        if body.inherit_space_access is not None:
+            conn.execute(
+                text("UPDATE sources SET inherit_space_access = :i WHERE id = :s"),
+                {"i": body.inherit_space_access, "s": source_id},
+            )
+        job_id = None
+        if resync and conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one():
+            job_id = enqueue(
+                conn,
+                user.org_id,
+                "sync_source",
+                {"source_id": str(source_id), "mode": "full"},
+                dedup_key=f"sync:{source_id}",
+                priority=20,
+            )
+        record(
+            conn,
+            user.org_id,
+            "source.update",
+            actor=user.user_id,
+            target_type="source",
+            target_id=str(source_id),
+            details={"champs": sorted(body.model_dump(exclude_none=True)), "resynchronisation": resync},
+        )
+    return {"resync": resync, "job_id": job_id}
 
 
 @router.get("/sources/{source_id}")
@@ -382,6 +455,41 @@ def list_jobs(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
                                            created_at, finished_at FROM jobs ORDER BY id DESC LIMIT 200""")
         ).all()
     return {"items": [dict(r._mapping) for r in rows]}
+
+
+def _job(conn, job_id: int):
+    row = conn.execute(text("SELECT id, status::text AS status FROM jobs WHERE id = :i"), {"i": job_id}).first()
+    if row is None:
+        raise problem(404, "job.not_found", "Tâche introuvable")
+    return row
+
+
+@router.post("/admin/jobs/{job_id}/retry", status_code=204)
+def retry_job(job_id: int, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
+    """Relance une tâche en échec ou annulée (§10.7), avec un nouveau compteur d'essais."""
+    with state.db.org(user.org_id) as conn:
+        if _job(conn, job_id).status not in ("failed", "cancelled"):
+            raise problem(409, "job.not_retryable", "Seule une tâche en échec ou annulée peut être relancée")
+        conn.execute(
+            text("""UPDATE jobs SET status = 'queued', attempts = 0, run_after = now(), last_error = NULL,
+                    finished_at = NULL, cancel_requested = false, locked_by = NULL WHERE id = :i"""),
+            {"i": job_id},
+        )
+        record(conn, user.org_id, "job.retry", actor=user.user_id, target_type="job", target_id=str(job_id))
+
+
+@router.post("/admin/jobs/{job_id}/cancel", status_code=204)
+def cancel_job(job_id: int, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
+    """Annule une tâche qui n'a pas encore démarré ; une tâche en cours va jusqu'au bout (une
+    interruption au milieu d'une indexation laisserait un document à moitié traité)."""
+    with state.db.org(user.org_id) as conn:
+        if _job(conn, job_id).status != "queued":
+            raise problem(409, "job.not_cancellable", "Seule une tâche en attente peut être annulée")
+        conn.execute(
+            text("UPDATE jobs SET status = 'cancelled', finished_at = now() WHERE id = :i AND status = 'queued'"),
+            {"i": job_id},
+        )
+        record(conn, user.org_id, "job.cancel", actor=user.user_id, target_type="job", target_id=str(job_id))
 
 
 @router.get("/admin/health")
