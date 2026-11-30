@@ -244,3 +244,53 @@ def me(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_
         "roles": sorted(user.roles),
         "ai_mode": mode or "local_only",
     }
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=1024)
+    new_password: str = Field(min_length=1, max_length=1024)
+
+
+@router.post("/password", status_code=204)
+def change_password(
+    body: PasswordChangeIn,
+    request: Request,
+    user: CurrentUser = Depends(current_user),
+    state: AppState = Depends(get_state),
+):
+    """Changement de son mot de passe (§11.3) : l'ancien est exigé ; les autres sessions sont fermées."""
+    from urag_core.security import WeakPasswordError
+
+    ip = _client_ip(request)
+    with state.db.anonymous() as conn:
+        check_ip_limit(conn, state, ip)
+    try:
+        new_hash = state.hasher.hash(body.new_password)
+    except WeakPasswordError as e:
+        raise problem(422, "user.weak_password", f"Mot de passe trop faible : {e}") from e
+    with state.db.org(user.org_id) as conn:
+        stored = conn.execute(
+            text("SELECT password_hash FROM users WHERE id = :u FOR UPDATE"), {"u": user.user_id}
+        ).scalar_one()
+        ok = state.hasher.verify(stored, body.current_password)
+        if ok:
+            conn.execute(text("UPDATE users SET password_hash = :h WHERE id = :u"), {"h": new_hash, "u": user.user_id})
+            conn.execute(
+                text("""UPDATE sessions SET revoked_at = now()
+                        WHERE user_id = :u AND id <> :s AND revoked_at IS NULL"""),
+                {"u": user.user_id, "s": user.session_id},
+            )
+            record(conn, user.org_id, "auth.password_change", actor=user.user_id, ip=ip)
+        else:
+            # Compté comme un échec de connexion : la limite par adresse s'applique.
+            record(
+                conn,
+                user.org_id,
+                "auth.login",
+                actor=user.user_id,
+                outcome="failure",
+                ip=ip,
+                details={"changement_mot_de_passe": True},
+            )
+    if not ok:
+        raise problem(400, "auth.password_invalid", "Mot de passe actuel incorrect")

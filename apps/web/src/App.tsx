@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { DOC_ADMIN, ORG_ADMIN, useAuth } from "./auth";
 import { Layout } from "./components/Layout";
 import { t } from "./i18n";
+import { Account } from "./pages/Account";
 import { Admin } from "./pages/Admin";
 import { Assistant } from "./pages/Assistant";
 import { Dashboard } from "./pages/Dashboard";
@@ -40,6 +41,7 @@ export function App() {
           <Route path="administration" element={<RequireRole roles={ORG_ADMIN}><Admin /></RequireRole>} />
           <Route path="sources" element={<RequireRole roles={DOC_ADMIN}><Sources /></RequireRole>} />
           <Route path="documents" element={<RequireRole roles={DOC_ADMIN}><Documents /></RequireRole>} />
+          <Route path="mon-compte" element={<Account />} />
           <Route path="*" element={<div className="center">{t.errors.notFound}</div>} />
         </Route>
       </Routes>

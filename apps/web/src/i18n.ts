@@ -24,6 +24,18 @@ export const t = {
     resetDone: "Mot de passe modifié. Vous pouvez vous connecter.",
     back: "Retour à la connexion",
   },
+  account: {
+    title: "Mon compte",
+    changeTitle: "Changer mon mot de passe",
+    changeIntro: "Choisissez un mot de passe de 12 caractères au moins. Vos autres sessions ouvertes seront fermées.",
+    current: "Mot de passe actuel",
+    next: "Nouveau mot de passe",
+    confirm: "Confirmez le nouveau mot de passe",
+    submit: "Changer le mot de passe",
+    mismatch: "Les deux mots de passe ne sont pas identiques.",
+    wrongCurrent: "Mot de passe actuel incorrect.",
+    changed: "Mot de passe changé. Vos autres sessions ont été fermées.",
+  },
   nav: {
     assistant: "Assistant",
     dashboard: "Tableau de bord",

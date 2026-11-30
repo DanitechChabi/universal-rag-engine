@@ -288,3 +288,27 @@ test("assistant : retravailler la réponse précédente avec les mêmes sources 
   await expect(reworked.getByText("Réponse précédente retravaillée, à partir des mêmes sources.")).toBeVisible();
   await expect(reworked.getByRole("button", { name: /source/ })).toBeVisible();
 });
+
+test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=utilisateurs");
+  const name = `essai.mdp.${Date.now() % 100000}`;
+  await admin.getByLabel("Identifiant").fill(name);
+  await admin.getByLabel("Nom").fill("Essai Mot de passe");
+  await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
+  await admin.getByRole("button", { name: "Créer" }).click();
+  await expect(admin.getByRole("row").filter({ hasText: name })).toBeVisible();
+  const page = await browser.newPage();
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(name);
+  await page.getByLabel("Mot de passe").fill("mot de passe initial 2026");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.getByRole("link", { name: /Essai Mot de passe/ }).click();
+  await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
+  await page.getByLabel("Mot de passe actuel").fill("mot de passe initial 2026");
+  await page.getByLabel("Nouveau mot de passe", { exact: true }).fill("mon nouveau mot de passe 2026");
+  await page.getByLabel("Confirmez le nouveau mot de passe").fill("mon nouveau mot de passe 2026");
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.getByRole("status")).toContainText("Mot de passe changé");
+});

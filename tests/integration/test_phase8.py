@@ -588,3 +588,33 @@ def test_23_purge_de_conservation(env, database):
             headers=env["admin_a"],
             json={"conversations_days": 365, "audit_days": 365},
         )
+
+
+def test_24_changement_de_son_mot_de_passe(env):
+    """§11.3 : l'utilisateur change lui-même son mot de passe ; ses autres sessions sont fermées."""
+    c = env["client"]
+    name, _ = _new_user(env)
+
+    def session():
+        r = c.post("/api/v1/auth/login", json={"login": name, "password": PASSWORD})
+        return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    here, elsewhere = session(), session()
+    new = "un tout nouveau mot de passe 2026"
+
+    def change(current, password=new):
+        return c.post(
+            "/api/v1/auth/password", headers=here, json={"current_password": current, "new_password": password}
+        )
+
+    assert change("mauvais").status_code == 400
+    assert change(PASSWORD, "court").status_code == 422
+    assert change(PASSWORD).status_code == 204
+    assert c.get("/api/v1/auth/me", headers=here).status_code == 200  # la session courante reste ouverte
+    assert c.get("/api/v1/auth/me", headers=elsewhere).status_code == 401  # les autres sont fermées
+    assert c.post("/api/v1/auth/login", json={"login": name, "password": PASSWORD}).status_code == 401
+    assert c.post("/api/v1/auth/login", json={"login": name, "password": new}).status_code == 200
+    anonymous = TestClient(create_app(env["state"]))  # sans session ni cookie
+    assert (
+        anonymous.post("/api/v1/auth/password", json={"current_password": new, "new_password": new}).status_code == 401
+    )

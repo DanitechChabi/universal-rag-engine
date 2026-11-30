@@ -203,6 +203,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .code-card { display: grid; gap: 6px; justify-items: start; border-color: var(--accent); }
 .code-card .code-value.mono { font-size: 26px; letter-spacing: 3px; font-weight: 600; margin: 0; }
 .source-warning { margin: 6px 0; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--warn-soft, var(--surface-2)); color: var(--warn, inherit); }
+a.user { color: inherit; text-decoration: none; border-radius: var(--radius-sm); padding: 4px 6px; margin: -4px -6px; }
+a.user:hover, a.user.active { background: var(--surface-2); }
 .msg-masked { font-style: italic; opacity: .75; }
 .thread { display: grid; grid-template-rows: 1fr auto; grid-auto-rows: auto; min-height: 0; }
 .messages { overflow: auto; padding: 28px clamp(16px, 4vw, 48px); display: flex; flex-direction: column; gap: 18px; }

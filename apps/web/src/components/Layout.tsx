@@ -42,10 +42,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
-          <div className="user">
+          <NavLink className="user" to="/mon-compte" title={t.account.title}>
             <span className="user-name">{me?.display_name}</span>
             <span className="small muted">{me?.roles.map((r) => t.roles[r] ?? r).join(", ")}</span>
-          </div>
+          </NavLink>
           <span className={`badge ${me?.ai_mode === "local_only" ? "badge-ok" : "badge-warn"}`} title="Politique d'IA de l'organisation">
             {t.aiMode[me?.ai_mode ?? "local_only"]}
           </span>
