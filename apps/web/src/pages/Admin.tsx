@@ -215,6 +215,7 @@ function Users() {
         </div>
       </form>
       <RecoverySettings />
+      <RetentionSettings />
     </>
   );
 }
@@ -254,6 +255,51 @@ function RecoverySettings() {
       <div className="field span-all">
         <label htmlFor="rc-help">{m.recoveryHelp}</label>
         <input className="input" id="rc-help" name="help" maxLength={300} defaultValue={current.data.help ?? ""} />
+      </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function RetentionSettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["retention"],
+    queryFn: () => api<{ conversations_days: number; audit_days: number }>("/admin/settings/retention"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings/retention", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["retention"] });
+    },
+    onError: notice.error,
+  });
+  if (!current.data) return null;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({ conversations_days: Number(f.get("conversations")), audit_days: Number(f.get("audit")) });
+      }}
+    >
+      <h2 className="span-all">{m.retentionTitle}</h2>
+      <p className="small muted span-all">{m.retentionIntro}</p>
+      {notice.view}
+      <div className="field">
+        <label htmlFor="rt-conv">{m.retentionConversations}</label>
+        <input className="input" id="rt-conv" name="conversations" type="number" min={30} max={3650} required defaultValue={current.data.conversations_days} />
+      </div>
+      <div className="field">
+        <label htmlFor="rt-audit">{m.retentionAudit}</label>
+        <input className="input" id="rt-audit" name="audit" type="number" min={30} max={3650} required defaultValue={current.data.audit_days} />
       </div>
       <div>
         <button className="btn btn-primary" type="submit" disabled={save.isPending}>

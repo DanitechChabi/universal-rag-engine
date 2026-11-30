@@ -236,6 +236,11 @@ export const t = {
     recoveryEnabled: "Proposer « Mot de passe oublié ? » sur l'écran de connexion",
     recoveryHelp: "Consigne affichée (facultatif, ex. « Contactez le service informatique, poste 210 »)",
     recoverySaved: "Réglage enregistré.",
+    retentionTitle: "Durées de conservation",
+    retentionIntro:
+      "Les conversations sans activité et les entrées du journal d'audit plus anciennes que ces durées sont effacées automatiquement chaque jour.",
+    retentionConversations: "Conversations (jours, 30 au moins)",
+    retentionAudit: "Journal d'audit (jours, 30 au moins)",
     spacesIntro:
       "Un espace regroupe des sources. Pour les sources sans droits propres (fichiers locaux), seuls les membres autorisés de l'espace voient leurs documents, si la source l'a activé.",
     sourcesCount: (n: number) => (n > 1 ? `${n} sources` : `${n} source`),

@@ -24,8 +24,8 @@ développeur aidé de Claude Code (`AUDIT_FAISABILITE.md` §8).
 |---|---|---|---|
 | Q1 | LDAP / Active Directory dans le MVP | **Non** : table de correspondance, saisie ou import CSV (ADR-0016) | LDAP/AD après le MVP |
 | Q2 | Plusieurs organisations dans l'interface | **Non** : une organisation visible ; `org_id` + RLS partout (ADR-0015) | Gestion multi-organisations via l'API seulement |
-| Q3 | Conservation des conversations | **12 mois**, réglable par organisation | Tâche de purge planifiée |
-| Q4 | Conservation de l'audit | **12 mois**, réglable (minimum 30 jours) | `urag_audit_purge` planifiée |
+| Q3 | Conservation des conversations | **12 mois**, réglable par organisation | Purge quotidienne par le worker (`urag_retention_purge`, migration 0012, phase 8) |
+| Q4 | Conservation de l'audit | **12 mois**, réglable (minimum 30 jours) | Même purge quotidienne, plancher de 30 jours imposé par la base (phase 8) |
 | Q5 | Texte des questions dans l'audit | **Oui par défaut**, désactivable par organisation | Le journal devient sensible : lecture réservée aux auditeurs et administrateurs, purge à 12 mois, jamais les réponses ni les extraits (`SECURITY.md` §7) |
 | Q6 | Volume du premier client type | **50 000 à 500 000 documents**, **20 à 60 % de scans** | Dimensionnement et durée d'indexation à mesurer en phase 2 (`DEPLOYMENT.md` §2.4) |
 | Q7 | Langues | **Français et anglais** | Plein texte `urag_fr` + `english` (déjà dans le schéma) |

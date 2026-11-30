@@ -542,3 +542,49 @@ def test_22_reprise_sans_renvoi_garde_ses_sources(env):
     events = dict(sse_events(r.text))
     items = events["citations"]["items"]
     assert events["meta"]["reprise"] and items and all(x["inferred"] for x in items)
+
+
+def test_23_purge_de_conservation(env, database):
+    """Q3, Q4 : conversations sans activité depuis plus que la durée réglée, effacées par le worker."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c = env["client"]
+    assert c.get("/api/v1/admin/settings/retention", headers=env["admin_a"]).json() == {
+        "conversations_days": 365,
+        "audit_days": 365,
+    }
+    bad = {"conversations_days": 10, "audit_days": 365}
+    assert c.put("/api/v1/admin/settings/retention", headers=env["admin_a"], json=bad).status_code == 422
+    assert c.put("/api/v1/admin/settings/retention", headers=env["bob"], json=bad).status_code == 403
+    ok = {"conversations_days": 90, "audit_days": 365}
+    assert c.put("/api/v1/admin/settings/retention", headers=env["admin_a"], json=ok).status_code == 204
+    old = dict(sse_events(c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer ?"}).text))
+    recent = dict(sse_events(c.post("/api/v1/chat", headers=env["bob"], json={"question": "Et la durée ?"}).text))
+    old_id, recent_id = old["meta"]["conversation_id"], recent["meta"]["conversation_id"]
+    engine = create_engine(database["admin_url"])
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE conversations SET updated_at = now() - interval '100 days' WHERE id = :c"), {"c": old_id}
+        )
+    try:
+        totals = env["worker"].purge_retention()
+        assert totals["conversations"] >= 1
+        assert c.get(f"/api/v1/conversations/{old_id}", headers=env["bob"]).status_code == 404
+        assert c.get(f"/api/v1/conversations/{recent_id}", headers=env["bob"]).status_code == 200
+        with engine.connect() as conn:
+            left = conn.execute(
+                text("SELECT count(*) FROM messages WHERE conversation_id = :c"), {"c": old_id}
+            ).scalar_one()
+            traced = conn.execute(
+                text("""SELECT count(*) FROM audit_log WHERE action = 'retention.purge'
+                        AND org_id = (SELECT org_id FROM users WHERE id = :b)"""),
+                {"b": env["bob_id"]},
+            ).scalar_one()
+        assert left == 0 and traced >= 1
+    finally:
+        c.put(
+            "/api/v1/admin/settings/retention",
+            headers=env["admin_a"],
+            json={"conversations_days": 365, "audit_days": 365},
+        )

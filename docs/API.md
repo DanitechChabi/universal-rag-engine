@@ -53,6 +53,7 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | PUT | `/users/{id}` | OA, SA | nom, courriel, rôles, statut ; désactivation ⇒ sessions révoquées |
 | DELETE | `/users/{id}` | OA, SA | désactive et anonymise (l'historique d'audit est conservé) |
 | POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
+| GET/PUT | `/admin/settings/retention` | OA | `{conversations_days, audit_days}` (30 à 3650 jours, 365 par défaut) : purge quotidienne par le worker (Q3, Q4) |
 | GET/PUT | `/admin/settings/recovery` | OA | `{enabled, help}` : option « Mot de passe oublié ? » et consigne affichée |
 | GET/POST | `/groups` | OA, SA | — |
 | PUT/DELETE | `/groups/{id}` | OA, SA | — |

@@ -186,3 +186,52 @@ def reset_password(body: ResetIn, request: Request, state: AppState = Depends(ge
             record(conn, account.org_id, "auth.password_reset", actor=account.user_id, ip=ip)
     if match is None:
         raise problem(400, *INVALID)
+
+
+# ------------------------------------------------------------------ conservation (décisions Q3, Q4)
+
+RETENTION = {"conversations": "retention.conversations_days", "audit": "retention.audit_days"}
+
+
+class RetentionIn(BaseModel):
+    conversations_days: int = Field(ge=30, le=3650)
+    audit_days: int = Field(ge=30, le=3650)  # jamais moins de 30 jours (aussi imposé par la base)
+
+
+@router.get("/admin/settings/retention")
+def get_retention(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    with state.db.org(user.org_id) as conn:
+        rows = dict(
+            conn.execute(
+                text("SELECT key, value FROM settings WHERE org_id = :o AND key = ANY(:k)"),
+                {"o": user.org_id, "k": list(RETENTION.values())},
+            ).all()
+        )
+    return {
+        "conversations_days": int(rows.get(RETENTION["conversations"], 365)),
+        "audit_days": int(rows.get(RETENTION["audit"], 365)),
+    }
+
+
+@router.put("/admin/settings/retention", status_code=204)
+def set_retention(
+    body: RetentionIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    with state.db.org(user.org_id) as conn:
+        for key, value in (
+            (RETENTION["conversations"], body.conversations_days),
+            (RETENTION["audit"], body.audit_days),
+        ):
+            conn.execute(
+                text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
+                        ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(),
+                        updated_by = EXCLUDED.updated_by"""),
+                {"o": user.org_id, "k": key, "v": json.dumps(value), "u": user.user_id},
+            )
+        record(
+            conn,
+            user.org_id,
+            "settings.retention",
+            actor=user.user_id,
+            details={"conversations_days": body.conversations_days, "audit_days": body.audit_days},
+        )

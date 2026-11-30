@@ -16,6 +16,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 from urag_connectors_base import AuthenticationError, TransientError
+from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
 from urag_core.ingestion import IngestionService
@@ -86,11 +87,20 @@ class Worker:
     def run_forever(self, idle_sleep: float = 2.0) -> None:
         signal.signal(signal.SIGTERM, lambda *_: setattr(self, "_stop", True))
         last_stale_check = 0.0
+        last_purge = -self.PURGE_EVERY_S  # première purge dès le démarrage
         while not self._stop:
             self._heartbeat()
             if time.monotonic() - last_stale_check > 60:
                 self._requeue_stale()
                 last_stale_check = time.monotonic()
+            if time.monotonic() - last_purge > self.PURGE_EVERY_S:
+                try:
+                    self.purge_retention()
+                except Exception:  # noqa: BLE001 - la purge ne doit jamais arrêter l'indexation
+                    log.exception("purge de conservation en échec ; nouvel essai dans une heure")
+                    last_purge = time.monotonic() - self.PURGE_EVERY_S + 3600
+                else:
+                    last_purge = time.monotonic()
             if self.run_once() == 0:
                 time.sleep(idle_sleep)
 
@@ -104,6 +114,27 @@ class Worker:
             log.warning("battement de cœur impossible à écrire")
 
     STALE_AFTER_S = 600
+    PURGE_EVERY_S = 24 * 3600
+
+    def purge_retention(self) -> dict[str, int]:
+        """Durées de conservation (décisions Q3, Q4) : conversations et audit au-delà de la durée de
+        chaque organisation (12 mois par défaut) ; trace de la purge, sans contenu, dans l'audit."""
+        with self.db.anonymous() as conn:
+            rows = conn.execute(text("SELECT * FROM urag_retention_purge()")).all()
+        total = {"conversations": 0, "audit": 0}
+        for r in rows:
+            total["conversations"] += r.purged_conversations
+            total["audit"] += r.purged_audit
+            if r.purged_conversations or r.purged_audit:
+                with self.db.org(r.org) as conn:
+                    record(
+                        conn,
+                        r.org,
+                        "retention.purge",
+                        details={"conversations": r.purged_conversations, "audit": r.purged_audit},
+                    )
+        log.info("purge de conservation", extra=total)
+        return total
 
     def _requeue_stale(self) -> int:
         """Remet en file les tâches abandonnées (worker arrêté en pleine tâche), dans chaque organisation."""

@@ -283,4 +283,26 @@ SELECT pg_temp.expect_error($$SELECT urag_audit_purge(interval '1 day')$$, 'P000
 SELECT pg_temp.expect_error($$INSERT INTO embedding_profiles (model_name, model_revision, dimension, collection_name, state)
     VALUES ('autre', 'r1', 768, 'chunks_autre', 'active')$$, '23505');
 
+-- 17. Conservation (Q3, Q4) : purge quotidienne appelée par l'application, réglable par organisation.
+SET ROLE urag_app;
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
+INSERT INTO conversations (id, org_id, user_id, title, updated_at) VALUES
+  ('a9000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'ancienne', now() - interval '400 days'),
+  ('a9000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'récente', now() - interval '10 days');
+INSERT INTO audit_log (org_id, action, created_at) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'test.tres_ancien', now() - interval '40 days'),
+  ('a0000000-0000-0000-0000-000000000001', 'test.vingt_jours', now() - interval '20 days');
+INSERT INTO settings (org_id, key, value) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'retention.audit_days', '5');
+SELECT pg_temp.check((SELECT sum(purged_conversations) FROM urag_retention_purge()) = 1,
+    'conservation : conversation de plus de 12 mois purgée');
+SELECT pg_temp.check((SELECT array_agg(title) FROM conversations) = ARRAY['récente'],
+    'conservation : conversation récente conservée');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.tres_ancien'),
+    'conservation : audit purgé selon le réglage, jamais sous 30 jours (5 demandés)');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.recent')
+    AND EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.vingt_jours'),
+    'conservation : audit de moins de 30 jours toujours conservé');
+RESET ROLE;
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

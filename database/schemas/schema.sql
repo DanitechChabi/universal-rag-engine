@@ -607,6 +607,31 @@ BEGIN
     RETURN n;
 END $$;
 
+-- Durées de conservation (décisions Q3 et Q4, migration 0012) : conversations et journal d'audit,
+-- 12 mois par défaut, réglables par organisation ; audit jamais moins de 30 jours. Appelée chaque
+-- jour par le worker.
+CREATE FUNCTION urag_retention_purge()
+    RETURNS TABLE (org uuid, purged_conversations bigint, purged_audit bigint)
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    o record;
+    c_days integer;
+    a_days integer;
+BEGIN
+    FOR o IN SELECT id FROM organizations LOOP
+        c_days := coalesce((SELECT (s.value #>> '{}')::integer FROM settings s
+                            WHERE s.org_id = o.id AND s.key = 'retention.conversations_days'), 365);
+        a_days := greatest(30, coalesce((SELECT (s.value #>> '{}')::integer FROM settings s
+                                         WHERE s.org_id = o.id AND s.key = 'retention.audit_days'), 365));
+        DELETE FROM conversations c WHERE c.org_id = o.id AND c.updated_at < now() - make_interval(days => c_days);
+        GET DIAGNOSTICS purged_conversations = ROW_COUNT;
+        DELETE FROM audit_log a WHERE a.org_id = o.id AND a.created_at < now() - make_interval(days => a_days);
+        GET DIAGNOSTICS purged_audit = ROW_COUNT;
+        org := o.id;
+        RETURN NEXT;
+    END LOOP;
+END $$;
+
 CREATE TABLE licenses (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     org_id         uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
@@ -789,6 +814,7 @@ ALTER FUNCTION urag_auth_lookup(text) OWNER TO urag_auth;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO urag_maintenance;
 GRANT INSERT ON organizations TO urag_maintenance;
 GRANT DELETE ON audit_log TO urag_maintenance;
+GRANT DELETE ON conversations TO urag_maintenance;
 ALTER FUNCTION urag_audit_purge(interval) OWNER TO urag_maintenance;
 GRANT SELECT ON jobs TO urag_maintenance;
 ALTER FUNCTION urag_orgs_with_ready_jobs() OWNER TO urag_maintenance;
@@ -801,5 +827,7 @@ ALTER FUNCTION urag_login_failures_from(inet, integer) OWNER TO urag_maintenance
 REVOKE EXECUTE ON FUNCTION urag_login_failures_from(inet, integer) FROM PUBLIC;
 ALTER FUNCTION urag_login_page() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_login_page() FROM PUBLIC;
+ALTER FUNCTION urag_retention_purge() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_retention_purge() FROM PUBLIC;
 
 COMMIT;
