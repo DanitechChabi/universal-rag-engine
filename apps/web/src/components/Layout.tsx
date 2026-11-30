@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
-import { CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
+import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
 import { t } from "../i18n";
 import { applyTheme, nextTheme, readTheme, type Theme } from "../theme";
-import { IconAdmin, IconChat, IconDashboard, IconDocuments, IconLogout, IconSources, IconTheme } from "./icons";
+import { IconAdmin, IconAudit, IconChat, IconDashboard, IconDocuments, IconLogout, IconSources, IconTheme } from "./icons";
 
 export function Layout() {
   const { me, logout, can } = useAuth();
@@ -14,6 +14,7 @@ export function Layout() {
     { to: "/tableau-de-bord", label: t.nav.dashboard, icon: <IconDashboard />, show: can(...DOC_ADMIN) },
     { to: "/sources", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) },
     { to: "/documents", label: t.nav.documents, icon: <IconDocuments />, show: can(...DOC_ADMIN) },
+    { to: "/journal", label: t.nav.audit, icon: <IconAudit />, show: can(...AUDIT) },
     { to: "/administration", label: t.nav.admin, icon: <IconAdmin />, show: can(...ORG_ADMIN) },
   ].filter((l) => l.show);
 

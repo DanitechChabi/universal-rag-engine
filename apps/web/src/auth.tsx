@@ -51,3 +51,4 @@ export function useAuth(): AuthState {
 export const CAN_ASK = ["user", "doc_admin", "org_admin"];
 export const DOC_ADMIN = ["doc_admin", "org_admin"];
 export const ORG_ADMIN = ["org_admin"];
+export const AUDIT = ["auditor", "org_admin"];

@@ -331,3 +331,30 @@ test("administration : groupes et autorisations d'espace par groupe (§10.7)", a
   await space.getByRole("button", { name: "Enregistrer" }).click();
   await expect(space.getByText(`Groupe : ${name}`)).toBeVisible();
 });
+
+test("journal d'audit : un auditeur arrive sur le journal et le filtre (§12.5)", async ({ browser }) => {
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=utilisateurs");
+  const name = `essai.audit.${Date.now() % 100000}`;
+  await admin.getByLabel("Identifiant").fill(name);
+  await admin.getByLabel("Nom").fill("Essai Auditeur");
+  await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe auditeur 2026");
+  const form = admin.locator("form").filter({ hasText: "Nouvel utilisateur" });
+  await form.getByLabel("Utilisateur").uncheck();
+  await form.getByLabel("Auditeur").check();
+  await admin.getByRole("button", { name: "Créer" }).click();
+  await expect(admin.getByRole("row").filter({ hasText: name })).toBeVisible();
+  const page = await browser.newPage();
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(name);
+  await page.getByLabel("Mot de passe").fill("mot de passe auditeur 2026");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/journal$/);
+  await expect(page.getByRole("heading", { name: "Journal d'audit" })).toBeVisible();
+  await page.getByLabel("Action").selectOption("user.create");
+  const rows = page.locator("tbody tr");
+  await expect(rows.first()).toContainText("user.create");
+  for (const text of await rows.locator("td:nth-child(2)").allTextContents()) expect(text).toBe("user.create");
+  await expect(page.getByRole("link", { name: "Assistant" })).toHaveCount(0);
+});

@@ -660,3 +660,31 @@ def test_25_groupes_et_droits(env):
         assert all(g["principal_type"] == "user" for g in space["grants"])
     finally:
         c.put(f"/api/v1/spaces/{env['space']}/grants", headers=admin, json=grants)
+
+
+def test_26_journal_d_audit_consultable(env):
+    """§10.7, §12.5 : journal filtré, paginé, exportable ; réservé aux auditeurs et administrateurs."""
+    from tests.integration.conftest import login
+
+    c = env["client"]
+    name, _ = _new_user(env, roles=("auditor",))
+    auditor = login(c, name, PASSWORD)
+    assert c.get("/api/v1/admin/audit", headers=env["bob"]).status_code == 403
+    r = c.get("/api/v1/admin/audit", headers=auditor, params={"action": "auth.", "limit": 5})
+    body = r.json()
+    assert r.status_code == 200 and len(body["items"]) <= 5 and body["total"] >= len(body["items"])
+    assert all(i["action"].startswith("auth.") for i in body["items"]) and "user.create" in body["actions"]
+    failures = c.get("/api/v1/admin/audit", headers=auditor, params={"outcome": "failure"}).json()["items"]
+    assert all(i["outcome"] == "failure" for i in failures)
+    page2 = c.get("/api/v1/admin/audit", headers=auditor, params={"limit": 2, "offset": 2}).json()["items"]
+    page1 = c.get("/api/v1/admin/audit", headers=auditor, params={"limit": 2}).json()["items"]
+    assert not {i["id"] for i in page1} & {i["id"] for i in page2}
+    # Aucune entrée d'une autre organisation.
+    other = c.get("/api/v1/admin/audit", headers=env["admin_b"], params={"limit": 500}).json()["items"]
+    assert not {i["id"] for i in other} & {i["id"] for i in page1}
+    csv_r = c.get("/api/v1/admin/audit", headers=auditor, params={"format": "csv", "action": "user."})
+    assert csv_r.status_code == 200 and csv_r.headers["content-type"].startswith("text/csv")
+    assert csv_r.text.startswith("﻿date;action;résultat") and "user.create" in csv_r.text
+    exported = c.get("/api/v1/admin/audit", headers=auditor, params={"action": "audit.export"}).json()["items"]
+    assert exported and exported[0]["details"]["lignes"] >= 1  # l'export est lui-même journalisé
+    assert c.get("/api/v1/admin/audit", headers=auditor, params={"outcome": "x"}).status_code == 422
