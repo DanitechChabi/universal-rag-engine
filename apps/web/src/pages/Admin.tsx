@@ -39,6 +39,7 @@ export function Admin() {
   const tab = params.get("onglet") ?? "utilisateurs";
   const tabs = [
     ["utilisateurs", m.tabs.users],
+    ["groupes", m.tabs.groups],
     ["espaces", m.tabs.spaces],
     ["correspondances", m.tabs.identities],
     ["ia", m.tabs.ai],
@@ -55,6 +56,7 @@ export function Admin() {
         ))}
       </div>
       {tab === "utilisateurs" && <Users />}
+      {tab === "groupes" && <Groups />}
       {tab === "espaces" && <Spaces />}
       {tab === "correspondances" && <Identities />}
       {tab === "ia" && <AdminAI />}
@@ -310,15 +312,157 @@ function RetentionSettings() {
   );
 }
 
+type Group = { id: string; name: string; members: string[] };
+
+function Groups() {
+  const qc = useQueryClient();
+  const notice = useNotice();
+  const groups = useQuery({ queryKey: ["groups"], queryFn: () => api<{ items: Group[] }>("/groups") });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api<{ items: User[] }>("/users") });
+  const [editing, setEditing] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["groups"] });
+    void qc.invalidateQueries({ queryKey: ["spaces"] });
+  };
+  const create = useMutation({ mutationFn: (name: string) => post("/groups", { name }), onSuccess: refresh, onError: notice.error });
+  const members = useMutation({
+    mutationFn: (id: string) => put(`/groups/${id}/members`, [...chosen]),
+    onSuccess: () => {
+      setEditing(null);
+      notice.ok(m.membersSaved);
+      refresh();
+    },
+    onError: notice.error,
+  });
+  const rename = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) => put(`/groups/${id}`, { name }),
+    onSuccess: refresh,
+    onError: notice.error,
+  });
+  const remove = useMutation({ mutationFn: (id: string) => del(`/groups/${id}`), onSuccess: refresh, onError: notice.error });
+  const nameOf = (id: string) => users.data?.items.find((u) => u.id === id)?.display_name ?? "?";
+
+  return (
+    <>
+      <p className="muted small">{m.groupsIntro}</p>
+      {notice.view}
+      {groups.data?.items.length === 0 && <p className="small muted">{m.noGroup}</p>}
+      {groups.data?.items.map((g) => (
+        <section key={g.id} className="card card-pad stack">
+          <div className="page-head">
+            <h2>{g.name}</h2>
+            <div className="row-actions">
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => {
+                  const name = window.prompt(m.renameGroup, g.name);
+                  if (name && name.trim() && name.trim() !== g.name) rename.mutate({ id: g.id, name: name.trim() });
+                }}
+              >
+                {m.renameGroup}
+              </button>
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => window.confirm(m.confirmDeleteGroup(g.name)) && remove.mutate(g.id)}
+              >
+                {m.deleteGroup}
+              </button>
+            </div>
+          </div>
+          {editing === g.id ? (
+            <>
+              <div className="checks">
+                {users.data?.items.map((u) => (
+                  <label key={u.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={chosen.has(u.id)}
+                      onChange={(e) => {
+                        const next = new Set(chosen);
+                        if (e.target.checked) next.add(u.id);
+                        else next.delete(u.id);
+                        setChosen(next);
+                      }}
+                    />
+                    {u.display_name}
+                  </label>
+                ))}
+              </div>
+              <div className="row-actions start">
+                <button className="btn btn-primary small" type="button" onClick={() => members.mutate(g.id)}>
+                  {m.save}
+                </button>
+                <button className="btn btn-ghost small" type="button" onClick={() => setEditing(null)}>
+                  {m.cancel}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="detail-badges">
+              {g.members.length === 0 && <span className="small muted">{m.noMember}</span>}
+              {g.members.map((id) => (
+                <span key={id} className="badge">
+                  {nameOf(id)}
+                </span>
+              ))}
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => {
+                  setChosen(new Set(g.members));
+                  setEditing(g.id);
+                }}
+              >
+                {m.editMembers}
+              </button>
+            </div>
+          )}
+        </section>
+      ))}
+      <form
+        className="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const input = e.currentTarget.elements.namedItem("group") as HTMLInputElement;
+          if (input.value.trim()) create.mutate(input.value.trim());
+          input.value = "";
+        }}
+      >
+        <input className="input" name="group" placeholder={m.newGroup} aria-label={m.newGroup} maxLength={120} />
+        <button className="btn btn-primary" type="submit">
+          {m.create}
+        </button>
+      </form>
+    </>
+  );
+}
+
 function Spaces() {
   const qc = useQueryClient();
   const notice = useNotice();
   const spaces = useQuery({ queryKey: ["spaces"], queryFn: () => api<{ items: Space[] }>("/spaces") });
   const users = useQuery({ queryKey: ["users"], queryFn: () => api<{ items: User[] }>("/users") });
+  const groups = useQuery({ queryKey: ["groups"], queryFn: () => api<{ items: Group[] }>("/groups") });
   const [editing, setEditing] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [chosen, setChosen] = useState<Set<string>>(new Set()); // « user:<id> » ou « group:<id> »
+  const toggle = (key: string, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(key);
+    else next.delete(key);
+    setChosen(next);
+  };
   const save = useMutation({
-    mutationFn: (id: string) => put(`/spaces/${id}/grants`, [...chosen].map((p) => ({ principal_type: "user", principal_id: p }))),
+    mutationFn: (id: string) =>
+      put(
+        `/spaces/${id}/grants`,
+        [...chosen].map((k) => {
+          const [principal_type, principal_id] = k.split(":");
+          return { principal_type, principal_id };
+        }),
+      ),
     onSuccess: () => {
       setEditing(null);
       notice.ok(m.grantsSaved);
@@ -344,19 +488,20 @@ function Spaces() {
           </div>
           {editing === s.id ? (
             <>
+              {(groups.data?.items.length ?? 0) > 0 && (
+                <div className="checks">
+                  {groups.data?.items.map((g) => (
+                    <label key={g.id} className="check">
+                      <input type="checkbox" checked={chosen.has(`group:${g.id}`)} onChange={(e) => toggle(`group:${g.id}`, e.target.checked)} />
+                      {m.groupLabel(g.name)}
+                    </label>
+                  ))}
+                </div>
+              )}
               <div className="checks">
                 {users.data?.items.map((u) => (
                   <label key={u.id} className="check">
-                    <input
-                      type="checkbox"
-                      checked={chosen.has(u.id)}
-                      onChange={(e) => {
-                        const next = new Set(chosen);
-                        if (e.target.checked) next.add(u.id);
-                        else next.delete(u.id);
-                        setChosen(next);
-                      }}
-                    />
+                    <input type="checkbox" checked={chosen.has(`user:${u.id}`)} onChange={(e) => toggle(`user:${u.id}`, e.target.checked)} />
                     {u.display_name}
                   </label>
                 ))}
@@ -375,14 +520,14 @@ function Spaces() {
               {s.grants.length === 0 && <span className="small muted">{m.noGrant}</span>}
               {s.grants.map((g) => (
                 <span key={g.principal_id} className="badge badge-accent">
-                  {g.name}
+                  {g.principal_type === "group" ? m.groupLabel(g.name) : g.name}
                 </span>
               ))}
               <button
                 className="btn btn-ghost small"
                 type="button"
                 onClick={() => {
-                  setChosen(new Set(s.grants.filter((g) => g.principal_type === "user").map((g) => g.principal_id)));
+                  setChosen(new Set(s.grants.map((g) => `${g.principal_type}:${g.principal_id}`)));
                   setEditing(s.id);
                 }}
               >

@@ -618,3 +618,45 @@ def test_24_changement_de_son_mot_de_passe(env):
     assert (
         anonymous.post("/api/v1/auth/password", json={"current_password": new, "new_password": new}).status_code == 401
     )
+
+
+def test_25_groupes_et_droits(env):
+    """§10.7, §11 : un groupe ouvre un espace à ses membres ; effet immédiat des changements."""
+    sync(env)
+    c, admin = env["client"], env["admin_a"]
+
+    def carol_sees():
+        r = c.post("/api/v1/search", headers=env["carol"], json={"query": "loyer mensuel"})
+        return len(r.json()["items"])
+
+    carol_id = next(
+        u["id"] for u in c.get("/api/v1/users", headers=admin).json()["items"] if u["display_name"] == "carol"
+    )
+    assert carol_sees() == 0  # carol n'a pas accès à l'espace
+    assert c.post("/api/v1/groups", headers=env["carol"], json={"name": "x"}).status_code == 403
+    gid = c.post("/api/v1/groups", headers=admin, json={"name": "Service juridique"}).json()["id"]
+    assert c.post("/api/v1/groups", headers=admin, json={"name": "Service juridique"}).status_code == 409
+    assert c.put(f"/api/v1/groups/{gid}/members", headers=admin, json=[str(uuid.uuid4())]).status_code == 422
+    assert c.put(f"/api/v1/groups/{gid}/members", headers=admin, json=[carol_id]).status_code == 204
+    grants = [{"principal_type": "user", "principal_id": env["bob_id"]}]
+    assert (
+        c.put(
+            f"/api/v1/spaces/{env['space']}/grants",
+            headers=admin,
+            json=[*grants, {"principal_type": "group", "principal_id": gid}],
+        ).status_code
+        == 200
+    )
+    try:
+        assert carol_sees() > 0  # accès par le groupe
+        listed = next(g for g in c.get("/api/v1/groups", headers=admin).json()["items"] if g["id"] == gid)
+        assert listed["members"] == [carol_id]
+        assert c.put(f"/api/v1/groups/{gid}/members", headers=admin, json=[]).status_code == 204
+        assert carol_sees() == 0  # retirée du groupe : plus d'accès, immédiatement
+        assert c.put(f"/api/v1/groups/{gid}/members", headers=admin, json=[carol_id]).status_code == 204
+        assert c.delete(f"/api/v1/groups/{gid}", headers=admin).status_code == 204
+        assert carol_sees() == 0  # groupe supprimé avec ses autorisations
+        space = next(s for s in c.get("/api/v1/spaces", headers=admin).json()["items"] if s["id"] == env["space"])
+        assert all(g["principal_type"] == "user" for g in space["grants"])
+    finally:
+        c.put(f"/api/v1/spaces/{env['space']}/grants", headers=admin, json=grants)

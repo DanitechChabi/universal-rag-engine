@@ -225,7 +225,7 @@ export const t = {
     } as Record<string, string>,
   },
   admin: {
-    tabs: { users: "Utilisateurs", spaces: "Espaces et autorisations", identities: "Correspondance des comptes", ai: "Modèles d'IA", jobs: "Tâches" },
+    tabs: { users: "Utilisateurs", groups: "Groupes", spaces: "Espaces et autorisations", identities: "Correspondance des comptes", ai: "Modèles d'IA", jobs: "Tâches" },
     login: "Identifiant",
     name: "Nom",
     email: "Courriel",
@@ -237,6 +237,17 @@ export const t = {
     newUser: "Nouvel utilisateur",
     create: "Créer",
     userCreated: "Compte créé.",
+    groupsIntro:
+      "Un groupe rassemble des utilisateurs (un service, une équipe) pour leur ouvrir un espace en une fois. Les droits changent immédiatement quand on modifie ses membres.",
+    noGroup: "Aucun groupe pour l'instant.",
+    noMember: "Aucun membre.",
+    editMembers: "Modifier les membres",
+    membersSaved: "Membres enregistrés : effet immédiat.",
+    renameGroup: "Renommer",
+    deleteGroup: "Supprimer",
+    confirmDeleteGroup: (name: string) => `Supprimer le groupe « ${name} » ? Ses membres perdront les accès qu'ils tenaient de lui.`,
+    newGroup: "Nom du nouveau groupe",
+    groupLabel: (name: string) => `Groupe : ${name}`,
     issueCode: "Code de récupération",
     codeFor: (login: string) => `Code de récupération pour ${login}`,
     codeUntil: (time: string) =>

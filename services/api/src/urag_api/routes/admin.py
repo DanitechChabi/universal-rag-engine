@@ -400,3 +400,103 @@ def health(state: AppState = Depends(get_state)):
         checks["qdrant"] = "error"
     status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
     return {"status": status, "services": checks}
+
+
+# ------------------------------------------------------------------ groupes (§10.7, §11)
+
+
+class GroupIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+def _group_exists(conn, group_id: uuid.UUID) -> None:
+    if conn.execute(text("SELECT 1 FROM groups WHERE id = :g"), {"g": group_id}).first() is None:
+        raise problem(404, "group.not_found", "Groupe introuvable")
+
+
+@router.get("/groups")
+def list_groups(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    with state.db.org(user.org_id) as conn:
+        rows = conn.execute(
+            text("""SELECT g.id, g.name,
+                           coalesce(array_agg(gm.user_id) FILTER (WHERE gm.user_id IS NOT NULL), '{}') AS members
+                    FROM groups g LEFT JOIN group_members gm ON gm.group_id = g.id
+                    GROUP BY g.id, g.name ORDER BY g.name""")
+        ).all()
+    return {"items": [{"id": str(r.id), "name": r.name, "members": [str(m) for m in r.members]} for r in rows]}
+
+
+@router.post("/groups", status_code=201)
+def create_group(body: GroupIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    try:
+        with state.db.org(user.org_id) as conn:
+            gid = conn.execute(
+                text("INSERT INTO groups (org_id, name) VALUES (:o, :n) RETURNING id"),
+                {"o": user.org_id, "n": body.name.strip()},
+            ).scalar_one()
+            record(conn, user.org_id, "group.create", actor=user.user_id, target_type="group", target_id=str(gid))
+    except IntegrityError as e:
+        raise problem(409, "group.exists", "Un groupe porte déjà ce nom") from e
+    return {"id": str(gid)}
+
+
+@router.put("/groups/{group_id}", status_code=204)
+def rename_group(
+    group_id: uuid.UUID,
+    body: GroupIn,
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    try:
+        with state.db.org(user.org_id) as conn:
+            _group_exists(conn, group_id)
+            conn.execute(text("UPDATE groups SET name = :n WHERE id = :g"), {"n": body.name.strip(), "g": group_id})
+            record(conn, user.org_id, "group.update", actor=user.user_id, target_type="group", target_id=str(group_id))
+    except IntegrityError as e:
+        raise problem(409, "group.exists", "Un groupe porte déjà ce nom") from e
+
+
+@router.delete("/groups/{group_id}", status_code=204)
+def delete_group(
+    group_id: uuid.UUID, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    """Le groupe et ses autorisations disparaissent ensemble : ses membres perdent immédiatement
+    les accès qu'ils tenaient de lui (droits recalculés à chaque question)."""
+    with state.db.org(user.org_id) as conn:
+        _group_exists(conn, group_id)
+        conn.execute(
+            text("DELETE FROM space_grants WHERE principal_type = 'group' AND principal_id = :g"), {"g": group_id}
+        )
+        conn.execute(text("DELETE FROM groups WHERE id = :g"), {"g": group_id})
+        record(conn, user.org_id, "group.delete", actor=user.user_id, target_type="group", target_id=str(group_id))
+
+
+@router.put("/groups/{group_id}/members", status_code=204)
+def set_members(
+    group_id: uuid.UUID,
+    members: list[uuid.UUID],
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Remplace la liste des membres ; effet immédiat sur les droits."""
+    wanted = sorted(set(members))
+    with state.db.org(user.org_id) as conn:
+        _group_exists(conn, group_id)
+        known = set(conn.execute(text("SELECT id FROM users WHERE id = ANY(:ids)"), {"ids": wanted}).scalars().all())
+        if len(known) != len(wanted):
+            raise problem(422, "group.bad_member", "Utilisateur inconnu")
+        conn.execute(text("DELETE FROM group_members WHERE group_id = :g"), {"g": group_id})
+        for uid in wanted:
+            conn.execute(
+                text("INSERT INTO group_members (org_id, group_id, user_id) VALUES (:o, :g, :u)"),
+                {"o": user.org_id, "g": group_id, "u": uid},
+            )
+        record(
+            conn,
+            user.org_id,
+            "group.members",
+            actor=user.user_id,
+            target_type="group",
+            target_id=str(group_id),
+            details={"members": len(wanted)},
+        )
