@@ -470,3 +470,75 @@ def test_19_mention_ajoutee_meme_si_le_modele_l_oublie(env, database):
                 text("UPDATE document_versions SET warnings = CAST(:w AS jsonb) WHERE id = :v"),
                 {"w": json.dumps(old), "v": version},
             )
+
+
+def test_20_reprise_de_la_reponse_precedente(env):
+    """§8.4 : « Résume », « Traduis en anglais »… retravaillent la réponse précédente avec ses mêmes sources."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c, adapter = env["client"], env["adapter"]
+    first = dict(
+        sse_events(c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"}).text)
+    )
+    conv = first["meta"]["conversation_id"]
+    cited = {x["chunk_id"] for x in first["citations"]["items"]}
+    r = c.post("/api/v1/chat", headers=env["bob"], json={"question": "Traduis en anglais", "conversation_id": conv})
+    events = dict(sse_events(r.text))
+    assert events["meta"]["reprise"] is True
+    sent = adapter.last_messages[-1].content
+    assert "RÉPONSE PRÉCÉDENTE" in sent and "LANGUE DE LA RÉPONSE : anglais" in sent and "450 000" in sent
+    assert "[1]" not in sent.split("RÉPONSE PRÉCÉDENTE")[1].split("DEMANDE")[0]  # anciens renvois retirés
+    assert {x["chunk_id"] for x in events["citations"]["items"]} <= cited  # mêmes sources
+    # Une nouvelle question n'est pas une reprise.
+    r = c.post(
+        "/api/v1/chat",
+        headers=env["bob"],
+        json={"question": "Résume le contrat de bail Alpha", "conversation_id": conv},
+    )
+    assert dict(sse_events(r.text))["meta"]["reprise"] is False
+
+
+def test_21_reprise_sans_droits_ne_redonne_pas_les_extraits(env):
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c = env["client"]
+    conv = dict(
+        sse_events(c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"}).text)
+    )["meta"]["conversation_id"]
+    grants = [{"principal_type": "user", "principal_id": env["bob_id"]}]
+    c.put(f"/api/v1/spaces/{env['space']}/grants", headers=env["admin_a"], json=[])
+    try:
+        r = c.post("/api/v1/chat", headers=env["bob"], json={"question": "Résume", "conversation_id": conv})
+        events = dict(sse_events(r.text))
+        assert not events["meta"].get("reprise")  # aucun passage relu : pas de reprise
+        assert events["done"]["insufficient"] and "450" not in events["done"]["answer"]
+    finally:
+        c.put(f"/api/v1/spaces/{env['space']}/grants", headers=env["admin_a"], json=grants)
+
+
+def test_22_reprise_sans_renvoi_garde_ses_sources(env):
+    """§8.3 : une traduction sans renvoi [n] affiche quand même les sources de la réponse reprise."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c = env["client"]
+    first = dict(
+        sse_events(c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"}).text)
+    )
+    conv = first["meta"]["conversation_id"]
+    adapter = env["adapter"]
+
+    def chat(model, messages, result):
+        adapter.last_messages = messages
+        yield "The monthly rent is 450,000 CFA francs."
+
+    original, adapter.chat = adapter.chat, chat
+    try:
+        r = c.post("/api/v1/chat", headers=env["bob"], json={"question": "Traduis en anglais", "conversation_id": conv})
+    finally:
+        adapter.chat = original
+    events = dict(sse_events(r.text))
+    items = events["citations"]["items"]
+    assert events["meta"]["reprise"] and items and all(x["inferred"] for x in items)

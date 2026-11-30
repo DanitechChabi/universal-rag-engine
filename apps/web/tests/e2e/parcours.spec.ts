@@ -280,3 +280,11 @@ test("écran de connexion et récupération de compte par code (§10.2)", async 
   await visitor.getByRole("button", { name: "Se connecter" }).click();
   await expect(visitor.getByLabel("Posez votre question…")).toBeVisible();
 });
+
+test("assistant : retravailler la réponse précédente avec les mêmes sources (§8.4)", async ({ page }) => {
+  await login(page, "alice");
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  const reworked = await ask(page, "Résume en une phrase");
+  await expect(reworked.getByText("Réponse précédente retravaillée, à partir des mêmes sources.")).toBeVisible();
+  await expect(reworked.getByRole("button", { name: /source/ })).toBeVisible();
+});

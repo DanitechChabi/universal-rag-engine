@@ -64,3 +64,49 @@ def test_avertissement_documents_illisibles_ou_incomplets():
     assert "page 4, 7" in passage_warning(["qualité OCR insuffisante page(s) 4, 7"], 4, 8)
     assert passage_warning(["qualité OCR insuffisante page(s) 4"], 5, 6) is None
     assert passage_warning([], 1, 1) is None and passage_warning(None, None, None) is None
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Résume",
+        "Résume ta réponse",
+        "Plus simplement",
+        "Explique plus simplement s'il te plaît",
+        "En 3 points",
+        "Fais une liste",
+        "Traduis en anglais",
+        "Plus court",
+        "Summarize",
+        "Make it simpler",
+    ],
+)
+def test_demandes_de_reprise(message):
+    from urag_core.rag import rework_request
+
+    assert rework_request(message)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Résume le rapport annuel 2025",
+        "Explique l'article 3 du contrat",
+        "Traduis le titre du document",
+        "Quel est le loyer ?",
+        "Merci",
+        "Et sa durée ?",
+    ],
+)
+def test_nouvelles_questions_pas_des_reprises(message):
+    from urag_core.rag import rework_request
+
+    assert not rework_request(message)
+
+
+def test_langue_demandee():
+    from urag_core.rag import target_language
+
+    assert target_language("Traduis en anglais") == "anglais"
+    assert target_language("Translate into French") == "français"
+    assert target_language("Résume") == "français"

@@ -174,6 +174,11 @@ toujours (« Attention : … [n] »), même si le modèle l'a oublié. Quand les
 pas, `done.documents_non_lus` compte les documents accessibles à l'utilisateur mais non lus
 (illisibles, en échec ou en cours d'indexation) : la réponse s'y trouve peut-être.
 
+Reprise (§8.4) : un message qui demande seulement de retravailler la réponse précédente (« Résume »,
+« Plus simplement », « En 3 points », « Traduis en anglais ») réutilise les passages qu'elle citait,
+relus avec les droits du moment, sans nouvelle recherche ; `meta.reprise` vaut alors `true`. Sans
+renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
+
 - Si la politique impose de prévenir avant un appel externe, un évènement
   `external_notice` est envoyé avant tout `token`.
 - `error` (problem+json) peut survenir à tout moment ; la génération est alors

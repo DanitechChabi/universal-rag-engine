@@ -7,6 +7,7 @@ atteignent le modèle. Les évènements produits correspondent au flux SSE de
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import uuid
 from collections.abc import Callable, Iterator
@@ -17,9 +18,9 @@ from sqlalchemy import text
 
 from ..ai import ChatMessage, DataKind, ModelRouter, Policy, PolicyError, ProviderError
 from ..audit import record
-from ..citations import INSUFFICIENT, build_context, pages_label, sanitize, validate
+from ..citations import INSUFFICIENT, Citation, build_context, pages_label, sanitize, validate
 from ..extraction import detect_language
-from ..permissions import AccessScope
+from ..permissions import AccessScope, late_check
 from ..retrieval import Retriever, SearchBusy, SearchFilters
 from ..storage import Database
 from ..usage import external_allowed, record_usage
@@ -199,6 +200,162 @@ def social_intent(message: str) -> str | None:
     return None
 
 
+# Reprise de la réponse précédente (§8.4, contexte conversationnel) : « résume », « plus simplement »,
+# « en 3 points », « traduis en anglais »… Le message ne contient que ces mots : « Résume le rapport
+# annuel » reste une nouvelle question (recherche dans les documents).
+_REWORK_TRIGGERS = {
+    "résume",
+    "résumer",
+    "résumé",
+    "résumes",
+    "simplifie",
+    "simplifier",
+    "simplement",
+    "simple",
+    "reformule",
+    "reformuler",
+    "traduis",
+    "traduire",
+    "traduction",
+    "liste",
+    "puces",
+    "points",
+    "court",
+    "courte",
+    "bref",
+    "brève",
+    "détaille",
+    "détailler",
+    "développe",
+    "développer",
+    "explique",
+    "expliquer",
+    "synthèse",
+    "summarize",
+    "summarise",
+    "summary",
+    "simpler",
+    "shorter",
+    "translate",
+    "bullet",
+    "bullets",
+    "list",
+    "rephrase",
+}
+_REWORK_FILLER = {
+    "en",
+    "plus",
+    "moins",
+    "de",
+    "des",
+    "du",
+    "le",
+    "la",
+    "les",
+    "ta",
+    "ton",
+    "votre",
+    "réponse",
+    "cela",
+    "ça",
+    "ca",
+    "ce",
+    "moi",
+    "me",
+    "m'",
+    "peux-tu",
+    "pouvez-vous",
+    "peux",
+    "pouvez",
+    "tu",
+    "vous",
+    "stp",
+    "svp",
+    "s'il",
+    "te",
+    "plaît",
+    "merci",
+    "une",
+    "un",
+    "sous",
+    "forme",
+    "phrase",
+    "phrases",
+    "mots",
+    "anglais",
+    "français",
+    "english",
+    "french",
+    "et",
+    "avec",
+    "termes",
+    "langage",
+    "clair",
+    "clairement",
+    "encore",
+    "mieux",
+    "please",
+    "it",
+    "in",
+    "into",
+    "points",
+    "a",
+    "the",
+    "more",
+    "make",
+    "can",
+    "you",
+    "your",
+    "answer",
+    "that",
+    "this",
+    "fais",
+    "faire",
+    "fais-en",
+    "donne",
+    "donne-moi",
+    "dis",
+    "dis-le",
+    "le-moi",
+    "résume-moi",
+    "explique-moi",
+    "à",
+    "pour",
+    "enfant",
+    "débutant",
+    "non-spécialiste",
+    "quelques",
+    "deux",
+    "trois",
+    "quatre",
+    "cinq",
+}
+
+
+def rework_request(message: str) -> bool:
+    """Demande de retravailler la réponse précédente, sans nouvelle question."""
+    words = _SOCIAL_WORD.findall(message.lower().replace("’", "'"))
+    if not words or len(words) > 12:
+        return False
+    vocabulary = _REWORK_TRIGGERS | _REWORK_FILLER
+    return all(w in vocabulary for w in words) and bool(_REWORK_TRIGGERS & set(words))
+
+
+def target_language(message: str) -> str:
+    low = message.lower()
+    if "anglais" in low or "english" in low:
+        return "anglais"
+    if "français" in low or "french" in low:
+        return "français"
+    return "anglais" if detect_language(message) == "en" else "français"
+
+
+REWORK_RULE = """
+
+La DEMANDE porte sur la RÉPONSE PRÉCÉDENTE : retravaille-la comme demandé (résumer, simplifier, mettre en \
+liste, traduire, développer), uniquement à partir des EXTRAITS, sans ajouter d'information qu'ils ne contiennent \
+pas, et en citant les extraits [n] comme d'habitude."""
+
 _DIGITS = re.compile(r"\d+")
 _CONVERSATION_FALLBACK = {
     "fr": "Je suis l'assistant documentaire de votre organisation : posez-moi une question sur vos documents, "
@@ -357,8 +514,10 @@ class RagOrchestrator:
         if intent is not None:
             yield from self._converse(org_id, user_id, conversation_id, question, intent, model_id)
             return
-        rewritten = self.standalone_question(org_id, user_id, conversation_id, question)
+        rework = conversation_id is not None and rework_request(question)
+        rewritten = None if rework else self.standalone_question(org_id, user_id, conversation_id, question)
         asked = rewritten or question  # question utilisée pour la recherche et transmise au modèle
+        previous: str | None = None  # réponse précédente à retravailler (§8.4)
         try:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
@@ -367,9 +526,14 @@ class RagOrchestrator:
                     text("INSERT INTO messages (org_id, conversation_id, role, content) VALUES (:o, :c, 'user', :q)"),
                     {"o": org_id, "c": conversation_id, "q": question},
                 )
-                found = self.retriever.search(
-                    conn, scope, asked, limit=self.context_passages * 2, candidates=self.candidates, filters=filters
-                )
+                found = self._previous_passages(conn, scope, conversation_id) if rework else None
+                if found:
+                    previous = found[0]
+                    found = found[1]
+                else:
+                    found = self.retriever.search(
+                        conn, scope, asked, limit=self.context_passages * 2, candidates=self.candidates, filters=filters
+                    )
                 # Passages contenant des consignes adressées à une IA : jamais envoyés au modèle.
                 suspicious = [p for p in found if p.suspicious]
                 passages = [p for p in found if not p.suspicious][: self.context_passages]
@@ -382,11 +546,14 @@ class RagOrchestrator:
                     actor=user_id,
                     target_type="conversation",
                     target_id=str(conversation_id),
-                    details=(
-                        {"question": question, **({"reformulee": rewritten} if rewritten else {})}
-                        if log_question_text(conn, org_id)
-                        else {}
-                    ),
+                    details={
+                        **(
+                            {"question": question, **({"reformulee": rewritten} if rewritten else {})}
+                            if log_question_text(conn, org_id)
+                            else {}
+                        ),
+                        **({"reprise": True} if previous is not None else {}),
+                    },
                 )
                 if suspicious:
                     record(
@@ -431,14 +598,24 @@ class RagOrchestrator:
             )
             return
 
-        messages = [
-            ChatMessage("system", SYSTEM_PROMPT),
-            ChatMessage(
-                "user",
-                f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
-                f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
-            ),
-        ]
+        if previous is not None:
+            messages = [
+                ChatMessage("system", SYSTEM_PROMPT + REWORK_RULE),
+                ChatMessage(
+                    "user",
+                    f"EXTRAITS :\n\n{build_context(passages)}\n\nRÉPONSE PRÉCÉDENTE :\n{_REFS.sub('', previous)}"
+                    f"\n\nDEMANDE : {question}\n\nLANGUE DE LA RÉPONSE : {target_language(question)}",
+                ),
+            ]
+        else:
+            messages = [
+                ChatMessage("system", SYSTEM_PROMPT),
+                ChatMessage(
+                    "user",
+                    f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
+                    f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
+                ),
+            ]
         if self.trace is not None:
             self.trace(question, passages, messages)
         try:
@@ -464,6 +641,7 @@ class RagOrchestrator:
                     "conversation_id": str(conversation_id),
                     "model": {"id": model.id, "name": model.name, "locality": model.locality} if model else None,
                     "question_reformulee": rewritten,
+                    "reprise": previous is not None,
                 },
             )
             yield Event("sources", {"candidates": len(passages)})
@@ -475,6 +653,12 @@ class RagOrchestrator:
             yield Event("error", {"code": "ai.unavailable", "detail": str(e) or "réponse vide"})
             return
         validated = validate("".join(chunks), passages)
+        if previous is not None and not validated.citations and not validated.insufficient:
+            # Reprise (traduction, résumé…) sans renvoi [n] : ses sources sont par construction les passages
+            # de la réponse précédente (§8.3 : toute réponse affiche ses sources), marquées « déduites ».
+            validated = dataclasses.replace(
+                validated, citations=[Citation(i, p, inferred=True) for i, p in enumerate(passages, start=1)]
+            )
         answer = with_warnings(validated.text, validated.citations, validated.insufficient)
         yield Event(
             "citations",
@@ -594,6 +778,29 @@ class RagOrchestrator:
                 **(extra or {}),
             },
         )
+
+    def _previous_passages(self, conn, scope, conversation_id) -> tuple[str, list] | None:
+        """Dernière réponse sourcée de la conversation et ses passages cités, relus avec les droits
+        d'aujourd'hui (un passage devenu inaccessible est écarté, comme pour une recherche)."""
+        prev = conn.execute(
+            text("""SELECT m.id, m.content FROM messages m
+                    WHERE m.conversation_id = :c AND m.role = 'assistant' AND NOT m.insufficient
+                      AND EXISTS (SELECT 1 FROM citations c WHERE c.message_id = m.id)
+                    ORDER BY m.created_at DESC, m.id DESC LIMIT 1"""),
+            {"c": conversation_id},
+        ).first()
+        if prev is None:
+            return None
+        chunks = conn.execute(
+            text("SELECT DISTINCT ON (chunk_id) chunk_id, rank FROM citations WHERE message_id = :m"),
+            {"m": prev.id},
+        ).all()
+        ranked = [(r.chunk_id, 1.0, ("reprise",)) for r in sorted(chunks, key=lambda r: r.rank)]
+        passages = self.retriever.load(conn, scope, ranked)
+        if self.retriever.late_check and passages:
+            allowed = late_check(conn, scope, list(dict.fromkeys(p.document_id for p in passages)))
+            passages = [p for p in passages if p.document_id in allowed]
+        return (prev.content, passages) if passages else None
 
     def _unread(self, org_id: uuid.UUID, user_id: uuid.UUID) -> int:
         """Documents accessibles à l'utilisateur mais non lus (illisibles, en échec ou pas encore indexés) :

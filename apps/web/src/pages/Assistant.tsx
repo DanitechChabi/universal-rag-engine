@@ -41,6 +41,7 @@ type Turn = {
   error?: string;
   messageId?: string;
   unread?: number;
+  reworked?: boolean;
 };
 
 type ConversationSummary = {
@@ -218,6 +219,7 @@ export function Assistant() {
                 model: ev.data.model,
                 locality: ev.data.model?.locality ?? null,
                 rewritten: ev.data.question_reformulee,
+                reworked: ev.data.reprise ?? false,
               });
               if (!conversationId) {
                 createdHere.current = ev.data.conversation_id;
@@ -557,6 +559,7 @@ function Answer({
       {turn.rewritten && (
         <div className="small muted">{a.rewritten(turn.rewritten)}</div>
       )}
+      {turn.reworked && <div className="small muted">{a.reworked}</div>}
       <div className="answer-text">
         {turn.content === "" && turn.status === "streaming" && (
           <span className="muted">{a.searching}</span>

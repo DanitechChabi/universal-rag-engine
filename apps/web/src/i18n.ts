@@ -85,6 +85,7 @@ export const t = {
     unavailable: "Le modèle de réponse est indisponible. Réessayez dans un instant.",
     busy: "Le serveur traite déjà beaucoup de questions. Réessayez dans un instant.",
     warning: (detail: string) => `Attention : ${detail}.`,
+    reworked: "Réponse précédente retravaillée, à partir des mêmes sources.",
     unread: (n: number) =>
       n > 1
         ? `${n} documents de vos sources n'ont pas pu être lus ou sont en cours d'indexation : la réponse s'y trouve peut-être.`
