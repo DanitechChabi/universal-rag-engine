@@ -279,3 +279,49 @@ def set_settings_rag(
                 {"o": user.org_id, "k": key, "v": json.dumps(value), "u": user.user_id},
             )
         record(conn, user.org_id, "settings.rag", actor=user.user_id, details=body.model_dump())
+
+
+# ------------------------------------------------------------------ sauvegardes (§10.7, §16)
+
+
+@router.get("/admin/backups")
+def list_backups(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    """Historique des sauvegardes (faites par le serveur : chaque nuit, ou à la demande)."""
+    with state.db.org(user.org_id) as conn:
+        rows = conn.execute(
+            text("""SELECT id, kind, status, location, size_bytes, started_at, finished_at, error
+                    FROM backups ORDER BY started_at DESC LIMIT 60""")
+        ).all()
+    return {
+        "items": [
+            {
+                "id": str(r.id),
+                "kind": r.kind,
+                "status": r.status,
+                "name": r.location.rstrip("/").rsplit("/", 1)[-1] if r.location else None,
+                "size_bytes": r.size_bytes,
+                "started_at": r.started_at,
+                "finished_at": r.finished_at,
+                "error": r.error,
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.post("/admin/backup", status_code=202)
+def request_backup(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    """Demande une sauvegarde complète et vérifiée ; le serveur l'exécute dans la minute qui suit
+    (backup.sh --if-requested, planifié à l'installation) avec ses propres droits."""
+    with state.db.org(user.org_id) as conn:
+        pending = conn.execute(
+            text("SELECT count(*) FROM backups WHERE status IN ('requested', 'running')")
+        ).scalar_one()
+        if pending:
+            raise problem(409, "backup.pending", "Une sauvegarde est déjà demandée ou en cours")
+        conn.execute(
+            text("""INSERT INTO backups (org_id, kind, status, location)
+                    VALUES (:o, 'manual', 'requested', '')"""),
+            {"o": user.org_id},
+        )
+        record(conn, user.org_id, "backup.request", actor=user.user_id)

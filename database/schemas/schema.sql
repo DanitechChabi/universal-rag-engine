@@ -660,7 +660,7 @@ CREATE TABLE backups (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     org_id       uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     kind         text NOT NULL CHECK (kind IN ('manual', 'scheduled')),
-    status       text NOT NULL CHECK (status IN ('running', 'succeeded', 'failed', 'verified')),
+    status       text NOT NULL CHECK (status IN ('requested', 'running', 'succeeded', 'failed', 'verified')),  -- requested : migration 0013
     location     text NOT NULL,
     sha256       bytea,
     size_bytes   bigint,

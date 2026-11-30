@@ -198,6 +198,11 @@ sudo infrastructure/scripts/restore.sh confirm /var/lib/urag/backups/urag-202611
 ```
 
 - **Planifiée** chaque nuit à 2 h 17 par l'installation (`/etc/cron.d/urag-backup`, RPO 24 h) ;
+- **À la demande** depuis l'administration (onglet « Sauvegardes ») : l'API dépose une demande,
+  exécutée dans la minute par le serveur (`backup.sh --if-requested`, planifié chaque minute, sans
+  effet sans demande ; `flock` empêche deux sauvegardes simultanées) ; historique et état visibles
+  dans le même onglet ; chaque sauvegarde est journalisée dans l'audit (`backup.verified`,
+  `backup.failed`) ;
   copier aussi les sauvegardes hors du serveur (`--dest` vers un partage ou un disque externe).
 - **Vérification** : chaque sauvegarde est restaurée dans une base temporaire ; les nombres de
   lignes de 11 tables sont comparés ; elle n'est marquée `verified` (table `backups`) qu'ensuite.

@@ -772,3 +772,20 @@ def test_29_parametres_rag_par_organisation(env, database):
         assert "question" not in details  # texte des questions non conservé (Q5)
     finally:
         c.put("/api/v1/admin/settings", headers=admin, json={"log_question_text": True, "context_passages": 6})
+
+
+def test_30_sauvegarde_demandee_depuis_l_administration(env, database):
+    """§10.7, §16 : demande de sauvegarde (exécutée par le serveur) et historique."""
+    c, admin = env["client"], env["admin_a"]
+    assert c.post("/api/v1/admin/backup", headers=env["bob"]).status_code == 403
+    assert c.post("/api/v1/admin/backup", headers=admin).status_code == 202
+    try:
+        assert c.post("/api/v1/admin/backup", headers=admin).status_code == 409  # une seule demande à la fois
+        items = c.get("/api/v1/admin/backups", headers=admin).json()["items"]
+        assert items[0]["status"] == "requested" and items[0]["kind"] == "manual"
+        assert not any(
+            i["status"] == "requested" for i in c.get("/api/v1/admin/backups", headers=env["admin_b"]).json()["items"]
+        )
+    finally:
+        with create_engine(database["admin_url"]).begin() as conn:
+            conn.execute(text("DELETE FROM backups WHERE status = 'requested'"))

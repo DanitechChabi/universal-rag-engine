@@ -201,7 +201,9 @@ if [[ -d /etc/cron.d ]]; then
   cat > /etc/cron.d/urag-backup <<CRON
 # Universal RAG Engine : sauvegarde vérifiée chaque nuit (14 conservées). Journal : /var/log/urag-backup.log
 SHELL=/bin/bash
-17 2 * * * root $INFRA/scripts/backup.sh --kind scheduled >> /var/log/urag-backup.log 2>&1
+17 2 * * * root flock /run/urag-backup.lock $INFRA/scripts/backup.sh --kind scheduled >> /var/log/urag-backup.log 2>&1
+# Sauvegarde demandée depuis l'administration : vérifiée chaque minute (rien à faire sans demande).
+* * * * * root flock -n /run/urag-backup.lock $INFRA/scripts/backup.sh --if-requested >> /var/log/urag-backup.log 2>&1
 CRON
   chmod 644 /etc/cron.d/urag-backup
   echo "planifiée à 2 h 17 (/etc/cron.d/urag-backup) ; copiez aussi les sauvegardes hors du serveur (--dest)"

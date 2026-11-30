@@ -44,6 +44,7 @@ export function Admin() {
     ["correspondances", m.tabs.identities],
     ["ia", m.tabs.ai],
     ["taches", m.tabs.jobs],
+    ["sauvegardes", m.tabs.backups],
     ["parametres", m.tabs.settings],
   ];
   return (
@@ -62,6 +63,7 @@ export function Admin() {
       {tab === "correspondances" && <Identities />}
       {tab === "ia" && <AdminAI />}
       {tab === "taches" && <Jobs />}
+      {tab === "sauvegardes" && <Backups />}
       {tab === "parametres" && (
         <>
           <RagSettings />
@@ -270,6 +272,84 @@ function RecoverySettings() {
         </button>
       </div>
     </form>
+  );
+}
+
+type Backup = {
+  id: string;
+  kind: string;
+  status: string;
+  name: string | null;
+  size_bytes: number | null;
+  started_at: string;
+  finished_at: string | null;
+  error: string | null;
+};
+
+function Backups() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const backups = useQuery({
+    queryKey: ["backups"],
+    queryFn: () => api<{ items: Backup[] }>("/admin/backups"),
+    refetchInterval: 10000,
+  });
+  const request = useMutation({
+    mutationFn: () => post("/admin/backup"),
+    onSuccess: () => {
+      notice.ok(m.backupRequested);
+      void qc.invalidateQueries({ queryKey: ["backups"] });
+    },
+    onError: notice.error,
+  });
+  const busy = backups.data?.items.some((b) => b.status === "requested" || b.status === "running");
+  return (
+    <>
+      <div className="page-head">
+        <p className="muted small">{m.backupsIntro}</p>
+        <button className="btn btn-primary" type="button" disabled={busy || request.isPending} onClick={() => request.mutate()}>
+          {m.backupNow}
+        </button>
+      </div>
+      {notice.view}
+      <div className="card table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{m.backupDate}</th>
+              <th>{m.backupKind}</th>
+              <th>{m.status}</th>
+              <th>{m.backupName}</th>
+              <th className="num">{m.backupSize}</th>
+              <th>{m.lastError}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {backups.data?.items.length === 0 && (
+              <tr>
+                <td colSpan={6} className="muted">
+                  {m.noBackup}
+                </td>
+              </tr>
+            )}
+            {backups.data?.items.map((b) => (
+              <tr key={b.id}>
+                <td>{formatDate(b.finished_at ?? b.started_at, true)}</td>
+                <td>{m.backupKinds[b.kind] ?? b.kind}</td>
+                <td>
+                  <span className={`badge ${b.status === "verified" ? "badge-ok" : b.status === "failed" ? "badge-danger" : "badge-accent"}`}>
+                    {m.backupStatus[b.status] ?? b.status}
+                  </span>
+                </td>
+                <td className="mono small">{b.name ?? ""}</td>
+                <td className="num">{b.size_bytes ? `${Math.round(b.size_bytes / 1048576)} Mo` : ""}</td>
+                <td className="small text-danger">{b.error ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
