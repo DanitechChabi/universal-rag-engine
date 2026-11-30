@@ -9,6 +9,7 @@ export type Citation = {
   excerpt: string | null;
   accessible?: boolean;
   inferred?: boolean;
+  warning?: string | null;
 };
 
 export type ModelInfo = { id: string; name: string; locality: "local" | "external" } | null;
@@ -18,7 +19,7 @@ export type ChatEvent =
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean } }
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number } }
   | { name: "error"; data: { code: string; detail: string } };
 
 export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {

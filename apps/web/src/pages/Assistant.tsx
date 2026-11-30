@@ -40,6 +40,7 @@ type Turn = {
   status: "streaming" | "done" | "stopped" | "error";
   error?: string;
   messageId?: string;
+  unread?: number;
 };
 
 type ConversationSummary = {
@@ -234,6 +235,7 @@ export function Assistant() {
               patch(key, {
                 content: ev.data.answer,
                 insufficient: ev.data.insufficient,
+                unread: ev.data.documents_non_lus ?? 0,
                 status: "done",
               });
               if (!ev.data.insufficient && !ev.data.conversation)
@@ -497,6 +499,11 @@ export function Assistant() {
                   {c.inferred ? ` · ${a.inferred}` : ""}
                 </div>
               )}
+              {c.warning && (
+                <p className="source-warning small" role="note">
+                  {a.warning(c.warning)}
+                </p>
+              )}
               {c.excerpt && (
                 <blockquote className="excerpt">{c.excerpt}</blockquote>
               )}
@@ -573,6 +580,13 @@ function Answer({
           <span className="caret" aria-hidden />
         )}
       </div>
+      {turn.status === "done" &&
+        turn.insufficient &&
+        (turn.unread ?? 0) > 0 && (
+          <div className="alert alert-warn small" role="note">
+            {a.unread(turn.unread ?? 0)}
+          </div>
+        )}
       {turn.status === "stopped" && (
         <div className="alert alert-warn small">{a.stopped}</div>
       )}

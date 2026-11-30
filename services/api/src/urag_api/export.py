@@ -30,7 +30,8 @@ def _source_line(c: dict) -> str:
     if c.get("modified"):
         y, m, d = c["modified"].split("-")
         date = f"modifié le {d}/{m}/{y}"
-    return f"[{c['rank']}] " + " — ".join(p for p in [*parts, date] if p)
+    warning = f"attention : {c['warning']}" if c.get("warning") else ""
+    return f"[{c['rank']}] " + " — ".join(p for p in [*parts, date, warning] if p)
 
 
 def turns(view: dict) -> list[tuple[str, dict | None]]:

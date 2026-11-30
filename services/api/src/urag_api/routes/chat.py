@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.audit import record
 from urag_core.citations import pages_label
+from urag_core.extraction import passage_warning
 from urag_core.permissions import AccessScope
 from urag_core.retrieval import SearchBusy, SearchFilters
 
@@ -64,6 +65,7 @@ def search(body: SearchIn, user: CurrentUser = Depends(require(*CAN_ASK)), state
                 "excerpt": p.text[:600],
                 "score": round(p.score, 5),
                 "suspect": p.suspicious,
+                "warning": p.warning,
                 "channels": list(p.channels),
             }
             for p in passages
@@ -247,10 +249,11 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         cites = conn.execute(
             text("""
             SELECT c.message_id, c.rank, c.document_id, c.page_start, c.page_end, c.excerpt, d.title,
-                   d.source_modified_at, s.name AS source_name,
+                   d.source_modified_at, s.name AS source_name, v.warnings,
                    (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) AND d.acl_status = 'complete'
                     AND d.deleted_at IS NULL) AS accessible
             FROM citations c JOIN documents d ON d.id = c.document_id JOIN sources s ON s.id = d.source_id
+            LEFT JOIN document_versions v ON v.id = c.version_id
             WHERE c.message_id = ANY(CAST(:ids AS uuid[])) ORDER BY c.rank"""),
             {"keys": list(scope.keys), "ids": [str(m.id) for m in messages]},
         ).all()
@@ -266,6 +269,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "excerpt": c.excerpt if c.accessible else None,
                 "source": c.source_name if c.accessible else None,
                 "modified": c.source_modified_at.date().isoformat() if c.accessible and c.source_modified_at else None,
+                "warning": passage_warning(c.warnings, c.page_start, c.page_end) if c.accessible else None,
                 "accessible": c.accessible,
             }
         )

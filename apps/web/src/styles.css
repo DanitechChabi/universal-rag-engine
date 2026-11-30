@@ -202,6 +202,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .export-links svg { width: 14px; height: 14px; }
 .code-card { display: grid; gap: 6px; justify-items: start; border-color: var(--accent); }
 .code-card .code-value.mono { font-size: 26px; letter-spacing: 3px; font-weight: 600; margin: 0; }
+.source-warning { margin: 6px 0; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--warn-soft, var(--surface-2)); color: var(--warn, inherit); }
 .msg-masked { font-style: italic; opacity: .75; }
 .thread { display: grid; grid-template-rows: 1fr auto; grid-auto-rows: auto; min-height: 0; }
 .messages { overflow: auto; padding: 28px clamp(16px, 4vw, 48px); display: flex; flex-direction: column; gap: 18px; }

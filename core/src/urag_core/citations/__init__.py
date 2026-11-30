@@ -41,6 +41,8 @@ def build_context(passages: list[Passage]) -> str:
         head = " — ".join(
             x for x in (p.title, p.context, p.source_name, pages_label(p), " > ".join(p.section_path)) if x
         )
+        if p.warning:
+            head += f" — AVERTISSEMENT : {p.warning}"
         parts.append(f"[{n}] {neutralize(head)}\n{OPEN}\n{neutralize(p.text)}\n{CLOSE}")
     return "\n\n".join(parts)
 

@@ -413,6 +413,30 @@ MAX_UNCOMPRESSED = 512 * 1024 * 1024
 MAX_RATIO = 200  # compression au-delà de 200:1 sur un gros élément : anormale pour un document
 
 
+_LOW_OCR = re.compile(r"qualité OCR insuffisante page\(s\) ([\d, ]+)")
+_EMPTY = re.compile(r"(\d+) page\(s\) sans texte")
+
+
+def passage_warning(warnings: list[str] | None, page_start: int | None, page_end: int | None) -> str | None:
+    """Avertissement à montrer avec un passage (§8.2 : documents illisibles ou incomplets), d'après les
+    avertissements d'extraction de sa version (format produit par ``extract_pdf`` ci-dessus)."""
+    low: set[int] = set()
+    empty = 0
+    for w in warnings or []:
+        if m := _LOW_OCR.search(w):
+            low |= {int(x) for x in m.group(1).replace(" ", "").split(",") if x}
+        if m := _EMPTY.search(w):
+            empty += int(m.group(1))
+    if page_start is not None and low:
+        pages = sorted(p for p in range(page_start, (page_end or page_start) + 1) if p in low)
+        if pages:
+            label = ", ".join(map(str, pages))
+            return f"texte reconnu par OCR de qualité insuffisante (page {label}) : à vérifier dans l'original"
+    if empty:
+        return f"document incomplet : {empty} page(s) illisible(s) n'ont pas pu être lues"
+    return None
+
+
 def check_archive(path: Path) -> None:
     try:
         with zipfile.ZipFile(path) as z:

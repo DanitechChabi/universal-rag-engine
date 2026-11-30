@@ -162,10 +162,17 @@ event: sources     data: {"candidates": 12}                 # nombre de passages
 event: token       data: {"text": "Le loyer mensuel est "}  # répété
 event: citations   data: {"items": [{"rank": 1, "document_id": "...", "title": "Contrat de bail 2024",
                           "source": "Coffre M-Files", "pages": [3, 3], "excerpt": "...",
-                          "version": "5", "open_url": "/api/v1/documents/…/open"}]}
-event: done        data: {"insufficient": false, "tokens_in": 3120, "tokens_out": 210,
+                          "version": "5", "open_url": "/api/v1/documents/…/open",
+                          "warning": null}]}
+event: done        data: {"insufficient": false, "answer": "...", "tokens_in": 3120, "tokens_out": 210,
                           "removed_citations": 0}
 ```
+
+§8.2 du cahier des charges : `warning` signale un extrait issu d'une page mal reconnue par l'OCR ou
+d'un document incomplet (pages illisibles) ; la réponse finale (`done.answer`) le mentionne
+toujours (« Attention : … [n] »), même si le modèle l'a oublié. Quand les documents ne suffisent
+pas, `done.documents_non_lus` compte les documents accessibles à l'utilisateur mais non lus
+(illisibles, en échec ou en cours d'indexation) : la réponse s'y trouve peut-être.
 
 - Si la politique impose de prévenir avant un appel externe, un évènement
   `external_notice` est envoyé avant tout `token`.

@@ -84,6 +84,11 @@ export const t = {
     interrupted: "La réponse a été interrompue avant la fin.",
     unavailable: "Le modèle de réponse est indisponible. Réessayez dans un instant.",
     busy: "Le serveur traite déjà beaucoup de questions. Réessayez dans un instant.",
+    warning: (detail: string) => `Attention : ${detail}.`,
+    unread: (n: number) =>
+      n > 1
+        ? `${n} documents de vos sources n'ont pas pu être lus ou sont en cours d'indexation : la réponse s'y trouve peut-être.`
+        : "1 document de vos sources n'a pas pu être lu ou est en cours d'indexation : la réponse s'y trouve peut-être.",
     model: "Modèle de réponse",
     autoModel: (n: string) => `Automatique (${n})`,
     externalWarning: (n: string) =>

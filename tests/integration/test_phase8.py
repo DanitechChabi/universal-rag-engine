@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -371,3 +372,101 @@ def test_16_code_expire_ou_option_desactivee(env, database):
         assert r.status_code == 400  # code émis avant la désactivation : refusé
     finally:
         c.put("/api/v1/admin/settings/recovery", headers=env["admin_a"], json={"enabled": True, "help": None})
+
+
+def test_17_documents_illisibles_ou_incomplets_signales(env, database):
+    """§8.2 : un extrait issu d'une page mal reconnue est signalé au modèle, dans les sources et à l'export."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    engine = create_engine(database["admin_url"])
+    with engine.begin() as conn:
+        version = conn.execute(
+            text("""SELECT d.current_version_id FROM documents d
+                    WHERE d.filename LIKE 'contrat_bail%' AND d.deleted_at IS NULL
+                      AND d.org_id = (SELECT org_id FROM users WHERE id = :b) LIMIT 1"""),
+            {"b": env["bob_id"]},
+        ).scalar_one()
+        old = conn.execute(text("SELECT warnings FROM document_versions WHERE id = :v"), {"v": version}).scalar_one()
+        conn.execute(
+            text("""UPDATE document_versions SET warnings = '["qualité OCR insuffisante page(s) 1, 2, 3"]'::jsonb
+                    WHERE id = :v"""),
+            {"v": version},
+        )
+    try:
+        r = env["client"].post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"})
+        events = dict(sse_events(r.text))
+        warned = [c for c in events["citations"]["items"] if c.get("warning")]
+        assert warned and "OCR de qualité insuffisante" in warned[0]["warning"]
+        sent = "".join(m.content for m in env["adapter"].last_messages)
+        assert "AVERTISSEMENT : texte reconnu par OCR" in sent and "AVERTISSEMENT (document illisible" in sent
+        conv = events["meta"]["conversation_id"]
+        reopened = env["client"].get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]
+        assert any(c.get("warning") for m in reopened for c in m["citations"])  # aussi en rouvrant
+        md = env["client"].get(f"/api/v1/conversations/{conv}/export", headers=env["bob"], params={"format": "md"}).text
+        assert "attention : texte reconnu par OCR" in md
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE document_versions SET warnings = CAST(:w AS jsonb) WHERE id = :v"),
+                {"w": json.dumps(old), "v": version},
+            )
+
+
+def test_18_documents_non_lus_signales_quand_les_documents_ne_suffisent_pas(env, database):
+    """§8.2 : « documents insuffisants », et des documents accessibles n'ont pas pu être lus : on le dit."""
+    from urag_core.citations import INSUFFICIENT
+
+    sync(env)
+    engine = create_engine(database["admin_url"])
+    with engine.begin() as conn:
+        doc = conn.execute(
+            text("""SELECT id, status::text FROM documents
+                    WHERE filename LIKE 'note_rh%' AND deleted_at IS NULL
+                      AND org_id = (SELECT org_id FROM users WHERE id = :b) LIMIT 1"""),
+            {"b": env["bob_id"]},
+        ).first()
+        if doc is None:
+            pytest.skip("document de test absent")
+        conn.execute(text("UPDATE documents SET status = 'failed' WHERE id = :d"), {"d": doc.id})
+    try:
+        events, _ = _converse(env, "bob", "Quelle est la couleur du logo du bailleur ?", INSUFFICIENT)
+        done = dict(events)["done"]
+        assert done["insufficient"] and done["documents_non_lus"] >= 1
+        events, _ = _converse(env, "bob", "Quel est le loyer mensuel ?", "Le loyer est fixé au contrat [1].")
+        assert "documents_non_lus" not in dict(events)["done"]  # réponse trouvée : pas de signalement
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE documents SET status = CAST(:s AS index_status) WHERE id = :d"),
+                {"s": doc.status, "d": doc.id},
+            )
+
+
+def test_19_mention_ajoutee_meme_si_le_modele_l_oublie(env, database):
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    engine = create_engine(database["admin_url"])
+    with engine.begin() as conn:
+        version = conn.execute(
+            text("""SELECT current_version_id FROM documents
+                    WHERE filename LIKE 'contrat_bail%' AND deleted_at IS NULL
+                      AND org_id = (SELECT org_id FROM users WHERE id = :b) LIMIT 1"""),
+            {"b": env["bob_id"]},
+        ).scalar_one()
+        old = conn.execute(text("SELECT warnings FROM document_versions WHERE id = :v"), {"v": version}).scalar_one()
+        conn.execute(
+            text("UPDATE document_versions SET warnings = CAST(:w AS jsonb) WHERE id = :v"),
+            {"w": json.dumps(["1 page(s) sans texte (aucun texte reconnu)"]), "v": version},
+        )
+    try:
+        r = env["client"].post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"})
+        answer = dict(sse_events(r.text))["done"]["answer"]
+        assert "Attention : document incomplet : 1 page(s) illisible(s)" in answer and answer.count("Attention") == 1
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE document_versions SET warnings = CAST(:w AS jsonb) WHERE id = :v"),
+                {"w": json.dumps(old), "v": version},
+            )

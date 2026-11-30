@@ -53,3 +53,14 @@ def test_aucune_question_d_evaluation_prise_pour_un_echange():
     corpus = Path(__file__).resolve().parents[2] / "eval" / "corpus" / "questions.json"
     questions = json.loads(corpus.read_text(encoding="utf-8"))["questions"]
     assert [q["id"] for q in questions if social_intent(q["question"])] == []
+
+
+def test_avertissement_documents_illisibles_ou_incomplets():
+    from urag_core.extraction import passage_warning
+
+    warnings = ["2 page(s) sans texte (aucun texte reconnu)", "qualité OCR insuffisante page(s) 4, 7"]
+    assert "page 4" in passage_warning(warnings, 3, 4) and "OCR" in passage_warning(warnings, 3, 4)
+    assert passage_warning(warnings, 1, 2) == "document incomplet : 2 page(s) illisible(s) n'ont pas pu être lues"
+    assert "page 4, 7" in passage_warning(["qualité OCR insuffisante page(s) 4, 7"], 4, 8)
+    assert passage_warning(["qualité OCR insuffisante page(s) 4"], 5, 6) is None
+    assert passage_warning([], 1, 1) is None and passage_warning(None, None, None) is None
