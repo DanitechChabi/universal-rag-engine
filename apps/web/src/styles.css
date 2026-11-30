@@ -116,6 +116,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .alert-error { background: var(--danger-soft); color: var(--danger); }
 .alert-ok { background: var(--ok-soft); color: var(--ok); }
 .alert-warn { background: var(--warn-soft); color: var(--warn); }
+.detail-grid { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.detail-grid dt { color: var(--text-2); }
+.detail-grid dd { margin: 0; overflow-wrap: anywhere; }
 .muted { color: var(--text-2); }
 .small { font-size: 13px; }
 

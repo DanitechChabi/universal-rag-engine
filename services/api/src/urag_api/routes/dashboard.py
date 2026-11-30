@@ -18,6 +18,7 @@ from urag_core.audit import record
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 from .admin import health
+from .license import check_limit
 
 router = APIRouter(tags=["administration"])
 
@@ -110,6 +111,12 @@ def update_user(
             conn.execute(
                 text("UPDATE users SET display_name = :d WHERE id = :u"), {"d": body.display_name, "u": user_id}
             )
+        if body.status == "active":
+            was_active = conn.execute(
+                text("SELECT status = 'active' FROM users WHERE id = :u"), {"u": user_id}
+            ).scalar_one()
+            if not was_active:
+                check_limit(conn, "users")  # réactivation : limite de la licence (§17)
         if body.status is not None:
             conn.execute(
                 text("UPDATE users SET status = CAST(:s AS account_status) WHERE id = :u"),

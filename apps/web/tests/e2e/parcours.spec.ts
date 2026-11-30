@@ -382,3 +382,15 @@ test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", as
   await edit.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("row").filter({ hasText: `${name} (renommé)` })).toBeVisible();
 });
+
+test("licence : état, usage et import signalés à l'administrateur (§17)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=licence");
+  await expect(page.getByRole("heading", { name: "Licence de l'installation" })).toBeVisible();
+  await expect(page.getByText("non activée")).toBeVisible();
+  await expect(page.getByText(/fonctionne sans limite technique/)).toBeVisible();
+  await expect(page.getByText("Utilisateurs actifs")).toBeVisible();
+  // Sans la clé publique de l'éditeur, aucun fichier ne peut être vérifié : l'import est désactivé.
+  await expect(page.getByText(/ne contient pas la clé publique/)).toBeVisible();
+  await expect(page.getByLabel("Fichier de licence")).toBeDisabled();
+});

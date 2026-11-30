@@ -147,7 +147,8 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | POST | `/admin/backup` | OA, SA | 202 + tâche |
 | GET | `/admin/backups` | OA, SA | historique |
 | POST | `/admin/restore` | SA | restauration depuis une sauvegarde vérifiée ; procédure en deux étapes (préparer, confirmer) |
-| GET/POST | `/admin/license` | SA (écriture), OA (lecture) | état, import d'un fichier de licence signé |
+| GET | `/admin/license` | OA | état (`active`, `expired`, `unlicensed`), limites, usage, historique, `verifiable` (clé publique présente) |
+| POST | `/admin/license` | OA | `{document}` : fichier de licence signé ; 422 `license.invalid` ou `license.other_organization`, 409 `license.exists` ; la licence précédente est remplacée (ADR-0029). Les créations d'utilisateurs et de sources au-delà des limites renvoient 403 `license.limit` |
 | GET/POST | `/admin/organizations` | SA | gestion des organisations (masquée dans l'interface du MVP) |
 
 ---

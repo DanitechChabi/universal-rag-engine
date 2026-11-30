@@ -27,6 +27,7 @@ class AppState:
     encoder_override: Encoder | None = None
     router_override: ModelRouter | None = None
     secrets: SecretBox | None = None  # chiffre les clés d'API des fournisseurs (ADR-0012)
+    license_public_key: bytes | None = None  # tests seulement ; sinon la clé de l'éditeur livrée (ADR-0029)
 
     @cached_property
     def encoder(self) -> Encoder:

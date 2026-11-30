@@ -26,6 +26,7 @@ from urag_core.security import WeakPasswordError
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
+from .license import check_limit
 
 router = APIRouter(tags=["administration"])
 SECRET_FIELDS = {"password", "api_key", "token", "secret", "credentials"}
@@ -49,6 +50,7 @@ def create_user(body: UserIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), 
         raise problem(422, "user.weak_password", f"Mot de passe trop faible : {e}") from e
     try:
         with state.db.org(user.org_id) as conn:
+            check_limit(conn, "users")  # licence (§17)
             uid = conn.execute(
                 text("""INSERT INTO users (org_id, login, display_name, email, password_hash)
                                        VALUES (:o, :l, :d, :e, :p) RETURNING id"""),
@@ -179,6 +181,7 @@ def create_source(
         except ConnectorError as e:
             raise problem(422, "source.bad_config", str(e)) from None
     with state.db.org(user.org_id) as conn:
+        check_limit(conn, "sources")  # licence (§17)
         if conn.execute(text("SELECT 1 FROM spaces WHERE id = :s"), {"s": body.space_id}).first() is None:
             raise problem(422, "source.bad_space", "Espace inconnu")
         sid = conn.execute(

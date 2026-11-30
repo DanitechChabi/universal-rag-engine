@@ -214,7 +214,29 @@ sudo infrastructure/scripts/restore.sh confirm /var/lib/urag/backups/urag-202611
 
 ---
 
-## 5. Supervision
+## 5. Licence
+
+Fichier de licence signé par l'éditeur, vérifié **sur le serveur** sans connexion à Internet
+(ADR-0029). Activation : administration, onglet « Licence », choix du fichier. Sans licence,
+l'installation fonctionne sans limite et est signalée « non activée » ; une licence expirée est
+signalée mais ne coupe jamais le service ; ses limites (utilisateurs actifs, sources) s'appliquent
+aux ajouts.
+
+Côté éditeur (poste de l'éditeur, jamais un serveur client) :
+
+```bash
+# une seule fois : la clé privée reste HORS du dépôt, la clé publique est livrée avec le produit
+python tools/licences_editeur.py cle --prive ~/secrets/urag-licences.pem \
+    --publique core/src/urag_core/licence_editeur.pub
+# pour chaque client (nom d'organisation exact de l'installation)
+python tools/licences_editeur.py emettre --prive ~/secrets/urag-licences.pem \
+    --organisation "Cabinet Exemple" --type server --utilisateurs 30 --sources 5 \
+    --expire 2027-12-31 --sortie licence-cabinet-exemple.json
+```
+
+---
+
+## 6. Supervision
 
 - **Santé** : `GET /api/v1/admin/health` (PostgreSQL, Qdrant) ; sondes Docker de l'API et du
   worker (fichier daté à chaque tour ; une tâche peut durer jusqu'à 15 min).

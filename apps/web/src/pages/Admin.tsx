@@ -46,6 +46,7 @@ export function Admin() {
     ["taches", m.tabs.jobs],
     ["sauvegardes", m.tabs.backups],
     ["parametres", m.tabs.settings],
+    ["licence", m.tabs.license],
   ];
   return (
     <div className="page">
@@ -64,6 +65,7 @@ export function Admin() {
       {tab === "ia" && <AdminAI />}
       {tab === "taches" && <Jobs />}
       {tab === "sauvegardes" && <Backups />}
+      {tab === "licence" && <License />}
       {tab === "parametres" && (
         <>
           <RagSettings />
@@ -272,6 +274,114 @@ function RecoverySettings() {
         </button>
       </div>
     </form>
+  );
+}
+
+type LicenseInfo = {
+  status: "active" | "expired" | "unlicensed";
+  license_id: string | null;
+  license_type: string | null;
+  organization: string | null;
+  expires_at: string | null;
+  max_users: number | null;
+  max_sources: number | null;
+  features: string[];
+  usage: { users: number; sources: number };
+  history: { license_id: string; license_type: string; activated_at: string; expires_at: string | null; status: string }[];
+  verifiable: boolean;
+};
+
+function License() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const info = useQuery({ queryKey: ["license"], queryFn: () => api<LicenseInfo>("/admin/license") });
+  const activate = useMutation({
+    mutationFn: (document: string) => post("/admin/license", { document }),
+    onSuccess: () => {
+      notice.ok(m.licenseActivated);
+      void qc.invalidateQueries({ queryKey: ["license"] });
+    },
+    onError: notice.error,
+  });
+  const d = info.data;
+  if (!d) return null;
+  const limit = (used: number, max: number | null) => (max ? `${used} / ${max}` : `${used} (${m.licenseNoLimit})`);
+  return (
+    <>
+      {notice.view}
+      <section className="card card-pad stack">
+        <div className="page-head">
+          <h2>{m.licenseTitle}</h2>
+          <span className={`badge ${d.status === "active" ? "badge-ok" : "badge-warn"}`}>{m.licenseStatus[d.status]}</span>
+        </div>
+        {d.status === "unlicensed" && <p className="small muted">{m.licenseUnlicensed}</p>}
+        {d.status === "expired" && <p className="alert alert-warn small">{m.licenseExpired(formatDate(d.expires_at))}</p>}
+        {d.license_id && (
+          <dl className="detail-grid">
+            <dt>{m.licenseId}</dt>
+            <dd className="mono">{d.license_id}</dd>
+            <dt>{m.licenseType}</dt>
+            <dd>{m.licenseTypes[d.license_type ?? ""] ?? d.license_type}</dd>
+            <dt>{m.licenseOrg}</dt>
+            <dd>{d.organization}</dd>
+            <dt>{m.licenseExpires}</dt>
+            <dd>{d.expires_at ? formatDate(d.expires_at) : m.licenseNever}</dd>
+            <dt>{m.licenseFeatures}</dt>
+            <dd>{d.features.length ? d.features.join(", ") : "—"}</dd>
+          </dl>
+        )}
+        <dl className="detail-grid">
+          <dt>{m.licenseUsers}</dt>
+          <dd>{limit(d.usage.users, d.max_users)}</dd>
+          <dt>{m.licenseSources}</dt>
+          <dd>{limit(d.usage.sources, d.max_sources)}</dd>
+        </dl>
+      </section>
+      <section className="card card-pad stack">
+        <h2>{m.licenseImport}</h2>
+        <p className="small muted">{d.verifiable ? m.licenseImportHelp : m.licenseNoKey}</p>
+        <label className="field">
+          <span>{m.licenseFile}</span>
+          <input
+            className="input"
+            type="file"
+            accept=".json,.lic,application/json"
+            disabled={!d.verifiable || activate.isPending}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void file.text().then((text) => activate.mutate(text));
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </section>
+      {d.history.length > 0 && (
+        <div className="card table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{m.licenseId}</th>
+                <th>{m.licenseType}</th>
+                <th>{m.licenseActivatedAt}</th>
+                <th>{m.licenseExpires}</th>
+                <th>{m.status}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.history.map((h) => (
+                <tr key={h.license_id}>
+                  <td className="mono small">{h.license_id}</td>
+                  <td>{m.licenseTypes[h.license_type] ?? h.license_type}</td>
+                  <td>{formatDate(h.activated_at)}</td>
+                  <td>{h.expires_at ? formatDate(h.expires_at) : m.licenseNever}</td>
+                  <td>{m.licenseRowStatus[h.status] ?? h.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 

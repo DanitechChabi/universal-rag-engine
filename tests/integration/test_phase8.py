@@ -789,3 +789,86 @@ def test_30_sauvegarde_demandee_depuis_l_administration(env, database):
     finally:
         with create_engine(database["admin_url"]).begin() as conn:
             conn.execute(text("DELETE FROM backups WHERE status = 'requested'"))
+
+
+def test_31_licence_signee_et_limites(env, database):
+    """§17 : activation hors ligne d'un fichier signé ; limites appliquées aux ajouts seulement."""
+    import json as _json
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from urag_core.licensing import sign
+
+    c, admin, state = env["client"], env["admin_a"], env["state"]
+    key = Ed25519PrivateKey.generate()
+    private = key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    )
+    state.license_public_key = key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    try:
+        status = c.get("/api/v1/admin/license", headers=admin).json()
+        assert status["status"] == "unlicensed" and status["verifiable"]
+        users, sources = status["usage"]["users"], status["usage"]["sources"]
+        with create_engine(database["admin_url"]).connect() as conn:
+            org = conn.execute(
+                text("SELECT o.name FROM organizations o JOIN users u ON u.org_id = o.id WHERE u.id = :b"),
+                {"b": env["bob_id"]},
+            ).scalar_one()
+
+        def doc(**over):
+            payload = {
+                "license_id": f"URAG-TEST-{uuid.uuid4().hex[:6]}",
+                "organization": org,
+                "license_type": "server",
+                "issued_at": "2026-11-30",
+                "expires_at": "2099-12-31",
+                "max_users": users,
+                "max_sources": sources,
+                "features": ["mfiles"],
+                **over,
+            }
+            return _json.dumps(sign(payload, private))
+
+        assert c.post("/api/v1/admin/license", headers=env["bob"], json={"document": doc()}).status_code == 403
+        other = c.post("/api/v1/admin/license", headers=admin, json={"document": doc(organization="Autre client")})
+        assert other.status_code == 422 and other.json()["code"] == "license.other_organization"
+        forged = _json.loads(doc())
+        forged["payload"]["max_users"] = 10_000
+        assert c.post("/api/v1/admin/license", headers=admin, json={"document": _json.dumps(forged)}).status_code == 422
+        good = doc()
+        assert c.post("/api/v1/admin/license", headers=admin, json={"document": good}).status_code == 201
+        assert c.post("/api/v1/admin/license", headers=admin, json={"document": good}).status_code == 409
+        status = c.get("/api/v1/admin/license", headers=admin).json()
+        assert status["status"] == "active" and status["max_users"] == users and status["features"] == ["mfiles"]
+        # Limites atteintes : plus d'ajout, mais tout le reste fonctionne.
+        r = c.post(
+            "/api/v1/users",
+            headers=admin,
+            json={"login": f"trop.{uuid.uuid4().hex[:5]}", "display_name": "x", "password": PASSWORD},
+        )
+        assert r.status_code == 403 and r.json()["code"] == "license.limit"
+        r = c.post(
+            "/api/v1/sources",
+            headers=admin,
+            json={
+                "kind": "local_files",
+                "name": "trop",
+                "space_id": env["space"],
+                "config": {"roots": [str(env["corpus"])]},
+            },
+        )
+        assert r.status_code == 403
+        assert c.post("/api/v1/search", headers=env["bob"], json={"query": "loyer"}).status_code == 200
+        # Nouvelle licence : la précédente est remplacée.
+        assert (
+            c.post("/api/v1/admin/license", headers=admin, json={"document": doc(max_users=users + 10)}).status_code
+            == 201
+        )
+        history = c.get("/api/v1/admin/license", headers=admin).json()["history"]
+        assert [h["status"] for h in history[:2]] == ["active", "superseded"]
+    finally:
+        state.license_public_key = None
+        with create_engine(database["admin_url"]).begin() as conn:
+            conn.execute(text("DELETE FROM licenses WHERE license_id LIKE 'URAG-TEST-%'"))
