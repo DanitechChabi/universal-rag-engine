@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -26,13 +28,23 @@ DOCS_CSP = (
 )
 
 
-def create_app(state: AppState) -> FastAPI:
+def create_app(state: AppState, warm: bool = False) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if warm:
+            # Modèles chargés avant d'accepter des requêtes : la première question n'attend pas
+            # leur chargement (≈ 15 s mesurées) ; la sonde de santé n'est verte qu'après.
+            await asyncio.to_thread(state.warm_up)
+        yield
+
+    docs = state.settings.api_docs
     app = FastAPI(
         title="Universal RAG Engine",
         version="0.1.0",
-        openapi_url=f"{API_PREFIX}/openapi.json",
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
         docs_url=None,
         redoc_url=None,
+        lifespan=lifespan,
     )
     app.state.urag = state
 
@@ -56,17 +68,20 @@ def create_app(state: AppState) -> FastAPI:
         return response
 
     metrics.install(app, state)
-    app.mount(f"{API_PREFIX}/static", StaticFiles(directory=STATIC_DIR), name="static")
+    if docs:
+        app.mount(f"{API_PREFIX}/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-    @app.get(f"{API_PREFIX}/docs", include_in_schema=False)
-    async def docs() -> HTMLResponse:
-        return get_swagger_ui_html(
-            openapi_url=f"{API_PREFIX}/openapi.json",
-            title="Universal RAG Engine — page de test",
-            swagger_js_url=f"{API_PREFIX}/static/swagger/swagger-ui-bundle.js",
-            swagger_css_url=f"{API_PREFIX}/static/swagger/swagger-ui.css",
-            swagger_favicon_url=f"{API_PREFIX}/static/swagger/favicon.png",
-        )
+    if docs:  # jamais publiée par défaut : décrit toute l'API (URAG_API_DOCS=true en développement)
+
+        @app.get(f"{API_PREFIX}/docs", include_in_schema=False)
+        async def docs_page() -> HTMLResponse:
+            return get_swagger_ui_html(
+                openapi_url=f"{API_PREFIX}/openapi.json",
+                title="Universal RAG Engine — page de test",
+                swagger_js_url=f"{API_PREFIX}/static/swagger/swagger-ui-bundle.js",
+                swagger_css_url=f"{API_PREFIX}/static/swagger/swagger-ui.css",
+                swagger_favicon_url=f"{API_PREFIX}/static/swagger/favicon.png",
+            )
 
     for router in (
         auth.router,
@@ -84,7 +99,7 @@ def create_app(state: AppState) -> FastAPI:
 
 def app_from_settings() -> FastAPI:
     """Fabrique utilisée par uvicorn : chaque processus construit son propre état."""
-    return create_app(AppState.from_settings(get_settings()))
+    return create_app(AppState.from_settings(get_settings()), warm=True)
 
 
 def run() -> None:

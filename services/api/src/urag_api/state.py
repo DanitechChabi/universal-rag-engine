@@ -45,6 +45,22 @@ class AppState:
             tika_url=self.settings.tika_url,
         )
 
+    def warm_up(self) -> None:
+        """Charge et exerce une fois les modèles (sessions ONNX, connexions) avant la première question."""
+        import logging
+        import time
+
+        log = logging.getLogger("urag.api")
+        start = time.perf_counter()
+        self.encoder.encode(["préchauffage du modèle d'encodage"])
+        if self.reranker is not None:
+            self.reranker.scores("préchauffage", ["passage de préchauffage"])
+        try:
+            _ = self.retriever  # profil d'encodage lu en base
+        except Exception:  # noqa: BLE001 - base pas encore prête : lu à la première question
+            log.warning("préchauffage : base indisponible, profil lu à la première question")
+        log.info("modèles préchargés", extra={"ms": round((time.perf_counter() - start) * 1000)})
+
     @cached_property
     def reranker(self):
         from urag_core.rerank import build_reranker

@@ -38,6 +38,7 @@ URAG_QDRANT_API_KEY=dev-qdrant-key
 URAG_OLLAMA_URL=http://127.0.0.1:11434
 URAG_MASTER_KEY_FILE=.urag-dev/master.key
 URAG_COOKIE_SECURE=false
+URAG_API_DOCS=true            # page de test /api/v1/docs (jamais en production)
 URAG_TMP_DIR=.urag-dev/tmp
 ```
 

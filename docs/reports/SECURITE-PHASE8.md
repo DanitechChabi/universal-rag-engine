@@ -28,7 +28,7 @@ d'intrusion externe, qui reste à faire avant la première installation pilote.
 | Jetons | Algorithme imposé à la vérification, champs obligatoires ; rafraîchissement haché, rotation, réutilisation ⇒ famille révoquée ; session et rôles relus en base à chaque requête |
 | Isolation des organisations | RLS sur toutes les tables (test du schéma, 53 vérifications) ; filtres par organisation dans Qdrant |
 | Contrôle d'accès des routes | Chaque route déclare son rôle ; conversations et documents vérifiés par utilisateur (404 identique si absent ou interdit) |
-| Exposition | Documentation interactive désactivée ; `/metrics` non publiée par le relais ; journaux sans paramètres, cookies ni en-têtes d'autorisation |
+| Exposition | `/metrics` non publiée par le relais ; journaux sans paramètres, cookies ni en-têtes d'autorisation. **Correction ultérieure** : la page de test Swagger et le schéma OpenAPI étaient en fait publiés par le relais (`/api/v1/docs`) — ce tableau les disait à tort désactivés ; fermés par défaut depuis (`URAG_API_DOCS`, test) |
 | Saisies | Tailles bornées (questions, CSV d'identités 1 Mo, corps de requête 50 Mo au relais) |
 | Secrets | Aucun secret dans les fichiers suivis ni dans l'historique Git (recherche de motifs de clés) ; clés d'API chiffrées (ADR-0012) |
 | Vulnérabilités connues | `pip-audit` (base OSV) sur les 80 paquets Python livrés (toutes plateformes) et `pnpm audit --prod` : **aucune** |

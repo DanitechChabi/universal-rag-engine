@@ -136,6 +136,7 @@ demandes attendent (60 s au plus) puis reçoivent « serveur occupé » (503). L
 | `URAG_ONNX_THREADS` | cœurs / processus de l'API | fils de calcul ONNX par processus |
 | `URAG_SEARCH_CONCURRENCY` | 4 | recherches simultanées par processus ; les suivantes attendent sans connexion à la base |
 | `URAG_SEARCH_QUEUE_TIMEOUT_S` | 60 | attente maximale avant le refus 503 |
+| (démarrage) | — | les modèles sont préchargés avant que l'API ne se déclare prête (≈ 5 s) : la première question n'attend plus leur chargement (30,5 s → 3,7 s mesurés) |
 | `URAG_RERANK_CANDIDATES` | 10 | passages reclassés (ADR-0021 : même qualité que 20, deux fois plus rapide) |
 | `max_concurrency` d'un modèle | écran « IA » | générations simultanées **par processus de l'API** |
 
