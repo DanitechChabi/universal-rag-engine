@@ -1,0 +1,69 @@
+# Compte rendu — Phase 8 : validation (partie réalisable sans serveur GPU ni client pilote)
+
+Date : novembre 2026. Branche : `claude/phase-8-licences-securite`, empilée sur la phase 7
+(PR #7). Format de la directive 27.7. Décisions : ADR-0026 à ADR-0029.
+
+Objet : licences, sécurité, et **fonctions du cahier des charges encore manquantes** relevées en
+comparant le cahier, `docs/API.md` et le code. Les tests utilisateurs, le test d'intrusion et les
+installations pilotes restent à faire (§5).
+
+## 1. Fonctionnalités réalisées (exécutées et testées)
+
+| Fonctionnalité | Cahier | Preuve |
+|---|---|---|
+| Audit des licences des dépendances, contrôle automatique en CI (aucune AGPL/SSPL/GPL livrée) | livrable 29 | `tools/verifier_licences.py`, `docs/LICENCES.md` |
+| Revue de sécurité : 7 défauts corrigés (dossiers indexables fixés par l'installation, blocage de connexion contourné en parallèle, limite par adresse, bombe de décompression, super-administrateur protégé, cookies de déconnexion, en-têtes d'erreur) | §12 | `docs/reports/SECURITE-PHASE8.md`, ADR-0026, `test_phase8` |
+| Essai gratuit dans GitHub Codespaces ; mode derrière un relais HTTPS | — | `docs/ESSAI-CODESPACES.md`, essai réel du porteur du projet |
+| Réponse naturelle aux échanges ordinaires (salutations, remerciements), sans document ni fait | §8 | ADR-0027, tests unitaires et d'intégration |
+| Conversations : renommer, supprimer, rechercher | §8.4 | Playwright, intégration |
+| Export d'une réponse ou d'une conversation en PDF, Word, Markdown, avec les sources | §8.4, §10.4 | Playwright, intégration |
+| Récupération de compte par code émis par un administrateur ; nom de l'organisation à la connexion | §10.2 | ADR-0028, migration 0011, Playwright |
+| Documents illisibles ou incomplets signalés dans les réponses | §8.2 | intégration |
+| Modèles préchargés au démarrage (1re recherche 30,5 s → 3,7 s) ; page de test de l'API fermée par défaut | §14.4 | serveur d'essai, test |
+| Retravailler la réponse précédente avec les mêmes sources | §8.4 | Playwright, intégration |
+| Purge automatique des conversations et de l'audit (12 mois, réglable ; audit ≥ 30 jours) | Q3, Q4 | migration 0012, test du schéma |
+| Changer son propre mot de passe | §11.3 | Playwright |
+| Groupes et autorisations d'espace par groupe | §10.7, §11 | Playwright, intégration |
+| Journal d'audit consultable, filtré, exportable en CSV ; l'auditeur y arrive directement | §10.7, §12.5 | Playwright, intégration |
+| Sources créées et modifiées depuis l'interface ; tâches relancées ou annulées | §10.5, §10.7 | Playwright, intégration |
+| Paramètres de l'assistant par organisation (texte des questions dans l'audit, nombre de passages) | §10.7, Q5 | intégration |
+| Sauvegardes dans l'administration : historique et sauvegarde à la demande | §10.7, §16 | migration 0013, intégration, serveur d'essai |
+| **Licences** : fichier signé Ed25519 vérifié hors ligne, limites d'utilisateurs et de sources, historique, onglet « Licence », outil de l'éditeur | §17 | ADR-0029, tests unitaires, d'intégration et Playwright |
+| `docs/API.md` aligné sur les routes réellement livrées (comparaison automatique avec OpenAPI) ; routes non livrées listées avec leur raison | — | `docs/API.md` §2.1 |
+
+## 2. Tests exécutés et résultats (fin de phase)
+
+| Suite | Résultat |
+|---|---|
+| Schéma PostgreSQL | **60 vérifications passées** |
+| Python : unitaires, connecteurs, intégration | **249 passés**, 3 sautés (fonctions absentes des fichiers locaux) |
+| Interface : Vitest / Playwright | **2 / 18 passés** |
+| Licences des dépendances, vulnérabilités connues (pip-audit, pnpm audit) | aucune refusée, aucune vulnérabilité (revue de sécurité) |
+| ruff, TypeScript | sans erreur |
+
+## 3. Anomalies et limites connues
+
+- Les petits modèles locaux suivent mal certaines consignes (avertissements, citations après
+  traduction) : le serveur ajoute lui-même les avertissements et rattache les citations.
+- La licence ne protège pas contre un administrateur système qui modifierait le code installé
+  (limite de tout contrôle hors ligne, ADR-0029).
+- `licence_editeur.pub` n'est pas encore livrée : aucune licence ne peut être importée tant que
+  l'éditeur n'a pas créé sa paire de clés.
+- Connecteur M-Files toujours non validé sur un vrai coffre (décision Q8).
+- Retours sur les réponses (`/messages/{id}/feedback`) différés (`docs/API.md` §2.1).
+
+## 4. Décisions
+
+ADR-0026 (dossiers indexables, limites de connexion), ADR-0027 (échanges ordinaires),
+ADR-0028 (récupération de compte), ADR-0029 (licences). Sans licence, l'installation
+fonctionne **sans limite** et est signalée « non activée » : un mode d'évaluation bridé reste
+possible par une licence de type `evaluation` (choix commercial du porteur du projet).
+
+## 5. Suite
+
+1. Éditeur : créer la paire de clés (`tools/licences_editeur.py cle`) sur son poste, conserver la
+   clé privée hors du dépôt, livrer la clé publique.
+2. Essai sur un **serveur GPU loué** ou sur le PC du porteur du projet : installation vierge,
+   indexation d'un vrai corpus, charge réelle.
+3. Tests utilisateurs, test d'intrusion par un tiers, installation pilote.
+4. Phase 6 (Desktop) : PC Windows, certificat de signature.
