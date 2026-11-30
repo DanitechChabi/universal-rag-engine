@@ -44,6 +44,7 @@ export function Admin() {
     ["correspondances", m.tabs.identities],
     ["ia", m.tabs.ai],
     ["taches", m.tabs.jobs],
+    ["parametres", m.tabs.settings],
   ];
   return (
     <div className="page">
@@ -61,6 +62,13 @@ export function Admin() {
       {tab === "correspondances" && <Identities />}
       {tab === "ia" && <AdminAI />}
       {tab === "taches" && <Jobs />}
+      {tab === "parametres" && (
+        <>
+          <RagSettings />
+          <RecoverySettings />
+          <RetentionSettings />
+        </>
+      )}
     </div>
   );
 }
@@ -216,8 +224,6 @@ function Users() {
           </button>
         </div>
       </form>
-      <RecoverySettings />
-      <RetentionSettings />
     </>
   );
 }
@@ -258,6 +264,59 @@ function RecoverySettings() {
         <label htmlFor="rc-help">{m.recoveryHelp}</label>
         <input className="input" id="rc-help" name="help" maxLength={300} defaultValue={current.data.help ?? ""} />
       </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function RagSettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["rag-settings"],
+    queryFn: () =>
+      api<{
+        log_question_text: boolean;
+        context_passages: number;
+        installation: { context_passages: number; retrieval_candidates: number; rerank_candidates: number };
+      }>("/admin/settings"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["rag-settings"] });
+    },
+    onError: notice.error,
+  });
+  if (!current.data) return null;
+  const i = current.data.installation;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({ log_question_text: Boolean(f.get("log")), context_passages: Number(f.get("passages")) });
+      }}
+    >
+      <h2 className="span-all">{m.ragTitle}</h2>
+      {notice.view}
+      <div className="field">
+        <label htmlFor="rg-passages">{m.ragPassages}</label>
+        <input className="input" id="rg-passages" name="passages" type="number" min={2} max={12} required defaultValue={current.data.context_passages} />
+        <span className="small muted">{m.ragPassagesHelp}</span>
+      </div>
+      <label className="check span-all">
+        <input type="checkbox" name="log" defaultChecked={current.data.log_question_text} />
+        {m.ragLog}
+      </label>
+      <p className="small muted span-all">{m.ragLogHelp}</p>
+      <p className="small muted span-all">{m.ragInstallation(i.retrieval_candidates, i.rerank_candidates)}</p>
       <div>
         <button className="btn btn-primary" type="submit" disabled={save.isPending}>
           {m.save}

@@ -415,6 +415,14 @@ def load_policy(conn, org_id: uuid.UUID) -> Policy:
     return Policy(*row) if row else Policy()  # pas de politique enregistrée : local uniquement
 
 
+def org_setting(conn, org_id: uuid.UUID, key: str, default):
+    """Réglage de l'organisation (table settings), ou la valeur de l'installation."""
+    value = conn.execute(
+        text("SELECT value FROM settings WHERE org_id = :o AND key = :k"), {"o": org_id, "k": key}
+    ).scalar_one_or_none()
+    return default if value is None else value
+
+
 def log_question_text(conn, org_id: uuid.UUID) -> bool:
     """Décision Q5 : texte des questions journalisé par défaut, désactivable par l'organisation."""
     value = conn.execute(
@@ -521,6 +529,7 @@ class RagOrchestrator:
         try:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
+                n_passages = org_setting(conn, org_id, "rag.context_passages", self.context_passages)
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
                 conn.execute(
                     text("INSERT INTO messages (org_id, conversation_id, role, content) VALUES (:o, :c, 'user', :q)"),
@@ -532,11 +541,11 @@ class RagOrchestrator:
                     found = found[1]
                 else:
                     found = self.retriever.search(
-                        conn, scope, asked, limit=self.context_passages * 2, candidates=self.candidates, filters=filters
+                        conn, scope, asked, limit=n_passages * 2, candidates=self.candidates, filters=filters
                     )
                 # Passages contenant des consignes adressées à une IA : jamais envoyés au modèle.
                 suspicious = [p for p in found if p.suspicious]
-                passages = [p for p in found if not p.suspicious][: self.context_passages]
+                passages = [p for p in found if not p.suspicious][:n_passages]
                 policy = load_policy(conn, org_id)
                 allow_external = external_allowed(conn, org_id, user_id)  # plafond de consommation dépassé : non
                 record(

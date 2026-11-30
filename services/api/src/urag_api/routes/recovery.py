@@ -235,3 +235,47 @@ def set_retention(
             actor=user.user_id,
             details={"conversations_days": body.conversations_days, "audit_days": body.audit_days},
         )
+
+
+# ------------------------------------------------------------------ paramètres RAG (§10.7, décision Q5)
+
+
+class RagSettingsIn(BaseModel):
+    log_question_text: bool  # Q5 : texte des questions dans l'audit (oui par défaut)
+    context_passages: int = Field(ge=2, le=12)  # extraits transmis au modèle
+
+
+@router.get("/admin/settings")
+def get_settings_rag(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    from urag_core.rag import org_setting
+
+    with state.db.org(user.org_id) as conn:
+        return {
+            "log_question_text": bool(org_setting(conn, user.org_id, "audit.log_question_text", True)),
+            "context_passages": int(
+                org_setting(conn, user.org_id, "rag.context_passages", state.settings.context_passages)
+            ),
+            "installation": {
+                "context_passages": state.settings.context_passages,
+                "retrieval_candidates": state.settings.retrieval_candidates,
+                "rerank_candidates": state.settings.rerank_candidates if state.settings.rerank_backend != "none" else 0,
+            },
+        }
+
+
+@router.put("/admin/settings", status_code=204)
+def set_settings_rag(
+    body: RagSettingsIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    with state.db.org(user.org_id) as conn:
+        for key, value in (
+            ("audit.log_question_text", body.log_question_text),
+            ("rag.context_passages", body.context_passages),
+        ):
+            conn.execute(
+                text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
+                        ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(),
+                        updated_by = EXCLUDED.updated_by"""),
+                {"o": user.org_id, "k": key, "v": json.dumps(value), "u": user.user_id},
+            )
+        record(conn, user.org_id, "settings.rag", actor=user.user_id, details=body.model_dump())

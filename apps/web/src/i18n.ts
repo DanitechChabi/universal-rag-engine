@@ -264,7 +264,7 @@ export const t = {
     } as Record<string, string>,
   },
   admin: {
-    tabs: { users: "Utilisateurs", groups: "Groupes", spaces: "Espaces et autorisations", identities: "Correspondance des comptes", ai: "Modèles d'IA", jobs: "Tâches" },
+    tabs: { users: "Utilisateurs", groups: "Groupes", spaces: "Espaces et autorisations", identities: "Correspondance des comptes", ai: "Modèles d'IA", jobs: "Tâches", settings: "Paramètres" },
     login: "Identifiant",
     name: "Nom",
     email: "Courriel",
@@ -277,6 +277,14 @@ export const t = {
     create: "Créer",
     userCreated: "Compte créé.",
     retryJob: "Relancer",
+    ragTitle: "Assistant",
+    ragPassages: "Extraits transmis au modèle pour chaque question",
+    ragPassagesHelp: "Plus d'extraits : réponses plus complètes, mais plus lentes et plus coûteuses avec un modèle externe (2 à 12).",
+    ragLog: "Conserver le texte des questions dans le journal d'audit",
+    ragLogHelp:
+      "Utile pour les contrôles ; le journal devient alors sensible (lecture réservée aux auditeurs et administrateurs). Les réponses et extraits n'y figurent jamais.",
+    ragInstallation: (candidates: number, rerank: number) =>
+      `Réglages de l'installation : ${candidates} passages candidats par recherche${rerank ? `, ${rerank} reclassés` : ", sans reclassement"}.`,
     cancelJob: "Annuler",
     groupsIntro:
       "Un groupe rassemble des utilisateurs (un service, une équipe) pour leur ouvrir un espace en une fois. Les droits changent immédiatement quand on modifie ses membres.",

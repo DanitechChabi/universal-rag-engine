@@ -745,3 +745,30 @@ def test_28_relancer_et_annuler_des_taches(env, database):
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM jobs WHERE id IN (:a, :b)"), {"a": queued, "b": failed})
+
+
+def test_29_parametres_rag_par_organisation(env, database):
+    """§10.7 et décision Q5 : nombre d'extraits transmis et texte des questions dans l'audit."""
+    sync(env)
+    c, admin = env["client"], env["admin_a"]
+    current = c.get("/api/v1/admin/settings", headers=admin).json()
+    assert current["log_question_text"] is True and current["context_passages"] == 6
+    assert c.get("/api/v1/admin/settings", headers=env["bob"]).status_code == 403
+    bad = {"log_question_text": True, "context_passages": 50}
+    assert c.put("/api/v1/admin/settings", headers=admin, json=bad).status_code == 422
+    new = {"log_question_text": False, "context_passages": 2}
+    assert c.put("/api/v1/admin/settings", headers=admin, json=new).status_code == 204
+    try:
+        question = f"Quel est le loyer mensuel {uuid.uuid4().hex[:6]} ?"
+        c.post("/api/v1/chat", headers=env["bob"], json={"question": question})
+        sent = env["adapter"].last_messages[-1].content
+        assert sent.count("<<<EXTRAIT") == 2  # deux extraits seulement
+        with create_engine(database["admin_url"]).connect() as conn:
+            details = conn.execute(
+                text("""SELECT details FROM audit_log WHERE action = 'ai.query'
+                        AND actor_user_id = :b ORDER BY id DESC LIMIT 1"""),
+                {"b": env["bob_id"]},
+            ).scalar_one()
+        assert "question" not in details  # texte des questions non conservé (Q5)
+    finally:
+        c.put("/api/v1/admin/settings", headers=admin, json={"log_question_text": True, "context_passages": 6})
