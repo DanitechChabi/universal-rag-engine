@@ -1,8 +1,9 @@
 # Contrats d'API — Universal RAG Engine
 
-Statut : **contrat de phase 0**. À partir de la phase 1, la description OpenAPI
-générée par FastAPI (`/api/v1/openapi.json`) fait foi ; un test vérifie qu'elle
-reste conforme à ce document.
+Statut : **aligné sur les routes livrées en fin de phase 8** (comparaison automatique avec le
+schéma OpenAPI généré par FastAPI). Le schéma (`/api/v1/openapi.json`, publié seulement si
+`URAG_API_DOCS=1`) fait foi pour le détail des champs. Les routes du contrat de phase 0 qui n'ont
+pas été livrées sont listées en §2.1 avec la raison.
 
 ---
 
@@ -49,16 +50,13 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 |---|---|---|---|
 | GET | `/users` | OA, SA | liste paginée, filtre `status`, `q` |
 | POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password_temporaire}` ; `super_admin` attribuable seulement par SA |
-| GET | `/users/{id}` | OA, SA ; soi-même | — |
-| PUT | `/users/{id}` | OA, SA | nom, courriel, rôles, statut ; désactivation ⇒ sessions révoquées |
-| DELETE | `/users/{id}` | OA, SA | désactive et anonymise (l'historique d'audit est conservé) |
+| PATCH | `/users/{id}` | OA | `{display_name?, roles?, status?}` ; désactivation ⇒ sessions révoquées ; réactivation soumise à la licence (403 `license.limit`) ; super-administrateur protégé (403 `user.protected`). Pas de suppression : un compte se désactive (l'historique d'audit le référence) |
 | POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
 | GET/PUT | `/admin/settings/retention` | OA | `{conversations_days, audit_days}` (30 à 3650 jours, 365 par défaut) : purge quotidienne par le worker (Q3, Q4) |
 | GET/PUT | `/admin/settings/recovery` | OA | `{enabled, help}` : option « Mot de passe oublié ? » et consigne affichée |
 | GET/POST | `/groups` | OA, SA | — |
 | PUT/DELETE | `/groups/{id}` | OA, SA | — |
 | PUT | `/groups/{id}/members` | OA, SA | remplace la liste des membres |
-| GET/POST | `/users/{id}/links` | OA, SA | liens vers les identités externes (`principal_links`) ; import en lot `POST /principal-links/import` (CSV) |
 
 ### Espaces et sources
 
@@ -72,7 +70,6 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | PUT | `/sources/{id}` | DA, OA, SA | — |
 | DELETE | `/sources/{id}` | DA, OA, SA | retire de l'index (tâche) ; **ne touche jamais la source d'origine** |
 | POST | `/sources/{id}/test` | DA, OA, SA | `ConnectionReport` (sans secret) |
-| GET | `/sources/{id}/browse?container=` | DA, OA, SA | exploration (classes M-Files, dossiers) |
 | POST | `/sources/{id}/sync` | DA, OA, SA | `{mode: "incremental" \| "full"}` ⇒ 202 + tâche |
 | POST | `/sources/{id}/disable`, `/enable` | DA, OA, SA | — |
 
@@ -99,7 +96,6 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | POST | `/documents/{id}/exclude`, `/include` | DA, OA, SA | — |
 | DELETE | `/documents/{id}/index` | DA, OA, SA | retire de l'index ; le document original n'est jamais supprimé |
 | GET | `/documents/{id}/open` | Tous | **revérifie les droits** puis redirige vers la source (lien fourni par le connecteur) ou sert le fichier relu dans la source, sous CSP `sandbox` ; types actifs (HTML…) en téléchargement ; 404 identique pour absent, supprimé ou interdit ; audit `document.open` / `document.open_denied` |
-| GET | `/chunks/{id}` | Tous | extrait d'une citation, **droits revérifiés** |
 
 ### Recherche et conversations
 
@@ -107,13 +103,11 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
 | POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?}` ⇒ flux SSE (§3) |
-| POST | `/chat/{message_id}/cancel` | auteur | interrompt la génération |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
 | GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
 | DELETE | `/conversations/{id}` | auteur | suppression réelle (messages et citations effacés ; audit `conversation.delete`) |
 | GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |
-| POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1, comment?}` (signaler une réponse incorrecte) |
 
 `/chat/{id}` du cahier des charges est couvert par `/conversations/{id}`.
 
@@ -138,18 +132,33 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | GET | `/admin/health` | public restreint (réseau local) : `{status}` ; OA, SA : détail par service | état de PostgreSQL, Qdrant, Ollama, connecteurs, worker |
-| GET | `/admin/metrics` | OA, SA | indicateurs du tableau de bord (section 15) ; `/metrics` Prometheus sur le réseau interne |
+| GET | `/metrics` | réseau interne seulement (non publiée par le relais) | indicateurs Prometheus (section 15) |
 | GET | `/admin/dashboard` | OA, SA, DA | chiffres de la section 10.3 |
 | GET | `/admin/audit` | AU, OA, SA | journal filtré, paginé, exportable |
-| GET | `/admin/jobs`, `/admin/jobs/{id}` | DA, OA, SA | file de tâches, progression |
+| GET | `/admin/jobs` | DA, OA, SA | file de tâches, progression, erreurs |
 | POST | `/admin/jobs/{id}/retry`, `/cancel` | DA, OA, SA | — |
 | GET/PUT | `/admin/settings` | OA, SA | paramètres RAG (découpage, recherche, conservation) |
 | POST | `/admin/backup` | OA, SA | 202 + tâche |
 | GET | `/admin/backups` | OA, SA | historique |
-| POST | `/admin/restore` | SA | restauration depuis une sauvegarde vérifiée ; procédure en deux étapes (préparer, confirmer) |
 | GET | `/admin/license` | OA | état (`active`, `expired`, `unlicensed`), limites, usage, historique, `verifiable` (clé publique présente) |
 | POST | `/admin/license` | OA | `{document}` : fichier de licence signé ; 422 `license.invalid` ou `license.other_organization`, 409 `license.exists` ; la licence précédente est remplacée (ADR-0029). Les créations d'utilisateurs et de sources au-delà des limites renvoient 403 `license.limit` |
-| GET/POST | `/admin/organizations` | SA | gestion des organisations (masquée dans l'interface du MVP) |
+
+---
+
+### 2.1 Routes du contrat de phase 0 non livrées
+
+| Route prévue | État | Raison, et ce qui la remplace |
+|---|---|---|
+| `GET/PUT/DELETE /users/{id}` | remplacées | `PATCH /users/{id}` (modification partielle) ; pas de suppression, la désactivation suffit et conserve l'audit |
+| `GET/POST /users/{id}/links` | remplacées | correspondance des comptes par source : `GET /sources/{id}/identities`, `/principal-links` (ADR-0016) |
+| `GET /chunks/{id}` | non nécessaire | les extraits cités sont renvoyés avec la réponse et relus avec la conversation, droits revérifiés (`GET /conversations/{id}`) |
+| `POST /chat/{id}/cancel` | non nécessaire | le bouton « Arrêter » ferme le flux SSE de `POST /chat` ; le serveur cesse alors d'envoyer la réponse |
+| `POST /messages/{id}/feedback` | différée | hors du parcours validé ; à reprendre avec un besoin d'évaluation des réponses |
+| `GET /sources/{id}/browse` | différée | exploration utile au connecteur M-Files, non livré tant qu'un coffre de test n'est pas disponible (aucun point d'accès inventé) |
+| `GET /admin/metrics` | remplacée | `GET /admin/dashboard` (interface) et `/metrics` Prometheus (supervision) |
+| `GET /admin/jobs/{id}` | non nécessaire | `GET /admin/jobs` renvoie l'état détaillé de chaque tâche |
+| `POST /admin/restore` | volontairement absente | restauration par `restore.sh prepare` puis `confirm` sur le serveur (DEPLOYMENT.md §4) : elle arrête les services et remplace la base, ce qu'une API servie par ces mêmes services ne peut pas faire sans risque |
+| `GET/POST /admin/organizations` | différée | une installation sert une organisation (décision Q2), créée par `install.sh` |
 
 ---
 
