@@ -72,7 +72,7 @@ ligne avec leurs licences.
 | Ressource | Licence | Remarque |
 |---|---|---|
 | Police Inter (`@fontsource-variable/inter`) | SIL Open Font License 1.1 | intégrable dans un logiciel commercial ; la licence accompagne le paquet |
-| Vidéos de l'écran de connexion (`apps/web/public/media/`) | **à confirmer par le porteur du projet** | fournies par le porteur du projet (noms de fichier au format d'une banque d'images libre de droits) ; ré-encodées en 720p sans son. Confirmer leur origine et leur licence d'usage commercial avant la première livraison, ou les remplacer |
+| Vidéos de l'écran de connexion et du site vitrine (`apps/web/public/media/`, `site/media/`) | libres de droits (confirmé par le porteur du projet, décembre 2026) | fournies par le porteur du projet ; ré-encodées en 720p sans son. Conserver la référence de la banque d'images d'origine avec les fichiers sources |
 
 ## 6. Actions restantes
 

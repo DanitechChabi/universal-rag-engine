@@ -10,7 +10,7 @@ statiques : Netlify, GitHub Pages, un serveur web).
   `fonts/` (Inter, licence OFL jointe), `logo.svg`.
 - **Animations** : apparition au défilement, bandeau des secteurs, réponse de démonstration écrite
   progressivement ; tout est désactivé si le visiteur réduit les animations.
-- Les vidéos ont été fournies par le porteur du projet : confirmer leur licence d'usage commercial
-  avant la mise en ligne (`docs/LICENCES.md` §5).
+- Vidéos libres de droits, fournies par le porteur du projet (`docs/LICENCES.md` §5).
+- Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
 
 Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:8765/.
