@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ragoria — L'assistant documentaire de votre organisation</title>
+<meta name="description" content="Ragoria interroge les documents de votre organisation et répond en citant l'extrait exact, la page et le document. Installé chez vous, IA locale par défaut, droits d'accès respectés.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+@font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --navy: #0b1733; --navy-2: #13254b; --navy-3: #1c3768; --ink: #0d1730; --text-2: #4b5675; --text-3: #8590a8;
+  --bg: #f6f7fa; --surface: #fff; --line: #e1e5ee; --gold: #c9a13b; --gold-2: #e2c26c; --gold-soft: #faf1dc;
+  --radius: 16px; --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.6 "Inter", system-ui, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+.wrap { width: min(1180px, 100% - 40px); margin: 0 auto; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 999px; font-weight: 650; text-decoration: none; border: 1px solid transparent; transition: transform .2s var(--ease), background .2s, box-shadow .2s; cursor: pointer; font-size: 15px; }
+.btn:hover { transform: translateY(-2px); }
+.btn-gold { background: var(--gold-2); color: var(--navy); box-shadow: 0 10px 30px rgb(226 194 108 / 30%); }
+.btn-gold:hover { background: #ecd08a; }
+.btn-ghost { border-color: rgb(255 255 255 / 30%); color: #fff; }
+.btn-ghost:hover { background: rgb(255 255 255 / 8%); }
+.btn-navy { background: var(--navy); color: #fff; }
+.eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+h1, h2, h3 { margin: 0; letter-spacing: -.03em; line-height: 1.08; }
+h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 720; }
+h3 { font-size: 18px; letter-spacing: -.01em; line-height: 1.3; }
+.lead { font-size: 18px; color: var(--text-2); max-width: 640px; }
+section { padding: 110px 0; }
+
+/* Navigation */
+.nav { position: fixed; inset: 0 0 auto; z-index: 50; transition: background .3s, backdrop-filter .3s, box-shadow .3s; }
+.nav.scrolled { background: rgb(11 23 51 / 86%); backdrop-filter: blur(14px); box-shadow: 0 1px 0 rgb(255 255 255 / 8%); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 74px; }
+.brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: #fff; }
+.brand img { width: 34px; height: 34px; }
+.brand span { font-weight: 800; letter-spacing: .16em; font-size: 16px; }
+.nav-links { display: flex; gap: 26px; margin-left: auto; }
+.nav-links a { color: #c3cce0; text-decoration: none; font-size: 14.5px; font-weight: 550; }
+.nav-links a:hover { color: #fff; }
+.nav .btn { padding: 10px 18px; font-size: 14px; }
+
+/* Hero */
+.hero { position: relative; min-height: 100vh; display: grid; align-items: center; color: #fff; overflow: hidden; padding: 120px 0 80px; background: var(--navy); }
+.hero video, .hero .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 16 36 / 94%) 0%, rgb(11 23 51 / 80%) 45%, rgb(11 23 51 / 45%) 100%), linear-gradient(0deg, rgb(8 16 36 / 80%), transparent 40%); }
+.hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
+.hero h1 { font-size: clamp(34px, 4.2vw, 56px); font-weight: 760; }
+.hero h1 em { font-style: normal; color: var(--gold-2); }
+.hero p { font-size: 19px; color: #c9d2e6; max-width: 540px; margin: 24px 0 34px; }
+.hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero-trust { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 38px; color: #9aa6c4; font-size: 14px; }
+.hero-trust span { display: inline-flex; align-items: center; gap: 8px; }
+.hero-trust i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold-2); display: inline-block; }
+
+/* Démonstration animée d'une réponse */
+.demo { background: rgb(255 255 255 / 96%); color: var(--ink); border-radius: 22px; padding: 22px; box-shadow: 0 40px 80px rgb(0 0 0 / 40%); display: grid; gap: 14px; min-height: 300px; align-content: start; }
+.demo-q { justify-self: end; background: #e6e9f1; padding: 10px 16px; border-radius: 18px 18px 6px 18px; font-size: 15px; max-width: 85%; }
+.demo-a { display: grid; grid-template-columns: 28px 1fr; gap: 12px; font-size: 15px; line-height: 1.65; }
+.demo-a img { width: 28px; height: 28px; }
+.demo-steps { display: flex; gap: 14px; font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
+.demo-steps span { display: inline-flex; align-items: center; gap: 6px; opacity: .35; transition: opacity .4s; }
+.demo-steps span.on { opacity: 1; }
+.demo-steps b { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); display: inline-block; }
+.demo-steps span.on b { background: var(--gold); }
+.cite { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 6px; background: var(--gold-soft); color: #a87f1b; font-size: 11.5px; font-weight: 700; vertical-align: 2px; margin-left: 3px; animation: pop .4s var(--ease) both; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.demo-src { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; font-size: 13px; opacity: 0; transform: translateY(12px); transition: all .6s var(--ease); }
+.demo-src.on { opacity: 1; transform: none; }
+.demo-src strong { font-size: 13.5px; }
+.demo-src blockquote { margin: 0; padding: 8px 10px; border-left: 3px solid var(--gold); background: #f3f4f8; border-radius: 0 8px 8px 0; color: var(--text-2); }
+.demo-src mark { background: var(--gold-soft); color: var(--ink); border-radius: 3px; }
+.caret { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-left: 4px; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+/* Bandeau des secteurs */
+.band { background: var(--navy); color: #9aa6c4; overflow: hidden; padding: 18px 0; border-top: 1px solid rgb(255 255 255 / 8%); }
+.band-track { display: flex; gap: 48px; width: max-content; animation: scroll 40s linear infinite; font-size: 14.5px; font-weight: 600; letter-spacing: .02em; }
+.band-track span::before { content: "◆"; color: var(--gold); margin-right: 14px; font-size: 10px; vertical-align: 2px; }
+@keyframes scroll { to { transform: translateX(-50%); } }
+
+/* Étapes */
+.head { display: grid; gap: 16px; margin-bottom: 56px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: s; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; display: grid; gap: 12px; }
+.step::before { counter-increment: s; content: "0" counter(s); font-weight: 800; font-size: 13px; letter-spacing: .14em; color: var(--gold); }
+.step p { margin: 0; color: var(--text-2); font-size: 15px; }
+
+/* Aperçu */
+.preview { background: linear-gradient(180deg, var(--bg), #e9edf6); padding-top: 0; }
+.frame { border-radius: 18px; overflow: hidden; box-shadow: 0 50px 100px rgb(13 23 48 / 22%); border: 1px solid var(--line); background: #fff; }
+.frame-bar { display: flex; gap: 7px; padding: 12px 16px; background: #eef1f6; border-bottom: 1px solid var(--line); }
+.frame-bar i { width: 11px; height: 11px; border-radius: 50%; background: #d3d8e3; }
+
+/* Fonctions */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; display: grid; gap: 12px; align-content: start; transition: transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+.feature:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgb(13 23 48 / 8%); border-color: var(--gold-2); }
+.feature .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--navy); color: var(--gold-2); }
+.feature .ico svg { width: 22px; height: 22px; }
+.feature p { margin: 0; color: var(--text-2); font-size: 15px; }
+
+/* Différence */
+.dark { background: var(--navy); color: #fff; }
+.dark .lead { color: #b8c2da; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.col { border-radius: var(--radius); padding: 30px; border: 1px solid rgb(255 255 255 / 10%); }
+.col.ours { background: linear-gradient(160deg, #1c3768, #13254b); border-color: rgb(226 194 108 / 40%); }
+.col h3 { margin-bottom: 18px; }
+.col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; color: #c3cce0; font-size: 15px; }
+.col li { display: flex; gap: 12px; }
+.col li::before { content: "—"; color: #6f7b9b; }
+.col.ours li::before { content: "✓"; color: var(--gold-2); font-weight: 800; }
+
+/* Sécurité */
+.security { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.checks { display: grid; gap: 14px; }
+.check { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.check b { width: 28px; height: 28px; border-radius: 8px; background: var(--gold-soft); color: #a87f1b; display: grid; place-items: center; font-size: 14px; }
+.check strong { display: block; font-size: 15px; }
+.check span { color: var(--text-2); font-size: 14px; }
+
+/* Offres */
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 30px; display: grid; gap: 14px; align-content: start; }
+.plan.main { border: 2px solid var(--gold-2); box-shadow: 0 30px 60px rgb(13 23 48 / 10%); }
+.plan .tag { justify-self: start; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--gold-soft); color: #a87f1b; }
+.plan ul { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 14.5px; display: grid; gap: 6px; }
+.plan .soon { color: var(--text-3); }
+
+/* Appel final */
+.cta { position: relative; overflow: hidden; color: #fff; text-align: center; background: var(--navy); }
+.cta video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .25; }
+.cta .wrap { position: relative; display: grid; justify-items: center; gap: 22px; }
+.cta p { color: #c3cce0; max-width: 560px; margin: 0; font-size: 18px; }
+footer { background: #070e1f; color: #6f7b9b; padding: 40px 0; font-size: 13.5px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+
+/* Apparition au défilement */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .band-track, .caret, .cite { animation: none; }
+  .hero video, .cta video { display: none; }
+}
+@media (max-width: 980px) {
+  .hero .wrap, .security, .compare { grid-template-columns: 1fr; }
+  .steps, .features, .plans { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .nav .btn { margin-left: auto; }
+  section { padding: 80px 0; }
+}
+</style>
+</head>
+<body>
+<!-- Adresse de contact des demandes de démonstration : à renseigner (ex. contact@votre-domaine). -->
+<script>window.RAGORIA_CONTACT = "";</script>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.svg" alt=""><span>RAGORIA</span></a>
+    <div class="nav-links">
+      <a href="#fonctionnement">Fonctionnement</a>
+      <a href="#fonctions">Fonctions</a>
+      <a href="#securite">Sécurité</a>
+      <a href="#offres">Offres</a>
+    </div>
+    <a class="btn btn-gold demo-link" href="#contact">Demander une démo</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <img class="poster" src="media/reunion.jpg" alt="">
+  <video autoplay muted loop playsinline poster="media/reunion.jpg" aria-hidden="true"><source src="media/reunion.mp4" type="video/mp4"></video>
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Assistant documentaire</p>
+      <h1>Vos documents ont la réponse. <em>Ragoria la retrouve, et la prouve.</em></h1>
+      <p>Posez vos questions en langage naturel. Ragoria cherche dans vos fonds documentaires et répond en citant l'extrait exact, la page et le document — uniquement parmi ceux que vous avez le droit de lire.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-gold demo-link" href="#contact">Demander une démo</a>
+        <a class="btn btn-ghost" href="#fonctionnement">Voir comment ça marche</a>
+      </div>
+      <div class="hero-trust"><span><i></i>Installé chez vous</span><span><i></i>IA locale par défaut</span><span><i></i>Droits d'accès respectés</span></div>
+    </div>
+    <div class="demo" id="demo" aria-label="Exemple de réponse de Ragoria">
+      <div class="demo-q">Quel est le loyer mensuel prévu par le bail du siège ?</div>
+      <div class="demo-steps"><span data-s="0"><b></b>Recherche dans vos documents</span><span data-s="1"><b></b>3 passages retenus</span><span data-s="2"><b></b>Rédaction</span></div>
+      <div class="demo-a"><img src="logo.svg" alt=""><div id="demo-text"></div></div>
+      <div class="demo-src" id="demo-src">
+        <strong>① contrat_bail_siege.pdf — page 2</strong>
+        <blockquote>Article 2 – Loyer. Le loyer mensuel est fixé à <mark>450 000 FCFA</mark>, payable le 5 de chaque mois.</blockquote>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="band" aria-label="Secteurs">
+  <div class="band-track">
+    <span>Cabinets juridiques</span><span>Banques et microfinance</span><span>Assurances</span><span>Administrations</span><span>Directions juridiques</span><span>Ressources humaines</span><span>ONG et institutions</span><span>Conformité et audit</span>
+    <span>Cabinets juridiques</span><span>Banques et microfinance</span><span>Assurances</span><span>Administrations</span><span>Directions juridiques</span><span>Ressources humaines</span><span>ONG et institutions</span><span>Conformité et audit</span>
+  </div>
+</div>
+
+<section id="fonctionnement">
+  <div class="wrap">
+    <div class="head reveal"><p class="eyebrow">Fonctionnement</p><h2>Trois étapes, aucune réponse sans preuve.</h2></div>
+    <div class="steps">
+      <div class="step reveal"><h3>Connectez vos sources</h3><p>Dossiers partagés, archives numérisées, GED : Ragoria indexe vos documents là où ils sont, sans les déplacer, en lisant aussi les scans grâce à l'OCR.</p></div>
+      <div class="step reveal"><h3>Posez vos questions</h3><p>En français ou en anglais, comme à un collègue. Demandez une synthèse, une comparaison de contrats, une chronologie ou une extraction de montants.</p></div>
+      <div class="step reveal"><h3>Vérifiez la preuve</h3><p>Chaque affirmation renvoie à l'extrait exact. Un clic ouvre le document d'origine. Si vos documents ne contiennent pas la réponse, Ragoria le dit.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="preview">
+  <div class="wrap reveal">
+    <div class="frame"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-reponse.png" alt="Écran de Ragoria : une réponse citée et ses sources" loading="lazy"></div>
+  </div>
+</section>
+
+<section id="fonctions">
+  <div class="wrap">
+    <div class="head reveal"><p class="eyebrow">Fonctions</p><h2>Tout ce qu'il faut pour faire confiance à une réponse.</h2></div>
+    <div class="features">
+      <div class="feature reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 8v13M5 13a7 7 0 0 0 14 0M8 11h8"/></svg></div><h3>Réponses sourcées</h3><p>Citations vérifiées par le serveur : jamais de référence ni de numéro de page inventés.</p></div>
+      <div class="feature reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></div><h3>Droits d'accès respectés</h3><p>Les permissions de vos sources sont appliquées à chaque question : chacun ne voit que ce qu'il peut lire.</p></div>
+      <div class="feature reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4h6v16H4zM14 4h6v16h-6zM10 9h4M10 15h4"/></svg></div><h3>Analyses multi-documents</h3><p>Synthèse, comparaison en tableau, chronologie, extraction : chaque document contributeur est cité.</p></div>
+      <div class="feature reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg></div><h3>Scans et formats bureautiques</h3><p>PDF, Word, Excel, PowerPoint et documents numérisés ; les documents illisibles sont signalés.</p></div>
+      <div class="feature reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></div><h3>IA au choix</h3><p>IA locale par défaut. Claude d'Anthropic et d'autres modèles, activables par l'administrateur, avec plafonds de coût.</p></div>
+      <div class="feature reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4"/></svg></div><h3>Audit et exports</h3><p>Journal d'audit consultable, exports PDF, Word et Markdown des réponses avec leurs sources.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark">
+  <div class="wrap">
+    <div class="head reveal"><p class="eyebrow">La différence</p><h2>Vos documents restent chez vous.</h2><p class="lead">Les assistants grand public et les plateformes en ligne envoient vos documents sur leurs serveurs. Ragoria s'installe dans votre organisation.</p></div>
+    <div class="compare">
+      <div class="col reveal"><h3>Assistant IA en ligne</h3><ul><li>Documents copiés chez un tiers</li><li>Réponses parfois inventées, sources invérifiables</li><li>Aucun respect des droits de vos GED</li><li>Dépend d'une connexion Internet</li><li>Peu de traçabilité</li></ul></div>
+      <div class="col ours reveal"><h3>Ragoria</h3><ul><li>Installé sur votre serveur, fonctionne hors ligne</li><li>Extrait exact, page et document pour chaque affirmation</li><li>Droits d'accès appliqués à chaque question</li><li>IA locale par défaut, externe seulement si vous l'autorisez</li><li>Journal d'audit et conservation réglables</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="securite">
+  <div class="wrap security">
+    <div class="reveal"><p class="eyebrow">Sécurité</p><h2>Conçu fermé par défaut.</h2><p class="lead" style="margin-top:18px">Chaque organisation est isolée, chaque secret est chiffré, chaque action sensible est tracée. Les connexions externes et les IA en ligne sont désactivées tant que vous ne les ouvrez pas.</p></div>
+    <div class="checks">
+      <div class="check reveal"><b>✓</b><div><strong>Isolation des organisations</strong><span>Cloisonnement au niveau de la base de données.</span></div></div>
+      <div class="check reveal"><b>✓</b><div><strong>Secrets chiffrés</strong><span>Clés d'API et secrets protégés par une clé maîtresse.</span></div></div>
+      <div class="check reveal"><b>✓</b><div><strong>Connexion maîtrisée</strong><span>Mots de passe Argon2id, verrouillage, Google ou GitHub sur activation.</span></div></div>
+      <div class="check reveal"><b>✓</b><div><strong>Sauvegardes vérifiées</strong><span>Chaque sauvegarde est restaurée à l'essai avant d'être validée.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="offres" style="padding-top:0">
+  <div class="wrap">
+    <div class="head reveal"><p class="eyebrow">Offres</p><h2>Une installation adaptée à votre taille.</h2></div>
+    <div class="plans">
+      <div class="plan reveal"><span class="tag">Bientôt</span><h3>Desktop</h3><p class="soon">Pour un poste ou un petit cabinet, sans serveur.</p><ul class="soon"><li>Installation Windows</li><li>IA locale</li><li>Vos dossiers locaux</li></ul></div>
+      <div class="plan main reveal"><span class="tag">Disponible</span><h3>Server</h3><p style="margin:0;color:var(--text-2)">Pour une équipe ou une organisation, sur votre serveur.</p><ul><li>Utilisateurs, groupes et droits</li><li>Sources multiples, OCR</li><li>Audit, sauvegardes, supervision</li><li>IA locale ou externe au choix</li></ul><a class="btn btn-navy demo-link" href="#contact">Demander une démo</a></div>
+      <div class="plan reveal"><span class="tag">Sur mesure</span><h3>Entreprise</h3><p style="margin:0;color:var(--text-2)">Pour les grands fonds documentaires.</p><ul><li>Accompagnement à l'installation</li><li>Connecteurs GED</li><li>Dimensionnement GPU</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta" id="contact">
+  <video autoplay muted loop playsinline poster="media/poste.jpg" aria-hidden="true"><source src="media/poste.mp4" type="video/mp4"></video>
+  <div class="wrap reveal">
+    <p class="eyebrow">Démonstration</p>
+    <h2>Voyez Ragoria répondre<br>sur vos propres documents.</h2>
+    <p>Nous installons une démonstration sur un échantillon de vos documents, sans qu'ils quittent votre organisation.</p>
+    <a class="btn btn-gold" id="contact-btn" href="#contact">Demander une démo</a>
+  </div>
+</section>
+
+<footer><div class="wrap"><a class="brand" href="#"><img src="logo.svg" alt=""><span>RAGORIA</span></a><span>© 2026 Ragoria — Universal RAG Engine</span></div></footer>
+
+<script>
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var nav = document.getElementById("nav");
+  addEventListener("scroll", function () { nav.classList.toggle("scrolled", scrollY > 40); }, { passive: true });
+
+  // Demandes de démonstration : courriel prérempli si l'adresse est renseignée.
+  if (window.RAGORIA_CONTACT) {
+    var href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent("Démonstration de Ragoria");
+    document.getElementById("contact-btn").href = href;
+  }
+
+  // Apparition au défilement.
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".reveal").forEach(function (el, i) { el.style.transitionDelay = (i % 3) * 90 + "ms"; io.observe(el); });
+
+  // Démonstration : étapes, réponse écrite progressivement, citation, puis source.
+  var parts = ["D'après le contrat de bail du siège, le loyer mensuel est fixé à ", "450 000 FCFA", ", payable le 5 de chaque mois."];
+  var text = document.getElementById("demo-text"), src = document.getElementById("demo-src");
+  var steps = document.querySelectorAll(".demo-steps span");
+  function finalText() { return parts[0] + "<strong>" + parts[1] + "</strong>" + parts[2] + '<span class="cite">1</span>'; }
+  if (reduce) { steps.forEach(function (s) { s.classList.add("on"); }); text.innerHTML = finalText(); src.classList.add("on"); return; }
+  function run() {
+    steps.forEach(function (s) { s.classList.remove("on"); }); src.classList.remove("on"); text.innerHTML = "";
+    var full = parts.join(""), i = 0;
+    setTimeout(function () { steps[0].classList.add("on"); }, 300);
+    setTimeout(function () { steps[1].classList.add("on"); }, 1100);
+    setTimeout(function () {
+      steps[2].classList.add("on");
+      var t = setInterval(function () {
+        i += 2;
+        var shown = full.slice(0, i);
+        text.textContent = shown;
+        text.insertAdjacentHTML("beforeend", '<span class="caret"></span>');
+        if (i >= full.length) { clearInterval(t); text.innerHTML = finalText(); setTimeout(function () { src.classList.add("on"); }, 400); setTimeout(run, 7000); }
+      }, 35);
+    }, 1800);
+  }
+  run();
+})();
+</script>
+</body>
+</html>
