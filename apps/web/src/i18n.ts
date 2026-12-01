@@ -6,13 +6,23 @@ export const t = {
   login: {
     title: "Connexion",
     subtitle: "Identifiez-vous pour interroger les documents de votre organisation.",
-    pitchStart: "Vos documents ont la réponse.",
-    pitchEm: "URAGE la retrouve, et la prouve.",
+    pitchStart: "L'assistant documentaire de votre organisation.",
+    pitchEm: "Des réponses fiables, sourcées et vérifiables.",
+    pitchLead:
+      "URAGE interroge vos fonds documentaires — dossiers partagés, archives numérisées et, au moyen de connecteurs, vos GED — et répond en langage naturel, en citant ses sources.",
     points: [
-      "Chaque réponse cite l'extrait exact et la page de son document.",
-      "Seuls les documents que vous avez le droit de lire sont consultés.",
-      "IA locale par défaut : vos documents restent chez vous.",
+      { title: "Réponses sourcées", text: "chaque affirmation renvoie à l'extrait exact, à la page et au document d'origine." },
+      { title: "Droits d'accès respectés", text: "seuls les documents que vous êtes autorisé à consulter sont interrogés." },
+      {
+        title: "Grands volumes",
+        text: "conçu pour des fonds de 50 000 à 500 000 documents : PDF, Word, Excel, PowerPoint et documents numérisés (OCR).",
+      },
+      {
+        title: "IA au choix",
+        text: "IA locale par défaut, vos données restent chez vous ; Claude d'Anthropic et d'autres modèles du marché, activables par votre administrateur.",
+      },
     ],
+    footer: "Universal RAG Engine — plateforme documentaire intelligente pour les organisations",
     login: "Identifiant",
     password: "Mot de passe",
     submit: "Se connecter",

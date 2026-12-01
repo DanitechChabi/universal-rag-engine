@@ -577,15 +577,17 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .login-video.hidden { opacity: 0; }
 .login-aside::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(11 23 51 / 72%) 0%, rgb(11 23 51 / 10%) 26%, rgb(11 23 51 / 45%) 55%, rgb(8 16 36 / 96%) 88%);
+  background: linear-gradient(180deg, rgb(11 23 51 / 72%) 0%, rgb(11 23 51 / 12%) 20%, rgb(11 23 51 / 72%) 42%, rgb(8 16 36 / 95%) 75%);
 }
 .login-aside > :not(video) { position: relative; z-index: 1; }
 .login-aside .brand-name { color: #fff; font-size: 24px; }
 .login-aside .brand-tag { color: #c3cce0; }
 .login-pitch { position: relative; z-index: 1; display: grid; gap: 18px; max-width: 540px; margin-top: auto; margin-bottom: 32px; }
-.login-pitch h2 { font-size: clamp(28px, 3vw, 40px); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; color: #fff; text-wrap: balance; }
+.login-pitch h2 { font-size: clamp(26px, 2.6vw, 36px); font-weight: 700; line-height: 1.15; letter-spacing: -.03em; color: #fff; text-wrap: balance; }
 .login-pitch h2 em { font-style: normal; color: #e2c26c; }
-.login-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; color: #d5dcec; font-size: 15px; }
+.login-lead { margin: 0; color: #d5dcec; font-size: 15.5px; line-height: 1.6; max-width: 520px; }
+.login-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 11px; color: #c3cce0; font-size: 14px; line-height: 1.5; }
+.login-points strong { color: #fff; font-weight: 650; }
 .login-points li { display: flex; gap: 10px; align-items: flex-start; }
 .login-points svg { width: 18px; height: 18px; color: #e2c26c; flex: none; margin-top: 3px; }
 .login-aside footer { font-size: 12.5px; color: #9aa6c4; }
@@ -603,7 +605,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   .login-page { grid-template-columns: 1fr; }
   .login-aside { padding: 28px 24px; gap: 28px; }
   .login-pitch h2 { font-size: 28px; }
-  .login-points, .login-aside footer { display: none; }
+  .login-points, .login-lead, .login-aside footer { display: none; }
 }
 
 /* Tableau de bord */

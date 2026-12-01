@@ -108,17 +108,19 @@ export function Login() {
         <h2>
           {t.login.pitchStart} <em>{t.login.pitchEm}</em>
         </h2>
+        <p className="login-lead">{t.login.pitchLead}</p>
         <ul className="login-points">
           {t.login.points.map((point) => (
-            <li key={point}>
-              <IconCheck /> {point}
+            <li key={point.title}>
+              <IconCheck />
+              <span>
+                <strong>{point.title}</strong> — {point.text}
+              </span>
             </li>
           ))}
         </ul>
       </div>
-      <footer>
-        {t.product} — {t.productLong}
-      </footer>
+      <footer>{t.login.footer}</footer>
     </aside>
   );
 
