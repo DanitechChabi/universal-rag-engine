@@ -33,5 +33,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0027](ADR-0027-echanges-ordinaires.md) | Échanges ordinaires : réponse naturelle du modèle, sans document ni fait | acceptée |
 | [ADR-0028](ADR-0028-recuperation-de-compte.md) | Récupération de compte par code émis par un administrateur | acceptée |
 | [ADR-0029](ADR-0029-licences.md) | Licences : fichier signé Ed25519, vérification hors ligne, limites sur les ajouts | acceptée |
+| [ADR-0030](ADR-0030-identite-urage.md) | Identité URAGE (bleu nuit et or), refonte de l'interface, analyses multi-documents | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

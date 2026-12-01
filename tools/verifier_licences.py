@@ -37,7 +37,8 @@ FORBIDDEN = re.compile(
 )
 WEAK = re.compile(r"LGPL|Lesser General Public|MPL|Mozilla Public", re.IGNORECASE)
 PERMISSIVE = re.compile(
-    r"MIT|BSD|Apache|ISC|PSF|Python Software Foundation|Zlib|0BSD|CC0|Unlicense|HPND|Public Domain",
+    # OFL-1.1 : licence des polices (Inter), libre d'intégration dans un logiciel commercial.
+    r"MIT|BSD|Apache|ISC|PSF|Python Software Foundation|Zlib|0BSD|CC0|Unlicense|HPND|Public Domain|OFL",
     re.IGNORECASE,
 )
 # Métadonnées incomplètes : licence vérifiée à la main dans le dépôt du projet.

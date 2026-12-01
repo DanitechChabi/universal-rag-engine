@@ -102,10 +102,11 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
-| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?}` ⇒ flux SSE (§3) |
+| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?}` ⇒ flux SSE (§3) ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
 | GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
+| POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
 | DELETE | `/conversations/{id}` | auteur | suppression réelle (messages et citations effacés ; audit `conversation.delete`) |
 | GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |
 
@@ -153,7 +154,6 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | `GET/POST /users/{id}/links` | remplacées | correspondance des comptes par source : `GET /sources/{id}/identities`, `/principal-links` (ADR-0016) |
 | `GET /chunks/{id}` | non nécessaire | les extraits cités sont renvoyés avec la réponse et relus avec la conversation, droits revérifiés (`GET /conversations/{id}`) |
 | `POST /chat/{id}/cancel` | non nécessaire | le bouton « Arrêter » ferme le flux SSE de `POST /chat` ; le serveur cesse alors d'envoyer la réponse |
-| `POST /messages/{id}/feedback` | différée | hors du parcours validé ; à reprendre avec un besoin d'évaluation des réponses |
 | `GET /sources/{id}/browse` | différée | exploration utile au connecteur M-Files, non livré tant qu'un coffre de test n'est pas disponible (aucun point d'accès inventé) |
 | `GET /admin/metrics` | remplacée | `GET /admin/dashboard` (interface) et `/metrics` Prometheus (supervision) |
 | `GET /admin/jobs/{id}` | non nécessaire | `GET /admin/jobs` renvoie l'état détaillé de chaque tâche |

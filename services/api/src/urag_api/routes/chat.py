@@ -78,6 +78,8 @@ class ChatIn(BaseModel):
     conversation_id: uuid.UUID | None = None
     model_id: str | None = None
     filters: Filters = Field(default_factory=Filters)
+    # Analyse multi-documents (§8.5) : forme de la réponse et passages plus nombreux.
+    task: Literal["synthese", "comparaison", "chronologie", "extraction"] | None = None
 
 
 MASKED = "Réponse masquée : un document qu'elle cite ne vous est plus accessible."
@@ -104,7 +106,13 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
         if owner != user.user_id:
             raise problem(404, "conversation.not_found", "Conversation introuvable")
     events = state.rag.answer(
-        user.org_id, user.user_id, body.question, body.conversation_id, body.filters.to_core(), body.model_id
+        user.org_id,
+        user.user_id,
+        body.question,
+        body.conversation_id,
+        body.filters.to_core(),
+        body.model_id,
+        task=body.task,
     )
     return StreamingResponse(
         (_sse(e.name, e.data) for e in events),
@@ -242,8 +250,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         conv = _own_conversation(conn, conversation_id, user)
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
-            text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality
-                                        FROM messages WHERE conversation_id = :c ORDER BY created_at, id"""),
+            text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
+                           feedback FROM messages WHERE conversation_id = :c ORDER BY created_at, id"""),
             {"c": conversation_id},
         ).all()
         cites = conn.execute(
@@ -287,9 +295,43 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "masked": m.id in masked,
                 "insufficient": m.insufficient,
                 "locality": m.locality,
+                "feedback": m.feedback,
                 "created_at": m.created_at,
                 "citations": by_message.get(m.id, []),
             }
             for m in messages
         ],
     }
+
+
+class FeedbackIn(BaseModel):
+    value: Literal[-1, 0, 1]  # 0 : avis retiré
+
+
+@router.post("/messages/{message_id}/feedback", status_code=204)
+def feedback(
+    message_id: uuid.UUID,
+    body: FeedbackIn,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Avis de l'auteur sur une réponse (utile / à revoir) : suivi de la qualité, sans texte libre."""
+    with state.db.org(user.org_id) as conn:
+        updated = conn.execute(
+            text("""UPDATE messages m SET feedback = :v FROM conversations c
+                    WHERE m.id = :m AND m.role = 'assistant' AND c.id = m.conversation_id
+                      AND c.user_id = :u AND c.deleted_at IS NULL RETURNING m.conversation_id"""),
+            {"v": body.value or None, "m": message_id, "u": user.user_id},
+        ).first()
+        if updated is None:
+            raise problem(404, "message.not_found", "Réponse introuvable")
+        record(
+            conn,
+            user.org_id,
+            "message.feedback",
+            actor=user.user_id,
+            target_type="message",
+            target_id=str(message_id),
+            details={"avis": body.value},
+        )
+    return Response(status_code=204)

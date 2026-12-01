@@ -872,3 +872,63 @@ def test_31_licence_signee_et_limites(env, database):
         state.license_public_key = None
         with create_engine(database["admin_url"]).begin() as conn:
             conn.execute(text("DELETE FROM licenses WHERE license_id LIKE 'URAG-TEST-%'"))
+
+
+def test_32_analyse_multi_documents(env):
+    """§8.5 : un mode d'analyse ajoute sa consigne de forme et élargit les passages, sans changer les règles."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c, adapter = env["client"], env["adapter"]
+    r = c.post(
+        "/api/v1/chat",
+        headers=env["bob"],
+        json={"question": "Bonjour, compare les contrats de bail", "task": "comparaison"},
+    )
+    events = dict(sse_events(r.text))
+    assert not events["done"].get("conversation")  # jamais pris pour une salutation
+    sent = adapter.last_messages[-1].content
+    assert "FORME DE LA RÉPONSE : Compare les documents" in sent and "tableau Markdown" in sent
+    assert adapter.last_messages[0].content.startswith("Tu es l'assistant documentaire")
+    # Sans mode : consigne absente ; mode inconnu refusé.
+    c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"})
+    assert "FORME DE LA RÉPONSE" not in adapter.last_messages[-1].content
+    r = c.post("/api/v1/chat", headers=env["bob"], json={"question": "x", "task": "poeme"})
+    assert r.status_code == 422
+
+
+def test_33_avis_sur_une_reponse(env, database):
+    """Avis utile / à revoir : seulement par l'auteur, sur une réponse ; relu avec la conversation et compté."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c = env["client"]
+    events = dict(
+        sse_events(c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel ?"}).text)
+    )
+    conv, answer = events["meta"]["conversation_id"], events["meta"]["message_id"]
+    url = f"/api/v1/messages/{answer}/feedback"
+    assert c.post(url, headers=env["carol"], json={"value": -1}).status_code == 404  # pas l'auteur
+    assert c.post(url, headers=env["bob"], json={"value": 2}).status_code == 422
+    assert c.post(url, headers=env["bob"], json={"value": -1}).status_code == 204
+    view = c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()
+    question = next(m for m in view["messages"] if m["role"] == "user")
+    assert next(m for m in view["messages"] if m["id"] == answer)["feedback"] == -1
+    assert (
+        c.post(f"/api/v1/messages/{question['id']}/feedback", headers=env["bob"], json={"value": 1}).status_code == 404
+    )
+    assert c.get("/api/v1/admin/dashboard", headers=env["admin_a"]).json()["feedback_30d"]["negative"] >= 1
+    assert c.post(url, headers=env["bob"], json={"value": 0}).status_code == 204  # avis retiré
+    assert (
+        next(
+            m
+            for m in c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]
+            if m["id"] == answer
+        )["feedback"]
+        is None
+    )
+    with create_engine(database["admin_url"]).begin() as conn:
+        audited = conn.execute(
+            text("SELECT count(*) FROM audit_log WHERE action = 'message.feedback' AND target_id = :m"), {"m": answer}
+        ).scalar_one()
+    assert audited == 2  # avis donné puis retiré ; les refus ne modifient rien

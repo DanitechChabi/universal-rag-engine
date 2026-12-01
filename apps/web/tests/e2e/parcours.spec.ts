@@ -13,8 +13,10 @@ async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin")
 }
 
 async function ask(page: Page, question: string) {
-  await page.getByLabel("Posez votre question…").fill(question);
-  await page.keyboard.press("Enter");
+  const box = page.getByLabel("Posez votre question…");
+  await box.fill(question);
+  await expect(box).toHaveValue(question);
+  await box.press("Enter");
   await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
   return page.locator(".msg-answer").last();
 }
@@ -238,7 +240,8 @@ test("export d'une réponse en PDF et en Word, avec ses sources (§10.4)", async
     ["PDF", ".pdf", "%PDF"],
     ["Word", ".docx", "PK"],
   ] as const) {
-    const [download] = await Promise.all([page.waitForEvent("download"), answer.getByRole("link", { name: label }).click()]);
+    await answer.getByRole("button", { name: "Exporter" }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), answer.getByRole("menuitem", { name: label }).click()]);
     expect(download.suggestedFilename()).toMatch(new RegExp(`\\${ext}$`));
     const stream = await download.createReadStream();
     const chunks: Buffer[] = [];
@@ -319,13 +322,13 @@ test("administration : groupes et autorisations d'espace par groupe (§10.7)", a
   const name = `Équipe essai ${Date.now() % 100000}`;
   await page.getByLabel("Nom du nouveau groupe").fill(name);
   await page.getByRole("button", { name: "Créer" }).click();
-  const card = page.locator("section").filter({ has: page.getByRole("heading", { name }) });
+  const card = page.locator("main section").filter({ has: page.getByRole("heading", { name }) });
   await card.getByRole("button", { name: "Modifier les membres" }).click();
   await card.locator("label.check").first().locator("input").check();
   await card.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Membres enregistrés")).toBeVisible();
   await page.goto("/administration?onglet=espaces");
-  const space = page.locator("section").first();
+  const space = page.locator("main section").first();
   await space.getByRole("button", { name: "Modifier les autorisations" }).click();
   await space.getByLabel(`Groupe : ${name}`).check();
   await space.getByRole("button", { name: "Enregistrer" }).click();
@@ -393,4 +396,25 @@ test("licence : état, usage et import signalés à l'administrateur (§17)", as
   // Sans la clé publique de l'éditeur, aucun fichier ne peut être vérifié : l'import est désactivé.
   await expect(page.getByText(/ne contient pas la clé publique/)).toBeVisible();
   await expect(page.getByLabel("Fichier de licence")).toBeDisabled();
+});
+
+test("URAGE : vidéo de connexion, analyse multi-documents et avis sur la réponse (§8.5)", async ({ page }) => {
+  await page.goto("/connexion");
+  const video = page.locator("video.login-video").first();
+  await expect(video).toHaveAttribute("src", "/media/reunion.mp4");
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
+  expect((await page.request.get("/media/reunion.mp4")).status()).toBe(200);
+  await login(page, "alice");
+  await page.getByRole("button", { name: /^Type d'analyse/ }).click();
+  await page.getByRole("menuitemradio", { name: /Comparer/ }).click();
+  await expect(page.getByRole("button", { name: "Type d'analyse : Comparer" })).toBeVisible();
+  const answer = await ask(page, "Compare les contrats de bail");
+  await expect(page.locator(".msg-user").last()).toContainText("Comparer");
+  const up = answer.getByRole("button", { name: "Réponse utile" });
+  await up.click();
+  await expect(up).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("status")).toContainText("votre avis est enregistré");
+  // L'avis est relu avec la conversation.
+  await page.reload();
+  await expect(page.locator(".msg-answer").last().getByRole("button", { name: "Réponse utile" })).toHaveAttribute("aria-pressed", "true");
 });

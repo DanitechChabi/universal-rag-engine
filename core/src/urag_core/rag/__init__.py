@@ -350,6 +350,21 @@ def target_language(message: str) -> str:
     return "anglais" if detect_language(message) == "en" else "français"
 
 
+# Analyses multi-documents (§8.5) choisies dans l'interface : consigne de forme ajoutée à la question, avec
+# davantage de passages. Les règles du SYSTEM_PROMPT (extraits seuls, citations) restent prioritaires.
+TASKS: dict[str, str] = {
+    "synthese": "Fais une synthèse structurée : une phrase d'ensemble, puis les points essentiels en liste à puces, "
+    "chacun cité.",
+    "comparaison": "Compare les documents concernés. Présente d'abord un tableau Markdown (une ligne par critère, "
+    "une colonne par document, chaque cellule citée), puis les différences importantes en liste à puces.",
+    "chronologie": "Établis une chronologie : une liste à puces ordonnée par date, au format « date — évènement », "
+    "chaque ligne citée. Signale les dates incertaines ou contradictoires.",
+    "extraction": "Extrais les informations demandées sous forme de tableau Markdown (une ligne par élément : "
+    "champ, valeur exacte, source citée). N'ajoute aucune valeur absente des extraits.",
+}
+MULTI_DOCUMENT_PASSAGES = 10
+
+
 REWORK_RULE = """
 
 La DEMANDE porte sur la RÉPONSE PRÉCÉDENTE : retravaille-la comme demandé (résumer, simplifier, mettre en \
@@ -516,13 +531,15 @@ class RagOrchestrator:
         conversation_id: uuid.UUID | None = None,
         filters: SearchFilters | None = None,
         model_id: str | None = None,
+        task: str | None = None,
     ) -> Iterator[Event]:
         question = question.strip()[:4000]
-        intent = social_intent(question)
+        task = task if task in TASKS else None
+        intent = None if task else social_intent(question)
         if intent is not None:
             yield from self._converse(org_id, user_id, conversation_id, question, intent, model_id)
             return
-        rework = conversation_id is not None and rework_request(question)
+        rework = task is None and conversation_id is not None and rework_request(question)
         rewritten = None if rework else self.standalone_question(org_id, user_id, conversation_id, question)
         asked = rewritten or question  # question utilisée pour la recherche et transmise au modèle
         previous: str | None = None  # réponse précédente à retravailler (§8.4)
@@ -530,6 +547,8 @@ class RagOrchestrator:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
                 n_passages = org_setting(conn, org_id, "rag.context_passages", self.context_passages)
+                if task:
+                    n_passages = max(n_passages, MULTI_DOCUMENT_PASSAGES)
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
                 conn.execute(
                     text("INSERT INTO messages (org_id, conversation_id, role, content) VALUES (:o, :c, 'user', :q)"),
@@ -562,6 +581,7 @@ class RagOrchestrator:
                             else {}
                         ),
                         **({"reprise": True} if previous is not None else {}),
+                        **({"tache": task} if task else {}),
                     },
                 )
                 if suspicious:
@@ -622,7 +642,8 @@ class RagOrchestrator:
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
-                    f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
+                    + (f"FORME DE LA RÉPONSE : {TASKS[task]}\n\n" if task else "")
+                    + f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
                 ),
             ]
         if self.trace is not None:

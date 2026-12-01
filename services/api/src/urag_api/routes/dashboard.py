@@ -45,7 +45,8 @@ def dashboard(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
         ).one()
         usage = conn.execute(
             text("""SELECT count(*), count(*) FILTER (WHERE locality = 'external'),
-                           coalesce(sum(tokens_in), 0), coalesce(sum(tokens_out), 0)
+                           coalesce(sum(tokens_in), 0), coalesce(sum(tokens_out), 0),
+                           count(*) FILTER (WHERE feedback = 1), count(*) FILTER (WHERE feedback = -1)
                     FROM messages WHERE role = 'assistant' AND created_at > now() - interval '30 days'""")
         ).one()
         policy = conn.execute(text("SELECT mode::text FROM ai_policies WHERE org_id = :o"), {"o": user.org_id}).scalar()
@@ -64,6 +65,7 @@ def dashboard(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
         "model": {"name": model.name, "locality": model.locality} if model else None,
         "policy": policy or "local_only",
         "usage_30d": {"answers": usage[0], "external": usage[1], "tokens_in": usage[2], "tokens_out": usage[3]},
+        "feedback_30d": {"positive": usage[4], "negative": usage[5]},
         "activity": [
             {
                 "action": a.action,

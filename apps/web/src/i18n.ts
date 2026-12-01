@@ -1,9 +1,18 @@
 // Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure.
 export const t = {
-  product: "Universal RAG Engine",
+  product: "URAGE",
+  productLong: "Universal RAG Engine",
   tagline: "Vos documents répondent, avec leurs sources.",
   login: {
     title: "Connexion",
+    subtitle: "Identifiez-vous pour interroger les documents de votre organisation.",
+    pitchStart: "Vos documents ont la réponse.",
+    pitchEm: "URAGE la retrouve, et la prouve.",
+    points: [
+      "Chaque réponse cite l'extrait exact et la page de son document.",
+      "Seuls les documents que vous avez le droit de lire sont consultés.",
+      "IA locale par défaut : vos documents restent chez vous.",
+    ],
     login: "Identifiant",
     password: "Mot de passe",
     submit: "Se connecter",
@@ -67,6 +76,13 @@ export const t = {
     logout: "Se déconnecter",
     theme: "Changer de thème",
     themes: { system: "Thème du système", light: "Thème clair", dark: "Thème sombre" },
+    workspace: "Espace de travail",
+    conversations: "Conversations",
+    collapse: "Réduire le panneau",
+    expand: "Déployer le panneau",
+    menu: "Ouvrir le menu",
+    closeMenu: "Fermer le menu",
+    account: "Mon compte",
   },
   roles: {
     org_admin: "Administrateur",
@@ -82,6 +98,46 @@ export const t = {
   } as Record<string, string>,
   assistant: {
     hello: (name: string) => `Bonjour ${name}`,
+    greeting: (name: string) => {
+      const h = new Date().getHours();
+      const first = name.split(" ")[0];
+      return `${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}${first ? `, ${first}` : ""}.`;
+    },
+    welcomeSub: (org: string) =>
+      `Interrogez les documents de ${org || "votre organisation"}. Chaque réponse est ancrée dans ses sources — et seulement dans celles que vous avez le droit de lire.`,
+    trust: ["Réponses sourcées", "Droits d'accès respectés", "Aucune information inventée"],
+    groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
+    modes: {
+      question: { label: "Question", hint: "Une réponse précise et citée", placeholder: "Posez votre question…" },
+      synthese: { label: "Synthèse", hint: "Les points essentiels d'un ou plusieurs documents", placeholder: "Posez votre question…" },
+      comparaison: { label: "Comparer", hint: "Tableau des différences entre documents", placeholder: "Posez votre question…" },
+      chronologie: { label: "Chronologie", hint: "Les dates et évènements dans l'ordre", placeholder: "Posez votre question…" },
+      extraction: { label: "Extraire", hint: "Dates, montants, parties, références…", placeholder: "Posez votre question…" },
+    } as Record<string, { label: string; hint: string; placeholder: string }>,
+    examples: {
+      question: "Quel est le délai de préavis prévu par le contrat ?",
+      synthese: "Fais la synthèse du rapport annuel",
+      comparaison: "Compare les contrats de bail",
+      chronologie: "Retrace la chronologie du dossier",
+      extraction: "Extrais les montants, dates et parties des contrats",
+    } as Record<string, string>,
+    modeLabel: "Type d'analyse",
+    steps: {
+      search: "Recherche dans vos documents",
+      found: (n: number) => (n > 1 ? `${n} passages retenus` : n === 1 ? "1 passage retenu" : "Aucun passage pertinent"),
+      writing: "Rédaction de la réponse",
+    },
+    grounded: (docs: number) => (docs > 1 ? `Ancrée dans ${docs} documents` : "Ancrée dans 1 document"),
+    insufficientTitle: "Les documents accessibles ne permettent pas de répondre.",
+    evidence: "Sources de la réponse",
+    evidenceIntro: "Extraits exacts sur lesquels repose la réponse. Ouvrez le document pour le lire dans sa source.",
+    useful: "Réponse utile",
+    notUseful: "Réponse à revoir",
+    thanks: "Merci, votre avis est enregistré.",
+    exportMenu: "Exporter",
+    exportAs: (f: string) => `Exporter en ${f}`,
+    page: "page",
+    focus: "Écrire une question",
     intro: "Posez une question sur vos documents. Chaque réponse cite ses sources ; seuls les documents que vous avez le droit de lire sont consultés.",
     placeholder: "Posez votre question…",
     send: "Envoyer",
@@ -131,7 +187,7 @@ export const t = {
     limitReached: "Plafond de consommation externe atteint : seuls les modèles locaux répondent jusqu'à la prochaine période.",
     noModel: "Aucun modèle de réponse n'est autorisé par la politique de l'organisation.",
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
-    note: "Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Les réponses peuvent contenir des erreurs : vérifiez-les dans les sources citées.",
+    note: "URAGE répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.",
   },
   status: {
     pending: "En attente",
@@ -226,6 +282,8 @@ export const t = {
     jobs: "Tâches en cours",
     jobsHint: (running: number, queued: number) => `${running} en cours, ${queued} en attente`,
     errors: "Erreurs",
+    satisfaction: "Réponses jugées utiles",
+    satisfactionHint: (up: number, down: number) => `30 j : ${up} 👍, ${down} 👎`,
     platform: "Plateforme",
     services: "Services",
     model: "Modèle de réponse",

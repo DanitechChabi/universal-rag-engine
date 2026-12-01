@@ -31,7 +31,7 @@ développeur aidé de Claude Code (`AUDIT_FAISABILITE.md` §8).
 | Q7 | Langues | **Français et anglais** | Plein texte `urag_fr` + `english` (déjà dans le schéma) |
 | Q8 | Coffre M-Files de test | **Pas d'accès pour l'instant** | Phase 3 : connecteur développé contre un simulateur ; **non déclaré opérationnel** tant qu'il n'est pas validé sur un vrai coffre |
 | Q9 | Visibilité par défaut des dossiers locaux | **Personne** tant que l'administrateur n'ouvre pas le dossier à l'espace | `inherit_space_access = false` par défaut (déjà dans le schéma) |
-| Q10 | Nom commercial | **« Universal RAG Engine », provisoire** | Nom et logo à décider avant la phase 4 |
+| Q10 | Nom commercial | **URAGE** (Universal RAG Engine), décembre 2026 | Identité bleu nuit et or, logo « U » (ADR-0030) |
 
 ## Prochaine étape immédiate : phase 1
 

@@ -1,3 +1,5 @@
+import { IconCheck } from "../components/icons";
+import { LoginVideo } from "../components/LoginVideo";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
@@ -88,22 +90,44 @@ export function Login() {
   const brand = (
     <div className="brand">
       <img src="/logo.svg" alt="" />
-      <div>
+      <div className="brand-text">
         <div className="brand-name">{t.product}</div>
-        <div className="brand-tag">{page.data?.organization ?? t.tagline}</div>
+        <div className="brand-tag">{page.data?.organization ?? t.productLong}</div>
       </div>
     </div>
+  );
+  const aside = (
+    <aside className="login-aside">
+      <LoginVideo />
+      {brand}
+      <div className="login-pitch">
+        <h2>
+          {t.login.pitchStart} <em>{t.login.pitchEm}</em>
+        </h2>
+        <ul className="login-points">
+          {t.login.points.map((point) => (
+            <li key={point}>
+              <IconCheck /> {point}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <footer>
+        {t.product} — {t.productLong}
+      </footer>
+    </aside>
   );
 
   if (mode === "recover") {
     return (
       <main className="login-page">
+        {aside}
+        <div className="login-main">
         <form
           className="login-card"
           onSubmit={submitRecovery}
           aria-labelledby="recover-title"
         >
-          {brand}
           <h1 id="recover-title">{t.login.recoveryTitle}</h1>
           <p className="small muted">
             {recovery?.help || t.login.recoveryHelp}
@@ -173,19 +197,24 @@ export function Login() {
             {t.login.back}
           </button>
         </form>
+        </div>
       </main>
     );
   }
 
   return (
     <main className="login-page">
+      {aside}
+      <div className="login-main">
       <form
         className="login-card"
         onSubmit={submit}
         aria-labelledby="login-title"
       >
-        {brand}
-        <h1 id="login-title">{t.login.title}</h1>
+        <div>
+          <h1 id="login-title">{t.login.title}</h1>
+          <p className="muted small">{t.login.subtitle}</p>
+        </div>
         {notice && (
           <div className="alert alert-ok" role="status">
             {notice}
@@ -235,6 +264,7 @@ export function Login() {
           </button>
         )}
       </form>
+      </div>
     </main>
   );
 }

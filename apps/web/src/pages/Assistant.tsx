@@ -1,32 +1,33 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
-import { useSearchParams } from "react-router";
-import { api, ApiError, API, del } from "../api";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useLocation, useSearchParams } from "react-router";
+import { api, ApiError, API } from "../api";
 import { useAuth } from "../auth";
+import { streamChat, type Citation, type ModelInfo } from "../chat";
 import {
-  splitCitations,
-  streamChat,
-  type Citation,
-  type ModelInfo,
-} from "../chat";
-import {
+  IconAlert,
+  IconAnchor,
+  IconCheck,
+  IconChevron,
+  IconClock,
+  IconCompare,
   IconCopy,
   IconDownload,
-  IconEdit,
+  IconFile,
+  IconLayers,
+  IconLock,
   IconOpen,
-  IconPlus,
+  IconQuestion,
   IconSend,
-  IconSearch,
+  IconShield,
   IconStop,
-  IconTrash,
+  IconTable,
+  IconThumbDown,
+  IconThumbUp,
+  IconX,
 } from "../components/icons";
 import { t } from "../i18n";
+import { Markdown, plainText } from "../markdown";
 
 type Turn = {
   key: string;
@@ -42,15 +43,14 @@ type Turn = {
   messageId?: string;
   unread?: number;
   reworked?: boolean;
+  candidates?: number | null;
+  feedback?: number | null;
+  task?: string | null;
 };
 
-type ConversationSummary = {
-  id: string;
-  title: string | null;
-  updated_at: string;
-};
 type ConversationDetail = {
   id: string;
+  title: string | null;
   messages: Array<{
     id: string;
     role: "user" | "assistant";
@@ -58,25 +58,36 @@ type ConversationDetail = {
     insufficient: boolean;
     masked?: boolean;
     locality: string | null;
+    feedback?: number | null;
     citations: Citation[];
   }>;
 };
 
 const a = t.assistant;
+const MODES = ["question", "synthese", "comparaison", "chronologie", "extraction"] as const;
+type Mode = (typeof MODES)[number];
+const MODE_ICONS: Record<Mode, ReactNode> = {
+  question: <IconQuestion />,
+  synthese: <IconLayers />,
+  comparaison: <IconCompare />,
+  chronologie: <IconClock />,
+  extraction: <IconTable />,
+};
 
 export function Assistant() {
   const { me } = useAuth();
   const queryClient = useQueryClient();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const conversationId = params.get("c");
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [selected, setSelected] = useState<{
-    turn: string;
-    rank: number | null;
-  } | null>(null);
+  const [title, setTitle] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{ turn: string; rank: number | null } | null>(null);
   const [question, setQuestion] = useState("");
+  const [mode, setMode] = useState<Mode>("question");
   const abortRef = useRef<AbortController | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const streaming = turns.some((x) => x.status === "streaming");
   // Conversation créée par la question en cours : son historique est déjà affiché.
   const createdHere = useRef<string | null>(null);
@@ -95,54 +106,28 @@ export function Assistant() {
   const models = usable.data?.items ?? [];
   const chosen = models.find((x) => x.id === modelId) ?? models[0];
 
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [renaming, setRenaming] = useState<string | null>(null);
+  // « Nouvelle conversation » (colonne latérale, raccourci) : remise à zéro explicite.
+  const fresh = (location.state as { fresh?: number } | null)?.fresh;
   useEffect(() => {
-    const timer = setTimeout(() => setQuery(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-  const history = useQuery({
-    queryKey: ["conversations", query],
-    queryFn: () =>
-      api<{ items: ConversationSummary[] }>(
-        `/conversations${query ? `?q=${encodeURIComponent(query)}` : ""}`,
-      ),
-  });
-
-  async function rename(id: string, title: string) {
-    setRenaming(null);
-    const value = title.trim();
-    if (!value) return;
-    try {
-      await api(`/conversations/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ title: value }),
-      });
-    } catch {
-      window.alert(a.actionFailed);
-    }
-    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-  }
-
-  async function remove(id: string, title: string) {
-    if (!window.confirm(a.confirmDelete(title || a.untitled))) return;
-    try {
-      await del(`/conversations/${id}`);
-      if (id === conversationId) newConversation();
-    } catch {
-      window.alert(a.actionFailed);
-    }
-    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-  }
+    if (!fresh) return;
+    abortRef.current?.abort();
+    createdHere.current = null;
+    setTurns([]);
+    setTitle(null);
+    setSelected(null);
+    setMode("question");
+    inputRef.current?.focus();
+  }, [fresh]);
 
   useEffect(() => {
-    if (!conversationId) return; // conversation vidée par « Nouvelle conversation », jamais en différé
+    if (!conversationId) return;
     if (createdHere.current === conversationId) return;
     let cancelled = false;
+    abortRef.current?.abort();
     api<ConversationDetail>(`/conversations/${conversationId}`)
       .then((detail) => {
         if (cancelled) return;
+        setTitle(detail.title);
         setTurns(
           detail.messages.map((m) => ({
             key: m.id,
@@ -152,6 +137,7 @@ export function Assistant() {
             citations: m.citations,
             insufficient: m.insufficient || m.masked,
             locality: m.locality,
+            feedback: m.feedback ?? null,
             status: "done",
           })),
         );
@@ -163,21 +149,35 @@ export function Assistant() {
     };
   }, [conversationId, setParams]);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+  // Défilement : suit la réponse tant que l'utilisateur est en bas de la conversation.
+  const pinned = useRef(true);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
 
-  function patch(
-    key: string,
-    change: Partial<Turn> | ((t: Turn) => Partial<Turn>),
-  ) {
-    setTurns((all) =>
-      all.map((x) =>
-        x.key === key
-          ? { ...x, ...(typeof change === "function" ? change(x) : change) }
-          : x,
-      ),
-    );
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) {
+      if (e.key === "Escape") setSelected(null);
+      const target = e.target as HTMLElement;
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  }, [question]);
+
+  function patch(key: string, change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) {
+    setTurns((all) => all.map((x) => (x.key === key ? { ...x, ...(typeof change === "function" ? change(x) : change) } : x)));
   }
 
   async function ask(e?: FormEvent) {
@@ -185,23 +185,13 @@ export function Assistant() {
     const text = question.trim();
     if (!text || streaming) return;
     const key = crypto.randomUUID();
+    const task = mode === "question" ? null : mode;
     setQuestion("");
+    pinned.current = true;
     setTurns((all) => [
       ...all,
-      {
-        key: `q-${key}`,
-        role: "user",
-        content: text,
-        citations: [],
-        status: "done",
-      },
-      {
-        key,
-        role: "assistant",
-        content: "",
-        citations: [],
-        status: "streaming",
-      },
+      { key: `q-${key}`, role: "user", content: text, citations: [], status: "done", task },
+      { key, role: "assistant", content: "", citations: [], status: "streaming", candidates: null, task },
     ]);
     setSelected(null);
     const controller = new AbortController();
@@ -226,6 +216,9 @@ export function Assistant() {
                 setParams({ c: ev.data.conversation_id }, { replace: true });
               }
               break;
+            case "sources":
+              patch(key, { candidates: ev.data.candidates });
+              break;
             case "token":
               patch(key, (x) => ({ content: x.content + ev.data.text }));
               break;
@@ -240,38 +233,25 @@ export function Assistant() {
                 unread: ev.data.documents_non_lus ?? 0,
                 status: "done",
               });
-              if (!ev.data.insufficient && !ev.data.conversation)
-                setSelected({ turn: key, rank: null });
               break;
             case "error":
               patch(key, {
                 status: "error",
-                error:
-                  ev.data.code === "ai.policy"
-                    ? a.noModel
-                    : ev.data.code === "search.busy"
-                      ? a.busy
-                      : a.unavailable,
+                error: ev.data.code === "ai.policy" ? a.noModel : ev.data.code === "search.busy" ? a.busy : a.unavailable,
               });
               break;
           }
         },
         modelId || null,
+        task,
       );
-      patch(key, (x) =>
-        x.status === "streaming"
-          ? { status: "error", error: a.interrupted }
-          : {},
-      );
+      patch(key, (x) => (x.status === "streaming" ? { status: "error", error: a.interrupted } : {}));
     } catch (err) {
       if (controller.signal.aborted) patch(key, { status: "stopped" });
       else
         patch(key, {
           status: "error",
-          error:
-            err instanceof ApiError && err.status === 403
-              ? t.errors.forbidden
-              : a.unavailable,
+          error: err instanceof ApiError && err.status === 403 ? t.errors.forbidden : a.unavailable,
         });
     } finally {
       abortRef.current = null;
@@ -280,250 +260,259 @@ export function Assistant() {
   }
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void ask();
     }
   }
 
-  function newConversation() {
-    abortRef.current?.abort();
-    createdHere.current = null;
-    setTurns([]);
-    setSelected(null);
-    setParams({});
+  function chooseMode(m: Mode, example = false) {
+    setMode(m);
+    if (example && !question.trim()) setQuestion(a.examples[m]);
+    inputRef.current?.focus();
   }
 
   const current = turns.find((x) => x.key === selected?.turn);
+  const empty = turns.length === 0;
+
+  const composer = (
+    <form className="composer" onSubmit={ask}>
+      <div className="composer-box">
+        <label htmlFor="question" className="visually-hidden">
+          {a.placeholder}
+        </label>
+        <textarea
+          id="question"
+          ref={inputRef}
+          rows={1}
+          maxLength={4000}
+          placeholder={mode === "question" ? a.placeholder : `${a.modes[mode].label} — ${a.examples[mode]}`}
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={onKey}
+          autoFocus
+        />
+        <div className="composer-bar">
+          <ModePicker mode={mode} onChange={(m) => chooseMode(m)} />
+          {models.length > 1 ? (
+            <label className="model-pick">
+              <span className="dot" style={{ color: chosen?.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
+              <span className="visually-hidden">{a.model}</span>
+              <select aria-label={a.model} value={modelId} onChange={(e) => setModelId(e.target.value)}>
+                <option value="">{a.autoModel(models[0]?.name ?? "")}</option>
+                {models.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name} ({x.locality === "local" ? a.local : a.external})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : chosen ? (
+            <span className="model-tag" title={a.model}>
+              <span className="dot" style={{ color: chosen.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
+              {chosen.name}
+            </span>
+          ) : null}
+          {streaming ? (
+            <button className="send-btn stop" type="button" onClick={() => abortRef.current?.abort()} aria-label={a.stop} title={a.stop}>
+              <IconStop />
+            </button>
+          ) : (
+            <button className="send-btn" type="submit" disabled={!question.trim()} aria-label={a.send} title={a.send}>
+              <IconSend />
+            </button>
+          )}
+        </div>
+      </div>
+      {chosen?.locality === "external" && usable.data?.notify_on_external && (
+        <div className="alert alert-warn small composer-warning" role="note">
+          {a.externalWarning(chosen.name)}
+        </div>
+      )}
+      {usable.data?.external_blocked_by_limit && <div className="alert alert-warn small composer-warning">{a.limitReached}</div>}
+      {!empty && <p className="composer-note">{a.note}</p>}
+    </form>
+  );
 
   return (
     <div className={`assistant ${current ? "with-sources" : ""}`}>
-      <aside className="history" aria-label={a.history}>
-        <button
-          className="btn btn-primary"
-          type="button"
-          onClick={newConversation}
-        >
-          <IconPlus /> {a.newConversation}
-        </button>
-        <label className="history-search">
-          <IconSearch />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={a.searchHistory}
-            aria-label={a.searchHistory}
-            maxLength={200}
-          />
-        </label>
-        <nav className="history-list">
-          {history.data?.items.length === 0 && (
-            <p className="small muted">{query ? a.noMatch : a.noHistory}</p>
-          )}
-          {history.data?.items.map((c) =>
-            renaming === c.id ? (
-              <input
-                key={c.id}
-                className="history-rename"
-                aria-label={a.renameLabel}
-                defaultValue={c.title ?? ""}
-                maxLength={200}
-                autoFocus
-                onBlur={(e) => void rename(c.id, e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                  if (e.key === "Escape") setRenaming(null);
-                }}
-              />
-            ) : (
-              <div key={c.id} className="history-row">
-                <button
-                  type="button"
-                  className="history-item"
-                  aria-current={c.id === conversationId ? "page" : undefined}
-                  onClick={() => {
-                    createdHere.current = null;
-                    setParams({ c: c.id });
-                  }}
-                >
-                  <span>{c.title || a.untitled}</span>
-                  <time className="small muted" dateTime={c.updated_at}>
-                    {new Date(c.updated_at).toLocaleDateString("fr-FR", {
-                      day: "numeric",
-                      month: "short",
-                    })}
-                  </time>
-                </button>
-                <div className="history-actions">
-                  <button
-                    type="button"
-                    title={a.rename}
-                    aria-label={`${a.rename} : ${c.title || a.untitled}`}
-                    onClick={() => setRenaming(c.id)}
-                  >
-                    <IconEdit />
-                  </button>
-                  <button
-                    type="button"
-                    title={a.deleteConversation}
-                    aria-label={`${a.deleteConversation} : ${c.title || a.untitled}`}
-                    onClick={() => void remove(c.id, c.title ?? "")}
-                  >
-                    <IconTrash />
-                  </button>
-                </div>
-              </div>
-            ),
-          )}
-        </nav>
-      </aside>
-
       <section className="thread" aria-label={a.conversation}>
-        <div className="messages" aria-live="polite">
-          {turns.length === 0 && (
-            <div className="empty">
-              <h1>{a.hello(me?.display_name ?? "")}</h1>
-              <p className="muted">{a.intro}</p>
+        {empty ? (
+          <div className="welcome">
+            <div className="welcome-head">
+              <img className="welcome-mark" src="/logo.svg" alt="" />
+              <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
+              <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
             </div>
-          )}
-          {turns.map((turn) =>
-            turn.role === "user" ? (
-              <div key={turn.key} className="msg msg-user">
-                {turn.content}
-              </div>
-            ) : (
-              <Answer
-                key={turn.key}
-                turn={turn}
-                conversationId={conversationId}
-                active={selected?.turn === turn.key}
-                onCite={(rank) => setSelected({ turn: turn.key, rank })}
-                onSources={() => setSelected({ turn: turn.key, rank: null })}
-              />
-            ),
-          )}
-          <div ref={endRef} />
-        </div>
-        <form className="composer" onSubmit={ask}>
-          <label htmlFor="question" className="visually-hidden">
-            {a.placeholder}
-          </label>
-          <textarea
-            id="question"
-            className="input"
-            rows={2}
-            maxLength={4000}
-            placeholder={a.placeholder}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={onKey}
-          />
-          {streaming ? (
-            <button
-              className="btn"
-              type="button"
-              onClick={() => abortRef.current?.abort()}
-            >
-              <IconStop /> {a.stop}
-            </button>
-          ) : (
-            <button
-              className="btn btn-primary"
-              type="submit"
-              disabled={!question.trim()}
-            >
-              <IconSend /> {a.send}
-            </button>
-          )}
-        </form>
-        {models.length > 1 && (
-          <div className="composer-model">
-            <label htmlFor="model" className="small muted">
-              {a.model}
-            </label>
-            <select
-              id="model"
-              className="input input-sm"
-              value={modelId}
-              onChange={(e) => setModelId(e.target.value)}
-            >
-              <option value="">{a.autoModel(models[0]?.name ?? "")}</option>
-              {models.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name} ({x.locality === "local" ? a.local : a.external})
-                </option>
+            {composer}
+            <div className="starters">
+              {MODES.slice(1).map((m) => (
+                <button key={m} type="button" className="starter" aria-pressed={mode === m} title={a.modes[m].hint} onClick={() => chooseMode(m, true)}>
+                  {MODE_ICONS[m]}
+                  {a.modes[m].label}
+                </button>
               ))}
-            </select>
+            </div>
+            <div className="trust">
+              {[IconAnchor, IconLock, IconShield].map((Icon, i) => (
+                <span key={i}>
+                  <Icon /> {a.trust[i]}
+                </span>
+              ))}
+            </div>
           </div>
+        ) : (
+          <>
+            <div className="thread-head">
+              <span className="thread-title">{title ?? turns[0]?.content}</span>
+            </div>
+            <div
+              className="messages"
+              ref={scrollRef}
+              aria-live="polite"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              }}
+            >
+              <div className="messages-inner">
+                {turns.map((turn) =>
+                  turn.role === "user" ? (
+                    <div key={turn.key} className="msg msg-user">
+                      {turn.task && <div className="msg-note">{MODE_ICONS[turn.task as Mode]} {a.modes[turn.task].label}</div>}
+                      {turn.content}
+                    </div>
+                  ) : (
+                    <Answer
+                      key={turn.key}
+                      turn={turn}
+                      conversationId={conversationId}
+                      active={selected?.turn === turn.key}
+                      onCite={(rank) => setSelected({ turn: turn.key, rank })}
+                      onSources={() => setSelected({ turn: turn.key, rank: null })}
+                      onFeedback={(value) => patch(turn.key, { feedback: value })}
+                    />
+                  ),
+                )}
+              </div>
+            </div>
+            <div className="composer-dock">{composer}</div>
+          </>
         )}
-        {chosen?.locality === "external" && usable.data?.notify_on_external && (
-          <div className="alert alert-warn small composer-warning" role="note">
-            {a.externalWarning(chosen.name)}
-          </div>
-        )}
-        {usable.data?.external_blocked_by_limit && (
-          <div className="alert alert-warn small composer-warning">
-            {a.limitReached}
-          </div>
-        )}
-        <p className="composer-note small muted">{a.note}</p>
       </section>
 
-      {current && (
-        <aside className="sources" aria-label={a.sources}>
-          <div className="sources-head">
-            <h2>{a.sources}</h2>
+      {current && <Evidence turn={current} rank={selected?.rank ?? null} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}
+
+function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="menu-wrap" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+      <button
+        type="button"
+        className="mode-chip"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-pressed={mode !== "question"}
+        aria-label={`${a.modeLabel} : ${a.modes[mode].label}`}
+        onClick={() => setOpen(!open)}
+      >
+        {MODE_ICONS[mode]}
+        <span>{a.modes[mode].label}</span>
+        <IconChevron />
+      </button>
+      {open && (
+        <div className="menu menu-modes" role="menu" aria-label={a.modeLabel}>
+          {MODES.map((m) => (
             <button
-              className="btn btn-ghost small"
+              key={m}
               type="button"
-              onClick={() => setSelected(null)}
+              role="menuitemradio"
+              aria-checked={mode === m}
+              onClick={() => {
+                onChange(m);
+                setOpen(false);
+              }}
             >
-              {a.close}
+              {MODE_ICONS[m]}
+              <span className="menu-text">
+                <strong>{a.modes[m].label}</strong>
+                <span>{a.modes[m].hint}</span>
+              </span>
+              {mode === m && <IconCheck />}
             </button>
-          </div>
-          {current.citations.length === 0 && (
-            <p className="small muted">{a.noSources}</p>
-          )}
-          {current.citations.map((c) => (
-            <article
-              key={c.rank}
-              className={`source ${selected?.rank === c.rank ? "source-active" : ""}`}
-              id={`source-${c.rank}`}
-            >
-              <div className="source-title">
-                <span className="cite cite-static">{c.rank}</span>
-                <strong>{c.title ?? a.restricted}</strong>
-              </div>
-              {c.pages && (
-                <div className="small muted">
-                  {c.pages}
-                  {c.inferred ? ` · ${a.inferred}` : ""}
-                </div>
-              )}
-              {c.warning && (
-                <p className="source-warning small" role="note">
-                  {a.warning(c.warning)}
-                </p>
-              )}
-              {c.excerpt && (
-                <blockquote className="excerpt">{c.excerpt}</blockquote>
-              )}
-              {c.title && (
-                <a
-                  className="btn btn-ghost small"
-                  href={`${API}/documents/${c.document_id}/open`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <IconOpen /> {a.open}
-                </a>
-              )}
-            </article>
           ))}
-        </aside>
+        </div>
       )}
     </div>
+  );
+}
+
+function extension(title: string | null): string | null {
+  const m = title?.match(/\.([a-z0-9]{2,4})$/i);
+  return m ? m[1].toLowerCase() : null;
+}
+
+function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; onClose: () => void }) {
+  useEffect(() => {
+    if (rank != null) document.getElementById(`source-${rank}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [rank]);
+  return (
+    <aside className="sources" aria-label={a.sources}>
+      <div className="sources-head">
+        <h2>
+          <IconAnchor /> {a.evidence}
+        </h2>
+        <button className="icon-btn" type="button" onClick={onClose} aria-label={a.close} title={a.close}>
+          <IconX />
+        </button>
+      </div>
+      <p className="sources-intro">{a.evidenceIntro}</p>
+      {turn.citations.length === 0 && <p className="small muted">{a.noSources}</p>}
+      {turn.citations.map((c) => (
+        <article key={c.rank} className={`source ${rank === c.rank ? "source-active" : ""}`} id={`source-${c.rank}`}>
+          <div className="source-title">
+            <span className="cite cite-static">{c.rank}</span>
+            <strong>{c.title ?? a.restricted}</strong>
+          </div>
+          {(c.pages || c.source || c.modified) && (
+            <div className="source-meta">
+              {c.source && <span>{c.source}</span>}
+              {c.pages && (
+                <span>
+                  {c.pages}
+                  {c.inferred ? ` · ${a.inferred}` : ""}
+                </span>
+              )}
+              {c.modified && <span>{new Date(c.modified).toLocaleDateString("fr-FR")}</span>}
+            </div>
+          )}
+          {c.warning && (
+            <p className="source-warning small" role="note">
+              {a.warning(c.warning)}
+            </p>
+          )}
+          {c.excerpt && <blockquote className="excerpt">{c.excerpt}</blockquote>}
+          {c.title && (
+            <a className="btn btn-ghost small" href={`${API}/documents/${c.document_id}/open`} target="_blank" rel="noopener noreferrer">
+              <IconOpen /> {a.open}
+            </a>
+          )}
+        </article>
+      ))}
+    </aside>
+  );
+}
+
+function CitePreview({ citation }: { citation: Citation }) {
+  return (
+    <span className="cite-pop" role="tooltip">
+      <strong>{citation.title ?? a.restricted}</strong>
+      {citation.pages && <span className="muted">{citation.pages}</span>}
+      {citation.excerpt && <p>{citation.excerpt}</p>}
+    </span>
   );
 }
 
@@ -533,113 +522,198 @@ function Answer({
   active,
   onCite,
   onSources,
+  onFeedback,
 }: {
   turn: Turn;
   conversationId: string | null;
   active: boolean;
   onCite: (rank: number) => void;
   onSources: () => void;
+  onFeedback: (value: number | null) => void;
 }) {
-  const [copied, setCopied] = useState(false);
-  const ranks = new Set(turn.citations.map((c) => c.rank));
+  const [toast, setToast] = useState<string | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [menu, setMenu] = useState(false);
+  const byRank = new Map(turn.citations.map((c) => [c.rank, c]));
   const local = (turn.model?.locality ?? turn.locality) !== "external";
+  const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.document_id, c])).values()];
+  const done = turn.status === "done";
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 1800);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   async function copy() {
-    await navigator.clipboard.writeText(
-      turn.content.replace(/\s?\[\d{1,3}\]/g, ""),
-    );
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    await navigator.clipboard.writeText(plainText(turn.content));
+    setToast(a.copied);
   }
 
+  async function rate(value: number) {
+    if (!turn.messageId) return;
+    const next = turn.feedback === value ? 0 : value;
+    try {
+      await api(`/messages/${turn.messageId}/feedback`, { method: "POST", body: JSON.stringify({ value: next }) });
+      onFeedback(next || null);
+      if (next) setToast(a.thanks);
+    } catch {
+      setToast(a.actionFailed);
+    }
+  }
+
+  const cite = (rank: number, key: string) => {
+    const c = byRank.get(rank);
+    if (!c) return null;
+    return (
+      <span key={key} className="cite-wrap" onMouseEnter={() => setHover(rank)} onMouseLeave={() => setHover(null)}>
+        <button
+          type="button"
+          className="cite"
+          onClick={() => onCite(rank)}
+          onFocus={() => setHover(rank)}
+          onBlur={() => setHover(null)}
+          aria-label={`${a.source} ${rank}${c.title ? ` : ${c.title}` : ""}`}
+        >
+          {rank}
+        </button>
+        {hover === rank && <CitePreview citation={c} />}
+      </span>
+    );
+  };
+
+  const searching = turn.status === "streaming" && !turn.content;
   return (
-    <div
-      className={`msg msg-answer ${active ? "msg-active" : ""} ${turn.insufficient ? "msg-insufficient" : ""}`}
-    >
-      {turn.rewritten && (
-        <div className="small muted">{a.rewritten(turn.rewritten)}</div>
-      )}
-      {turn.reworked && <div className="small muted">{a.reworked}</div>}
-      <div className="answer-text">
-        {turn.content === "" && turn.status === "streaming" && (
-          <span className="muted">{a.searching}</span>
+    <div className={`answer-row ${active ? "msg-active" : ""}`}>
+      <img className={`answer-avatar ${turn.status === "streaming" ? "thinking" : ""}`} src="/logo.svg" alt="" />
+      <div className={`msg msg-answer ${turn.insufficient ? "msg-insufficient" : ""}`}>
+        {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
+        {turn.reworked && <div className="msg-note">{a.reworked}</div>}
+        {turn.status === "streaming" && (
+          <div className="steps" aria-label={a.searching}>
+            <span className={`step ${turn.candidates != null ? "done" : ""}`}>
+              {turn.candidates != null ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
+            </span>
+            {turn.candidates != null && (
+              <span className={`step ${turn.content ? "done" : ""}`}>
+                {turn.content ? <IconCheck /> : <span className="spinner" />} {a.steps.found(turn.candidates)}
+              </span>
+            )}
+            {turn.content && (
+              <span className="step">
+                <span className="spinner" /> {a.steps.writing}
+              </span>
+            )}
+          </div>
         )}
-        {splitCitations(turn.content).map((part, i) =>
-          typeof part === "string" ? (
-            <span key={i}>{part}</span>
-          ) : ranks.has(part) ? (
-            <button
-              key={i}
-              type="button"
-              className="cite"
-              onClick={() => onCite(part)}
-              aria-label={`${a.source} ${part}`}
-            >
-              {part}
-            </button>
-          ) : null,
+        {searching && <span className="visually-hidden">{a.searching}</span>}
+        {done && turn.insufficient && !turn.citations.length ? (
+          <div className="insufficient-card">
+            <IconAlert />
+            <div className="answer-text">
+              <Markdown text={turn.content} cite={cite} />
+            </div>
+          </div>
+        ) : (
+          turn.content && (
+            <div className="answer-text">
+              <Markdown text={turn.content} cite={cite} after={turn.status === "streaming" ? <span className="caret" aria-hidden /> : null} />
+            </div>
+          )
         )}
-        {turn.status === "streaming" && turn.content && (
-          <span className="caret" aria-hidden />
-        )}
-      </div>
-      {turn.status === "done" &&
-        turn.insufficient &&
-        (turn.unread ?? 0) > 0 && (
+        {done && turn.insufficient && (turn.unread ?? 0) > 0 && (
           <div className="alert alert-warn small" role="note">
             {a.unread(turn.unread ?? 0)}
           </div>
         )}
-      {turn.status === "stopped" && (
-        <div className="alert alert-warn small">{a.stopped}</div>
-      )}
-      {turn.status === "error" && (
-        <div className="alert alert-error small">{turn.error}</div>
-      )}
-      {turn.status === "done" && (
-        <div className="answer-foot">
-          {turn.citations.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-ghost small"
-              onClick={onSources}
-            >
-              {a.sourcesCount(turn.citations.length)}
+        {turn.status === "stopped" && <div className="alert alert-warn small">{a.stopped}</div>}
+        {turn.status === "error" && <div className="alert alert-error small">{turn.error}</div>}
+        {done && documents.length > 0 && (
+          <div className="grounding">
+            <span className="grounding-label">
+              <IconAnchor /> {a.grounded(documents.length)}
+            </span>
+            {documents.slice(0, 4).map((c) => (
+              <button key={c.document_id} type="button" className="doc-chip" onClick={() => onCite(c.rank)} title={c.title ?? ""}>
+                {extension(c.title) ? <span className="doc-ext">{extension(c.title)}</span> : <IconFile />}
+                <span>{c.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {done && (
+          <div className="answer-foot">
+            {turn.citations.length > 0 && (
+              <button type="button" className="btn btn-ghost small" onClick={onSources}>
+                {a.sourcesCount(turn.citations.length)}
+              </button>
+            )}
+            <button type="button" className="icon-btn" onClick={() => void copy()} title={a.copy} aria-label={a.copy}>
+              <IconCopy />
             </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-ghost small"
-            onClick={() => void copy()}
-          >
-            <IconCopy /> {copied ? a.copied : a.copy}
-          </button>
-          {turn.status === "done" && turn.messageId && conversationId && (
-            <span className="export-links" aria-label={a.export}>
-              {(["pdf", "docx"] as const).map((format) => (
-                <a
-                  key={format}
-                  className="btn btn-ghost small"
-                  href={`${API}/conversations/${conversationId}/export?format=${format}&message_id=${turn.messageId}`}
-                  download
-                  title={a.exportTitle(format === "pdf" ? "PDF" : "Word")}
+            {turn.messageId && conversationId && (
+              <div className="menu-wrap">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={menu}
+                  title={a.exportMenu}
+                  aria-label={a.exportMenu}
+                  onClick={() => setMenu(!menu)}
+                  onBlur={(e) => !e.currentTarget.parentElement?.contains(e.relatedTarget) && setMenu(false)}
                 >
-                  <IconDownload /> {format === "pdf" ? "PDF" : "Word"}
-                </a>
-              ))}
-            </span>
-          )}
-          {(turn.model || turn.locality) && (
-            <span
-              className={`badge ${local ? "badge-ok" : "badge-warn"}`}
-              title={turn.model?.name}
-            >
-              {local ? a.local : a.external}
-              {turn.model ? ` · ${turn.model.name}` : ""}
-            </span>
-          )}
-        </div>
-      )}
+                  <IconDownload />
+                </button>
+                {menu && (
+                  <div className="menu" role="menu" aria-label={a.export}>
+                    {(
+                      [
+                        ["pdf", "PDF"],
+                        ["docx", "Word"],
+                        ["md", "Markdown"],
+                      ] as const
+                    ).map(([format, label]) => (
+                      <a
+                        key={format}
+                        role="menuitem"
+                        href={`${API}/conversations/${conversationId}/export?format=${format}&message_id=${turn.messageId}`}
+                        download
+                        title={a.exportTitle(label)}
+                        onClick={() => setMenu(false)}
+                      >
+                        <IconDownload /> {label}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {turn.messageId && (
+              <>
+                <span className="sep" />
+                <button type="button" className="icon-btn" aria-pressed={turn.feedback === 1} onClick={() => void rate(1)} title={a.useful} aria-label={a.useful}>
+                  <IconThumbUp />
+                </button>
+                <button type="button" className="icon-btn" aria-pressed={turn.feedback === -1} onClick={() => void rate(-1)} title={a.notUseful} aria-label={a.notUseful}>
+                  <IconThumbDown />
+                </button>
+              </>
+            )}
+            {(turn.model || turn.locality) && (
+              <span className={`badge ${local ? "badge-ok" : "badge-warn"}`} title={turn.model?.name}>
+                {local ? a.local : a.external}
+                {turn.model ? ` · ${turn.model.name}` : ""}
+              </span>
+            )}
+          </div>
+        )}
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

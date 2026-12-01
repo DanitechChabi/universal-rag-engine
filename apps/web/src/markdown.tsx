@@ -1,0 +1,172 @@
+// Mise en forme des réponses : sous-ensemble sûr de Markdown (paragraphes, titres, listes, tableaux,
+// citations de bloc, gras, italique, code) rendu en éléments React. Aucun HTML n'est interprété, aucun
+// lien ni image n'est produit (le serveur les retire déjà) ; les renvois [n] deviennent des citations.
+import { Fragment, type ReactNode } from "react";
+
+export type Block =
+  | { kind: "p"; text: string }
+  | { kind: "h"; level: number; text: string }
+  | { kind: "ul" | "ol"; items: string[]; start?: number }
+  | { kind: "table"; head: string[]; rows: string[][] }
+  | { kind: "quote"; text: string }
+  | { kind: "hr" };
+
+const BULLET = /^\s*[-*•]\s+(.*)$/;
+const NUMBERED = /^\s*(\d{1,3})[.)]\s+(.*)$/;
+const HEADING = /^(#{1,4})\s+(.*)$/;
+const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+function cells(line: string): string[] {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+}
+
+/** Découpe le texte en blocs ; tolère un texte en cours de génération (tableau ou liste inachevés). */
+export function parseBlocks(text: string): Block[] {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: Block[] = [];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length) blocks.push({ kind: "p", text: para.join("\n") });
+    para = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) {
+      flush();
+      continue;
+    }
+    let m: RegExpMatchArray | null;
+    if (/^\s*(---|\*\*\*|___)\s*$/.test(line)) {
+      flush();
+      blocks.push({ kind: "hr" });
+    } else if ((m = line.match(HEADING))) {
+      flush();
+      blocks.push({ kind: "h", level: m[1].length, text: m[2] });
+    } else if (TABLE_ROW.test(line) && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1])) {
+      flush();
+      const head = cells(line);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && TABLE_ROW.test(lines[i])) rows.push(cells(lines[i++]));
+      i--;
+      blocks.push({ kind: "table", head, rows });
+    } else if (BULLET.test(line) || NUMBERED.test(line)) {
+      flush();
+      const ordered = !BULLET.test(line);
+      const items: string[] = [];
+      const start = ordered ? Number(line.match(NUMBERED)![1]) : undefined;
+      while (i < lines.length && lines[i].trim()) {
+        const b = lines[i].match(ordered ? NUMBERED : BULLET);
+        if (b) items.push(ordered ? b[2] : b[1]);
+        else if (items.length && /^\s{2,}\S/.test(lines[i])) items[items.length - 1] += ` ${lines[i].trim()}`;
+        else break;
+        i++;
+      }
+      i--;
+      blocks.push({ kind: ordered ? "ol" : "ul", items, start });
+    } else if (/^\s*>\s?/.test(line)) {
+      flush();
+      const quote: string[] = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ""));
+      i--;
+      blocks.push({ kind: "quote", text: quote.join("\n") });
+    } else {
+      para.push(line);
+    }
+  }
+  flush();
+  return blocks;
+}
+
+const INLINE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|\[\d{1,3}\])/g;
+
+/** Texte en ligne : gras, italique, code et renvois [n] (rendus par `cite`). */
+export function inline(text: string, cite: (rank: number, key: string) => ReactNode, keyBase = ""): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let k = 0;
+  for (const m of text.matchAll(INLINE)) {
+    const token = m[0];
+    if (m.index! > last) out.push(text.slice(last, m.index));
+    const key = `${keyBase}-${k++}`;
+    if (token.startsWith("[")) out.push(cite(Number(token.slice(1, -1)), key));
+    else if (token.startsWith("**") || token.startsWith("__"))
+      out.push(<strong key={key}>{inline(token.slice(2, -2), cite, key)}</strong>);
+    else if (token.startsWith("`")) out.push(<code key={key}>{token.slice(1, -1)}</code>);
+    else out.push(<em key={key}>{inline(token.slice(1, -1), cite, key)}</em>);
+    last = m.index! + token.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+export function Markdown({ text, cite, after }: { text: string; cite: (rank: number, key: string) => ReactNode; after?: ReactNode }) {
+  const blocks = parseBlocks(text);
+  const line = (s: string, key: string) =>
+    s.split("\n").map((part, i) => (
+      <Fragment key={`${key}-l${i}`}>
+        {i > 0 && <br />}
+        {inline(part, cite, `${key}-l${i}`)}
+      </Fragment>
+    ));
+  return (
+    <div className="md">
+      {blocks.map((b, i) => {
+        const key = `b${i}`;
+        const tail = i === blocks.length - 1 ? after : null;
+        switch (b.kind) {
+          case "p":
+            return <p key={key}>{line(b.text, key)}{tail}</p>;
+          case "h":
+            return b.level <= 2 ? <h3 key={key}>{inline(b.text, cite, key)}{tail}</h3> : <h4 key={key}>{inline(b.text, cite, key)}{tail}</h4>;
+          case "quote":
+            return <blockquote key={key}>{line(b.text, key)}{tail}</blockquote>;
+          case "hr":
+            return <hr key={key} />;
+          case "ul":
+          case "ol": {
+            const Tag = b.kind;
+            return (
+              <Tag key={key} start={b.kind === "ol" && b.start !== 1 ? b.start : undefined}>
+                {b.items.map((item, j) => (
+                  <li key={j}>
+                    {inline(item, cite, `${key}-${j}`)}
+                    {j === b.items.length - 1 ? tail : null}
+                  </li>
+                ))}
+              </Tag>
+            );
+          }
+          case "table":
+            return (
+              <div key={key} className="md-table">
+                <table>
+                  <thead>
+                    <tr>{b.head.map((h, j) => <th key={j}>{inline(h, cite, `${key}-h${j}`)}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {b.rows.map((r, j) => (
+                      <tr key={j}>
+                        {b.head.map((_, c) => <td key={c}>{inline(r[c] ?? "", cite, `${key}-${j}-${c}`)}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {tail}
+              </div>
+            );
+        }
+      })}
+      {blocks.length === 0 && after}
+    </div>
+  );
+}
+
+/** Texte brut pour la copie : renvois et marques de mise en forme retirés. */
+export function plainText(text: string): string {
+  return text
+    .replace(/\s?\[\d{1,3}\]/g, "")
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, "$1$2")
+    .replace(/`([^`]+)`/g, "$1");
+}

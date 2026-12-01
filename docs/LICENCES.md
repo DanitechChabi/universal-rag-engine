@@ -67,7 +67,14 @@ Les modèles ne sont pas intégrés au code : ils sont téléchargés à l'insta
 révisions figées et vérifiés par SHA-256 (`fetch-models.sh`), ou fournis dans le paquet hors
 ligne avec leurs licences.
 
-## 5. Actions restantes
+## 5. Police et vidéos de l'interface
+
+| Ressource | Licence | Remarque |
+|---|---|---|
+| Police Inter (`@fontsource-variable/inter`) | SIL Open Font License 1.1 | intégrable dans un logiciel commercial ; la licence accompagne le paquet |
+| Vidéos de l'écran de connexion (`apps/web/public/media/`) | **à confirmer par le porteur du projet** | fournies par le porteur du projet (noms de fichier au format d'une banque d'images libre de droits) ; ré-encodées en 720p sans son. Confirmer leur origine et leur licence d'usage commercial avant la première livraison, ou les remplacer |
+
+## 6. Actions restantes
 
 1. **Notice des tiers** livrée avec le produit (`THIRD-PARTY-NOTICES`) : textes complets des
    licences, générés depuis les métadonnées des paquets, des images et des modèles — à produire
