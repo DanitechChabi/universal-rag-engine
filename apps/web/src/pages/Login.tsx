@@ -1,5 +1,5 @@
-import { IconCheck } from "../components/icons";
 import { GitHubMark, GoogleMark } from "../components/BrandIcons";
+import { LoginStory } from "../components/LoginStory";
 import { LoginVideo } from "../components/LoginVideo";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -106,21 +106,12 @@ export function Login() {
       {brand}
       <div className="login-pitch">
         <h2>
-          {t.login.pitchStart} <em>{t.login.pitchEm}</em>
+          {t.login.pitchStart}
+          <br />
+          <em>{t.login.pitchEm}</em>
         </h2>
-        <p className="login-lead">{t.login.pitchLead}</p>
-        <ul className="login-points">
-          {t.login.points.map((point) => (
-            <li key={point.title}>
-              <IconCheck />
-              <span>
-                <strong>{point.title}</strong> — {point.text}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <LoginStory />
       </div>
-      <footer>{t.login.footer}</footer>
     </aside>
   );
 
