@@ -17,6 +17,10 @@ from ..state import AppState
 router = APIRouter(tags=["administration"])
 
 
+# Sources comptées par la licence : les Drive personnels des utilisateurs n'en font pas partie (ADR-0032).
+COUNTED_SOURCES = "SELECT count(*) FROM sources WHERE NOT (kind = 'google_drive' AND config->>'mode' = 'personal')"
+
+
 def current_license(conn) -> LicenseState:
     row = conn.execute(
         text("SELECT payload FROM licenses WHERE status = 'active' ORDER BY activated_at DESC LIMIT 1")
@@ -33,7 +37,7 @@ def check_limit(conn, what: str, adding: int = 1) -> None:
         label = "utilisateurs actifs"
     else:
         limit = lic.max_sources
-        used = conn.execute(text("SELECT count(*) FROM sources")).scalar_one()
+        used = conn.execute(text(COUNTED_SOURCES)).scalar_one()
         label = "sources"
     if limit is not None and used + adding > limit:
         raise problem(403, "license.limit", f"Limite de la licence atteinte : {limit} {label} au plus")
@@ -44,7 +48,7 @@ def license_status(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppS
     with state.db.org(user.org_id) as conn:
         lic = current_license(conn)
         users = conn.execute(text("SELECT count(*) FROM users WHERE status = 'active'")).scalar_one()
-        sources = conn.execute(text("SELECT count(*) FROM sources")).scalar_one()
+        sources = conn.execute(text(COUNTED_SOURCES)).scalar_one()
         history = conn.execute(
             text("""SELECT license_id, license_type, activated_at, expires_at, status FROM licenses
                     ORDER BY activated_at DESC LIMIT 20""")

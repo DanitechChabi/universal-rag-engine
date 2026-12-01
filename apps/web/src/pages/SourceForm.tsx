@@ -8,19 +8,23 @@ const s = t.sources;
 type Detail = {
   id: string;
   name: string;
-  config: { roots?: string[] };
+  kind: string;
+  credentials_configured?: boolean;
+  config: { roots?: string[]; mode?: string; delegated_user?: string; shared_drive_ids?: string[]; public_links?: string };
   inherit_space_access: boolean;
   space: { id: string; name: string };
 };
 
-/** Création ou modification d'une source « fichiers locaux » (§10.5). */
+/** Création ou modification d'une source « fichiers locaux » ou « Google Drive » (§10.5, ADR-0032). */
 export function SourceForm({
   sourceId,
+  kind: newKind = "local_files",
   allowedRoots,
   onDone,
   onCancel,
 }: {
   sourceId: string | null;
+  kind?: "local_files" | "google_drive";
   allowedRoots: string[];
   onDone: (message: string) => void;
   onCancel: () => void;
@@ -34,8 +38,11 @@ export function SourceForm({
     queryFn: () => api<Detail>(`/sources/${sourceId}`),
     enabled: sourceId !== null,
   });
+  const kind = detail.data?.kind ?? newKind;
+  const drive = kind === "google_drive";
   const save = useMutation({
     mutationFn: async (f: FormData) => {
+      if (drive) return saveDrive(f);
       const roots = String(f.get("roots") ?? "")
         .split("\n")
         .map((x) => x.trim())
@@ -63,6 +70,45 @@ export function SourceForm({
     onSuccess: onDone,
   });
 
+  async function saveDrive(f: FormData): Promise<string> {
+    const config = {
+      mode: "workspace",
+      delegated_user: String(f.get("delegated") ?? "").trim(),
+      shared_drive_ids: String(f.get("drives") ?? "")
+        .split(/[\s,;]+/)
+        .map((x) => x.trim())
+        .filter(Boolean),
+      public_links: f.get("public") ? "space" : "ignore",
+    };
+    const keyFile = f.get("key") as File | null;
+    let credentials: object | undefined;
+    if (keyFile && keyFile.size > 0) {
+      try {
+        credentials = { service_account: JSON.parse(await keyFile.text()) };
+      } catch {
+        throw new Error(s.driveKeyInvalid);
+      }
+    }
+    const name = String(f.get("name") ?? "").trim();
+    const inherit = Boolean(f.get("inherit"));
+    if (sourceId) {
+      if (credentials) await put(`/sources/${sourceId}/credentials`, { credentials });
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, { name, config, inherit_space_access: inherit });
+      return r.resync ? s.updatedResync : s.updated;
+    }
+    if (!credentials) throw new Error(s.driveKeyRequired);
+    const created = await post<{ id: string }>("/sources", {
+      kind: "google_drive",
+      name,
+      space_id: f.get("space"),
+      config,
+      credentials,
+      inherit_space_access: inherit,
+    });
+    await post(`/sources/${created.id}/sync`, { mode: "full" });
+    return s.created;
+  }
+
   if (sourceId && !detail.data) return null;
   const d = detail.data;
 
@@ -72,8 +118,9 @@ export function SourceForm({
   }
 
   return (
-    <form className="card card-pad form-grid" onSubmit={submit} aria-label={d ? s.formEdit(d.name) : s.formNew}>
-      <h2 className="span-all">{d ? s.formEdit(d.name) : s.formNew}</h2>
+    <form className="card card-pad form-grid" onSubmit={submit} aria-label={d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}>
+      <h2 className="span-all">{d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}</h2>
+      {drive && <p className="small muted span-all">{s.driveIntro}</p>}
       {save.error && (
         <div className="alert alert-error span-all" role="alert">
           {(save.error as Error).message}
@@ -99,6 +146,29 @@ export function SourceForm({
           </select>
         )}
       </div>
+      {drive ? (
+        <>
+          <div className="field">
+            <label htmlFor="sf-delegated">{s.driveDelegated}</label>
+            <input className="input" id="sf-delegated" name="delegated" type="email" required defaultValue={d?.config.delegated_user ?? ""} placeholder="admin@votre-domaine.com" />
+            <span className="small muted">{s.driveDelegatedHelp}</span>
+          </div>
+          <div className="field">
+            <label htmlFor="sf-key">{s.driveKey}</label>
+            <input className="input" id="sf-key" name="key" type="file" accept=".json,application/json" required={!d} />
+            <span className="small muted">{d?.credentials_configured ? s.driveKeyKept : s.driveKeyHelp}</span>
+          </div>
+          <div className="field span-all">
+            <label htmlFor="sf-drives">{s.driveIds}</label>
+            <textarea className="input mono" id="sf-drives" name="drives" rows={2} defaultValue={(d?.config.shared_drive_ids ?? []).join("\n")} />
+            <span className="small muted">{s.driveIdsHelp}</span>
+          </div>
+          <label className="check span-all">
+            <input type="checkbox" name="public" defaultChecked={d?.config.public_links === "space"} />
+            {s.drivePublic}
+          </label>
+        </>
+      ) : (
       <div className="field span-all">
         <label htmlFor="sf-roots">{s.roots}</label>
         <textarea
@@ -111,6 +181,7 @@ export function SourceForm({
         />
         <span className="small muted">{s.rootsHelp(allowedRoots.join(", "))}</span>
       </div>
+      )}
       <label className="check span-all">
         <input type="checkbox" name="inherit" defaultChecked={d?.inherit_space_access ?? false} />
         {s.inherit}

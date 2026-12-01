@@ -22,7 +22,7 @@ const s = t.sources;
 export function Sources() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
-  const [form, setForm] = useState<"new" | string | null>(null); // « new » ou l'identifiant modifié
+  const [form, setForm] = useState<"new" | "new-drive" | string | null>(null); // nouvelle source ou identifiant modifié
   const sources = useQuery({
     queryKey: ["sources"],
     queryFn: () => api<{ items: Source[]; local_roots: string[] }>("/sources"),
@@ -62,15 +62,21 @@ export function Sources() {
           <p className="muted small">{s.intro}</p>
         </div>
         {form === null && (
-          <button className="btn btn-primary" type="button" onClick={() => setForm("new")}>
-            {s.add}
-          </button>
+          <div className="row-actions">
+            <button className="btn" type="button" onClick={() => setForm("new-drive")}>
+              {s.addDrive}
+            </button>
+            <button className="btn btn-primary" type="button" onClick={() => setForm("new")}>
+              {s.add}
+            </button>
+          </div>
         )}
       </div>
       {form !== null && (
         <SourceForm
           key={form}
-          sourceId={form === "new" ? null : form}
+          sourceId={form === "new" || form === "new-drive" ? null : form}
+          kind={form === "new-drive" ? "google_drive" : "local_files"}
           allowedRoots={sources.data?.local_roots ?? []}
           onCancel={() => setForm(null)}
           onDone={(text) => {

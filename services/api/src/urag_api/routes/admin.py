@@ -23,6 +23,7 @@ except ImportError:  # pragma: no cover
 from urag_core.audit import record
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
+from urag_core.sources import open_connector, store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
@@ -159,11 +160,35 @@ def set_grants(
 
 
 class SourceIn(BaseModel):
-    kind: Literal["local_files", "mfiles", "simulator"]
+    kind: Literal["local_files", "mfiles", "simulator", "google_drive"]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
     config: dict = Field(default_factory=dict)
     inherit_space_access: bool = False  # décision Q9 : fermé par défaut
+    credentials: dict | None = None  # identifiants, chiffrés à part, jamais renvoyés (ADR-0032)
+
+
+def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
+    """Forme des identifiants attendus par le connecteur ; jamais recopiés dans un message d'erreur."""
+    if kind == "google_drive":
+        if str(config.get("mode") or "workspace") != "workspace":
+            raise problem(422, "source.credentials", "Un Drive personnel se connecte depuis « Mon compte »")
+        sa = credentials.get("service_account", credentials)
+        if (
+            not isinstance(sa, dict)
+            or sa.get("type") != "service_account"
+            or not sa.get("client_email")
+            or not str(sa.get("private_key", "")).startswith("-----BEGIN")
+        ):
+            raise problem(422, "source.credentials", "Clé de compte de service Google invalide (fichier JSON attendu)")
+        return {
+            "service_account": {
+                k: sa[k]
+                for k in ("type", "client_email", "private_key", "client_id", "token_uri", "project_id")
+                if k in sa
+            }
+        }
+    raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
 @router.post("/sources", status_code=201)
@@ -172,8 +197,9 @@ def create_source(
 ):
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
-    if body.kind == "local_files":
-        # Contrôle des dossiers autorisés par l'installation (refait par le worker à chaque usage).
+    credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
+    if body.kind in ("local_files", "google_drive"):
+        # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))
         except AccessDeniedError as e:
@@ -197,6 +223,8 @@ def create_source(
                 "inh": body.inherit_space_access,
             },
         ).scalar_one()
+        if credentials:
+            store_source_secret(conn, user.org_id, sid, credentials)
         record(
             conn,
             user.org_id,
@@ -242,7 +270,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
 
 def _source_row(conn, source_id):
     row = conn.execute(
-        text("SELECT id, kind::text AS kind, config FROM sources WHERE id = :s"), {"s": source_id}
+        text("SELECT id, kind::text AS kind, config, secret_id FROM sources WHERE id = :s"), {"s": source_id}
     ).first()
     if row is None:
         raise problem(404, "source.not_found", "Source introuvable")
@@ -387,10 +415,12 @@ def delete_source(
 ):
     """Retire la source et tous ses documents de l'index. **Ne touche jamais la source d'origine.**"""
     with state.db.org(user.org_id) as conn:
-        _source_row(conn, source_id)
+        row = _source_row(conn, source_id)
         collection = state.ingestion.profile(conn).collection
         conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": str(source_id)})
         conn.execute(text("DELETE FROM sources WHERE id = :s"), {"s": source_id})  # documents, fragments en cascade
+        if row.secret_id is not None:  # identifiants chiffrés effacés avec la source
+            conn.execute(text("DELETE FROM secrets WHERE id = :k"), {"k": row.secret_id})
         record(conn, user.org_id, "source.delete", actor=user.user_id, target_type="source", target_id=str(source_id))
     state.vectors.delete_where(collection, user.org_id, "source_id", source_id)
 
@@ -399,10 +429,10 @@ def delete_source(
 def test_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
-    with state.db.org(user.org_id) as conn:
-        row = _source_row(conn, source_id)
     try:
-        connector = load_connector_class(row.kind)(dict(row.config))
+        with state.db.org(user.org_id) as conn:
+            row = _source_row(conn, source_id)
+            connector = open_connector(conn, user.org_id, row.id, row.kind, row.config, row.secret_id)
         with connector:
             report = connector.test_connection()
     except ConnectorError as e:
@@ -610,4 +640,26 @@ def set_members(
             target_type="group",
             target_id=str(group_id),
             details={"members": len(wanted)},
+        )
+
+
+class CredentialsIn(BaseModel):
+    credentials: dict
+
+
+@router.put("/sources/{source_id}/credentials", status_code=204)
+def set_credentials(
+    source_id: uuid.UUID,
+    body: CredentialsIn,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Remplace les identifiants chiffrés de la source ; ils ne sont jamais renvoyés."""
+    with state.db.org(user.org_id) as conn:
+        row = _source_row(conn, source_id)
+        value = _check_credentials(row.kind, row.config, body.credentials)
+        store_source_secret(conn, user.org_id, source_id, value)
+        conn.execute(text("UPDATE sources SET status = 'active' WHERE id = :s AND status = 'error'"), {"s": source_id})
+        record(
+            conn, user.org_id, "source.credentials", actor=user.user_id, target_type="source", target_id=str(source_id)
         )

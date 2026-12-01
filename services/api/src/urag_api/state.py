@@ -35,6 +35,12 @@ class AppState:
     def encoder(self) -> Encoder:
         return self.encoder_override or build_encoder(self.settings, api_onnx_threads(self.settings))
 
+    def __post_init__(self) -> None:
+        if self.secrets is not None:
+            from urag_core.sources import configure_secrets
+
+            configure_secrets(self.secrets)  # identifiants chiffrés des sources (ADR-0032)
+
     @cached_property
     def ingestion(self) -> IngestionService:
         from urag_core.ocr import build_engine

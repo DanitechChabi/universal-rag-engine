@@ -247,6 +247,39 @@ déclarée (`URAG_PUBLIC_URL` dans `urag.env` si elle diffère de celle reçue p
 comptes restent créés par l'administrateur, avec l'adresse électronique utilisée chez le
 fournisseur. Sur un site isolé, cette option est simplement laissée désactivée.
 
+### 6.1 Google Drive (ADR-0032)
+
+Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.googleapis.com`.
+
+**Drive partagés d'une organisation (Google Workspace)**
+
+1. Console Google Cloud : créer un projet, activer **Google Drive API** et **Admin SDK API**.
+2. Créer un **compte de service** et une **clé JSON** (à conserver comme un secret).
+3. Console d'administration Google (admin.google.com) → Sécurité → Accès et contrôle des données →
+   Commandes des API → **Délégation au niveau du domaine** : ajouter l'identifiant client du compte de
+   service avec les champs d'application :
+   `https://www.googleapis.com/auth/drive.readonly`,
+   `https://www.googleapis.com/auth/admin.directory.user.readonly`,
+   `https://www.googleapis.com/auth/admin.directory.group.readonly`,
+   `https://www.googleapis.com/auth/admin.directory.group.member.readonly`.
+4. Ragoria → Sources → **Ajouter un Google Drive** : adresse d'un administrateur Google (compte
+   délégué), fichier de clé JSON, identifiants des Drive partagés (fin de leur adresse).
+5. Après la première synchronisation : Administration → Correspondance des comptes, confirmer les
+   correspondances proposées (par adresse électronique).
+
+**Drive personnels des utilisateurs**
+
+1. Même application Google que la connexion externe (§6) : activer **Google Drive API**, ajouter le
+   champ d'application `drive.readonly` à l'écran de consentement et l'adresse de redirection
+   `…/api/v1/me/google-drive/callback` (affichée dans l'onglet Connexion externe).
+2. Tant que Google n'a pas validé l'application (portée « restreinte »), déclarer les comptes autorisés
+   comme comptes de test (100 au plus).
+3. Administration → Connexion externe → Google : cocher **Autoriser chaque utilisateur à connecter son
+   Google Drive personnel**. Chacun le connecte ensuite depuis « Mon compte ».
+
+Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle
+complet quotidien).
+
 ---
 
 ## 7. Supervision

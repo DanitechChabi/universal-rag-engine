@@ -260,6 +260,7 @@ class ProviderIn(BaseModel):
     client_id: str = Field(default="", max_length=300)
     client_secret: str | None = Field(default=None, max_length=500)  # absent : secret inchangé
     allowed_domains: list[str] = Field(default_factory=list, max_length=20)
+    drive_personal: bool = False  # Google : les utilisateurs peuvent connecter leur Drive personnel (ADR-0032)
 
     @field_validator("allowed_domains")
     @classmethod
@@ -287,6 +288,13 @@ def list_providers(
                     "has_secret": bool(config.get("secret_id")),
                     "allowed_domains": config.get("allowed_domains") or [],
                     "redirect_uri": redirect_uri(request, state, provider),
+                    "drive_personal": bool(config.get("drive_personal")) if provider == "google" else None,
+                    "drive_redirect_uri": (
+                        f"{(state.settings.public_url or str(request.base_url)).rstrip('/')}"
+                        "/api/v1/me/google-drive/callback"
+                    )
+                    if provider == "google"
+                    else None,
                 }
             )
     return {"items": items}
@@ -327,6 +335,7 @@ def update_provider(
             "client_id": body.client_id.strip(),
             "secret_id": secret_id,
             "allowed_domains": body.allowed_domains,
+            "drive_personal": body.drive_personal and provider == "google",
         }
         conn.execute(
             text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)

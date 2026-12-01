@@ -26,7 +26,6 @@ from urag_connectors_base import (
     ConnectorError,
     NotFoundError,
     UnsupportedError,
-    load_connector_class,
 )
 
 from ..chunking import ChunkingProfile, chunk_document
@@ -138,7 +137,7 @@ class IngestionService:
     def _source(conn: Connection, source_id: uuid.UUID) -> Any:
         row = conn.execute(
             text("""
-            SELECT id, org_id, space_id, kind::text AS kind, config, inherit_space_access, enabled
+            SELECT id, org_id, space_id, kind::text AS kind, config, inherit_space_access, enabled, secret_id
             FROM sources WHERE id = :s"""),
             {"s": source_id},
         ).first()
@@ -147,9 +146,10 @@ class IngestionService:
         return row
 
     @staticmethod
-    def connector_for(source: Any) -> BaseConnector:
-        cls = load_connector_class(source.kind)
-        return cls(dict(source.config))
+    def connector_for(conn: Connection, source: Any) -> BaseConnector:
+        from ..sources import open_connector
+
+        return open_connector(conn, source.org_id, source.id, source.kind, source.config, source.secret_id)
 
     def _external_ids(self, conn: Connection, source_id: uuid.UUID) -> dict:
         from urag_connectors_base import ExternalPrincipalRef
@@ -245,7 +245,7 @@ class IngestionService:
             if not source.enabled:
                 raise UnsupportedError("source désactivée")
             cursor = conn.execute(text("SELECT sync_cursor FROM sources WHERE id = :s"), {"s": source_id}).scalar()
-        connector = self.connector_for(source)
+            connector = self.connector_for(conn, source)
         incremental = connector.capabilities.incremental
         if mode == "auto" and incremental and cursor is not None:
             return self._sync_incremental(org_id, source, connector, cursor)
@@ -350,11 +350,13 @@ class IngestionService:
     def _finish_sync(conn: Connection, source_id: uuid.UUID, report: SyncReport, cursor: Any) -> None:
         conn.execute(
             text("""UPDATE sources SET last_sync_at = now(), last_sync_status = :st, status = 'active',
+                     last_full_sync_at = CASE WHEN :full THEN now() ELSE last_full_sync_at END,
                      sync_cursor = CASE WHEN CAST(:c AS text) IS NULL THEN sync_cursor ELSE CAST(:c AS jsonb) END,
                      updated_at = now() WHERE id = :s"""),
             {
                 "s": source_id,
                 "st": json.dumps(report.__dict__, default=str),
+                "full": report.mode == "full",
                 "c": json.dumps(cursor) if cursor is not None else None,
             },
         )
@@ -488,7 +490,7 @@ class IngestionService:
                 text("""
                 SELECT d.id, d.external_id, d.source_version, d.title, d.doc_class, d.access_keys, d.deny_keys,
                        d.current_version_id, d.deleted_at, s.id AS source_id, s.space_id, s.kind::text AS kind,
-                       s.config
+                       s.config, s.secret_id
                 FROM documents d JOIN sources s ON s.id = d.source_id WHERE d.id = :i"""),
                 {"i": document_id},
             ).first()
@@ -498,10 +500,12 @@ class IngestionService:
             conn.execute(
                 text("UPDATE documents SET status = 'processing', updated_at = now() WHERE id = :i"), {"i": document_id}
             )
+            from ..sources import open_connector
+
+            connector = open_connector(conn, org_id, doc.source_id, doc.kind, doc.config, doc.secret_id)
 
         from urag_connectors_base import DocumentRef
 
-        connector = load_connector_class(doc.kind)(dict(doc.config))
         with connector:
             fetched = connector.fetch_content(DocumentRef(doc.external_id, doc.source_version), work_dir)
         digest = hashlib.sha256(fetched.path.read_bytes()).digest()

@@ -1,5 +1,9 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api, ApiError } from "../api";
+import { useSearchParams } from "react-router";
+import { api, API, ApiError, del } from "../api";
+import { GoogleMark } from "../components/BrandIcons";
+import { formatDate } from "../components/ui";
 import { useAuth } from "../auth";
 import { t } from "../i18n";
 
@@ -80,6 +84,80 @@ export function Account() {
           </button>
         </div>
       </form>
+      <PersonalDrive />
     </div>
+  );
+}
+
+type DriveStatus = {
+  available: boolean;
+  connected: { source_id: string; email: string; status: string; last_sync_at: string | null; documents: number } | null;
+};
+
+/** Drive personnel (ADR-0032) : chacun connecte son propre Google Drive, visible de lui seul. */
+function PersonalDrive() {
+  const qc = useQueryClient();
+  const [params] = useSearchParams();
+  const result = params.get("drive");
+  const [busy, setBusy] = useState(false);
+  const drive = useQuery({
+    queryKey: ["my-drive"],
+    queryFn: () => api<DriveStatus>("/me/google-drive"),
+    refetchInterval: (q) => (q.state.data?.connected && !q.state.data.connected.last_sync_at ? 4000 : false),
+  });
+  const d = drive.data;
+  if (!d || (!d.available && !d.connected)) return null;
+  async function disconnect() {
+    if (!window.confirm(m.driveConfirm)) return;
+    setBusy(true);
+    try {
+      await del("/me/google-drive");
+    } finally {
+      setBusy(false);
+      void qc.invalidateQueries({ queryKey: ["my-drive"] });
+    }
+  }
+  return (
+    <section className="card card-pad stack" aria-label={m.driveTitle}>
+      <div className="page-head">
+        <h2 className="drive-title">
+          <GoogleMark /> {m.driveTitle}
+        </h2>
+        {d.connected && <span className="badge badge-ok">{m.driveConnected}</span>}
+      </div>
+      {result && m.driveResults[result] && (
+        <div className={`alert ${result === "ok" ? "alert-ok" : "alert-error"}`} role="status">
+          {m.driveResults[result]}
+        </div>
+      )}
+      {d.connected ? (
+        <>
+          <dl className="detail-grid">
+            <dt>{m.driveAccount}</dt>
+            <dd>{d.connected.email}</dd>
+            <dt>{m.driveDocuments}</dt>
+            <dd>{d.connected.last_sync_at ? d.connected.documents : m.driveSyncing}</dd>
+            <dt>{m.driveLastSync}</dt>
+            <dd>{d.connected.last_sync_at ? formatDate(d.connected.last_sync_at, true) : "—"}</dd>
+          </dl>
+          <p className="small muted">{m.drivePrivacy}</p>
+          <div>
+            <button className="btn btn-danger" type="button" disabled={busy} onClick={() => void disconnect()}>
+              {m.driveDisconnect}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="small muted">{m.driveIntro}</p>
+          <p className="small muted">{m.drivePrivacy}</p>
+          <div>
+            <a className="btn oauth-btn" href={`${API}/me/google-drive/connect`}>
+              <GoogleMark /> {m.driveConnect}
+            </a>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

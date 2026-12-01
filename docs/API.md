@@ -87,6 +87,10 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
+| PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service) ; jamais renvoyés (`credentials_configured`) |
+| GET | `/me/google-drive` | U et + | `{available, connected}` : Drive personnel (ADR-0032) |
+| GET | `/me/google-drive/connect`, `/callback` | U et + | autorisation Google en lecture seule (PKCE, état signé) ; crée la source personnelle |
+| DELETE | `/me/google-drive` | U et + | retire le Drive personnel, ses documents et ses identifiants |
 | GET | `/sources/{id}/identities` | OA | utilisateurs et groupes de la source, appartenances, compte lié et état (`verified`) ; compteurs « à confirmer » et « sans compte » |
 | PUT | `/principal-links` | OA | `{user_id, external_principal_id}` ⇒ lien **confirmé** (remplace une proposition) ; un groupe ne se lie pas ; audit `identity.link` |
 | POST | `/principal-links/{external_principal_id}/confirm` | OA | confirme une proposition automatique ; audit `identity.confirm` |

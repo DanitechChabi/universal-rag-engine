@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "universal-rag-engine",
     "urag-api",
+    "urag-connector-google-drive",
     "urag-connector-local-files",
     "urag-connector-simulator",
     "urag-connectors-base",
@@ -1635,6 +1636,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "urag-api" },
+    { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
     { name = "urag-connectors-base" },
     { name = "urag-core" },
@@ -1654,6 +1656,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "urag-api", editable = "services/api" },
+    { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connectors-base", editable = "connectors/base" },
     { name = "urag-core", editable = "core" },
@@ -1679,6 +1682,7 @@ dependencies = [
     { name = "prometheus-client" },
     { name = "python-docx" },
     { name = "reportlab" },
+    { name = "urag-connector-google-drive" },
     { name = "urag-core" },
     { name = "uvicorn" },
 ]
@@ -1689,8 +1693,26 @@ requires-dist = [
     { name = "prometheus-client", specifier = ">=0.21" },
     { name = "python-docx", specifier = ">=1.1" },
     { name = "reportlab", specifier = ">=4.2" },
+    { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
+]
+
+[[package]]
+name = "urag-connector-google-drive"
+version = "0.1.0"
+source = { editable = "connectors/google_drive" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "httpx" },
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cryptography", specifier = ">=43" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "urag-connectors-base", editable = "connectors/base" },
 ]
 
 [[package]]
@@ -1776,12 +1798,14 @@ name = "urag-worker"
 version = "0.1.0"
 source = { editable = "services/worker" }
 dependencies = [
+    { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
     { name = "urag-core" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-core", editable = "core" },
 ]

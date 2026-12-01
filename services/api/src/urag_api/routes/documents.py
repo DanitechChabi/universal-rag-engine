@@ -17,10 +17,11 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import text
 from starlette.background import BackgroundTask
-from urag_connectors_base import ConnectorError, DocumentRef, NotFoundError, load_connector_class
+from urag_connectors_base import ConnectorError, DocumentRef, NotFoundError
 from urag_core.audit import record
 from urag_core.jobs import enqueue
 from urag_core.permissions import AccessScope, late_check
+from urag_core.sources import open_connector
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
@@ -41,7 +42,7 @@ def open_document(
         doc = conn.execute(
             text("""
             SELECT d.id, d.external_id, d.source_version, d.title, d.filename, d.mime_type,
-                   s.kind::text AS kind, s.config
+                   s.id AS source_id, s.kind::text AS kind, s.config, s.secret_id
             FROM documents d JOIN sources s ON s.id = d.source_id
             WHERE d.id = :i AND d.deleted_at IS NULL AND d.acl_status = 'complete'
               AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))"""),
@@ -58,10 +59,12 @@ def open_document(
                 target_type="document",
                 target_id=str(document_id),
             )
-    if doc is None:
+        connector = (
+            open_connector(conn, user.org_id, doc.source_id, doc.kind, doc.config, doc.secret_id) if doc else None
+        )
+    if doc is None or connector is None:
         raise problem(404, "document.not_found", "Document introuvable")
 
-    connector = load_connector_class(doc.kind)(dict(doc.config))
     ref = DocumentRef(doc.external_id, doc.source_version)
     state.settings.tmp_dir.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="urag-open-", dir=state.settings.tmp_dir))

@@ -607,6 +607,8 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 @media (prefers-reduced-motion: reduce) { .story-item, .story-bar.active span::after { animation: none; } .story-bar.active span { background: #e2c26c; } }
 .login-aside footer { font-size: 12.5px; color: #9aa6c4; }
 .code-inline { display: block; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); overflow-wrap: anywhere; user-select: all; }
+.drive-title { display: flex; align-items: center; gap: 10px; }
+.drive-title svg { width: 20px; height: 20px; }
 .oauth { display: grid; gap: 10px; }
 .oauth-btn { padding: 10px 14px; text-decoration: none; font-weight: 600; background: var(--surface); }
 .oauth-btn svg { width: 18px; height: 18px; }

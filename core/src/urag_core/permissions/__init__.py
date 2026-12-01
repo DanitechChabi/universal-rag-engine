@@ -82,7 +82,7 @@ def late_check(conn: Connection, scope: AccessScope, document_ids: list[uuid.UUI
         return set()
     rows = conn.execute(
         text("""
-        SELECT d.id, d.external_id, d.source_version, s.id AS source_id, s.kind::text AS kind, s.config
+        SELECT d.id, d.external_id, d.source_version, s.id AS source_id, s.kind::text AS kind, s.config, s.secret_id
         FROM documents d JOIN sources s ON s.id = d.source_id
         WHERE d.id = ANY(CAST(:ids AS uuid[]))"""),
         {"ids": [str(i) for i in document_ids]},
@@ -113,7 +113,10 @@ def late_check(conn: Connection, scope: AccessScope, document_ids: list[uuid.UUI
             continue
         refs = {DocumentRef(d.external_id, d.source_version): d.id for d in docs}
         try:
-            with cls(dict(docs[0].config)) as connector:
+            from ..sources import open_connector
+
+            first = docs[0]
+            with open_connector(conn, scope.org_id, source_id, first.kind, first.config, first.secret_id) as connector:
                 verdict = connector.check_access(ExternalPrincipalRef("user", principal), list(refs))
         except ConnectorError:
             denied += len(docs)  # source injoignable : rien n'est montré

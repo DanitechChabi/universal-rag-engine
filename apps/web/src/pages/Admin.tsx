@@ -286,6 +286,8 @@ type OAuthProvider = {
   has_secret: boolean;
   allowed_domains: string[];
   redirect_uri: string;
+  drive_personal: boolean | null;
+  drive_redirect_uri: string | null;
 };
 
 function SignInProviders() {
@@ -321,6 +323,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
       allowed_domains: String(f.get("allowed_domains") ?? "")
         .split(/[\s,;]+/)
         .filter(Boolean),
+      drive_personal: f.get("drive_personal") === "on",
     });
     e.currentTarget.reset();
   }
@@ -336,7 +339,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         <span>{m.oauthRedirect}</span>
         <code className="mono code-inline">{p.redirect_uri}</code>
       </div>
-      <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}`}>
+      <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}-${p.drive_personal}`}>
         <label className="field">
           <span>{m.oauthClientId(name)}</span>
           <input className="input" name="client_id" defaultValue={p.client_id} maxLength={300} autoComplete="off" />
@@ -359,6 +362,15 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         <label className="check span-all">
           <input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {m.oauthEnable(name)}
         </label>
+        {p.provider === "google" && (
+          <div className="field span-all">
+            <label className="check">
+              <input type="checkbox" name="drive_personal" defaultChecked={Boolean(p.drive_personal)} /> {m.drivePersonal}
+            </label>
+            <span className="small muted">{m.drivePersonalHelp}</span>
+            <code className="mono code-inline">{p.drive_redirect_uri}</code>
+          </div>
+        )}
         <div className="row-actions start span-all">
           <button className="btn btn-primary" type="submit" disabled={save.isPending}>
             {m.oauthSave}

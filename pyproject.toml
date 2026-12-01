@@ -7,6 +7,7 @@ dependencies = [
     "urag-core",
     "urag-connectors-base",
     "urag-connector-local-files",
+    "urag-connector-google-drive",
     "urag-api",
     "urag-worker",
 ]
@@ -22,13 +23,14 @@ dev = [
 ]
 
 [tool.uv.workspace]
-members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "services/api", "services/worker"]
+members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "services/api", "services/worker"]
 
 [tool.uv.sources]
 urag-core = { workspace = true }
 urag-connectors-base = { workspace = true }
 urag-connector-local-files = { workspace = true }
 urag-connector-simulator = { workspace = true }
+urag-connector-google-drive = { workspace = true }
 urag-api = { workspace = true }
 urag-worker = { workspace = true }
 

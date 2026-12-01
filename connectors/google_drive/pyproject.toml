@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-google-drive"
+version = "0.1.0"
+description = "Connecteur Google Drive (Google Workspace et Drive personnel), lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "httpx>=0.28", "cryptography>=43"]
+
+[project.entry-points."urag.connectors"]
+google_drive = "urag_connector_google_drive:GoogleDriveConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

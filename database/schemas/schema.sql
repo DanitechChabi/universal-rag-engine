@@ -52,7 +52,7 @@ CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys
 CREATE TYPE user_role       AS ENUM ('super_admin', 'org_admin', 'doc_admin', 'user', 'auditor');
 CREATE TYPE account_status  AS ENUM ('active', 'disabled');
 CREATE TYPE principal_kind  AS ENUM ('user', 'group');
-CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator');
+CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive');
 CREATE TYPE source_status   AS ENUM ('active', 'disabled', 'error');
 CREATE TYPE index_status    AS ENUM ('pending', 'processing', 'indexed', 'indexed_with_warning',
                                      'failed', 'excluded', 'deleted');
@@ -208,6 +208,7 @@ CREATE TABLE sources (
     last_sync_status   text,
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
+    last_full_sync_at  timestamptz,                          -- dernier contrôle complet (migration 0015)
     UNIQUE (org_id, id),
     FOREIGN KEY (org_id, space_id)  REFERENCES spaces(org_id, id)  ON DELETE RESTRICT,
     FOREIGN KEY (org_id, secret_id) REFERENCES secrets(org_id, id) ON DELETE RESTRICT,
@@ -736,6 +737,19 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
     WHERE status = 'running' AND heartbeat_at < now() - make_interval(secs => stale_after_seconds)
 $$;
 
+-- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
+-- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive ; contrôle complet
+-- une fois par jour (migration 0015, ADR-0032).
+CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, full_sync boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT s.org_id, s.id, (s.last_full_sync_at IS NULL OR s.last_full_sync_at < now() - interval '24 hours')
+    FROM sources s
+    WHERE s.enabled AND s.status <> 'error'
+      AND coalesce((s.config->>'sync_minutes')::integer, CASE WHEN s.kind::text = 'google_drive' THEN 15 END) > 0
+      AND (s.last_sync_at IS NULL OR s.last_sync_at < now() - make_interval(
+            mins => coalesce((s.config->>'sync_minutes')::integer, CASE WHEN s.kind::text = 'google_drive' THEN 15 END)))
+$$;
+
 -- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite
 -- contre l'essai d'un même mot de passe sur de nombreux comptes (migration 0010).
 -- Écran de connexion (§10.2, migration 0011) : nom de l'organisation et réglage de la
@@ -833,5 +847,7 @@ ALTER FUNCTION urag_login_page() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_login_page() FROM PUBLIC;
 ALTER FUNCTION urag_retention_purge() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_retention_purge() FROM PUBLIC;
+ALTER FUNCTION urag_sources_due() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_sources_due() FROM PUBLIC;
 
 COMMIT;

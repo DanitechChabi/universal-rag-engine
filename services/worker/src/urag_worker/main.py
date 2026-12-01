@@ -92,6 +92,10 @@ class Worker:
             self._heartbeat()
             if time.monotonic() - last_stale_check > 60:
                 self._requeue_stale()
+                try:
+                    self.schedule_syncs()
+                except Exception:  # noqa: BLE001 - la planification ne doit jamais arrêter l'indexation
+                    log.exception("planification des synchronisations en échec")
                 last_stale_check = time.monotonic()
             if time.monotonic() - last_purge > self.PURGE_EVERY_S:
                 try:
@@ -136,6 +140,26 @@ class Worker:
         log.info("purge de conservation", extra=total)
         return total
 
+    def schedule_syncs(self) -> int:
+        """Synchronisations planifiées (ADR-0032) : incrémentale à intervalle, contrôle complet quotidien."""
+        from urag_core.jobs import enqueue
+
+        with self.db.anonymous() as conn:
+            due = conn.execute(text("SELECT * FROM urag_sources_due()")).all()
+        queued = 0
+        for row in due:
+            with self.db.org(row.org_id) as conn:
+                job = enqueue(
+                    conn,
+                    row.org_id,
+                    "sync_source",
+                    {"source_id": str(row.source_id), "mode": "full" if row.full_sync else "auto"},
+                    dedup_key=f"sync:{row.source_id}",
+                    priority=30,
+                )
+                queued += job is not None
+        return queued
+
     def _requeue_stale(self) -> int:
         """Remet en file les tâches abandonnées (worker arrêté en pleine tâche), dans chaque organisation."""
         with self.db.anonymous() as conn:
@@ -154,6 +178,11 @@ class Worker:
 
 
 def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
+    if settings.master_key_file is not None:
+        from urag_core.security import SecretBox, load_master_key
+        from urag_core.sources import configure_secrets
+
+        configure_secrets(SecretBox(load_master_key(settings.master_key_file)))  # identifiants des sources
     db = Database(settings.database_url, pool_size=4)
     api_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
     encoder = encoder or build_encoder(settings)

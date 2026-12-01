@@ -447,3 +447,34 @@ test("connexion externe : Google activé par l'administrateur, proposé sur l'é
   await expect(visitor.getByRole("heading", { name: "Connexion" })).toBeVisible();
   await expect(visitor.getByRole("link", { name: "Continuer avec Google" })).toHaveCount(0);
 });
+
+test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Ajouter un Google Drive" }).click();
+  const form = page.getByRole("form", { name: /Google Drive/ });
+  await expect(form.getByLabel("Administrateur Google Workspace délégué")).toBeVisible();
+  await expect(form.getByLabel("Clé du compte de service (fichier JSON)")).toHaveAttribute("required", "");
+  await form.getByRole("button", { name: "Annuler" }).click();
+
+  // Drive personnel : fermé par défaut, ouvert par l'administrateur.
+  const alice = await (await browser.newContext()).newPage();
+  await login(alice, "alice");
+  await alice.goto("/mon-compte");
+  await expect(alice.getByRole("region", { name: "Mon Google Drive" })).toHaveCount(0);
+  await page.goto("/administration?onglet=connexion");
+  const google = page.getByRole("region", { name: "Google" });
+  await google.getByLabel("Identifiant client Google").fill("client-essai.apps.googleusercontent.com");
+  await google.getByLabel("Secret client").fill("secret-essai-123");
+  await google.getByLabel(/Google Drive personnel/).check();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("/api/v1/me/google-drive/callback")).toBeVisible();
+  await alice.goto("/mon-compte?drive=scope");
+  const drive = alice.getByRole("region", { name: "Mon Google Drive" });
+  await expect(drive.getByRole("link", { name: "Connecter mon Google Drive" })).toHaveAttribute("href", "/api/v1/me/google-drive/connect");
+  await expect(drive.getByRole("status")).toContainText("n'a pas été autorisée");
+  await page.goto("/administration?onglet=connexion");
+  await google.getByLabel(/Google Drive personnel/).uncheck();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("Connexion Google enregistrée.")).toBeVisible();
+});
