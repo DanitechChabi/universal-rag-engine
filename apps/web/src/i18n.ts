@@ -1,14 +1,14 @@
 // Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure.
 export const t = {
-  product: "URAGE",
+  product: "Ragoria",
   productLong: "Universal RAG Engine",
   tagline: "Vos documents répondent, avec leurs sources.",
   login: {
     title: "Connexion",
     subtitle: "Identifiez-vous pour interroger les documents de votre organisation.",
     pitchStart: "Vos documents ont la réponse.",
-    pitchEm: "URAGE la retrouve.",
-    storyLabel: "Engagements d'URAGE",
+    pitchEm: "Ragoria la retrouve.",
+    storyLabel: "Engagements de Ragoria",
     points: [
       { title: "Réponses sourcées", text: "Chaque affirmation renvoie à l'extrait exact et à la page d'origine." },
       { title: "Droits respectés", text: "Seuls les documents que vous pouvez consulter sont interrogés." },
@@ -202,7 +202,7 @@ export const t = {
     limitReached: "Plafond de consommation externe atteint : seuls les modèles locaux répondent jusqu'à la prochaine période.",
     noModel: "Aucun modèle de réponse n'est autorisé par la politique de l'organisation.",
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
-    note: "URAGE répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.",
+    note: "Ragoria répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.",
   },
   status: {
     pending: "En attente",

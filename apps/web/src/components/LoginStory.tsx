@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 
-// Engagements d'URAGE présentés un par un (animation douce, barre de progression façon « stories »).
+// Engagements de Ragoria présentés un par un (animation douce, barre de progression façon « stories »).
 // Animations réduites : pas de défilement automatique, chaque engagement reste accessible au clic.
 const DURATION_MS = 4500;
 

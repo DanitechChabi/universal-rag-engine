@@ -1,4 +1,4 @@
-# ADR-0030 — Identité URAGE et refonte de l'interface
+# ADR-0030 — Identité Ragoria et refonte de l'interface
 
 - Statut : **acceptée** (décembre 2026)
 - Complète : ADR-0023 (interface web)
@@ -9,13 +9,19 @@
 
 L'interface livrée en phase 4 était fonctionnelle mais jugée peu attirante par le porteur du
 projet, qui demande une expérience comparable aux assistants grand public, avec une identité
-propre, et un nom définitif : **URAGE** (Universal RAG Engine). Choix du porteur du projet :
+propre, et un nom définitif : **Ragoria** (« RAG » + « agora », lieu d'échange du savoir) ; nom
+complet du moteur : Universal RAG Engine. Choix du porteur du projet :
 palette **bleu nuit et or**, police sans empattement, mise en page revue, vidéos sur l'écran de
 connexion.
 
 ## Décision
 
-1. **Nom et logo** : « URAGE », logo « U » doré sur carré bleu nuit ; nom complet en sous-titre.
+1. **Nom et logo** : « Ragoria », logo « R » doré sur carré bleu nuit. Historique : « URAGE », retenu
+   d'abord, a été abandonné (marque « URage » déjà utilisée par un studio d'outils pour créateurs,
+   qui propose aussi un espace d'IA locale). **Risque connu, accepté par le porteur du projet** :
+   « Ragora », plateforme RAG avec citations lancée en février 2026, et un paquet Python « ragora »,
+   portent un nom très proche ; vérification de la marque à l'OAPI (et à l'EUIPO pour l'Europe) à
+   faire avant toute dépense de communication. Les noms techniques internes (`urag_…`) ne changent pas.
 2. **Palette** : bleu nuit (actions principales, colonne latérale) et or (preuves : citations,
    extraits, éléments actifs) ; mode sombre dédié où l'or devient la couleur d'action. Jetons dans
    `apps/web/src/styles.css` ; les écrans de gestion gardent leurs classes.
@@ -26,7 +32,7 @@ connexion.
    la zone de saisie ; réponses sans cadre, mises en forme (sous-ensemble Markdown rendu en
    éléments React, jamais de HTML), citations dorées avec aperçu au survol, sources du document en
    pastilles, panneau « Sources de la réponse ».
-5. **Particularité URAGE** : la preuve est visible — chaque réponse indique les documents sur
+5. **Particularité Ragoria** : la preuve est visible — chaque réponse indique les documents sur
    lesquels elle repose, les étapes de recherche s'affichent pendant la génération, et un menu
    « Type d'analyse » propose les analyses multi-documents du §8.5 (synthèse, comparaison,
    chronologie, extraction), qui ajoutent une consigne de forme et élargissent les passages sans

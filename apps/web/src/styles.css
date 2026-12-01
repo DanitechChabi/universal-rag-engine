@@ -1,4 +1,4 @@
-/* Identité URAGE (ADR-0030) : bleu nuit et or, Inter partout.
+/* Identité Ragoria (ADR-0030) : bleu nuit et or, Inter partout.
    Modes clair et sombre (§10.1). Les écrans de gestion gardent leurs classes ; seuls les jetons changent. */
 :root {
   --font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -210,7 +210,7 @@ select.input {
 /* Marque */
 .brand { display: flex; align-items: center; gap: 11px; }
 .brand img { width: 34px; height: 34px; flex: none; }
-.brand-name { font-weight: 780; font-size: 17px; line-height: 1; letter-spacing: .16em; }
+.brand-name { font-weight: 780; font-size: 17px; line-height: 1; letter-spacing: .14em; text-transform: uppercase; }
 .brand-tag { font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-text { display: grid; gap: 3px; min-width: 0; }
 
@@ -432,7 +432,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .md th, .md td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .md tr:last-child td { border-bottom: 0; }
 
-/* Citations : la signature d'URAGE — chaque affirmation se rattache à sa preuve */
+/* Citations : la signature de Ragoria — chaque affirmation se rattache à sa preuve */
 .cite {
   display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin: 0 1px 0 3px;
   border-radius: 6px; border: 0; background: var(--amber-soft); color: var(--amber);

@@ -398,7 +398,7 @@ test("licence : état, usage et import signalés à l'administrateur (§17)", as
   await expect(page.getByLabel("Fichier de licence")).toBeDisabled();
 });
 
-test("URAGE : vidéo de connexion, analyse multi-documents et avis sur la réponse (§8.5)", async ({ page }) => {
+test("Ragoria : vidéo de connexion, analyse multi-documents et avis sur la réponse (§8.5)", async ({ page }) => {
   await page.goto("/connexion");
   const video = page.locator("video.login-video").first();
   await expect(video).toHaveAttribute("src", "/media/reunion.mp4");
