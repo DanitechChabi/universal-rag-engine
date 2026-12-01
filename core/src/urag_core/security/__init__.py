@@ -70,6 +70,14 @@ class TokenService:
         self.access_ttl = access_ttl
         self.refresh_ttl = refresh_ttl
 
+    def derive(self, label: str) -> bytes:
+        """Clé dérivée pour un autre usage (ex. signature de l'état d'une connexion externe) :
+        jamais la clé des jetons d'accès elle-même."""
+        import hashlib
+        import hmac
+
+        return hmac.new(self._secret, f"urag:{label}".encode(), hashlib.sha256).digest()
+
     def issue_access(self, claims: AccessClaims, now: datetime | None = None) -> str:
         now = now or datetime.now(UTC)
         payload = {

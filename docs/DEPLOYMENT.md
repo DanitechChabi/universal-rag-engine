@@ -236,7 +236,20 @@ python tools/licences_editeur.py emettre --prive ~/secrets/urag-licences.pem \
 
 ---
 
-## 6. Supervision
+## 6. Connexion par Google ou GitHub (facultative)
+
+Désactivée par défaut (ADR-0031). Pour l'activer : déclarer une application chez le fournisseur
+(Google Cloud : identifiant client OAuth « Application Web » ; GitHub : OAuth App), y renseigner
+l'adresse de redirection affichée dans **Administration → Connexion externe**, puis saisir
+l'identifiant et le secret dans ce même onglet. Conditions : le serveur doit joindre le
+fournisseur sur Internet (sortie HTTPS de l'API) et être accessible aux utilisateurs à l'adresse
+déclarée (`URAG_PUBLIC_URL` dans `urag.env` si elle diffère de celle reçue par le relais). Les
+comptes restent créés par l'administrateur, avec l'adresse électronique utilisée chez le
+fournisseur. Sur un site isolé, cette option est simplement laissée désactivée.
+
+---
+
+## 7. Supervision
 
 - **Santé** : `GET /api/v1/admin/health` (PostgreSQL, Qdrant) ; sondes Docker de l'API et du
   worker (fichier daté à chaque tour ; une tâche peut durer jusqu'à 15 min).

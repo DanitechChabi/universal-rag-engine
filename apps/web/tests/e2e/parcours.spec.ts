@@ -418,3 +418,32 @@ test("URAGE : vidéo de connexion, analyse multi-documents et avis sur la répon
   await page.reload();
   await expect(page.locator(".msg-answer").last().getByRole("button", { name: "Réponse utile" })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("connexion externe : Google activé par l'administrateur, proposé sur l'écran de connexion (ADR-0031)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const google = page.getByRole("region", { name: "Google" });
+  await expect(google.getByText("/api/v1/auth/oauth/google/callback")).toBeVisible();
+  await google.getByLabel("Identifiant client Google").fill("client-essai.apps.googleusercontent.com");
+  await google.getByLabel("Secret client").fill("secret-essai-123");
+  await google.getByLabel(/Continuer avec Google/).check();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("activée", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("secret-essai-123"); // jamais réaffiché
+  await expect(google.getByLabel("Secret client")).toHaveAttribute("placeholder", /enregistré/);
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/connexion");
+  const button = visitor.getByRole("link", { name: "Continuer avec Google" });
+  await expect(button).toHaveAttribute("href", "/api/v1/auth/oauth/google/start");
+  await expect(visitor.getByRole("link", { name: "Continuer avec GitHub" })).toHaveCount(0); // non activé
+  await visitor.goto("/connexion?oauth=no_account");
+  await expect(visitor.getByRole("alert")).toContainText("Aucun compte actif");
+
+  await google.getByLabel(/Continuer avec Google/).uncheck();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("désactivée", { exact: true })).toBeVisible();
+  await visitor.goto("/connexion");
+  await expect(visitor.getByRole("heading", { name: "Connexion" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Continuer avec Google" })).toHaveCount(0);
+});

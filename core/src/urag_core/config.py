@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     context_passages: int = 6
 
     cookie_secure: bool = True
+    # Adresse publique de l'installation (ex. https://urag.exemple.org) : adresse de retour déclarée chez
+    # les fournisseurs d'identité externes (ADR-0031). Absente : déduite de la requête (relais de confiance).
+    public_url: str | None = None
     api_host: str = "127.0.0.1"  # 0.0.0.0 dans le conteneur (réseau interne seulement)
     api_port: int = 8000
     api_workers: int = 1

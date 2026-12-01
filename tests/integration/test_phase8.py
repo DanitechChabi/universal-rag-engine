@@ -305,7 +305,7 @@ def test_14_ecran_de_connexion_public(env):
     dans cette base de test : aucun nom affiché (on ne révèle pas les organisations hébergées)."""
     r = env["client"].get("/api/v1/auth/login-page")
     assert r.status_code == 200
-    assert r.json() == {"organization": None, "recovery": {"enabled": True, "help": None}}
+    assert r.json() == {"organization": None, "recovery": {"enabled": True, "help": None}, "oauth": []}
 
 
 def test_15_recuperation_de_compte_par_code(env, database):
@@ -932,3 +932,187 @@ def test_33_avis_sur_une_reponse(env, database):
             text("SELECT count(*) FROM audit_log WHERE action = 'message.feedback' AND target_id = :m"), {"m": answer}
         ).scalar_one()
     assert audited == 2  # avis donné puis retiré ; les refus ne modifient rien
+
+
+def test_34_connexion_externe_google_github(env, database):
+    """ADR-0031 : session ouverte seulement pour un compte actif existant à l'adresse vérifiée ;
+    fermé par défaut, état signé, domaines autorisés, secret jamais renvoyé."""
+    import time
+
+    import httpx
+    from urag_api.routes import oauth
+
+    c, state = env["client"], env["state"]
+    suffix = uuid.uuid4().hex[:6]
+    email = f"dana.{suffix}@cabinet.example"
+    r = c.post(
+        "/api/v1/users",
+        headers=env["admin_a"],
+        json={
+            "login": f"dana.{suffix}",
+            "display_name": "Dana",
+            "email": email,
+            "password": PASSWORD,
+            "roles": ["user"],
+        },
+    )
+    assert r.status_code == 201, r.text
+    dana = r.json()["id"]
+    with create_engine(database["admin_url"]).connect() as conn:
+        org = str(conn.execute(text("SELECT org_id FROM users WHERE id = :u"), {"u": dana}).scalar_one())
+
+    # Fermé par défaut ; activation impossible sans identifiant et secret ; secret jamais renvoyé.
+    providers = c.get("/api/v1/admin/auth/providers", headers=env["admin_a"]).json()["items"]
+    assert {p["provider"]: p["enabled"] for p in providers} == {"google": False, "github": False}
+    assert providers[0]["redirect_uri"].endswith("/api/v1/auth/oauth/google/callback")
+    url = "/api/v1/admin/auth/providers/google"
+    assert c.put(url, headers=env["admin_a"], json={"enabled": True, "client_id": "id"}).status_code == 422
+    assert c.put(url, headers=env["bob"], json={"enabled": False}).status_code == 403
+    for p in ("google", "github"):
+        r = c.put(
+            f"/api/v1/admin/auth/providers/{p}",
+            headers=env["admin_a"],
+            json={
+                "enabled": True,
+                "client_id": f"client-{p}",
+                "client_secret": f"secret-{p}-123",
+                "allowed_domains": [],
+            },
+        )
+        assert r.status_code == 204, r.text
+    listing = c.get("/api/v1/admin/auth/providers", headers=env["admin_a"]).text
+    assert "secret-google-123" not in listing and '"has_secret":true' in listing
+
+    seen: dict = {}
+    profile = {"email": email, "email_verified": True}
+
+    def provider(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/token") or request.url.path.endswith("/access_token"):
+            seen["token"] = dict(httpx.QueryParams(request.content.decode()))
+            return httpx.Response(200, json={"access_token": "jeton-fournisseur", "token_type": "Bearer"})
+        if request.url.host == "openidconnect.googleapis.com":
+            return httpx.Response(200, json=profile)
+        if request.url.host == "api.github.com":
+            return httpx.Response(200, json=[{"email": email.upper(), "primary": True, "verified": True}])
+        return httpx.Response(404)
+
+    state.oauth_transport = httpx.MockTransport(provider)
+
+    def attempt(p: str, *, tamper: bool = False, query: dict | None = None):
+        s = "etat-" + uuid.uuid4().hex
+        cookie = oauth._sign(state, {"p": p, "o": org, "s": s, "n": "n", "v": "verif", "exp": int(time.time()) + 60})
+        client = TestClient(c.app)  # navigateur neuf : aucun cookie de session
+        client.cookies.set(oauth.STATE_COOKIE, cookie[:-2] + "00" if tamper else cookie, path=oauth.STATE_PATH)
+        params = {"code": "code-autorisation", "state": s} | (query or {})
+        return client, client.get(f"/api/v1/auth/oauth/{p}/callback", params=params, follow_redirects=False)
+
+    try:
+        # Google : adresse vérifiée d'un compte actif ⇒ session ouverte, PKCE transmis, secret déchiffré.
+        browser, r = attempt("google")
+        assert r.status_code == 303 and r.headers["location"] == "/", r.text
+        assert seen["token"]["code_verifier"] == "verif" and seen["token"]["client_secret"] == "secret-google-123"
+        assert browser.get("/api/v1/auth/me").json()["user_id"] == dana
+        # GitHub : adresse principale vérifiée (casse ignorée).
+        browser, r = attempt("github")
+        assert r.headers["location"] == "/" and browser.get("/api/v1/auth/me").status_code == 200
+        # État falsifié ou absent : rien n'est tenté.
+        seen.clear()
+        _, r = attempt("google", tamper=True)
+        assert r.headers["location"] == "/connexion?oauth=expired" and "token" not in seen
+        # Refus chez le fournisseur.
+        _, r = attempt("google", query={"error": "access_denied"})
+        assert r.headers["location"] == "/connexion?oauth=refused"
+        # Adresse non vérifiée, ou sans compte : aucune session, jamais de compte créé.
+        profile["email_verified"] = False
+        _, r = attempt("google")
+        assert r.headers["location"] == "/connexion?oauth=unverified"
+        profile.update(email_verified=True, email=f"inconnu.{suffix}@cabinet.example")
+        _, r = attempt("google")
+        assert r.headers["location"] == "/connexion?oauth=no_account"
+        with create_engine(database["admin_url"]).connect() as conn:
+            assert not conn.execute(
+                text("SELECT count(*) FROM users WHERE email = :e"), {"e": profile["email"]}
+            ).scalar_one()
+        # Domaine non autorisé.
+        profile["email"] = email
+        c.put(
+            url,
+            headers=env["admin_a"],
+            json={"enabled": True, "client_id": "client-google", "allowed_domains": ["autre.example"]},
+        )
+        _, r = attempt("google")
+        assert r.headers["location"] == "/connexion?oauth=domain"
+        # Compte désactivé.
+        c.put(url, headers=env["admin_a"], json={"enabled": True, "client_id": "client-google", "allowed_domains": []})
+        assert c.patch(f"/api/v1/users/{dana}", headers=env["admin_a"], json={"status": "disabled"}).status_code == 204
+        _, r = attempt("google")
+        assert r.headers["location"] == "/connexion?oauth=no_account"
+        # Fournisseur désactivé : retour refusé.
+        c.put("/api/v1/admin/auth/providers/github", headers=env["admin_a"], json={"enabled": False, "client_id": "x"})
+        _, r = attempt("github")
+        assert r.headers["location"] == "/connexion?oauth=disabled"
+    finally:
+        state.oauth_transport = None
+        for p in ("google", "github"):
+            c.put(f"/api/v1/admin/auth/providers/{p}", headers=env["admin_a"], json={"enabled": False})
+    with create_engine(database["admin_url"]).connect() as conn:
+        motifs = (
+            conn.execute(
+                text("""SELECT details->>'motif' FROM audit_log WHERE org_id = :o AND action = 'auth.login'
+                    AND details->>'methode' IS NOT NULL AND outcome = 'failure'"""),
+                {"o": org},
+            )
+            .scalars()
+            .all()
+        )
+    assert {"unverified", "no_account", "domain"} <= set(motifs)
+    # Plusieurs organisations sur l'installation : l'écran de connexion ne propose rien (décision Q2).
+    assert c.get("/api/v1/auth/oauth/google/start", follow_redirects=False).status_code == 404
+
+
+def test_35_debut_de_connexion_externe(env, database, monkeypatch):
+    """Redirection vers le fournisseur : PKCE S256, état et nonce aléatoires, cookie signé Lax court."""
+    import base64
+    import contextlib
+    import hashlib
+    from types import SimpleNamespace
+    from urllib.parse import parse_qs, urlparse
+
+    from urag_api.routes import oauth
+
+    c, state = env["client"], env["state"]
+    with create_engine(database["admin_url"]).connect() as conn:
+        org = conn.execute(text("SELECT org_id FROM users WHERE id = :u"), {"u": env["bob_id"]}).scalar_one()
+    c.put(
+        "/api/v1/admin/auth/providers/google",
+        headers=env["admin_a"],
+        json={
+            "enabled": True,
+            "client_id": "client-google",
+            "client_secret": "s3cret",
+            "allowed_domains": ["cabinet.example"],
+        },
+    )
+
+    class Page:  # installation à une seule organisation (la base de test en contient plusieurs)
+        def execute(self, statement, params=None):
+            return SimpleNamespace(first=lambda: SimpleNamespace(org_id=org, oauth=["google"]), scalar_one=lambda: 0)
+
+    monkeypatch.setattr(state.db, "anonymous", lambda: contextlib.nullcontext(Page()))
+    try:
+        r = c.get("/api/v1/auth/oauth/google/start", follow_redirects=False)
+        assert r.status_code == 302
+        target = urlparse(r.headers["location"])
+        q = {k: v[0] for k, v in parse_qs(target.query).items()}
+        assert target.netloc == "accounts.google.com" and q["client_id"] == "client-google"
+        assert q["code_challenge_method"] == "S256" and q["hd"] == "cabinet.example" and q["nonce"]
+        cookie = r.cookies.get(oauth.STATE_COOKIE) or r.headers["set-cookie"].split(";")[0].split("=", 1)[1]
+        assert "samesite=lax" in r.headers["set-cookie"].lower() and "httponly" in r.headers["set-cookie"].lower()
+        saved = oauth._unsign(state, cookie)
+        assert saved["s"] == q["state"]
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(saved["v"].encode()).digest()).decode().rstrip("=")
+        assert q["code_challenge"] == challenge and "s3cret" not in r.headers["location"]
+        assert c.get("/api/v1/auth/oauth/github/start", follow_redirects=False).status_code == 404  # non activé
+    finally:
+        monkeypatch.undo()
+        c.put("/api/v1/admin/auth/providers/google", headers=env["admin_a"], json={"enabled": False})

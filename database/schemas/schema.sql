@@ -739,10 +739,14 @@ $$;
 -- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite
 -- contre l'essai d'un même mot de passe sur de nombreux comptes (migration 0010).
 -- Écran de connexion (§10.2, migration 0011) : nom de l'organisation et réglage de la
--- récupération, quand l'installation n'en sert qu'une (décision Q2) ; rien sinon.
-CREATE FUNCTION urag_login_page() RETURNS TABLE (organization text, recovery jsonb)
+-- récupération, quand l'installation n'en sert qu'une (décision Q2) ; fournisseurs d'identité externes
+-- activés (clés 'auth.oauth.<fournisseur>', migration 0014, ADR-0031) ; rien sinon.
+CREATE FUNCTION urag_login_page() RETURNS TABLE (org_id uuid, organization text, recovery jsonb, oauth jsonb)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-    SELECT o.name, (SELECT s.value FROM settings s WHERE s.org_id = o.id AND s.key = 'auth.recovery')
+    SELECT o.id, o.name,
+           (SELECT s.value FROM settings s WHERE s.org_id = o.id AND s.key = 'auth.recovery'),
+           (SELECT coalesce(jsonb_agg(substr(s.key, 12) ORDER BY s.key), '[]'::jsonb) FROM settings s
+            WHERE s.org_id = o.id AND s.key LIKE 'auth.oauth.%' AND coalesce((s.value->>'enabled')::boolean, false))
     FROM organizations o WHERE (SELECT count(*) FROM organizations) = 1
 $$;
 

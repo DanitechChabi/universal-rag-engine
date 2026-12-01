@@ -1,4 +1,5 @@
 import { IconCheck } from "../components/icons";
+import { GitHubMark, GoogleMark } from "../components/BrandIcons";
 import { LoginVideo } from "../components/LoginVideo";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -20,10 +21,13 @@ export function Login() {
       api<{
         organization: string | null;
         recovery: { enabled: boolean; help: string | null };
+        oauth?: string[];
       }>("/auth/login-page"),
     retry: false,
   });
   const recovery = page.data?.recovery;
+  const providers = (["google", "github"] as const).filter((p) => page.data?.oauth?.includes(p));
+  const oauthError = new URLSearchParams(location.search).get("oauth");
 
   if (me)
     return (
@@ -220,9 +224,22 @@ export function Login() {
             {notice}
           </div>
         )}
-        {error && (
+        {(error || (oauthError && t.login.oauthErrors[oauthError])) && (
           <div className="alert alert-error" role="alert">
-            {error}
+            {error ?? t.login.oauthErrors[oauthError!]}
+          </div>
+        )}
+        {providers.length > 0 && (
+          <div className="oauth">
+            {providers.map((p) => (
+              <a key={p} className="btn oauth-btn" href={`/api/v1/auth/oauth/${p}/start`}>
+                {p === "google" ? <GoogleMark /> : <GitHubMark />}
+                {t.login.continueWith(p === "google" ? "Google" : "GitHub")}
+              </a>
+            ))}
+            <div className="oauth-sep">
+              <span>{t.login.or}</span>
+            </div>
           </div>
         )}
         <div className="field">

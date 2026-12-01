@@ -51,8 +51,12 @@ def _recovery(value) -> dict:
 def login_page(state: AppState = Depends(get_state)):
     """Informations publiques de l'écran de connexion (§10.2)."""
     with state.db.anonymous() as conn:
-        row = conn.execute(text("SELECT organization, recovery FROM urag_login_page()")).first()
-    return {"organization": row.organization if row else None, "recovery": _recovery(row.recovery if row else None)}
+        row = conn.execute(text("SELECT organization, recovery, oauth FROM urag_login_page()")).first()
+    return {
+        "organization": row.organization if row else None,
+        "recovery": _recovery(row.recovery if row else None),
+        "oauth": list(row.oauth or []) if row else [],  # fournisseurs d'identité externes activés (ADR-0031)
+    }
 
 
 class RecoveryIn(BaseModel):

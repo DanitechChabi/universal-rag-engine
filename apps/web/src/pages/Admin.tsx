@@ -47,6 +47,7 @@ export function Admin() {
     ["sauvegardes", m.tabs.backups],
     ["parametres", m.tabs.settings],
     ["licence", m.tabs.license],
+    ["connexion", m.tabs.signIn],
   ];
   return (
     <div className="page">
@@ -66,6 +67,7 @@ export function Admin() {
       {tab === "taches" && <Jobs />}
       {tab === "sauvegardes" && <Backups />}
       {tab === "licence" && <License />}
+      {tab === "connexion" && <SignInProviders />}
       {tab === "parametres" && (
         <>
           <RagSettings />
@@ -274,6 +276,96 @@ function RecoverySettings() {
         </button>
       </div>
     </form>
+  );
+}
+
+type OAuthProvider = {
+  provider: "google" | "github";
+  enabled: boolean;
+  client_id: string;
+  has_secret: boolean;
+  allowed_domains: string[];
+  redirect_uri: string;
+};
+
+function SignInProviders() {
+  const list = useQuery({ queryKey: ["oauth-providers"], queryFn: () => api<{ items: OAuthProvider[] }>("/admin/auth/providers") });
+  return (
+    <>
+      <p className="small muted">{m.oauthIntro}</p>
+      {list.data?.items.map((p) => <ProviderCard key={p.provider} provider={p} />)}
+    </>
+  );
+}
+
+function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const name = p.provider === "google" ? "Google" : "GitHub";
+  const save = useMutation({
+    mutationFn: (body: object) => put(`/admin/auth/providers/${p.provider}`, body),
+    onSuccess: () => {
+      notice.ok(m.oauthSaved(name));
+      void qc.invalidateQueries({ queryKey: ["oauth-providers"] });
+    },
+    onError: notice.error,
+  });
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const secret = String(f.get("client_secret") ?? "").trim();
+    save.mutate({
+      enabled: f.get("enabled") === "on",
+      client_id: String(f.get("client_id") ?? ""),
+      ...(secret ? { client_secret: secret } : {}),
+      allowed_domains: String(f.get("allowed_domains") ?? "")
+        .split(/[\s,;]+/)
+        .filter(Boolean),
+    });
+    e.currentTarget.reset();
+  }
+  return (
+    <section className="card card-pad stack" aria-label={name}>
+      {notice.view}
+      <div className="page-head">
+        <h2>{name}</h2>
+        <span className={`badge ${p.enabled ? "badge-ok" : ""}`}>{p.enabled ? m.oauthOn : m.oauthOff}</span>
+      </div>
+      <p className="small muted">{p.provider === "google" ? m.oauthHelpGoogle : m.oauthHelpGithub}</p>
+      <div className="field">
+        <span>{m.oauthRedirect}</span>
+        <code className="mono code-inline">{p.redirect_uri}</code>
+      </div>
+      <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}`}>
+        <label className="field">
+          <span>{m.oauthClientId(name)}</span>
+          <input className="input" name="client_id" defaultValue={p.client_id} maxLength={300} autoComplete="off" />
+        </label>
+        <label className="field">
+          <span>{m.oauthSecret}</span>
+          <input
+            className="input"
+            name="client_secret"
+            type="password"
+            autoComplete="new-password"
+            maxLength={500}
+            placeholder={p.has_secret ? m.oauthSecretKept : ""}
+          />
+        </label>
+        <label className="field span-all">
+          <span>{m.oauthDomains}</span>
+          <input className="input" name="allowed_domains" defaultValue={p.allowed_domains.join(", ")} placeholder="cabinet.exemple.org" />
+        </label>
+        <label className="check span-all">
+          <input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {m.oauthEnable(name)}
+        </label>
+        <div className="row-actions start span-all">
+          <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+            {m.oauthSave}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
 

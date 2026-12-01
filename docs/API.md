@@ -44,6 +44,16 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | POST | `/auth/reset-password` | public | `{login, code, new_password}` ⇒ 204 ; code à usage unique ; échecs comptés dans la limite par adresse ; sessions fermées (ADR-0028) |
 | POST | `/auth/password` | Tous | changement de son mot de passe (ancien requis) ; révoque les autres sessions |
 
+Connexion par un fournisseur d'identité externe (ADR-0031) :
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/auth/login-page` | public | `{organization, recovery, oauth: ["google" \| "github"]}` (fournisseurs activés) |
+| GET | `/auth/oauth/{google\|github}/start` | public | 302 vers le fournisseur (PKCE S256, état signé) ; 404 si non activé |
+| GET | `/auth/oauth/{provider}/callback` | public | session ouverte pour le compte actif à l'adresse vérifiée, puis 303 vers `/` ; sinon 303 vers `/connexion?oauth=<motif>` (`expired`, `refused`, `unverified`, `domain`, `no_account`, `locked`, `disabled`, `error`) |
+| GET | `/admin/auth/providers` | OA | réglages et adresse de redirection à déclarer ; secret jamais renvoyé (`has_secret`) |
+| PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[]}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret |
+
 ### Utilisateurs, groupes, rôles
 
 | Méthode | Route | Rôles | Contrat |

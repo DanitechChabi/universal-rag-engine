@@ -108,6 +108,13 @@ Un changement de droits change le hachage des clés et invalide le cache.
   base que la session est ouverte et le compte actif, et relit les rôles : un rôle retiré ou une
   session fermée s'applique à la requête suivante, sans attendre l'expiration du jeton (phase 4).
 - LDAP / Active Directory : interface prévue (ADR-0016), implémentation après le MVP.
+- Connexion par Google ou GitHub (ADR-0031) : **désactivée par défaut**, activée par un
+  administrateur d'organisation (secret de l'application chiffré par la clé maîtresse, jamais
+  renvoyé). Échange « code d'autorisation » avec PKCE S256 ; état, nonce et vérificateur dans un
+  cookie `HttpOnly` signé (HMAC, clé dérivée), `SameSite=Lax`, 10 min. **Aucun compte n'est créé** :
+  la session n'est ouverte que pour le compte **actif** de l'organisation dont l'adresse est celle,
+  **vérifiée** par le fournisseur (une seule correspondance), domaines autorisés facultatifs ; tout
+  refus est journalisé (`auth.login`, motif), sans session.
 - Identités externes : une correspondance compte local ↔ utilisateur de la source n'est
   **active qu'une fois confirmée** par un administrateur d'organisation (vérifié dans
   `urag_user_access_keys`) ; une identité disparue de la source perd ses liens à la

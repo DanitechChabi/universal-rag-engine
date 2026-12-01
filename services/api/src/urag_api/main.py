@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from urag_core.config import get_settings
 
 from . import metrics
-from .routes import admin, ai_admin, audit, auth, chat, dashboard, documents, identities, license, recovery
+from .routes import admin, ai_admin, audit, auth, chat, dashboard, documents, identities, license, oauth, recovery
 from .state import AppState
 
 API_PREFIX = "/api/v1"
@@ -94,6 +94,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         recovery.router,
         audit.router,
         license.router,
+        oauth.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

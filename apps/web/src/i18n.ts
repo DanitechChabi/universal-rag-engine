@@ -22,6 +22,19 @@ export const t = {
     tooMany: "Trop d'essais de connexion depuis ce poste. Réessayez dans 15 minutes.",
     unavailable: "Le service est indisponible. Réessayez dans un instant.",
     forgot: "Mot de passe oublié ?",
+    continueWith: (p: string) => `Continuer avec ${p}`,
+    or: "ou",
+    oauthErrors: {
+      no_account:
+        "Aucun compte actif n'est associé à cette adresse. Demandez à l'administrateur de votre organisation de créer votre compte avec cette adresse électronique.",
+      unverified: "Le fournisseur n'a pas confirmé que cette adresse électronique est vérifiée.",
+      domain: "Cette adresse électronique n'appartient pas à un domaine autorisé par votre organisation.",
+      refused: "Connexion annulée chez le fournisseur.",
+      expired: "La demande de connexion a expiré. Réessayez.",
+      disabled: "Ce mode de connexion n'est plus activé.",
+      locked: "Compte temporairement verrouillé, réessayez plus tard.",
+      error: "Le fournisseur d'identité n'a pas répondu correctement. Réessayez ou utilisez votre mot de passe.",
+    } as Record<string, string>,
     recoveryTitle: "Récupération de compte",
     recoveryHelp: "Demandez un code de récupération à l'administrateur de votre organisation, puis saisissez-le ci-dessous avec votre nouveau mot de passe.",
     code: "Code de récupération",
@@ -322,7 +335,7 @@ export const t = {
     } as Record<string, string>,
   },
   admin: {
-    tabs: { users: "Utilisateurs", groups: "Groupes", spaces: "Espaces et autorisations", identities: "Correspondance des comptes", ai: "Modèles d'IA", jobs: "Tâches", backups: "Sauvegardes", settings: "Paramètres", license: "Licence" },
+    tabs: { users: "Utilisateurs", groups: "Groupes", spaces: "Espaces et autorisations", identities: "Correspondance des comptes", ai: "Modèles d'IA", jobs: "Tâches", backups: "Sauvegardes", settings: "Paramètres", license: "Licence", signIn: "Connexion externe" },
     login: "Identifiant",
     name: "Nom",
     email: "Courriel",
@@ -335,6 +348,22 @@ export const t = {
     create: "Créer",
     userCreated: "Compte créé.",
     retryJob: "Relancer",
+    oauthIntro:
+      "Permettez à vos utilisateurs de se connecter avec leur compte Google ou GitHub. Aucun compte n'est jamais créé : la connexion n'aboutit que si un compte actif existe déjà ici avec la même adresse électronique, vérifiée par le fournisseur. Le serveur doit pouvoir joindre le fournisseur sur Internet.",
+    oauthHelpGoogle:
+      "Dans la console Google Cloud (API et services → Identifiants), créez un « ID client OAuth » de type « Application Web » et déclarez-y l'adresse de redirection ci-dessous.",
+    oauthHelpGithub:
+      "Dans GitHub (Settings → Developer settings → OAuth Apps), créez une application et indiquez l'adresse de redirection ci-dessous comme « Authorization callback URL ».",
+    oauthRedirect: "Adresse de redirection à déclarer chez le fournisseur",
+    oauthClientId: (n: string) => `Identifiant client ${n}`,
+    oauthSecret: "Secret client",
+    oauthSecretKept: "enregistré (chiffré) — laisser vide pour le conserver",
+    oauthDomains: "Domaines autorisés (facultatif, séparés par des virgules)",
+    oauthEnable: (n: string) => `Afficher « Continuer avec ${n} » sur l'écran de connexion`,
+    oauthSave: "Enregistrer",
+    oauthSaved: (n: string) => `Connexion ${n} enregistrée.`,
+    oauthOn: "activée",
+    oauthOff: "désactivée",
     licenseTitle: "Licence de l'installation",
     licenseStatus: { active: "active", expired: "expirée", unlicensed: "non activée" } as Record<string, string>,
     licenseUnlicensed:

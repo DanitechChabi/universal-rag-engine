@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 from functools import cached_property
+from typing import Any
 
 from urag_core.ai import ModelRouter, ModelSpec, OllamaAdapter
 from urag_core.ai.catalog import RouterCache, load_router
@@ -28,6 +29,7 @@ class AppState:
     router_override: ModelRouter | None = None
     secrets: SecretBox | None = None  # chiffre les clés d'API des fournisseurs (ADR-0012)
     license_public_key: bytes | None = None  # tests seulement ; sinon la clé de l'éditeur livrée (ADR-0029)
+    oauth_transport: Any = None  # tests seulement : faux fournisseur d'identité (httpx.MockTransport)
 
     @cached_property
     def encoder(self) -> Encoder:

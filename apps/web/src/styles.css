@@ -589,6 +589,12 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .login-points li { display: flex; gap: 10px; align-items: flex-start; }
 .login-points svg { width: 18px; height: 18px; color: #e2c26c; flex: none; margin-top: 3px; }
 .login-aside footer { font-size: 12.5px; color: #9aa6c4; }
+.code-inline { display: block; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); overflow-wrap: anywhere; user-select: all; }
+.oauth { display: grid; gap: 10px; }
+.oauth-btn { padding: 10px 14px; text-decoration: none; font-weight: 600; background: var(--surface); }
+.oauth-btn svg { width: 18px; height: 18px; }
+.oauth-sep { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 12.5px; margin-top: 4px; }
+.oauth-sep::before, .oauth-sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .login-main { display: grid; place-items: center; padding: 32px 20px; }
 .login-card { width: min(400px, 100%); display: grid; gap: 22px; }
 .login-card h1 { font-size: 28px; }
