@@ -79,10 +79,16 @@ alors sur l'IA locale si elle est configurée, sinon affiche un message clair.
 
 ## Paramètres validés (2 décembre 2026)
 
+Capacité attendue avec les seules offres gratuites : quelques centaines de questions par jour au
+total (OpenRouter sans crédit : environ 50 par jour). Les conditions de chaque offre gratuite
+(usage commercial autorisé ou non) sont à vérifier par Archivexa avant de l'ajouter au relais.
+Pour un client sensible, l'administrateur passe en IA locale.
+
+
 | Paramètre | Valeur |
 |---|---|
 | Essai | **10 questions par jour pendant 7 jours** par installation |
-| Plafond global | **10 $ par mois**, tous clients confondus (au-delà : refus poli jusqu'au mois suivant) |
+| Plafond global | **0 $** : offres gratuites uniquement (décision du 2 décembre 2026) ; quand toutes les offres du jour sont épuisées, refus poli jusqu'au lendemain |
 | Éditions | Windows et Serveur : IA en ligne par défaut ; locale par configuration |
-| Fournisseurs | plusieurs en relais, un compte Archivexa chacun ; données des clients sous licence : fournisseurs sans conservation ni entraînement |
+| Fournisseurs | offres gratuites de plusieurs fournisseurs en relais (un compte Archivexa gratuit chacun : OpenRouter, Groq, Mistral, Cerebras…), retenus seulement s'ils déclarent ne pas entraîner sur les données ; OpenRouter : réglage excluant les fournisseurs qui conservent ou entraînent |
 | Quota par licence | à fixer avec la grille tarifaire (en attendant : celui de l'essai, sans limite de durée) |
