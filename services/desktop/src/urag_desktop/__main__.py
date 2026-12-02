@@ -26,11 +26,14 @@ def _watch_stdin(launcher: Launcher, done: threading.Event) -> None:
 
 
 def serve(args) -> int:
+    for stream in (sys.stdout, sys.stderr):  # -I ignore PYTHONUTF8 : sortie forcée en UTF-8
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     data = Path(args.data) if args.data else default_data_dir()
     configure_logging(data)
     secret = os.environ.pop("URAG_DESKTOP_SECRET", "")
     if len(secret) < 32:
-        print('{"event": "error", "message": "secret de démarrage absent ou trop court"}', flush=True)
+        print('{"event": "error", "message": "secret de d\\u00e9marrage absent ou trop court"}', flush=True)
         return 2
     launcher = Launcher(data, Resources.locate(Path(args.resources) if args.resources else None), secret,
                         models_from=Path(args.models_from) if args.models_from else None)  # fmt: skip

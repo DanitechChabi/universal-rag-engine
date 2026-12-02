@@ -144,10 +144,20 @@ impl Backend {
             inner.generation
         };
         std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { break };
-                let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
-                self.on_event(&app, &event);
+            // Lecture tolérante : une ligne mal encodée est ignorée, jamais prise pour un arrêt.
+            let mut reader = BufReader::new(stdout);
+            let mut buf = Vec::new();
+            loop {
+                buf.clear();
+                match reader.read_until(b'\n', &mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {
+                        let line = String::from_utf8_lossy(&buf);
+                        if let Ok(event) = serde_json::from_str::<serde_json::Value>(line.trim()) {
+                            self.on_event(&app, &event);
+                        }
+                    }
+                }
             }
             // Sortie standard fermée : le lanceur s'est arrêté.
             let (current, ready) = {

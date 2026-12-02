@@ -28,7 +28,7 @@ def main() -> int:
     env = dict(os.environ, URAG_DESKTOP_SECRET=secret, PYTHONUTF8="1")
     proc = subprocess.Popen(  # noqa: S603
         [str(python), "-I", "-m", "urag_desktop", "serve", "--resources", str(resources), "--data", str(data), *extra],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True, encoding="utf-8",
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True, encoding="utf-8", errors="replace",
     )  # fmt: skip
     events: list[dict] = []
     ready = threading.Event()

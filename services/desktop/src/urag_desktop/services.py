@@ -34,6 +34,29 @@ def _run(args: list[str], env: dict[str, str] | None = None, timeout: float = 30
     return proc.stdout
 
 
+def _run_logged(args: list[str], log_file: Path, timeout: float) -> None:
+    """Pour ``pg_ctl start`` et ``stop`` : sorties vers un fichier, jamais vers un tube.
+
+    Sous Windows, le serveur lancé par pg_ctl hérite des descripteurs standard : avec des tubes,
+    Python attendrait leur fermeture, donc l'arrêt du serveur, et le démarrage ne rendrait jamais
+    la main.
+    """
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    with log_file.open("ab") as out:
+        proc = subprocess.Popen(  # noqa: S603 - binaires embarqués, arguments construits ici
+            args, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW
+        )
+        try:
+            code = proc.wait(timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise TimeoutError(f"{Path(args[0]).name} ne répond pas ; voir {log_file}") from None
+    if code != 0:
+        tail = log_file.read_text(encoding="utf-8", errors="replace")[-2000:]
+        raise RuntimeError(f"{Path(args[0]).name} a échoué ({code}) : {tail.strip()}")
+
+
 class Postgres:
     def __init__(self, bin_dir: Path, data_dir: Path, log_file: Path) -> None:
         self.bin = bin_dir
@@ -75,15 +98,17 @@ class Postgres:
     def start(self, timeout: float = 60) -> None:
         self.port = free_port()
         self.log_file.parent.mkdir(parents=True, exist_ok=True)
-        _run([self.tool("pg_ctl"), "-D", str(self.data), "-l", str(self.log_file), "-w", "-t", str(int(timeout)),
-              "-o", f"-p {self.port} -c listen_addresses=127.0.0.1", "start"], timeout=timeout + 30)  # fmt: skip
+        _run_logged([self.tool("pg_ctl"), "-D", str(self.data), "-l", str(self.log_file), "-w", "-t", str(int(timeout)),
+                     "-o", f"-p {self.port} -c listen_addresses=127.0.0.1", "start"],
+                    self.log_file.with_name("pg_ctl.log"), timeout + 30)  # fmt: skip
         log.info("PostgreSQL démarré", extra={"port": self.port})
 
     def stop(self) -> None:
         if not self.initialized or not (self.data / "postmaster.pid").exists():
             return
         try:
-            _run([self.tool("pg_ctl"), "-D", str(self.data), "-m", "fast", "-w", "-t", "60", "stop"], timeout=90)
+            _run_logged([self.tool("pg_ctl"), "-D", str(self.data), "-m", "fast", "-w", "-t", "60", "stop"],
+                        self.log_file.with_name("pg_ctl.log"), 90)  # fmt: skip
         except Exception:  # noqa: BLE001 - arrêt au mieux
             log.exception("arrêt de PostgreSQL en échec")
 

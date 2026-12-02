@@ -91,7 +91,8 @@ class Launcher:
 
     def emit(self, event: str, **fields) -> None:
         with self._emit_lock:
-            self.emit_stream.write(json.dumps({"event": event, **fields}, ensure_ascii=False) + "\n")
+            # JSON en ASCII (accents échappés) : lisible quel que soit l'encodage de la console Windows.
+            self.emit_stream.write(json.dumps({"event": event, **fields}) + "\n")
             self.emit_stream.flush()
 
     def progress(self, step: str, message: str, pct: float | None = None) -> None:
