@@ -267,4 +267,31 @@
     front.style.transform = "rotateY(6deg) rotateX(3deg) translateY(" + k * -40 + "px)";
   }
   onScroll();
+
+  // — Téléchargement : dernière version publiée sur GitHub (préversions comprises) —
+  (function download() {
+    var btn = $("#dl-btn"), label = $("#dl-label"), meta = $("#dl-meta");
+    if (!btn) return;
+    function soon() {
+      btn.setAttribute("data-state", "soon"); btn.removeAttribute("href"); btn.setAttribute("aria-disabled", "true");
+      label.textContent = "Bientôt disponible";
+    }
+    fetch("https://api.github.com/repos/DanitechChabi/universal-rag-engine/releases?per_page=10", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (releases) {
+        for (var i = 0; i < releases.length; i++) {
+          var rel = releases[i];
+          if (rel.draft) continue;
+          var asset = (rel.assets || []).filter(function (a) { return /-setup\.exe$/i.test(a.name); })[0];
+          if (!asset) continue;
+          btn.href = asset.browser_download_url; btn.setAttribute("data-state", "ready"); btn.setAttribute("download", "");
+          label.textContent = "Télécharger";
+          var version = (rel.tag_name || "").replace(/^v/, "").split("-")[0];
+          meta.textContent = (rel.prerelease ? "Préversion " : "Version ") + version + " · " + Math.round(asset.size / 1048576) + " Mo";
+          return;
+        }
+        soon();
+      })
+      .catch(function () { /* GitHub injoignable : le lien vers la page des versions reste en place */ btn.setAttribute("data-state", "ready"); });
+  })();
 })();
