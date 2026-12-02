@@ -17,13 +17,16 @@ le R apparaît, une lampe, les autres lettres, puis le A revient écraser un doc
   déplacement), pour être net à toutes les tailles et animable trait par trait :
   `wordmark.svg` (mot-symbole), `logo.svg` (monogramme R et point de lumière),
   `logo-think.svg` (R qui se retrace : l'IA prépare sa réponse), `logo-intro.svg` (ouverture).
-- **Ouverture animée** (≈ 4 s, SVG autonome, sans script) : le R s'écrit à la craie, une lampe
-  suspendue descend et s'allume au-dessus d'une feuille, les lettres G-O-R-I-A s'écrivent, puis
-  le A prend son élan depuis la droite, bondit par-dessus le mot et écrase la feuille (écrasement
-  et étirement, nuage de craie) avant de reprendre sa place. Elle n'imite aucun générique
-  existant : pas de lampe-personnage, la lampe est un luminaire qui éclaire le document.
-  Jouée en entier une fois par session (écran de chargement de l'application web et écran de
-  démarrage du Desktop) ; image fixe pour les personnes qui réduisent les animations.
+- **Ouverture animée** (≈ 4 s, SVG autonome, sans script), traitée comme une petite scène
+  réelle : lettres pleines (épaisseur, face éclairée par la lampe, ombre portée au sol). Le R
+  surgit du sol, une lampe suspendue descend et s'allume au-dessus d'une feuille posée au sol,
+  les lettres G-O-R-I-A tombent avec leur poids (impact écrasé, rebond, repos, ombre qui grandit),
+  puis le A prend son élan hors champ, saute par-dessus le mot en se penchant (son ombre le suit
+  au sol), retombe sur la feuille qui s'écrase sous lui et se stabilise à sa place. Principes
+  d'animation classiques (anticipation, écrasement-étirement, arcs) ; aucune imitation d'un
+  générique existant : la lampe est un luminaire, pas un personnage. Jouée en entier une fois
+  par session ; image fixe pour les personnes qui réduisent les animations. Le logo statique
+  (mot-symbole, icône) reste à la craie.
 - **Palette** : noir ardoise (#141414), blanc cassé, gris chauds ; la lumière de la lampe
   (#e9b949) est le seul accent, réservé aux indicateurs (barre de chargement, curseur, liens
   actifs). Boutons principaux noirs en mode clair, blancs en mode sombre.
