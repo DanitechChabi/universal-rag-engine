@@ -2,8 +2,5 @@
   "name": "ragoria-site",
   "private": true,
   "type": "module",
-  "description": "Site vitrine Ragoria : pages statiques et deux fonctions (formulaire de téléchargement, export des prospects)",
-  "dependencies": {
-    "@vercel/blob": "2.9.0"
-  }
+  "description": "Site vitrine Ragoria : pages statiques et deux fonctions (formulaire de téléchargement, export des prospects)"
 }

@@ -1,6 +1,6 @@
 // Formulaire de téléchargement : enregistre le profil dans un espace privé (Vercel Blob « ragoria-prospects »)
 // puis remet l'adresse de l'installateur, qui n'est publiée nulle part ailleurs.
-import { head, put } from "@vercel/blob";
+import { exists, putPrivate } from "./_blob.js";
 import { json, valider } from "./_prospects.js";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -29,21 +29,18 @@ export async function POST(request) {
   // Visiteur déjà enregistré sur ce navigateur : on trace le nouveau téléchargement, sans redemander.
   if (corps && typeof corps.retour_id === "string") {
     if (!ID.test(corps.retour_id)) return json({ message: "Requête invalide." }, 400);
-    try {
-      await head(`prospects/${corps.retour_id}.json`);
-    } catch {
+    if (!(await exists(`prospects/${corps.retour_id}.json`))) {
       return json({ message: "Merci de remplir à nouveau le formulaire.", formulaire: true }, 404);
     }
-    await put(`telechargements/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.json`,
-      JSON.stringify({ prospect: corps.retour_id, ...contexte(request) }), { access: "private", contentType: "application/json" });
+    await putPrivate(`telechargements/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.json`,
+      JSON.stringify({ prospect: corps.retour_id, ...contexte(request) }));
     return json({ url, version: process.env.RAGORIA_DOWNLOAD_VERSION || "" });
   }
 
   const v = valider(corps);
   if (!v.ok) return json({ message: v.message, champ: v.champ }, 400);
   const id = crypto.randomUUID();
-  await put(`prospects/${id}.json`, JSON.stringify({ id, ...v.valeur, ...contexte(request) }, null, 1),
-    { access: "private", contentType: "application/json" });
+  await putPrivate(`prospects/${id}.json`, JSON.stringify({ id, ...v.valeur, ...contexte(request) }, null, 1));
   return json({ id, url, version: process.env.RAGORIA_DOWNLOAD_VERSION || "" });
 }
 

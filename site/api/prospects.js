@@ -1,7 +1,7 @@
 // Export CSV des personnes qui ont téléchargé Ragoria. Fermé tant que PROSPECTS_PASSWORD n'est pas
 // défini dans les réglages Vercel du projet ; protégé par l'authentification du navigateur
 // (identifiant « admin », mot de passe = PROSPECTS_PASSWORD).
-import { get, list } from "@vercel/blob";
+import { listPage, readPrivateJson } from "./_blob.js";
 
 const COLONNES = ["date", "nom", "email", "organisation", "profil", "pays", "usage", "nouvelles", "version",
   "pays_detecte", "ville_detectee", "navigateur", "id"];
@@ -19,12 +19,6 @@ function cellule(v) {
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-async function lire(pathname) {
-  const r = await get(pathname, { access: "private" });
-  if (!r || r.statusCode !== 200) return null;
-  return JSON.parse(await new Response(r.stream).text());
-}
-
 export async function GET(request) {
   const secret = process.env.PROSPECTS_PASSWORD;
   if (!secret || secret.length < 12) return new Response("Introuvable", { status: 404 });
@@ -40,9 +34,9 @@ export async function GET(request) {
   const lignes = [];
   let curseur;
   do {
-    const page = await list({ prefix: "prospects/", cursor: curseur, limit: 1000 });
-    for (const b of page.blobs) {
-      const p = await lire(b.pathname);
+    const page = await listPage("prospects/", curseur);
+    for (const b of page.blobs || []) {
+      const p = await readPrivateJson(b.url);
       if (p) lignes.push(p);
     }
     curseur = page.hasMore ? page.cursor : undefined;
