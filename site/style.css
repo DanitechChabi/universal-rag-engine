@@ -16,6 +16,8 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; border-radius: 6px; }
 .wrap { width: min(1200px, 100% - 40px); margin: 0 auto; }
 section { padding: 120px 0; position: relative; }
+/* Aucun élément animé (anneaux, cadres inclinés…) ne doit élargir la page sur téléphone. */
+header, section, footer { overflow-x: clip; }
 h1, h2, h3 { margin: 0; letter-spacing: -.03em; line-height: 1.08; }
 h2 { font-size: clamp(32px, 4.2vw, 52px); font-weight: 740; }
 h3 { font-size: 19px; letter-spacing: -.015em; line-height: 1.3; }
@@ -264,6 +266,7 @@ body:not(.loading) .intro { opacity: 0; visibility: hidden; }
 /* Aperçu */
 .preview { background: linear-gradient(180deg, var(--bg), #eceae6); overflow: hidden; }
 .frames { position: relative; height: clamp(320px, 52vw, 640px); perspective: 1600px; }
+.frame img { width: 100%; height: auto; }
 .frame { position: absolute; width: 78%; border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid var(--line); box-shadow: 0 50px 100px rgb(0 0 0 / 22%); transition: transform .2s linear; }
 .f-back { right: 0; top: 0; transform: rotateY(-8deg) rotateX(4deg) translateZ(-60px); filter: saturate(.9); }
 .f-front { left: 0; top: 14%; transform: rotateY(6deg) rotateX(3deg); }
@@ -368,3 +371,25 @@ footer nav a:hover { color: #fff; }
 .dl-help summary { cursor: pointer; }
 .dl-help p { text-align: left; line-height: 1.55; }
 @media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; gap: 36px; } }
+
+/* Téléphones : mêmes contenus, effets coûteux allégés pour un défilement fluide. */
+@media (max-width: 760px) {
+  .mesh i { animation: none; filter: blur(50px); }
+  .nav.scrolled, .nav-links { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(14 14 14 / 97%); }
+  .btn-ghost, .pill { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .split .w { filter: none; }
+  .hero-reel .hero-video { transform: none; transition: opacity 1s var(--ease); }
+}
+
+/* Petits écrans : pipeline en étapes verticales, onglets sur toute la largeur, pied de page replié. */
+@media (max-width: 640px) {
+  .pipe svg { display: none; }
+  .pipe-nodes { display: grid; gap: 12px; position: relative; padding-left: 22px; }
+  .pipe-nodes::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 2px; background: linear-gradient(var(--gold-2), rgb(233 185 73 / 15%)); }
+  .pipe-nodes div { position: relative; left: auto; top: auto; transform: none; justify-items: start; text-align: left; padding: 12px 14px; min-width: 0; backdrop-filter: none; }
+  .pipe-nodes div::before { content: ""; position: absolute; left: -21px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--gold-2); box-shadow: 0 0 0 4px rgb(233 185 73 / 18%); }
+  .pipe-nodes span { display: block; }
+  .tabs { width: 100%; }
+  .tabs button { flex: 1; padding: 10px 8px; font-size: 14px; }
+  footer nav { flex-wrap: wrap; gap: 10px 18px; }
+}

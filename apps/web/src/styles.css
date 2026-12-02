@@ -722,3 +722,20 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .answer-skeleton span:nth-child(3) { animation-delay: .3s, 1s; }
 @keyframes chalk-line { from { transform: scaleX(0); opacity: 0; } }
 .caret { background: var(--gold); box-shadow: 0 0 10px rgb(233 185 73 / 60%); }
+
+/* ------------------------------------------------------------------ téléphone (fluidité, encoches) */
+@media (max-width: 900px) {
+  .topbar .brand img.brand-wordmark { width: 104px; height: auto; margin-left: -6px; }
+  .topbar { padding-top: max(8px, env(safe-area-inset-top)); }
+}
+@media (max-width: 640px) {
+  html, body, #root { height: 100dvh; }
+  .composer-bar { flex-wrap: nowrap; }
+  .model-pick, .model-tag { min-width: 0; overflow: hidden; }
+  .model-tag { white-space: nowrap; text-overflow: ellipsis; max-width: 38vw; display: block; }
+  .model-pick select { max-width: 34vw; text-overflow: ellipsis; }
+  .composer-dock { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .composer-box textarea { font-size: 16px; } /* pas de zoom automatique à la saisie sur iPhone */
+  .login-main input, .input { font-size: 16px; }
+  .page { animation-duration: .25s; }
+}

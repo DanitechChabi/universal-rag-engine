@@ -11,6 +11,7 @@
 <meta property="og:description" content="L'assistant documentaire qui cite ses sources, respecte vos droits d'accès et s'installe chez vous.">
 <meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -42,9 +43,9 @@
 
 <!-- ——— En-tête ——— -->
 <header class="hero" id="top">
-  <img class="poster" src="media/clavier.jpg" alt="">
-  <!-- Vidéos d'ambiance enchaînées en fondu : ajouter un clip = ajouter une entrée « fichier|affiche ». -->
-  <div class="hero-reel" aria-hidden="true" data-clips="media/clavier.mp4|media/clavier.jpg,media/reunion.mp4|media/reunion.jpg"></div>
+  <picture><source media="(min-width: 761px)" srcset="media/clavier.jpg"><img class="poster" src="media/clavier-m.jpg" alt="" fetchpriority="high"></picture>
+  <!-- Vidéos d'ambiance enchaînées en fondu : une entrée « vidéo|affiche|vidéo téléphone|affiche téléphone » par clip. -->
+  <div class="hero-reel" aria-hidden="true" data-clips="media/clavier.mp4|media/clavier.jpg|media/clavier-m.mp4|media/clavier-m.jpg,media/reunion.mp4|media/reunion.jpg|media/reunion-m.mp4|media/reunion-m.jpg"></div>
   <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
@@ -210,8 +211,8 @@
   <div class="wrap">
     <div class="head reveal center"><p class="eyebrow">L'application</p><h2>Claire, rapide, en clair comme en sombre.</h2></div>
     <div class="frames reveal">
-      <div class="frame f-back"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-accueil.png" alt="Accueil de Ragoria en mode sombre" loading="lazy"></div>
-      <div class="frame f-front"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-reponse.png" alt="Une réponse citée de Ragoria" loading="lazy"></div>
+      <div class="frame f-back"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-accueil-m.jpg" srcset="media/apercu-accueil-m.jpg 720w, media/apercu-accueil.png 1440w" sizes="(max-width: 760px) 92vw, 640px" width="1440" height="900" decoding="async" alt="Accueil de Ragoria en mode sombre" loading="lazy"></div>
+      <div class="frame f-front"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-reponse-m.jpg" srcset="media/apercu-reponse-m.jpg 720w, media/apercu-reponse.png 1440w" sizes="(max-width: 760px) 92vw, 640px" width="1440" height="900" decoding="async" alt="Une réponse citée de Ragoria" loading="lazy"></div>
     </div>
   </div>
 </section>
@@ -226,7 +227,7 @@
       <button role="tab" aria-selected="false" data-plan="2">Entreprise</button>
     </div>
     <div class="plan-panels reveal">
-      <div class="plan-panel" data-plan="0" hidden><div><span class="tag soon">Bientôt</span><h3>Desktop</h3><p>Pour un poste ou un petit cabinet, sans serveur : Ragoria s'installe sur un ordinateur Windows et interroge vos dossiers locaux avec une IA locale.</p></div><ul><li>Installation Windows</li><li>IA locale, hors ligne</li><li>Vos dossiers locaux</li></ul></div>
+      <div class="plan-panel" data-plan="0" hidden><div><span class="tag">Préversion</span><h3>Desktop</h3><p>Pour un poste ou un petit cabinet, sans serveur : Ragoria s'installe sur un ordinateur Windows et interroge vos dossiers locaux avec une IA locale.</p></div><ul><li>Installation Windows</li><li>IA locale, hors ligne</li><li>Vos dossiers locaux</li></ul></div>
       <div class="plan-panel" data-plan="1"><div><span class="tag">Disponible</span><h3>Server</h3><p>Pour une équipe ou une organisation : Ragoria s'installe sur votre serveur, en une commande, avec HTTPS, sauvegardes et supervision.</p><a class="btn btn-navy magnetic demo-link" href="#contact">Demander une démo</a></div><ul><li>Utilisateurs, groupes et droits</li><li>Sources multiples, OCR</li><li>Audit, sauvegardes vérifiées, supervision</li><li>IA locale ou externe au choix</li><li>Licence activable hors ligne</li></ul></div>
       <div class="plan-panel" data-plan="2" hidden><div><span class="tag">Sur mesure</span><h3>Entreprise</h3><p>Pour les grands fonds documentaires : accompagnement, dimensionnement et connecteurs adaptés à votre système d'information.</p></div><ul><li>Accompagnement à l'installation</li><li>Connecteurs GED</li><li>Dimensionnement GPU</li><li>Formation des administrateurs</li></ul></div>
     </div>
@@ -275,7 +276,7 @@
 
 <!-- ——— Appel final ——— -->
 <section class="cta" id="contact">
-  <video autoplay muted loop playsinline poster="media/poste.jpg" aria-hidden="true"><source src="media/poste.mp4" type="video/mp4"></video>
+  <video class="lazy-video" muted loop playsinline preload="none" data-poster="media/poste.jpg" data-poster-m="media/poste-m.jpg" data-src="media/poste.mp4" data-src-m="media/poste-m.mp4" aria-hidden="true"></video>
   <div class="wrap reveal">
     <p class="eyebrow">Démonstration</p>
     <h2>Voyez Ragoria répondre<br>sur vos propres documents.</h2>

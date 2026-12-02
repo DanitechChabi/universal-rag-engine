@@ -1,27 +1,36 @@
 // Vidéo d'ambiance de l'écran de connexion (choisie par l'éditeur) : servie par le site (CSP « self »),
-// sans son, en boucle. Les personnes qui réduisent les animations voient une image fixe.
-const CLIP = { src: "/media/clavier.mp4", poster: "/media/clavier.jpg" };
+// sans son, en boucle. Version légère sur téléphone ; image fixe si l'utilisateur réduit les animations,
+// économise ses données ou a une connexion lente.
+const FULL = { src: "/media/clavier.mp4", poster: "/media/clavier.jpg" };
+const SMALL = { src: "/media/clavier-m.mp4", poster: "/media/clavier-m.jpg" };
 
-function reducedMotion(): boolean {
+function matches(query: string): boolean {
   try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return window.matchMedia(query).matches;
   } catch {
     return false;
   }
 }
 
+function lightMode(): boolean {
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(conn?.saveData) || /(^|-)(2g|3g)$/.test(conn?.effectiveType ?? "");
+}
+
 export function LoginVideo() {
-  if (reducedMotion()) return <img className="login-video" src={CLIP.poster} alt="" />;
+  const clip = matches("(max-width: 760px)") ? SMALL : FULL;
+  if (matches("(prefers-reduced-motion: reduce)") || lightMode())
+    return <img className="login-video" src={clip.poster} alt="" />;
   return (
     <video
       className="login-video"
-      src={CLIP.src}
-      poster={CLIP.poster}
+      src={clip.src}
+      poster={clip.poster}
       muted
       loop
       playsInline
       autoPlay
-      preload="auto"
+      preload="metadata"
       aria-hidden
     />
   );

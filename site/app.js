@@ -15,33 +15,66 @@
   var skip = document.querySelector(".intro-skip");
   if (skip) skip.addEventListener("click", open);
 
-  // — Vidéos d'en-tête : plusieurs clips enchaînés en fondu, en boucle —
+  // — Vidéos : jamais avant l'affichage de la page ; versions légères sur téléphone ;
+  //   aucune vidéo en mode « économie de données » ou sur connexion lente (l'affiche reste). —
+  var small = window.matchMedia("(max-width: 760px)").matches;
+  var conn = navigator.connection || {};
+  var lite = !!conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || "");
+  function whenIdle(fn) {
+    function go() { (window.requestIdleCallback || function (f) { setTimeout(f, 1); })(function () { setTimeout(fn, small ? 1200 : 300); }); }
+    if (document.readyState === "complete") go(); else addEventListener("load", go);
+  }
+  function pick(full, mobile) { return small && mobile ? mobile : full; }
+  function visibility(el, onIn, onOut, margin) {
+    if (!("IntersectionObserver" in window)) { onIn(); return; }
+    new IntersectionObserver(function (es) { es.forEach(function (e) { (e.isIntersecting ? onIn : onOut)(); }); }, { rootMargin: margin || "0px" }).observe(el);
+  }
+
   (function reel() {
     var host = document.querySelector(".hero-reel");
-    if (!host || reduce) return;
-    var clips = host.getAttribute("data-clips").split(",").map(function (c) { var p = c.split("|"); return { src: p[0], poster: p[1] }; });
-    var videos = clips.map(function (c, i) {
-      var v = document.createElement("video");
-      v.className = "hero-video" + (i === 0 ? " on" : "");
-      v.muted = true; v.playsInline = true; v.preload = i === 0 ? "auto" : "none"; v.poster = c.poster; v.src = c.src;
-      v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
-      host.appendChild(v);
-      return v;
+    if (!host || reduce || lite) return;
+    var clips = host.getAttribute("data-clips").split(",").map(function (c) {
+      var p = c.split("|"); return { src: pick(p[0], p[2]), poster: pick(p[1], p[3]) };
     });
-    var current = 0;
-    function play(i) {
-      var v = videos[i];
-      v.preload = "auto"; v.currentTime = 0;
-      var p = v.play(); if (p && p.catch) p.catch(function () {});
-      videos.forEach(function (o, j) { o.classList.toggle("on", j === i); });
-      var next = videos[(i + 1) % videos.length]; next.preload = "auto";
-    }
-    videos.forEach(function (v, i) {
-      v.addEventListener("ended", function () { current = (i + 1) % videos.length; play(current); });
+    whenIdle(function () {
+      var videos = clips.map(function (c) {
+        var v = document.createElement("video");
+        v.className = "hero-video"; v.muted = true; v.playsInline = true; v.preload = "none"; v.poster = c.poster;
+        v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+        host.appendChild(v);
+        return v;
+      });
+      var current = 0, visible = true;
+      function load(i) { if (!videos[i].getAttribute("src")) { videos[i].src = clips[i].src; videos[i].preload = "auto"; } }
+      function play(i) {
+        var v = videos[i];
+        load(i); v.currentTime = 0;
+        var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+      }
+      videos.forEach(function (v, i) {
+        // Fondu seulement quand l'image bouge vraiment : jamais d'écran noir pendant le chargement.
+        v.addEventListener("playing", function () {
+          videos.forEach(function (o, j) { o.classList.toggle("on", j === i); });
+          if (videos.length > 1) setTimeout(function () { load((i + 1) % videos.length); }, 2500);
+        });
+        v.addEventListener("ended", function () { current = (i + 1) % videos.length; if (visible) play(current); });
+      });
+      if (videos.length === 1) videos[0].loop = true;
+      play(0);
+      visibility(host, function () { visible = true; var pr = videos[current].play(); if (pr && pr.catch) pr.catch(function () {}); },
+        function () { visible = false; videos[current].pause(); });
     });
-    if (videos.length === 1) videos[0].loop = true;
-    play(0);
   })();
+
+  // Vidéo de l'appel final : chargée à l'approche, mise en pause hors de l'écran.
+  $$("video.lazy-video").forEach(function (v) {
+    var poster = pick(v.getAttribute("data-poster"), v.getAttribute("data-poster-m"));
+    if (reduce || lite) { v.poster = poster; return; }
+    visibility(v, function () {
+      if (!v.getAttribute("src")) { v.poster = poster; v.src = pick(v.getAttribute("data-src"), v.getAttribute("data-src-m")); v.preload = "auto"; }
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+    }, function () { if (v.getAttribute("src")) v.pause(); }, "300px");
+  });
 
   // — Navigation : fond au défilement, progression, lien actif, menu mobile —
   var nav = $("#nav"), progress = $(".progress");
