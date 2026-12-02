@@ -8,7 +8,40 @@
   // — Intro : courte, une seule fois par visite —
   var seen = false;
   try { seen = sessionStorage.getItem("ragoria.intro") === "1"; sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
-  setTimeout(function () { document.body.classList.remove("loading"); start(); }, reduce || seen ? 0 : 1150);
+  // L'ouverture animée du logo (≈ 4 s) se joue en entier à la première visite ; « Passer » l'abrège.
+  var opened = false;
+  function open() { if (opened) return; opened = true; document.body.classList.remove("loading"); start(); }
+  setTimeout(open, reduce || seen ? 0 : 3900);
+  var skip = document.querySelector(".intro-skip");
+  if (skip) skip.addEventListener("click", open);
+
+  // — Vidéos d'en-tête : plusieurs clips enchaînés en fondu, en boucle —
+  (function reel() {
+    var host = document.querySelector(".hero-reel");
+    if (!host || reduce) return;
+    var clips = host.getAttribute("data-clips").split(",").map(function (c) { var p = c.split("|"); return { src: p[0], poster: p[1] }; });
+    var videos = clips.map(function (c, i) {
+      var v = document.createElement("video");
+      v.className = "hero-video" + (i === 0 ? " on" : "");
+      v.muted = true; v.playsInline = true; v.preload = i === 0 ? "auto" : "none"; v.poster = c.poster; v.src = c.src;
+      v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+      host.appendChild(v);
+      return v;
+    });
+    var current = 0;
+    function play(i) {
+      var v = videos[i];
+      v.preload = "auto"; v.currentTime = 0;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      videos.forEach(function (o, j) { o.classList.toggle("on", j === i); });
+      var next = videos[(i + 1) % videos.length]; next.preload = "auto";
+    }
+    videos.forEach(function (v, i) {
+      v.addEventListener("ended", function () { current = (i + 1) % videos.length; play(current); });
+    });
+    if (videos.length === 1) videos[0].loop = true;
+    play(0);
+  })();
 
   // — Navigation : fond au défilement, progression, lien actif, menu mobile —
   var nav = $("#nav"), progress = $(".progress");

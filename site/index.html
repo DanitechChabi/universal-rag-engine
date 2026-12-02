@@ -19,13 +19,13 @@
 <!-- Adresse de contact des demandes de démonstration : à renseigner (ex. contact@votre-domaine). -->
 <script>window.RAGORIA_CONTACT = "";</script>
 
-<div class="intro" aria-hidden="true"><img src="logo.svg" alt=""><span>RAGORIA</span></div>
+<div class="intro"><img src="logo-intro.svg" alt="Ragoria"><button type="button" class="intro-skip">Passer</button></div>
 <div class="progress" aria-hidden="true"></div>
 <div class="spot" aria-hidden="true"></div>
 
 <nav class="nav" id="nav" aria-label="Navigation principale">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="logo.svg" alt=""><span>RAGORIA</span></a>
+    <a class="brand" href="#top" aria-label="Ragoria"><img class="wordmark" src="wordmark.svg" alt="Ragoria"></a>
     <div class="nav-links">
       <a href="#demo">Démo</a>
       <a href="#parcours">Fonctionnement</a>
@@ -41,13 +41,14 @@
 
 <!-- ——— En-tête ——— -->
 <header class="hero" id="top">
-  <img class="poster" src="media/reunion.jpg" alt="">
-  <video class="hero-video" autoplay muted loop playsinline poster="media/reunion.jpg" aria-hidden="true"><source src="media/reunion.mp4" type="video/mp4"></video>
+  <img class="poster" src="media/clavier.jpg" alt="">
+  <!-- Vidéos d'ambiance enchaînées en fondu : ajouter un clip = ajouter une entrée « fichier|affiche ». -->
+  <div class="hero-reel" aria-hidden="true" data-clips="media/clavier.mp4|media/clavier.jpg,media/reunion.mp4|media/reunion.jpg"></div>
   <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <p class="pill"><span class="pulse"></span>Assistant documentaire, installé chez vous</p>
-      <h1 class="split">Vos documents ont la réponse. <em>Ragoria la retrouve, et la prouve.</em></h1>
+      <h1 class="split">Économisez du temps en interrogeant vos documents. <em>Ragoria trouve la réponse, et la prouve.</em></h1>
       <p class="hero-lead">Posez vos questions en langage naturel. Ragoria cherche dans vos fonds documentaires et répond en citant l'extrait exact, la page et le document — uniquement parmi ceux que vous avez le droit de lire.</p>
       <div class="hero-ctas">
         <a class="btn btn-gold magnetic demo-link" href="#contact">Demander une démo <span aria-hidden="true">→</span></a>
@@ -259,7 +260,7 @@
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="logo.svg" alt=""><span>RAGORIA</span></a>
+    <a class="brand" href="#top" aria-label="Ragoria"><img class="wordmark" src="wordmark.svg" alt="Ragoria"></a>
     <nav aria-label="Pied de page"><a href="#parcours">Fonctionnement</a><a href="#fonctions">Fonctions</a><a href="#securite">Sécurité</a><a href="#faq">FAQ</a></nav>
     <span>© 2026 Ragoria — Universal RAG Engine</span>
   </div>
