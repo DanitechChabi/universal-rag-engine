@@ -1,3 +1,4 @@
+import { ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -342,7 +343,7 @@ export function Assistant() {
         {empty ? (
           <div className="welcome">
             <div className="welcome-head">
-              <img className="welcome-mark" src="/logo.svg" alt="" />
+              <ThemedLogo className="welcome-mark" />
               <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
               <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
             </div>
@@ -587,7 +588,7 @@ function Answer({
   const searching = turn.status === "streaming" && !turn.content;
   return (
     <div className={`answer-row ${active ? "msg-active" : ""}`}>
-      <img className="answer-avatar" src={turn.status === "streaming" ? "/logo-think.svg" : "/logo.svg"} alt="" />
+      <ThemedLogo className="answer-avatar" thinking={turn.status === "streaming"} />
       <div className={`msg msg-answer ${turn.insufficient ? "msg-insufficient" : ""}`}>
         {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
         {turn.reworked && <div className="msg-note">{a.reworked}</div>}
