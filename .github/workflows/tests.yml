@@ -47,6 +47,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Licences des dépendances livrées (aucune AGPL/SSPL/GPL)
         run: uv run python tools/verifier_licences.py
+      - name: Passerelle IA Archivexa — tests (ADR-0035)
+        working-directory: services/gateway
+        run: node --test tests/*.test.js
       - name: Interface web — types, tests unitaires, construction
         working-directory: apps/web
         run: pnpm exec tsc -b && pnpm exec vitest run && pnpm exec vite build

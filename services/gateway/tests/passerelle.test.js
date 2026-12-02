@@ -1,0 +1,150 @@
+// Passerelle IA (ADR-0035) contre de faux fournisseurs : jetons, quotas, relais, licences, confidentialité.
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { test } from "node:test";
+import { canonique } from "../api/_lib/jetons.js";
+import { completer, etat, inscrireEssai } from "../api/_lib/passerelle.js";
+
+const T0 = 1_796_000_000;
+const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
+
+function memoire() {
+  const m = new Map();
+  return { m, async lire(k) { return m.get(k) ?? null; }, async ecrire(k, v) { m.set(k, v); } };
+}
+
+function env(extra = {}) {
+  return {
+    PASSERELLE_SECRET: "s".repeat(40),
+    PASSERELLE_FOURNISSEURS: JSON.stringify([
+      { nom: "premier", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" },
+      { nom: "second", url: "https://deux.exemple/v1", cle: "CLE_DEUX", modele: "m2" },
+      { nom: "sans-cle", url: "https://trois.exemple/v1", cle: "CLE_ABSENTE", modele: "m3" },
+    ]),
+    CLE_UN: "k1", CLE_DEUX: "k2", ESSAI_QUESTIONS_PAR_JOUR: "3", ...extra,
+  };
+}
+
+function faux(reponses) {
+  const appels = [];
+  const fn = async (url, init) => {
+    appels.push({ url, init, corps: JSON.parse(init.body) });
+    const r = reponses[url] ?? { statut: 500 };
+    if (r.reseau) throw new Error("coupure");
+    return new Response(r.corps ?? "data: {}\n\n", { status: r.statut, headers: { "content-type": "text/event-stream" } });
+  };
+  return { fn, appels };
+}
+
+const req = (url, corps, entetes = {}) =>
+  new Request(`https://passerelle.exemple${url}`, { method: "POST", body: JSON.stringify(corps), headers: { "content-type": "application/json", ...entetes } });
+
+async function jetonEssai(store, e = env(), t = T0, ip = "203.0.113.7") {
+  const r = await inscrireEssai(req("/v1/essai", { installation: INSTALL }, { "x-forwarded-for": ip }), { env: e, store, maintenant: t });
+  assert.equal(r.status, 200);
+  return (await r.json()).jeton;
+}
+
+const question = { messages: [{ role: "user", content: "Quel est le loyer ?" }], stream: true, max_tokens: 99999 };
+
+test("essai : jeton valable 7 jours, quota journalier, relais vers le second fournisseur si le premier sature", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 429 }, "https://deux.exemple/v1/chat/completions": { statut: 200, corps: "data: ok\n\n" } });
+  const ctx = { env: env(), store, fetchFn: f.fn, maintenant: T0 + 60 };
+  const r = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), "data: ok\n\n");
+  assert.equal(r.headers.get("x-ragoria-fournisseur"), "second");
+  assert.equal(f.appels[0].corps.model, "m1");
+  assert.equal(f.appels[1].corps.model, "m2");
+  assert.equal(f.appels[1].corps.max_tokens, 1024); // longueur plafonnée
+  assert.equal(f.appels[1].init.headers.authorization, "Bearer k2"); // clé du fournisseur, jamais celle du client
+  // Le premier, saturé (429), est écarté pour la journée : plus appelé ensuite.
+  const r2 = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  assert.equal(r2.status, 200);
+  assert.equal(f.appels.length, 3);
+  assert.equal(f.appels[2].url, "https://deux.exemple/v1/chat/completions");
+  // Quota d'essai (3 par jour dans ce test) : la 4e question est refusée, sans appeler de fournisseur.
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  const refus = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  assert.equal(refus.status, 429);
+  assert.match((await refus.json()).error.message, /Quota du jour/);
+  assert.equal(f.appels.length, 4);
+  // Le lendemain, le quota repart.
+  const demain = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { ...ctx, maintenant: T0 + 86400 });
+  assert.equal(demain.status, 200);
+  // Après 7 jours : essai terminé.
+  const fin = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { ...ctx, maintenant: T0 + 8 * 86400 });
+  assert.equal(fin.status, 401);
+  assert.match((await fin.json()).error.message, /essai .* terminé/);
+});
+
+test("aucun contenu ni adresse IP en clair dans les compteurs", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: T0 });
+  const tout = JSON.stringify([...store.m.entries()]);
+  assert.doesNotMatch(tout, /loyer|203\.0\.113\.7|3f1c2b9e/);
+});
+
+test("jetons refusés : absent, falsifié, autre secret", async () => {
+  const store = memoire();
+  const f = faux({});
+  const ctx = { env: env(), store, fetchFn: f.fn, maintenant: T0 };
+  for (const auth of [undefined, "Bearer n-importe-quoi", "Bearer essai.e30.AAAA"]) {
+    const r = await completer(req("/v1/chat/completions", question, auth ? { authorization: auth } : {}), ctx);
+    assert.equal(r.status, 401);
+  }
+  const autre = await jetonEssai(memoire(), env({ PASSERELLE_SECRET: "x".repeat(40) }));
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${autre}` }), ctx)).status, 401);
+  assert.equal(f.appels.length, 0);
+});
+
+test("inscriptions d'essai limitées par adresse et par jour", async () => {
+  const store = memoire();
+  const e = env({ INSCRIPTIONS_PAR_IP_PAR_JOUR: "2" });
+  await jetonEssai(store, e);
+  await jetonEssai(store, e);
+  const r = await inscrireEssai(req("/v1/essai", { installation: INSTALL }, { "x-forwarded-for": "203.0.113.7" }), { env: e, store, maintenant: T0 });
+  assert.equal(r.status, 429);
+  assert.equal((await inscrireEssai(req("/v1/essai", { installation: "pas-un-uuid" }), { env: e, store, maintenant: T0 })).status, 400);
+});
+
+test("tous les fournisseurs indisponibles : message clair, quota non décompté", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { reseau: true }, "https://deux.exemple/v1/chat/completions": { statut: 503 } });
+  const r = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: T0 });
+  assert.equal(r.status, 503);
+  assert.match((await r.json()).error.message, /indisponible/);
+  assert.equal([...store.m.keys()].filter((k) => k.startsWith("quota/")).length, 0);
+});
+
+test("licence signée par Archivexa acceptée ; signature falsifiée ou licence expirée refusées", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const pem = publicKey.export({ type: "spki", format: "pem" });
+  const signer = (payload) => {
+    const doc = { payload, signature: sign(null, Buffer.from(canonique(payload)), privateKey).toString("base64") };
+    return `licence.${Buffer.from(JSON.stringify(doc)).toString("base64url")}`;
+  };
+  const store = memoire();
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const ctx = { env: env({ ARCHIVEXA_CLE_PUBLIQUE: pem }), store, fetchFn: f.fn, maintenant: T0 };
+  const ok = signer({ license_id: "L-1", organization: "Cabinet", license_type: "server", issued_at: "2026-12-01" });
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${ok}` }), ctx)).status, 200);
+  const doc = JSON.parse(Buffer.from(ok.slice(8), "base64url"));
+  doc.payload.license_type = "entreprise"; // modifié après signature
+  const falsifie = `licence.${Buffer.from(JSON.stringify(doc)).toString("base64url")}`;
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${falsifie}` }), ctx)).status, 401);
+  const expiree = signer({ license_id: "L-2", organization: "Cabinet", license_type: "server", issued_at: "2020-01-01", expires_at: "2021-01-01" });
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${expiree}` }), ctx)).status, 401);
+});
+
+test("état : sans aucun secret, fournisseurs sans clé ignorés", async () => {
+  const r = await etat(env()).json();
+  assert.deepEqual(r.fournisseurs, ["premier", "second"]);
+  assert.equal(r.pret, true);
+  assert.doesNotMatch(JSON.stringify(r), /k1|k2|sss/);
+});
