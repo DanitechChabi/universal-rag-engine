@@ -126,6 +126,15 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         app.include_router(router, prefix=API_PREFIX)
     if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:
         app.include_router(desktop.router, prefix=API_PREFIX)
+
+        @app.middleware("http")
+        async def google_drive_loopback(request: Request, call_next):
+            # Retour de Google dans le navigateur du système (http://127.0.0.1:<port>/?state=…&code=…),
+            # seulement pour un parcours de connexion de Drive en cours (ADR-0033).
+            if request.url.path == "/" and drive_personal.owns_desktop_callback(request.query_params):
+                return await asyncio.to_thread(drive_personal.desktop_callback, state, request.query_params)
+            return await call_next(request)
+
     if web_dir is not None:
         _serve_web(app, web_dir)
     return app

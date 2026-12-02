@@ -264,3 +264,68 @@ def test_synchronisation_planifiee(env, database):
         with admin.begin() as conn:
             conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": str(drive)})
             conn.execute(text("DELETE FROM sources WHERE id = :s"), {"s": drive})
+
+
+def test_drive_personnel_depuis_l_application_de_bureau(env, database, monkeypatch):
+    """Desktop (ADR-0033) : connexion ouverte dans le navigateur du système, retour sur l'adresse de
+    bouclage http://127.0.0.1:<port> (client Google « Application de bureau », PKCE), sans session."""
+    from urllib.parse import parse_qs, urlparse
+
+    import urag_connector_google_drive as gd
+    from fastapi.testclient import TestClient
+    from urag_api.main import create_app
+
+    suffix = uuid.uuid4().hex[:6]
+    fake = FakeGoogle(domain=f"bureau-{suffix}.example")
+    monkeypatch.setattr(gd, "TRANSPORT", fake.transport())
+    monkeypatch.setattr(env["state"], "oauth_transport", fake.transport())
+    c = env["client"]
+    gmail = f"zoe.{suffix}@gmail.com"
+    zoe = _user(env, f"zoe.{suffix}@cabinet.example")
+    fake.add_file(
+        "notes_zoe.txt", "Notes de Zoé : le code du coffre de l'agence est rangé chez le notaire.", drive=None
+    )
+    url = "/api/v1/admin/auth/providers/google"
+    google_app = {"enabled": False, "client_id": "bureau.apps.googleusercontent.com", "client_secret": "s-bureau"}
+    assert c.put(url, headers=env["admin_a"], json={**google_app, "drive_personal": True}).status_code == 204
+
+    # En Server, le parcours de bureau n'existe pas.
+    assert c.get("/api/v1/me/google-drive/connect-desktop", headers=zoe).status_code == 404
+
+    state = env["state"]
+    desktop_settings = state.settings.model_copy(update={"mode": "desktop", "desktop_secret": "d" * 40})
+    monkeypatch.setattr(state, "settings", desktop_settings)
+    d = TestClient(create_app(state), base_url="http://127.0.0.1:43210")
+
+    def start() -> dict[str, str]:
+        r = d.get("/api/v1/me/google-drive/connect-desktop", headers=zoe)
+        assert r.status_code == 200, r.text
+        q = {k: v[0] for k, v in parse_qs(urlparse(r.json()["url"]).query).items()}
+        assert q["redirect_uri"] == "http://127.0.0.1:43210"  # adresse de bouclage, sans chemin
+        assert q["code_challenge_method"] == "S256" and "drive.readonly" in q["scope"]
+        return q
+
+    try:
+        # Un « state » inconnu sur « / » n'est jamais traité comme un retour de Google.
+        assert "Google Drive" not in d.get("/", params={"state": "inconnu", "code": "x"}).text
+        # Refus sur l'écran de Google.
+        q = start()
+        r = d.get("/", params={"state": q["state"], "error": "access_denied"})
+        assert r.status_code == 400 and "Connexion annulée" in r.text
+        # Accord : la page du navigateur confirme, la source est créée, sans aucun cookie de session.
+        q = start()
+        code = f"code-{uuid.uuid4().hex[:6]}"
+        fake.codes[code] = {"email": gmail, "scope": "openid email https://www.googleapis.com/auth/drive.readonly"}
+        anonymous = TestClient(create_app(state), base_url="http://127.0.0.1:43210")
+        r = anonymous.get("/", params={"state": q["state"], "code": code})
+        assert r.status_code == 200 and "Google Drive connecté" in r.text, r.text
+        assert "default-src 'none'" in r.headers["content-security-policy"]
+        # Usage unique : le même retour rejoué n'est plus reconnu.
+        assert "Google Drive connecté" not in anonymous.get("/", params={"state": q["state"], "code": code}).text
+        status = d.get("/api/v1/me/google-drive", headers=zoe).json()["connected"]
+        assert status["email"] == gmail
+        env["worker"].run_until_idle()
+        assert d.get("/api/v1/me/google-drive", headers=zoe).json()["connected"]["documents"] == 1
+        assert d.delete("/api/v1/me/google-drive", headers=zoe).status_code == 204
+    finally:
+        c.put(url, headers=env["admin_a"], json={"enabled": False, "client_id": "", "drive_personal": False})

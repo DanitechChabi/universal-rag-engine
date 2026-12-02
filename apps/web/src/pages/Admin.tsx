@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, Status } from "../components/ui";
+import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AdminAI } from "./AdminAI";
 
@@ -294,13 +295,16 @@ function SignInProviders() {
   const list = useQuery({ queryKey: ["oauth-providers"], queryFn: () => api<{ items: OAuthProvider[] }>("/admin/auth/providers") });
   return (
     <>
-      <p className="small muted">{m.oauthIntro}</p>
-      {list.data?.items.map((p) => <ProviderCard key={p.provider} provider={p} />)}
+      <p className="small muted">{isDesktop() ? m.oauthIntroDesktop : m.oauthIntro}</p>
+      {list.data?.items
+        .filter((p) => !isDesktop() || p.provider === "google")
+        .map((p) => <ProviderCard key={p.provider} provider={p} />)}
     </>
   );
 }
 
 function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
+  const desktop = isDesktop();
   const notice = useNotice();
   const qc = useQueryClient();
   const name = p.provider === "google" ? "Google" : "GitHub";
@@ -334,11 +338,15 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         <h2>{name}</h2>
         <span className={`badge ${p.enabled ? "badge-ok" : ""}`}>{p.enabled ? m.oauthOn : m.oauthOff}</span>
       </div>
-      <p className="small muted">{p.provider === "google" ? m.oauthHelpGoogle : m.oauthHelpGithub}</p>
-      <div className="field">
-        <span>{m.oauthRedirect}</span>
-        <code className="mono code-inline">{p.redirect_uri}</code>
-      </div>
+      <p className="small muted">
+        {desktop ? m.oauthHelpGoogleDesktop : p.provider === "google" ? m.oauthHelpGoogle : m.oauthHelpGithub}
+      </p>
+      {!desktop && (
+        <div className="field">
+          <span>{m.oauthRedirect}</span>
+          <code className="mono code-inline">{p.redirect_uri}</code>
+        </div>
+      )}
       <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}-${p.drive_personal}`}>
         <label className="field">
           <span>{m.oauthClientId(name)}</span>
@@ -355,20 +363,24 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
             placeholder={p.has_secret ? m.oauthSecretKept : ""}
           />
         </label>
-        <label className="field span-all">
-          <span>{m.oauthDomains}</span>
-          <input className="input" name="allowed_domains" defaultValue={p.allowed_domains.join(", ")} placeholder="cabinet.exemple.org" />
-        </label>
-        <label className="check span-all">
-          <input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {m.oauthEnable(name)}
-        </label>
+        {!desktop && (
+          <label className="field span-all">
+            <span>{m.oauthDomains}</span>
+            <input className="input" name="allowed_domains" defaultValue={p.allowed_domains.join(", ")} placeholder="cabinet.exemple.org" />
+          </label>
+        )}
+        {!desktop && (
+          <label className="check span-all">
+            <input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {m.oauthEnable(name)}
+          </label>
+        )}
         {p.provider === "google" && (
           <div className="field span-all">
             <label className="check">
               <input type="checkbox" name="drive_personal" defaultChecked={Boolean(p.drive_personal)} /> {m.drivePersonal}
             </label>
-            <span className="small muted">{m.drivePersonalHelp}</span>
-            <code className="mono code-inline">{p.drive_redirect_uri}</code>
+            <span className="small muted">{desktop ? m.drivePersonalHelpDesktop : m.drivePersonalHelp}</span>
+            {!desktop && <code className="mono code-inline">{p.drive_redirect_uri}</code>}
           </div>
         )}
         <div className="row-actions start span-all">

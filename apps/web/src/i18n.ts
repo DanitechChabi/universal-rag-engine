@@ -100,6 +100,9 @@ export const t = {
     wrongCurrent: "Mot de passe actuel incorrect.",
     changed: "Mot de passe changé. Vos autres sessions ont été fermées.",
     driveTitle: "Mon Google Drive",
+    driveWaiting:
+      "Terminez la connexion dans votre navigateur (page Google qui vient de s'ouvrir), puis revenez ici : cet écran se met à jour tout seul.",
+    driveCancelWait: "Annuler",
     driveConnected: "connecté",
     driveIntro:
       "Connectez votre Google Drive pour interroger aussi vos propres documents. Ragoria les lit en lecture seule et ne les modifie jamais.",
@@ -409,6 +412,10 @@ export const t = {
       "Permettez à vos utilisateurs de se connecter avec leur compte Google ou GitHub. Aucun compte n'est jamais créé : la connexion n'aboutit que si un compte actif existe déjà ici avec la même adresse électronique, vérifiée par le fournisseur. Le serveur doit pouvoir joindre le fournisseur sur Internet.",
     oauthHelpGoogle:
       "Dans la console Google Cloud (API et services → Identifiants), créez un « ID client OAuth » de type « Application Web » et déclarez-y l'adresse de redirection ci-dessous.",
+    oauthIntroDesktop:
+      "Application de bureau : seule la connexion des Google Drive personnels est proposée. La connexion s'ouvre dans votre navigateur habituel, puis revient toute seule dans Ragoria.",
+    oauthHelpGoogleDesktop:
+      "Dans la console Google Cloud (API et services → Identifiants → Créer des identifiants → ID client OAuth), choisissez le type « Application de bureau ». Aucune adresse n'est à déclarer. Recopiez ici l'ID client et le code secret affichés par Google.",
     oauthHelpGithub:
       "Dans GitHub (Settings → Developer settings → OAuth Apps), créez une application et indiquez l'adresse de redirection ci-dessous comme « Authorization callback URL ».",
     oauthRedirect: "Adresse de redirection à déclarer chez le fournisseur",
@@ -419,6 +426,8 @@ export const t = {
     oauthEnable: (n: string) => `Afficher « Continuer avec ${n} » sur l'écran de connexion`,
     oauthSave: "Enregistrer",
     drivePersonal: "Autoriser chaque utilisateur à connecter son Google Drive personnel (dans « Mon compte »)",
+    drivePersonalHelpDesktop:
+      "Activez aussi « Google Drive API » dans votre projet Google, et ajoutez votre adresse Gmail comme utilisateur test (écran de consentement → Audience). Chacun connecte ensuite son Drive dans « Mon compte ».",
     drivePersonalHelp:
       "Utilise la même application Google, avec l'accès en lecture seule à Google Drive. Déclarez aussi cette adresse de redirection chez Google. Google classe cet accès comme « restreint » : sans validation de l'application par Google, seuls les comptes de test déclarés (100 au plus) peuvent l'utiliser.",
     oauthSaved: (n: string) => `Connexion ${n} enregistrée.`,

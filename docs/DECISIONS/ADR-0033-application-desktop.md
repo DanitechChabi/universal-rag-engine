@@ -109,6 +109,16 @@ Fermer la fenêtre la masque dans la zone de notification (indiqué la première
 - Test de fumée dans la CI : l'exécutable du lanceur démarre tous les services sur le
   runner Windows, l'API répond, l'ouverture de session fonctionne, l'arrêt est propre.
 
+### Google Drive personnel en Desktop
+
+Google n'autorise pas la connexion dans une fenêtre intégrée. Parcours prévu par sa documentation
+pour les applications installées (« OAuth 2.0 for iOS & Desktop Apps », méthode « Loopback IP
+address ») : client « Application de bureau », PKCE S256, page de Google ouverte dans le navigateur
+du système, retour sur `http://127.0.0.1:<port de l'API>` sans chemin. Le navigateur n'ayant pas la
+session Ragoria, l'état du parcours est gardé côté serveur (aléa de 32 octets, usage unique,
+10 minutes) ; seul un état en attente est traité sur « / ». La suite (échange du code, source
+« Google Drive » personnelle, correspondance de compte) est le code commun du mode Server.
+
 ## Alternatives écartées
 
 - **Electron** : 100 à 150 Mo de plus, moteur Chromium à maintenir ; Tauri utilise WebView2

@@ -87,7 +87,7 @@ export function Account() {
         </div>
       </form>
       )}
-      {!isDesktop() && <PersonalDrive />}
+      <PersonalDrive />
     </div>
   );
 }
@@ -103,13 +103,29 @@ function PersonalDrive() {
   const [params] = useSearchParams();
   const result = params.get("drive");
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false); // application de bureau : connexion en cours dans le navigateur
   const drive = useQuery({
     queryKey: ["my-drive"],
     queryFn: () => api<DriveStatus>("/me/google-drive"),
-    refetchInterval: (q) => (q.state.data?.connected && !q.state.data.connected.last_sync_at ? 4000 : false),
+    refetchInterval: (q) =>
+      (waiting && !q.state.data?.connected) || (q.state.data?.connected && !q.state.data.connected.last_sync_at)
+        ? 3000
+        : false,
   });
+  const [desktopError, setDesktopError] = useState(false);
   const d = drive.data;
+  if (waiting && d?.connected) setWaiting(false);
   if (!d || (!d.available && !d.connected)) return null;
+  async function connectDesktop() {
+    setDesktopError(false);
+    try {
+      const { url } = await api<{ url: string }>("/me/google-drive/connect-desktop");
+      setWaiting(true);
+      window.location.href = url; // ouvert dans le navigateur du système par la fenêtre Ragoria
+    } catch {
+      setDesktopError(true);
+    }
+  }
   async function disconnect() {
     if (!window.confirm(m.driveConfirm)) return;
     setBusy(true);
@@ -154,10 +170,31 @@ function PersonalDrive() {
         <>
           <p className="small muted">{m.driveIntro}</p>
           <p className="small muted">{m.drivePrivacy}</p>
-          <div>
-            <a className="btn oauth-btn" href={`${API}/me/google-drive/connect`}>
-              <GoogleMark /> {m.driveConnect}
-            </a>
+          {desktopError && (
+            <div className="alert alert-error" role="alert">
+              {m.driveResults.error}
+            </div>
+          )}
+          {waiting ? (
+            <div className="alert alert-info" role="status">
+              <span className="spinner" /> {m.driveWaiting}
+            </div>
+          ) : null}
+          <div className="row-actions start">
+            {isDesktop() ? (
+              <button className="btn oauth-btn" type="button" onClick={() => void connectDesktop()}>
+                <GoogleMark /> {m.driveConnect}
+              </button>
+            ) : (
+              <a className="btn oauth-btn" href={`${API}/me/google-drive/connect`}>
+                <GoogleMark /> {m.driveConnect}
+              </a>
+            )}
+            {waiting && (
+              <button className="btn btn-ghost" type="button" onClick={() => setWaiting(false)}>
+                {m.driveCancelWait}
+              </button>
+            )}
           </div>
         </>
       )}

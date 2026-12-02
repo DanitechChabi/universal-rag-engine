@@ -37,9 +37,21 @@ dernières sont gardées dans `backups\`). Les secrets du profil sont chiffrés 
 une copie du dossier n'est lisible que par le même compte Windows. La désinstallation conserve
 les données, sauf si la case « supprimer les données de l'application » est cochée.
 
-**Limite connue** : la connexion de son Google Drive personnel n'est pas proposée dans
-l'application de bureau (Google refuse l'authentification dans une fenêtre intégrée) ; les
-dossiers locaux, y compris un dossier Google Drive pour ordinateur synchronisé, sont indexables.
+**Google Drive personnel** : Mon compte → **Connecter mon Google Drive**. La page de Google s'ouvre
+dans le navigateur habituel (Google refuse les fenêtres intégrées) ; après l'accord, le navigateur
+affiche « Google Drive connecté » et Ragoria se met à jour seul. Préalable, une fois, par
+l'administrateur du poste :
+
+1. console.cloud.google.com : créer un projet, activer **Google Drive API** ;
+2. écran de consentement (Google Auth Platform) : type « Externe », ajouter son adresse Gmail comme
+   **utilisateur test** ;
+3. Identifiants → Créer des identifiants → ID client OAuth → type **« Application de bureau »**
+   (aucune adresse à déclarer) ;
+4. Ragoria → Administration → Connexion externe → Google : coller l'ID client et le code secret,
+   cocher « Autoriser chaque utilisateur à connecter son Google Drive personnel ».
+
+Sans connexion Internet ou sans projet Google, un dossier synchronisé par Google Drive pour
+ordinateur reste indexable comme n'importe quel dossier local.
 
 ## 2. Pour l'éditeur
 
