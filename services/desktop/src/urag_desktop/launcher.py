@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
+
 from . import models, profile
 from .services import Postgres, Qdrant, free_port
 
@@ -237,7 +239,14 @@ class Launcher:
 
         try:
             models.ensure(dest, step, source=self.models_from or self.resources.bundled_models)
-        except Exception as e:
+        except OSError as e:
+            if e.errno == 28:  # ENOSPC
+                raise RuntimeError(
+                    "Espace disque insuffisant pour les modèles d'analyse (≈ 1,2 Go nécessaires). "
+                    "Libérez de la place puis réessayez."
+                ) from e
+            raise RuntimeError(f"Préparation des modèles impossible : {e}") from e
+        except httpx.HTTPError as e:
             raise RuntimeError(
                 "Téléchargement des modèles impossible. Une connexion Internet est nécessaire au premier "
                 f"lancement (huggingface.co). Détail : {e}"
