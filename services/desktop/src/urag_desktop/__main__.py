@@ -25,18 +25,28 @@ def _watch_stdin(launcher: Launcher, done: threading.Event) -> None:
     done.set()
 
 
+def chemin_simple(texte: str) -> Path:
+    """Retire le préfixe Windows « \\\\?\\ » (chemin étendu) : PostgreSQL ne le comprend pas
+    (initdb ne retrouve plus postgres.exe à côté de lui)."""
+    if texte.startswith("\\\\?\\UNC\\"):
+        texte = "\\\\" + texte[8:]
+    elif texte.startswith("\\\\?\\"):
+        texte = texte[4:]
+    return Path(texte)
+
+
 def serve(args) -> int:
     for stream in (sys.stdout, sys.stderr):  # -I ignore PYTHONUTF8 : sortie forcée en UTF-8
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    data = Path(args.data) if args.data else default_data_dir()
+    data = chemin_simple(args.data) if args.data else default_data_dir()
     configure_logging(data)
     secret = os.environ.pop("URAG_DESKTOP_SECRET", "")
     if len(secret) < 32:
         print('{"event": "error", "message": "secret de d\\u00e9marrage absent ou trop court"}', flush=True)
         return 2
-    launcher = Launcher(data, Resources.locate(Path(args.resources) if args.resources else None), secret,
-                        models_from=Path(args.models_from) if args.models_from else None)  # fmt: skip
+    launcher = Launcher(data, Resources.locate(chemin_simple(args.resources) if args.resources else None), secret,
+                        models_from=chemin_simple(args.models_from) if args.models_from else None)  # fmt: skip
     done = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: done.set())

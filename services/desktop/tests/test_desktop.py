@@ -188,3 +188,12 @@ def test_routes_desktop_absentes_en_server():
     desktop = TestClient(create_app(S()))  # type: ignore[arg-type]
     assert desktop.post("/api/v1/desktop/handoff", headers={"X-Urag-Desktop-Secret": "y" * 40}).status_code == 403
     assert desktop.post("/api/v1/desktop/handoff", headers={"X-Urag-Desktop-Secret": "x" * 40}).status_code == 200
+
+
+def test_chemin_etendu_windows_simplifie():
+    """resource_dir() de Tauri renvoie « \\?\C:\… » : initdb ne retrouvait plus postgres.exe."""
+    from urag_desktop.__main__ import chemin_simple
+
+    assert str(chemin_simple("\\\\?\\C:\\Users\\HP\\Ragoria\\backend")) == "C:\\Users\\HP\\Ragoria\\backend"
+    assert str(chemin_simple("\\\\?\\UNC\\serveur\\partage")) == "\\\\serveur\\partage"
+    assert str(chemin_simple("/opt/ragoria")) == "/opt/ragoria"

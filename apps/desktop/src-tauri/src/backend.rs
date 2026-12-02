@@ -77,11 +77,12 @@ impl Backend {
 
     /// Commande du lanceur : Python embarqué de l'installateur, ou RAGORIA_PYTHON en développement.
     fn command(&self, app: &AppHandle) -> Result<Command, String> {
-        let resources = app
-            .path()
-            .resource_dir()
-            .map_err(|e| e.to_string())?
-            .join("backend");
+        let resources = chemin_simple(
+            app.path()
+                .resource_dir()
+                .map_err(|e| e.to_string())?
+                .join("backend"),
+        );
         let python_bundled = if cfg!(windows) {
             resources.join("python").join("python.exe")
         } else {
@@ -254,5 +255,31 @@ impl Backend {
                 }
             }
         }
+    }
+}
+
+/// Retire le préfixe Windows « \\?\ » (chemin étendu) que renvoie resource_dir() :
+/// PostgreSQL (initdb, pg_ctl) ne le comprend pas et ne retrouve plus postgres.exe.
+fn chemin_simple(p: PathBuf) -> PathBuf {
+    let texte = p.to_string_lossy().into_owned();
+    if let Some(reste) = texte.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{reste}"))
+    } else if let Some(reste) = texte.strip_prefix(r"\\?\") {
+        PathBuf::from(reste)
+    } else {
+        p
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chemin_simple;
+    use std::path::PathBuf;
+
+    #[test]
+    fn prefixe_etendu_retire() {
+        assert_eq!(chemin_simple(PathBuf::from(r"\\?\C:\Ragoria\backend")), PathBuf::from(r"C:\Ragoria\backend"));
+        assert_eq!(chemin_simple(PathBuf::from(r"\\?\UNC\serveur\partage")), PathBuf::from(r"\\serveur\partage"));
+        assert_eq!(chemin_simple(PathBuf::from(r"C:\Ragoria")), PathBuf::from(r"C:\Ragoria"));
     }
 }
