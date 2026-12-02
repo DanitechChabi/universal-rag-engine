@@ -55,9 +55,17 @@ jobs:
           PYDIR=$(ls -d "$(uv python dir)"/cpython-3.12*-windows-x86_64-none | head -1)
           mkdir -p "$B" && cp -r "$PYDIR" "$B/python"
           rm -f "$B/python/Lib/EXTERNALLY-MANAGED"
-          uv export --package urag-desktop --no-dev --no-editable --no-hashes --frozen -o "$RUNNER_TEMP/req.txt"
+          # Dépendances tierces figées, puis paquets du dépôt sous forme de roues (copies réelles) :
+          # jamais d'installation « éditable », qui pointerait vers ce dossier de construction.
+          uv export --package urag-desktop --no-dev --no-hashes --frozen --no-emit-workspace -o "$RUNNER_TEMP/req.txt"
           uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache -r "$RUNNER_TEMP/req.txt"
-          "$B/python/python.exe" -I -c "import urag_desktop, urag_api, urag_worker, onnxruntime, psycopg, rapidocr; print('paquets prêts')"
+          uv build --all-packages --wheel -o "$RUNNER_TEMP/wheels"
+          uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache --no-deps \
+            $(ls "$RUNNER_TEMP"/wheels/urag_*.whl | grep -v simulator)
+          if ls "$B/python/Lib/site-packages" | grep -iE "editable|^__editable__"; then
+            echo "ERREUR : installation éditable dans les ressources" >&2; exit 1
+          fi
+          "$B/python/python.exe" -I -c "import urag_desktop, urag_api, urag_worker, urag_core, onnxruntime, psycopg, rapidocr; print('paquets prêts')"
 
       - name: Schéma et interface dans les ressources
         run: |
@@ -93,7 +101,13 @@ jobs:
 
       - name: Test de fumée du lanceur (services réels sous Windows)
         run: |
-          "$B/python/python.exe" -I tools/desktop_smoke.py "$B" "$RUNNER_TEMP/ragoria-data" --models-from models-cache
+          # Comme sur le PC d'un client : les sources du dépôt sont mises à l'écart pendant le test,
+          # seul le contenu des ressources de l'installateur peut être importé.
+          cp tools/desktop_smoke.py "$RUNNER_TEMP/desktop_smoke.py"
+          mkdir -p "$RUNNER_TEMP/sources-ecartees"
+          mv core services connectors "$RUNNER_TEMP/sources-ecartees/"
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$B/python/python.exe" -I desktop_smoke.py "$GITHUB_WORKSPACE/$B" "$RUNNER_TEMP/ragoria-data" --models-from "$GITHUB_WORKSPACE/models-cache")
+          mv "$RUNNER_TEMP/sources-ecartees/"* .
           find "$B/python" -name __pycache__ -path "*urag*" -prune -exec rm -rf {} + || true
 
       - name: Journal du test de fumée (en cas d'échec)
