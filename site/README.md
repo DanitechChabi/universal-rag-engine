@@ -17,3 +17,19 @@ statiques : Netlify, GitHub Pages, un serveur web).
 - Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
 
 Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:8765/.
+
+## Formulaire avant téléchargement
+
+Le bouton « Télécharger » ouvre un formulaire en trois étapes (nom, e-mail, organisation, profil,
+pays, usage, accord). Les réponses sont enregistrées dans l'espace **privé** Vercel Blob
+`ragoria-prospects` (relié au projet, clé `BLOB_READ_WRITE_TOKEN` gérée par Vercel), puis l'adresse
+de l'installateur est remise. Cette adresse n'est écrite nulle part dans le code : réglage
+`RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`).
+
+- **Voir les téléchargements** : vercel.com → Storage → `ragoria-prospects` → dossier `prospects/`
+  (une fiche par personne) et `telechargements/` (chaque nouveau téléchargement d'un visiteur connu).
+- **Export tableur (CSV)** : créer dans le projet Vercel la variable `PROSPECTS_PASSWORD`
+  (12 caractères au moins), redéployer, puis ouvrir `/api/prospects` (identifiant `admin`).
+  Tant que la variable n'existe pas, l'export n'existe pas (404).
+- Limite : quelqu'un qui a reçu le lien peut le partager ; le formulaire sert à connaître les
+  personnes, pas à protéger le fichier.
