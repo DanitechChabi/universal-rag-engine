@@ -5,6 +5,7 @@ import { api, API, ApiError, del } from "../api";
 import { GoogleMark } from "../components/BrandIcons";
 import { formatDate } from "../components/ui";
 import { useAuth } from "../auth";
+import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
 const m = t.account;
@@ -58,6 +59,7 @@ export function Account() {
           {me?.organization} — {me?.roles.map((r) => t.roles[r] ?? r).join(", ")}
         </p>
       </div>
+      {isDesktop() ? <DesktopCard /> : (
       <form className="card card-pad form-grid" onSubmit={submit}>
         <h2 className="span-all">{m.changeTitle}</h2>
         <p className="small muted span-all">{m.changeIntro}</p>
@@ -84,7 +86,8 @@ export function Account() {
           </button>
         </div>
       </form>
-      <PersonalDrive />
+      )}
+      {!isDesktop() && <PersonalDrive />}
     </div>
   );
 }
@@ -158,6 +161,36 @@ function PersonalDrive() {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/** Fenêtre Ragoria pour Windows : emplacement des données, journal, version (ADR-0033). */
+function DesktopCard() {
+  const d = t.desktop;
+  const info = useQuery({ queryKey: ["desktop-info"], queryFn: desktop.info });
+  return (
+    <section className="card card-pad stack" aria-label={d.cardTitle}>
+      <h2>{d.cardTitle}</h2>
+      <p className="small muted">{d.cardIntro}</p>
+      {info.data && (
+        <dl className="detail-grid">
+          <dt>{d.version}</dt>
+          <dd>{info.data.version}</dd>
+          <dt>{d.dataDir}</dt>
+          <dd className="mono">{info.data.data_dir}</dd>
+          <dt>{d.autostart}</dt>
+          <dd>{info.data.autostart ? d.autostartOn : d.autostartOff}</dd>
+        </dl>
+      )}
+      <div className="row-actions start">
+        <button className="btn" type="button" onClick={() => void desktop.openDataDir()}>
+          {d.openData}
+        </button>
+        <button className="btn" type="button" onClick={() => void desktop.openLogs()}>
+          {d.openLogs}
+        </button>
+      </div>
     </section>
   );
 }

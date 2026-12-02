@@ -33,8 +33,10 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0027](ADR-0027-echanges-ordinaires.md) | Échanges ordinaires : réponse naturelle du modèle, sans document ni fait | acceptée |
 | [ADR-0028](ADR-0028-recuperation-de-compte.md) | Récupération de compte par code émis par un administrateur | acceptée |
 | [ADR-0029](ADR-0029-licences.md) | Licences : fichier signé Ed25519, vérification hors ligne, limites sur les ajouts | acceptée |
-| [ADR-0030](ADR-0030-identite-urage.md) | Identité Ragoria (bleu nuit et or), refonte de l'interface, analyses multi-documents | acceptée |
+| [ADR-0030](ADR-0030-identite-urage.md) | Identité Ragoria, refonte de l'interface, analyses multi-documents (palette remplacée par ADR-0034) | acceptée |
 | [ADR-0031](ADR-0031-connexion-google-github.md) | Connexion par Google et GitHub, pour des comptes existants seulement | acceptée |
 | [ADR-0032](ADR-0032-connecteur-google-drive.md) | Connecteur Google Drive (Workspace et personnel), identifiants chiffrés des sources, synchronisation planifiée | acceptée |
+| [ADR-0033](ADR-0033-application-desktop.md) | Application Desktop Windows : Tauri, lanceur Python des services embarqués, session locale | acceptée |
+| [ADR-0034](ADR-0034-identite-ardoise.md) | Identité « ardoise et craie », logo animé, chargements | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

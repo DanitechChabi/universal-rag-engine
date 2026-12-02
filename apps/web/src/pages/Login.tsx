@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
+import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
 export function Login() {
@@ -93,9 +94,8 @@ export function Login() {
 
   const brand = (
     <div className="brand">
-      <img src="/logo.svg" alt="" />
       <div className="brand-text">
-        <div className="brand-name">{t.product}</div>
+        <img className="brand-wordmark" src="/wordmark.svg" alt={t.product} width={132} height={39} />
         <div className="brand-tag">{page.data?.organization ?? t.productLong}</div>
       </div>
     </div>
@@ -114,6 +114,17 @@ export function Login() {
       </div>
     </aside>
   );
+
+  if (isDesktop()) {
+    return (
+      <main className="login-page">
+        {aside}
+        <div className="login-main">
+          <DesktopLogin />
+        </div>
+      </main>
+    );
+  }
 
   if (mode === "recover") {
     return (
@@ -276,5 +287,36 @@ export function Login() {
       </form>
       </div>
     </main>
+  );
+}
+
+/** Fenêtre Ragoria pour Windows : le compte local s'ouvre par la fenêtre elle-même (ADR-0033). */
+function DesktopLogin() {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const d = t.desktop;
+  async function open() {
+    setPending(true);
+    setError(null);
+    try {
+      await desktop.openSession();
+    } catch {
+      setError(d.sessionError);
+      setPending(false);
+    }
+  }
+  return (
+    <div className="login-card">
+      <h1>{d.sessionTitle}</h1>
+      <p className="small muted">{d.sessionIntro}</p>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
+      <button className="btn btn-primary" type="button" onClick={open} disabled={pending} autoFocus>
+        {d.openSession}
+      </button>
+    </div>
   );
 }

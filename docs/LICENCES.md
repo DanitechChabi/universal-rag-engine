@@ -72,7 +72,9 @@ ligne avec leurs licences.
 | Ressource | Licence | Remarque |
 |---|---|---|
 | Police Inter (`@fontsource-variable/inter`) | SIL Open Font License 1.1 | intégrable dans un logiciel commercial ; la licence accompagne le paquet |
-| Vidéos de l'écran de connexion et du site vitrine (`apps/web/public/media/`, `site/media/`) | libres de droits (confirmé par le porteur du projet, décembre 2026) | fournies par le porteur du projet ; ré-encodées en 720p sans son. Conserver la référence de la banque d'images d'origine avec les fichiers sources |
+| Vidéos du site vitrine (`site/media/`) | libres de droits (confirmé par le porteur du projet, décembre 2026) | fournies par le porteur du projet ; ré-encodées en 720p sans son. Conserver la référence de la banque d'images d'origine avec les fichiers sources |
+| Vidéo de l'écran de connexion (`apps/web/public/media/clavier.mp4`, mains sur un clavier) | **provenance à confirmer** par le porteur du projet (référence d'origine 166338976) | fournie le 2 décembre 2026 ; ré-encodée en 720p sans son. À vérifier avant diffusion : licence de la banque d'images d'origine |
+| Logo Ragoria (craie, `apps/web/public/*.svg`) | création du projet (ADR-0034) | tracés dessinés à la main en SVG d'après le logo fourni par le porteur du projet ; aucune police tierce |
 
 ## 6. Actions restantes
 
@@ -81,7 +83,12 @@ ligne avec leurs licences.
    avec le paquet de livraison (phase 8).
 2. **Export ONNX du reclassement par nos soins** depuis BAAI/bge-reranker-v2-m3, avec licence et
    empreinte, pour ne plus dépendre d'un export sans licence déclarée.
-3. **Desktop (phase 6)** : contrôler les dépendances Windows et garder psycopg remplaçable.
+3. **Desktop (phase 6)** : composants embarqués dans l'installateur Windows (ADR-0033) —
+   PostgreSQL 16 (binaires EDB, PostgreSQL License, permissive), Qdrant (Apache-2.0), Python
+   autonome (python-build-standalone, PSF-2.0 et licences des bibliothèques jointes), Tauri et
+   ses greffons officiels (MIT ou Apache-2.0), WebView2 (composant Windows, installé par le
+   programme d'amorçage de Microsoft). Aucun composant AGPL/SSPL. Les textes de licence de
+   `pgsql/share` et de Python sont livrés tels quels dans l'installateur.
 4. Licence de notre propre logiciel et contrat de licence client : à décider par le porteur du
    projet (hors de ce document).
 

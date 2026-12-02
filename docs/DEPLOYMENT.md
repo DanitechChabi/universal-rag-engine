@@ -148,6 +148,11 @@ l'administration (`ollama pull qwen2.5:14b`). Mesuré sur un Tesla T4 : 7 à 9 s
 
 ## 3. Mode Desktop
 
+> Réalisé en phase 6 : voir [ADR-0033](DECISIONS/ADR-0033-application-desktop.md) et
+> [DESKTOP.md](DESKTOP.md). Écarts avec ce plan initial : dossier de données
+> `%LOCALAPPDATA%\app.ragoria.desktop\` ; Ollama détecté mais non installé silencieusement ;
+> installateur NSIS non signé tant qu'aucun certificat n'est acquis.
+
 ### 3.1 Composition
 
 ```

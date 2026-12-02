@@ -1,3 +1,5 @@
+import { isDesktop } from "../desktop";
+import { AnswerSkeleton } from "../components/Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
@@ -237,7 +239,7 @@ export function Assistant() {
             case "error":
               patch(key, {
                 status: "error",
-                error: ev.data.code === "ai.policy" ? a.noModel : ev.data.code === "search.busy" ? a.busy : a.unavailable,
+                error: ev.data.code === "ai.policy" ? a.noModel : ev.data.code === "search.busy" ? a.busy : isDesktop() ? t.desktop.noModel : a.unavailable,
               });
               break;
           }
@@ -585,28 +587,29 @@ function Answer({
   const searching = turn.status === "streaming" && !turn.content;
   return (
     <div className={`answer-row ${active ? "msg-active" : ""}`}>
-      <img className={`answer-avatar ${turn.status === "streaming" ? "thinking" : ""}`} src="/logo.svg" alt="" />
+      <img className="answer-avatar" src={turn.status === "streaming" ? "/logo-think.svg" : "/logo.svg"} alt="" />
       <div className={`msg msg-answer ${turn.insufficient ? "msg-insufficient" : ""}`}>
         {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
         {turn.reworked && <div className="msg-note">{a.reworked}</div>}
         {turn.status === "streaming" && (
           <div className="steps" aria-label={a.searching}>
-            <span className={`step ${turn.candidates != null ? "done" : ""}`}>
+            <span className={`step ${turn.candidates != null ? "done" : "active"}`}>
               {turn.candidates != null ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
             </span>
             {turn.candidates != null && (
-              <span className={`step ${turn.content ? "done" : ""}`}>
+              <span className={`step ${turn.content ? "done" : "active"}`}>
                 {turn.content ? <IconCheck /> : <span className="spinner" />} {a.steps.found(turn.candidates)}
               </span>
             )}
             {turn.content && (
-              <span className="step">
+              <span className="step active">
                 <span className="spinner" /> {a.steps.writing}
               </span>
             )}
           </div>
         )}
         {searching && <span className="visually-hidden">{a.searching}</span>}
+        {searching && <AnswerSkeleton />}
         {done && turn.insufficient && !turn.citations.length ? (
           <div className="insufficient-card">
             <IconAlert />

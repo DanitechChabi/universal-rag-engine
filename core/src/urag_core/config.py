@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     password_reset_ttl_minutes: int = 60  # validité d'un code de récupération de compte (§10.2)
     login_max_failures_per_ip: int = 20  # échecs par adresse en 15 min, tous comptes confondus ; puis 429
 
+    # Mode Desktop (ADR-0033) : secret de démarrage partagé avec la fenêtre Tauri, compte local ouvert
+    # par ce secret, interface web servie par l'API. Absents en Server : routes inexistantes.
+    desktop_secret: SecretStr | None = None
+    desktop_login: str = "admin"
+    web_dir: Path | None = None
+
     extra_ollama_options: dict[str, float] = Field(default_factory=dict)
 
 

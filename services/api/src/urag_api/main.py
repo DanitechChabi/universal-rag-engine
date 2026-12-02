@@ -21,6 +21,7 @@ from .routes import (
     auth,
     chat,
     dashboard,
+    desktop,
     documents,
     drive_personal,
     identities,
@@ -33,6 +34,11 @@ from .state import AppState
 API_PREFIX = "/api/v1"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STRICT_CSP = "default-src 'self'; img-src 'self'; frame-ancestors 'none'"
+# Interface web servie par l'API en mode Desktop (ADR-0033) : même politique que Caddy en Server.
+WEB_CSP = (
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
 # Page de test : la bibliothèque Swagger UI est servie localement (fonctionnement hors ligne) ;
 # son script d'initialisation est en ligne, d'où 'unsafe-inline' sur cette seule page.
 DOCS_CSP = (
@@ -51,6 +57,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         yield
 
     docs = state.settings.api_docs
+    web_dir = state.settings.web_dir
     app = FastAPI(
         title="Universal RAG Engine",
         version="0.1.0",
@@ -76,7 +83,13 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
-        csp = DOCS_CSP if request.url.path == f"{API_PREFIX}/docs" else STRICT_CSP
+        path = request.url.path
+        if path == f"{API_PREFIX}/docs":
+            csp = DOCS_CSP
+        elif web_dir is not None and not path.startswith("/api/"):
+            csp = WEB_CSP
+        else:
+            csp = STRICT_CSP
         response.headers.setdefault("Content-Security-Policy", csp)
         return response
 
@@ -111,7 +124,31 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         drive_personal.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
+    if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:
+        app.include_router(desktop.router, prefix=API_PREFIX)
+    if web_dir is not None:
+        _serve_web(app, web_dir)
     return app
+
+
+def _serve_web(app: FastAPI, web_dir: Path) -> None:
+    """Fichiers de l'interface ; toute autre adresse hors /api renvoie index.html (routage côté client)."""
+    from fastapi.responses import FileResponse
+
+    root = web_dir.resolve()
+    index = root / "index.html"
+    if not index.is_file():
+        raise RuntimeError(f"interface web introuvable : {index}")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def web(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404, detail={"code": "not_found", "title": "Ressource introuvable"})
+        target = (root / path).resolve()
+        if path and target.is_file() and target.is_relative_to(root):
+            cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+            return FileResponse(target, headers={"Cache-Control": cache})
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 def app_from_settings() -> FastAPI:

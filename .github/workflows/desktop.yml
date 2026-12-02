@@ -1,0 +1,123 @@
+# Application Ragoria pour Windows (ADR-0033) : ressources embarquées, test de fumée, installateur NSIS.
+name: desktop-windows
+
+on:
+  push:
+    paths:
+      - "apps/**"
+      - "services/**"
+      - "core/**"
+      - "connectors/**"
+      - "database/**"
+      - "tools/desktop_smoke.py"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Binaires tiers figés par version et empreinte SHA-256 (vérifiées avant usage).
+  PG_VERSION: "16.16-1"  # PostgreSQL License
+  PG_SHA256: "5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f"
+  QDRANT_VERSION: "v1.15.4"  # Apache-2.0, même version qu'en Server
+  QDRANT_SHA256: "5348af719d5d9f3658597c8d3a8231bb8c38e7139a8076b69bd3dd59151d06d5"
+  B: apps/desktop/resources/backend
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Interface web
+        run: pnpm install --frozen-lockfile && pnpm --filter @urag/web build
+
+      - name: Python autonome et paquets figés (uv.lock)
+        run: |
+          uv python install 3.12
+          PYDIR=$(ls -d "$(uv python dir)"/cpython-3.12*-windows-x86_64-none | head -1)
+          mkdir -p "$B" && cp -r "$PYDIR" "$B/python"
+          rm -f "$B/python/Lib/EXTERNALLY-MANAGED"
+          uv export --package urag-desktop --no-dev --no-editable --no-hashes --frozen -o "$RUNNER_TEMP/req.txt"
+          uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache -r "$RUNNER_TEMP/req.txt"
+          "$B/python/python.exe" -I -c "import urag_desktop, urag_api, urag_worker, onnxruntime, psycopg, rapidocr; print('paquets prêts')"
+
+      - name: Schéma et interface dans les ressources
+        run: |
+          mkdir -p "$B/database"
+          cp database/alembic.ini "$B/database/"
+          cp -r database/migrations "$B/database/"
+          find "$B/database" -name __pycache__ -prune -exec rm -rf {} +
+          cp -r apps/web/dist "$B/web"
+
+      - name: PostgreSQL 16 (binaires Windows)
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/pg.zip" "https://get.enterprisedb.com/postgresql/postgresql-${PG_VERSION}-windows-x64-binaries.zip"
+          echo "${PG_SHA256}  $RUNNER_TEMP/pg.zip" | sha256sum -c -
+          7z x -y "$RUNNER_TEMP/pg.zip" "pgsql/bin" "pgsql/lib" "pgsql/share" -o"$B" > /dev/null
+          "$B/pgsql/bin/initdb.exe" --version
+
+      - name: Qdrant (binaire Windows)
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/qdrant.zip" "https://github.com/qdrant/qdrant/releases/download/${QDRANT_VERSION}/qdrant-x86_64-pc-windows-msvc.zip"
+          echo "${QDRANT_SHA256}  $RUNNER_TEMP/qdrant.zip" | sha256sum -c -
+          7z x -y "$RUNNER_TEMP/qdrant.zip" -o"$B/qdrant" > /dev/null
+          ls "$B/qdrant/qdrant.exe"
+
+      - name: Modèles ONNX (cache)
+        uses: actions/cache@v4
+        with:
+          path: models-cache
+          key: models-${{ hashFiles('services/desktop/src/urag_desktop/models.py') }}
+
+      - name: Modèles ONNX (téléchargement vérifié)
+        run: |
+          "$B/python/python.exe" -I -c "from pathlib import Path; from urag_desktop import models; models.ensure(Path('models-cache')); print('modèles vérifiés')"
+
+      - name: Test de fumée du lanceur (services réels sous Windows)
+        run: |
+          "$B/python/python.exe" -I tools/desktop_smoke.py "$B" "$RUNNER_TEMP/ragoria-data" --models-from models-cache
+          find "$B/python" -name __pycache__ -path "*urag*" -prune -exec rm -rf {} + || true
+
+      - name: Journal du test de fumée (en cas d'échec)
+        if: failure()
+        run: cat "$RUNNER_TEMP"/ragoria-data/logs/*.log | tail -200 || true
+
+      - name: Installateur NSIS
+        working-directory: apps/desktop
+        env:
+          # Mises à jour signées : actives seulement si l'éditeur a créé ces secrets (docs/DESKTOP.md).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          if [ -n "$UPDATER_PUBKEY" ] && [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            CFG=$(printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s","endpoints":["https://github.com/%s/releases/latest/download/latest.json"]}}}' "$UPDATER_PUBKEY" "$GITHUB_REPOSITORY")
+            pnpm tauri build --config "$CFG"
+          else
+            pnpm tauri build
+          fi
+          ls -la src-tauri/target/release/bundle/nsis/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ragoria-windows-installateur
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 14

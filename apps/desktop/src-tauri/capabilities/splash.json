@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "splash",
+  "description": "Écran de démarrage (page embarquée) : suivi du démarrage, relance, journal.",
+  "windows": ["main"],
+  "local": true,
+  "permissions": [
+    "core:event:default",
+    "allow-backend-status",
+    "allow-restart-backend",
+    "allow-open-logs",
+    "allow-open-data-dir",
+    "allow-app-info"
+  ]
+}

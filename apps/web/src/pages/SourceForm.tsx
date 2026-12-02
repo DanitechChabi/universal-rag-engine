@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import { api, post, put } from "../api";
+import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
 const s = t.sources;
@@ -38,6 +39,15 @@ export function SourceForm({
     queryFn: () => api<Detail>(`/sources/${sourceId}`),
     enabled: sourceId !== null,
   });
+  const rootsRef = useRef<HTMLTextAreaElement>(null);
+  async function browse() {
+    const folder = await desktop.pickFolder();
+    const area = rootsRef.current;
+    if (!folder || !area) return;
+    const lines = area.value.split("\n").map((l) => l.trim()).filter((l) => l && !allowedRoots.includes(l.replace(/[\\/]$/, "")));
+    if (!lines.includes(folder)) lines.push(folder);
+    area.value = lines.join("\n");
+  }
   const kind = detail.data?.kind ?? newKind;
   const drive = kind === "google_drive";
   const save = useMutation({
@@ -174,16 +184,24 @@ export function SourceForm({
         <textarea
           className="input mono"
           id="sf-roots"
+          ref={rootsRef}
           name="roots"
           rows={3}
           required
           defaultValue={(d?.config.roots ?? []).join("\n") || (allowedRoots[0] ? `${allowedRoots[0]}/` : "")}
         />
+        {isDesktop() && (
+          <div>
+            <button className="btn small" type="button" onClick={browse}>
+              {t.desktop.browse}
+            </button>
+          </div>
+        )}
         <span className="small muted">{s.rootsHelp(allowedRoots.join(", "))}</span>
       </div>
       )}
       <label className="check span-all">
-        <input type="checkbox" name="inherit" defaultChecked={d?.inherit_space_access ?? false} />
+        <input type="checkbox" name="inherit" defaultChecked={d?.inherit_space_access ?? isDesktop()} />
         {s.inherit}
       </label>
       <p className="small muted span-all">{s.inheritHelp}</p>

@@ -1,3 +1,4 @@
+import { TopProgress } from "./Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -108,9 +109,8 @@ export function Layout() {
 
   const brand = (
     <div className="brand">
-      <img src="/logo.svg" alt="" width={34} height={34} />
       <div className="brand-text">
-        <div className="brand-name">{t.product}</div>
+        <img className="brand-wordmark" src="/wordmark.svg" alt={t.product} width={132} height={39} />
         <div className="brand-tag">{me?.organization}</div>
       </div>
     </div>
@@ -118,6 +118,7 @@ export function Layout() {
 
   return (
     <div className={`shell ${collapsed ? "collapsed" : ""} ${drawer ? "drawer" : ""}`}>
+      <TopProgress />
       <header className="topbar">
         <button className="icon-btn" type="button" aria-label={t.nav.menu} onClick={() => setDrawer(true)}>
           <IconMenu />

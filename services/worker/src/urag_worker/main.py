@@ -46,6 +46,9 @@ class Worker:
         else:
             raise ValueError(f"type de tâche inconnu : {job.kind}")
 
+    def stop(self) -> None:
+        self._stop = True
+
     def run_once(self) -> int:
         """Traite toutes les tâches prêtes ; renvoie le nombre de tâches traitées."""
         done = 0
@@ -85,7 +88,10 @@ class Worker:
         return total
 
     def run_forever(self, idle_sleep: float = 2.0) -> None:
-        signal.signal(signal.SIGTERM, lambda *_: setattr(self, "_stop", True))
+        import threading
+
+        if threading.current_thread() is threading.main_thread():  # en Desktop : fil du lanceur (ADR-0033)
+            signal.signal(signal.SIGTERM, lambda *_: self.stop())
         last_stale_check = 0.0
         last_purge = -self.PURGE_EVERY_S  # première purge dès le démarrage
         while not self._stop:
@@ -106,7 +112,10 @@ class Worker:
                 else:
                     last_purge = time.monotonic()
             if self.run_once() == 0:
-                time.sleep(idle_sleep)
+                for _ in range(int(idle_sleep * 10)):  # arrêt demandé : pris en compte en 0,1 s
+                    if self._stop:
+                        break
+                    time.sleep(0.1)
 
     HEARTBEAT = Path(tempfile.gettempdir()) / "urag-worker-heartbeat"
 

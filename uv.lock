@@ -15,6 +15,7 @@ members = [
     "urag-connector-simulator",
     "urag-connectors-base",
     "urag-core",
+    "urag-desktop",
     "urag-worker",
 ]
 
@@ -1640,6 +1641,7 @@ dependencies = [
     { name = "urag-connector-local-files" },
     { name = "urag-connectors-base" },
     { name = "urag-core" },
+    { name = "urag-desktop" },
     { name = "urag-worker" },
 ]
 
@@ -1660,6 +1662,7 @@ requires-dist = [
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connectors-base", editable = "connectors/base" },
     { name = "urag-core", editable = "core" },
+    { name = "urag-desktop", editable = "services/desktop" },
     { name = "urag-worker", editable = "services/worker" },
 ]
 
@@ -1791,6 +1794,25 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0.36" },
     { name = "tokenizers", specifier = ">=0.20" },
     { name = "urag-connectors-base", editable = "connectors/base" },
+]
+
+[[package]]
+name = "urag-desktop"
+version = "0.1.0"
+source = { editable = "services/desktop" }
+dependencies = [
+    { name = "httpx" },
+    { name = "urag-api" },
+    { name = "urag-core" },
+    { name = "urag-worker" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "urag-api", editable = "services/api" },
+    { name = "urag-core", editable = "core" },
+    { name = "urag-worker", editable = "services/worker" },
 ]
 
 [[package]]

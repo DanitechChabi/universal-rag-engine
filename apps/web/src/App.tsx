@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { PageLoader } from "./components/Loaders";
+import { useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "./auth";
 import { Layout } from "./components/Layout";
@@ -12,10 +13,35 @@ import { Documents } from "./pages/Documents";
 import { Login } from "./pages/Login";
 import { Sources } from "./pages/Sources";
 
+/** Ouverture animée jouée en entier une fois par session du navigateur, puis plus jamais attendue. */
+function useIntro(): boolean {
+  const [done, setDone] = useState(() => {
+    try {
+      return sessionStorage.getItem("ragoria-intro") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (done) return;
+    const id = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem("ragoria-intro", "1");
+      } catch {
+        /* stockage indisponible : l'ouverture rejouera, sans conséquence */
+      }
+      setDone(true);
+    }, 3900);
+    return () => window.clearTimeout(id);
+  }, [done]);
+  return done;
+}
+
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="center">Chargement…</div>;
+  const intro = useIntro();
+  if (loading || !intro) return <PageLoader />;
   if (!me) return <Navigate to="/connexion" replace state={{ from: location.pathname }} />;
   return children;
 }

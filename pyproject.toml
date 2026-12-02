@@ -10,6 +10,7 @@ dependencies = [
     "urag-connector-google-drive",
     "urag-api",
     "urag-worker",
+    "urag-desktop",
 ]
 
 [dependency-groups]
@@ -23,7 +24,7 @@ dev = [
 ]
 
 [tool.uv.workspace]
-members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "services/api", "services/worker"]
+members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "services/api", "services/worker", "services/desktop"]
 
 [tool.uv.sources]
 urag-core = { workspace = true }
@@ -33,6 +34,7 @@ urag-connector-simulator = { workspace = true }
 urag-connector-google-drive = { workspace = true }
 urag-api = { workspace = true }
 urag-worker = { workspace = true }
+urag-desktop = { workspace = true }
 
 [tool.ruff]
 line-length = 120
@@ -48,7 +50,7 @@ ignore = ["S101", "S608", "B008"]  # B008 : Depends() de FastAPI
 "**/test_*.py" = ["S105", "S106", "S108"]
 
 [tool.pytest.ini_options]
-testpaths = ["core/tests", "connectors", "services/api/tests", "tests"]
+testpaths = ["core/tests", "connectors", "services/api/tests", "services/desktop/tests", "tests"]
 markers = ["integration: nécessite PostgreSQL, Qdrant et Ollama (voir docs/DEVELOPMENT.md)"]
 addopts = "-ra"
 

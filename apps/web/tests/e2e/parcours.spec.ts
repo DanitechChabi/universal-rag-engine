@@ -4,12 +4,14 @@ import { expect, test, type Page } from "@playwright/test";
 type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
-async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin") {
+async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin", intro = false) {
+  // L'ouverture animée (≈ 4 s, une fois par session) est vérifiée par son propre test.
+  if (!intro) await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
   await page.goto("/connexion");
   await page.getByLabel("Identifiant").fill(info()[who]);
   await page.getByLabel("Mot de passe").fill(info().password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: intro ? 10_000 : 5_000 });
 }
 
 async function ask(page: Page, question: string) {
@@ -401,9 +403,9 @@ test("licence : état, usage et import signalés à l'administrateur (§17)", as
 test("Ragoria : vidéo de connexion, analyse multi-documents et avis sur la réponse (§8.5)", async ({ page }) => {
   await page.goto("/connexion");
   const video = page.locator("video.login-video").first();
-  await expect(video).toHaveAttribute("src", "/media/reunion.mp4");
+  await expect(video).toHaveAttribute("src", "/media/clavier.mp4");
   expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
-  expect((await page.request.get("/media/reunion.mp4")).status()).toBe(200);
+  expect((await page.request.get("/media/clavier.mp4")).status()).toBe(200);
   await login(page, "alice");
   await page.getByRole("button", { name: /^Type d'analyse/ }).click();
   await page.getByRole("menuitemradio", { name: /Comparer/ }).click();
@@ -477,4 +479,22 @@ test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async
   await google.getByLabel(/Google Drive personnel/).uncheck();
   await google.getByRole("button", { name: "Enregistrer" }).click();
   await expect(google.getByText("Connexion Google enregistrée.")).toBeVisible();
+});
+
+test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(info().admin);
+  await page.getByLabel("Mot de passe").fill(info().password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  const loader = page.getByRole("status").filter({ has: page.locator('img[src="/logo-intro.svg"]') });
+  await expect(loader).toBeVisible();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.sidebar img.brand-wordmark[alt="Ragoria"]')).toBeVisible();
+  await page.reload(); // même session : plus d'attente
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 3_000 });
+  await page.getByLabel("Posez votre question…").fill("Quel est le montant du loyer ?");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('img.answer-avatar[src="/logo-think.svg"]')).toBeVisible();
+  await expect(page.locator(".answer-skeleton, .step.active").first()).toBeVisible();
+  await expect(page.locator('img.answer-avatar[src="/logo.svg"]').last()).toBeVisible({ timeout: 15_000 });
 });
