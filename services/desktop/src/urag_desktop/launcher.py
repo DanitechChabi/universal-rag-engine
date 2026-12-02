@@ -130,6 +130,7 @@ class Launcher:
 
         self.progress("api", "Chargement des modèles et démarrage du service")
         self._serve(secrets_)
+        log.info("service prêt", extra={"step": "ready"})
         self.emit("ready", url=self.url)
         return self.url
 

@@ -130,6 +130,52 @@ jobs:
           fi
           ls -la src-tauri/target/release/bundle/nsis/
 
+      - name: Essai comme un client (installation silencieuse, vraie application, capture d'écran)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          Start-Process -Wait -FilePath $exe.FullName -ArgumentList "/S"
+          $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter ragoria.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) { throw "ragoria.exe introuvable après installation" }
+          Write-Host "Installé dans $($app.DirectoryName)"
+          # Données de l'application ; modèles déjà vérifiés plus haut, pour ne pas les retélécharger.
+          $data = Join-Path $env:LOCALAPPDATA "app.ragoria.desktop"
+          New-Item -ItemType Directory -Force "$data\models" | Out-Null
+          Copy-Item -Recurse -Force models-cache\* "$data\models\"
+          $proc = Start-Process -FilePath $app.FullName -PassThru
+          $log = "$data\logs\backend.log"
+          $fin = (Get-Date).AddMinutes(20); $etat = "attente"
+          while ((Get-Date) -lt $fin) {
+            Start-Sleep 10
+            if ($proc.HasExited) { $etat = "application fermée (code $($proc.ExitCode))"; break }
+            if (Test-Path $log) {
+              $t = Get-Content $log -Raw
+              if ($t -match '"step": "ready"') { $etat = "pret"; break }
+              if ($t -match "démarrage en échec") { $etat = "échec du démarrage"; break }
+            }
+          }
+          Start-Sleep 15  # laisser la fenêtre afficher l'interface
+          New-Item -ItemType Directory -Force essai-client | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("essai-client\ecran.png")
+          Copy-Item -Force "$data\logs\*.log" essai-client\ -ErrorAction SilentlyContinue
+          Write-Host "État : $etat"
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          Get-Process postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($etat -ne "pret") { Get-Content $log -Tail 80 -ErrorAction SilentlyContinue; throw "Essai client : $etat" }
+
+      - name: Capture et journaux de l'essai client
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: essai-client
+          path: essai-client/
+          retention-days: 14
+
       - uses: actions/upload-artifact@v4
         with:
           name: ragoria-windows-installateur
