@@ -38,5 +38,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0032](ADR-0032-connecteur-google-drive.md) | Connecteur Google Drive (Workspace et personnel), identifiants chiffrés des sources, synchronisation planifiée | acceptée |
 | [ADR-0033](ADR-0033-application-desktop.md) | Application Desktop Windows : Tauri, lanceur Python des services embarqués, session locale | acceptée |
 | [ADR-0034](ADR-0034-identite-ardoise.md) | Identité « ardoise et craie », logo animé, chargements | acceptée |
+| [ADR-0035](ADR-0035-ia-en-ligne-par-defaut.md) | IA en ligne fournie par Archivexa, par défaut (passerelle, quotas, plafond, fournisseurs en relais) | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.
