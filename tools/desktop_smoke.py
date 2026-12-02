@@ -21,6 +21,8 @@ import httpx
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # console Windows : jamais d'erreur d'encodage à l'affichage
+        stream.reconfigure(encoding="utf-8", errors="replace")
     resources, data = Path(sys.argv[1]), Path(sys.argv[2])
     extra = sys.argv[3:]
     secret = secrets.token_urlsafe(32)
@@ -34,6 +36,12 @@ def main() -> int:
     ready = threading.Event()
 
     def read() -> None:
+        try:
+            _read()
+        finally:
+            ready.set()  # quoi qu'il arrive, ne jamais laisser le test attendre 30 min
+
+    def _read() -> None:
         assert proc.stdout is not None
         for line in proc.stdout:
             try:
@@ -45,14 +53,15 @@ def main() -> int:
             if event.get("event") in ("ready", "error"):
                 ready.set()
         events.append({"event": "error", "message": f"lanceur arrêté (code {proc.wait()})"})
-        ready.set()  # sortie fermée : le lanceur s'est arrêté
 
     threading.Thread(target=read, daemon=True).start()
     if not ready.wait(1800):
         print("ÉCHEC : le lanceur n'est pas prêt après 30 min")
         proc.kill()
         return 1
-    last = next((e for e in events if e.get("event") in ("ready", "error")), events[-1])
+    last = next(
+        (e for e in events if e.get("event") in ("ready", "error")), {"event": "error", "message": "aucun événement"}
+    )
     if last["event"] != "ready":
         print("ÉCHEC :", last)
         proc.kill()
