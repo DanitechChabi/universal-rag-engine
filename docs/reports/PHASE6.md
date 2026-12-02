@@ -59,6 +59,15 @@ installateur NSIS en artefact.
 - Essai réel trouvé et corrigé : un profil neuf n'avait aucun espace, l'ajout d'un dossier
   était bloqué → espace « Mes documents » créé au premier lancement, case de visibilité cochée
   par défaut en Desktop.
+- Trouvé par le test de fumée **sous Windows** et corrigé : le lanceur est lancé avec `-I`,
+  qui ignore `PYTHONUTF8` ; ses événements sortaient en cp1252 et la lecture s'arrêtait au
+  premier accent (la fenêtre aurait cru le service arrêté). Événements en JSON ASCII, sortie
+  forcée en UTF-8, lecture tolérante côté Tauri. Par précaution, `pg_ctl` n'écrit plus dans des
+  tubes (le serveur en hériterait sous Windows).
+- Message d'erreur des modèles précisé (disque plein, fichier illisible, réseau absent).
+- Échec intermittent connu, antérieur à cette phase, du parcours Playwright en CI (réponse
+  inachevée, 3 occurrences sur les exécutions « push ») : traces désormais conservées pour le
+  diagnostic.
 - Installateur **non signé** (pas de certificat) : avertissement SmartScreen.
 - Ollama non installé automatiquement (options d'installation silencieuse non documentées
   officiellement) ; lien et message dans l'application.
