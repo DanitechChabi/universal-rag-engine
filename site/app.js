@@ -301,26 +301,5 @@
   }
   onScroll();
 
-  // — Téléchargement : l'installateur hébergé sur Vercel Blob (lien du HTML) ; une version plus
-  //   récente publiée sur GitHub, s'il y en a une, prend la place. —
-  (function download() {
-    var btn = $("#dl-btn"), label = $("#dl-label"), meta = $("#dl-meta");
-    if (!btn) return;
-    fetch("https://api.github.com/repos/DanitechChabi/universal-rag-engine/releases?per_page=10", { headers: { Accept: "application/vnd.github+json" } })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (releases) {
-        for (var i = 0; i < releases.length; i++) {
-          var rel = releases[i];
-          if (rel.draft) continue;
-          var asset = (rel.assets || []).filter(function (a) { return /-setup\.exe$/i.test(a.name); })[0];
-          if (!asset) continue;
-          btn.href = asset.browser_download_url; btn.setAttribute("data-state", "ready"); btn.setAttribute("download", "");
-          label.textContent = "Télécharger";
-          var version = (rel.tag_name || "").replace(/^v/, "").split("-")[0];
-          meta.textContent = (rel.prerelease ? "Préversion " : "Version ") + version + " · " + Math.round(asset.size / 1048576) + " Mo";
-          return;
-        }
-      })
-      .catch(function () { /* GitHub injoignable : le lien Vercel Blob reste en place */ });
-  })();
+  // — Téléchargement : géré par download.js (formulaire, puis installateur). —
 })();

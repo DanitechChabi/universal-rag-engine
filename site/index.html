@@ -54,7 +54,7 @@
       <p class="hero-lead">Posez vos questions en langage naturel. Ragoria cherche dans vos fonds documentaires et répond en citant l'extrait exact, la page et le document — uniquement parmi ceux que vous avez le droit de lire.</p>
       <div class="hero-ctas">
         <a class="btn btn-gold magnetic demo-link" href="#contact">Demander une démo <span aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="#telecharger"><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg>Télécharger pour Windows</a>
+        <a class="btn btn-ghost" href="#telecharger" data-download><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg>Télécharger pour Windows</a>
       </div>
       <ul class="hero-trust">
         <li>Installé sur votre serveur</li><li>IA locale par défaut</li><li>Droits d'accès respectés</li>
@@ -251,7 +251,7 @@
       <img src="logo.svg" alt="" width="64" height="64">
       <strong>Ragoria pour Windows</strong>
       <span class="dl-meta" id="dl-meta">Préversion 0.1.0 · ≈ 185 Mo</span>
-      <a class="btn btn-gold dl-btn" id="dl-btn" href="https://qn3rtawzv69ytlf1.public.blob.vercel-storage.com/windows/Ragoria_0.1.0_x64-setup.exe?download=1" data-state="ready" download><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg><span id="dl-label">Télécharger</span></a>
+      <a class="btn btn-gold dl-btn" id="dl-btn" href="#telecharger" data-download data-state="ready"><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg><span id="dl-label">Télécharger</span></a>
       <details class="dl-help">
         <summary>Windows affiche « Windows a protégé votre ordinateur » ?</summary>
         <p>La préversion n'est pas encore signée. Cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>. Pour rédiger les réponses, installez aussi Ollama (gratuit, ollama.com) ou configurez un fournisseur dans Administration → IA.</p>
@@ -294,5 +294,90 @@
 </footer>
 
 <script src="app.js" defer></script>
+
+<!-- ——— Formulaire de téléchargement ——— -->
+<div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
+  <div class="dlm-backdrop" data-close></div>
+  <div class="dlm-card">
+    <button class="dlm-close" type="button" data-close aria-label="Fermer">×</button>
+    <div class="dlm-head">
+      <img src="logo.svg" alt="" width="40" height="40">
+      <div>
+        <p class="eyebrow">Ragoria pour Windows</p>
+        <h2 id="dlm-title">Avant de télécharger</h2>
+      </div>
+    </div>
+    <ol class="dlm-steps" aria-hidden="true"><li class="on"><i></i>Vous</li><li><i></i>Organisation</li><li><i></i>Usage</li></ol>
+
+    <form id="dlm-form" novalidate>
+      <input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <fieldset class="dlm-panel on" data-step="0">
+        <legend class="sr">Vos coordonnées</legend>
+        <label class="fl"><input name="nom" autocomplete="name" maxlength="120" required placeholder=" "><span>Nom et prénom</span></label>
+        <label class="fl"><input name="email" type="email" autocomplete="email" maxlength="200" required placeholder=" "><span>Adresse e-mail professionnelle</span></label>
+      </fieldset>
+
+      <fieldset class="dlm-panel" data-step="1">
+        <legend class="sr">Votre organisation</legend>
+        <label class="fl"><input name="organisation" autocomplete="organization" maxlength="160" required placeholder=" "><span>Organisation</span></label>
+        <p class="dlm-label">Votre profil</p>
+        <div class="chips">
+            <label class="chip"><input type="radio" name="profil" value="Avocat ou juriste" required><span>Avocat ou juriste</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Notaire ou huissier" required><span>Notaire ou huissier</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Banque ou microfinance" required><span>Banque ou microfinance</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Assurance" required><span>Assurance</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Administration publique" required><span>Administration publique</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Entreprise" required><span>Entreprise</span></label>
+            <label class="chip"><input type="radio" name="profil" value="ONG ou institution" required><span>ONG ou institution</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Étudiant ou chercheur" required><span>Étudiant ou chercheur</span></label>
+            <label class="chip"><input type="radio" name="profil" value="Autre" required><span>Autre</span></label>
+        </div>
+        <label class="fl select"><select name="pays" required>
+              <option value="" selected disabled></option>
+              <option value="Bénin">Bénin</option>
+              <option value="Burkina Faso">Burkina Faso</option>
+              <option value="Cameroun">Cameroun</option>
+              <option value="Côte d'Ivoire">Côte d'Ivoire</option>
+              <option value="Gabon">Gabon</option>
+              <option value="Guinée">Guinée</option>
+              <option value="Mali">Mali</option>
+              <option value="Niger">Niger</option>
+              <option value="Sénégal">Sénégal</option>
+              <option value="Togo">Togo</option>
+              <option value="RD Congo">RD Congo</option>
+              <option value="France">France</option>
+              <option value="Belgique">Belgique</option>
+              <option value="Canada">Canada</option>
+              <option value="Autre">Autre</option>
+            </select><span>Pays</span></label>
+      </fieldset>
+
+      <fieldset class="dlm-panel" data-step="2">
+        <legend class="sr">Votre usage</legend>
+        <label class="fl"><textarea name="usage" rows="3" maxlength="600" placeholder=" "></textarea><span>Documents à interroger (facultatif)</span></label>
+        <label class="check"><input type="checkbox" name="consentement" required><span>J'accepte que ces informations soient conservées pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai. Elles ne sont ni vendues ni partagées ; je peux en demander la consultation ou la suppression à tout moment<span class="dlm-contact"></span>.</span></label>
+        <label class="check"><input type="checkbox" name="nouvelles"><span>Je souhaite aussi recevoir les nouveautés de Ragoria (facultatif).</span></label>
+      </fieldset>
+
+      <p class="dlm-error" role="alert" aria-live="assertive"></p>
+      <div class="dlm-actions">
+        <button class="btn btn-ghost dlm-back" type="button" hidden>Retour</button>
+        <button class="btn btn-gold dlm-next" type="submit"><span>Continuer</span></button>
+      </div>
+    </form>
+
+    <div class="dlm-done" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3>Merci<span class="dlm-name"></span> !</h3>
+      <p>Votre téléchargement démarre. S'il ne démarre pas, <a class="dlm-link" href="#">cliquez ici</a>.</p>
+      <ul class="dlm-tips">
+        <li>Windows affiche « Windows a protégé votre ordinateur » ? Cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>.</li>
+        <li>Premier lancement : quelques minutes pour préparer la base et les modèles (≈ 1,2 Go, une seule fois).</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script src="download.js" defer></script>
 </body>
 </html>
