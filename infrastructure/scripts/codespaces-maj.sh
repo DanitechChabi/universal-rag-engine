@@ -25,6 +25,8 @@ executer() {
   echo "== $(date '+%Y-%m-%d %H:%M:%S') : mise à jour de $ROOT"
   apk add -q --no-cache git su-exec >/dev/null || { echo "outils : installation impossible (réseau ?)"; return 1; }
   cd "$ROOT" || return 1
+  # docker build lit aussi le dépôt avec git, sous root : sans cela, avertissement « commit information ».
+  git config --global --add safe.directory "$ROOT"
   proprio=$(stat -c %u:%g .)
   g() { HOME=/tmp su-exec "$proprio" git -c safe.directory='*' "$@"; }
   branche=$(g rev-parse --abbrev-ref HEAD)
