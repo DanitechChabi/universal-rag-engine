@@ -343,7 +343,8 @@ export function Assistant() {
         {empty ? (
           <div className="welcome">
             <div className="welcome-head">
-              <ThemedLogo className="welcome-mark" />
+              {/* Tracé du R en boucle tant qu'aucune question n'est partie : l'accueil disparaît ensuite. */}
+              <ThemedLogo className="welcome-mark" thinking />
               <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
               <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
             </div>
