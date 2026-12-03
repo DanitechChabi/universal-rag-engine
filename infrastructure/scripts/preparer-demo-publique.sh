@@ -16,6 +16,10 @@ ACCES="$DATA/server/premier-administrateur.txt"
 curl -fsS --noproxy "*" "http://127.0.0.1:$PORT/api/v1/admin/health" >/dev/null \
   || { echo "Ragoria ne répond pas sur le port $PORT : installez ou relancez l'essai d'abord." >&2; exit 1; }
 
+# Dossier des dépôts « Mes documents » (ADR-0038) au nom du compte de l'application (uid 10001),
+# même s'il a été créé au nom de root par une version précédente.
+sudo mkdir -p "$DATA/server/depots" && sudo chown 10001:10001 "$DATA/server/depots" && sudo chmod 700 "$DATA/server/depots"
+
 args=(--url "http://127.0.0.1:$PORT" "$@")
 volumes=(-v "$ROOT/infrastructure/scripts/preparer_demo_publique.py:/tmp/preparer.py:ro")
 if sudo test -f "$ACCES"; then
