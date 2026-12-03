@@ -117,6 +117,8 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
 | POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?}` ⇒ flux SSE (§3) ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins |
+| GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
+| POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
 | GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |

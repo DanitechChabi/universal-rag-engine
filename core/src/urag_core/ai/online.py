@@ -137,3 +137,15 @@ def activate_pending(engine, box, client: httpx.Client | None = None) -> list[uu
         if own:
             client.close()
     return done
+
+
+def online_adapter(router):
+    """Fournisseur « IA en ligne Archivexa » du routeur de l'organisation : ``(modèle, adaptateur)``,
+    ou ``None`` s'il n'est pas configuré (ou désactivé)."""
+    if router is None:
+        return None
+    for model in router.models:
+        adapter = router.adapters.get(model.provider)
+        if model.name == PROVIDER_NAME and model.locality == "external" and hasattr(adapter, "transcribe"):
+            return model, adapter
+    return None

@@ -304,6 +304,30 @@ class OpenAICompatibleAdapter:
         except httpx.HTTPError as e:
             raise ProviderError(f"{model.name} : {type(e).__name__}") from e
 
+    def transcribe(self, audio: bytes, content_type: str, language: str, model: str) -> str:
+        """Voix → texte, ``POST /audio/transcriptions`` au format OpenAI (multipart). Utilisé avec la
+        passerelle Archivexa (ADR-0036), qui choisit elle-même le modèle de transcription."""
+        extension = content_type.split("/", 1)[-1].split(";", 1)[0].removeprefix("x-") or "webm"
+        try:
+            r = self._client.post(
+                f"{self.base_url}/audio/transcriptions",
+                headers=self._headers(),
+                files={"file": (f"voix.{extension}", audio, content_type)},
+                data={"model": model, "language": language, "response_format": "json"},
+                timeout=60.0,
+            )
+        except httpx.HTTPError as e:
+            raise ProviderError(f"dictée : {type(e).__name__}") from e
+        if r.status_code != 200:
+            raise ProviderError(_error_message(r))
+        try:
+            text_ = r.json()["text"]
+        except (ValueError, KeyError, TypeError) as e:
+            raise ProviderError("dictée : réponse invalide") from e
+        if not isinstance(text_, str):
+            raise ProviderError("dictée : réponse invalide")
+        return text_.strip()
+
 
 def _error_message(r: httpx.Response) -> str:
     """Message d'erreur renvoyé par le service (ex. passerelle Archivexa : « Quota du jour atteint »),
