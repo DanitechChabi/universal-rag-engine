@@ -1,0 +1,1956 @@
+{
+ "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+ "ollama": "0.12.3",
+ "options": {
+  "temperature": 0.1,
+  "num_ctx": 8192,
+  "num_predict": 800
+ },
+ "duree_par_niveau": 120,
+ "modeles": [
+  {
+   "modele": "qwen2.5:14b",
+   "telechargement_s": 83,
+   "niveaux": [
+    {
+     "utilisateurs": 1,
+     "secondes": 120.2,
+     "questions": 15,
+     "echecs": 0,
+     "questions_par_min": 7.5,
+     "premier_morceau_median": 5.48,
+     "premier_morceau_p90": 6.67,
+     "duree_mediane": 8.15,
+     "duree_p90": 10.28,
+     "jetons_par_s_median_par_question": 14.2,
+     "jetons_ecrits_par_s_total": 5.9,
+     "jetons_lus_median": 2761,
+     "detail": [
+      {
+       "premier": 0.18,
+       "duree": 2.47,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 16.8,
+       "reponse": "Le nombre d’institutions de microfinance (IMF) dans l’UMOA s’établissait à 524 à fin décembre 2025 [1].",
+       "id": "Q01",
+       "fin": 2.5
+      },
+      {
+       "premier": 4.93,
+       "duree": 7.77,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 15.2,
+       "reponse": "L’encours des dépôts collectés par les IMF de l'UMOA s’est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2].",
+       "id": "Q02",
+       "fin": 10.2
+      },
+      {
+       "premier": 3.88,
+       "duree": 6.12,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 14.6,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 est de 7,5% [1].",
+       "id": "Q03",
+       "fin": 16.4
+      },
+      {
+       "premier": 5.48,
+       "duree": 8.15,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 44,
+       "jetons_par_s": 13.5,
+       "reponse": "À fin décembre 2024, le nombre de clients desservis par les institutions de microfinance de l'UMOA était de 19.121.754 [1].",
+       "id": "Q04",
+       "fin": 24.5
+      },
+      {
+       "premier": 3.75,
+       "duree": 5.76,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 34,
+       "jetons_par_s": 14.9,
+       "reponse": "A fin juin 2025, le nombre d’IMF dans l'UMOA s'établit à 527. [1]",
+       "id": "Q05",
+       "fin": 30.3
+      },
+      {
+       "premier": 4.91,
+       "duree": 7.59,
+       "jetons_lus": 2568,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 14.7,
+       "reponse": "Selon la liste des établissements agréés mise à jour au 29 juin 2026, il y a 14 banques agréées au Bénin [1].",
+       "id": "Q06",
+       "fin": 37.9
+      },
+      {
+       "premier": 4.08,
+       "duree": 9.88,
+       "jetons_lus": 2219,
+       "jetons_ecrits": 91,
+       "jetons_par_s": 14.6,
+       "reponse": "Les établissements de monnaie électronique agréés au Bénin sont :\n\n1. INTERNATIONAL DIGITAL MONEY EME.BJ.018/2022 [1]\n2. MOOV MONEY BENIN EME.BJ.016/2021 [1]\n3. MTN MOBILE MONEY BENIN EME.BJ.010/2016 [1]",
+       "id": "Q07",
+       "fin": 47.8
+      },
+      {
+       "premier": 7.31,
+       "duree": 10.28,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 14.4,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 58.0
+      },
+      {
+       "premier": 5.49,
+       "duree": 8.03,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 13.1,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 est de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 66.1
+      },
+      {
+       "premier": 5.77,
+       "duree": 8.45,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 40,
+       "jetons_par_s": 12.0,
+       "reponse": "Le taux d’inflation dans l’UEMOA en septembre 2026 s’est établi à 1,9% [1][2][3][4].",
+       "id": "Q10",
+       "fin": 74.5
+      },
+      {
+       "premier": 5.95,
+       "duree": 8.91,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 14.2,
+       "reponse": "Le taux de croissance du PIB réel de l’UEMOA est attendu à 6,1% au troisième trimestre 2026 [1][2].",
+       "id": "Q11",
+       "fin": 83.4
+      },
+      {
+       "premier": 6.67,
+       "duree": 9.66,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 12.6,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA était de 3,73% en septembre 2026 [1][2].",
+       "id": "Q12",
+       "fin": 93.1
+      },
+      {
+       "premier": 5.55,
+       "duree": 8.11,
+       "jetons_lus": 2761,
+       "jetons_ecrits": 37,
+       "jetons_par_s": 12.1,
+       "reponse": "Le taux débiteur moyen des banques à leur clientèle s'est établi à 6,70% en août 2026 [2].",
+       "id": "Q13",
+       "fin": 101.2
+      },
+      {
+       "premier": 5.6,
+       "duree": 10.52,
+       "jetons_lus": 2767,
+       "jetons_ecrits": 69,
+       "jetons_par_s": 12.7,
+       "reponse": "Le Gouverneur de la Banque Centrale des Etats de l'Afrique de l'Ouest (BCEAO) est nommé pour une durée de six ans par la Conférence des Chefs d’Etat et de Gouvernement de l’UMOA [1][2][5][6].",
+       "id": "Q14",
+       "fin": 111.7
+      },
+      {
+       "premier": 4.72,
+       "duree": 8.46,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 52,
+       "jetons_par_s": 12.0,
+       "reponse": "Les Vice-Gouverneurs de la Banque Centrale des États de l'Afrique de l'Ouest (BCEAO) sont nommés pour une durée de cinq ans, renouvelable [1][2].",
+       "id": "Q15",
+       "fin": 120.2
+      }
+     ]
+    },
+    {
+     "utilisateurs": 2,
+     "secondes": 139.1,
+     "questions": 15,
+     "echecs": 0,
+     "questions_par_min": 6.5,
+     "premier_morceau_median": 14.36,
+     "premier_morceau_p90": 16.43,
+     "duree_mediane": 17.89,
+     "duree_p90": 21.35,
+     "jetons_par_s_median_par_question": 11.7,
+     "jetons_ecrits_par_s_total": 5.1,
+     "jetons_lus_median": 2761,
+     "detail": [
+      {
+       "premier": 7.61,
+       "duree": 11.0,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 12.7,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 11.0
+      },
+      {
+       "premier": 15.1,
+       "duree": 17.89,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 12.2,
+       "reponse": "Le nombre d’institutions de microfinance (IMF) dans l’UMOA s’établissait à 524 à fin décembre 2025 [1].",
+       "id": "Q01",
+       "fin": 17.9
+      },
+      {
+       "premier": 13.8,
+       "duree": 16.72,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 10.9,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 est de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 27.7
+      },
+      {
+       "premier": 15.22,
+       "duree": 18.83,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 11.9,
+       "reponse": "L’encours des dépôts collectés par les IMF de l'UMOA s’est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2].",
+       "id": "Q02",
+       "fin": 36.7
+      },
+      {
+       "premier": 14.89,
+       "duree": 17.98,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 40,
+       "jetons_par_s": 10.6,
+       "reponse": "Le taux d’inflation dans l’UEMOA en septembre 2026 s’est établi à 1,9% [1][2][3][4].",
+       "id": "Q10",
+       "fin": 45.7
+      },
+      {
+       "premier": 13.13,
+       "duree": 15.96,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 11.7,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 est de 7,5% [1].",
+       "id": "Q03",
+       "fin": 52.7
+      },
+      {
+       "premier": 13.1,
+       "duree": 16.47,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 12.4,
+       "reponse": "Le taux de croissance du PIB réel de l’UEMOA est attendu à 6,1% au troisième trimestre 2026 [1][2].",
+       "id": "Q11",
+       "fin": 62.2
+      },
+      {
+       "premier": 15.37,
+       "duree": 18.82,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 44,
+       "jetons_par_s": 10.7,
+       "reponse": "À fin décembre 2024, le nombre de clients desservis par les institutions de microfinance de l'UMOA était de 19.121.754 [1].",
+       "id": "Q04",
+       "fin": 71.5
+      },
+      {
+       "premier": 16.26,
+       "duree": 19.61,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 11.2,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA était de 3,73% en septembre 2026 [1][2].",
+       "id": "Q12",
+       "fin": 81.8
+      },
+      {
+       "premier": 14.29,
+       "duree": 16.88,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 34,
+       "jetons_par_s": 11.8,
+       "reponse": "A fin juin 2025, le nombre d’IMF dans l'UMOA s'établit à 527. [1]",
+       "id": "Q05",
+       "fin": 88.4
+      },
+      {
+       "premier": 12.31,
+       "duree": 15.21,
+       "jetons_lus": 2761,
+       "jetons_ecrits": 37,
+       "jetons_par_s": 10.8,
+       "reponse": "Le taux débiteur moyen des banques à leur clientèle s'est établi à 6,70% en août 2026 [2].",
+       "id": "Q13",
+       "fin": 97.0
+      },
+      {
+       "premier": 13.86,
+       "duree": 17.24,
+       "jetons_lus": 2568,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 11.8,
+       "reponse": "Selon la liste des établissements agréés mise à jour au 29 juin 2026, il y a 14 banques agréées au Bénin [1].",
+       "id": "Q06",
+       "fin": 105.6
+      },
+      {
+       "premier": 14.36,
+       "duree": 20.73,
+       "jetons_lus": 2767,
+       "jetons_ecrits": 80,
+       "jetons_par_s": 11.6,
+       "reponse": "Le Gouverneur de la Banque Centrale des Etats de l'Afrique de l'Ouest (BCEAO) est nommé pour une durée de six ans par la Conférence des Chefs d’Etat et de Gouvernement de l’Union Monétaire Ouest Africaine (UMOA) [1][2][5][6].",
+       "id": "Q14",
+       "fin": 117.7
+      },
+      {
+       "premier": 16.43,
+       "duree": 23.69,
+       "jetons_lus": 2219,
+       "jetons_ecrits": 91,
+       "jetons_par_s": 11.8,
+       "reponse": "Les établissements de monnaie électronique agréés au Bénin sont :\n\n1. INTERNATIONAL DIGITAL MONEY EME.BJ.018/2022 [1]\n2. MOOV MONEY BENIN EME.BJ.016/2021 [1]\n3. MTN MOBILE MONEY BENIN EME.BJ.010/2016 [1]",
+       "id": "Q07",
+       "fin": 129.3
+      },
+      {
+       "premier": 17.23,
+       "duree": 21.35,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 52,
+       "jetons_par_s": 11.3,
+       "reponse": "Les Vice-Gouverneurs de la Banque Centrale des États de l'Afrique de l'Ouest (BCEAO) sont nommés pour une durée de cinq ans, renouvelable [1][2].",
+       "id": "Q15",
+       "fin": 139.1
+      }
+     ]
+    },
+    {
+     "utilisateurs": 4,
+     "secondes": 155.0,
+     "questions": 17,
+     "echecs": 0,
+     "questions_par_min": 6.6,
+     "premier_morceau_median": 32.55,
+     "premier_morceau_p90": 37.03,
+     "duree_mediane": 35.45,
+     "duree_p90": 40.93,
+     "jetons_par_s_median_par_question": 11.2,
+     "jetons_ecrits_par_s_total": 4.4,
+     "jetons_lus_median": 2866,
+     "detail": [
+      {
+       "premier": 0.32,
+       "duree": 4.44,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 52,
+       "jetons_par_s": 12.5,
+       "reponse": "Les Vice-Gouverneurs de la Banque Centrale des États de l'Afrique de l'Ouest (BCEAO) sont nommés pour une durée de cinq ans, renouvelable [1][2].",
+       "id": "Q15",
+       "fin": 4.4
+      },
+      {
+       "premier": 8.69,
+       "duree": 11.75,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 11.2,
+       "reponse": "Le nombre d’institutions de microfinance (IMF) dans l’UMOA s’établissait à 524 à fin décembre 2025 [1].",
+       "id": "Q01",
+       "fin": 11.8
+      },
+      {
+       "premier": 18.11,
+       "duree": 19.55,
+       "jetons_lus": 2997,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 12.0,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisance de certitude.",
+       "id": "Q22",
+       "fin": 19.5
+      },
+      {
+       "premier": 27.35,
+       "duree": 30.93,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 12.0,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 30.9
+      },
+      {
+       "premier": 31.72,
+       "duree": 35.02,
+       "jetons_lus": 2552,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 11.8,
+       "reponse": "L'unité monétaire légale des États membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [1][2].",
+       "id": "Q16",
+       "fin": 39.5
+      },
+      {
+       "premier": 33.29,
+       "duree": 37.07,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 11.4,
+       "reponse": "L’encours des dépôts collectés par les IMF de l'UMOA s’est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2].",
+       "id": "Q02",
+       "fin": 48.8
+      },
+      {
+       "premier": 34.73,
+       "duree": 36.17,
+       "jetons_lus": 2649,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 10.5,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q23",
+       "fin": 55.7
+      },
+      {
+       "premier": 31.95,
+       "duree": 34.97,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 10.6,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 est de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 65.9
+      },
+      {
+       "premier": 32.55,
+       "duree": 41.47,
+       "jetons_lus": 2874,
+       "jetons_ecrits": 111,
+       "jetons_par_s": 11.5,
+       "reponse": "Le document ne mentionne pas explicitement la date de signature de l'Avis n° 002-04-2023. Cependant, il indique que l'avis prend effet à compter de sa date de signature et qu'il a été notifié le 11 avril 2023 [1]. Donc, la date de signature est probablement le 11 avril 2023, mais cette information n'est pas confirmée directement dans l'extrait fourni.",
+       "id": "Q17",
+       "fin": 80.9
+      },
+      {
+       "premier": 36.4,
+       "duree": 39.38,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 11.2,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 est de 7,5% [1].",
+       "id": "Q03",
+       "fin": 88.2
+      },
+      {
+       "premier": 39.46,
+       "duree": 40.93,
+       "jetons_lus": 3181,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 9.8,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q24",
+       "fin": 96.7
+      },
+      {
+       "premier": 36.86,
+       "duree": 39.47,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 33,
+       "jetons_par_s": 10.0,
+       "reponse": "Le taux d’inflation dans l’UEMOA en septembre 2026 a été de 1,9% [2][4].",
+       "id": "Q10",
+       "fin": 105.4
+      },
+      {
+       "premier": 30.57,
+       "duree": 33.77,
+       "jetons_lus": 2873,
+       "jetons_ecrits": 40,
+       "jetons_par_s": 10.3,
+       "reponse": "Le taux de bancarisation élargi (TBE) dans l'UMOA a été de 50,6% en 2025 [1][5].",
+       "id": "Q18",
+       "fin": 114.7
+      },
+      {
+       "premier": 32.55,
+       "duree": 36.09,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 44,
+       "jetons_par_s": 10.5,
+       "reponse": "À fin décembre 2024, le nombre de clients desservis par les institutions de microfinance de l'UMOA était de 19.121.754 [1].",
+       "id": "Q04",
+       "fin": 124.3
+      },
+      {
+       "premier": 32.94,
+       "duree": 34.38,
+       "jetons_lus": 2557,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 11.2,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q25",
+       "fin": 131.0
+      },
+      {
+       "premier": 31.99,
+       "duree": 35.45,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 12.1,
+       "reponse": "Le taux de croissance du PIB réel de l’UEMOA est attendu à 6,1% au troisième trimestre 2026 [1][2].",
+       "id": "Q11",
+       "fin": 140.8
+      },
+      {
+       "premier": 37.03,
+       "duree": 40.27,
+       "jetons_lus": 4529,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 11.2,
+       "reponse": "La croissance du PIB réel de l’Union Estimée à l’UEMOA est de 0,9% en 2020 [2].",
+       "id": "Q19",
+       "fin": 155.0
+      }
+     ]
+    },
+    {
+     "utilisateurs": 8,
+     "secondes": 180.6,
+     "questions": 19,
+     "echecs": 0,
+     "questions_par_min": 6.3,
+     "premier_morceau_median": 69.21,
+     "premier_morceau_p90": 79.96,
+     "duree_mediane": 71.38,
+     "duree_p90": 83.52,
+     "jetons_par_s_median_par_question": 11.2,
+     "jetons_ecrits_par_s_total": 4.8,
+     "jetons_lus_median": 2706,
+     "detail": [
+      {
+       "premier": 4.74,
+       "duree": 7.8,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 11.2,
+       "reponse": "Le nombre d’institutions de microfinance (IMF) dans l’UMOA s’établissait à 524 à fin décembre 2025 [1].",
+       "id": "Q01",
+       "fin": 7.8
+      },
+      {
+       "premier": 12.79,
+       "duree": 18.29,
+       "jetons_lus": 2448,
+       "jetons_ecrits": 69,
+       "jetons_par_s": 12.3,
+       "reponse": "Le nombre d’institutions de microfinance (SFD) dans l’UMOA s’établissait à 533 au terme du quatrième trimestre de l'année 2024 [1]. À fin décembre 2025, ce nombre est passé à 524 [2].",
+       "id": "Q36",
+       "fin": 18.3
+      },
+      {
+       "premier": 26.19,
+       "duree": 29.95,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 11.5,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 29.9
+      },
+      {
+       "premier": 34.26,
+       "duree": 37.24,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 11.2,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 est de 7,5% [1].",
+       "id": "Q03",
+       "fin": 37.2
+      },
+      {
+       "premier": 43.4,
+       "duree": 46.41,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 37,
+       "jetons_par_s": 9.9,
+       "reponse": "Le taux d’inflation dans l’UEMOA en septembre 2026 a été de 1,9% [1][2][3][4].",
+       "id": "Q10",
+       "fin": 46.4
+      },
+      {
+       "premier": 52.16,
+       "duree": 56.4,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 52,
+       "jetons_par_s": 11.0,
+       "reponse": "Les Vice-Gouverneurs de la Banque Centrale des États de l'Afrique de l'Ouest (BCEAO) sont nommés pour une durée de cinq ans, renouvelable [1][2].",
+       "id": "Q15",
+       "fin": 56.4
+      },
+      {
+       "premier": 62.86,
+       "duree": 64.36,
+       "jetons_lus": 2997,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 11.6,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisance de certitude.",
+       "id": "Q22",
+       "fin": 64.4
+      },
+      {
+       "premier": 69.87,
+       "duree": 71.36,
+       "jetons_lus": 2635,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 10.3,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q29",
+       "fin": 71.4
+      },
+      {
+       "premier": 69.21,
+       "duree": 73.1,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 11.1,
+       "reponse": "L’encours des dépôts collectés par les IMF de l'UMOA s’est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2].",
+       "id": "Q02",
+       "fin": 80.9
+      },
+      {
+       "premier": 69.08,
+       "duree": 81.71,
+       "jetons_lus": 3009,
+       "jetons_ecrits": 152,
+       "jetons_par_s": 11.9,
+       "reponse": "Au quatrième trimestre 2024, les dépôts des institutions de microfinance (IMF) au Bénin ont baissé de 13,9 milliards FCFA (-7,0%) [2]. Au quatrième trimestre 2025, la baisse s'est accentuée avec une diminution de 15,9 milliards FCFA (-7,7%) [3].\n\nIl est à noter que les extraits ne précisent pas explicitement le calendrier des deux périodes (quatrième trimestre 2024 et quatrième trimestre 2025), mais la chronologie dans les documents suggère ces dates.",
+       "id": "Q37",
+       "fin": 100.0
+      },
+      {
+       "premier": 77.3,
+       "duree": 80.45,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 10.2,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 est de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 110.4
+      },
+      {
+       "premier": 79.24,
+       "duree": 82.81,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 44,
+       "jetons_par_s": 10.4,
+       "reponse": "À fin décembre 2024, le nombre de clients desservis par les institutions de microfinance de l'UMOA était de 19.121.754 [1].",
+       "id": "Q04",
+       "fin": 120.1
+      },
+      {
+       "premier": 80.0,
+       "duree": 83.52,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 11.9,
+       "reponse": "Le taux de croissance du PIB réel de l’UEMOA est attendu à 6,1% au troisième trimestre 2026 [1][2].",
+       "id": "Q11",
+       "fin": 129.9
+      },
+      {
+       "premier": 78.85,
+       "duree": 82.23,
+       "jetons_lus": 2552,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 11.6,
+       "reponse": "L'unité monétaire légale des États membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [1][2].",
+       "id": "Q16",
+       "fin": 138.6
+      },
+      {
+       "premier": 79.8,
+       "duree": 81.28,
+       "jetons_lus": 2649,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 10.3,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q23",
+       "fin": 145.6
+      },
+      {
+       "premier": 79.47,
+       "duree": 85.17,
+       "jetons_lus": 2531,
+       "jetons_ecrits": 70,
+       "jetons_par_s": 11.9,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude. Les extraits fournis ne contiennent aucune information concernant la réglementation béninoise sur les associations et les fondations ou des exceptions à cette réglementation. [1][2][3][4][5][6]",
+       "id": "Q30",
+       "fin": 156.5
+      },
+      {
+       "premier": 79.96,
+       "duree": 82.94,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 38,
+       "jetons_par_s": 11.2,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 est de 7,5% [1].",
+       "id": "Q03",
+       "fin": 163.8
+      },
+      {
+       "premier": 69.9,
+       "duree": 71.38,
+       "jetons_lus": 2823,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 8.9,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q38",
+       "fin": 171.4
+      },
+      {
+       "premier": 67.15,
+       "duree": 70.2,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 37,
+       "jetons_par_s": 9.8,
+       "reponse": "Le taux d’inflation dans l’UEMOA en septembre 2026 a été de 1,9% [1][2][3][4].",
+       "id": "Q10",
+       "fin": 180.6
+      }
+     ]
+    }
+   ],
+   "premiere_question_a_froid_s": 80.5,
+   "memoire_gpu": "10701 MiB\n105 MiB"
+  },
+  {
+   "modele": "qwen2.5:7b",
+   "telechargement_s": 34,
+   "niveaux": [
+    {
+     "utilisateurs": 1,
+     "secondes": 120.7,
+     "questions": 26,
+     "echecs": 0,
+     "questions_par_min": 12.9,
+     "premier_morceau_median": 2.77,
+     "premier_morceau_p90": 3.35,
+     "duree_mediane": 4.26,
+     "duree_p90": 7.11,
+     "jetons_par_s_median_par_question": 22.5,
+     "jetons_ecrits_par_s_total": 10.9,
+     "jetons_lus_median": 2767,
+     "detail": [
+      {
+       "premier": 0.15,
+       "duree": 1.96,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 55,
+       "jetons_par_s": 29.8,
+       "reponse": "Selon les informations fournies dans l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 524 à fin décembre 2025.",
+       "id": "Q01",
+       "fin": 2.0
+      },
+      {
+       "premier": 2.55,
+       "duree": 7.11,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 131,
+       "jetons_par_s": 27.2,
+       "reponse": "L'encours des dépôts collectés par les IMF de l'Union Monétaire Ouest Africaine (UMOA) s'est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2]. Cette information est confirmée par plusieurs extraits, notamment celui du document [1] qui indique que l'épargne mobilisée par le secteur de la microfinance de l'UMOA représente 5,1% de celle collectée par les établissements de crédit de l'Union à fin décembre 2025.",
+       "id": "Q02",
+       "fin": 9.1
+      },
+      {
+       "premier": 2.03,
+       "duree": 3.46,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 24.3,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA s'est établi à 7,5% à fin décembre 2025 [1].",
+       "id": "Q03",
+       "fin": 12.5
+      },
+      {
+       "premier": 2.81,
+       "duree": 4.18,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 21.3,
+       "reponse": "À fin décembre 2024, les institutions de microfinance de l'Union desservaient 19.121.754 clients [3][4].",
+       "id": "Q04",
+       "fin": 16.7
+      },
+      {
+       "premier": 1.95,
+       "duree": 3.68,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 50,
+       "jetons_par_s": 25.7,
+       "reponse": "Selon l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 527 à fin juin 2025.",
+       "id": "Q05",
+       "fin": 20.4
+      },
+      {
+       "premier": 2.52,
+       "duree": 4.23,
+       "jetons_lus": 2568,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 25.2,
+       "reponse": "Selon la liste des établissements agréés de l'UMOA mise à jour au 29 juin 2026 [1], il y a 14 banques agréées au Bénin.",
+       "id": "Q06",
+       "fin": 24.6
+      },
+      {
+       "premier": 2.11,
+       "duree": 7.58,
+       "jetons_lus": 2219,
+       "jetons_ecrits": 149,
+       "jetons_par_s": 25.6,
+       "reponse": "Les établissements de monnaie électronique agréés au Bénin sont les suivants :\n\n1. INTERNATIONAL DIGITAL MONEY EME.BJ.018/2022 [1]\n2. MOOV MONEY BENIN EME.BJ.016/2021 [1]\n3. MTN MOBILE MONEY BENIN EME.BJ.010/2016 [1][3]\n\nAVERTISSEMENT : L'extrait du document n°4 ne contient pas d'informations sur les établissements de monnaie électronique au Bénin, il fournit uniquement des acronymes et définitions.",
+       "id": "Q07",
+       "fin": 32.2
+      },
+      {
+       "premier": 3.67,
+       "duree": 5.42,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 24.0,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 37.6
+      },
+      {
+       "premier": 2.75,
+       "duree": 4.26,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 21.7,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 a été de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 41.9
+      },
+      {
+       "premier": 2.9,
+       "duree": 4.69,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 46,
+       "jetons_par_s": 19.9,
+       "reponse": "Le taux d'inflation dans l'Union économique et monétaire ouest-africaine (UEMOA) en septembre 2026 était de 1,9% [2][4].",
+       "id": "Q10",
+       "fin": 46.6
+      },
+      {
+       "premier": 2.97,
+       "duree": 4.65,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 24.9,
+       "reponse": "Le taux de croissance du PIB réel de l'UEMOA attendu au troisième trimestre 2026 est de 6,1% [1][2].",
+       "id": "Q11",
+       "fin": 51.2
+      },
+      {
+       "premier": 3.31,
+       "duree": 4.99,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 21.3,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 était de 3,73% [1][4].",
+       "id": "Q12",
+       "fin": 56.2
+      },
+      {
+       "premier": 2.77,
+       "duree": 7.26,
+       "jetons_lus": 2761,
+       "jetons_ecrits": 112,
+       "jetons_par_s": 22.9,
+       "reponse": "Le taux débiteur moyen que les banques appliquaient à leur clientèle en août 2026 s'est établi à 6,70% [2]. Cette information est également confirmée dans l'extrait [1], qui indique que \"Les conditions appliquées par les banques à la clientèle sont demeurées stables en août 2026, le taux débiteur s’établissant à 6,70%, au même niveau que le mois précédent.\"",
+       "id": "Q13",
+       "fin": 63.5
+      },
+      {
+       "premier": 2.79,
+       "duree": 6.05,
+       "jetons_lus": 2767,
+       "jetons_ecrits": 82,
+       "jetons_par_s": 22.4,
+       "reponse": "Le Gouverneur de la Banque Centrale des États de l’Afrique de l’Ouest (BCEAO) est nommé pour une durée de six ans par la Conférence des Chefs d’Etat et de Gouvernement de l’Union Monétaire Ouest Africaine (UMOA), renouvelable [1][4].",
+       "id": "Q14",
+       "fin": 69.5
+      },
+      {
+       "premier": 2.35,
+       "duree": 3.6,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 32,
+       "jetons_par_s": 18.6,
+       "reponse": "Les Vice-Gouverneurs de la BCEAO sont nommés pour une durée de cinq ans, renouvelable [2][4].",
+       "id": "Q15",
+       "fin": 73.1
+      },
+      {
+       "premier": 2.57,
+       "duree": 4.97,
+       "jetons_lus": 2552,
+       "jetons_ecrits": 61,
+       "jetons_par_s": 23.5,
+       "reponse": "L'unité monétaire légale des États membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [1][2]. Cette définition est celle en vigueur à la signature du Traité [1][2].",
+       "id": "Q16",
+       "fin": 78.1
+      },
+      {
+       "premier": 2.94,
+       "duree": 4.26,
+       "jetons_lus": 2874,
+       "jetons_ecrits": 34,
+       "jetons_par_s": 18.4,
+       "reponse": "L'avis n°002-04-2023 a été signé le 11 avril 2023 [1].",
+       "id": "Q17",
+       "fin": 82.4
+      },
+      {
+       "premier": 2.96,
+       "duree": 4.35,
+       "jetons_lus": 2873,
+       "jetons_ecrits": 36,
+       "jetons_par_s": 18.8,
+       "reponse": "Le taux de bancarisation élargi dans l'UEMOA en 2025 était de 50,6% [3][5].",
+       "id": "Q18",
+       "fin": 86.7
+      },
+      {
+       "premier": 5.1,
+       "duree": 6.99,
+       "jetons_lus": 4529,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 24.0,
+       "reponse": "Selon le rapport annuel 2020 de la BCEAO, la croissance du PIB réel de l'Union en 2020 a été estimée à 0,9% [2].",
+       "id": "Q19",
+       "fin": 93.7
+      },
+      {
+       "premier": 2.72,
+       "duree": 5.3,
+       "jetons_lus": 2665,
+       "jetons_ecrits": 65,
+       "jetons_par_s": 22.5,
+       "reponse": "Selon les informations fournies, la part de l'épargne mobilisée par les femmes au sein du secteur de la microfinance dans l'Union Monétaire Ouest Africaine (UMOA) à fin décembre 2025 était de 31,5% [4].",
+       "id": "Q20",
+       "fin": 99.0
+      },
+      {
+       "premier": 2.73,
+       "duree": 3.45,
+       "jetons_lus": 2676,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 18.2,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q21",
+       "fin": 102.5
+      },
+      {
+       "premier": 3.11,
+       "duree": 3.81,
+       "jetons_lus": 2997,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 23.1,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q22",
+       "fin": 106.3
+      },
+      {
+       "premier": 2.67,
+       "duree": 3.37,
+       "jetons_lus": 2649,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 19.5,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q23",
+       "fin": 109.6
+      },
+      {
+       "premier": 3.35,
+       "duree": 4.06,
+       "jetons_lus": 3181,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 18.1,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q24",
+       "fin": 113.7
+      },
+      {
+       "premier": 2.58,
+       "duree": 3.29,
+       "jetons_lus": 2557,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 21.1,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q25",
+       "fin": 117.0
+      },
+      {
+       "premier": 2.97,
+       "duree": 3.68,
+       "jetons_lus": 2906,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 15.2,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q26",
+       "fin": 120.7
+      }
+     ]
+    },
+    {
+     "utilisateurs": 2,
+     "secondes": 126.8,
+     "questions": 25,
+     "echecs": 0,
+     "questions_par_min": 11.8,
+     "premier_morceau_median": 7.6,
+     "premier_morceau_p90": 9.79,
+     "duree_mediane": 9.78,
+     "duree_p90": 12.37,
+     "jetons_par_s_median_par_question": 22.2,
+     "jetons_ecrits_par_s_total": 10.7,
+     "jetons_lus_median": 2866,
+     "detail": [
+      {
+       "premier": 3.81,
+       "duree": 5.57,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 23.9,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 5.6
+      },
+      {
+       "premier": 7.6,
+       "duree": 9.78,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 55,
+       "jetons_par_s": 22.0,
+       "reponse": "Selon les informations fournies dans l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 524 à fin décembre 2025.",
+       "id": "Q01",
+       "fin": 9.8
+      },
+      {
+       "premier": 7.58,
+       "duree": 9.1,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 20.1,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 a été de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 14.7
+      },
+      {
+       "premier": 7.53,
+       "duree": 12.49,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 124,
+       "jetons_par_s": 23.4,
+       "reponse": "L'encours des dépôts collectés par les IMF de l'Union Monétaire Ouest Africaine (UMOA) s'est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2]. Cette information est également confirmée dans l'extrait [1], qui indique que l'épargne mobilisée par le secteur de la microfinance de l'UMOA représentait 5,1% de celle collectée par les établissements de crédit de l'Union à la même période.",
+       "id": "Q02",
+       "fin": 22.3
+      },
+      {
+       "premier": 10.48,
+       "duree": 12.37,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 19.8,
+       "reponse": "Le taux d'inflation dans l'Union Économique et Monétaire Ouest-Africaine (UEMOA) en septembre 2026 était de 1,9% [2][4].",
+       "id": "Q10",
+       "fin": 27.0
+      },
+      {
+       "premier": 6.8,
+       "duree": 8.44,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 21.4,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA s'est établi à 7,5% à fin décembre 2025 [1].",
+       "id": "Q03",
+       "fin": 30.7
+      },
+      {
+       "premier": 6.65,
+       "duree": 8.34,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 24.4,
+       "reponse": "Le taux de croissance du PIB réel de l'UEMOA attendu au troisième trimestre 2026 est de 6,1% [1][2].",
+       "id": "Q11",
+       "fin": 35.4
+      },
+      {
+       "premier": 7.51,
+       "duree": 9.03,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.3,
+       "reponse": "À fin décembre 2024, les institutions de microfinance de l'Union desservaient 19.121.754 clients [3][4].",
+       "id": "Q04",
+       "fin": 39.7
+      },
+      {
+       "premier": 7.69,
+       "duree": 9.39,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 20.7,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 était de 3,73% [4][5].",
+       "id": "Q12",
+       "fin": 44.8
+      },
+      {
+       "premier": 6.97,
+       "duree": 8.93,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 50,
+       "jetons_par_s": 22.8,
+       "reponse": "Selon l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 527 à fin juin 2025.",
+       "id": "Q05",
+       "fin": 48.7
+      },
+      {
+       "premier": 6.65,
+       "duree": 11.15,
+       "jetons_lus": 2761,
+       "jetons_ecrits": 112,
+       "jetons_par_s": 22.8,
+       "reponse": "Le taux débiteur moyen que les banques appliquaient à leur clientèle en août 2026 s'est établi à 6,70% [2]. Cette information est également confirmée dans l'extrait [1], qui indique que \"Les conditions appliquées par les banques à la clientèle sont demeurées stables en août 2026, le taux débiteur s’établissant à 6,70%, au même niveau que le mois précédent.\"",
+       "id": "Q13",
+       "fin": 55.9
+      },
+      {
+       "premier": 9.77,
+       "duree": 11.66,
+       "jetons_lus": 2568,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 22.9,
+       "reponse": "Selon la liste des établissements agréés de l'UMOA mise à jour au 29 juin 2026 [1], il y a 14 banques agréées au Bénin.",
+       "id": "Q06",
+       "fin": 60.3
+      },
+      {
+       "premier": 7.16,
+       "duree": 10.4,
+       "jetons_lus": 2767,
+       "jetons_ecrits": 81,
+       "jetons_par_s": 22.2,
+       "reponse": "Le Gouverneur de la Banque Centrale des États de l’Afrique de l’Ouest (BCEAO) est nommé pour une durée de six ans par la Conférence des Chefs d’État et de Gouvernement de l’Union Monétaire Ouest Africaine (UMOA), renouvelable [1][4].",
+       "id": "Q14",
+       "fin": 66.3
+      },
+      {
+       "premier": 8.09,
+       "duree": 12.45,
+       "jetons_lus": 2219,
+       "jetons_ecrits": 109,
+       "jetons_par_s": 23.1,
+       "reponse": "Les établissements de monnaie électronique agréés au Bénin sont les suivants :\n\n- INTERNATIONAL DIGITAL MONEY EME.BJ.018/2022 [1]\n- MOOV MONEY BENIN EME.BJ.016/2021 [1]\n- MTN MOBILE MONEY BENIN EME.BJ.010/2016 [3]\n\nLes documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q07",
+       "fin": 72.8
+      },
+      {
+       "premier": 9.15,
+       "duree": 10.39,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 32,
+       "jetons_par_s": 19.9,
+       "reponse": "Les Vice-Gouverneurs de la BCEAO sont nommés pour une durée de cinq ans, renouvelable [2][4].",
+       "id": "Q15",
+       "fin": 76.7
+      },
+      {
+       "premier": 7.65,
+       "duree": 9.44,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 23.5,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 82.2
+      },
+      {
+       "premier": 8.0,
+       "duree": 10.42,
+       "jetons_lus": 2552,
+       "jetons_ecrits": 61,
+       "jetons_par_s": 23.4,
+       "reponse": "L'unité monétaire légale des États membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [1][2]. Cette définition est celle en vigueur à la signature du Traité [1][2].",
+       "id": "Q16",
+       "fin": 87.1
+      },
+      {
+       "premier": 8.34,
+       "duree": 9.88,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.8,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 a été de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 92.1
+      },
+      {
+       "premier": 7.87,
+       "duree": 9.19,
+       "jetons_lus": 2874,
+       "jetons_ecrits": 34,
+       "jetons_par_s": 18.2,
+       "reponse": "L'avis n°002-04-2023 a été signé le 11 avril 2023 [1].",
+       "id": "Q17",
+       "fin": 96.3
+      },
+      {
+       "premier": 7.14,
+       "duree": 8.38,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 32,
+       "jetons_par_s": 18.0,
+       "reponse": "Le taux d'inflation dans l'UEMOA en septembre 2026 était de 1,9% [2][4].",
+       "id": "Q10",
+       "fin": 100.5
+      },
+      {
+       "premier": 7.05,
+       "duree": 8.47,
+       "jetons_lus": 2873,
+       "jetons_ecrits": 36,
+       "jetons_par_s": 18.4,
+       "reponse": "Le taux de bancarisation élargi dans l'UEMOA en 2025 était de 50,6% [3][5].",
+       "id": "Q18",
+       "fin": 104.8
+      },
+      {
+       "premier": 7.32,
+       "duree": 9.01,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 24.5,
+       "reponse": "Le taux de croissance du PIB réel de l'UEMOA attendu au troisième trimestre 2026 est de 6,1% [1][2].",
+       "id": "Q11",
+       "fin": 109.5
+      },
+      {
+       "premier": 9.79,
+       "duree": 11.71,
+       "jetons_lus": 4529,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 23.6,
+       "reponse": "Selon le rapport annuel 2020 de la BCEAO, la croissance du PIB réel de l'Union en 2020 a été estimée à 0,9% [2].",
+       "id": "Q19",
+       "fin": 116.5
+      },
+      {
+       "premier": 10.38,
+       "duree": 12.09,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 20.5,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 était de 3,73% [4][5].",
+       "id": "Q12",
+       "fin": 121.6
+      },
+      {
+       "premier": 7.75,
+       "duree": 10.33,
+       "jetons_lus": 2665,
+       "jetons_ecrits": 65,
+       "jetons_par_s": 22.3,
+       "reponse": "Selon les informations fournies, la part de l'épargne mobilisée par les femmes au sein du secteur de la microfinance dans l'Union Monétaire Ouest Africaine (UMOA) à fin décembre 2025 était de 31,5% [4].",
+       "id": "Q20",
+       "fin": 126.8
+      }
+     ]
+    },
+    {
+     "utilisateurs": 4,
+     "secondes": 138.1,
+     "questions": 29,
+     "echecs": 0,
+     "questions_par_min": 12.6,
+     "premier_morceau_median": 16.31,
+     "premier_morceau_p90": 19.91,
+     "duree_mediane": 17.47,
+     "duree_p90": 23.02,
+     "jetons_par_s_median_par_question": 21.4,
+     "jetons_ecrits_par_s_total": 10.0,
+     "jetons_lus_median": 2767,
+     "detail": [
+      {
+       "premier": 2.26,
+       "duree": 4.02,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 21.6,
+       "reponse": "Selon les informations fournies dans le premier extrait [1], à fin décembre 2025, le nombre d’IMF dans l'UMOA s'établit à 524.",
+       "id": "Q01",
+       "fin": 4.0
+      },
+      {
+       "premier": 7.75,
+       "duree": 9.53,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 23.6,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 9.5
+      },
+      {
+       "premier": 12.58,
+       "duree": 13.3,
+       "jetons_lus": 2997,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 22.8,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q22",
+       "fin": 13.3
+      },
+      {
+       "premier": 16.03,
+       "duree": 17.28,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 32,
+       "jetons_par_s": 19.6,
+       "reponse": "Les Vice-Gouverneurs de la BCEAO sont nommés pour une durée de cinq ans, renouvelable [2][4].",
+       "id": "Q15",
+       "fin": 17.3
+      },
+      {
+       "premier": 15.94,
+       "duree": 20.2,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 106,
+       "jetons_par_s": 23.1,
+       "reponse": "L'encours des dépôts collectés par les IMF de l'Union Monétaire Ouest Africaine (UMOA) s'est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2]. Cette information est également confirmée dans un autre extrait qui indique que cet encours a augmenté de 58,4 milliards FCFA (+2,1%) par rapport au trimestre précédent [1][4].",
+       "id": "Q02",
+       "fin": 24.2
+      },
+      {
+       "premier": 18.12,
+       "duree": 19.67,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.7,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 a été de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 29.2
+      },
+      {
+       "premier": 18.52,
+       "duree": 19.24,
+       "jetons_lus": 2649,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 18.9,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q23",
+       "fin": 32.5
+      },
+      {
+       "premier": 17.78,
+       "duree": 20.21,
+       "jetons_lus": 2552,
+       "jetons_ecrits": 61,
+       "jetons_par_s": 23.3,
+       "reponse": "L'unité monétaire légale des États membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [1][2]. Cette définition est celle en vigueur à la signature du Traité [1][2].",
+       "id": "Q16",
+       "fin": 37.5
+      },
+      {
+       "premier": 15.34,
+       "duree": 16.99,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 21.2,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA s'est établi à 7,5% à fin décembre 2025 [1].",
+       "id": "Q03",
+       "fin": 41.2
+      },
+      {
+       "premier": 14.94,
+       "duree": 16.76,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 46,
+       "jetons_par_s": 19.5,
+       "reponse": "Le taux d'inflation dans l'Union économique et monétaire ouest-africaine (UEMOA) en septembre 2026 était de 1,9% [2][4].",
+       "id": "Q10",
+       "fin": 46.0
+      },
+      {
+       "premier": 16.74,
+       "duree": 17.47,
+       "jetons_lus": 3181,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 17.6,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q24",
+       "fin": 50.0
+      },
+      {
+       "premier": 15.43,
+       "duree": 16.76,
+       "jetons_lus": 2874,
+       "jetons_ecrits": 34,
+       "jetons_par_s": 18.2,
+       "reponse": "L'avis n°002-04-2023 a été signé le 11 avril 2023 [1].",
+       "id": "Q17",
+       "fin": 54.3
+      },
+      {
+       "premier": 15.92,
+       "duree": 17.46,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.0,
+       "reponse": "À fin décembre 2024, les institutions de microfinance de l'Union desservaient 19.121.754 clients [3][4].",
+       "id": "Q04",
+       "fin": 58.7
+      },
+      {
+       "premier": 15.74,
+       "duree": 17.44,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 24.4,
+       "reponse": "Le taux de croissance du PIB réel de l'UEMOA attendu au troisième trimestre 2026 est de 6,1% [2][5].",
+       "id": "Q11",
+       "fin": 63.4
+      },
+      {
+       "premier": 15.9,
+       "duree": 16.63,
+       "jetons_lus": 2557,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 20.6,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q25",
+       "fin": 66.6
+      },
+      {
+       "premier": 15.32,
+       "duree": 16.74,
+       "jetons_lus": 2873,
+       "jetons_ecrits": 36,
+       "jetons_par_s": 18.3,
+       "reponse": "Le taux de bancarisation élargi dans l'UEMOA en 2025 était de 50,6% [3][5].",
+       "id": "Q18",
+       "fin": 71.0
+      },
+      {
+       "premier": 14.28,
+       "duree": 16.26,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 50,
+       "jetons_par_s": 22.6,
+       "reponse": "Selon l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 527 à fin juin 2025.",
+       "id": "Q05",
+       "fin": 74.9
+      },
+      {
+       "premier": 14.92,
+       "duree": 16.62,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 20.6,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 était de 3,73% [4][5].",
+       "id": "Q12",
+       "fin": 80.0
+      },
+      {
+       "premier": 16.31,
+       "duree": 17.04,
+       "jetons_lus": 2906,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 14.7,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q26",
+       "fin": 83.7
+      },
+      {
+       "premier": 17.82,
+       "duree": 19.8,
+       "jetons_lus": 4529,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 22.8,
+       "reponse": "Selon le rapport annuel 2020 de la BCEAO, la croissance du PIB réel de l'Union en 2020 a été estimée à 0,9% [2].",
+       "id": "Q19",
+       "fin": 90.8
+      },
+      {
+       "premier": 18.41,
+       "duree": 20.32,
+       "jetons_lus": 2568,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 22.6,
+       "reponse": "Selon la liste des établissements agréés de l'UMOA mise à jour au 29 juin 2026 [1], il y a 14 banques agréées au Bénin.",
+       "id": "Q06",
+       "fin": 95.3
+      },
+      {
+       "premier": 18.03,
+       "duree": 22.53,
+       "jetons_lus": 2761,
+       "jetons_ecrits": 112,
+       "jetons_par_s": 22.8,
+       "reponse": "Le taux débiteur moyen que les banques appliquaient à leur clientèle en août 2026 s'est établi à 6,70% [2]. Cette information est également confirmée dans l'extrait [1], qui indique que \"Les conditions appliquées par les banques à la clientèle sont demeurées stables en août 2026, le taux débiteur s’établissant à 6,70%, au même niveau que le mois précédent.\"",
+       "id": "Q13",
+       "fin": 102.5
+      },
+      {
+       "premier": 21.1,
+       "duree": 23.93,
+       "jetons_lus": 2301,
+       "jetons_ecrits": 71,
+       "jetons_par_s": 21.4,
+       "reponse": "L'Assemblée Législative de Transition du Burkina Faso a adopté la loi portant réglementation de la microfinance le 13 février, mais pas l'Assemblée nationale du Bénin [2]. Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q27",
+       "fin": 107.6
+      },
+      {
+       "premier": 19.51,
+       "duree": 22.26,
+       "jetons_lus": 2665,
+       "jetons_ecrits": 69,
+       "jetons_par_s": 22.4,
+       "reponse": "Selon les informations fournies, la part de l'épargne mobilisée par les femmes au sein du secteur de la microfinance dans les pays membres de l'Union Monétaire Ouest Africaine (UMOA) à fin décembre 2025 était de 24,2% [2].",
+       "id": "Q20",
+       "fin": 113.1
+      },
+      {
+       "premier": 19.91,
+       "duree": 24.28,
+       "jetons_lus": 2219,
+       "jetons_ecrits": 109,
+       "jetons_par_s": 23.0,
+       "reponse": "Les établissements de monnaie électronique agréés au Bénin sont les suivants :\n\n- INTERNATIONAL DIGITAL MONEY EME.BJ.018/2022 [1]\n- MOOV MONEY BENIN EME.BJ.016/2021 [1]\n- MTN MOBILE MONEY BENIN EME.BJ.010/2016 [3]\n\nLes documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q07",
+       "fin": 119.5
+      },
+      {
+       "premier": 19.78,
+       "duree": 23.02,
+       "jetons_lus": 2767,
+       "jetons_ecrits": 81,
+       "jetons_par_s": 22.1,
+       "reponse": "Le Gouverneur de la Banque Centrale des États de l’Afrique de l’Ouest (BCEAO) est nommé pour une durée de six ans par la Conférence des Chefs d’État et de Gouvernement de l’Union Monétaire Ouest Africaine (UMOA), renouvelable [1][4].",
+       "id": "Q14",
+       "fin": 125.6
+      },
+      {
+       "premier": 20.83,
+       "duree": 21.56,
+       "jetons_lus": 2835,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 15.4,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q28",
+       "fin": 129.2
+      },
+      {
+       "premier": 18.81,
+       "duree": 19.54,
+       "jetons_lus": 2676,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 17.9,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q21",
+       "fin": 132.6
+      },
+      {
+       "premier": 16.81,
+       "duree": 18.61,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 23.4,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 138.1
+      }
+     ]
+    },
+    {
+     "utilisateurs": 8,
+     "secondes": 150.4,
+     "questions": 34,
+     "echecs": 0,
+     "questions_par_min": 13.6,
+     "premier_morceau_median": 31.65,
+     "premier_morceau_p90": 38.17,
+     "duree_mediane": 33.44,
+     "duree_p90": 39.72,
+     "jetons_par_s_median_par_question": 21.2,
+     "jetons_ecrits_par_s_total": 9.5,
+     "jetons_lus_median": 2761,
+     "detail": [
+      {
+       "premier": 3.2,
+       "duree": 4.45,
+       "jetons_lus": 2706,
+       "jetons_ecrits": 32,
+       "jetons_par_s": 19.6,
+       "reponse": "Les Vice-Gouverneurs de la BCEAO sont nommés pour une durée de cinq ans, renouvelable [2][4].",
+       "id": "Q15",
+       "fin": 4.5
+      },
+      {
+       "premier": 6.52,
+       "duree": 8.74,
+       "jetons_lus": 2165,
+       "jetons_ecrits": 56,
+       "jetons_par_s": 22.0,
+       "reponse": "Selon les informations fournies dans le premier extrait [1], à fin décembre 2025, le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établit à 524.",
+       "id": "Q01",
+       "fin": 8.7
+      },
+      {
+       "premier": 10.8,
+       "duree": 12.46,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 21.2,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA s'est établi à 7,5% à fin décembre 2025 [1].",
+       "id": "Q03",
+       "fin": 12.5
+      },
+      {
+       "premier": 15.53,
+       "duree": 16.26,
+       "jetons_lus": 2997,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 22.5,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q22",
+       "fin": 16.3
+      },
+      {
+       "premier": 20.01,
+       "duree": 21.8,
+       "jetons_lus": 3521,
+       "jetons_ecrits": 45,
+       "jetons_par_s": 23.5,
+       "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+       "id": "Q08",
+       "fin": 21.8
+      },
+      {
+       "premier": 24.19,
+       "duree": 28.69,
+       "jetons_lus": 2448,
+       "jetons_ecrits": 112,
+       "jetons_par_s": 24.5,
+       "reponse": "Le nombre d'institutions de microfinance (SFD) dans l'Union Monétaire Ouest Africaine (UMOA) a diminué de 538 à 533 entre fin décembre 2024 et fin décembre 2025 [1][2]. \n\nÀ fin décembre 2024, le nombre de SFD était de 538 [1], tandis qu'à fin décembre 2025, il s'est réduit à 524 [2].",
+       "id": "Q36",
+       "fin": 28.7
+      },
+      {
+       "premier": 31.61,
+       "duree": 33.52,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 19.6,
+       "reponse": "Le taux d'inflation dans l'Union Économique et Monétaire Ouest-Africaine (UEMOA) en septembre 2026 était de 1,9% [4][5].",
+       "id": "Q10",
+       "fin": 33.5
+      },
+      {
+       "premier": 36.12,
+       "duree": 36.85,
+       "jetons_lus": 2635,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 19.3,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q29",
+       "fin": 36.9
+      },
+      {
+       "premier": 34.93,
+       "duree": 37.35,
+       "jetons_lus": 2552,
+       "jetons_ecrits": 61,
+       "jetons_par_s": 23.3,
+       "reponse": "L'unité monétaire légale des États membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [1][2]. Cette définition est celle en vigueur à la signature du Traité [1][2].",
+       "id": "Q16",
+       "fin": 41.8
+      },
+      {
+       "premier": 35.76,
+       "duree": 40.01,
+       "jetons_lus": 2663,
+       "jetons_ecrits": 106,
+       "jetons_par_s": 23.1,
+       "reponse": "L'encours des dépôts collectés par les IMF de l'Union Monétaire Ouest Africaine (UMOA) s'est établi à 2.793,1 milliards FCFA à fin décembre 2025 [2]. Cette information est également confirmée dans un autre extrait qui indique que cet encours a augmenté de 58,4 milliards FCFA (+2,1%) par rapport au trimestre précédent [1][4].",
+       "id": "Q02",
+       "fin": 48.8
+      },
+      {
+       "premier": 39.17,
+       "duree": 40.71,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.1,
+       "reponse": "À fin décembre 2024, les institutions de microfinance de l'Union desservaient 19.121.754 clients [3][4].",
+       "id": "Q04",
+       "fin": 53.2
+      },
+      {
+       "premier": 39.54,
+       "duree": 40.26,
+       "jetons_lus": 2649,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 18.9,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q23",
+       "fin": 56.5
+      },
+      {
+       "premier": 38.17,
+       "duree": 39.72,
+       "jetons_lus": 3272,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.6,
+       "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 a été de 6 380,6 milliards [1].",
+       "id": "Q09",
+       "fin": 61.5
+      },
+      {
+       "premier": 35.92,
+       "duree": 39.45,
+       "jetons_lus": 3009,
+       "jetons_ecrits": 88,
+       "jetons_par_s": 24.1,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude. Les extraits fournis concernent les périodes 2023-2024 et 2025, mais n'ont pas de détails spécifiques sur l'évolution des dépôts au Bénin pour le quatrième trimestre 2024 et 2025.",
+       "id": "Q37",
+       "fin": 68.1
+      },
+      {
+       "premier": 37.64,
+       "duree": 39.35,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 24.2,
+       "reponse": "Le taux de croissance du PIB réel de l'UEMOA attendu au troisième trimestre 2026 est de 6,1% [1][2].",
+       "id": "Q11",
+       "fin": 72.9
+      },
+      {
+       "premier": 38.5,
+       "duree": 39.23,
+       "jetons_lus": 2531,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 21.7,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q30",
+       "fin": 76.1
+      },
+      {
+       "premier": 37.21,
+       "duree": 38.78,
+       "jetons_lus": 2874,
+       "jetons_ecrits": 40,
+       "jetons_par_s": 18.9,
+       "reponse": "Le présent avis est notifié le 11 avril 2023 [1]. Cependant, la date exacte de signature n'est pas mentionnée dans l'extrait.",
+       "id": "Q17",
+       "fin": 80.6
+      },
+      {
+       "premier": 33.91,
+       "duree": 35.55,
+       "jetons_lus": 2169,
+       "jetons_ecrits": 42,
+       "jetons_par_s": 21.3,
+       "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA s'est établi à 7,5% à fin décembre 2025 [1].",
+       "id": "Q03",
+       "fin": 84.3
+      },
+      {
+       "premier": 33.1,
+       "duree": 35.07,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 50,
+       "jetons_par_s": 22.6,
+       "reponse": "Selon l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 527 à fin juin 2025.",
+       "id": "Q05",
+       "fin": 88.2
+      },
+      {
+       "premier": 35.06,
+       "duree": 35.8,
+       "jetons_lus": 3181,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 17.5,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q24",
+       "fin": 92.3
+      },
+      {
+       "premier": 33.73,
+       "duree": 35.63,
+       "jetons_lus": 2866,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 19.7,
+       "reponse": "Le taux d'inflation dans l'Union Économique et Monétaire Ouest-Africaine (UEMOA) en septembre 2026 était de 1,9% [2][4].",
+       "id": "Q10",
+       "fin": 97.2
+      },
+      {
+       "premier": 31.9,
+       "duree": 32.63,
+       "jetons_lus": 2823,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 15.5,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q38",
+       "fin": 100.8
+      },
+      {
+       "premier": 31.29,
+       "duree": 33.01,
+       "jetons_lus": 3214,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 20.4,
+       "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 était de 3,73% [4][5].",
+       "id": "Q12",
+       "fin": 105.9
+      },
+      {
+       "premier": 31.36,
+       "duree": 32.12,
+       "jetons_lus": 1737,
+       "jetons_ecrits": 20,
+       "jetons_par_s": 17.4,
+       "reponse": "The FSB received around 160 responses from a wide range of stakeholders [1].",
+       "id": "Q31",
+       "fin": 108.2
+      },
+      {
+       "premier": 30.56,
+       "duree": 31.96,
+       "jetons_lus": 2873,
+       "jetons_ecrits": 36,
+       "jetons_par_s": 18.4,
+       "reponse": "Le taux de bancarisation élargi dans l'UEMOA en 2025 était de 50,6% [3][5].",
+       "id": "Q18",
+       "fin": 112.6
+      },
+      {
+       "premier": 31.14,
+       "duree": 32.67,
+       "jetons_lus": 2838,
+       "jetons_ecrits": 39,
+       "jetons_par_s": 19.1,
+       "reponse": "À fin décembre 2024, les institutions de microfinance de l'Union desservaient 19.121.754 clients [3][4].",
+       "id": "Q04",
+       "fin": 117.0
+      },
+      {
+       "premier": 31.29,
+       "duree": 33.2,
+       "jetons_lus": 2568,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 22.6,
+       "reponse": "Selon la liste des établissements agréés de l'UMOA mise à jour au 29 juin 2026 [1], il y a 14 banques agréées au Bénin.",
+       "id": "Q06",
+       "fin": 121.4
+      },
+      {
+       "premier": 31.65,
+       "duree": 32.37,
+       "jetons_lus": 2557,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 20.8,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q25",
+       "fin": 124.7
+      },
+      {
+       "premier": 30.57,
+       "duree": 32.28,
+       "jetons_lus": 2948,
+       "jetons_ecrits": 43,
+       "jetons_par_s": 24.2,
+       "reponse": "Le taux de croissance du PIB réel de l'UEMOA attendu au troisième trimestre 2026 est de 6,1% [1][2].",
+       "id": "Q11",
+       "fin": 129.4
+      },
+      {
+       "premier": 31.06,
+       "duree": 31.79,
+       "jetons_lus": 2451,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 23.6,
+       "reponse": "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+       "id": "Q39",
+       "fin": 132.6
+      },
+      {
+       "premier": 29.46,
+       "duree": 31.21,
+       "jetons_lus": 2761,
+       "jetons_ecrits": 44,
+       "jetons_par_s": 20.4,
+       "reponse": "Le taux débiteur moyen que les banques appliquaient à leur clientèle en août 2026 s'est établi à 6,70% [2][4].",
+       "id": "Q13",
+       "fin": 137.1
+      },
+      {
+       "premier": 30.39,
+       "duree": 31.11,
+       "jetons_lus": 1665,
+       "jetons_ecrits": 19,
+       "jetons_par_s": 17.9,
+       "reponse": "The public could send feedback until 22 July 2026 [1].",
+       "id": "Q32",
+       "fin": 139.3
+      },
+      {
+       "premier": 31.93,
+       "duree": 33.93,
+       "jetons_lus": 4529,
+       "jetons_ecrits": 48,
+       "jetons_par_s": 22.5,
+       "reponse": "Selon le rapport annuel 2020 de la BCEAO, la croissance du PIB réel de l'Union en 2020 a été estimée à 0,9% [2].",
+       "id": "Q19",
+       "fin": 146.5
+      },
+      {
+       "premier": 31.47,
+       "duree": 33.44,
+       "jetons_lus": 2104,
+       "jetons_ecrits": 50,
+       "jetons_par_s": 22.6,
+       "reponse": "Selon l'extrait [1], le nombre d’IMF dans l'Union Monétaire Ouest Africaine (UMOA) s'établissait à 527 à fin juin 2025.",
+       "id": "Q05",
+       "fin": 150.4
+      }
+     ]
+    }
+   ],
+   "premiere_question_a_froid_s": 10.9,
+   "memoire_gpu": "5383 MiB\n105 MiB"
+  }
+ ]
+}

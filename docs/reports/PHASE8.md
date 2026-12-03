@@ -31,6 +31,7 @@ installations pilotes restent à faire (§5).
 | **Licences** : fichier signé Ed25519 vérifié hors ligne, limites d'utilisateurs et de sources, historique, onglet « Licence », outil de l'éditeur | §17 | ADR-0029, tests unitaires, d'intégration et Playwright |
 | `docs/API.md` aligné sur les routes réellement livrées (comparaison automatique avec OpenAPI) ; routes non livrées listées avec leur raison | — | `docs/API.md` §2.1 |
 | Guides de l'utilisateur, de l'administrateur et de dépannage (livrables 22 à 24) | §23 | `docs/GUIDE-UTILISATEUR.md`, `docs/GUIDE-ADMINISTRATEUR.md`, `docs/GUIDE-DEPANNAGE.md` (relus contre le code ; liens vérifiés) |
+| Charge réelle de la génération sur GPU (Tesla T4, Ollama du produit, 1 à 8 utilisateurs) : réponses rédigées une par une avec le réglage par défaut ; 14b ≈ 6,5 réponses/min, 7b ≈ 12,5 ; aucun échec, aucune réponse inventée | §14.4, §20.5 | `docs/reports/CHARGE-GPU.md`, `charge-gpu-t4.json` |
 
 ## 2. Tests exécutés et résultats (fin de phase)
 
