@@ -30,6 +30,7 @@ installations pilotes restent à faire (§5).
 | Sauvegardes dans l'administration : historique et sauvegarde à la demande | §10.7, §16 | migration 0013, intégration, serveur d'essai |
 | **Licences** : fichier signé Ed25519 vérifié hors ligne, limites d'utilisateurs et de sources, historique, onglet « Licence », outil de l'éditeur | §17 | ADR-0029, tests unitaires, d'intégration et Playwright |
 | `docs/API.md` aligné sur les routes réellement livrées (comparaison automatique avec OpenAPI) ; routes non livrées listées avec leur raison | — | `docs/API.md` §2.1 |
+| Guides de l'utilisateur, de l'administrateur et de dépannage (livrables 22 à 24) | §23 | `docs/GUIDE-UTILISATEUR.md`, `docs/GUIDE-ADMINISTRATEUR.md`, `docs/GUIDE-DEPANNAGE.md` (relus contre le code ; liens vérifiés) |
 
 ## 2. Tests exécutés et résultats (fin de phase)
 

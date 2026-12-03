@@ -1,0 +1,147 @@
+# Ragoria — guide de l'utilisateur
+
+Ce guide s'adresse à toute personne qui **interroge** les documents de son organisation avec
+Ragoria, dans le navigateur ou dans l'application Windows. L'administration est décrite dans le
+[guide de l'administrateur](GUIDE-ADMINISTRATEUR.md) ; les problèmes courants dans le
+[guide de dépannage](GUIDE-DEPANNAGE.md).
+
+## 1. Ce que fait Ragoria
+
+Ragoria répond à vos questions **à partir des documents de votre organisation**, et seulement de
+ceux que vous avez le droit de lire. Chaque réponse cite ses sources : un numéro `[1]` renvoie à
+l'extrait exact et à la page d'origine. Si les documents accessibles ne permettent pas de répondre,
+Ragoria le dit au lieu d'inventer.
+
+Ragoria **ne modifie jamais** vos documents : il les lit, les découpe et les indexe.
+
+## 2. Se connecter
+
+1. Ouvrez l'adresse communiquée par votre service informatique (application Windows : la session
+   s'ouvre seule, protégée par votre session Windows).
+2. Saisissez votre **identifiant** et votre **mot de passe**, puis « Se connecter ».
+3. Si l'administrateur l'a activé, vous pouvez aussi utiliser **« Continuer avec Google »** ou
+   **« Continuer avec GitHub »**. Aucun compte n'est créé ainsi : votre adresse électronique doit
+   déjà correspondre à un compte actif dans Ragoria.
+
+Après plusieurs mots de passe erronés, le compte est **verrouillé quelques minutes** : patientez,
+puis réessayez.
+
+### Mot de passe oublié
+
+Si le lien « Mot de passe oublié ? » est affiché : demandez un **code de récupération** à
+l'administrateur (il vous le remet en personne ou par téléphone, jamais par écrit), puis saisissez
+votre identifiant, le code et votre nouveau mot de passe (12 caractères au moins). Le code ne sert
+qu'une fois et expire rapidement. Vos sessions ouvertes sont fermées.
+
+### Changer son mot de passe
+
+**Mon compte** → « Changer mon mot de passe ». Vos autres sessions ouvertes sont fermées.
+
+## 3. Poser une question
+
+Tapez votre question dans la zone de saisie, puis **Entrée** (Maj + Entrée pour aller à la ligne).
+La touche **/** place le curseur dans la zone de saisie depuis n'importe où dans l'écran.
+
+Pendant la préparation, Ragoria affiche ses étapes : recherche dans vos documents, nombre de
+passages retenus, rédaction. Le bouton carré **Arrêter** interrompt la réponse.
+
+Conseils :
+
+- Soyez précis : « Quel est le délai de préavis du bail de la rue des Palmiers ? » plutôt que
+  « préavis ? ».
+- Vous pouvez enchaîner : « Et sa durée ? » se comprend dans le fil de la conversation.
+- Vous pouvez demander de **retravailler la réponse précédente** : « résume », « plus simplement »,
+  « en tableau »… Ragoria la reprend à partir des mêmes sources (mention « Réponse précédente
+  retravaillée »).
+
+### Types d'analyse
+
+Le bouton **Question** sous la zone de saisie permet de choisir :
+
+| Type | Pour |
+|---|---|
+| Question | une réponse précise et citée |
+| Synthèse | les points essentiels d'un ou plusieurs documents |
+| Comparer | un tableau des différences entre documents |
+| Chronologie | les dates et évènements dans l'ordre |
+| Extraire | dates, montants, parties, références… |
+
+### Modèle de réponse
+
+Le nom du modèle s'affiche à droite de la zone de saisie ; s'il y en a plusieurs, vous pouvez le
+choisir (« Automatique » laisse Ragoria décider selon la politique de l'organisation). Un point
+**vert** indique un modèle **local** (rien ne quitte l'organisation), un point **orange** un modèle
+**externe**.
+
+Avec l'**IA en ligne Archivexa**, un message vous rappelle que votre question et les extraits utiles
+lui sont transmis par une connexion chiffrée, sans être conservés. Si l'organisation a atteint son
+plafond de consommation externe, un message l'indique : seuls les modèles locaux répondent jusqu'à
+la période suivante.
+
+## 4. Lire une réponse et ses sources
+
+- Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre
+  l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine.
+- « Ancrée dans N documents » résume les sources ; une source dont l'accès vous a été retiré depuis
+  est signalée et n'est plus lisible.
+- Un avertissement peut indiquer que des documents de vos sources **n'ont pas pu être lus** ou sont
+  **en cours d'indexation** : la réponse s'y trouve peut-être ; réessayez plus tard ou prévenez
+  l'administrateur documentaire.
+- **Vérifiez les points importants dans les sources citées** : Ragoria s'appuie sur vos documents,
+  mais un modèle d'IA peut mal résumer.
+
+Sous chaque réponse :
+
+| Bouton | Effet |
+|---|---|
+| Copier | copie le texte de la réponse |
+| Exporter | télécharge la réponse et ses sources en **PDF**, **Word (DOCX)** ou **Markdown** |
+| 👍 / 👎 | indique si la réponse était utile (aide l'administrateur à mesurer la qualité) |
+
+## 5. Conversation vocale
+
+Si le bouton **micro** apparaît à côté du bouton d'envoi, vous pouvez parler à Ragoria :
+
+1. Touchez le micro. La première fois, une information s'affiche (votre voix est transcrite par
+   l'IA en ligne d'Archivexa, sans être conservée) : « Commencer ». Le navigateur demande
+   l'autorisation d'utiliser le micro.
+2. Parlez. Quand vous vous taisez un peu plus d'une seconde, Ragoria envoie la question, cherche,
+   puis **lit la réponse à voix haute** et vous **réécoute**.
+3. Boutons : **J'ai fini** (envoyer tout de suite), **Interrompre** (couper la lecture et
+   reprendre l'écoute), **Terminer** (tout arrêter).
+
+La question dictée s'affiche dans la conversation comme une question tapée, avec ses sources. Si
+personne ne parle pendant 8 secondes, rien n'est envoyé et l'écoute s'arrête. 60 secondes au plus
+par prise de parole. Un micro grisé indique pourquoi la dictée est indisponible (par exemple : la
+politique de l'organisation n'autorise pas l'envoi des questions à un service externe).
+
+## 6. Historique des conversations
+
+La colonne de gauche liste vos conversations par période (aujourd'hui, hier, 7 jours…).
+
+- **Nouvelle conversation** : bouton en haut de la colonne, ou **Ctrl + Maj + O**.
+- **Rechercher** dans l'historique : champ au-dessus de la liste.
+- **Renommer** ou **supprimer** une conversation : icônes au survol de son titre.
+
+Les conversations sans activité sont effacées automatiquement après la durée fixée par
+l'organisation (12 mois par défaut).
+
+## 7. Mon Google Drive (si l'administrateur l'a autorisé)
+
+**Mon compte** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
+**lecture seule**. Vos fichiers sont ensuite indexés et **visibles de vous seul** dans les réponses
+(les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
+retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
+
+## 8. Affichage
+
+- **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne.
+- La colonne peut être **réduite** (icône en haut) ; sur téléphone, elle s'ouvre par le menu.
+
+## 9. Confidentialité, en bref
+
+- Vous ne voyez que les documents auxquels vous avez droit ; vos questions ne donnent jamais accès à
+  d'autres documents.
+- Chaque question est journalisée (date, auteur ; le texte de la question si l'organisation l'a
+  choisi) pour les contrôles ; les réponses et les extraits n'y figurent jamais.
+- Un document ouvert depuis une source est aussi journalisé.
