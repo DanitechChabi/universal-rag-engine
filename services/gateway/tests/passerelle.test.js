@@ -31,7 +31,7 @@ function faux(reponses) {
     appels.push({ url, init, corps: JSON.parse(init.body) });
     const r = reponses[url] ?? { statut: 500 };
     if (r.reseau) throw new Error("coupure");
-    return new Response(r.corps ?? "data: {}\n\n", { status: r.statut, headers: { "content-type": "text/event-stream" } });
+    return new Response(r.corps ?? "data: {}\n\n", { status: r.statut, headers: { "content-type": "text/event-stream", ...(r.entetes || {}) } });
   };
   return { fn, appels };
 }
@@ -147,4 +147,20 @@ test("état : sans aucun secret, fournisseurs sans clé ignorés", async () => {
   assert.deepEqual(r.fournisseurs, ["premier", "second"]);
   assert.equal(r.pret, true);
   assert.doesNotMatch(JSON.stringify(r), /k1|k2|sss/);
+});
+
+test("limite par minute (Retry-After) : pause brève, pas toute la journée", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({
+    "https://un.exemple/v1/chat/completions": { statut: 429, entetes: { "retry-after": "30" } },
+    "https://deux.exemple/v1/chat/completions": { statut: 200 },
+  });
+  const ctx = (t) => ({ env: env(), store, fetchFn: f.fn, maintenant: t });
+  const auth = { authorization: `Bearer ${jeton}` };
+  assert.equal((await completer(req("/v1/chat/completions", question, auth), ctx(T0))).headers.get("x-ragoria-fournisseur"), "second");
+  await completer(req("/v1/chat/completions", question, auth), ctx(T0 + 10)); // encore en pause : premier non appelé
+  assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 1);
+  await completer(req("/v1/chat/completions", question, auth), ctx(T0 + 31)); // pause finie : premier réessayé
+  assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 2);
 });

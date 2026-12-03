@@ -74,8 +74,8 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
   };
   for (const f of r.fournisseurs) {
-    const cleEpuise = `epuise/${jour(maintenant)}/${f.nom}`;
-    if (await store.lire(cleEpuise)) continue;
+    const clePause = `pause/${f.nom}`;
+    if (((await store.lire(clePause)) || 0) > maintenant) continue; // fournisseur mis de côté jusqu'à cette heure
     let rep;
     try {
       rep = await fetchFn(`${f.url}/chat/completions`, {
@@ -95,10 +95,18 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
                    "x-ragoria-fournisseur": f.nom, "x-ragoria-restant": String(quota - utilise - 1) },
       });
     }
-    if (rep.status === 429 || rep.status === 402) await store.ecrire(cleEpuise, 1); // quota du fournisseur : on l'écarte pour la journée
+    if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
     try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
   }
   return erreurOpenAI(503, "L'IA en ligne est momentanément indisponible (offres gratuites épuisées). Réessayez plus tard ou utilisez l'IA locale.", "indisponible");
+}
+
+/** Refus pour quota : limite par minute (Retry-After court) → pause brève ; sinon → jusqu'au lendemain (UTC). */
+function finDePause(rep, maintenant) {
+  const lendemain = (Math.floor(maintenant / 86400) + 1) * 86400;
+  const attente = Number(rep.headers.get("retry-after"));
+  if (rep.status === 429 && Number.isFinite(attente) && attente > 0) return Math.min(maintenant + Math.ceil(attente), lendemain);
+  return lendemain;
 }
 
 /** GET /v1/etat : configuration visible sans aucun secret. */
