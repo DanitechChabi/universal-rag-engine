@@ -107,6 +107,8 @@ else
 fi
 # Lisible par le seul compte de l'application dans les conteneurs (uid 10001).
 chown 10001:10001 "$DATA_DIR/master.key" && chmod 400 "$DATA_DIR/master.key"
+# Dépôts « Mes documents » (ADR-0038) : écrits par l'application seule.
+mkdir -p "$DATA_DIR/depots" && chown 10001:10001 "$DATA_DIR/depots" && chmod 700 "$DATA_DIR/depots"
 
 ENV_FILE="$INFRA/.env"
 if [[ -f "$ENV_FILE" ]]; then

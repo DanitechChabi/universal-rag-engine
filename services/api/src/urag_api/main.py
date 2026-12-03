@@ -26,6 +26,7 @@ from .routes import (
     drive_personal,
     identities,
     license,
+    me_documents,
     oauth,
     recovery,
     voice,
@@ -123,6 +124,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         license.router,
         oauth.router,
         drive_personal.router,
+        me_documents.router,
         voice.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

@@ -18,7 +18,11 @@ router = APIRouter(tags=["administration"])
 
 
 # Sources comptées par la licence : les Drive personnels des utilisateurs n'en font pas partie (ADR-0032).
-COUNTED_SOURCES = "SELECT count(*) FROM sources WHERE NOT (kind = 'google_drive' AND config->>'mode' = 'personal')"
+# Sources personnelles (Drive personnel, « Mes documents ») hors limite de la licence (ADR-0032, ADR-0038).
+COUNTED_SOURCES = (
+    "SELECT count(*) FROM sources WHERE NOT (kind = 'google_drive' AND config->>'mode' = 'personal')"
+    " AND kind <> 'user_upload'"
+)
 
 
 def current_license(conn) -> LicenseState:

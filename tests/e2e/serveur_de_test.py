@@ -156,6 +156,7 @@ def main() -> int:
 
     work = Path(tempfile.mkdtemp(prefix="urag-e2e-"))
     os.environ.setdefault("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(work))  # seule racine indexable
+    os.environ.setdefault("URAG_UPLOADS_DIR", str(work / "depots"))  # « Mes documents » (ADR-0038), fermé par défaut
     corpus = build_corpus(work / "corpus")
     for junk in ("~$brouillon.docx", "Thumbs.db"):
         (corpus / junk).unlink(missing_ok=True)

@@ -199,8 +199,17 @@ Application Windows : une sauvegarde est faite automatiquement avant chaque mise
 | Récupération de compte (« Mot de passe oublié ? ») et consigne affichée | désactivée |
 | Durée de conservation des conversations sans activité (30 jours au moins) | 365 jours |
 | Durée de conservation du journal d'audit (30 jours au moins) | 365 jours |
+| « Mes documents » : dépôt de documents par chaque utilisateur, nombre par personne (1 à 100), taille par fichier (1 à 50 Mo) | fermé (5 documents, 20 Mo une fois ouvert) |
 
 L'effacement au-delà des durées est automatique, chaque jour.
+
+**Mes documents** (ADR-0038) : chaque utilisateur dépose ses fichiers dans un espace « Mes documents ·
+nom » qu'il est seul à voir ; il apparaît dans les espaces et les sources, mais n'est pas modifiable
+(ni dossier ni héritage des droits) et ne compte pas dans la licence. Ne donnez pas d'autres
+autorisations à ces espaces. Les dépôts sont conservés quand un compte est désactivé, et inclus dans
+la sauvegarde ; pour les effacer, supprimez le dossier `depots/<organisation>/<utilisateur>` du
+dossier de données. Le réglage est grisé si l'installation n'a pas de dossier de dépôt
+(`URAG_UPLOADS_DIR`, prévu par défaut en mode Server).
 
 ## 10. Licence (Administration → Licence)
 

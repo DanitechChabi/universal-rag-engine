@@ -88,6 +88,26 @@ export const t = {
     count: (shown: number, total: number) => `${shown} entrée(s) affichée(s) sur ${total}`,
     empty: "Aucune entrée ne correspond.",
   },
+  myDocuments: {
+    title: "Mes documents",
+    intro: "Déposez vos documents pour interroger l'assistant à leur sujet. Vous seul les voyez dans vos recherches.",
+    closed: "Le dépôt de documents n'est pas ouvert dans votre organisation. Adressez-vous à votre administrateur.",
+    used: (used: number, max: number) => `${used} sur ${max} document${max > 1 ? "s" : ""}`,
+    full: "Vous avez atteint le nombre maximum de documents. Supprimez-en un pour en déposer un autre.",
+    choose: "Déposer un document",
+    drop: "ou glissez-déposez un fichier ici",
+    limits: (formats: string, mb: number) => `${formats} · ${mb} Mo au plus`,
+    sending: "Envoi en cours…",
+    sent: (name: string) => `« ${name} » déposé : il sera interrogeable dans quelques instants.`,
+    removed: (name: string) => `« ${name} » supprimé.`,
+    confirmDelete: (name: string) => `Supprimer « ${name} » ? Il ne sera plus utilisé dans vos réponses.`,
+    delete: "Supprimer",
+    deleteOf: (name: string) => `Supprimer ${name}`,
+    empty: "Aucun document déposé pour le moment.",
+    ask: "Interroger l'assistant",
+    privacy:
+      "Ne déposez pas de document confidentiel si votre organisation ne l'autorise pas. Les questions peuvent être traitées par l'IA en ligne choisie par votre organisation.",
+  },
   account: {
     title: "Mon compte",
     changeTitle: "Changer mon mot de passe",
@@ -142,6 +162,7 @@ export const t = {
     menu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     account: "Mon compte",
+    myDocuments: "Mes documents",
   },
   roles: {
     org_admin: "Administrateur",
@@ -532,6 +553,13 @@ export const t = {
       "Les conversations sans activité et les entrées du journal d'audit plus anciennes que ces durées sont effacées automatiquement chaque jour.",
     retentionConversations: "Conversations (jours, 30 au moins)",
     retentionAudit: "Journal d'audit (jours, 30 au moins)",
+    uploadsTitle: "Mes documents",
+    uploadsIntro:
+      "Chaque utilisateur peut déposer ses propres documents (PDF, Word, Excel, PowerPoint, texte) dans un espace qu'il est seul à voir. Fermé par défaut.",
+    uploadsUnavailable: "Indisponible : le dossier de dépôt n'est pas configuré sur ce serveur (URAG_UPLOADS_DIR).",
+    uploadsEnabled: "Permettre aux utilisateurs de déposer leurs documents",
+    uploadsMax: "Documents par personne (100 au plus)",
+    uploadsSize: "Taille maximale d'un fichier (Mo, 50 au plus)",
     spacesIntro:
       "Un espace regroupe des sources. Pour les sources sans droits propres (fichiers locaux), seuls les membres autorisés de l'espace voient leurs documents, si la source l'a activé.",
     sourcesCount: (n: number) => (n > 1 ? `${n} sources` : `${n} source`),

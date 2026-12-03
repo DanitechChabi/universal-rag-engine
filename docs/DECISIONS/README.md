@@ -39,5 +39,8 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0033](ADR-0033-application-desktop.md) | Application Desktop Windows : Tauri, lanceur Python des services embarqués, session locale | acceptée |
 | [ADR-0034](ADR-0034-identite-ardoise.md) | Identité « ardoise et craie », logo animé, chargements | acceptée |
 | [ADR-0035](ADR-0035-ia-en-ligne-par-defaut.md) | IA en ligne fournie par Archivexa, par défaut (passerelle, quotas, plafond, fournisseurs en relais) | acceptée |
+| [ADR-0036](ADR-0036-conversation-vocale.md) | Conversation vocale (mains libres) | acceptée |
+| [ADR-0037](ADR-0037-demo-publique.md) | Démonstration publique : comptes créés depuis le site vitrine | acceptée |
+| [ADR-0038](ADR-0038-mes-documents.md) | « Mes documents » : dépôt par l'utilisateur, espace privé, plafond par personne | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

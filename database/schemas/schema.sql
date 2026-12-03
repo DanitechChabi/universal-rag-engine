@@ -52,7 +52,7 @@ CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys
 CREATE TYPE user_role       AS ENUM ('super_admin', 'org_admin', 'doc_admin', 'user', 'auditor');
 CREATE TYPE account_status  AS ENUM ('active', 'disabled');
 CREATE TYPE principal_kind  AS ENUM ('user', 'group');
-CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive');
+CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload');  -- user_upload : migration 0016 (ADR-0038)
 CREATE TYPE source_status   AS ENUM ('active', 'disabled', 'error');
 CREATE TYPE index_status    AS ENUM ('pending', 'processing', 'indexed', 'indexed_with_warning',
                                      'failed', 'excluded', 'deleted');

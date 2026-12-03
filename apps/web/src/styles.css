@@ -614,6 +614,28 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .code-inline { display: block; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); overflow-wrap: anywhere; user-select: all; }
 .drive-title { display: flex; align-items: center; gap: 10px; }
 .drive-title svg { width: 20px; height: 20px; }
+
+/* « Mes documents » (ADR-0038) */
+.upload-zone {
+  display: grid; justify-items: center; gap: 8px; text-align: center;
+  padding: 24px 16px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius);
+  background: var(--surface-2); transition: border-color .15s var(--ease), background .15s var(--ease);
+}
+.upload-zone.over { border-color: var(--accent); background: var(--accent-soft); }
+.upload-zone.full { border-style: solid; }
+.upload-zone p { margin: 0; }
+.upload-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.upload-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px;
+  padding: 8px 8px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+}
+.upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.upload-main { display: grid; min-width: 0; }
+.upload-detail { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) {
+  .upload-list li { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .upload-list li > .upload-size { display: none; }
+}
 .oauth { display: grid; gap: 10px; }
 .oauth-btn { padding: 10px 14px; text-decoration: none; font-weight: 600; background: var(--surface); }
 .oauth-btn svg { width: 18px; height: 18px; }

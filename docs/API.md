@@ -62,6 +62,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password_temporaire}` ; `super_admin` attribuable seulement par SA |
 | PATCH | `/users/{id}` | OA | `{display_name?, roles?, status?}` ; désactivation ⇒ sessions révoquées ; réactivation soumise à la licence (403 `license.limit`) ; super-administrateur protégé (403 `user.protected`). Pas de suppression : un compte se désactive (l'historique d'audit le référence) |
 | POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
+| GET/PUT | `/admin/settings/uploads` | OA | `{enabled, max_documents (1-100), max_size_mb (1-50)}` ; GET ajoute `available` (dossier de dépôt de l'installation) ; fermé par défaut (ADR-0038) |
 | GET/PUT | `/admin/settings/retention` | OA | `{conversations_days, audit_days}` (30 à 3650 jours, 365 par défaut) : purge quotidienne par le worker (Q3, Q4) |
 | GET/PUT | `/admin/settings/recovery` | OA | `{enabled, help}` : option « Mot de passe oublié ? » et consigne affichée |
 | GET/POST | `/groups` | OA, SA | — |
@@ -88,6 +89,9 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service) ; jamais renvoyés (`credentials_configured`) |
+| GET | `/me/documents` | U et + | « Mes documents » (ADR-0038) : `{enabled, max_documents, max_size_mb, formats, used, items[{name, size_bytes, status, detail}]}` |
+| POST | `/me/documents?name=<fichier>` | U et + | contenu brut du fichier dans le corps ; 201 `{name, size_bytes, status}` ; 403 fermé, 409 plafond ou nom déjà pris, 413 trop gros, 422 format |
+| DELETE | `/me/documents/{nom}` | U et + | supprime le fichier et le retire de l'index (synchronisation demandée) |
 | GET | `/me/google-drive` | U et + | `{available, connected}` : Drive personnel (ADR-0032) |
 | GET | `/me/google-drive/connect`, `/callback` | U et + | autorisation Google en lecture seule (PKCE, état signé) ; crée la source personnelle |
 | DELETE | `/me/google-drive` | U et + | retire le Drive personnel, ses documents et ses identifiants |

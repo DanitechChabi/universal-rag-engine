@@ -27,6 +27,9 @@ x-app-env: &app-env
   URAG_RERANK_MODEL_DIR: /models/bge-reranker-v2-m3-onnx
   # Seuls dossiers indexables par une source « fichiers locaux » (le dossier de documents monté).
   URAG_LOCAL_FILES_ALLOWED_ROOTS: /documents
+  # Dépôts « Mes documents » (ADR-0038) : écrits par l'API, lus par le worker ; jamais indexables
+  # par une source « fichiers locaux ». La fonction reste fermée tant qu'un administrateur ne l'ouvre pas.
+  URAG_UPLOADS_DIR: /depots
 
 x-app: &app
   image: ${URAG_APP_IMAGE:-urag-app:latest}
@@ -37,6 +40,7 @@ x-app: &app
     - ${URAG_DATA_DIR}/master.key:/run/urag/master.key:ro
     - ${URAG_DATA_DIR}/models:/models:ro
     - ${URAG_DOCUMENTS_DIR}:/documents:ro
+    - ${URAG_DATA_DIR}/depots:/depots
   networks: [internal, egress]
   depends_on:
     postgres: {condition: service_healthy}

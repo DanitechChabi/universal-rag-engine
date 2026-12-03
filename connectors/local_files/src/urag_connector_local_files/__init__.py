@@ -98,7 +98,15 @@ class LocalFilesConnector(BaseConnector):
             raise UnsupportedError("au moins un dossier racine est requis")
         self.roots = [Path(r).expanduser().resolve() for r in roots]
         permitted = allowed_roots()
-        outside = [str(r) for r in self.roots if not any(r.is_relative_to(a) for a in permitted)]
+        depots = uploads_dir()
+        outside = [
+            str(r)
+            for r in self.roots
+            if not any(r.is_relative_to(a) for a in permitted)
+            # Le dossier de dépôt « Mes documents » n'est jamais indexable par une source ordinaire
+            # (ADR-0038), même si un dossier autorisé le contient.
+            or (depots is not None and (r.is_relative_to(depots) or depots.is_relative_to(r)))
+        ]
         if outside:
             raise AccessDeniedError(
                 f"dossier non autorisé par l'installation : {', '.join(outside)} "
@@ -200,3 +208,47 @@ class LocalFilesConnector(BaseConnector):
 
 
 __all__ = ["LocalFilesConnector", "is_ignored_name"]
+
+
+# ------------------------------------------------------------------ « Mes documents » (ADR-0038)
+
+UPLOADS_DIR_ENV = "URAG_UPLOADS_DIR"
+UPLOAD_EXTENSIONS = (".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv")
+
+
+def uploads_dir() -> Path | None:
+    """Dossier de dépôt de l'installation, ou None : la fonction « Mes documents » n'existe pas."""
+    raw = os.environ.get(UPLOADS_DIR_ENV, "").strip()
+    return Path(raw).expanduser().resolve() if raw else None
+
+
+def user_upload_root(org_id: str, user_id: str) -> Path:
+    """Dossier d'une personne : <dépôt>/<organisation>/<utilisateur>, identifiants UUID seulement."""
+    import uuid
+
+    base = uploads_dir()
+    if base is None:
+        raise UnsupportedError(f"dépôt de documents non configuré ({UPLOADS_DIR_ENV})")
+    try:
+        org, user = str(uuid.UUID(str(org_id))), str(uuid.UUID(str(user_id)))
+    except ValueError:
+        raise UnsupportedError("identifiants du dépôt invalides") from None
+    return base / org / user
+
+
+class UserUploadConnector(LocalFilesConnector):
+    """Dépôt personnel : la racine est imposée par l'installation et le propriétaire, jamais par
+    une liste de dossiers de la configuration (ADR-0038). Le dossier peut ne pas encore exister."""
+
+    kind: ClassVar[str] = "user_upload"
+
+    def __init__(self, config, secrets=None) -> None:
+        root = user_upload_root(config.get("org_id", ""), config.get("owner_user_id", ""))
+        BaseConnector.__init__(self, config, secrets)
+        self.roots = [root]
+        self.extensions = UPLOAD_EXTENSIONS
+        self.exclude_globs = ()
+        self.max_size = 50 * 1024 * 1024
+
+    def test_connection(self) -> ConnectionReport:
+        return ConnectionReport(True, "dépôt personnel")

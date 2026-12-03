@@ -509,3 +509,61 @@ test("identité : ouverture animée une fois par session, mot-symbole, réponse 
   await expect(page.locator(".answer-skeleton, .step.active").first()).toBeVisible();
   await expect(page.locator('img.answer-avatar[data-logo="logo"]:visible').last()).toBeVisible({ timeout: 15_000 });
 });
+
+test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2 documents et les interroge (ADR-0038)", async ({ page, browser }) => {
+  // Fermé par défaut : pas de lien pour l'utilisatrice.
+  const alice = await browser.newPage();
+  await login(alice, "alice");
+  await expect(alice.getByRole("link", { name: "Mes documents" })).toHaveCount(0);
+
+  // L'administrateur ouvre la fonction : 2 documents par personne.
+  await login(page, "admin");
+  await page.goto("/administration?onglet=parametres");
+  const card = page.locator("form").filter({ has: page.getByRole("heading", { name: "Mes documents" }) });
+  await card.getByLabel("Permettre aux utilisateurs de déposer leurs documents").check();
+  await card.getByLabel("Documents par personne (100 au plus)").fill("2");
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByRole("status")).toContainText("Réglage enregistré");
+
+  await alice.reload();
+  await alice.getByRole("link", { name: "Mes documents" }).click();
+  await expect(alice.getByRole("heading", { name: "Mes documents" })).toBeVisible();
+  await expect(alice.getByText("0 sur 2 documents")).toBeVisible();
+
+  const input = alice.locator("#upload-input");
+  await input.setInputFiles({ name: "programme.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") });
+  await expect(alice.getByRole("status")).toContainText("Format non accepté");
+  await input.setInputFiles({
+    name: "Note Kapokier.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Note personnelle : le budget du projet Kapokier est de 3 275 000 FCFA, voté en janvier."),
+  });
+  await expect(alice.getByRole("status")).toContainText("« Note Kapokier.txt » déposé");
+  await input.setInputFiles({ name: "rappel.md", mimeType: "text/markdown", buffer: Buffer.from("# Rappel\nRéunion Kapokier le jeudi.") });
+  await expect(alice.getByText("2 sur 2 documents")).toBeVisible();
+  await expect(alice.getByText("Vous avez atteint le nombre maximum de documents")).toBeVisible();
+  const row = alice.getByRole("listitem").filter({ hasText: "Note Kapokier.txt" });
+  await expect(row.getByText("Indexé", { exact: true })).toBeVisible({ timeout: 20_000 });
+
+  // Interrogeable par elle…
+  await alice.getByRole("link", { name: "Interroger l'assistant" }).click();
+  const answer = await ask(alice, "Quel est le budget du projet Kapokier ?");
+  await expect(answer).toContainText("3 275 000");
+  await answer.locator(".cite").first().click();
+  await expect(alice.locator(".source").first()).toContainText("Note Kapokier");
+
+  // … et par personne d'autre.
+  const chloe = await browser.newPage();
+  await login(chloe, "chloe");
+  const other = await ask(chloe, "Quel est le budget du projet Kapokier ?");
+  await expect(other).not.toContainText("3 275 000");
+  await expect(chloe.locator(".cite")).toHaveCount(0);
+
+  // Suppression : une place se libère.
+  await alice.goto("/mes-documents");
+  alice.once("dialog", (d) => void d.accept());
+  await alice.getByRole("button", { name: "Supprimer rappel.md" }).click();
+  await expect(alice.getByRole("status")).toContainText("« rappel.md » supprimé");
+  await expect(alice.getByText("1 sur 2 documents")).toBeVisible();
+  await expect(alice.getByRole("button", { name: "Déposer un document" })).toBeVisible();
+});

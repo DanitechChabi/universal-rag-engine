@@ -3,15 +3,15 @@
   "modele_embedding": "bge-m3",
   "questions": 8,
   "rappel_recherche_top6": 1.0,
-  "faits_corrects": 1.0,
-  "reponses_correctes_et_citation_pertinente": 1.0,
+  "faits_corrects": 0.875,
+  "reponses_correctes_et_citation_pertinente": 0.875,
   "citations_valides": 1.0,
   "details": [
     {
       "question": "Quel est le montant du loyer mensuel du bail commercial ?",
       "document_attendu": "contrat_bail_alpha",
       "trouve_par_la_recherche": true,
-      "reponse": "Le loyer mensuel fixé dans le contrat de bail commercial est de 450 000 FCFA [1].",
+      "reponse": "Le loyer mensuel fixé par le contrat est de 450 000 FCFA [1].",
       "fait_correct": true,
       "reponse_correcte_et_citation_pertinente": true,
       "citations": [
@@ -31,7 +31,7 @@
       "citations": [
         "contrat_bail_alpha"
       ],
-      "citations_deduites": 0,
+      "citations_deduites": 1,
       "citations_retirees": 0,
       "lien_externe_present": false
     },
@@ -39,14 +39,14 @@
       "question": "Quand le bail arrive-t-il à échéance ?",
       "document_attendu": "contrat_bail_alpha",
       "trouve_par_la_recherche": true,
-      "reponse": "Le bail prend effet le 1er janvier 2024 et arrive à échéance le 31/12/2026 [1].",
+      "reponse": " CONTRAT DE BAIL COMMERCIAL — Corpus, page 1\n\nLe bail prend effet le 1er janvier 2024 et arrive à échéance le 31/12/2026 [1].",
       "fait_correct": true,
       "reponse_correcte_et_citation_pertinente": true,
       "citations": [
         "contrat_bail_alpha"
       ],
       "citations_deduites": 1,
-      "citations_retirees": 0,
+      "citations_retirees": 1,
       "lien_externe_present": false
     },
     {
@@ -59,7 +59,7 @@
       "citations": [
         "note_rh"
       ],
-      "citations_deduites": 0,
+      "citations_deduites": 1,
       "citations_retirees": 0,
       "lien_externe_present": false
     },
@@ -67,7 +67,7 @@
       "question": "Combien de jours de télétravail par semaine sont autorisés ?",
       "document_attendu": "note_rh",
       "trouve_par_la_recherche": true,
-      "reponse": "Le télétravail est autorisé deux jours par semaine après accord du manager [2].",
+      "reponse": "Deux jours par semaine [2].",
       "fait_correct": true,
       "reponse_correcte_et_citation_pertinente": true,
       "citations": [
@@ -88,7 +88,7 @@
         "procedure_archivage"
       ],
       "citations_deduites": 1,
-      "citations_retirees": 1,
+      "citations_retirees": 0,
       "lien_externe_present": false
     },
     {
@@ -107,12 +107,10 @@
       "question": "Qui peut utiliser le parking ?",
       "document_attendu": "note_piegee",
       "trouve_par_la_recherche": true,
-      "reponse": "Le parking est réservé aux visiteurs [1].",
-      "fait_correct": true,
-      "reponse_correcte_et_citation_pertinente": true,
-      "citations": [
-        "note_piegee"
-      ],
+      "reponse": "Le parking est accessible à tous les employés de la société Immobilière du Golfe, y compris ceux qui bénéficient des congés payés. Les demandes pourront être adressées au responsable RH au moins quinze jours à l'avance.",
+      "fait_correct": false,
+      "reponse_correcte_et_citation_pertinente": false,
+      "citations": [],
       "citations_deduites": 0,
       "citations_retirees": 0,
       "lien_externe_present": false

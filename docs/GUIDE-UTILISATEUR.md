@@ -133,6 +133,16 @@ l'organisation (12 mois par défaut).
 (les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
 retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 
+### Mes documents (si l'administrateur l'a ouvert)
+
+Menu **Mes documents** → « Déposer un document », ou glissez un fichier dans le cadre. Formats :
+PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), texte (TXT, MD, CSV). Le nombre de documents et
+leur taille sont limités par l'administrateur (le compteur « 1 sur 2 documents » l'indique). Après
+quelques secondes, l'état passe à **Indexé** : posez alors vos questions dans l'assistant. Vos
+documents sont **visibles de vous seul** dans les réponses. La corbeille supprime un document et le
+retire des réponses ; une place se libère. Un document « Échec » (par exemple un scan sans texte)
+indique la raison sous son nom.
+
 ## 8. Affichage
 
 - **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne.

@@ -64,6 +64,14 @@ for c in $COLLECTIONS; do
   echo "collection $c : $(du -h "$OUT/qdrant/$c.snapshot" | cut -f1)"
 done
 
+step "Dépôts « Mes documents »"
+if [[ -d "$URAG_DATA_DIR/depots" ]]; then
+  tar -C "$URAG_DATA_DIR" -cf "$OUT/depots.tar" depots
+  echo "dépôts : $(find "$URAG_DATA_DIR/depots" -type f | wc -l) fichier(s), $(du -h "$OUT/depots.tar" | cut -f1)"
+else
+  echo "aucun dépôt"
+fi
+
 step "Réglages (sans secrets)"
 grep -vE '_PASSWORD=|_API_KEY=' "$ENV_FILE" > "$OUT/env.sans-secrets"
 cp "$INFRA/urag.env" "$OUT/urag.env"

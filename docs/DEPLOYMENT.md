@@ -90,6 +90,10 @@ python infrastructure/scripts/verify-install.py --url https://rag.cabinet.local 
   pour qu'un administrateur documentaire ne puisse pas faire indexer les fichiers du serveur.
   Plusieurs organisations sur un même serveur : leur donner des sous-dossiers distincts et
   vérifier les racines déclarées (la règle est commune à l'installation).
+- **Dépôts « Mes documents »** (ADR-0038) : `$URAG_DATA_DIR/depots`, monté en écriture dans `/depots`
+  (`URAG_UPLOADS_DIR`), propriété de l'uid 10001, créé par `install-server.sh`. Jamais indexable
+  par une source « fichiers locaux ». Compris dans la sauvegarde vérifiée (`depots.tar`) et restauré
+  avec elle. La fonction reste fermée tant qu'un administrateur ne l'ouvre pas.
 - **Proxy d'entreprise** : `docker build --secret id=extra_ca,src=<autorité du proxy>` (le
   certificat ne reste pas dans l'image) ; images de base surchargeables (`--build-arg
   PYTHON_IMAGE=…`, `NODE_IMAGE`, `CADDY_IMAGE`) pour passer par un miroir.

@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "reac
 import { api, del } from "../api";
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
 import { t } from "../i18n";
+import { myDocumentsQuery } from "../pages/MyDocuments";
 import { applyTheme, nextTheme, readTheme, type Theme } from "../theme";
 import {
   IconAdmin,
@@ -20,6 +21,7 @@ import {
   IconSources,
   IconTheme,
   IconTrash,
+  IconUpload,
 } from "./icons";
 
 const a = t.assistant;
@@ -73,7 +75,15 @@ export function Layout() {
   const navigate = useNavigate();
   const asks = can(...CAN_ASK);
 
+  // « Mes documents » (ADR-0038) : lien affiché seulement si la fonction est ouverte (ou des dépôts existent).
+  const uploads = useQuery({ ...myDocumentsQuery, enabled: asks, staleTime: 60_000 });
   const links = [
+    {
+      to: "/mes-documents",
+      label: t.nav.myDocuments,
+      icon: <IconUpload />,
+      show: asks && !!uploads.data && (uploads.data.enabled || uploads.data.used > 0),
+    },
     { to: "/tableau-de-bord", label: t.nav.dashboard, icon: <IconDashboard />, show: can(...DOC_ADMIN) },
     { to: "/sources", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) },
     { to: "/documents", label: t.nav.documents, icon: <IconDocuments />, show: can(...DOC_ADMIN) },

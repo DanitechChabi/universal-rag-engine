@@ -83,6 +83,16 @@ confirm)
     echo "collection restaurée : $c"
   done
 
+  if [[ -f "$DIR/depots.tar" ]]; then
+    step "Dépôts « Mes documents »"
+    rm -rf "$URAG_DATA_DIR/depots.avant-restauration"
+    [[ -d "$URAG_DATA_DIR/depots" ]] && mv "$URAG_DATA_DIR/depots" "$URAG_DATA_DIR/depots.avant-restauration"
+    tar -C "$URAG_DATA_DIR" -xf "$DIR/depots.tar"
+    chown -R 10001:10001 "$URAG_DATA_DIR/depots"
+    rm -rf "$URAG_DATA_DIR/depots.avant-restauration"
+    echo "dépôts restaurés : $(find "$URAG_DATA_DIR/depots" -type f | wc -l) fichier(s)"
+  fi
+
   step "Redémarrage"
   "${COMPOSE[@]}" up -d
   for org in $(psql_q -d urag -c "SELECT id FROM organizations"); do

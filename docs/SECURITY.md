@@ -231,6 +231,11 @@ restaurations.
 - Sources « fichiers locaux » : racines limitées aux dossiers fixés par l'installation
   (`URAG_LOCAL_FILES_ALLOWED_ROOTS`), contrôlées par le connecteur à chaque usage (API et
   worker) ; aucune source locale sans cette variable.
+- « Mes documents » (ADR-0038) : fermé par défaut (dossier de dépôt de l'installation et réglage de
+  l'organisation) ; racine de chaque dépôt imposée (`<dépôt>/<organisation>/<utilisateur>`, UUID),
+  jamais lue d'une configuration modifiable ; espace autorisé à son seul propriétaire ; extensions
+  limitées, taille lue en flux et arrêtée au plafond, nom nettoyé, plafond compté sous verrou ;
+  dossier de dépôt refusé aux sources « fichiers locaux ».
 - Documents Office (archives ZIP) : taille décompressée et taux de compression contrôlés avant
   ouverture (bombes de décompression).
 - Desktop : aucun port en écoute hors `127.0.0.1`.

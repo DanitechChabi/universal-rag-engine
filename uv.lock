@@ -1686,6 +1686,7 @@ dependencies = [
     { name = "python-docx" },
     { name = "reportlab" },
     { name = "urag-connector-google-drive" },
+    { name = "urag-connector-local-files" },
     { name = "urag-core" },
     { name = "uvicorn" },
 ]
@@ -1697,6 +1698,7 @@ requires-dist = [
     { name = "python-docx", specifier = ">=1.1" },
     { name = "reportlab", specifier = ">=4.2" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
+    { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]

@@ -67,10 +67,17 @@ def main() -> int:
     else:
         print(f"groupe « {GROUPE} » déjà présent")
 
-    # Accès du groupe à chaque espace, en gardant les autorisations existantes
-    espaces = c.get("/spaces", headers=h).raise_for_status().json()["items"]
+    # Accès du groupe aux espaces de documents partagés, en gardant les autorisations existantes. Jamais
+    # aux espaces personnels (« Mes documents », Drive personnel) : seuls les espaces dont toutes les
+    # sources sont des dossiers du serveur sont ouverts.
+    sources = c.get("/sources", headers=h).raise_for_status().json()["items"]
+    types: dict[str, set[str]] = {}
+    for x in sources:
+        types.setdefault(x["space_id"], set()).add(x["kind"])
+    partages = {sid for sid, kinds in types.items() if kinds == {"local_files"}}
+    espaces = [s for s in c.get("/spaces", headers=h).raise_for_status().json()["items"] if s["id"] in partages]
     if not espaces:
-        print("Aucun espace : installez d'abord l'essai (essai-codespaces.sh).", file=sys.stderr)
+        print("Aucun espace de documents : installez d'abord l'essai (essai-codespaces.sh).", file=sys.stderr)
         return 1
     for s in espaces:
         actuelles = [{"principal_type": g["principal_type"], "principal_id": g["principal_id"]} for g in s["grants"]]
@@ -81,6 +88,13 @@ def main() -> int:
             f"/spaces/{s['id']}/grants", headers=h, json=[*actuelles, {"principal_type": "group", "principal_id": gid}]
         ).raise_for_status()
         print(f"espace « {s['name']} » : ouvert à la démonstration")
+
+    # « Mes documents » (ADR-0038) : chaque visiteur peut déposer 2 documents de 10 Mo au plus.
+    r = c.put("/admin/settings/uploads", headers=h, json={"enabled": True, "max_documents": 2, "max_size_mb": 10})
+    if r.status_code == 204:
+        print("« Mes documents » ouvert : 2 documents de 10 Mo au plus par visiteur")
+    else:
+        print(f"« Mes documents » non ouvert ({r.status_code}) : mettez Ragoria à jour puis relancez", file=sys.stderr)
 
     # Compte de service
     mot_de_passe = "".join(secrets.choice(ALPHABET) for _ in range(32))
@@ -96,11 +110,11 @@ def main() -> int:
     )
     if r.status_code == 409:
         print(
-            f"\nLe compte « {args.compte} » existe déjà. Pour en changer le mot de passe : désactivez-le dans "
-            f"Administration → Utilisateurs, puis relancez avec un autre nom, par exemple --compte {args.compte}-2.",
-            file=sys.stderr,
+            f"\nLe compte « {args.compte} » existe déjà : réglages mis à jour, rien d'autre à faire.\n"
+            f"Pour changer son mot de passe : désactivez-le dans Administration → Utilisateurs, puis relancez "
+            f"avec un autre nom, par exemple --compte {args.compte}-2."
         )
-        return 1
+        return 0
     r.raise_for_status()
 
     print(

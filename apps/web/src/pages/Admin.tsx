@@ -74,6 +74,7 @@ export function Admin() {
           <RagSettings />
           <RecoverySettings />
           <RetentionSettings />
+          <UploadSettings />
         </>
       )}
     </div>
@@ -670,6 +671,64 @@ function RetentionSettings() {
       </div>
       <div>
         <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+type UploadSettingsData = { enabled: boolean; max_documents: number; max_size_mb: number; available: boolean };
+
+/** « Mes documents » (ADR-0038) : fermé par défaut ; plafond par personne. */
+function UploadSettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["upload-settings"],
+    queryFn: () => api<UploadSettingsData>("/admin/settings/uploads"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings/uploads", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["upload-settings"] });
+      void qc.invalidateQueries({ queryKey: ["my-documents"] });
+    },
+    onError: notice.error,
+  });
+  const d = current.data;
+  if (!d) return null;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({
+          enabled: f.get("enabled") === "on",
+          max_documents: Number(f.get("max_documents")),
+          max_size_mb: Number(f.get("max_size_mb")),
+        });
+      }}
+    >
+      <h2 className="span-all">{m.uploadsTitle}</h2>
+      <p className="small muted span-all">{m.uploadsIntro}</p>
+      {!d.available && <p className="small span-all">{m.uploadsUnavailable}</p>}
+      {notice.view}
+      <label className="check span-all">
+        <input type="checkbox" name="enabled" defaultChecked={d.enabled} disabled={!d.available} /> {m.uploadsEnabled}
+      </label>
+      <div className="field">
+        <label htmlFor="up-max">{m.uploadsMax}</label>
+        <input className="input" id="up-max" name="max_documents" type="number" min={1} max={100} required defaultValue={d.max_documents} disabled={!d.available} />
+      </div>
+      <div className="field">
+        <label htmlFor="up-size">{m.uploadsSize}</label>
+        <input className="input" id="up-size" name="max_size_mb" type="number" min={1} max={50} required defaultValue={d.max_size_mb} disabled={!d.available} />
+      </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending || !d.available}>
           {m.save}
         </button>
       </div>

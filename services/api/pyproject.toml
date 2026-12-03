@@ -11,6 +11,7 @@ dependencies = [
     "reportlab>=4.2",
     "python-docx>=1.1",
     "urag-connector-google-drive",
+    "urag-connector-local-files",
 ]
 
 [project.scripts]

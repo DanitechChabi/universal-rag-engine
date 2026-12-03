@@ -243,7 +243,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
         rows = conn.execute(
             text("""
             SELECT s.id, s.name, s.kind::text AS kind, s.status::text AS status, s.enabled, s.last_sync_at,
-                   s.inherit_space_access,
+                   s.inherit_space_access, s.space_id,
                    count(d.id) FILTER (WHERE d.deleted_at IS NULL) AS documents,
                    count(d.id) FILTER (WHERE d.status = 'failed') AS errors
             FROM sources s LEFT JOIN documents d ON d.source_id = s.id GROUP BY s.id ORDER BY s.name""")
@@ -260,6 +260,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                 "documents": r.documents,
                 "errors": r.errors,
                 "inherit_space_access": r.inherit_space_access,
+                "space_id": str(r.space_id),
             }
             for r in rows
         ],
@@ -294,6 +295,10 @@ def update_source(
     paramètres ou de droits relance une synchronisation complète : documents et droits recalculés."""
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
+    if row.kind == "user_upload" and (body.config is not None or body.inherit_space_access is not None):
+        # Racine et propriétaire fixés par l'API « Mes documents » (ADR-0038) : les changer exposerait
+        # le dépôt d'une autre personne.
+        raise problem(422, "source.personal", "Source « Mes documents » : paramètres non modifiables")
     if body.config is not None:
         if SECRET_FIELDS & {k.lower() for k in body.config}:
             raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
