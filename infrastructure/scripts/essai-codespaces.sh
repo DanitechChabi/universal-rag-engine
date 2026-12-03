@@ -47,6 +47,27 @@ sudo "$ROOT/infrastructure/scripts/install-server.sh" --behind-proxy --site loca
   --data-dir "$DATA/server" --documents-dir "$DOCS" --https-port "$PORT" \
   --chat-model "$MODEL" --gpu non
 
+step "Adresse publique du codespace (retour de Google : connexion, Google Drive)"
+# Derrière le relais de Codespaces, l'adresse déduite de la requête serait en http:// local, refusée
+# par Google. On déclare l'adresse https publique du port, propre à ce codespace.
+if [[ -n "${CODESPACE_NAME:-}" && -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]]; then
+  PUBLIC_URL="https://$CODESPACE_NAME-$PORT.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
+  ENVF="$ROOT/infrastructure/urag.env"
+  if ! grep -qx "URAG_PUBLIC_URL=$PUBLIC_URL" "$ENVF"; then
+    sudo sed -i '/^URAG_PUBLIC_URL=/d' "$ENVF"
+    echo "URAG_PUBLIC_URL=$PUBLIC_URL" | sudo tee -a "$ENVF" >/dev/null
+    (cd "$ROOT/infrastructure" && sudo docker compose up -d)
+    for _ in $(seq 1 90); do
+      curl -fsS --noproxy "*" "http://127.0.0.1:$PORT/api/v1/admin/health" >/dev/null 2>&1 && break
+      sleep 2
+    done
+  fi
+  echo "$PUBLIC_URL"
+else
+  PUBLIC_URL=""
+  echo "hors Codespaces : adresse déduite de la requête"
+fi
+
 step "Indexation des documents et vérification d'une recherche"
 if [[ -f "$DATA/.essai-indexe" ]]; then
   echo "déjà fait lors d'un lancement précédent"
@@ -73,3 +94,11 @@ Essai prêt.
   3. Questions d'essai : docs/ESSAI-CODESPACES.md.
 Arrêtez le codespace après l'essai (le temps gratuit est compté pendant qu'il tourne).
 TXT
+if [[ -n "$PUBLIC_URL" ]]; then
+  cat <<TXT
+
+Google (facultatif) — adresses de retour à déclarer dans Google Cloud (client OAuth « Application Web ») :
+  connexion avec Google : $PUBLIC_URL/api/v1/auth/oauth/google/callback
+  Google Drive personnel : $PUBLIC_URL/api/v1/me/google-drive/callback
+TXT
+fi

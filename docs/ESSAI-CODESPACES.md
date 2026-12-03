@@ -63,6 +63,26 @@ politique, puis testez le modèle. Les extraits des documents partent alors chez
 - **Supprimer** après l'essai : github.com/codespaces → « … » → Delete. L'espace disque est
   aussi décompté (15 Go-mois gratuits) tant que le codespace existe.
 
+## 5. Connecter son Google Drive (facultatif)
+
+Le script déclare l'adresse publique du codespace (`URAG_PUBLIC_URL`) : Google exige une adresse de
+retour en `https://` connue d'avance. Les deux adresses exactes sont affichées à la fin de
+l'installation, et dans l'administration (Connexion externe → Google).
+
+1. **Google Cloud Console** → nouveau projet → « API et services » : activer **Google Drive API**.
+2. **Écran de consentement OAuth** : type « Externe », statut « Test », ajouter votre adresse Gmail
+   dans « Utilisateurs test » (lecture seule de Drive : pas de validation Google nécessaire en test).
+3. **Identifiants → Créer un ID client OAuth → Application Web**, adresses de redirection autorisées :
+   `https://<codespace>-8443.app.github.dev/api/v1/auth/oauth/google/callback` et
+   `https://<codespace>-8443.app.github.dev/api/v1/me/google-drive/callback`.
+4. Dans Ragoria (administrateur) : Connexion externe → Google : coller l'ID client et le secret,
+   activer, cocher « Autoriser le Drive personnel ».
+5. « Mon compte » → **Connecter mon Google Drive** → accepter. Les documents sont indexés
+   (lecture seule) et ne sont visibles que par vous.
+
+Le nom du codespace fait partie de l'adresse : un nouveau codespace = de nouvelles adresses à déclarer.
+L'ID client et son secret se saisissent dans Ragoria, jamais dans Git ni dans une conversation.
+
 ## En cas de problème
 
 - Le script s'arrête sur une erreur : relancez-le, il reprend sans rien perdre.
