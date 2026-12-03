@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, modeles } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, modeles, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -177,4 +177,77 @@ test("réglages propres au modèle transmis ; /v1/models contrôle le jeton", as
   assert.equal(ok.status, 200);
   assert.equal((await ok.json()).data[0].id, "IA en ligne Archivexa");
   assert.equal(modeles(new Request("https://p.exemple/v1/models"), { env: e, maintenant: T0 }).status, 401);
+});
+
+// ------------------------------------------------------------------ dictée (ADR-0036)
+
+function envAudio(extra = {}) {
+  return env({
+    PASSERELLE_FOURNISSEURS: JSON.stringify([
+      { nom: "texte-seul", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" },
+      { nom: "audio-a", url: "https://deux.exemple/v1", cle: "CLE_DEUX", modele: "m2", modele_audio: "whisper-a" },
+      { nom: "audio-b", url: "https://trois.exemple/v1", cle: "CLE_TROIS", modele: "m3", modele_audio: "whisper-b" },
+    ]),
+    CLE_TROIS: "k3", ESSAI_AUDIO_PAR_JOUR: "2", ...extra,
+  });
+}
+
+function reqAudio(jeton, { octets = 2000, type = "audio/webm", langue } = {}) {
+  const f = new FormData();
+  if (octets) f.append("file", new Blob([new Uint8Array(octets)], { type }), "voix.webm");
+  if (langue) f.append("language", langue);
+  return new Request("https://passerelle.exemple/v1/audio/transcriptions", { method: "POST", body: f, headers: jeton ? { authorization: `Bearer ${jeton}` } : {} });
+}
+
+test("dictée : relais vers les fournisseurs audio, bascule si saturé, quota séparé, rien de superflu renvoyé", async () => {
+  const store = memoire();
+  const e = envAudio();
+  const jeton = await jetonEssai(store, e);
+  const vus = [];
+  const fetchFn = async (url, init) => {
+    vus.push({ url, auth: init.headers.authorization, model: init.body.get("model"), langue: init.body.get("language"), fichier: init.body.get("file") });
+    if (url.startsWith("https://deux")) return new Response("{}", { status: 429, headers: { "retry-after": "30" } });
+    return Response.json({ text: "  Quel est le loyer ?  ", x_groq: { id: "interne" } });
+  };
+  const r = await transcrire(reqAudio(jeton), { env: e, store, fetchFn, maintenant: T0 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { text: "Quel est le loyer ?" });
+  assert.equal(r.headers.get("x-ragoria-fournisseur"), "audio-b");
+  assert.deepEqual(vus.map((v) => [v.url, v.auth, v.model, v.langue]), [
+    ["https://deux.exemple/v1/audio/transcriptions", "Bearer k2", "whisper-a", "fr"],
+    ["https://trois.exemple/v1/audio/transcriptions", "Bearer k3", "whisper-b", "fr"],
+  ]);
+  assert.equal(vus[1].fichier.size, 2000);
+  assert.ok(!vus.some((v) => v.url.startsWith("https://un")), "fournisseur sans modèle audio jamais appelé");
+  // Fournisseur saturé : écarté pendant le Retry-After seulement.
+  assert.equal(store.m.get("pause/audio-a/audio"), T0 + 30);
+
+  // Quota de dictées séparé de celui des questions : 2 par jour ici.
+  assert.equal((await transcrire(reqAudio(jeton), { env: e, store, fetchFn, maintenant: T0 + 60 })).status, 200);
+  const trop = await transcrire(reqAudio(jeton), { env: e, store, fetchFn, maintenant: T0 + 61 });
+  assert.equal(trop.status, 429);
+  assert.match((await trop.json()).error.message, /2 dictées/);
+  const questions = [...store.m.keys()].filter((k) => k.startsWith("quota/"));
+  assert.deepEqual(questions, [], "les dictées ne consomment pas le quota des questions");
+});
+
+test("dictée : jeton, taille, format, langue contrôlés ; aucun fournisseur audio → 503", async () => {
+  const store = memoire();
+  const e = envAudio();
+  const jeton = await jetonEssai(store, e);
+  const ok = async () => Response.json({ text: "x" });
+  const ctx = { env: e, store, fetchFn: ok, maintenant: T0 };
+  assert.equal((await transcrire(reqAudio(null), ctx)).status, 401);
+  assert.equal((await transcrire(reqAudio("faux.jeton"), ctx)).status, 401);
+  assert.equal((await transcrire(reqAudio(jeton, { octets: 0 }), ctx)).status, 400);
+  assert.equal((await transcrire(reqAudio(jeton, { octets: 4 * 1024 * 1024 + 1 }), ctx)).status, 413);
+  const f = new FormData();
+  f.append("file", new Blob([new Uint8Array(10)], { type: "application/pdf" }), "doc.pdf");
+  const pdf = new Request("https://p.exemple/v1/audio/transcriptions", { method: "POST", body: f, headers: { authorization: `Bearer ${jeton}` } });
+  assert.equal((await transcrire(pdf, ctx)).status, 415);
+  assert.equal((await transcrire(reqAudio(jeton, { langue: "fr; drop" }), ctx)).status, 400);
+  const sansAudio = env(); // fournisseurs de texte seulement
+  const r = await transcrire(reqAudio(await jetonEssai(memoire(), sansAudio)), { env: sansAudio, store: memoire(), fetchFn: ok, maintenant: T0 });
+  assert.equal(r.status, 503);
+  assert.match((await r.json()).error.message, /dictée en ligne/);
 });

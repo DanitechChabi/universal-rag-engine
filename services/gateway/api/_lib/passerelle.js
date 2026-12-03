@@ -13,6 +13,8 @@ export function reglages(env) {
     essaiJours: Number(env.ESSAI_JOURS || 7),
     essaiParJour: Number(env.ESSAI_QUESTIONS_PAR_JOUR || 10),
     licenceParJour: Number(env.LICENCE_QUESTIONS_PAR_JOUR || 10),
+    essaiAudioParJour: Number(env.ESSAI_AUDIO_PAR_JOUR || 60),
+    licenceAudioParJour: Number(env.LICENCE_AUDIO_PAR_JOUR || 60),
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
     maxCaracteres: Number(env.MAX_CARACTERES_DEMANDE || 60000),
@@ -110,6 +112,66 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   return erreurOpenAI(503, "L'IA en ligne est momentanément indisponible (offres gratuites épuisées). Réessayez plus tard ou utilisez l'IA locale.", "indisponible");
 }
 
+const AUDIO_MAX_OCTETS = 4 * 1024 * 1024; // limite des fonctions Vercel : 4,5 Mo par requête
+const AUDIO_EXTENSIONS = /\.(webm|ogg|wav|mp3|mp4|m4a|mpeg|mpga|flac)$/i;
+const AUDIO_TYPES = /^audio\/(webm|ogg|wav|x-wav|wave|mpeg|mp3|mp4|m4a|x-m4a|flac)(;.*)?$/i;
+
+/** POST /v1/audio/transcriptions : voix → texte (ADR-0036), format compatible OpenAI (multipart :
+ *  file, language). Relais vers les fournisseurs dotés d'un « modèle audio » ; ni son ni texte conservés. */
+export async function transcrire(request, { env, store, fetchFn, maintenant }) {
+  const r = reglages(env);
+  const auth = request.headers.get("authorization") || "";
+  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+
+  const longueur = Number(request.headers.get("content-length") || 0);
+  if (longueur > AUDIO_MAX_OCTETS + 64 * 1024) return erreurOpenAI(413, "Enregistrement trop long (60 secondes au plus).");
+  let formulaire;
+  try { formulaire = await request.formData(); } catch { return erreurOpenAI(400, "Requête invalide (multipart attendu)."); }
+  const fichier = formulaire.get("file");
+  if (!fichier || typeof fichier === "string" || !fichier.size) return erreurOpenAI(400, "Enregistrement absent.");
+  if (fichier.size > AUDIO_MAX_OCTETS) return erreurOpenAI(413, "Enregistrement trop long (60 secondes au plus).");
+  if (!AUDIO_TYPES.test(fichier.type || "") && !AUDIO_EXTENSIONS.test(fichier.name || "")) return erreurOpenAI(415, "Format audio non pris en charge.");
+  const langue = String(formulaire.get("language") || "fr").toLowerCase();
+  if (!/^[a-z]{2}$/.test(langue)) return erreurOpenAI(400, "Langue invalide.");
+
+  const quota = qui.type === "essai" ? r.essaiAudioParJour : r.licenceAudioParJour;
+  const cleQuota = `quota-audio/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
+  const utilise = (await store.lire(cleQuota)) || 0;
+  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} dictées). La dictée revient demain.`, "quota");
+
+  const nom = AUDIO_EXTENSIONS.test(fichier.name || "") ? fichier.name : `voix.${(fichier.type.match(/audio\/(?:x-)?(\w+)/) || [, "webm"])[1]}`;
+  for (const f of (await fournisseurs(env, store)).filter((x) => x.modeleAudio)) {
+    const clePause = `pause/${f.nom}/audio`;
+    if (((await store.lire(clePause)) || 0) > maintenant) continue;
+    const envoi = new FormData();
+    envoi.append("file", fichier, nom);
+    envoi.append("model", f.modeleAudio);
+    envoi.append("language", langue);
+    envoi.append("response_format", "json");
+    envoi.append("temperature", "0");
+    let rep;
+    try {
+      rep = await fetchFn(`${f.url}/audio/transcriptions`, { method: "POST", headers: { authorization: `Bearer ${f.valeurCle}` }, body: envoi });
+    } catch {
+      continue;
+    }
+    if (rep.ok) {
+      let texte;
+      try { texte = (await rep.json()).text; } catch { texte = undefined; }
+      if (typeof texte !== "string") continue;
+      await store.ecrire(cleQuota, utilise + 1);
+      return new Response(JSON.stringify({ text: texte.trim() }), {
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+                   "x-ragoria-fournisseur": f.nom, "x-ragoria-restant": String(quota - utilise - 1) },
+      });
+    }
+    if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
+    try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
+  }
+  return erreurOpenAI(503, "La dictée en ligne est momentanément indisponible. Réessayez plus tard ou tapez votre question.", "indisponible");
+}
+
 /** Refus pour quota : limite par minute (Retry-After court) → pause brève ; sinon → jusqu'au lendemain (UTC). */
 function finDePause(rep, maintenant) {
   const lendemain = (Math.floor(maintenant / 86400) + 1) * 86400;
@@ -125,6 +187,7 @@ export async function etat(env, store) {
   return new Response(JSON.stringify({
     pret: Boolean(r.secret) && liste.length > 0,
     fournisseurs: liste.map((f) => f.nom),
+    dictee: liste.some((f) => f.modeleAudio),
     licences: Boolean(r.clePubliqueEditeur),
     essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour },
   }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

@@ -32,14 +32,15 @@ function depuisReglages(env) {
   try { liste = JSON.parse(env.PASSERELLE_FOURNISSEURS || "[]"); } catch { liste = []; }
   return liste
     .filter((f) => f && f.nom && f.url && f.cle && f.modele && env[f.cle])
-    .map((f) => ({ nom: f.nom, url: f.url, modele: f.modele, parametres: f.parametres || undefined, valeurCle: env[f.cle] }));
+    .map((f) => ({ nom: f.nom, url: f.url, modele: f.modele, parametres: f.parametres || undefined,
+                   modeleAudio: f.modele_audio || undefined, valeurCle: env[f.cle] }));
 }
 
 function normaliser(f) {
   return { ...f, url: String(f.url).replace(/\/$/, "") };
 }
 
-/** Fournisseurs actifs, dans l'ordre du relais : [{nom, url, modele, parametres, valeurCle}]. */
+/** Fournisseurs actifs, dans l'ordre du relais : [{nom, url, modele, parametres, modeleAudio, valeurCle}]. */
 export async function fournisseurs(env, store, { source = false } = {}) {
   const cle = `${env.PASSERELLE_SECRET}|${env.PASSERELLE_FOURNISSEURS || ""}`;
   if (!source && cache && Date.now() - cache.quand < DUREE_CACHE_MS && cache.cle === cle && cache.store === store) {

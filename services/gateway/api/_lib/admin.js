@@ -80,7 +80,8 @@ export async function lister(request, { env, store, maintenant }) {
   const { liste, origine } = await fournisseurs(env, store, { source: true });
   return json({
     origine, // « page » : enregistrée ici ; « reglages » : liste des réglages Vercel
-    fournisseurs: liste.map((f) => ({ nom: f.nom, url: f.url, modele: f.modele, parametres: f.parametres || null, cle: apercu(f.valeurCle) })),
+    fournisseurs: liste.map((f) => ({ nom: f.nom, url: f.url, modele: f.modele, modele_audio: f.modeleAudio || "",
+      parametres: f.parametres || null, cle: apercu(f.valeurCle) })),
   });
 }
 
@@ -94,7 +95,7 @@ function adresseValide(texte) {
   }
 }
 
-/** PUT /api/admin/fournisseurs {fournisseurs: [{nom, ancien_nom?, url, modele, parametres?, cle?}]}.
+/** PUT /api/admin/fournisseurs {fournisseurs: [{nom, ancien_nom?, url, modele, modele_audio?, parametres?, cle?}]}.
  *  Clé vide : celle déjà enregistrée pour ce fournisseur (ancien_nom ou nom) est conservée. */
 export async function enregistrer(request, { env, store, maintenant }) {
   const refus = garde(request, env, maintenant, true);
@@ -117,6 +118,8 @@ export async function enregistrer(request, { env, store, maintenant }) {
     if (!adresseValide(url)) return json({ message: `${ligne} : adresse invalide (https://… attendu).` }, 400);
     const modele = String(f.modele || "").trim();
     if (!modele || modele.length > 120) return json({ message: `${ligne} : modèle manquant.` }, 400);
+    const modeleAudio = String(f.modele_audio || "").trim();
+    if (modeleAudio.length > 120) return json({ message: `${ligne} : modèle audio invalide.` }, 400);
     let parametres;
     if (f.parametres !== undefined && f.parametres !== null && f.parametres !== "") {
       if (typeof f.parametres !== "object" || Array.isArray(f.parametres) || JSON.stringify(f.parametres).length > 500) {
@@ -128,7 +131,7 @@ export async function enregistrer(request, { env, store, maintenant }) {
     const valeurCle = nouvelle || actuels.get(String(f.ancien_nom || nom));
     if (!valeurCle) return json({ message: `${ligne} : clé d'API manquante.` }, 400);
     if (valeurCle.length > 500 || /\s/.test(valeurCle)) return json({ message: `${ligne} : clé d'API invalide.` }, 400);
-    liste.push({ nom, url, modele, ...(parametres ? { parametres } : {}), valeurCle });
+    liste.push({ nom, url, modele, ...(modeleAudio ? { modeleAudio } : {}), ...(parametres ? { parametres } : {}), valeurCle });
   }
   await enregistrerFournisseurs(env, store, liste);
   return json({ ok: true, nombre: liste.length });
