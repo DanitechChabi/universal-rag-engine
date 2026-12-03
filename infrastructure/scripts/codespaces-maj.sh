@@ -15,8 +15,11 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 COMPOSE_MAJ="$ROOT/infrastructure/codespaces/mise-a-jour.yml"
 
 compose_maj() {
-  URAG_DEPOT="$ROOT" URAG_DONNEES="${URAG_ESSAI_DATA:-$HOME/urag-essai}" \
-    docker compose -f "$COMPOSE_MAJ" "$@"
+  donnees="${URAG_ESSAI_DATA:-$HOME/urag-essai}"
+  # Créé ici, au nom de l'utilisateur : sinon Docker le créerait au nom de root pour le monter,
+  # et l'installation de l'essai ne pourrait plus y écrire.
+  mkdir -p "$donnees"
+  URAG_DEPOT="$ROOT" URAG_DONNEES="$donnees" docker compose -f "$COMPOSE_MAJ" "$@"
 }
 
 executer() {
