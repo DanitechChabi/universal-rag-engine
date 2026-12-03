@@ -11,6 +11,8 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 | `POST` | `/v1/essai` | `{"installation": "<uuid>"}` → jeton d'essai (7 jours) |
 | `POST` | `/v1/chat/completions` | question, avec `Authorization: Bearer <jeton d'essai ou licence>` |
 | `GET` | `/v1/etat` | passerelle prête, fournisseurs actifs (aucun secret) |
+| `GET` | `/v1/models` | modèle présenté à Ragoria (jeton exigé) |
+| — | `/admin` | page d'administration des clés (voir plus bas) |
 
 Jeton de licence : `licence.` suivi du fichier de licence signé (`{payload, signature}`) encodé en
 base64url ; la signature Ed25519 est vérifiée avec `ARCHIVEXA_CLE_PUBLIQUE`.
@@ -46,6 +48,24 @@ tous les fournisseurs épuisés : `503` avec un message en français.
 
    Les clés ne se collent **jamais** dans une conversation ni dans Git.
 4. Vérifier : `GET https://<passerelle>/v1/etat` doit répondre `"pret": true`.
+
+## Page d'administration des clés (`/admin`)
+
+Ajouter, modifier, retirer et ordonner les fournisseurs sans passer par Vercel.
+
+1. Vercel → Settings → Environment Variables : `ADMIN_MOT_DE_PASSE` (« Sensitive », 12 caractères au
+   moins), puis redéployer. Sans ce réglage, la page et ses routes répondent `404`.
+2. Ouvrir `https://<passerelle>/admin`, se connecter. « Tester la clé » interroge `GET <adresse>/models`
+   du fournisseur : le modèle se choisit dans la liste renvoyée, jamais au hasard.
+3. « Enregistrer » : la liste est stockée **chiffrée** (AES-256-GCM, clé dérivée de
+   `PASSERELLE_SECRET`) dans le magasin Blob privé et remplace `PASSERELLE_FOURNISSEURS`. Prise en
+   compte en moins d'une minute.
+
+Sécurité : session de 2 heures (cookie `HttpOnly`, `Secure`, `SameSite=Strict`, signé) ; 5 essais de
+mot de passe par adresse et par quart d'heure ; en-tête `x-ragoria-admin` exigé pour toute
+modification ; les clés ne sont jamais renvoyées au navigateur (4 derniers caractères seulement) ;
+champ de clé vide = clé inchangée. Changer `ADMIN_MOT_DE_PASSE` ferme les sessions ouvertes ; changer
+`PASSERELLE_SECRET` rend la liste enregistrée illisible (retour à `PASSERELLE_FOURNISSEURS`).
 
 Avant d'ajouter une offre gratuite : vérifier ses conditions (usage commercial, non-entraînement
 sur les données). Une seule inscription par fournisseur.

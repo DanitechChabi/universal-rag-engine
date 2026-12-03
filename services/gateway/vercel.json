@@ -1,5 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/v1/:chemin*", "destination": "/api/v1/:chemin*" }],
-  "headers": [{ "source": "/(.*)", "headers": [{ "key": "cache-control", "value": "no-store" }] }]
+  "rewrites": [
+    { "source": "/v1/:chemin*", "destination": "/api/v1/:chemin*" },
+    { "source": "/admin", "destination": "/admin/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "cache-control", "value": "no-store" }] },
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        { "key": "content-security-policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
+        { "key": "x-frame-options", "value": "DENY" },
+        { "key": "referrer-policy", "value": "no-referrer" },
+        { "key": "x-robots-tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ]
 }

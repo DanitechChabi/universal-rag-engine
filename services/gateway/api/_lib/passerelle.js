@@ -1,13 +1,12 @@
 // Cœur de la passerelle (ADR-0035) : quotas, relais entre fournisseurs, aucun contenu conservé.
 // Dépendances injectées (stockage des compteurs, fetch, horloge) : testable sans réseau.
 import { createHash } from "node:crypto";
+import { fournisseurs } from "./config.js";
 import { signerEssai, verifierJeton } from "./jetons.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function reglages(env) {
-  let fournisseurs = [];
-  try { fournisseurs = JSON.parse(env.PASSERELLE_FOURNISSEURS || "[]"); } catch { fournisseurs = []; }
   return {
     secret: env.PASSERELLE_SECRET || "",
     clePubliqueEditeur: env.ARCHIVEXA_CLE_PUBLIQUE || "",
@@ -17,9 +16,6 @@ export function reglages(env) {
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
     maxCaracteres: Number(env.MAX_CARACTERES_DEMANDE || 60000),
-    // [{ "nom": "groq", "url": "https://api.groq.com/openai/v1", "cle": "GROQ_API_KEY", "modele": "…" }, …]
-    fournisseurs: fournisseurs.filter((f) => f && f.nom && f.url && f.cle && f.modele && env[f.cle])
-      .map((f) => ({ ...f, url: String(f.url).replace(/\/$/, ""), valeurCle: env[f.cle] })),
   };
 }
 
@@ -85,7 +81,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
-  for (const f of r.fournisseurs) {
+  for (const f of await fournisseurs(env, store)) {
     const clePause = `pause/${f.nom}`;
     if (((await store.lire(clePause)) || 0) > maintenant) continue; // fournisseur mis de côté jusqu'à cette heure
     let rep;
@@ -123,11 +119,12 @@ function finDePause(rep, maintenant) {
 }
 
 /** GET /v1/etat : configuration visible sans aucun secret. */
-export function etat(env) {
+export async function etat(env, store) {
   const r = reglages(env);
+  const liste = await fournisseurs(env, store);
   return new Response(JSON.stringify({
-    pret: Boolean(r.secret) && r.fournisseurs.length > 0,
-    fournisseurs: r.fournisseurs.map((f) => f.nom),
+    pret: Boolean(r.secret) && liste.length > 0,
+    fournisseurs: liste.map((f) => f.nom),
     licences: Boolean(r.clePubliqueEditeur),
     essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour },
   }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

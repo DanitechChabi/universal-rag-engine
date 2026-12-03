@@ -143,7 +143,7 @@ test("licence signée par Archivexa acceptée ; signature falsifiée ou licence 
 });
 
 test("état : sans aucun secret, fournisseurs sans clé ignorés", async () => {
-  const r = await etat(env()).json();
+  const r = await (await etat(env(), memoire())).json();
   assert.deepEqual(r.fournisseurs, ["premier", "second"]);
   assert.equal(r.pret, true);
   assert.doesNotMatch(JSON.stringify(r), /k1|k2|sss/);
