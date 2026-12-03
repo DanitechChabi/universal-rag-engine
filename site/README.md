@@ -33,3 +33,14 @@ de l'installateur est remise. Cette adresse n'est écrite nulle part dans le cod
   Tant que la variable n'existe pas, l'export n'existe pas (404).
 - Limite : quelqu'un qui a reçu le lien peut le partager ; le formulaire sert à connaître les
   personnes, pas à protéger le fichier.
+
+## Lien court vers la démonstration en ligne
+
+`https://ragoria.vercel.app/demo` (`api/demo.js`, réécriture dans `vercel.json`) renvoie vers la
+démonstration en ligne (aujourd'hui l'essai Codespaces, plus tard le serveur). Son adresse n'est pas
+dans le code : réglage `RAGORIA_DEMO_URL` du projet Vercel (adresse `https://`), puis redéployer.
+
+- Avant de rediriger, la fonction vérifie que la démonstration répond (`/api/v1/admin/health`, 6 s
+  au plus). Sinon (codespace arrêté, port 8443 resté privé, réglage absent), le visiteur voit une
+  page « Démonstration arrêtée pour le moment » avec le contact, au lieu d'une erreur de GitHub.
+- Pour que les visiteurs y accèdent, le port 8443 du codespace doit être **public**.
