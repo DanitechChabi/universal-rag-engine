@@ -44,3 +44,31 @@ dans le code : réglage `RAGORIA_DEMO_URL` du projet Vercel (adresse `https://`)
   au plus). Sinon (codespace arrêté, port 8443 resté privé, réglage absent), le visiteur voit une
   page « Démonstration arrêtée pour le moment » avec le contact, au lieu d'une erreur de GitHub.
 - Pour que les visiteurs y accèdent, le port 8443 du codespace doit être **public**.
+
+## Demande de démonstration : compte créé pour le visiteur (ADR-0037)
+
+Les boutons « Demander une démo » (et l'adresse `/#essayer`) ouvrent le même formulaire que le
+téléchargement. À l'envoi, `api/demande-demo.js` crée un compte dans l'instance de démonstration et
+affiche **une seule fois** l'identifiant (`demo-AAMMJJ-xxxx`) et le mot de passe (16 caractères),
+avec un bouton vers `/demo`. Le compte (rôle `user`, groupe « Démonstration ») est désactivé après
+7 jours ; le visiteur garde le mot de passe donné.
+
+Mise en service, une seule fois :
+
+1. Port 8443 du codespace **public** et `RAGORIA_DEMO_URL` réglé (section précédente).
+2. Dans le codespace : `bash infrastructure/scripts/preparer-demo-publique.sh`. Il crée le groupe
+   « Démonstration », l'autorise sur les espaces existants et crée le compte de service `site-demo`,
+   dont il affiche le mot de passe une seule fois.
+3. Dans Vercel (projet `ragoria` → Settings → Environment Variables, type **Sensitive**) :
+   `RAGORIA_DEMO_SERVICE_LOGIN` et `RAGORIA_DEMO_SERVICE_PASSWORD`. Jamais dans Git ni dans une
+   conversation. Puis redéployer.
+
+Facultatifs : `RAGORIA_DEMO_JOURS` (7), `RAGORIA_DEMO_PAR_IP` (3 demandes par adresse IP et par
+jour), `RAGORIA_DEMO_GROUPE` (« Démonstration »). Un compte par adresse électronique.
+
+- Tant que ces réglages manquent, ou si la démonstration est arrêtée, le formulaire répond que la
+  démonstration n'est pas ouverte et n'enregistre rien.
+- Pour fermer la création de comptes : retirer `RAGORIA_DEMO_SERVICE_PASSWORD` et redéployer, ou
+  désactiver `site-demo` dans Ragoria (Administration → Utilisateurs).
+- Les fiches des visiteurs vont dans `prospects/` (champ `demande: "demonstration"`, sans mot de
+  passe), comme celles des téléchargements.

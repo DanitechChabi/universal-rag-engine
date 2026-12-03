@@ -36,7 +36,7 @@
       <a href="#faq">FAQ</a>
       <a href="#telecharger">Télécharger</a>
     </div>
-    <a class="btn btn-gold magnetic demo-link" href="#contact">Demander une démo</a>
+    <a class="btn btn-gold magnetic demo-link" href="#contact" data-demo>Demander une démo</a>
     <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
   </div>
 </nav>
@@ -53,7 +53,7 @@
       <h1 class="split">Économisez du temps en interrogeant vos documents. <em>Ragoria trouve la réponse, et la prouve.</em></h1>
       <p class="hero-lead">Posez vos questions en langage naturel. Ragoria cherche dans vos fonds documentaires et répond en citant l'extrait exact, la page et le document — uniquement parmi ceux que vous avez le droit de lire.</p>
       <div class="hero-ctas">
-        <a class="btn btn-gold magnetic demo-link" href="#contact">Demander une démo <span aria-hidden="true">→</span></a>
+        <a class="btn btn-gold magnetic demo-link" href="#contact" data-demo>Demander une démo <span aria-hidden="true">→</span></a>
         <a class="btn btn-ghost" href="#telecharger" data-download><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg>Télécharger pour Windows</a>
       </div>
       <ul class="hero-trust">
@@ -228,7 +228,7 @@
     </div>
     <div class="plan-panels reveal">
       <div class="plan-panel" data-plan="0" hidden><div><span class="tag">Préversion</span><h3>Desktop</h3><p>Pour un poste ou un petit cabinet, sans serveur : Ragoria s'installe sur un ordinateur Windows et interroge vos dossiers locaux avec une IA locale.</p></div><ul><li>Installation Windows</li><li>IA locale, hors ligne</li><li>Vos dossiers locaux</li></ul></div>
-      <div class="plan-panel" data-plan="1"><div><span class="tag">Disponible</span><h3>Server</h3><p>Pour une équipe ou une organisation : Ragoria s'installe sur votre serveur, en une commande, avec HTTPS, sauvegardes et supervision.</p><a class="btn btn-navy magnetic demo-link" href="#contact">Demander une démo</a></div><ul><li>Utilisateurs, groupes et droits</li><li>Sources multiples, OCR</li><li>Audit, sauvegardes vérifiées, supervision</li><li>IA locale ou externe au choix</li><li>Licence activable hors ligne</li></ul></div>
+      <div class="plan-panel" data-plan="1"><div><span class="tag">Disponible</span><h3>Server</h3><p>Pour une équipe ou une organisation : Ragoria s'installe sur votre serveur, en une commande, avec HTTPS, sauvegardes et supervision.</p><a class="btn btn-navy magnetic demo-link" href="#contact" data-demo>Demander une démo</a></div><ul><li>Utilisateurs, groupes et droits</li><li>Sources multiples, OCR</li><li>Audit, sauvegardes vérifiées, supervision</li><li>IA locale ou externe au choix</li><li>Licence activable hors ligne</li></ul></div>
       <div class="plan-panel" data-plan="2" hidden><div><span class="tag">Sur mesure</span><h3>Entreprise</h3><p>Pour les grands fonds documentaires : accompagnement, dimensionnement et connecteurs adaptés à votre système d'information.</p></div><ul><li>Accompagnement à l'installation</li><li>Connecteurs GED</li><li>Dimensionnement GPU</li><li>Formation des administrateurs</li></ul></div>
     </div>
   </div>
@@ -280,8 +280,8 @@
   <div class="wrap reveal">
     <p class="eyebrow">Démonstration</p>
     <h2>Voyez Ragoria répondre<br>sur vos propres documents.</h2>
-    <p>Nous installons une démonstration sur un échantillon de vos documents, sans qu'ils quittent votre organisation.</p>
-    <a class="btn btn-gold magnetic" id="contact-btn" href="#contact">Demander une démo <span aria-hidden="true">→</span></a>
+    <p>Essayez-la tout de suite en ligne sur des documents publics : un formulaire, et vos accès s'affichent. Pour vos propres documents, nous installons une démonstration chez vous, sans qu'ils quittent votre organisation.</p>
+    <a class="btn btn-gold magnetic" id="contact-btn" href="#contact" data-demo>Demander une démo <span aria-hidden="true">→</span></a>
   </div>
 </section>
 
@@ -303,7 +303,7 @@
     <div class="dlm-head">
       <img src="logo-clair.svg" alt="" width="40" height="40">
       <div>
-        <p class="eyebrow">Ragoria pour Windows</p>
+        <p class="eyebrow dlm-eyebrow">Ragoria pour Windows</p>
         <h2 id="dlm-title">Avant de télécharger</h2>
       </div>
     </div>
@@ -356,7 +356,7 @@
       <fieldset class="dlm-panel" data-step="2">
         <legend class="sr">Votre usage</legend>
         <label class="fl"><textarea name="usage" rows="3" maxlength="600" placeholder=" "></textarea><span>Documents à interroger (facultatif)</span></label>
-        <label class="check"><input type="checkbox" name="consentement" required><span>J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai. Elles ne sont ni vendues ni partagées ; je peux en demander la consultation ou la suppression à tout moment<span class="dlm-contact"></span>.</span></label>
+        <label class="check"><input type="checkbox" name="consentement" required><span><span class="dlm-accord">J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.</span> Elles ne sont ni vendues ni partagées ; je peux en demander la consultation ou la suppression à tout moment<span class="dlm-contact"></span>.</span></label>
         <label class="check"><input type="checkbox" name="nouvelles"><span>Je souhaite aussi recevoir les nouveautés de Ragoria (facultatif).</span></label>
       </fieldset>
 
@@ -374,6 +374,21 @@
       <ul class="dlm-tips">
         <li>Windows affiche « Windows a protégé votre ordinateur » ? Cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>.</li>
         <li>Premier lancement : quelques minutes pour préparer la base et les modèles (≈ 1,2 Go, une seule fois).</li>
+      </ul>
+    </div>
+
+    <div class="dlm-done dlm-done-demo" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3>Vos accès<span class="dlm-name"></span></h3>
+      <p>Notez-les maintenant : ils ne seront plus affichés.</p>
+      <dl class="dlm-creds">
+        <div><dt>Identifiant</dt><dd><code class="dlm-login"></code><button class="dlm-copy" type="button" data-copy="login">Copier</button></dd></div>
+        <div><dt>Mot de passe</dt><dd><code class="dlm-password"></code><button class="dlm-copy" type="button" data-copy="password">Copier</button></dd></div>
+      </dl>
+      <a class="btn btn-gold dlm-open" href="/demo" target="_blank" rel="noopener">Ouvrir la démonstration <span aria-hidden="true">→</span></a>
+      <ul class="dlm-tips">
+        <li>Compte valable <b class="dlm-days">7</b> jours, sur des documents publics d'essai. Ne déposez aucun document confidentiel.</li>
+        <li>La démonstration tourne sur un petit serveur : la première réponse peut prendre un peu de temps.</li>
       </ul>
     </div>
   </div>

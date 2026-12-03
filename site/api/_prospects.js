@@ -18,7 +18,7 @@ function texte(v, min, max) {
 }
 
 /** Vérifie la saisie ; renvoie { ok, valeur } ou { ok: false, champ, message }. */
-export function valider(b) {
+export function valider(b, accord = "Votre accord est nécessaire pour télécharger.") {
   if (!b || typeof b !== "object") return { ok: false, champ: null, message: "Requête invalide." };
   if (b.site) return { ok: false, champ: null, message: "Requête invalide." }; // champ piège rempli par les robots
   const ouvert = Number(b.ouvert_depuis_ms);
@@ -33,7 +33,7 @@ export function valider(b) {
   if (!PAYS.includes(b.pays)) return { ok: false, champ: "pays", message: "Choisissez votre pays." };
   const usage = b.usage ? texte(b.usage, 0, 600) : "";
   if (usage === null) return { ok: false, champ: "usage", message: "Usage prévu : 600 caractères au plus." };
-  if (b.consentement !== true) return { ok: false, champ: "consentement", message: "Votre accord est nécessaire pour télécharger." };
+  if (b.consentement !== true) return { ok: false, champ: "consentement", message: accord };
   return {
     ok: true,
     valeur: { nom, email: email.toLowerCase(), organisation, profil: b.profil, pays: b.pays, usage,

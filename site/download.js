@@ -1,4 +1,5 @@
-/* Ragoria — formulaire de téléchargement : trois étapes, enregistrement privé, puis installateur. */
+/* Ragoria — formulaire en trois étapes, enregistrement privé, puis selon le bouton :
+   téléchargement de l'installateur, ou compte de démonstration en ligne (ADR-0037). */
 (function () {
   "use strict";
   var modal = document.getElementById("dl-modal");
@@ -7,9 +8,22 @@
   var panels = [].slice.call(modal.querySelectorAll(".dlm-panel"));
   var dots = [].slice.call(modal.querySelectorAll(".dlm-steps li"));
   var back = modal.querySelector(".dlm-back"), next = modal.querySelector(".dlm-next");
-  var errorBox = modal.querySelector(".dlm-error"), done = modal.querySelector(".dlm-done");
-  var step = 0, openedAt = 0, lastFocus = null, busy = false;
+  var errorBox = modal.querySelector(".dlm-error"), done = modal.querySelector(".dlm-done:not(.dlm-done-demo)");
+  var doneDemo = modal.querySelector(".dlm-done-demo");
+  var step = 0, openedAt = 0, lastFocus = null, busy = false, mode = "telechargement";
   var KEY = "ragoria.prospect";
+  var MODES = {
+    telechargement: {
+      eyebrow: "Ragoria pour Windows", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement",
+      accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
+      manque: "Cochez votre accord pour télécharger.",
+    },
+    demo: {
+      eyebrow: "Démonstration en ligne", title: "Essayer Ragoria", last: "Créer mon accès", endpoint: "/api/demande-demo",
+      accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
+      manque: "Cochez votre accord pour ouvrir un compte de démonstration.",
+    },
+  };
 
   if (window.RAGORIA_CONTACT) modal.querySelector(".dlm-contact").textContent = " en écrivant à " + window.RAGORIA_CONTACT;
 
@@ -27,22 +41,28 @@
     });
     dots.forEach(function (d, j) { d.classList.toggle("on", j <= i); d.classList.toggle("now", j === i); });
     back.hidden = i === 0;
-    next.querySelector("span").textContent = i === panels.length - 1 ? "Télécharger" : "Continuer";
+    next.querySelector("span").textContent = i === panels.length - 1 ? MODES[mode].last : "Continuer";
     errorBox.textContent = "";
     var first = panels[i].querySelector("input:not([type=radio]):not([type=checkbox]), textarea, select, input");
     if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 260);
   }
 
-  function open(e) {
+  function open(e, m) {
     if (e) e.preventDefault();
+    mode = m || "telechargement";
+    var cfg = MODES[mode];
+    modal.querySelector(".dlm-eyebrow").textContent = cfg.eyebrow;
+    modal.querySelector("#dlm-title").textContent = cfg.title;
+    modal.querySelector(".dlm-accord").textContent = cfg.accord;
     lastFocus = document.activeElement;
     var known = store(true);
     modal.hidden = false;
     document.body.classList.add("dlm-lock");
     requestAnimationFrame(function () { modal.classList.add("open"); });
     openedAt = Date.now();
-    if (known && known.id) { quick(known); return; }
-    form.hidden = false; done.hidden = true;
+    done.hidden = true; doneDemo.hidden = true;
+    if (mode === "telechargement" && known && known.id) { quick(known); return; }
+    form.hidden = false;
     show(0);
   }
 
@@ -72,7 +92,7 @@
       var f = fields[k];
       if (!f.checkValidity()) {
         var labels = { nom: "Indiquez votre nom.", email: "Indiquez une adresse e-mail valide.", organisation: "Indiquez votre organisation.",
-          profil: "Choisissez votre profil.", pays: "Choisissez votre pays.", consentement: "Cochez votre accord pour télécharger." };
+          profil: "Choisissez votre profil.", pays: "Choisissez votre pays.", consentement: MODES[mode].manque };
         fail(labels[f.name] || "Vérifiez ce champ.", f.name);
         return false;
       }
@@ -89,9 +109,29 @@
     setTimeout(function () { window.location.href = url; }, 900);
   }
 
+  function showAccess(j, name) {
+    form.hidden = true;
+    doneDemo.hidden = false;
+    doneDemo.querySelector(".dlm-name").textContent = name ? ", " + name.split(" ")[0] : "";
+    doneDemo.querySelector(".dlm-login").textContent = j.login;
+    doneDemo.querySelector(".dlm-password").textContent = j.password;
+    doneDemo.querySelector(".dlm-days").textContent = String(j.jours || 7);
+    doneDemo.querySelector(".dlm-open").href = j.url || "/demo";
+    [].slice.call(doneDemo.querySelectorAll(".dlm-copy")).forEach(function (b) {
+      b.textContent = "Copier"; b.classList.remove("done");
+      b.onclick = function () {
+        var text = j[b.getAttribute("data-copy")];
+        var ok = function () { b.textContent = "Copié"; b.classList.add("done"); };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, function () {});
+      };
+    });
+    dots.forEach(function (d) { d.classList.add("on"); });
+    doneDemo.querySelector(".dlm-open").focus({ preventScroll: true });
+  }
+
   function send(payload) {
     busy = true; next.classList.add("loading"); next.disabled = true;
-    return fetch("/api/telechargement", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
+    return fetch(MODES[mode].endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .finally(function () { busy = false; next.classList.remove("loading"); next.disabled = false; });
   }
@@ -117,12 +157,14 @@
     };
     send(payload).then(function (res) {
       if (!res.ok) { fail(res.j.message || "Envoi impossible.", res.j.champ); return; }
+      if (mode === "demo") { showAccess(res.j, payload.nom); return; }
       store(false, { id: res.j.id, nom: payload.nom });
       finish(res.j.url, payload.nom);
     }).catch(function () { fail("Connexion impossible. Réessayez dans un instant."); });
   });
   back.addEventListener("click", function () { if (step > 0) show(step - 1); });
-  [].slice.call(document.querySelectorAll("[data-download]")).forEach(function (a) { a.addEventListener("click", open); });
+  [].slice.call(document.querySelectorAll("[data-download]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "telechargement"); }); });
+  [].slice.call(document.querySelectorAll("[data-demo]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "demo"); }); });
   [].slice.call(modal.querySelectorAll("[data-close]")).forEach(function (b) { b.addEventListener("click", close); });
   modal.addEventListener("keydown", function (e) {
     if (e.key === "Escape") close();
@@ -132,5 +174,6 @@
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
-  if (location.hash === "#telecharger-maintenant") open();
+  if (location.hash === "#telecharger-maintenant") open(null, "telechargement");
+  if (location.hash === "#essayer") open(null, "demo");
 })();
