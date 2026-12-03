@@ -95,7 +95,13 @@ class AppState:
     def router(self) -> ModelRouter:
         if self.router_override is not None:
             return self.router_override
-        model = ModelSpec(id="local-default", name=self.settings.chat_model, provider="ollama", locality="local")
+        model = ModelSpec(
+            id="local-default",
+            name=self.settings.chat_model,
+            provider="ollama",
+            locality="local",
+            max_concurrency=self.settings.chat_max_concurrency,
+        )
         return ModelRouter({"ollama": OllamaAdapter(self.settings.ollama_url)}, [model])
 
     @cached_property

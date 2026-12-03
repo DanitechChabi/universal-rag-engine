@@ -107,10 +107,11 @@ répartit sur les **deux** T4 (8,1 + 8,2 Go) ; le 7b reste sur une carte (6,7 Go
   quand la mémoire GPU le permet (7b sur une carte de 12 Go et plus ; 14b sur 24 Go et plus, ou
   deux cartes de 16 Go). Sans assez de mémoire, Ollama déborderait sur le processeur : non mesuré,
   à éviter.
-- Pour en profiter, la limite du produit doit suivre : générations simultanées du modèle
-  (`max_concurrency`, 2 par défaut, **par processus de l'API**) à porter à 4 sur un serveur à un
-  processus, par `PATCH /api/v1/admin/ai/models/{id}` ; ce réglage n'est pas encore proposé dans
-  l'écran IA.
+- La limite du produit suit : générations simultanées du modèle (`max_concurrency`, 2 par défaut,
+  **par processus de l'API**). Le modèle de l'installation reprend `URAG_OLLAMA_NUM_PARALLEL`
+  (variable `URAG_CHAT_MAX_CONCURRENCY` transmise par `compose.yml`) ; pour les modèles déclarés
+  par l'organisation, colonne « Réponses simultanées » de l'écran IA (1 à 64, effet immédiat,
+  tracé dans l'audit).
 - Guide de dimensionnement mis à jour : `DEPLOYMENT.md` §2.4.
 
 | Équipe (questions surtout à quelques-uns en même temps) | Conseil, d'après ces mesures sur T4 |

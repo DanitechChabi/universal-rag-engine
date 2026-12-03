@@ -137,7 +137,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | POST | `/admin/ai/providers` | OA | `{kind, name, endpoint?, locality?, api_key?}` ; Ollama toujours local, OpenAI et Gemini toujours externes ; clé chiffrée, jamais renvoyée |
 | PATCH / DELETE | `/admin/ai/providers/{id}` | OA | nom, adresse, activation, nouvelle clé (l'ancienne est supprimée) |
 | POST | `/admin/ai/models` | OA | `{provider_id, name, priority, temperature?, max_output_tokens?, context_window?, max_concurrency?, input_cost_per_mtok?, output_cost_per_mtok?}` |
-| PATCH / DELETE | `/admin/ai/models/{id}` | OA | — |
+| PATCH / DELETE | `/admin/ai/models/{id}` | OA | mêmes champs que la création, tous facultatifs ; `max_concurrency` de 1 à 64 (« réponses simultanées » de l'écran IA) ; tracé dans l'audit |
 | POST | `/admin/ai/models/{id}/test` | OA | test de disponibilité sans envoi de contenu ; un modèle n'est proposé qu'après un test réussi |
 | PUT | `/admin/ai/limits` | OA | plafonds de consommation **externe** par jour et par mois (jetons ou coût estimé), alerte à 80 %, coupure de l'externe au dépassement |
 | GET | `/models` | U et + | modèles que l'utilisateur peut choisir maintenant (politique et plafonds appliqués) ; `external_blocked_by_limit`, `notify_on_external` (scénario 14) |

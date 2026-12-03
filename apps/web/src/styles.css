@@ -689,6 +689,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .span-all { grid-column: 1 / -1; }
 .inline-form { display: flex; gap: 8px; max-width: 520px; }
 .input-sm { padding: 5px 8px; font-size: 13px; max-width: 260px; }
+.input-num { width: 72px; text-align: right; }
 .row-actions.start { justify-content: flex-start; }
 
 /* Administration de l'IA */

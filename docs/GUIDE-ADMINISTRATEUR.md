@@ -160,6 +160,10 @@ pendant 7 jours par installation ; ensuite, selon la licence.
 - **Modèles** : nom exact du modèle chez le fournisseur, priorité (la plus basse est choisie par
   défaut), prix par million de jetons (pour l'estimation des coûts). Un modèle n'est proposé aux
   utilisateurs qu'après un **test de disponibilité réussi**.
+- **Réponses simultanées** (colonne du tableau, 2 par défaut) : nombre de réponses que Ragoria
+  demande en même temps à ce modèle, par processus de l'API ; au-delà, les questions attendent
+  leur tour. Modifier la valeur puis valider (Entrée) : effet immédiat. Pour un modèle Ollama, ne
+  pas dépasser le réglage `URAG_OLLAMA_NUM_PARALLEL` du serveur (`DEPLOYMENT.md` §2.4).
 - Sans modèle configuré, le modèle local de l'installation répond.
 
 ### 6.4 Plafonds et consommation

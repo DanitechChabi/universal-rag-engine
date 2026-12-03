@@ -138,7 +138,7 @@ demandes attendent (60 s au plus) puis reçoivent « serveur occupé » (503). L
 | `URAG_SEARCH_QUEUE_TIMEOUT_S` | 60 | attente maximale avant le refus 503 |
 | (démarrage) | — | les modèles sont préchargés avant que l'API ne se déclare prête (≈ 5 s) : la première question n'attend plus leur chargement (30,5 s → 3,7 s mesurés) |
 | `URAG_RERANK_CANDIDATES` | 10 | passages reclassés (ADR-0021 : même qualité que 20, deux fois plus rapide) |
-| `max_concurrency` d'un modèle | API : `PATCH /api/v1/admin/ai/models/{id}` (pas encore dans l'écran IA) | générations simultanées **par processus de l'API** |
+| « Réponses simultanées » d'un modèle (`max_concurrency`) | 2 ; écran « IA », colonne du tableau des modèles | générations simultanées **par processus de l'API** ; les suivantes attendent leur tour |
 
 **Modèle de génération local** (ADR-0024) : télécharger `qwen2.5:14b` (GPU de 12 Go et plus)
 ou `qwen2.5:7b` (8 Go) dans Ollama, puis le déclarer et le tester dans l'écran « IA » de
@@ -153,11 +153,11 @@ l'administration (`ollama pull qwen2.5:14b`).
 
 | Paramètre (`infrastructure/.env`) | Défaut | Rôle |
 |---|---|---|
-| `URAG_OLLAMA_NUM_PARALLEL` | 1 | réponses rédigées en même temps par Ollama. 1 : une par une (chaque personne en file ajoute ≈ 9 s avec le 14b, ≈ 4 s avec le 7b). 4 : chacun voit sa réponse commencer vite (7b : 4,8 s au lieu de 16 s à 4 utilisateurs) ; plus de mémoire GPU. Porter alors les générations simultanées du modèle à 4 : `PATCH /api/v1/admin/ai/models/{id}` avec `{"max_concurrency": 4}` (pas encore dans l'écran IA). |
+| `URAG_OLLAMA_NUM_PARALLEL` | 1 | réponses rédigées en même temps par Ollama. 1 : une par une (chaque personne en file ajoute ≈ 9 s avec le 14b, ≈ 4 s avec le 7b). 4 : chacun voit sa réponse commencer vite (7b : 4,8 s au lieu de 16 s à 4 utilisateurs) ; plus de mémoire GPU. Le modèle de l'installation suit automatiquement ce réglage (`URAG_CHAT_MAX_CONCURRENCY`, 2 si absent) ; pour un modèle déclaré dans l'écran « IA », porter ses « réponses simultanées » à la même valeur. |
 
 Choix : 14b et réglage 1 pour une petite équipe (≈ 10 personnes) avec une carte de 16 Go ;
 7b et réglage 4 jusqu'à ≈ 20 à 30 personnes ; au-delà, carte de 24 Go et plus ou deux cartes.
-Après un changement : `docker compose up -d ollama`.
+Après un changement : `docker compose up -d` (Ollama, l'API et le worker reprennent le réglage).
 
 ---
 

@@ -19,6 +19,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import create_engine, text
+from urag_core.ai import generation_slots
 
 from tests.integration.conftest import sse_events
 from tests.integration.test_phase1 import env, sync  # noqa: F401
@@ -231,6 +232,31 @@ def test_05_plafond_depasse_coupe_l_externe(env, provider):
     assert models["external_blocked_by_limit"] is True and [m["name"] for m in models["items"]] == ["local-7b"]
     events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=env["models"]["external"])
     assert meta(events)["model"]["locality"] == "local"
+
+
+def test_05b_reponses_simultanees_reglables(env, database):
+    """Réglage « réponses simultanées » de l'écran IA (max_concurrency) : enregistré, audité, et repris
+    par le routeur de l'organisation sans redémarrage (docs/reports/CHARGE-GPU.md)."""
+    c, h, mid = env["client"], env["admin_a"], env["models"]["local"]
+    current = {m["id"]: m for m in c.get("/api/v1/admin/ai", headers=h).json()["models"]}
+    assert current[mid]["max_concurrency"] == 2  # défaut
+    for bad in (0, 65, 2.5):
+        r = c.patch(f"/api/v1/admin/ai/models/{mid}", headers=h, json={"max_concurrency": bad})
+        assert r.status_code == 422, (bad, r.text)
+    assert c.patch(f"/api/v1/admin/ai/models/{mid}", headers=env["bob"], json={"max_concurrency": 8}).status_code == 403
+    r = c.patch(f"/api/v1/admin/ai/models/{mid}", headers=h, json={"max_concurrency": 4})
+    assert r.status_code == 204, r.text
+    current = {m["id"]: m for m in c.get("/api/v1/admin/ai", headers=h).json()["models"]}
+    assert current[mid]["max_concurrency"] == 4
+    with create_engine(database["admin_url"]).connect() as conn:
+        org = conn.execute(text("SELECT org_id FROM ai_models WHERE id = :i"), {"i": mid}).scalar_one()
+        audit = conn.execute(
+            text("SELECT details::text FROM audit_log WHERE action = 'ai.model.update' ORDER BY id DESC LIMIT 1")
+        ).scalar()
+    assert '"max_concurrency": 4' in audit
+    spec = next(m for m in env["state"].routers.get(org).models if m.db_id == mid)
+    assert spec.max_concurrency == 4
+    assert generation_slots(spec)._initial_value == 4  # places de génération partagées du processus
 
 
 def test_06_reserve_a_l_administrateur(env):

@@ -18,6 +18,8 @@ x-app-env: &app-env
   URAG_QDRANT_URL: http://qdrant:6333
   URAG_QDRANT_API_KEY: ${URAG_QDRANT_API_KEY}
   URAG_OLLAMA_URL: http://ollama:11434
+  # Le modèle de l'installation suit le réglage d'Ollama (2 si absent, comme avant).
+  URAG_CHAT_MAX_CONCURRENCY: ${URAG_OLLAMA_NUM_PARALLEL:-2}
   URAG_MASTER_KEY_FILE: /run/urag/master.key
   URAG_EMBEDDING_BACKEND: onnx
   URAG_EMBEDDING_MODEL_DIR: /models/bge-m3-onnx

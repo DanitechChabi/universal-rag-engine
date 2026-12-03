@@ -183,6 +183,17 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
     await row.getByRole("button", { name: "Tester" }).click();
     await expect(row.getByText("Disponible")).toBeVisible();
   }
+  // Réponses simultanées (max_concurrency) : réglées dans l'écran, conservées après rechargement.
+  const simultanees = admin.getByLabel("Réponses simultanées de demo-local");
+  await expect(simultanees).toHaveValue("2");
+  await simultanees.fill("4");
+  await simultanees.press("Enter");
+  await expect(admin.getByText("demo-local : 4 réponses simultanées au plus")).toBeVisible();
+  await simultanees.fill("0");
+  await simultanees.press("Enter");
+  await expect(admin.getByText("un nombre entier de 1 à 64")).toBeVisible();
+  await admin.reload();
+  await expect(admin.getByLabel("Réponses simultanées de demo-local")).toHaveValue("4");
   await admin.getByLabel(/IA externe autorisée/).check();
   await admin.getByLabel("Autoriser l'envoi des extraits de documents vers l'externe").check();
   await admin.getByRole("button", { name: "Enregistrer" }).first().click();

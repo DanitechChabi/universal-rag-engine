@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     embedding_model: str = "bge-m3"
     embedding_dimension: int = 1024
     chat_model: str = "qwen2.5:1.5b"
+    # Réponses demandées en même temps au modèle de l'installation, par processus de l'API.
+    # En production, suit URAG_OLLAMA_NUM_PARALLEL (infrastructure/compose.yml, DEPLOYMENT.md §2.4).
+    chat_max_concurrency: int = Field(default=2, ge=1, le=64)
 
     master_key_file: Path | None = None
     # Clé de signature des jetons d'accès : dérivée de la clé maîtresse si absente.
