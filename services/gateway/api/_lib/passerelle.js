@@ -49,6 +49,17 @@ export async function inscrireEssai(request, { env, store, maintenant }) {
   });
 }
 
+/** GET /v1/models : contrôle du jeton par Ragoria (bouton « Tester » de l'administration). */
+export function modeles(request, { env, maintenant }) {
+  const r = reglages(env);
+  const auth = request.headers.get("authorization") || "";
+  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  if (qui.erreur) return erreurOpenAI(401, qui.erreur, qui.code);
+  return new Response(JSON.stringify({ object: "list", data: [{ id: "IA en ligne Archivexa", object: "model", owned_by: "archivexa" }] }), {
+    status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
 /** POST /v1/chat/completions : interface compatible OpenAI, relais vers le premier fournisseur disponible. */
 export async function completer(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
@@ -72,6 +83,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
     stream: corps.stream !== false,
     max_tokens: Math.min(Number(corps.max_tokens) || r.maxJetonsReponse, r.maxJetonsReponse),
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
+    ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
   for (const f of r.fournisseurs) {
     const clePause = `pause/${f.nom}`;
@@ -82,7 +94,8 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
         method: "POST",
         headers: { authorization: `Bearer ${f.valeurCle}`, "content-type": "application/json",
                    "x-title": "Ragoria", "http-referer": "https://ragoria.vercel.app" },
-        body: JSON.stringify({ ...demande, model: f.modele }),
+        // « parametres » : réglages propres au modèle (ex. reasoning_effort), fixés par Archivexa.
+        body: JSON.stringify({ ...demande, ...(f.parametres || {}), model: f.modele }),
       });
     } catch {
       continue; // réseau : fournisseur suivant

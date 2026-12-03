@@ -12,7 +12,7 @@ set -euo pipefail
 INFRA=$(cd "$(dirname "$0")/.." && pwd)
 SITE="" ORG_NAME="" ORG_SLUG="" ADMIN_LOGIN="admin"
 DATA_DIR=/var/lib/urag DOCUMENTS_DIR=/srv/documents HTTPS_PORT=443
-TLS=internal MODELS_FROM="" CHAT_MODEL="qwen2.5:14b" PULL_LLM=1 GPU=auto BEHIND_PROXY=0
+TLS=internal MODELS_FROM="" CHAT_MODEL="qwen2.5:14b" PULL_LLM=1 GPU=auto BEHIND_PROXY=0 IA_LOCALE=0
 
 usage() {
   cat <<'TXT'
@@ -28,6 +28,7 @@ Options :
   --models-from DOSSIER   installation hors ligne des modèles d'encodage
   --chat-model NOM        modèle de génération local (défaut : qwen2.5:14b, ADR-0024)
   --no-llm                ne pas télécharger le modèle de génération
+  --ia-locale             IA locale uniquement : pas d'IA en ligne Archivexa (activée par défaut)
   --gpu oui|non|auto      génération sur GPU NVIDIA (défaut : détection)
   --behind-proxy          derrière un relais HTTPS existant (ex. GitHub Codespaces, relais de
                           l'entreprise) : HTTP simple, publié sur 127.0.0.1 seulement
@@ -49,6 +50,7 @@ while [[ $# -gt 0 ]]; do
     --models-from) MODELS_FROM=$2; shift 2 ;;
     --chat-model) CHAT_MODEL=$2; shift 2 ;;
     --no-llm) PULL_LLM=0; shift ;;
+    --ia-locale) IA_LOCALE=1; shift ;;
     --gpu) GPU=$2; shift 2 ;;
     --behind-proxy) BEHIND_PROXY=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -183,10 +185,15 @@ else
   export URAG_ADMIN_PASSWORD_IN="$admin_password"
   "${COMPOSE[@]}" run --rm --no-deps -T -e URAG_ADMIN_DATABASE_URL -e URAG_ADMIN_PASSWORD_IN api \
     urag-admin bootstrap --org-name "$ORG_NAME" --org-slug "$ORG_SLUG" --admin-login "$ADMIN_LOGIN" \
-    --admin-password-env URAG_ADMIN_PASSWORD_IN
+    --admin-password-env URAG_ADMIN_PASSWORD_IN $([[ "$IA_LOCALE" == 1 ]] && echo --ia-locale)
   unset URAG_ADMIN_PASSWORD_IN
   printf 'identifiant : %s\nmot de passe provisoire : %s\n' "$ADMIN_LOGIN" "$admin_password" > "$ADMIN_SECRET_FILE"
   chmod 600 "$ADMIN_SECRET_FILE"
+fi
+
+# IA en ligne d'Archivexa par défaut (ADR-0035) ; sans réseau, relancer plus tard : urag-admin ia-en-ligne.
+if [[ "$IA_LOCALE" != 1 ]]; then
+  admin ia-en-ligne || echo "ATTENTION : IA en ligne non activée (réseau ?) ; IA locale en attendant"
 fi
 
 step "Démarrage"

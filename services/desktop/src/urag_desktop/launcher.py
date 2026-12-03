@@ -191,6 +191,23 @@ class Launcher:
                     {"o": ids["org_id"], "s": space, "u": ids["user_id"]},
                 )
             engine.dispose()
+        self._online_ai(superuser, s)
+
+    def _online_ai(self, superuser: str, s: profile.ProfileSecrets) -> None:
+        """IA en ligne d'Archivexa par défaut (ADR-0035) : activée dès que la passerelle répond ;
+        sans réseau, nouvel essai au prochain lancement (l'IA locale reste utilisable)."""
+        from sqlalchemy import create_engine
+        from urag_core.ai import online
+        from urag_core.security import SecretBox
+
+        engine = create_engine(superuser)
+        try:
+            if online.activate_pending(engine, SecretBox(bytes.fromhex(s.master_key))):
+                self.progress("online_ai", "IA en ligne activée (essai de 7 jours)")
+        except Exception:  # noqa: BLE001 - jamais bloquant pour le démarrage
+            log.warning("activation de l'IA en ligne impossible", exc_info=True)
+        finally:
+            engine.dispose()
 
     def _alembic(self, url: str):
         from alembic.config import Config

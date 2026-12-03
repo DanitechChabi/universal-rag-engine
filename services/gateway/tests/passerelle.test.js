@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, modeles } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -163,4 +163,18 @@ test("limite par minute (Retry-After) : pause brève, pas toute la journée", as
   assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 1);
   await completer(req("/v1/chat/completions", question, auth), ctx(T0 + 31)); // pause finie : premier réessayé
   assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 2);
+});
+
+test("réglages propres au modèle transmis ; /v1/models contrôle le jeton", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const e = env({ PASSERELLE_FOURNISSEURS: JSON.stringify([{ nom: "premier", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1", parametres: { reasoning_effort: "low" } }]) });
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: e, store, fetchFn: f.fn, maintenant: T0 });
+  assert.equal(f.appels[0].corps.reasoning_effort, "low");
+  assert.deepEqual(f.appels[0].corps.stream_options, { include_usage: true });
+  const ok = modeles(new Request("https://p.exemple/v1/models", { headers: { authorization: `Bearer ${jeton}` } }), { env: e, maintenant: T0 });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).data[0].id, "IA en ligne Archivexa");
+  assert.equal(modeles(new Request("https://p.exemple/v1/models"), { env: e, maintenant: T0 }).status, 401);
 });

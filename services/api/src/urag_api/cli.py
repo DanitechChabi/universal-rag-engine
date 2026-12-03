@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
-from urag_core.security import PasswordHasher, generate_master_key
+from urag_core.ai import online
+from urag_core.security import PasswordHasher, SecretBox, generate_master_key, load_master_key
 
 DATABASE_DIR = Path(os.environ.get("URAG_DATABASE_DIR", Path(__file__).resolve().parents[4] / "database"))
 
@@ -87,8 +88,13 @@ def drop_run_role(url: str, role: str) -> None:
         conn.exec_driver_sql(f"DROP ROLE IF EXISTS {role}")
 
 
-def bootstrap(url: str, org_name: str, org_slug: str, login: str, password: str, display_name: str) -> dict:
-    """Crée l'organisation, sa politique (local uniquement), et le premier administrateur."""
+def bootstrap(
+    url: str, org_name: str, org_slug: str, login: str, password: str, display_name: str, online_ai: bool = True
+) -> dict:
+    """Crée l'organisation, sa politique (local uniquement), et le premier administrateur.
+
+    ``online_ai`` : l'IA en ligne d'Archivexa sera activée dès que la passerelle répond (ADR-0035) ;
+    jusque-là, et si elle est refusée, l'organisation reste en IA locale."""
     hashed = PasswordHasher().hash(password)
     with create_engine(url).begin() as conn:
         org_id = conn.execute(
@@ -110,15 +116,36 @@ def bootstrap(url: str, org_name: str, org_slug: str, login: str, password: str,
                              VALUES (:o, :u, 'install.bootstrap', '{}'::jsonb)"""),
             {"o": org_id, "u": user_id},
         )
+        if online_ai and online.enabled():
+            online.mark_pending(conn, org_id)
     return {"org_id": org_id, "user_id": user_id}
 
 
 def cmd_bootstrap(args) -> None:
     password = _password(args.admin_password, args.admin_password_env, "Mot de passe de l'administrateur : ")
     ids = bootstrap(
-        admin_url(args), args.org_name, args.org_slug, args.admin_login, password, args.admin_name or args.admin_login
+        admin_url(args),
+        args.org_name,
+        args.org_slug,
+        args.admin_login,
+        password,
+        args.admin_name or args.admin_login,
+        online_ai=not args.ia_locale,
     )
     print(f"organisation {ids['org_id']} et administrateur {ids['user_id']} créés")
+
+
+def cmd_online_ai(args) -> None:
+    """Active l'IA en ligne d'Archivexa des organisations en attente (à relancer sans risque)."""
+    key_file = args.master_key_file or os.environ.get("URAG_MASTER_KEY_FILE")
+    if not key_file:
+        sys.exit("clé maîtresse manquante (--master-key-file ou URAG_MASTER_KEY_FILE)")
+    done = online.activate_pending(create_engine(admin_url(args)), SecretBox(load_master_key(Path(key_file))))
+    print(
+        f"IA en ligne activée pour {len(done)} organisation(s)"
+        if done
+        else "rien à activer (ou passerelle injoignable)"
+    )
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -140,7 +167,11 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--admin-name")
     s.add_argument("--admin-password")
     s.add_argument("--admin-password-env", help="nom de la variable d'environnement qui contient le mot de passe")
+    s.add_argument("--ia-locale", action="store_true", help="IA locale uniquement (pas d'IA en ligne Archivexa)")
     s.set_defaults(func=cmd_bootstrap)
+    s = sub.add_parser("ia-en-ligne", help="activer l'IA en ligne d'Archivexa (organisations en attente)")
+    s.add_argument("--master-key-file")
+    s.set_defaults(func=cmd_online_ai)
     args = p.parse_args(argv)
     args.func(args)
 

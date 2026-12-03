@@ -100,6 +100,8 @@ jobs:
           "$B/python/python.exe" -I -c "from pathlib import Path; from urag_desktop import models; models.ensure(Path('models-cache')); print('modèles vérifiés')"
 
       - name: Test de fumée du lanceur (services réels sous Windows)
+        env:
+          URAG_ONLINE_AI: "0"  # aucune question posée ici : pas d'inscription d'essai inutile
         run: |
           # Comme sur le PC d'un client : les sources du dépôt sont mises à l'écart pendant le test,
           # seul le contenu des ressources de l'installateur peut être importé.
@@ -164,6 +166,10 @@ jobs:
           $img.Save("essai-client\ecran.png")
           Copy-Item -Force "$data\logs\*.log" essai-client\ -ErrorAction SilentlyContinue
           Write-Host "État : $etat"
+          # IA en ligne d'Archivexa activée au premier lancement (ADR-0035) : signalée, sans bloquer
+          # (la passerelle limite les inscriptions d'essai par adresse IP).
+          if ((Get-Content $log -Raw) -match "IA en ligne Archivexa activ") { Write-Host "IA en ligne : activée" }
+          else { Write-Host "::warning::IA en ligne non activée pendant l'essai client" }
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           Get-Process postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
           if ($etat -ne "pret") { Get-Content $log -Tail 80 -ErrorAction SilentlyContinue; throw "Essai client : $etat" }

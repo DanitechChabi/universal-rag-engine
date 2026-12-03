@@ -285,7 +285,7 @@ class OpenAICompatibleAdapter:
             ) as r:
                 if r.status_code != 200:
                     r.read()
-                    raise ProviderError(f"{model.name} : HTTP {r.status_code}")
+                    raise ProviderError(f"{model.name} : {_error_message(r)}")
                 for line in r.iter_lines():
                     if not line.startswith("data: ") or line == "data: [DONE]":
                         continue
@@ -303,6 +303,18 @@ class OpenAICompatibleAdapter:
                     raise ProviderError(f"{model.name} : flux interrompu avant la fin de la réponse")
         except httpx.HTTPError as e:
             raise ProviderError(f"{model.name} : {type(e).__name__}") from e
+
+
+def _error_message(r: httpx.Response) -> str:
+    """Message d'erreur renvoyé par le service (ex. passerelle Archivexa : « Quota du jour atteint »),
+    à défaut le code HTTP. Tronqué : jamais de longue réponse recopiée dans l'interface."""
+    try:
+        message = r.json()["error"]["message"]
+        if isinstance(message, str) and message.strip():
+            return message.strip()[:300]
+    except (ValueError, KeyError, TypeError):
+        pass
+    return f"HTTP {r.status_code}"
 
 
 class AnthropicAdapter:
