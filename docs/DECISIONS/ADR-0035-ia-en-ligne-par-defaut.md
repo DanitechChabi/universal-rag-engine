@@ -93,3 +93,18 @@ Pour un client sensible, l'administrateur passe en IA locale.
 | Fournisseurs | offres gratuites de plusieurs fournisseurs en relais (un compte Archivexa gratuit chacun : OpenRouter, Groq, Mistral, Cerebras…), retenus seulement s'ils déclarent ne pas entraîner sur les données ; OpenRouter : réglage excluant les fournisseurs qui conservent ou entraînent |
 | Fournisseurs retenus (2 décembre 2026, choix du porteur du projet) | dans l'ordre du relais : **Groq, Cerebras, Mistral, Gemini** ; **DeepSeek** seulement s'il existe un accès gratuit (son API directe est payante : exclue par le plafond de 0 $). Mistral (offre gratuite) et Gemini (offre gratuite) peuvent exploiter les requêtes pour améliorer leurs modèles : acceptés par le porteur du projet pour l'essai, placés en fin de relais ; à mentionner dans la page confidentialité et le contrat de licence |
 | Quota par licence | à fixer avec la grille tarifaire (en attendant : celui de l'essai, sans limite de durée) |
+
+## Mise en œuvre (3 décembre 2026)
+
+- Passerelle : `services/gateway` (projet Vercel « ragoria-ia », https://ragoria-ia.vercel.app/v1),
+  relais Groq sur trois modèles gratuits (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`,
+  `openai/gpt-oss-20b`), un seul compte Groq. Une limite par minute ne met un modèle de côté que
+  quelques secondes ; un quota du jour, jusqu'au lendemain.
+- Ragoria : `urag_core.ai.online`. À la création de l'espace (lanceur Windows, `urag-admin bootstrap`),
+  l'organisation est marquée « en attente » ; l'inscription à l'essai et l'ajout du fournisseur
+  « IA en ligne Archivexa » se font dès que la passerelle répond (lancement suivant si hors ligne ;
+  serveur : `urag-admin ia-en-ligne`, appelé par le script d'installation).
+- Désactivation : `--ia-locale` à l'installation serveur, `URAG_ONLINE_AI=0` partout, ou passage en
+  « IA locale uniquement » dans l'administration.
+- Pas encore fait : jeton de licence (en attente de la clé publique d'Archivexa), bascule automatique
+  vers l'IA locale (l'administrateur l'obtient en ajoutant un modèle Ollama au catalogue).
