@@ -93,6 +93,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--docs", type=Path, required=True, help="dossier des PDF du corpus public")
     ap.add_argument("--out", type=Path, required=True, help="carnet Kaggle à produire (.ipynb)")
+    ap.add_argument("--parallele", type=int, help="réponses simultanées d'Ollama (OLLAMA_NUM_PARALLEL)")
     args = ap.parse_args()
 
     n = Settings.model_fields["context_passages"].default  # réglage par défaut du produit
@@ -164,6 +165,15 @@ def main() -> None:
             },
         ],
     }
+    if args.parallele:  # cellule de réglages, avant la mesure
+        sortie = f"/kaggle/working/charge-gpu-parallele-{args.parallele}.json"
+        reglages = [
+            "import os\n",
+            f'os.environ["URAG_OLLAMA_PARALLEL"] = "{args.parallele}"\n',
+            f'os.environ["URAG_SORTIE"] = "{sortie}"\n',
+        ]
+        cellule = {"cell_type": "code", "id": "reglages", "metadata": {}, "execution_count": None, "outputs": []}
+        carnet["cells"].insert(2, {**cellule, "source": reglages})
     args.out.write_text(json.dumps(carnet, ensure_ascii=False), encoding="utf-8")
     print(f"carnet écrit : {args.out} ({args.out.stat().st_size // 1024} Ko)")
 

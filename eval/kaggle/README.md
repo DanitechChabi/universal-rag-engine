@@ -48,3 +48,7 @@ d'Ollama. Modèles : `qwen2.5:14b` (défaut du produit, ADR-0024) puis `qwen2.5:
 
 Réglages facultatifs, par `os.environ[...]` dans une cellule ajoutée avant la mesure : `URAG_MODELES`,
 `URAG_NIVEAUX`, `URAG_DUREE` (secondes par niveau).
+
+Variante : `--parallele 4` ajoute une cellule qui règle `OLLAMA_NUM_PARALLEL=4` (réponses rédigées
+en même temps par Ollama) ; résultat `charge-gpu-parallele-4.json`.
+

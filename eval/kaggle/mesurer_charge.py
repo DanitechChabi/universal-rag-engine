@@ -26,7 +26,7 @@ DUREE = int(os.environ.get("URAG_DUREE", "120"))  # secondes de mesure par nivea
 OLLAMA_VERSION = "0.12.3"  # même version que infrastructure/compose.yml
 OPTIONS = {"temperature": 0.1, "num_ctx": 8192, "num_predict": 800}  # ModelSpec par défaut du produit
 OLLAMA = "http://127.0.0.1:11434"
-SORTIE = "/kaggle/working/charge-gpu.json"
+SORTIE = os.environ.get("URAG_SORTIE", "/kaggle/working/charge-gpu.json")
 
 
 def appel(chemin, corps=None, delai=900):
@@ -135,15 +135,20 @@ def main():
     subprocess.run(
         f"curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION={OLLAMA_VERSION} sh", shell=True, check=True
     )
-    # Réglages par défaut d'Ollama, comme le conteneur du produit (aucune variable OLLAMA_* imposée).
-    subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Par défaut, réglages d'Ollama du conteneur du produit (aucune variable OLLAMA_* imposée).
+    # URAG_OLLAMA_PARALLEL : nombre de réponses rédigées en même temps par Ollama (OLLAMA_NUM_PARALLEL).
+    parallele = os.environ.get("URAG_OLLAMA_PARALLEL")
+    env = dict(os.environ, **({"OLLAMA_NUM_PARALLEL": parallele} if parallele else {}))
+    subprocess.run(["pkill", "-f", "ollama serve"], capture_output=True)  # serveur d'un lancement précédent
+    time.sleep(2)
+    subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     for _ in range(60):
         try:
             version = appel("/api/version")["version"]
             break
         except OSError:
             time.sleep(2)
-    print("Ollama", version, flush=True)
+    print("Ollama", version, "— réponses simultanées :", parallele or "réglage par défaut", flush=True)
 
     if "PROMPTS_GZ_B64" in globals():
         prompts = json.loads(gzip.decompress(base64.b64decode(globals()["PROMPTS_GZ_B64"])))
@@ -154,7 +159,14 @@ def main():
             prompts = json.load(f)
     print(len(prompts), "questions", flush=True)
 
-    rapport = {"gpu": gpu, "ollama": version, "options": OPTIONS, "duree_par_niveau": DUREE, "modeles": []}
+    rapport = {
+        "gpu": gpu,
+        "ollama": version,
+        "ollama_num_parallel": parallele or "défaut",
+        "options": OPTIONS,
+        "duree_par_niveau": DUREE,
+        "modeles": [],
+    }
     for modele in MODELES:
         t = time.time()
         tire = subprocess.run(["ollama", "pull", modele], capture_output=True, text=True)
