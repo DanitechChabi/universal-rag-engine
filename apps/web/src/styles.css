@@ -372,6 +372,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 /* Accueil */
 .welcome { flex: 1; display: grid; align-content: center; justify-items: center; gap: 26px; padding: 24px clamp(16px, 4vw, 40px) 40px; background: var(--hero); overflow: auto; }
 .welcome-head { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.welcome-wordmark { width: min(260px, 70vw); height: auto; animation: rise .6s var(--ease) both; }
 .welcome-mark { width: 52px; height: 52px; filter: drop-shadow(0 10px 24px rgb(0 0 0 / 22%)); animation: rise .6s var(--ease) both; }
 .welcome-title { font-size: clamp(28px, 4vw, 38px); font-weight: 680; letter-spacing: -.035em; line-height: 1.1; animation: rise .6s .05s var(--ease) both; }
 .welcome-title em { font-style: normal; color: var(--gold); }

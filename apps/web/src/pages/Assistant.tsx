@@ -1,4 +1,4 @@
-import { ThemedLogo } from "../components/ThemedLogo";
+import { ChalkWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -343,8 +343,8 @@ export function Assistant() {
         {empty ? (
           <div className="welcome">
             <div className="welcome-head">
-              {/* Tracé du R en boucle tant qu'aucune question n'est partie : l'accueil disparaît ensuite. */}
-              <ThemedLogo className="welcome-mark" thinking />
+              {/* « Ragoria » écrit à la craie en boucle tant qu'aucune question n'est partie : l'accueil disparaît ensuite. */}
+              <ChalkWordmark className="welcome-wordmark" />
               <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
               <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
             </div>

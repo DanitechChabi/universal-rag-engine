@@ -8,3 +8,13 @@ export function ThemedLogo({ className, thinking = false }: { className?: string
     </>
   );
 }
+
+/** « Ragoria » écrit à la craie, trait après trait, en boucle (accueil de l'assistant). */
+export function ChalkWordmark({ className }: { className?: string }) {
+  return (
+    <>
+      <img className={`${className ?? ""} only-light`} src="/wordmark-trace-encre.svg" alt="Ragoria" width={340} height={100} />
+      <img className={`${className ?? ""} only-dark`} src="/wordmark-trace-clair.svg" alt="Ragoria" width={340} height={100} />
+    </>
+  );
+}
