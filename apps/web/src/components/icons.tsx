@@ -5,7 +5,8 @@ const svg = (d: string) =>
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
         {title && <title>{title}</title>}
-        <path d={d} />
+        {/* pathLength : permet de retracer l'icône au clic (animation .clic). */}
+        <path d={d} pathLength={1} />
       </svg>
     );
   };

@@ -27,6 +27,14 @@ const COLLAPSE_KEY = "urag.sidebar";
 
 type ConversationSummary = { id: string; title: string | null; updated_at: string };
 
+/** Rejoue l'animation de l'icône cliquée (retracé à la craie + mouvement propre, voir .clic dans styles.css). */
+export function animer(e: { currentTarget: Element }) {
+  const el = e.currentTarget.querySelector(".ico") ?? e.currentTarget;
+  el.classList.remove("clic");
+  void (el as HTMLElement).offsetWidth; // relance l'animation même sur des clics répétés
+  el.classList.add("clic");
+}
+
 function readCollapsed(): boolean {
   try {
     return localStorage.getItem(COLLAPSE_KEY) === "collapsed";
@@ -137,7 +145,8 @@ export function Layout() {
           <button
             className="icon-btn sb-collapse"
             type="button"
-            onClick={toggleCollapsed}
+            onClick={(e) => { animer(e); toggleCollapsed(); }}
+            data-icon="sidebar"
             aria-label={collapsed ? t.nav.expand : t.nav.collapse}
             title={collapsed ? t.nav.expand : t.nav.collapse}
           >
@@ -145,7 +154,7 @@ export function Layout() {
           </button>
         </div>
         {asks && (
-          <button className="sb-new" type="button" onClick={newConversation} title={`${a.newConversation} (Ctrl+Maj+O)`}>
+          <button className="sb-new" type="button" onClick={(e) => { animer(e); newConversation(); }} data-icon="new" title={`${a.newConversation} (Ctrl+Maj+O)`}>
             <IconPlus />
             <span>{a.newConversation}</span>
             <span className="kbd">Ctrl ⇧ O</span>
@@ -155,8 +164,9 @@ export function Layout() {
           {links.length > 0 && (
             <nav className="nav" aria-label="Navigation principale">
               {links.map((l) => (
-                <NavLink key={l.to} to={l.to} title={l.label}>
-                  {l.icon}
+                <NavLink key={l.to} to={l.to} title={l.label} onClick={animer}>
+                  {/* Enveloppe animée : la classe du lien est réécrite par le routeur à chaque navigation. */}
+                  <i className="ico" data-icon={l.to.slice(1)}>{l.icon}</i>
                   <span>{l.label}</span>
                 </NavLink>
               ))}
@@ -179,10 +189,10 @@ export function Layout() {
               <span className="dot" />
               {t.aiMode[me?.ai_mode ?? "local_only"]}
             </span>
-            <button className="icon-btn" type="button" onClick={toggleTheme} title={`${t.nav.theme} (${t.nav.themes[theme]})`} aria-label={t.nav.theme}>
+            <button className="icon-btn" type="button" onClick={(e) => { animer(e); toggleTheme(); }} data-icon="theme" title={`${t.nav.theme} (${t.nav.themes[theme]})`} aria-label={t.nav.theme}>
               <IconTheme />
             </button>
-            <button className="icon-btn" type="button" onClick={() => void logout()} title={t.nav.logout} aria-label={t.nav.logout}>
+            <button className="icon-btn" type="button" onClick={(e) => { animer(e); void logout(); }} data-icon="logout" title={t.nav.logout} aria-label={t.nav.logout}>
               <IconLogout />
             </button>
           </div>

@@ -750,3 +750,30 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 :root[data-theme="dark"] .only-light { display: none; }
 :root[data-theme="dark"] .only-dark { display: inline-block; }
 .welcome-mark { filter: drop-shadow(0 8px 22px rgb(233 185 73 / 18%)); }
+
+
+.ico { display: inline-flex; font-style: normal; flex: none; }
+/* Icônes de la barre latérale animées au clic : le trait se retrace à la craie, plus un geste propre à chacune. */
+.clic svg path { animation: retrace .55s cubic-bezier(.6, 0, .3, 1); }
+@keyframes retrace { from { stroke-dasharray: 1 1.01; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1.01; stroke-dashoffset: 0; } }
+.clic svg { animation: tape .45s var(--ease); transform-origin: 50% 50%; }
+@keyframes tape { 40% { transform: scale(.82); } 75% { transform: scale(1.12); } }
+[data-icon="tableau-de-bord"].clic svg { animation-name: tuiles; }
+@keyframes tuiles { 30% { transform: scale(.8) rotate(-6deg); } 70% { transform: scale(1.15) rotate(4deg); } }
+[data-icon="sources"].clic svg { animation-name: saut; }
+@keyframes saut { 35% { transform: translateY(-4px) scale(1, 1.06); } 65% { transform: translateY(1px) scale(1.08, .92); } }
+[data-icon="documents"].clic svg { animation-name: page; animation-duration: .55s; }
+@keyframes page { 50% { transform: perspective(60px) rotateY(-55deg); } }
+[data-icon="journal"].clic svg { animation-name: secoue; }
+@keyframes secoue { 20% { transform: rotate(-12deg); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-5deg); } }
+[data-icon="administration"].clic svg { animation-name: engrenage; animation-duration: .6s; }
+@keyframes engrenage { to { transform: rotate(180deg); } }
+[data-icon="theme"].clic svg { animation-name: lune; animation-duration: .55s; }
+@keyframes lune { 50% { transform: rotate(-40deg) scale(.85); } }
+[data-icon="logout"].clic svg { animation-name: sortie; }
+@keyframes sortie { 50% { transform: translateX(3px); } }
+[data-icon="new"].clic svg { animation-name: plus; }
+@keyframes plus { to { transform: rotate(90deg); } }
+[data-icon="sidebar"].clic svg { animation-name: volet; }
+@keyframes volet { 50% { transform: scaleX(.7); } }
+@media (prefers-reduced-motion: reduce) { .clic svg, .clic svg path { animation: none !important; } }
