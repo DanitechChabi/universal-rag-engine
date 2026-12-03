@@ -35,6 +35,8 @@ docker build -q ${URAG_BUILD_ARGS:-} -f "$ROOT/infrastructure/docker/app.Dockerf
 # shellcheck disable=SC2086
 docker build -q ${URAG_BUILD_ARGS:-} ${URAG_WEB_BUILD_ARGS:-} -f "$ROOT/infrastructure/docker/web.Dockerfile" \
   -t urag-web:latest "$ROOT"
+# Version construite, pour que la mise à jour automatique ne reconstruise pas sans raison.
+git -C "$ROOT" rev-parse HEAD > "$ROOT/.git/urag-images-construites" 2>/dev/null || true
 
 step "Documents d'essai (corpus public, empreintes vérifiées)"
 mkdir -p "$DOCS/corpus"
@@ -83,6 +85,10 @@ fi
 
 # Copie lisible par l'utilisateur du codespace (privé), pour l'ouvrir dans l'éditeur.
 ACCES="$HOME/ACCES-ESSAI.txt"
+if [[ -n "${CODESPACE_NAME:-}" ]]; then
+  step "Mises à jour automatiques à chaque démarrage du codespace"
+  bash "$ROOT/infrastructure/scripts/codespaces-maj.sh" installer
+fi
 sudo cat "$DATA/server/premier-administrateur.txt" > "$ACCES"
 chmod 600 "$ACCES"
 

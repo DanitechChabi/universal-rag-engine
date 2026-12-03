@@ -60,6 +60,20 @@ politique, puis testez le modèle. Les extraits des documents partent alors chez
   30 minutes d'inactivité.
 - **Reprendre** : github.com/codespaces → votre codespace ; les services redémarrent seuls et
   les données sont conservées.
+- **Mises à jour automatiques** : à chaque démarrage, le codespace récupère la dernière version
+  de la branche extraite, reconstruit les images si le code a changé (quelques minutes) et
+  relance Ragoria. En place d'office dans un codespace créé avec cette version ; pour un codespace
+  plus ancien, une seule fois :
+
+  ```bash
+  bash infrastructure/scripts/codespaces-maj.sh installer
+  ```
+
+  Ensuite : `… codespaces-maj.sh journal` (ce qu'a fait la dernière mise à jour),
+  `… maintenant` (sans attendre le prochain démarrage), `… retirer` (arrêter). Si vous modifiez
+  des fichiers suivis par Git dans le codespace, la mise à jour du code est sautée et la version
+  actuelle est conservée. Réservé à l'essai : sur un serveur, les mises à jour se font à la main
+  (`DEPLOYMENT.md`).
 - **Supprimer** après l'essai : github.com/codespaces → « … » → Delete. L'espace disque est
   aussi décompté (15 Go-mois gratuits) tant que le codespace existe.
 
