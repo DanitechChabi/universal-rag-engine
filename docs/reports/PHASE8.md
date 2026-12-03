@@ -13,7 +13,7 @@ installations pilotes restent à faire (§5).
 |---|---|---|
 | Audit des licences des dépendances, contrôle automatique en CI (aucune AGPL/SSPL/GPL livrée) | livrable 29 | `tools/verifier_licences.py`, `docs/LICENCES.md` |
 | Revue de sécurité : 7 défauts corrigés (dossiers indexables fixés par l'installation, blocage de connexion contourné en parallèle, limite par adresse, bombe de décompression, super-administrateur protégé, cookies de déconnexion, en-têtes d'erreur) | §12 | `docs/reports/SECURITE-PHASE8.md`, ADR-0026, `test_phase8` |
-| Essai gratuit dans GitHub Codespaces ; mode derrière un relais HTTPS | — | `docs/ESSAI-CODESPACES.md`, essai réel du porteur du projet |
+| Essai gratuit dans GitHub Codespaces ; mode derrière un relais HTTPS ; mise à jour automatique à chaque démarrage | — | `docs/ESSAI-CODESPACES.md`, essai réel du porteur du projet |
 | Réponse naturelle aux échanges ordinaires (salutations, remerciements), sans document ni fait | §8 | ADR-0027, tests unitaires et d'intégration |
 | Conversations : renommer, supprimer, rechercher | §8.4 | Playwright, intégration |
 | Export d'une réponse ou d'une conversation en PDF, Word, Markdown, avec les sources | §8.4, §10.4 | Playwright, intégration |
@@ -32,6 +32,7 @@ installations pilotes restent à faire (§5).
 | `docs/API.md` aligné sur les routes réellement livrées (comparaison automatique avec OpenAPI) ; routes non livrées listées avec leur raison | — | `docs/API.md` §2.1 |
 | Guides de l'utilisateur, de l'administrateur et de dépannage (livrables 22 à 24) | §23 | `docs/GUIDE-UTILISATEUR.md`, `docs/GUIDE-ADMINISTRATEUR.md`, `docs/GUIDE-DEPANNAGE.md` (relus contre le code ; liens vérifiés) |
 | Charge réelle de la génération sur GPU (Tesla T4, Ollama du produit, 1 à 8 utilisateurs) : réponses rédigées une par une avec le réglage par défaut ; 14b ≈ 6,5 réponses/min, 7b ≈ 12,5 ; aucun échec, aucune réponse inventée | §14.4, §20.5 | `docs/reports/CHARGE-GPU.md`, `charge-gpu-t4.json` |
+| Deuxième mesure GPU, 4 réponses simultanées : attente avant la réponse divisée par 2 à 4 jusqu'à 4 utilisateurs, débit presque inchangé ; réglage `URAG_OLLAMA_NUM_PARALLEL` (défaut 1) suivi par le modèle de l'installation ; « réponses simultanées » par modèle dans l'écran IA | §14.4, §20.5 | `docs/reports/CHARGE-GPU.md` §4–5, `charge-gpu-t4-parallele-4.json`, tests d'intégration et Playwright |
 
 ## 2. Tests exécutés et résultats (fin de phase)
 
