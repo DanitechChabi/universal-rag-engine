@@ -138,11 +138,26 @@ demandes attendent (60 s au plus) puis reçoivent « serveur occupé » (503). L
 | `URAG_SEARCH_QUEUE_TIMEOUT_S` | 60 | attente maximale avant le refus 503 |
 | (démarrage) | — | les modèles sont préchargés avant que l'API ne se déclare prête (≈ 5 s) : la première question n'attend plus leur chargement (30,5 s → 3,7 s mesurés) |
 | `URAG_RERANK_CANDIDATES` | 10 | passages reclassés (ADR-0021 : même qualité que 20, deux fois plus rapide) |
-| `max_concurrency` d'un modèle | écran « IA » | générations simultanées **par processus de l'API** |
+| `max_concurrency` d'un modèle | API : `PATCH /api/v1/admin/ai/models/{id}` (pas encore dans l'écran IA) | générations simultanées **par processus de l'API** |
 
 **Modèle de génération local** (ADR-0024) : télécharger `qwen2.5:14b` (GPU de 12 Go et plus)
 ou `qwen2.5:7b` (8 Go) dans Ollama, puis le déclarer et le tester dans l'écran « IA » de
-l'administration (`ollama pull qwen2.5:14b`). Mesuré sur un Tesla T4 : 7 à 9 s par réponse.
+l'administration (`ollama pull qwen2.5:14b`).
+
+**Génération sur GPU, mesurée sous charge** (Tesla T4, `docs/reports/CHARGE-GPU.md`) :
+
+| Modèle | Seul : début / fin de réponse | Réponses par minute | Mémoire GPU |
+|---|---|---|---|
+| `qwen2.5:14b` | 5,5 s / 8 s | ≈ 6,5 à 9 | 10,7 Go (réglage 1) ; 16 Go sur deux cartes (réglage 4) |
+| `qwen2.5:7b` | 2,8 s / 4,3 s | ≈ 12,5 à 15 | 5,4 Go (réglage 1) ; 6,7 Go (réglage 4) |
+
+| Paramètre (`infrastructure/.env`) | Défaut | Rôle |
+|---|---|---|
+| `URAG_OLLAMA_NUM_PARALLEL` | 1 | réponses rédigées en même temps par Ollama. 1 : une par une (chaque personne en file ajoute ≈ 9 s avec le 14b, ≈ 4 s avec le 7b). 4 : chacun voit sa réponse commencer vite (7b : 4,8 s au lieu de 16 s à 4 utilisateurs) ; plus de mémoire GPU. Porter alors les générations simultanées du modèle à 4 : `PATCH /api/v1/admin/ai/models/{id}` avec `{"max_concurrency": 4}` (pas encore dans l'écran IA). |
+
+Choix : 14b et réglage 1 pour une petite équipe (≈ 10 personnes) avec une carte de 16 Go ;
+7b et réglage 4 jusqu'à ≈ 20 à 30 personnes ; au-delà, carte de 24 Go et plus ou deux cartes.
+Après un changement : `docker compose up -d ollama`.
 
 ---
 

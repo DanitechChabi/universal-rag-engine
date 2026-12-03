@@ -115,6 +115,10 @@ services:
     logging: *logging
     volumes: ["${URAG_DATA_DIR}/ollama:/root/.ollama"]
     networks: [internal, egress]
+    environment:
+      # Réponses rédigées en même temps (docs/reports/CHARGE-GPU.md) : 1 = une par une, le
+      # comportement mesuré par défaut ; 4 = chacun voit sa réponse commencer vite, plus de mémoire.
+      OLLAMA_NUM_PARALLEL: ${URAG_OLLAMA_NUM_PARALLEL:-1}
     # GPU NVIDIA : ajouter « -f compose.gpu.yml » (scripts/install-server.sh le fait s'il en trouve un).
 
   tika:

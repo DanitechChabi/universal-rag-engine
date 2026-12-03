@@ -71,12 +71,60 @@ documents disponibles ne permettent pas de répondre ». Limite de cette mesure 
 scannés), le passage utile n'était donc pas transmis. Le classement de qualité des modèles reste
 celui de la phase 5 (`COMPARAISON-MODELES-LOCAUX.md`, ADR-0024).
 
-## 4. Suite
+## 4. Deuxième mesure : 4 réponses rédigées en même temps
 
-1. **Mesure avec 4 réponses simultanées** (`OLLAMA_NUM_PARALLEL=4`, carnet
-   `preparer_charge.py --parallele 4`) : si le débit augmente, le réglage sera ajouté au conteneur
-   Ollama du produit et la recommandation de matériel mise à jour.
-2. Essai complet sur un serveur GPU loué (installation `install-server.sh`, recherche +
+Mêmes conditions, avec `OLLAMA_NUM_PARALLEL=4`
+([`charge-gpu-t4-parallele-4.json`](charge-gpu-t4-parallele-4.json)). Aucun échec.
+
+Mémoire : le 14b ne tient plus sur une carte (réserve de contexte pour 4 réponses) et Ollama le
+répartit sur les **deux** T4 (8,1 + 8,2 Go) ; le 7b reste sur une carte (6,7 Go).
+
+| Modèle | Utilisateurs | Début de réponse, médiane (1 → 4) | Réponse complète, médiane (1 → 4) | Questions/min (1 → 4) |
+|---|---|---|---|---|
+| 14b | 1 | 5,5 → **3,5 s** | 8,2 → 5,4 s | 7,5 → 10,6 |
+| 14b | 2 | 14,4 → **6,5 s** | 17,9 → 15,4 s | 6,5 → 8,1 |
+| 14b | 4 | 32,6 → **9,1 s** | 35,5 → 23,2 s | 6,6 → 9,1 |
+| 14b | 8 | 69,2 → **35,6 s** | 71,4 → 49,6 s | 6,3 → 8,6 |
+| 7b | 1 | 2,8 → 2,7 s | 4,3 → 4,2 s | 12,9 → 13,1 |
+| 7b | 2 | 7,6 → **3,7 s** | 9,8 → 9,1 s | 11,8 → 12,3 |
+| 7b | 4 | 16,3 → **4,8 s** | 17,5 → 15,8 s | 12,6 → 14,9 |
+| 7b | 8 | 31,7 → **21,8 s** | 33,4 → 30,5 s | 13,6 → 13,9 |
+
+**Lecture.**
+
+1. **Le débit total change peu** sur une T4 (7b : + 5 à 15 % ; 14b : ≈ + 35 %, mais avec deux
+   cartes au lieu d'une) : la T4 est limitée par sa mémoire, pas par le nombre de réponses en
+   cours. Les réponses simultanées s'écrivent plus lentement chacune (2 à 9 jetons/s).
+2. **L'attente ressentie baisse fortement** : chacun voit sa réponse commencer 2 à 4 fois plus
+   tôt jusqu'à 4 utilisateurs (7b : 4,8 s au lieu de 16,3 s), au lieu d'attendre son tour.
+3. Le gain sur le 14b seul (5,5 → 3,5 s) vient sans doute du passage sur deux cartes et de la
+   variabilité des machines Kaggle ; il n'est pas attribué au réglage.
+
+## 5. Décisions
+
+- Réglage ajouté au produit : `URAG_OLLAMA_NUM_PARALLEL` (fichier `.env` du serveur), transmis à
+  Ollama. **Défaut 1** (comportement mesuré, sûr sur une seule carte de 16 Go) ; **4 conseillé**
+  quand la mémoire GPU le permet (7b sur une carte de 12 Go et plus ; 14b sur 24 Go et plus, ou
+  deux cartes de 16 Go). Sans assez de mémoire, Ollama déborderait sur le processeur : non mesuré,
+  à éviter.
+- Pour en profiter, la limite du produit doit suivre : générations simultanées du modèle
+  (`max_concurrency`, 2 par défaut, **par processus de l'API**) à porter à 4 sur un serveur à un
+  processus, par `PATCH /api/v1/admin/ai/models/{id}` ; ce réglage n'est pas encore proposé dans
+  l'écran IA.
+- Guide de dimensionnement mis à jour : `DEPLOYMENT.md` §2.4.
+
+| Équipe (questions surtout à quelques-uns en même temps) | Conseil, d'après ces mesures sur T4 |
+|---|---|
+| Jusqu'à ≈ 10 personnes, précision d'abord | 14b, une carte de 16 Go, réglage 1 : 5,5 s pour commencer seul, ≈ 15 s à deux |
+| Jusqu'à ≈ 20 à 30 personnes | 7b, réglage 4 : moins de 5 s pour commencer jusqu'à 4 questions simultanées |
+| Au-delà, ou 14b avec plusieurs utilisateurs simultanés | carte plus récente et plus large (24 Go et plus) ou deux cartes, réglage 4 ; à mesurer sur le serveur loué |
+
+Ces effectifs supposent que peu de personnes posent une question **à la même seconde** ; ils
+restent à confirmer par l'essai sur serveur loué et par les installations pilotes.
+
+## 6. Suite
+
+1. Essai complet sur un serveur GPU loué (installation `install-server.sh`, recherche +
    rédaction de bout en bout), toujours à faire.
-3. `preparer_charge.py` : ajouter l'OCR des documents numérisés pour que tous les extraits soient
+2. `preparer_charge.py` : ajouter l'OCR des documents numérisés pour que tous les extraits soient
    complets.
