@@ -23,8 +23,8 @@ executer() {
   # Dans le conteneur de mise à jour (Alpine, root) : git est exécuté sous le propriétaire du
   # dépôt, pour que les fichiers restent modifiables dans l'éditeur.
   echo "== $(date '+%Y-%m-%d %H:%M:%S') : mise à jour de $ROOT"
-  apk add -q --no-cache git su-exec >/dev/null
-  cd "$ROOT"
+  apk add -q --no-cache git su-exec >/dev/null || { echo "outils : installation impossible (réseau ?)"; return 1; }
+  cd "$ROOT" || return 1
   proprio=$(stat -c %u:%g .)
   g() { HOME=/tmp su-exec "$proprio" git -c safe.directory='*' "$@"; }
   branche=$(g rev-parse --abbrev-ref HEAD)
@@ -40,25 +40,30 @@ executer() {
     echo "images : déjà à jour"
   else
     echo "images : construction (quelques minutes si le code a changé)"
+    # Chaque échec arrête la mise à jour (set -e est sans effet ici : fonction appelée avec ||).
     # shellcheck disable=SC2086
-    docker build -q ${URAG_BUILD_ARGS:-} -f infrastructure/docker/app.Dockerfile -t urag-app:latest . >/dev/null
+    docker build -q ${URAG_BUILD_ARGS:-} -f infrastructure/docker/app.Dockerfile -t urag-app:latest . >/dev/null \
+      || { echo "images : échec de la construction du moteur"; return 1; }
     # shellcheck disable=SC2086
-    docker build -q ${URAG_BUILD_ARGS:-} -f infrastructure/docker/web.Dockerfile -t urag-web:latest . >/dev/null
-    echo "$version" > "$marque"
-    chown "$proprio" "$marque"
+    docker build -q ${URAG_BUILD_ARGS:-} -f infrastructure/docker/web.Dockerfile -t urag-web:latest . >/dev/null \
+      || { echo "images : échec de la construction de l'interface"; return 1; }
+    echo "$version" > "$marque" && chown "$proprio" "$marque"
+    # Les anciennes versions des images, devenues sans nom, rempliraient le disque du codespace.
+    docker image prune -f >/dev/null || true
     echo "images : construites"
   fi
-  if [ -f infrastructure/.env ]; then
-    (cd infrastructure && docker compose up -d --remove-orphans 2>&1 | tail -n 3)
-    echo "Ragoria relancé ; prochaine mise à jour au prochain démarrage du codespace"
-  else
+  if [ ! -f infrastructure/.env ]; then
     echo "Ragoria n'est pas encore installé (infrastructure/.env absent) : rien à relancer"
+    return 0
   fi
+  (cd infrastructure && docker compose up -d) >/tmp/compose.log 2>&1 \
+    || { tail -n 5 /tmp/compose.log; echo "relance : échec"; return 1; }
+  echo "Ragoria relancé ; prochaine mise à jour au prochain démarrage du codespace"
 }
 
 case "${1:-}" in
   executer)
-    executer || echo "échec de la mise à jour (voir ci-dessus) ; Ragoria garde sa version actuelle"
+    executer || echo "mise à jour interrompue (voir ci-dessus) ; Ragoria garde la version qui tournait"
     # Le service reste en attente jusqu'au prochain démarrage, où Docker le relance.
     exec sleep 2147483647
     ;;
