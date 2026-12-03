@@ -26,4 +26,5 @@ if sudo test -f "$ACCES"; then
   volumes+=(-v "$tmp:/tmp/acces.txt:ro")
   args+=(--password-file /tmp/acces.txt)
 fi
-docker run --rm -it --network host "${volumes[@]}" --entrypoint python urag-app:latest /tmp/preparer.py "${args[@]}"
+# Sous l'utilisateur courant : la copie temporaire (mktemp, droits 600) lui appartient.
+docker run --rm -it --network host --user "$(id -u):$(id -g)" -e HOME=/tmp "${volumes[@]}" --entrypoint python urag-app:latest /tmp/preparer.py "${args[@]}"

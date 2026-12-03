@@ -27,7 +27,7 @@ ALPHABET = string.ascii_letters + string.digits
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--url", required=True)
-    p.add_argument("--login", default="admin", help="administrateur de l'organisation")
+    p.add_argument("--login", help="administrateur de l'organisation (par défaut : celui du fichier, sinon admin)")
     p.add_argument("--password-file", type=Path, help="fichier du premier administrateur (sinon demandé)")
     p.add_argument("--compte", default="site-demo", help="identifiant du compte de service à créer")
     args = p.parse_args()
@@ -35,16 +35,23 @@ def main() -> int:
     c = httpx.Client(base_url=f"{args.url.rstrip('/')}/api/v1", timeout=60, trust_env=False)
 
     def connexion(mot_de_passe: str) -> dict[str, str] | None:
-        r = c.post("/auth/login", json={"login": args.login, "password": mot_de_passe})
+        r = c.post("/auth/login", json={"login": login, "password": mot_de_passe})
         return {"Authorization": f"Bearer {r.json()['access_token']}"} if r.status_code == 200 else None
 
-    h = None
+    def valeur(lignes: list[str], cle: str) -> str:
+        return next((x.split(":", 1)[1].strip() for x in lignes if x.startswith(cle) and ":" in x), "")
+
+    lignes: list[str] = []
     if args.password_file and args.password_file.is_file():
-        lignes = args.password_file.read_text(encoding="utf-8").splitlines()
-        provisoire = next((x.split(":", 1)[1].strip() for x in lignes if "mot de passe" in x), "")
-        h = connexion(provisoire) if provisoire else None
+        try:
+            lignes = args.password_file.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lignes = []  # illisible : le mot de passe sera demandé
+    login = args.login or valeur(lignes, "identifiant") or "admin"
+    provisoire = valeur(lignes, "mot de passe")
+    h = connexion(provisoire) if provisoire else None
     while h is None:
-        mot_de_passe = getpass.getpass(f"Mot de passe actuel de « {args.login} » dans Ragoria : ")
+        mot_de_passe = getpass.getpass(f"Mot de passe actuel de « {login} » dans Ragoria : ")
         if not mot_de_passe:
             return 1
         h = connexion(mot_de_passe)
