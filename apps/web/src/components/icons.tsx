@@ -19,6 +19,7 @@ export const IconAdmin = svg("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-
 export const IconLogout = svg("M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10");
 export const IconTheme = svg("M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z");
 export const IconSend = svg("M12 19V5M6 11l6-6 6 6");
+export const IconMic = svg("M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6");
 export const IconStop = svg("M8 8h8v8H8z");
 export const IconCopy = svg("M9 9h11v11H9zM5 15H4V4h11v1");
 export const IconOpen = svg("M14 4h6v6M20 4l-9 9M18 14v6H4V6h6");

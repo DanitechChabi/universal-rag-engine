@@ -23,8 +23,11 @@ micro (navigateur ou application) ─► fin de phrase détectée (silence)
 
 - La question transcrite passe par le **même chemin** qu'une question tapée : filtrage des droits,
   citations, journal. Rien n'est contourné.
-- Le texte reconnu reste affiché et modifiable : la conversation vocale ne remplace pas la saisie.
-- L'utilisateur peut interrompre à tout moment (bouton, ou parler pendant la lecture).
+- Le texte reconnu s'affiche dans la conversation comme une question tapée ; la saisie au clavier
+  reste disponible à tout moment.
+- L'utilisateur peut interrompre à tout moment : « J'ai fini » (envoie tout de suite), « Interrompre »
+  (coupe la lecture et réécoute), « Terminer » (arrête tout). L'interruption *en parlant* pendant la
+  lecture n'est pas retenue : l'écho des haut-parleurs la déclencherait à tort.
 
 ### Transcription (voix → texte)
 
@@ -68,3 +71,19 @@ la mise en forme ne sont pas lues.
   testable en intégration continue, sans micro).
 - La détection de fin de phrase se fait par le niveau sonore : un environnement bruyant peut la
   retarder ; un bouton « J'ai fini » reste disponible.
+
+## Mise en œuvre (interface, 3 décembre 2026)
+
+- `apps/web/src/voice.ts` : enregistrement (`MediaRecorder`, webm/opus, ou mp4 sur Safari), niveau
+  sonore (`AnalyserNode`), détection de fin de phrase `FinDePhrase` (seuil calé sur le bruit de fond de
+  la première demi-seconde, fin après 1,3 s de silence, abandon sans envoi après 8 s sans parole,
+  arrêt à 60 s), lecture par phrases courtes avec garde-fou si aucune voix n'est installée.
+- Bouton micro dans la zone de saisie, affiché seulement si `GET /api/v1/transcribe` l'autorise
+  (sinon grisé, avec la raison) ; information affichée avant la première écoute.
+- Les questions dictées successives restent dans la même conversation.
+- Caddy : `Permissions-Policy` autorise désormais le micro pour le site lui-même
+  (`microphone=(self)`) ; caméra et géolocalisation restent interdites.
+- Tests : `src/voice.test.ts` (détection de fin de phrase, texte lu, formats) ;
+  `tests/e2e/voix.spec.ts` (vrai Chromium, micro simulé par un fichier WAV, vrai `/chat` ; seule la
+  transcription externe est simulée).
+

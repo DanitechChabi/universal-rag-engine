@@ -7,6 +7,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { api, ApiError, API } from "../api";
 import { useAuth } from "../auth";
 import { streamChat, type Citation, type ModelInfo } from "../chat";
+import { ecouter, lire, lireStop, micPossible, transcrire, type Disponibilite, type Ecoute } from "../voice";
 import {
   IconAlert,
   IconAnchor,
@@ -21,6 +22,7 @@ import {
   IconLock,
   IconOpen,
   IconQuestion,
+  IconMic,
   IconSend,
   IconShield,
   IconStop,
@@ -94,6 +96,9 @@ export function Assistant() {
   const streaming = turns.some((x) => x.status === "streaming");
   // Conversation créée par la question en cours : son historique est déjà affiché.
   const createdHere = useRef<string | null>(null);
+  // Conversation courante lue par la boucle vocale, qui enchaîne les questions sans nouveau rendu.
+  const convRef = useRef(conversationId);
+  convRef.current = conversationId;
 
   const usable = useQuery({
     queryKey: ["models"],
@@ -114,7 +119,9 @@ export function Assistant() {
   useEffect(() => {
     if (!fresh) return;
     abortRef.current?.abort();
+    arreterVocal();
     createdHere.current = null;
+    convRef.current = null;
     setTurns([]);
     setTitle(null);
     setSelected(null);
@@ -183,13 +190,16 @@ export function Assistant() {
     setTurns((all) => all.map((x) => (x.key === key ? { ...x, ...(typeof change === "function" ? change(x) : change) } : x)));
   }
 
-  async function ask(e?: FormEvent) {
+  /** Pose la question (tapée, ou dictée : `dictee`) ; renvoie le texte final de la réponse. */
+  async function ask(e?: FormEvent, dictee?: string): Promise<string | null> {
     e?.preventDefault();
-    const text = question.trim();
-    if (!text || streaming) return;
+    const text = (dictee ?? question).trim();
+    if (!text || (streaming && dictee === undefined)) return null;
     const key = crypto.randomUUID();
     const task = mode === "question" ? null : mode;
-    setQuestion("");
+    let final: string | null = null;
+    const conversation = convRef.current;
+    if (dictee === undefined) setQuestion("");
     pinned.current = true;
     setTurns((all) => [
       ...all,
@@ -202,7 +212,7 @@ export function Assistant() {
     try {
       await streamChat(
         text,
-        conversationId,
+        conversation,
         controller.signal,
         (ev) => {
           switch (ev.name) {
@@ -214,8 +224,9 @@ export function Assistant() {
                 rewritten: ev.data.question_reformulee,
                 reworked: ev.data.reprise ?? false,
               });
-              if (!conversationId) {
+              if (!conversation) {
                 createdHere.current = ev.data.conversation_id;
+                convRef.current = ev.data.conversation_id;
                 setParams({ c: ev.data.conversation_id }, { replace: true });
               }
               break;
@@ -229,6 +240,7 @@ export function Assistant() {
               patch(key, { citations: ev.data.items });
               break;
             case "done":
+              final = ev.data.insufficient ? a.insufficientTitle : ev.data.answer;
               // Texte validé par le serveur : citations vérifiées, liens et images retirés.
               patch(key, {
                 content: ev.data.answer,
@@ -260,7 +272,138 @@ export function Assistant() {
       abortRef.current = null;
       void queryClient.invalidateQueries({ queryKey: ["conversations"] });
     }
+    return final;
   }
+
+  // Conversation vocale mains libres (ADR-0036) : écoute → transcription → question → lecture → écoute…
+  const av = t.voice;
+  const dictee = useQuery({
+    queryKey: ["transcribe"],
+    queryFn: () => api<Disponibilite>("/transcribe"),
+    enabled: micPossible(),
+    staleTime: 60_000,
+  });
+  const [vocal, setVocal] = useState<null | "info" | "ecoute" | "transcription" | "reponse" | "lecture">(null);
+  const [niveau, setNiveau] = useState(0);
+  const [vocalErreur, setVocalErreur] = useState<string | null>(null);
+  const voix = useRef<{ actif: boolean; ecoute: Ecoute | null }>({ actif: false, ecoute: null });
+
+  function arreterVocal() {
+    voix.current.actif = false;
+    voix.current.ecoute?.annuler();
+    voix.current.ecoute = null;
+    lireStop();
+    setVocal(null);
+    setNiveau(0);
+  }
+  useEffect(() => () => arreterVocal(), []);
+
+  function demarrerVocal() {
+    setVocalErreur(null);
+    let vu = false;
+    try {
+      vu = localStorage.getItem("ragoria.voix.info") === "1";
+    } catch {
+      // stockage indisponible : l'information est simplement réaffichée
+    }
+    if (vu) void boucleVocale();
+    else setVocal("info");
+  }
+
+  function accepterInfo() {
+    try {
+      localStorage.setItem("ragoria.voix.info", "1");
+    } catch {
+      // idem
+    }
+    void boucleVocale();
+  }
+
+  async function boucleVocale() {
+    if (voix.current.actif) return;
+    voix.current.actif = true;
+    abortRef.current?.abort();
+    while (voix.current.actif) {
+      setVocal("ecoute");
+      let ecoute: Ecoute;
+      try {
+        ecoute = await ecouter(setNiveau);
+      } catch {
+        setVocalErreur(av.micRefused);
+        break;
+      }
+      voix.current.ecoute = ecoute;
+      const son = await ecoute.resultat;
+      voix.current.ecoute = null;
+      setNiveau(0);
+      if (!voix.current.actif) break;
+      if (!son) {
+        setVocalErreur(av.nothingHeard);
+        break;
+      }
+      setVocal("transcription");
+      let texte: string;
+      try {
+        texte = await transcrire(son);
+      } catch (err) {
+        setVocalErreur(err instanceof ApiError ? err.message : av.failed);
+        break;
+      }
+      if (!voix.current.actif) break;
+      if (!texte) continue;
+      setVocal("reponse");
+      const reponse = await ask(undefined, texte);
+      if (!voix.current.actif || !reponse) break;
+      setVocal("lecture");
+      await lire(reponse);
+    }
+    arreterVocal();
+  }
+
+  const micDispo = micPossible() && dictee.data;
+  const vocalBar = vocal && (
+    <div className={`voice-bar ${vocal}`} role="status" aria-live="polite">
+      {vocal === "info" ? (
+        <>
+          <p className="voice-info">{av.info}</p>
+          <div className="voice-actions">
+            <button type="button" className="btn btn-ghost" onClick={() => setVocal(null)}>
+              {av.cancel}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={accepterInfo}>
+              {av.start}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <span className="voice-wave" aria-hidden style={{ ["--niveau" as string]: niveau }}>
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="voice-state">{av.states[vocal]}</span>
+          <div className="voice-actions">
+            {vocal === "ecoute" && (
+              <button type="button" className="btn btn-ghost" onClick={() => voix.current.ecoute?.terminer()}>
+                {av.done}
+              </button>
+            )}
+            {vocal === "lecture" && (
+              <button type="button" className="btn btn-ghost" onClick={lireStop}>
+                {av.interrupt}
+              </button>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={arreterVocal}>
+              {av.end}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -316,6 +459,18 @@ export function Assistant() {
               {chosen.name}
             </span>
           ) : null}
+          {micDispo && !vocal && (
+            <button
+              className="mic-btn"
+              type="button"
+              onClick={demarrerVocal}
+              disabled={!dictee.data!.available}
+              aria-label={av.button}
+              title={dictee.data!.available ? av.button : (dictee.data!.reason ?? av.button)}
+            >
+              <IconMic />
+            </button>
+          )}
           {streaming ? (
             <button className="send-btn stop" type="button" onClick={() => abortRef.current?.abort()} aria-label={a.stop} title={a.stop}>
               <IconStop />
@@ -327,6 +482,12 @@ export function Assistant() {
           )}
         </div>
       </div>
+      {vocalBar}
+      {vocalErreur && !vocal && (
+        <div className="alert alert-warn small composer-warning" role="alert">
+          {vocalErreur}
+        </div>
+      )}
       {chosen?.locality === "external" && usable.data?.notify_on_external && (
         <div className="alert alert-warn small composer-warning" role="note">
           {a.externalWarning(chosen.name)}

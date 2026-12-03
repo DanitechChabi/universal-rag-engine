@@ -777,3 +777,36 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 [data-icon="sidebar"].clic svg { animation-name: volet; }
 @keyframes volet { 50% { transform: scaleX(.7); } }
 @media (prefers-reduced-motion: reduce) { .clic svg, .clic svg path { animation: none !important; } }
+
+/* Conversation vocale mains libres (ADR-0036) */
+.mic-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--text-2); transition: color .15s, border-color .15s, transform .15s; flex: none;
+}
+.model-pick + .mic-btn, .model-tag + .mic-btn { margin-left: 0; }
+.mic-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border-strong); transform: translateY(-1px); }
+.mic-btn:disabled { opacity: .45; cursor: not-allowed; }
+.mic-btn svg { width: 18px; height: 18px; }
+.voice-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px;
+  background: var(--amber-soft); color: var(--text); font-size: 14px;
+}
+.voice-info { margin: 0; flex: 1 1 100%; line-height: 1.5; color: var(--text-2); }
+.voice-actions { display: flex; gap: 6px; margin-left: auto; }
+.voice-actions .btn { padding: 5px 12px; font-size: 13px; }
+.voice-state { font-weight: 600; }
+.voice-wave { display: inline-flex; align-items: center; gap: 3px; height: 22px; --niveau: 0; }
+.voice-wave i {
+  width: 4px; border-radius: 2px; background: var(--gold); height: calc(5px + 17px * var(--niveau));
+  transition: height .08s linear;
+}
+.voice-wave i:nth-child(2), .voice-wave i:nth-child(4) { height: calc(5px + 11px * var(--niveau)); }
+.voice-wave i:nth-child(1), .voice-wave i:nth-child(5) { height: calc(4px + 6px * var(--niveau)); }
+.voice-bar:is(.transcription, .reponse) .voice-wave i,
+.voice-bar.lecture .voice-wave i { animation: voix-attente 1s ease-in-out infinite; height: 6px; }
+.voice-bar .voice-wave i:nth-child(2) { animation-delay: .1s; }
+.voice-bar .voice-wave i:nth-child(3) { animation-delay: .2s; }
+.voice-bar .voice-wave i:nth-child(4) { animation-delay: .3s; }
+.voice-bar .voice-wave i:nth-child(5) { animation-delay: .4s; }
+@keyframes voix-attente { 50% { height: 18px; } }
+@media (prefers-reduced-motion: reduce) { .voice-bar .voice-wave i { animation: none !important; } }

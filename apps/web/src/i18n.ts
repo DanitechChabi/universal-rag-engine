@@ -251,6 +251,25 @@ export const t = {
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
     note: "Ragoria répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.",
   },
+  voice: {
+    button: "Conversation vocale",
+    info:
+      "Conversation vocale : parlez, Ragoria vous répond à voix haute puis vous réécoute. Votre voix est transcrite par l'IA en ligne d'Archivexa, par une connexion chiffrée, sans être conservée ; la réponse est lue par votre appareil. Le navigateur va vous demander l'accès au micro.",
+    start: "Commencer",
+    cancel: "Annuler",
+    states: {
+      ecoute: "Je vous écoute…",
+      transcription: "Je transcris…",
+      reponse: "Je cherche dans vos documents…",
+      lecture: "Je vous réponds…",
+    } as Record<string, string>,
+    done: "J'ai fini",
+    interrupt: "Interrompre",
+    end: "Terminer",
+    micRefused: "Le micro n'est pas accessible. Autorisez-le dans le navigateur, puis réessayez.",
+    nothingHeard: "Je n'ai rien entendu : la conversation vocale s'est arrêtée. Touchez le micro pour reprendre.",
+    failed: "La transcription a échoué. Réessayez, ou tapez votre question.",
+  },
   status: {
     pending: "En attente",
     processing: "En cours",
