@@ -242,7 +242,10 @@ export const t = {
     model: "Modèle de réponse",
     autoModel: (n: string) => `Automatique (${n})`,
     externalWarning: (n: string) =>
-      `Votre question et les extraits de documents seront envoyés à « ${n} », un service externe à l'organisation.`,
+      // IA en ligne fournie par Archivexa (ADR-0035) : la passerelle ne conserve ni question, ni extrait, ni réponse.
+      n === "IA en ligne Archivexa"
+        ? "L'IA en ligne est gérée par Archivexa : votre question et les extraits utiles lui sont transmis par une connexion chiffrée, sans être conservés."
+        : `Votre question et les extraits de documents seront envoyés à « ${n} », un service externe à l'organisation.`,
     limitReached: "Plafond de consommation externe atteint : seuls les modèles locaux répondent jusqu'à la prochaine période.",
     noModel: "Aucun modèle de réponse n'est autorisé par la politique de l'organisation.",
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
