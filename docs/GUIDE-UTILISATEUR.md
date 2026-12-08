@@ -123,9 +123,10 @@ Sous chaque réponse :
 | Exporter | télécharge la réponse et ses sources en **PDF**, **Word (DOCX)** ou **Markdown** |
 | 👍 / 👎 | indique si la réponse était utile (aide l'administrateur à mesurer la qualité) |
 
-Le crayon à côté de votre **dernière question** la remet dans la zone de saisie pour la corriger :
-la question et sa réponse sont retirées de la conversation, puis la question corrigée est posée à
-la place.
+Le crayon à côté d'une **question** la remet dans la zone de saisie pour la corriger : la question
+et sa réponse sont retirées de la conversation, puis la question corrigée est posée à la place.
+Pour une question plus ancienne, les échanges qui la suivent sont retirés aussi ; Ragoria vous
+demande de confirmer.
 
 ## 5. Conversation vocale
 

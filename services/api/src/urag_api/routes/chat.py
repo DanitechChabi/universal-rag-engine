@@ -239,21 +239,41 @@ def delete_conversation(
         )
 
 
+class RewindIn(BaseModel):
+    # Réponse dont la question est à reprendre ; absente : la dernière question.
+    answer_id: uuid.UUID | None = None
+
+
 @router.post("/conversations/{conversation_id}/rewind")
 def rewind_conversation(
-    conversation_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+    conversation_id: uuid.UUID,
+    body: RewindIn | None = None,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
 ):
-    """« Modifier » ou « Réessayer » : retire sa dernière question et ce qui la suit (réponse, citations).
+    """« Modifier » ou « Réessayer » : retire une question et tout ce qui la suit (réponses, citations).
 
-    Renvoie la question retirée ; la question suivante (modifiée, ou la même) repart de l'historique
-    antérieur, sans la réponse écartée. Suppression réelle ; l'audit garde la trace de l'action.
+    Par défaut la dernière question ; avec `answer_id`, la question à laquelle cette réponse répond,
+    n'importe où dans la conversation. Renvoie la question retirée ; la question suivante (modifiée,
+    ou la même) repart de l'historique antérieur. Suppression réelle ; l'audit garde la trace.
     """
+    answer_id = body.answer_id if body else None
     with state.db.org(user.org_id) as conn:
         _own_conversation(conn, conversation_id, user)
+        bound = None
+        if answer_id is not None:
+            bound = conn.execute(
+                text("""SELECT created_at FROM messages
+                        WHERE id = :a AND conversation_id = :c AND role = 'assistant'"""),
+                {"a": answer_id, "c": conversation_id},
+            ).scalar()
+            if bound is None:
+                raise problem(404, "message.not_found", "Réponse introuvable dans cette conversation")
         last = conn.execute(
             text("""SELECT created_at, content FROM messages WHERE conversation_id = :c AND role = 'user'
+                      AND (CAST(:b AS timestamptz) IS NULL OR created_at <= CAST(:b AS timestamptz))
                     ORDER BY created_at DESC, id DESC LIMIT 1"""),
-            {"c": conversation_id},
+            {"c": conversation_id, "b": bound},
         ).first()
         if last is None:
             raise problem(404, "message.not_found", "Aucune question à reprendre")
@@ -268,7 +288,7 @@ def rewind_conversation(
             actor=user.user_id,
             target_type="conversation",
             target_id=str(conversation_id),
-            details={"messages_removed": removed},
+            details={"messages_removed": removed, "from_answer": answer_id is not None},
         )
     return {"question": last.content}
 

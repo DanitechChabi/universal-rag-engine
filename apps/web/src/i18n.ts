@@ -358,6 +358,10 @@ export const t = {
     attachWait: "Patientez : le document joint est en cours de lecture",
     removeAttachment: (name: string) => `Retirer ${name}`,
     editQuestion: "Modifier la question",
+    confirmEditEarlier: (later: number) =>
+      later > 1
+        ? `Modifier cette question retirera aussi les ${later} échanges suivants. Continuer ?`
+        : "Modifier cette question retirera aussi l'échange suivant. Continuer ?",
     local: "Modèle local",
     external: "Modèle externe",
     stopped: "Génération interrompue.",

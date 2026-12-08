@@ -128,7 +128,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
 | POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
 | GET/PUT | `/me/preferences` | U et + | préférences de réponse (ADR-0042) : `{longueur: courte\|detaillee\|null, presentation: listes\|paragraphes\|null}` ; toute autre valeur refusée (422) ; audit `user.preferences` |
-| POST | `/conversations/{id}/rewind` | auteur | « Réessayer » / « Modifier » : retire sa dernière question et ce qui la suit ; renvoie `{question}` ; 404 s'il n'y en a plus ; audit `conversation.rewind` |
+| POST | `/conversations/{id}/rewind` | auteur | « Réessayer » / « Modifier » : retire sa dernière question et ce qui la suit, ou, avec `{answer_id}`, la question à laquelle cette réponse répond et tout ce qui suit ; renvoie `{question}` ; 404 s'il n'y en a plus ou si la réponse n'est pas de cette conversation ; audit `conversation.rewind` |
 | DELETE | `/conversations/{id}` | auteur | suppression réelle (messages et citations effacés ; audit `conversation.delete`) |
 | GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |
 

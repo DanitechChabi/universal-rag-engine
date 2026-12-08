@@ -108,6 +108,35 @@ test("assistant : réessayer la dernière réponse, puis modifier la dernière q
   await expect(page.locator(".msg-user")).toContainText("durée du bail");
 });
 
+test("assistant : modifier une question antérieure retire les échanges suivants, après confirmation", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  await ask(page, "Quelle est la durée du bail ?");
+  await ask(page, "Quelle est la référence du contrat ?");
+  await expect(page.locator(".msg-user")).toHaveCount(3);
+  const first = page.locator(".msg-user-row").first().getByRole("button", { name: "Modifier la question" });
+
+  page.once("dialog", (d) => {
+    expect(d.message()).toContain("les 2 échanges suivants");
+    void d.dismiss(); // annulé : rien ne change
+  });
+  await first.click();
+  await expect(page.locator(".msg-user")).toHaveCount(3);
+
+  page.once("dialog", (d) => void d.accept());
+  await first.click();
+  const box = page.getByLabel("Posez votre question…");
+  await expect(box).toHaveValue("Quel est le loyer mensuel du bail ?");
+  await expect(page.locator(".msg-user")).toHaveCount(0);
+  await box.fill("Quel est le loyer mensuel du bail, en FCFA ?");
+  await box.press("Enter");
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-user")).toContainText("en FCFA");
+});
+
 test("assistant : raccourcis clavier (Échap arrête, ↑ reprend la question, ? affiche l'aide)", async ({ page }) => {
   await login(page, "alice");
   await page.getByRole("button", { name: "Nouvelle conversation" }).click();

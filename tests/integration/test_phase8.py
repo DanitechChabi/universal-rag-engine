@@ -1151,6 +1151,34 @@ def test_36_reessayer_ou_modifier_la_derniere_question(env, database):
     assert audit == 3
 
 
+def test_36b_modifier_une_question_au_milieu_de_la_conversation(env):
+    """« Modifier » une question antérieure : elle et tout ce qui la suit sont retirés, rien d'autre."""
+    sync(env)
+    c = env["client"]
+    conv = _ask(env, "bob", "Quel est le montant du loyer mensuel ?")
+    for q in ("Et la durée du bail ?", "Et le dépôt de garantie ?"):
+        r = c.post("/api/v1/chat", headers=env["bob"], json={"question": q, "conversation_id": conv})
+        assert r.status_code == 200, r.text
+    messages = c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant"] * 3
+    second_answer = messages[3]["id"]
+
+    # Une réponse d'une autre conversation, ou une question (pas une réponse), ne désigne rien ici.
+    other = _ask(env, "bob", "Quelle est la durée de conservation des dossiers de crédit ?")
+    foreign = c.get(f"/api/v1/conversations/{other}", headers=env["bob"]).json()["messages"][1]["id"]
+    for target in (foreign, messages[2]["id"]):
+        r = c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["bob"], json={"answer_id": target})
+        assert r.status_code == 404, r.text
+    r = c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["carol"], json={"answer_id": second_answer})
+    assert r.status_code == 404  # pas la sienne
+
+    r = c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["bob"], json={"answer_id": second_answer})
+    assert r.status_code == 200 and r.json() == {"question": "Et la durée du bail ?"}
+    left = c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]
+    assert [m["id"] for m in left] == [m["id"] for m in messages[:2]]  # le premier échange demeure
+    assert len(c.get(f"/api/v1/conversations/{other}", headers=env["bob"]).json()["messages"]) == 2
+
+
 def test_37_question_sur_un_document_joint(env):
     """Pièce jointe (ADR-0041) : la réponse ne s'appuie que sur le document joint, et joindre un
     document ne donne jamais accès à un document interdit."""

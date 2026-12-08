@@ -326,16 +326,27 @@ export function Assistant() {
    * que la suite reparte de l'historique antérieur.
    */
   const [rewindError, setRewindError] = useState<string | null>(null);
-  async function rewind(edit: boolean) {
+  async function rewind(edit: boolean, at?: number) {
     if (streaming) return;
-    const last = turns.map((x) => x.role).lastIndexOf("user");
-    if (last < 0) return;
+    const lastIndex = turns.map((x) => x.role).lastIndexOf("user");
+    const last = at ?? lastIndex;
+    if (last < 0 || turns[last]?.role !== "user") return;
     const asked = turns[last];
+    // Question antérieure : désignée par sa réponse enregistrée ; les échanges suivants sont retirés.
+    const answerId = last < lastIndex ? turns[last + 1]?.messageId : undefined;
+    if (last < lastIndex) {
+      if (!answerId) return;
+      const later = turns.slice(last + 2).filter((x) => x.role === "user").length;
+      if (!window.confirm(a.confirmEditEarlier(later))) return;
+    }
     setRewindError(null);
     const conversation = convRef.current;
     if (conversation) {
       try {
-        await api(`/conversations/${conversation}/rewind`, { method: "POST" });
+        await api(`/conversations/${conversation}/rewind`, {
+          method: "POST",
+          ...(answerId ? { body: JSON.stringify({ answer_id: answerId }) } : {}),
+        });
       } catch (err) {
         // 404 : la question n'avait pas été enregistrée (erreur avant l'envoi) ; rien à retirer.
         if (!(err instanceof ApiError && err.status === 404)) {
@@ -768,8 +779,8 @@ export function Assistant() {
                         )}
                         {turn.content}
                       </div>
-                      {i === lastUser && !streaming && (
-                        <button type="button" className="icon-btn msg-edit" onClick={() => void rewind(true)} title={a.editQuestion} aria-label={a.editQuestion}>
+                      {!streaming && (i === lastUser || !!turns[i + 1]?.messageId) && (
+                        <button type="button" className="icon-btn msg-edit" onClick={() => void rewind(true, i)} title={a.editQuestion} aria-label={a.editQuestion}>
                           <IconEdit />
                         </button>
                       )}
