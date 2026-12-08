@@ -743,8 +743,7 @@ test("renommage assisté : règle, verrou du dossier, proposition justifiée, au
 
 test("pièce jointe : joindre un document à la question, la réponse ne s'appuie que sur lui (ADR-0041)", async ({ page }) => {
   // Après le parcours « mes documents » : le dépôt est ouvert par l'administrateur.
-  await login(page, "doc_admin");
-  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await login(page, "doc_admin"); // arrive sur une conversation vierge
   const box = page.getByLabel("Posez votre question…");
   await page.locator('.composer input[type="file"]').setInputFiles({
     name: "Bail entrepot Kapokier.txt",

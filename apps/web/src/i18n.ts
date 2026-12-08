@@ -283,7 +283,7 @@ export const t = {
     },
     welcomeSub: (org: string) =>
       `Interrogez les documents de ${org || "votre organisation"}. Chaque réponse est ancrée dans ses sources — et seulement dans celles que vous avez le droit de lire.`,
-    trust: ["Réponses sourcées", "Droits d'accès respectés", "Aucune information inventée"],
+    trust: ["Réponses sourcées", "Droits d'accès respectés", "Rien d'inventé en silence"],
     groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
     modes: {
       question: { label: "Question", hint: "Une réponse précise et citée", placeholder: "Posez votre question…" },
@@ -394,6 +394,8 @@ export const t = {
         ? "L'IA en ligne est gérée par Archivexa : votre question et les extraits utiles lui sont transmis par une connexion chiffrée, sans être conservés."
         : `Votre question et les extraits de documents seront envoyés à « ${n} », un service externe à l'organisation.`,
     understood: "Compris",
+    reconstructedNote:
+      "Certains passages étaient mal lus dans le document : les mots soulignés en pointillés sont reconstitués d'après le contexte. Vérifiez dans l'original.",
     limitReached: "Plafond de consommation externe atteint : seuls les modèles locaux répondent jusqu'à la prochaine période.",
     noModel: "Aucun modèle de réponse n'est autorisé par la politique de l'organisation.",
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
@@ -649,6 +651,9 @@ export const t = {
     ragPassages: "Extraits transmis au modèle pour chaque question",
     ragPassagesHelp: "Plus d'extraits : réponses plus complètes, mais plus lentes et plus coûteuses avec un modèle externe (2 à 12).",
     ragLog: "Conserver le texte des questions dans le journal d'audit",
+    ragReconstruction: "Reconstituer le texte mal reconnu (scans, OCR)",
+    ragReconstructionHelp:
+      "L'assistant complète les mots illisibles d'après le contexte. Chaque reconstitution est soulignée en pointillés ; les chiffres, dates, montants, noms et références ne sont jamais devinés.",
     ragLogHelp:
       "Utile pour les contrôles ; le journal devient alors sensible (lecture réservée aux auditeurs et administrateurs). Les réponses et extraits n'y figurent jamais.",
     ragInstallation: (candidates: number, rerank: number) =>

@@ -79,7 +79,11 @@ export function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
-const INLINE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|\[\d{1,3}\])/g;
+const INLINE = /(⟦[^⟦⟧\n]*⟧|\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|\[\d{1,3}\])/g;
+
+// Reconstitution signalée (ADR-0046) : texte illisible dans le document, complété d'après le contexte.
+const RECONSTRUCTED = "Reconstitué : illisible dans le document, complété d'après le contexte";
+const ILLEGIBLE = "Illisible dans le document : valeur jamais devinée";
 
 /** Texte en ligne : gras, italique, code et renvois [n] (rendus par `cite`). */
 export function inline(text: string, cite: (rank: number, key: string) => ReactNode, keyBase = ""): ReactNode[] {
@@ -90,7 +94,21 @@ export function inline(text: string, cite: (rank: number, key: string) => ReactN
     const token = m[0];
     if (m.index! > last) out.push(text.slice(last, m.index));
     const key = `${keyBase}-${k++}`;
-    if (token.startsWith("[")) out.push(cite(Number(token.slice(1, -1)), key));
+    if (token.startsWith("⟦")) {
+      const inner = token.slice(1, -1).trim();
+      out.push(
+        inner === "illisible" || !inner ? (
+          <span key={key} className="illegible" title={ILLEGIBLE} aria-label={ILLEGIBLE} tabIndex={0}>
+            illisible
+          </span>
+        ) : (
+          <mark key={key} className="reconstructed" title={RECONSTRUCTED} tabIndex={0}>
+            <span className="visually-hidden">(reconstitué) </span>
+            {inner}
+          </mark>
+        ),
+      );
+    } else if (token.startsWith("[")) out.push(cite(Number(token.slice(1, -1)), key));
     else if (token.startsWith("**") || token.startsWith("__"))
       out.push(<strong key={key}>{inline(token.slice(2, -2), cite, key)}</strong>);
     else if (token.startsWith("`")) out.push(<code key={key}>{token.slice(1, -1)}</code>);

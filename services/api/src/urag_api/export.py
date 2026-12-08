@@ -34,16 +34,24 @@ def _source_line(c: dict) -> str:
     return f"[{c['rank']}] " + " — ".join(p for p in [*parts, date, warning] if p)
 
 
+def readable(answer: str) -> str:
+    """Reconstitutions (ADR-0046) écrites en toutes lettres : lisibles dans tout format et toute police."""
+    answer = re.sub(r"⟦\s*illisible\s*⟧", "[illisible]", answer)
+    return re.sub(r"⟦([^⟦⟧]*)⟧", r"[reconstitué : \1]", answer)
+
+
 def turns(view: dict) -> list[tuple[str, dict | None]]:
     """(question, réponse) dans l'ordre de la conversation."""
     out: list[tuple[str, dict | None]] = []
     for m in view["messages"]:
         if m["role"] == "user":
             out.append((m["content"], None))
-        elif out and out[-1][1] is None:
-            out[-1] = (out[-1][0], m)
         else:
-            out.append(("", m))
+            m = {**m, "content": readable(m["content"])}
+            if out and out[-1][1] is None:
+                out[-1] = (out[-1][0], m)
+            else:
+                out.append(("", m))
     return out
 
 

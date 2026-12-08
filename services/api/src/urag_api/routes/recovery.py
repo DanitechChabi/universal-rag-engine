@@ -247,6 +247,7 @@ def set_retention(
 class RagSettingsIn(BaseModel):
     log_question_text: bool  # Q5 : texte des questions dans l'audit (oui par défaut)
     context_passages: int = Field(ge=2, le=12)  # extraits transmis au modèle
+    reconstruction: bool = True  # ADR-0046 : texte mal reconnu reconstitué, signalé
 
 
 @router.get("/admin/settings")
@@ -259,6 +260,7 @@ def get_settings_rag(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: Ap
             "context_passages": int(
                 org_setting(conn, user.org_id, "rag.context_passages", state.settings.context_passages)
             ),
+            "reconstruction": bool(org_setting(conn, user.org_id, "rag.reconstruction", True)),
             "installation": {
                 "context_passages": state.settings.context_passages,
                 "retrieval_candidates": state.settings.retrieval_candidates,
@@ -275,6 +277,7 @@ def set_settings_rag(
         for key, value in (
             ("audit.log_question_text", body.log_question_text),
             ("rag.context_passages", body.context_passages),
+            ("rag.reconstruction", body.reconstruction),
         ):
             conn.execute(
                 text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)

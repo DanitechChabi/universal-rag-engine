@@ -1122,6 +1122,12 @@ function Answer({
             {a.unread(turn.unread ?? 0)}
           </div>
         )}
+        {done && turn.content.includes("⟦") && (
+          <div className="msg-note reconstructed-note">
+            <span className="reconstructed-swatch" aria-hidden />
+            {a.reconstructedNote}
+          </div>
+        )}
         {turn.status === "stopped" && <div className="alert alert-warn small">{a.stopped}</div>}
         {turn.status === "error" && <div className="alert alert-error small">{turn.error}</div>}
         {onRetry && (turn.status === "stopped" || turn.status === "error") && (

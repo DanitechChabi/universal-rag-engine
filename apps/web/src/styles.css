@@ -981,3 +981,13 @@ dialog.permission h2 { margin-top: 0; }
   .ix-ring.indeterminate, .ix-bar.indeterminate > span, .ix-ring.is-done, .topbar .ix-pill, .badge-live .dot { animation: none; }
   .ix-bar.indeterminate > span { width: 100%; opacity: .5; }
 }
+
+/* Reconstitution signalée (ADR-0046) : texte complété d'après le contexte, valeurs illisibles. */
+.reconstructed { background: none; color: inherit; text-decoration: underline dotted var(--gold); text-decoration-thickness: 2px;
+  text-underline-offset: 3px; cursor: help; border-radius: 3px; transition: background .15s; }
+.reconstructed:hover, .reconstructed:focus-visible { background: var(--amber-soft); outline: none; }
+.illegible { display: inline-block; font-size: .82em; font-weight: 600; letter-spacing: .02em; padding: 0 6px; margin: 0 1px;
+  border: 1px dashed var(--border-strong); border-radius: 5px; color: var(--text-3); cursor: help; vertical-align: 1px; }
+.illegible:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.reconstructed-note { align-items: flex-start; line-height: 1.45; }
+.reconstructed-swatch { flex: none; width: 16px; margin-top: 8px; border-bottom: 2px dotted var(--gold); }

@@ -589,6 +589,7 @@ function RagSettings() {
       api<{
         log_question_text: boolean;
         context_passages: number;
+        reconstruction: boolean;
         installation: { context_passages: number; retrieval_candidates: number; rerank_candidates: number };
       }>("/admin/settings"),
   });
@@ -608,7 +609,11 @@ function RagSettings() {
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        save.mutate({ log_question_text: Boolean(f.get("log")), context_passages: Number(f.get("passages")) });
+        save.mutate({
+          log_question_text: Boolean(f.get("log")),
+          context_passages: Number(f.get("passages")),
+          reconstruction: Boolean(f.get("reconstruction")),
+        });
       }}
     >
       <h2 className="span-all">{m.ragTitle}</h2>
@@ -623,6 +628,11 @@ function RagSettings() {
         {m.ragLog}
       </label>
       <p className="small muted span-all">{m.ragLogHelp}</p>
+      <label className="check span-all">
+        <input type="checkbox" name="reconstruction" defaultChecked={current.data.reconstruction} />
+        {m.ragReconstruction}
+      </label>
+      <p className="small muted span-all">{m.ragReconstructionHelp}</p>
       <p className="small muted span-all">{m.ragInstallation(i.retrieval_candidates, i.rerank_candidates)}</p>
       <div>
         <button className="btn btn-primary" type="submit" disabled={save.isPending}>

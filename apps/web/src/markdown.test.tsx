@@ -35,4 +35,12 @@ describe("mise en forme des réponses", () => {
   it("copie un texte sans renvois ni marques", () => {
     expect(plainText("Le loyer est de **450 000 FCFA** [1][2].")).toBe("Le loyer est de 450 000 FCFA.");
   });
+  it("signale les reconstitutions et les valeurs illisibles (ADR-0046)", () => {
+    const { container } = render(<Markdown text="Le dossier doit être ⟦transmis au⟧ service, le ⟦illisible⟧ [1]." cite={cite} />);
+    const mark = container.querySelector("mark.reconstructed")!;
+    expect(mark.textContent).toBe("(reconstitué) transmis au");
+    expect(mark.getAttribute("title")).toContain("Reconstitué");
+    expect(container.querySelector(".illegible")!.textContent).toBe("illisible");
+    expect(container.textContent).not.toContain("⟦");
+  });
 });

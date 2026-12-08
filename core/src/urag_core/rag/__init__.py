@@ -26,7 +26,7 @@ from ..retrieval.periodes import periods_in, sub_queries
 from ..storage import Database
 from ..usage import external_allowed, record_usage
 
-PROMPT_VERSION = "2026-12-p7"  # p7 : périodes demandées (ADR-0044)
+PROMPT_VERSION = "2026-12-p8"  # p8 : reconstitution signalée du texte mal reconnu (ADR-0046)
 
 SYSTEM_PROMPT = f"""Tu es l'assistant documentaire d'une organisation. Tu réponds dans la langue indiquée \
 après la question (« LANGUE DE LA RÉPONSE »), même si les extraits sont dans une autre langue.
@@ -46,6 +46,31 @@ phrase à la fin de ta réponse.
 
 Exemple de réponse attendue :
 Le préavis est de trois mois [2]. Le contrat a été signé le 4 mars 2023 [1]."""
+
+
+# Reconstitution signalée (ADR-0046) : ajoutée au SYSTEM_PROMPT si l'organisation l'autorise (défaut).
+RECONSTRUCTION_RULE = """
+
+Texte mal reconnu (scans, OCR) :
+9. Si un extrait est manifestement abîmé (mots tronqués, caractères parasites, fin de phrase manquante), tu \
+peux en reconstituer le sens d'après le contexte, quand il est certain ou très probable. Encadre alors \
+chaque partie reconstituée par ⟦ et ⟧, par exemple : « le dossier doit être ⟦transmis au⟧ service juridique [2] ».
+10. Ne reconstitue jamais un chiffre, une date, un montant, un nom propre, une référence ni un numéro : \
+écris ⟦illisible⟧ à leur place.
+11. Ce qui n'est pas entre ⟦ ⟧ doit figurer tel quel dans les extraits."""
+RECONSTRUCTION_KEY = "rag.reconstruction"
+_RECONSTRUCTED = re.compile(r"⟦([^⟦⟧]*)⟧")
+
+
+def guard_reconstructions(answer: str) -> str:
+    """Garde-fou déterministe (ADR-0046) : une reconstitution qui contient un chiffre (date, montant,
+    numéro) n'est jamais montrée ; elle devient « ⟦illisible⟧ », quoi qu'ait écrit le modèle."""
+    return _RECONSTRUCTED.sub(lambda m: "⟦illisible⟧" if re.search(r"\d", m.group(1)) else m.group(0), answer)
+
+
+def strip_reconstructions(answer: str) -> str:
+    """Réglage désactivé : aucune reconstitution ne doit apparaître (le texte entre ⟦ ⟧ est retiré)."""
+    return re.sub(r"\s*⟦[^⟦⟧]*⟧", "", answer)
 
 
 REWRITE_PROMPT = """Tu reformules la dernière question d'un utilisateur pour une recherche dans des documents.
@@ -582,6 +607,7 @@ class RagOrchestrator:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
                 n_passages = org_setting(conn, org_id, "rag.context_passages", self.context_passages)
+                reconstruct = bool(org_setting(conn, org_id, RECONSTRUCTION_KEY, True))
                 if task or attached:
                     n_passages = max(n_passages, MULTI_DOCUMENT_PASSAGES)
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
@@ -677,9 +703,10 @@ class RagOrchestrator:
             )
             return
 
+        system = SYSTEM_PROMPT + (RECONSTRUCTION_RULE if reconstruct else "")
         if previous is not None:
             messages = [
-                ChatMessage("system", SYSTEM_PROMPT + REWORK_RULE),
+                ChatMessage("system", system + REWORK_RULE),
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nRÉPONSE PRÉCÉDENTE :\n{_REFS.sub('', previous)}"
@@ -688,7 +715,7 @@ class RagOrchestrator:
             ]
         else:
             messages = [
-                ChatMessage("system", SYSTEM_PROMPT),
+                ChatMessage("system", system),
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
@@ -735,7 +762,9 @@ class RagOrchestrator:
         except (ProviderError, StopIteration) as e:
             yield Event("error", {"code": "ai.unavailable", "detail": str(e) or "réponse vide"})
             return
-        validated = validate("".join(chunks), passages)
+        generated = "".join(chunks)
+        generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
+        validated = validate(generated, passages)
         if previous is not None and not validated.citations and not validated.insufficient:
             # Reprise (traduction, résumé…) sans renvoi [n] : ses sources sont par construction les passages
             # de la réponse précédente (§8.3 : toute réponse affiche ses sources), marquées « déduites ».

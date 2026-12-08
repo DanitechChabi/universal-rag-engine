@@ -161,7 +161,7 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | GET | `/admin/audit` | AU, OA, SA | journal filtré, paginé, exportable |
 | GET | `/admin/jobs` | DA, OA, SA | file de tâches, progression, erreurs |
 | POST | `/admin/jobs/{id}/retry`, `/cancel` | DA, OA, SA | — |
-| GET/PUT | `/admin/settings` | OA, SA | paramètres RAG (découpage, recherche, conservation) |
+| GET/PUT | `/admin/settings` | OA, SA | paramètres RAG : `{log_question_text, context_passages (2 à 12), reconstruction}` ; `reconstruction` (vrai par défaut, ADR-0046) : texte mal reconnu reconstitué et marqué ⟦ ⟧, valeurs (chiffres, dates, montants) jamais devinées ; audit `settings.rag` |
 | POST | `/admin/backup` | OA, SA | 202 + tâche |
 | GET | `/admin/backups` | OA, SA | historique |
 | GET | `/admin/license` | OA | état (`active`, `expired`, `unlicensed`), limites, usage, historique, `verifiable` (clé publique présente) |
