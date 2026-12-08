@@ -46,8 +46,13 @@ class DemoAdapter:
 
     def chat(self, model, messages, result):
         from urag_core.rag import REWRITE_PROMPT
+        from urag_core.renommage import SYSTEM_PROMPT as NAMING_PROMPT
 
         content = messages[-1].content
+        if messages[0].content == NAMING_PROMPT:  # renommage (ADR-0040) : champs relevés dans le texte
+            result.finish_reason = "STOP"
+            yield json.dumps(naming_fields(content), ensure_ascii=False)
+            return
         if messages[0].content == REWRITE_PROMPT:  # reformulation : la question, plus le sujet précédent
             previous = re.findall(r"Utilisateur : (.*)", content)
             last = re.search(r"DERNIÈRE QUESTION : (.*)", content)
@@ -84,6 +89,30 @@ class DemoAdapter:
         for i, word in enumerate(words):
             time.sleep(self.delay)
             yield word if i == 0 else f" {word}"
+
+
+MONTHS = "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre"
+
+
+def naming_fields(content: str) -> dict:
+    """Relevé déterministe pour la démonstration du renommage : date en toutes lettres, nature
+    (procès-verbal, contrat, facture), organisme en tête, objet ; chaque valeur avec son passage."""
+    document = content.split("<<<", 1)[-1]
+    out: dict = {}
+    d = re.search(rf"(\d{{1,2}}) ({MONTHS}) (\d{{4}})", document)
+    if d:
+        month = MONTHS.split("|").index(d.group(2)) + 1
+        out["date"] = {"valeur": f"{d.group(3)}-{month:02d}-{int(d.group(1)):02d}", "extrait": d.group(0)}
+    for word, code in (("Procès-verbal", "PV"), ("Contrat", "CONTRAT"), ("FACTURE", "FACTURE")):
+        if word in document:
+            out["type"] = {"valeur": code, "extrait": word}
+            break
+    first = document.strip().splitlines()[0]
+    org = first.split(" — ")[0].strip()
+    out["tiers"] = {"valeur": org, "extrait": org}
+    if " — " in first:
+        out["objet"] = {"valeur": first.split(" — ")[1].split(" du ")[-1], "extrait": first.split(" — ")[1]}
+    return out
 
 
 def fake_openai_app(adapter: DemoAdapter):
@@ -155,6 +184,8 @@ def main() -> int:
     app_url = make_url(admin_db).set(username=role, password=role_password).render_as_string(hide_password=False)
 
     work = Path(tempfile.mkdtemp(prefix="urag-e2e-"))
+    os.environ.setdefault("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(work))  # seule racine indexable
+    os.environ.setdefault("URAG_UPLOADS_DIR", str(work / "depots"))  # « Mes documents » (ADR-0038), fermé par défaut
     corpus = build_corpus(work / "corpus")
     for junk in ("~$brouillon.docx", "Thumbs.db"):
         (corpus / junk).unlink(missing_ok=True)
@@ -223,6 +254,23 @@ def main() -> int:
         },
     ).json()["id"]
     client.post(f"/api/v1/sources/{source}/sync", headers=h).raise_for_status()
+    # Dossier à renommer (ADR-0040) : noms quelconques, contenu porteur des informations.
+    to_rename = work / "a-renommer"
+    to_rename.mkdir()
+    (to_rename / "scan0034.txt").write_text(
+        "Coopérative agricole Sika — Procès-verbal du conseil d'administration\n"
+        "Séance du 14 novembre 2026, à Lokossa.\n"
+        "Article 1 - Budget. Le budget d'investissement 2027 est fixé à 27 500 000 FCFA.\n",
+        encoding="utf-8",
+    )
+    archives = client.post("/api/v1/spaces", headers=h, json={"name": "Archives"}).json()["id"]
+    renamed = client.post(
+        "/api/v1/sources",
+        headers=h,
+        json={"kind": "local_files", "name": "Archives à renommer", "space_id": archives,
+              "config": {"roots": [str(to_rename)]}},
+    ).json()["id"]  # fmt: skip
+    client.post(f"/api/v1/sources/{renamed}/sync", headers=h).raise_for_status()
     # Source simulée (GED avec identités) : montre la correspondance des comptes.
     vault = work / "ged.json"
     vault.write_text(
@@ -276,6 +324,7 @@ def main() -> int:
                 "doc_admin": users["doc"]["login"],
                 "organization": "Cabinet Démo",
                 "corpus": str(corpus),
+                "to_rename": str(to_rename),
             }
         ),
         encoding="utf-8",

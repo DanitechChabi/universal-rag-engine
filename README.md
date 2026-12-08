@@ -24,7 +24,11 @@ Démarrage : [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | [Connecteurs](docs/CONNECTORS.md) | interface commune, fichiers locaux, M-Files |
 | [Modèles d'IA](docs/AI_MODELS.md) | routeur, politiques, embeddings, licences |
 | [Contrats d'API](docs/API.md) | conventions, routes, rôles, flux de réponse |
+| [Guide de l'utilisateur](docs/GUIDE-UTILISATEUR.md) | poser des questions, lire les sources, exporter, conversation vocale |
+| [Guide de l'administrateur](docs/GUIDE-ADMINISTRATEUR.md) | comptes, groupes, espaces, sources, droits, IA, sauvegardes, licence |
+| [Guide de dépannage](docs/GUIDE-DEPANNAGE.md) | symptômes, causes, marche à suivre |
 | [Déploiement](docs/DEPLOYMENT.md) | Server, Desktop, sauvegarde, supervision |
+| [Essai gratuit](docs/ESSAI-CODESPACES.md) | Essayer le produit dans GitHub Codespaces, sans carte bancaire |
 | [Plan de tests](docs/TESTING.md) | niveaux, scénarios, qualité RAG, sécurité, charge |
 | [Feuille de route](docs/ROADMAP.md) | phases, conditions de sortie, décisions |
 | [Développement](docs/DEVELOPMENT.md) | lancer la pile, l'API, le worker et les tests |

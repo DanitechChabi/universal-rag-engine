@@ -25,8 +25,8 @@ from ..state import AppState
 
 router = APIRouter(tags=["intelligence artificielle"])
 
-SUPPORTED = ("ollama", "openai_compatible", "openai", "gemini", "anthropic", "openrouter", "groq", "mistral")
-EXTERNAL_KINDS = ("openai", "gemini", "anthropic", "openrouter", "groq", "mistral")
+SUPPORTED = ("ollama", "openai_compatible", "openai", "gemini", "anthropic", "openrouter", "groq", "mistral", "bedrock")
+EXTERNAL_KINDS = ("openai", "gemini", "anthropic", "openrouter", "groq", "mistral", "bedrock")
 
 
 # ------------------------------------------------------------------ vue d'ensemble
@@ -143,7 +143,9 @@ def _http_url(value: str | None) -> str | None:
 
 
 class ProviderIn(BaseModel):
-    kind: Literal["ollama", "openai_compatible", "openai", "gemini", "anthropic", "openrouter", "groq", "mistral"]
+    kind: Literal[
+        "ollama", "openai_compatible", "openai", "gemini", "anthropic", "openrouter", "groq", "mistral", "bedrock"
+    ]
     name: str = Field(min_length=1, max_length=120)
     endpoint: str | None = Field(default=None, max_length=500)
     locality: Literal["local", "external"] | None = None  # imposé sauf pour « compatible OpenAI »
@@ -390,8 +392,9 @@ def delete_model(
 def test_model(
     model_id: uuid.UUID, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
 ):
-    """Test de disponibilité : le fournisseur répond-il, le modèle existe-t-il (Ollama) ?
-    Aucun contenu n'est envoyé : simple vérification de l'accès."""
+    """Test de disponibilité : le fournisseur répond-il, le modèle existe-t-il ?
+    Aucun contenu de document n'est envoyé. Bedrock n'ayant pas de liste des modèles, la
+    vérification y est une requête minimale (« ping », 1 jeton au plus ; ADR-0039)."""
     with state.db.org(user.org_id) as conn:
         r = conn.execute(
             text("""SELECT m.name, p.id AS provider_id, p.kind::text AS kind, p.endpoint, p.secret_id
@@ -412,6 +415,8 @@ def test_model(
             names = adapter.available_models()
             ok = names is None or r.name in names
             detail = "modèle disponible pour cette clé" if ok else "modèle inconnu de ce fournisseur"
+        elif ok and r.kind == "bedrock":
+            ok, detail = adapter.probe(r.name)
         elif ok and r.kind == "anthropic":
             ok = adapter.has_model(r.name)
             detail = "modèle disponible pour cette clé" if ok else "modèle inconnu d'Anthropic pour cette clé"

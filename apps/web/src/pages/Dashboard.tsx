@@ -13,6 +13,7 @@ type Dash = {
   model: { name: string; locality: string } | null;
   policy: string;
   usage_30d: { answers: number; external: number; tokens_in: number; tokens_out: number };
+  feedback_30d?: { positive: number; negative: number };
   activity: { action: string; outcome: string; actor: string | null; at: string }[];
 };
 
@@ -32,6 +33,12 @@ export function Dashboard() {
     { label: b.jobs, value: n(d.jobs.queued + d.jobs.running), hint: b.jobsHint(d.jobs.running, d.jobs.queued) },
     { label: b.errors, value: n(errors), tone: errors ? "danger" : "ok", to: errors ? "/documents?status=failed" : undefined },
   ];
+  const rated = (d.feedback_30d?.positive ?? 0) + (d.feedback_30d?.negative ?? 0);
+  tiles.push({
+    label: b.satisfaction,
+    value: rated ? `${Math.round((100 * (d.feedback_30d?.positive ?? 0)) / rated)} %` : "—",
+    hint: b.satisfactionHint(d.feedback_30d?.positive ?? 0, d.feedback_30d?.negative ?? 0),
+  });
 
   return (
     <div className="page">

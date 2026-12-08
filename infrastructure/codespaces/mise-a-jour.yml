@@ -1,0 +1,29 @@
+# Mise à jour automatique de l'essai Codespaces (docs/ESSAI-CODESPACES.md §« Mises à jour »).
+#
+# Un petit conteneur relancé par Docker à chaque démarrage du codespace (restart: unless-stopped) :
+# il récupère la dernière version de la branche suivie, reconstruit les images si le code a
+# changé, relance Ragoria, puis attend le prochain démarrage. Mis en place par :
+#
+#   bash infrastructure/scripts/codespaces-maj.sh installer
+#
+# Réservé à l'essai Codespaces : il pilote Docker (socket monté) et n'a pas sa place sur un
+# serveur de production, où les mises à jour se font à la main (DEPLOYMENT.md).
+name: urag-maj
+
+services:
+  maj:
+    image: docker:27.5.1-cli
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      URAG_DEPOT: ${URAG_DEPOT:?dépôt à suivre}
+      URAG_BUILD_ARGS: ${URAG_BUILD_ARGS:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Mêmes chemins que sur la machine : Compose transmet à Docker les chemins de .env tels quels.
+      - ${URAG_DEPOT}:${URAG_DEPOT}
+      - ${URAG_DONNEES:?dossier des données}:${URAG_DONNEES}
+    entrypoint: ["sh", "${URAG_DEPOT}/infrastructure/scripts/codespaces-maj.sh", "executer"]
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: "2"}

@@ -1,0 +1,7 @@
+{
+  "name": "ragoria-passerelle-ia",
+  "private": true,
+  "type": "module",
+  "description": "Passerelle IA en ligne d'Archivexa pour Ragoria (ADR-0035) : quotas, relais entre offres gratuites, aucun contenu conservé",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}

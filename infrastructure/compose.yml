@@ -18,11 +18,18 @@ x-app-env: &app-env
   URAG_QDRANT_URL: http://qdrant:6333
   URAG_QDRANT_API_KEY: ${URAG_QDRANT_API_KEY}
   URAG_OLLAMA_URL: http://ollama:11434
+  # Le modèle de l'installation suit le réglage d'Ollama (2 si absent, comme avant).
+  URAG_CHAT_MAX_CONCURRENCY: ${URAG_OLLAMA_NUM_PARALLEL:-2}
   URAG_MASTER_KEY_FILE: /run/urag/master.key
   URAG_EMBEDDING_BACKEND: onnx
   URAG_EMBEDDING_MODEL_DIR: /models/bge-m3-onnx
   URAG_RERANK_BACKEND: onnx
   URAG_RERANK_MODEL_DIR: /models/bge-reranker-v2-m3-onnx
+  # Seuls dossiers indexables par une source « fichiers locaux » (le dossier de documents monté).
+  URAG_LOCAL_FILES_ALLOWED_ROOTS: /documents
+  # Dépôts « Mes documents » (ADR-0038) : écrits par l'API, lus par le worker ; jamais indexables
+  # par une source « fichiers locaux ». La fonction reste fermée tant qu'un administrateur ne l'ouvre pas.
+  URAG_UPLOADS_DIR: /depots
 
 x-app: &app
   image: ${URAG_APP_IMAGE:-urag-app:latest}
@@ -33,6 +40,7 @@ x-app: &app
     - ${URAG_DATA_DIR}/master.key:/run/urag/master.key:ro
     - ${URAG_DATA_DIR}/models:/models:ro
     - ${URAG_DOCUMENTS_DIR}:/documents:ro
+    - ${URAG_DATA_DIR}/depots:/depots
   networks: [internal, egress]
   depends_on:
     postgres: {condition: service_healthy}
@@ -45,7 +53,7 @@ services:
     image: ${URAG_WEB_IMAGE:-urag-web:latest}
     restart: unless-stopped
     logging: *logging
-    ports: ["${URAG_HTTPS_PORT:-443}:443"]
+    ports: ["${URAG_BIND_ADDRESS:-0.0.0.0}:${URAG_HTTPS_PORT:-443}:${URAG_WEB_CONTAINER_PORT:-443}"]
     environment:
       URAG_SITE_ADDRESS: ${URAG_SITE_ADDRESS}
       URAG_TLS: ${URAG_TLS:-internal}
@@ -113,6 +121,10 @@ services:
     logging: *logging
     volumes: ["${URAG_DATA_DIR}/ollama:/root/.ollama"]
     networks: [internal, egress]
+    environment:
+      # Réponses rédigées en même temps (docs/reports/CHARGE-GPU.md) : 1 = une par une, le
+      # comportement mesuré par défaut ; 4 = chacun voit sa réponse commencer vite, plus de mémoire.
+      OLLAMA_NUM_PARALLEL: ${URAG_OLLAMA_NUM_PARALLEL:-1}
     # GPU NVIDIA : ajouter « -f compose.gpu.yml » (scripts/install-server.sh le fait s'il en trouve un).
 
   tika:

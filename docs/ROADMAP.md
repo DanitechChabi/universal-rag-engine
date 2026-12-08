@@ -10,11 +10,11 @@ développeur aidé de Claude Code (`AUDIT_FAISABILITE.md` §8).
 | 1 | Prototype RAG : socle Python (uv), FastAPI, authentification, migrations, ingestion locale PDF/DOCX, embeddings, Qdrant, recherche hybride filtrée, réponses avec citations | 3–5 sem. | scénarios 1, 2, 3, 5, 6 automatisés ; tests d'isolation et de permissions passés ; première mesure de qualité | **livrée** (`docs/reports/PHASE1.md`) ; comparatif du canal lexical reporté en phase 2 |
 | 2 | Moteur documentaire : OCR, Excel/PowerPoint/anciens formats, versions, incrémental, erreurs, reprises | 4–6 sem. | scénarios 4, 8–11, 16 | **livrée** (`docs/reports/PHASE2.md`) ; formats anciens (Tika), reranker et comparatif du canal lexical reportés en phase 3 |
 | 3 | Connecteurs : fichiers locaux complet ; M-Files contre un simulateur (pas de coffre disponible, Q8) ; droits ; correspondance des identités | 6–10 sem. | scénarios 7, 12, 13 ; suite de conformité sur le simulateur ; **validation M-Files réelle reportée** jusqu'à l'obtention d'un coffre | **livrée hors M-Files** (`docs/reports/PHASE3.md`) ; connecteur M-Files : étude faite (ADR-0022, proposée), implémentation **bloquée — coffre de test requis** |
-| 4 | Interface web : chat, conversations, sources, documents, tableau de bord, administration | 6–8 sem. | tests Playwright des parcours principaux | **livrée** (`docs/reports/PHASE4.md`) ; export PDF/DOCX des réponses et récupération de compte reportés |
+| 4 | Interface web : chat, conversations, sources, documents, tableau de bord, administration | 6–8 sem. | tests Playwright des parcours principaux | **livrée** (`docs/reports/PHASE4.md`) ; faits ensuite en phase 8 : export PDF/DOCX des réponses, gestion de l'historique (§8.4), récupération de compte et nom de l'organisation à la connexion (§10.2) |
 | 5 | IA hybride : routeur, Ollama, premier fournisseur externe, politiques, quotas, coûts | 3–4 sem. | scénarios 14, 15 ; tests de politique | **livrée** (`docs/reports/PHASE5.md`) ; modèle local recommandé mesuré sur GPU (ADR-0024) ; adaptateurs Ollama, compatible OpenAI, Gemini et Anthropic (Claude) |
 | 7 | Server : Docker Compose de production, HTTPS, supervision, sauvegarde/restauration, tests de charge | 4–6 sem. | installation sur serveur vierge ; restauration testée ; rapport de charge | **livrée sur serveur d'essai** (`docs/reports/PHASE7.md`) : installation de zéro, sinistre et restauration, mises à jour, rapport de charge sur CPU ; reste l'essai sur un **serveur GPU loué** (installation vierge et charge réelle) |
-| 6 | Desktop : Tauri, services embarqués, installateur signé, mises à jour | 6–10 sem. | installation sur Windows 11 vierge sans prérequis | à faire — PC Windows 16 Go, certificat de signature |
-| 8 | Validation : tests utilisateurs, sécurité, documentation, licences, installations pilotes | 4–8 sem. | critères de recette du MVP (section 21) | à faire |
+| 6 | Desktop : Tauri, services embarqués, installateur signé, mises à jour | 6–10 sem. | installation sur Windows 11 vierge sans prérequis | **livrée, préversion** (`docs/reports/PHASE6.md`) : installateur construit et test de fumée réel sous Windows dans la CI ; restent l'essai sur un Windows 11 vierge par une personne, la signature (certificat) et la clé de mises à jour |
+| 8 | Validation : tests utilisateurs, sécurité, documentation, licences, installations pilotes | 4–8 sem. | critères de recette du MVP (section 21) | **en cours** (`docs/reports/PHASE8.md`) : licences des dépendances, revue de sécurité (7 défauts corrigés), fonctions manquantes du cahier (historique, exports, groupes, audit, sauvegardes, paramètres, récupération de compte) et licences du produit signées (§17) faites ; restent tests utilisateurs, test d'intrusion, installations pilotes |
 
 ---
 
@@ -24,14 +24,14 @@ développeur aidé de Claude Code (`AUDIT_FAISABILITE.md` §8).
 |---|---|---|---|
 | Q1 | LDAP / Active Directory dans le MVP | **Non** : table de correspondance, saisie ou import CSV (ADR-0016) | LDAP/AD après le MVP |
 | Q2 | Plusieurs organisations dans l'interface | **Non** : une organisation visible ; `org_id` + RLS partout (ADR-0015) | Gestion multi-organisations via l'API seulement |
-| Q3 | Conservation des conversations | **12 mois**, réglable par organisation | Tâche de purge planifiée |
-| Q4 | Conservation de l'audit | **12 mois**, réglable (minimum 30 jours) | `urag_audit_purge` planifiée |
+| Q3 | Conservation des conversations | **12 mois**, réglable par organisation | Purge quotidienne par le worker (`urag_retention_purge`, migration 0012, phase 8) |
+| Q4 | Conservation de l'audit | **12 mois**, réglable (minimum 30 jours) | Même purge quotidienne, plancher de 30 jours imposé par la base (phase 8) |
 | Q5 | Texte des questions dans l'audit | **Oui par défaut**, désactivable par organisation | Le journal devient sensible : lecture réservée aux auditeurs et administrateurs, purge à 12 mois, jamais les réponses ni les extraits (`SECURITY.md` §7) |
 | Q6 | Volume du premier client type | **50 000 à 500 000 documents**, **20 à 60 % de scans** | Dimensionnement et durée d'indexation à mesurer en phase 2 (`DEPLOYMENT.md` §2.4) |
 | Q7 | Langues | **Français et anglais** | Plein texte `urag_fr` + `english` (déjà dans le schéma) |
 | Q8 | Coffre M-Files de test | **Pas d'accès pour l'instant** | Phase 3 : connecteur développé contre un simulateur ; **non déclaré opérationnel** tant qu'il n'est pas validé sur un vrai coffre |
 | Q9 | Visibilité par défaut des dossiers locaux | **Personne** tant que l'administrateur n'ouvre pas le dossier à l'espace | `inherit_space_access = false` par défaut (déjà dans le schéma) |
-| Q10 | Nom commercial | **« Universal RAG Engine », provisoire** | Nom et logo à décider avant la phase 4 |
+| Q10 | Nom commercial | **Ragoria**, décembre 2026 (moteur : Universal RAG Engine) | Identité bleu nuit et or, logo « R » ; marque à vérifier à l'OAPI (nom proche de « Ragora ») (ADR-0030) |
 
 ## Prochaine étape immédiate : phase 1
 

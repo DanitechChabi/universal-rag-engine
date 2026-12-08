@@ -18,6 +18,7 @@ from urag_core.audit import record
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 from .admin import health
+from .license import check_limit
 
 router = APIRouter(tags=["administration"])
 
@@ -44,7 +45,8 @@ def dashboard(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
         ).one()
         usage = conn.execute(
             text("""SELECT count(*), count(*) FILTER (WHERE locality = 'external'),
-                           coalesce(sum(tokens_in), 0), coalesce(sum(tokens_out), 0)
+                           coalesce(sum(tokens_in), 0), coalesce(sum(tokens_out), 0),
+                           count(*) FILTER (WHERE feedback = 1), count(*) FILTER (WHERE feedback = -1)
                     FROM messages WHERE role = 'assistant' AND created_at > now() - interval '30 days'""")
         ).one()
         policy = conn.execute(text("SELECT mode::text FROM ai_policies WHERE org_id = :o"), {"o": user.org_id}).scalar()
@@ -63,6 +65,7 @@ def dashboard(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
         "model": {"name": model.name, "locality": model.locality} if model else None,
         "policy": policy or "local_only",
         "usage_30d": {"answers": usage[0], "external": usage[1], "tokens_in": usage[2], "tokens_out": usage[3]},
+        "feedback_30d": {"positive": usage[4], "negative": usage[5]},
         "activity": [
             {
                 "action": a.action,
@@ -96,12 +99,26 @@ def update_user(
             422, "user.self_lockout", "Vous ne pouvez ni vous désactiver ni retirer votre propre rôle d'administrateur"
         )
     with state.db.org(user.org_id) as conn:
-        if conn.execute(text("SELECT 1 FROM users WHERE id = :u"), {"u": user_id}).first() is None:
+        target = conn.execute(
+            text("""SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id = u.id AND role = 'super_admin') AS sa
+                    FROM users u WHERE u.id = :u"""),
+            {"u": user_id},
+        ).first()
+        if target is None:
             raise problem(404, "user.not_found", "Utilisateur introuvable")
+        if target.sa and "super_admin" not in user.roles and (body.status is not None or body.roles is not None):
+            # Le compte d'administration de l'installation ne dépend pas d'un administrateur d'organisation.
+            raise problem(403, "user.protected", "Seul un super-administrateur peut modifier ce compte")
         if body.display_name is not None:
             conn.execute(
                 text("UPDATE users SET display_name = :d WHERE id = :u"), {"d": body.display_name, "u": user_id}
             )
+        if body.status == "active":
+            was_active = conn.execute(
+                text("SELECT status = 'active' FROM users WHERE id = :u"), {"u": user_id}
+            ).scalar_one()
+            if not was_active:
+                check_limit(conn, "users")  # réactivation : limite de la licence (§17)
         if body.status is not None:
             conn.execute(
                 text("UPDATE users SET status = CAST(:s AS account_status) WHERE id = :u"),
@@ -113,7 +130,8 @@ def update_user(
                     {"u": user_id},
                 )
         if body.roles is not None:
-            conn.execute(text("DELETE FROM user_roles WHERE user_id = :u"), {"u": user_id})
+            # super_admin n'est jamais attribué ni retiré par cet écran (rôle de l'installation).
+            conn.execute(text("DELETE FROM user_roles WHERE user_id = :u AND role <> 'super_admin'"), {"u": user_id})
             for role in sorted(set(body.roles)):
                 conn.execute(
                     text("INSERT INTO user_roles (org_id, user_id, role) VALUES (:o, :u, CAST(:r AS user_role))"),

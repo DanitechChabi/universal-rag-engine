@@ -38,8 +38,19 @@ URAG_QDRANT_API_KEY=dev-qdrant-key
 URAG_OLLAMA_URL=http://127.0.0.1:11434
 URAG_MASTER_KEY_FILE=.urag-dev/master.key
 URAG_COOKIE_SECURE=false
+URAG_API_DOCS=true            # page de test /api/v1/docs (jamais en production)
 URAG_TMP_DIR=.urag-dev/tmp
 ```
+
+Dossiers qu'une source « fichiers locaux » a le droit d'indexer (lus par le connecteur dans
+l'environnement du processus, pas dans `.env`) :
+
+```bash
+export URAG_LOCAL_FILES_ALLOWED_ROOTS=$HOME/urag-corpus   # plusieurs dossiers : séparés par « : »
+```
+
+Sans cette variable, aucune source locale n'est acceptée (fermé par défaut, revue de sécurité
+de la phase 8).
 
 ```
 uv run urag-admin gen-key .urag-dev/master.key

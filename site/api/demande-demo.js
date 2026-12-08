@@ -1,0 +1,219 @@
+// Demande de démonstration (ADR-0037) : le visiteur remplit le formulaire, un compte Ragoria lui est
+// créé dans l'instance de démonstration, et son identifiant et son mot de passe lui sont remis une fois.
+//
+// Réglages du projet Vercel (jamais dans le code) :
+//   RAGORIA_DEMO_URL                adresse https de la démonstration (aussi utilisée par /demo)
+//   RAGORIA_DEMO_SERVICE_LOGIN      compte de service Ragoria (infrastructure/scripts/preparer-demo-publique.sh)
+//   RAGORIA_DEMO_SERVICE_PASSWORD   son mot de passe (réglage « Sensitive »)
+// Facultatifs : RAGORIA_DEMO_JOURS (7), RAGORIA_DEMO_PAR_IP (3 par jour), RAGORIA_DEMO_GROUPE (Démonstration).
+import { exists, listPage, putPrivate } from "./_blob.js";
+import { adresseDemo } from "./demo.js";
+import { json, valider } from "./_prospects.js";
+
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // sans 0/O, 1/l/I
+const PREFIXE = /^demo-(\d{2})(\d{2})(\d{2})-[a-z0-9]{4}$/;
+
+function reglages() {
+  return {
+    url: adresseDemo(process.env.RAGORIA_DEMO_URL),
+    login: process.env.RAGORIA_DEMO_SERVICE_LOGIN || "",
+    password: process.env.RAGORIA_DEMO_SERVICE_PASSWORD || "",
+    jours: Math.max(1, Number(process.env.RAGORIA_DEMO_JOURS) || 7),
+    parIp: Math.max(1, Number(process.env.RAGORIA_DEMO_PAR_IP) || 3),
+    groupe: process.env.RAGORIA_DEMO_GROUPE || "Démonstration",
+  };
+}
+
+function hasard(n, alphabet = ALPHABET) {
+  const octets = crypto.getRandomValues(new Uint8Array(n * 2));
+  let s = "";
+  for (let i = 0; s.length < n && i < octets.length; i++) {
+    // rejet des valeurs qui biaiseraient le tirage
+    if (octets[i] < 256 - (256 % alphabet.length)) s += alphabet[octets[i] % alphabet.length];
+  }
+  return s.length === n ? s : hasard(n, alphabet);
+}
+
+async function empreinte(texte) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Identifiant daté : la date de création permet la désactivation après N jours (ADR-0037). */
+export function nouvelIdentifiant(maintenant = new Date()) {
+  const d = maintenant.toISOString();
+  return `demo-${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8, 10)}-${hasard(4, "abcdefghijkmnpqrstuvwxyz23456789")}`;
+}
+
+/** Le compte de démonstration est-il plus vieux que `jours` ? (identifiants d'un autre format : jamais) */
+export function expire(login, jours, maintenant = new Date()) {
+  const m = PREFIXE.exec(login);
+  if (!m) return false;
+  const cree = Date.UTC(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return maintenant.getTime() - cree >= jours * 86400000;
+}
+
+class Ragoria {
+  constructor(url) {
+    this.base = `${url}/api/v1`;
+    this.jeton = null;
+  }
+
+  async appel(chemin, { method = "GET", corps } = {}) {
+    const r = await fetch(`${this.base}${chemin}`, {
+      method,
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        "content-type": "application/json",
+        ...(this.jeton ? { authorization: `Bearer ${this.jeton}` } : {}),
+      },
+      body: corps === undefined ? undefined : JSON.stringify(corps),
+    });
+    const texte = await r.text();
+    let donnees = null;
+    try {
+      donnees = texte ? JSON.parse(texte) : null;
+    } catch {
+      donnees = null;
+    }
+    return { statut: r.status, donnees };
+  }
+
+  async connexion(login, password) {
+    const r = await this.appel("/auth/login", { method: "POST", corps: { login, password } });
+    if (r.statut !== 200) throw new Error(`connexion du compte de service refusée (${r.statut})`);
+    this.jeton = r.donnees.access_token;
+  }
+
+  /** Ajoute l'utilisateur au groupe ; la liste est remplacée en bloc, d'où la relecture. */
+  async ajouterAuGroupe(nomGroupe, userId) {
+    for (let essai = 0; essai < 4; essai++) {
+      const g = await this.appel("/groups");
+      const groupe = (g.donnees?.items || []).find((x) => x.name === nomGroupe);
+      if (!groupe) throw new Error(`groupe « ${nomGroupe} » absent : lancer preparer-demo-publique.sh`);
+      if (groupe.members.includes(userId)) return;
+      const r = await this.appel(`/groups/${groupe.id}/members`, {
+        method: "PUT",
+        corps: [...groupe.members, userId],
+      });
+      if (r.statut !== 204) throw new Error(`ajout au groupe refusé (${r.statut})`);
+    }
+    throw new Error("ajout au groupe non confirmé");
+  }
+
+  /** Désactive les comptes de démonstration expirés ; renvoie leur nombre. */
+  async menage(jours) {
+    const u = await this.appel("/users");
+    let n = 0;
+    for (const x of u.donnees?.items || []) {
+      if (x.status === "active" && expire(x.login, jours)) {
+        const r = await this.appel(`/users/${x.id}`, { method: "PATCH", corps: { status: "disabled" } });
+        if (r.statut === 204) n++;
+      }
+    }
+    return n;
+  }
+}
+
+function ipDe(request) {
+  return (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "inconnue";
+}
+
+export async function POST(request) {
+  const cfg = reglages();
+  if (!cfg.url || !cfg.login || !cfg.password) {
+    return json({ message: "La démonstration en ligne n'est pas encore ouverte. Écrivez-nous pour une démonstration.", ferme: true }, 503);
+  }
+  let corps;
+  try {
+    corps = await request.json();
+  } catch {
+    return json({ message: "Requête invalide." }, 400);
+  }
+  const v = valider(corps, "Votre accord est nécessaire pour ouvrir un compte de démonstration.");
+  if (!v.ok) return json({ message: v.message, champ: v.champ }, 400);
+
+  const jour = new Date().toISOString().slice(0, 10);
+  const ip = await empreinte(`${jour}|${ipDe(request)}`);
+  const parIp = await listPage(`demo/ip/${jour}/${ip}/`);
+  if ((parIp.blobs || []).length >= cfg.parIp) {
+    return json({ message: "Trop de demandes depuis cette connexion aujourd'hui. Réessayez demain ou écrivez-nous." }, 429);
+  }
+  const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}.json`;
+  if (await exists(cleEmail)) {
+    return json(
+      { message: "Un compte de démonstration a déjà été ouvert pour cette adresse. Écrivez-nous si vous avez perdu vos accès.", champ: "email" },
+      409,
+    );
+  }
+
+  const r = new Ragoria(cfg.url);
+  const sante = await r.appel("/admin/health").catch(() => ({ statut: 0 }));
+  if (sante.statut !== 200) {
+    return json({ message: "La démonstration est arrêtée pour le moment. Écrivez-nous : nous l'ouvrons pour vous.", ferme: true }, 503);
+  }
+
+  let login;
+  let password;
+  try {
+    await r.connexion(cfg.login, cfg.password);
+    let cree = null;
+    for (let essai = 0; essai < 3 && !cree; essai++) {
+      login = nouvelIdentifiant();
+      password = hasard(16);
+      const u = await r.appel("/users", {
+        method: "POST",
+        corps: { login, display_name: v.valeur.nom, email: v.valeur.email, password, roles: ["user"] },
+      });
+      if (u.statut === 201) cree = u.donnees.id;
+      else if (u.statut !== 409) throw new Error(`création du compte refusée (${u.statut})`);
+    }
+    if (!cree) throw new Error("identifiant indisponible");
+    await r.ajouterAuGroupe(cfg.groupe, cree);
+  } catch (e) {
+    console.error("demande-demo :", e.message);
+    return json({ message: "La création du compte a échoué. Réessayez dans un instant ou écrivez-nous." }, 502);
+  }
+
+  // Traces (sans mot de passe) : adresse déjà servie, compteur de l'adresse IP, fiche du visiteur.
+  const id = crypto.randomUUID();
+  const date = new Date().toISOString();
+  await Promise.allSettled([
+    putPrivate(cleEmail, JSON.stringify({ login, date })),
+    putPrivate(`demo/ip/${jour}/${ip}/${id}.json`, "{}"),
+    putPrivate(
+      `prospects/${id}.json`,
+      JSON.stringify(
+        {
+          id,
+          ...v.valeur,
+          demande: "demonstration",
+          compte: login,
+          date,
+          pays_detecte: request.headers.get("x-vercel-ip-country") || "",
+          ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
+        },
+        null,
+        1,
+      ),
+    ),
+  ]);
+
+  // Désactivation des comptes expirés, au plus une fois par heure.
+  const heure = `demo/menage/${date.slice(0, 13)}.json`;
+  try {
+    if (!(await exists(heure))) {
+      const n = await r.menage(cfg.jours);
+      await putPrivate(heure, JSON.stringify({ desactives: n }));
+    }
+  } catch (e) {
+    console.error("demande-demo, ménage :", e.message);
+  }
+
+  return json({ login, password, jours: cfg.jours, url: "/demo" }, 201);
+}
+
+export function GET() {
+  return json({ message: "Utilisez le formulaire du site." }, 405, { allow: "POST" });
+}

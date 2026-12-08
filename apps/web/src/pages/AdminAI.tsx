@@ -19,6 +19,7 @@ type Model = {
   provider_id: string;
   name: string;
   priority: number;
+  max_concurrency: number;
   enabled: boolean;
   available: boolean;
   last_checked_at: string | null;
@@ -63,6 +64,24 @@ export function AdminAI() {
   const d = data.data;
   if (!d) return <div className="center">Chargement…</div>;
   const providerName = (id: string) => d.providers.find((p) => p.id === id)?.name ?? "—";
+  function saveConcurrency(x: Model, input: HTMLInputElement) {
+    const v = Number(input.value);
+    if (!input.value || v === x.max_concurrency) return;
+    if (!Number.isInteger(v) || v < 1 || v > 64) {
+      input.value = String(x.max_concurrency);
+      setNotice({ tone: "error", text: m.concurrencyRange });
+      return;
+    }
+    run.mutate(async () => {
+      try {
+        await api(`/admin/ai/models/${x.id}`, { method: "PATCH", body: JSON.stringify({ max_concurrency: v }) });
+      } catch (e) {
+        input.value = String(x.max_concurrency);
+        throw e;
+      }
+      setNotice({ tone: "ok", text: m.concurrencySaved(x.name, v) });
+    });
+  }
 
   function savePolicy(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -106,6 +125,7 @@ export function AdminAI() {
         provider_id: f.get("provider_id"),
         name: f.get("name"),
         priority: n("priority") ?? 100,
+        max_concurrency: n("concurrency") ?? 2,
         input_cost_per_mtok: n("in"),
         output_cost_per_mtok: n("out"),
       }),
@@ -167,16 +187,29 @@ export function AdminAI() {
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th>{m.model}</th><th>{m.provider}</th><th>{m.locality}</th><th className="num">{m.priority}</th><th>{m.prices}</th><th>{m.state}</th><th /></tr>
+              <tr><th>{m.model}</th><th>{m.provider}</th><th>{m.locality}</th><th className="num">{m.priority}</th><th className="num">{m.concurrency}</th><th>{m.prices}</th><th>{m.state}</th><th /></tr>
             </thead>
             <tbody>
-              {d.models.length === 0 && <tr><td colSpan={7} className="muted">{m.noModel}</td></tr>}
+              {d.models.length === 0 && <tr><td colSpan={8} className="muted">{m.noModel}</td></tr>}
               {d.models.map((x) => (
                 <tr key={x.id}>
                   <td className="mono">{x.name}</td>
                   <td>{providerName(x.provider_id)}</td>
                   <td><span className={`badge ${x.locality === "local" ? "badge-ok" : "badge-warn"}`}>{x.locality === "local" ? m.local : m.external}</span></td>
                   <td className="num">{x.priority}</td>
+                  <td className="num">
+                    <input
+                      className="input input-sm input-num"
+                      type="number"
+                      min={1}
+                      max={64}
+                      step={1}
+                      defaultValue={x.max_concurrency}
+                      aria-label={m.concurrencyOf(x.name)}
+                      onBlur={(e) => saveConcurrency(x, e.currentTarget)}
+                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                    />
+                  </td>
                   <td className="small">{x.input_cost_per_mtok != null || x.output_cost_per_mtok != null ? `${money(x.input_cost_per_mtok)} / ${money(x.output_cost_per_mtok)}` : "—"}</td>
                   <td>
                     <span className={`badge ${x.available ? "badge-ok" : "badge-danger"}`}>{x.available ? m.available : m.notTested}</span>
@@ -204,11 +237,13 @@ export function AdminAI() {
             </select></div>
           <div className="field"><label htmlFor="am-name">{m.modelName}</label><input className="input" id="am-name" name="name" required placeholder="qwen2.5:14b, claude-opus-5-5, google/gemma-4-31b-it:free…" /></div>
           <div className="field"><label htmlFor="am-priority">{m.priority}</label><input className="input" id="am-priority" name="priority" type="number" defaultValue={100} /></div>
+          <div className="field"><label htmlFor="am-concurrency">{m.concurrency}</label><input className="input" id="am-concurrency" name="concurrency" type="number" min={1} max={64} step={1} defaultValue={2} /></div>
           <div className="field"><label htmlFor="am-in">{m.priceIn}</label><input className="input" id="am-in" name="in" type="number" step="0.0001" min="0" /></div>
           <div className="field"><label htmlFor="am-out">{m.priceOut}</label><input className="input" id="am-out" name="out" type="number" step="0.0001" min="0" /></div>
           <div className="field"><label>&nbsp;</label><button className="btn" type="submit" disabled={d.providers.length === 0}>{m.addModel}</button></div>
         </form>
         <p className="small muted">{m.modelNote}</p>
+        <p className="small muted">{m.concurrencyNote}</p>
       </section>
 
       <section className="card card-pad stack">

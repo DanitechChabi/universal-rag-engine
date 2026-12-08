@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import Connection, text
 
 from ..embeddings import Encoder
-from ..extraction import detect_language
+from ..extraction import detect_language, passage_warning
 from ..permissions import AccessScope, late_check
 from ..storage import VectorStore
 
@@ -61,6 +61,7 @@ class Passage:
     suspicious: str | None = None  # raison, si le passage contient des consignes adressées à une IA
     context: str | None = None  # titre et date du document (ADR-0021)
     navigational: bool = False  # sommaire, table des matières, index : placé après le contenu
+    warning: str | None = None  # document illisible ou incomplet (§8.2), à signaler avec le passage
 
 
 def rrf(rankings: dict[str, list[uuid.UUID]], k: int = RRF_K) -> list[tuple[uuid.UUID, float, tuple[str, ...]]]:
@@ -184,7 +185,7 @@ class Retriever:
             text("""
             SELECT c.id, c.document_id, c.version_id, c.title, c.source_id, s.name AS source_name, c.text,
                    c.page_start, c.page_end, c.section_path, d.source_version, c.suspicious_reason, v.context,
-                   c.kind = 'navigation' AS navigational
+                   c.kind = 'navigation' AS navigational, v.warnings
             FROM searchable_chunks c
             JOIN sources s ON s.id = c.source_id
             JOIN documents d ON d.id = c.document_id
@@ -217,6 +218,7 @@ class Retriever:
                     r.suspicious_reason,
                     r.context,
                     r.navigational,
+                    passage_warning(r.warnings, r.page_start, r.page_end),
                 )
             )
         return passages

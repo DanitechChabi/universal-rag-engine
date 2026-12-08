@@ -1,0 +1,163 @@
+// Administration des fournisseurs d'IA (page /admin) : connexion par mot de passe, liste, modification, test.
+// - Mot de passe : réglage Vercel ADMIN_MOT_DE_PASSE (12 caractères au moins). Absent : administration fermée (404).
+// - Session : cookie HttpOnly, Secure, SameSite=Strict, signé, valable 2 heures.
+// - Modifications : en-tête « x-ragoria-admin » exigé en plus du cookie (protection contre les requêtes
+//   d'un autre site). Les clés ne sont jamais renvoyées : seulement leurs 4 derniers caractères.
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { enregistrerFournisseurs, fournisseurs } from "./config.js";
+
+const COOKIE = "ragoria_admin";
+const DUREE_SESSION = 2 * 3600;
+const ESSAIS_MAX = 5; // tentatives de connexion par adresse et par quart d'heure
+const NOM = /^[a-z0-9][a-z0-9._-]{0,39}$/i;
+
+function json(corps, statut = 200, entetes = {}) {
+  return new Response(JSON.stringify(corps), {
+    status: statut,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...entetes },
+  });
+}
+
+function motDePasse(env) {
+  const m = env.ADMIN_MOT_DE_PASSE || "";
+  return m.length >= 12 ? m : null;
+}
+
+function signature(env, exp) {
+  return createHmac("sha256", `admin|${env.PASSERELLE_SECRET}|${motDePasse(env)}`).update(String(exp)).digest("base64url");
+}
+
+function egal(a, b) {
+  const x = createHash("sha256").update(String(a)).digest();
+  const y = createHash("sha256").update(String(b)).digest();
+  return timingSafeEqual(x, y);
+}
+
+export function sessionValide(request, env, maintenant) {
+  if (!motDePasse(env) || !env.PASSERELLE_SECRET) return false;
+  const brut = (request.headers.get("cookie") || "").split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
+  if (!brut) return false;
+  const [exp, sig] = brut.slice(COOKIE.length + 1).split(".");
+  return Number(exp) > maintenant && Boolean(sig) && egal(sig, signature(env, exp));
+}
+
+function garde(request, env, maintenant, modification = false) {
+  if (!motDePasse(env) || !env.PASSERELLE_SECRET) return json({ message: "Administration désactivée." }, 404);
+  if (!sessionValide(request, env, maintenant)) return json({ message: "Connexion requise." }, 401);
+  if (modification && request.headers.get("x-ragoria-admin") !== "1") return json({ message: "Requête refusée." }, 403);
+  return null;
+}
+
+/** POST /api/admin/session {mot_de_passe} : ouvre une session. DELETE : la ferme. */
+export async function connexion(request, { env, store, maintenant }) {
+  if (!motDePasse(env) || !env.PASSERELLE_SECRET) return json({ message: "Administration désactivée." }, 404);
+  const ip = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "inconnue";
+  const cle = `admin-essais/${Math.floor(maintenant / 900)}/${createHash("sha256").update(`${env.PASSERELLE_SECRET}|${ip}`).digest("hex").slice(0, 24)}`;
+  const essais = (await store.lire(cle)) || 0;
+  if (essais >= ESSAIS_MAX) return json({ message: "Trop de tentatives. Réessayez dans un quart d'heure." }, 429);
+  let corps;
+  try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
+  if (!corps || typeof corps.mot_de_passe !== "string" || !egal(corps.mot_de_passe, motDePasse(env))) {
+    await store.ecrire(cle, essais + 1);
+    return json({ message: "Mot de passe incorrect." }, 401);
+  }
+  const exp = maintenant + DUREE_SESSION;
+  return json({ ok: true }, 200, {
+    "set-cookie": `${COOKIE}=${exp}.${signature(env, exp)}; Path=/; Max-Age=${DUREE_SESSION}; HttpOnly; Secure; SameSite=Strict`,
+  });
+}
+
+export function deconnexion() {
+  return json({ ok: true }, 200, { "set-cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` });
+}
+
+const apercu = (cle) => (cle ? `…${String(cle).slice(-4)}` : "");
+
+/** GET /api/admin/fournisseurs : liste sans les clés (4 derniers caractères seulement). */
+export async function lister(request, { env, store, maintenant }) {
+  const refus = garde(request, env, maintenant);
+  if (refus) return refus;
+  const { liste, origine } = await fournisseurs(env, store, { source: true });
+  return json({
+    origine, // « page » : enregistrée ici ; « reglages » : liste des réglages Vercel
+    fournisseurs: liste.map((f) => ({ nom: f.nom, url: f.url, modele: f.modele, modele_audio: f.modeleAudio || "",
+      parametres: f.parametres || null, cle: apercu(f.valeurCle) })),
+  });
+}
+
+function adresseValide(texte) {
+  try {
+    const u = new URL(texte);
+    // https uniquement, nom de domaine public (pas d'adresse IP ni de nom local)
+    return u.protocol === "https:" && /\.[a-z]{2,}$/i.test(u.hostname) && !/^[\d.]+$/.test(u.hostname) && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+
+/** PUT /api/admin/fournisseurs {fournisseurs: [{nom, ancien_nom?, url, modele, modele_audio?, parametres?, cle?}]}.
+ *  Clé vide : celle déjà enregistrée pour ce fournisseur (ancien_nom ou nom) est conservée. */
+export async function enregistrer(request, { env, store, maintenant }) {
+  const refus = garde(request, env, maintenant, true);
+  if (refus) return refus;
+  let corps;
+  try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
+  const entree = corps && Array.isArray(corps.fournisseurs) ? corps.fournisseurs : null;
+  if (!entree || entree.length > 20) return json({ message: "Liste invalide (20 fournisseurs au plus)." }, 400);
+  const actuels = new Map((await fournisseurs(env, store, { source: true })).liste.map((f) => [f.nom, f.valeurCle]));
+  const vus = new Set();
+  const liste = [];
+  for (const [i, f] of entree.entries()) {
+    const ligne = `Ligne ${i + 1}`;
+    if (!f || typeof f !== "object") return json({ message: `${ligne} : invalide.` }, 400);
+    const nom = String(f.nom || "").trim();
+    if (!NOM.test(nom)) return json({ message: `${ligne} : nom invalide (lettres, chiffres, . _ -, 40 caractères au plus).` }, 400);
+    if (vus.has(nom.toLowerCase())) return json({ message: `${ligne} : le nom « ${nom} » est déjà utilisé.` }, 400);
+    vus.add(nom.toLowerCase());
+    const url = String(f.url || "").trim().replace(/\/$/, "");
+    if (!adresseValide(url)) return json({ message: `${ligne} : adresse invalide (https://… attendu).` }, 400);
+    const modele = String(f.modele || "").trim();
+    if (!modele || modele.length > 120) return json({ message: `${ligne} : modèle manquant.` }, 400);
+    const modeleAudio = String(f.modele_audio || "").trim();
+    if (modeleAudio.length > 120) return json({ message: `${ligne} : modèle audio invalide.` }, 400);
+    let parametres;
+    if (f.parametres !== undefined && f.parametres !== null && f.parametres !== "") {
+      if (typeof f.parametres !== "object" || Array.isArray(f.parametres) || JSON.stringify(f.parametres).length > 500) {
+        return json({ message: `${ligne} : réglages invalides (objet JSON court attendu).` }, 400);
+      }
+      parametres = f.parametres;
+    }
+    const nouvelle = typeof f.cle === "string" ? f.cle.trim() : "";
+    const valeurCle = nouvelle || actuels.get(String(f.ancien_nom || nom));
+    if (!valeurCle) return json({ message: `${ligne} : clé d'API manquante.` }, 400);
+    if (valeurCle.length > 500 || /\s/.test(valeurCle)) return json({ message: `${ligne} : clé d'API invalide.` }, 400);
+    liste.push({ nom, url, modele, ...(modeleAudio ? { modeleAudio } : {}), ...(parametres ? { parametres } : {}), valeurCle });
+  }
+  await enregistrerFournisseurs(env, store, liste);
+  return json({ ok: true, nombre: liste.length });
+}
+
+/** POST /api/admin/tester {url, cle?, nom?} : la clé est-elle acceptée ? Liste des modèles proposés. */
+export async function tester(request, { env, store, maintenant, fetchFn }) {
+  const refus = garde(request, env, maintenant, true);
+  if (refus) return refus;
+  let corps;
+  try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
+  const url = String(corps?.url || "").trim().replace(/\/$/, "");
+  if (!adresseValide(url)) return json({ message: "Adresse invalide (https://… attendu)." }, 400);
+  let cle = typeof corps.cle === "string" ? corps.cle.trim() : "";
+  if (!cle && corps.nom) {
+    cle = (await fournisseurs(env, store, { source: true })).liste.find((f) => f.nom === corps.nom)?.valeurCle || "";
+  }
+  if (!cle) return json({ message: "Clé d'API manquante." }, 400);
+  let r;
+  try {
+    r = await fetchFn(`${url}/models`, { headers: { authorization: `Bearer ${cle}` }, signal: AbortSignal.timeout(10_000) });
+  } catch {
+    return json({ ok: false, message: "Fournisseur injoignable." });
+  }
+  if (!r.ok) return json({ ok: false, message: r.status === 401 || r.status === 403 ? "Clé refusée par le fournisseur." : `Réponse du fournisseur : HTTP ${r.status}.` });
+  let modeles = [];
+  try { modeles = ((await r.json()).data || []).map((m) => m.id).filter((x) => typeof x === "string").sort().slice(0, 200); } catch { modeles = []; }
+  return json({ ok: true, message: "Clé acceptée.", modeles });
+}

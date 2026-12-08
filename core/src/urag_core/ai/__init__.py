@@ -285,7 +285,7 @@ class OpenAICompatibleAdapter:
             ) as r:
                 if r.status_code != 200:
                     r.read()
-                    raise ProviderError(f"{model.name} : HTTP {r.status_code}")
+                    raise ProviderError(f"{model.name} : {_error_message(r)}")
                 for line in r.iter_lines():
                     if not line.startswith("data: ") or line == "data: [DONE]":
                         continue
@@ -303,6 +303,73 @@ class OpenAICompatibleAdapter:
                     raise ProviderError(f"{model.name} : flux interrompu avant la fin de la réponse")
         except httpx.HTTPError as e:
             raise ProviderError(f"{model.name} : {type(e).__name__}") from e
+
+    def transcribe(self, audio: bytes, content_type: str, language: str, model: str) -> str:
+        """Voix → texte, ``POST /audio/transcriptions`` au format OpenAI (multipart). Utilisé avec la
+        passerelle Archivexa (ADR-0036), qui choisit elle-même le modèle de transcription."""
+        extension = content_type.split("/", 1)[-1].split(";", 1)[0].removeprefix("x-") or "webm"
+        try:
+            r = self._client.post(
+                f"{self.base_url}/audio/transcriptions",
+                headers=self._headers(),
+                files={"file": (f"voix.{extension}", audio, content_type)},
+                data={"model": model, "language": language, "response_format": "json"},
+                timeout=60.0,
+            )
+        except httpx.HTTPError as e:
+            raise ProviderError(f"dictée : {type(e).__name__}") from e
+        if r.status_code != 200:
+            raise ProviderError(_error_message(r))
+        try:
+            text_ = r.json()["text"]
+        except (ValueError, KeyError, TypeError) as e:
+            raise ProviderError("dictée : réponse invalide") from e
+        if not isinstance(text_, str):
+            raise ProviderError("dictée : réponse invalide")
+        return text_.strip()
+
+
+class BedrockAdapter(OpenAICompatibleAdapter):
+    """Amazon Bedrock par son API Chat Completions compatible OpenAI (point d'accès
+    ``bedrock-runtime``), avec une **clé d'API Bedrock** envoyée en ``Authorization: Bearer``
+    (documentation AWS « Chat Completions API », fiche du modèle Amazon Ergo-1.0 ; ADR-0039).
+
+    ``bedrock-runtime`` n'offre pas ``GET /models`` (réponse 404 ``UnknownOperationException``) :
+    la clé et le modèle sont vérifiés par une requête minimale (« ping », 1 jeton au plus, aucun
+    contenu de document), dont le coût est négligeable."""
+
+    def health(self) -> bool:
+        return bool(self._key)  # vérification réelle : ``probe`` avec le nom du modèle
+
+    def available_models(self) -> set[str] | None:
+        return None
+
+    def probe(self, model_name: str) -> tuple[bool, str]:
+        body = {"model": model_name, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}
+        try:
+            r = self._client.post(f"{self.base_url}/chat/completions", headers=self._headers(), json=body, timeout=30)
+        except httpx.HTTPError as e:
+            return False, f"Bedrock injoignable : {type(e).__name__}"
+        if r.status_code == 200:
+            return True, "modèle disponible pour cette clé"
+        if r.status_code in (401, 403):
+            return False, f"clé refusée ou accès au modèle non autorisé : {_error_message(r)}"
+        return False, f"modèle refusé par Bedrock : {_error_message(r)}"
+
+
+def _error_message(r: httpx.Response) -> str:
+    """Message d'erreur renvoyé par le service (ex. passerelle Archivexa : « Quota du jour atteint »),
+    à défaut le code HTTP. Tronqué : jamais de longue réponse recopiée dans l'interface."""
+    try:
+        data = r.json()
+        error = data.get("error")
+        # Format OpenAI : {"error": {"message": …}} ; format AWS : {"message": …}.
+        message = error.get("message") if isinstance(error, dict) else data.get("message")
+        if isinstance(message, str) and message.strip():
+            return message.strip()[:300]
+    except (ValueError, AttributeError):
+        pass
+    return f"HTTP {r.status_code}"
 
 
 class AnthropicAdapter:

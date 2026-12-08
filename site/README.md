@@ -1,0 +1,74 @@
+# Site vitrine de Ragoria
+
+Page de présentation statique (`index.html`, `style.css`, `app.js`, sans bibliothèque ni service externe), distincte de
+l'application : à héberger sur le domaine public de Ragoria (n'importe quel hébergement de fichiers
+statiques : Netlify, GitHub Pages, un serveur web).
+
+- **Contact** : renseigner l'adresse des demandes de démonstration dans `index.html`
+  (`window.RAGORIA_CONTACT = "..."`) ; sans adresse, les boutons mènent à la section « Démonstration ».
+- **Contenu** : `media/` (vidéos ré-encodées 720p sans son, images fixes, captures de l'application),
+  `fonts/` (Inter, licence OFL jointe), `logo.svg`.
+- **Interactions** : démonstration interactive (4 scénarios sur des documents fictifs), récit au
+  défilement avec panneau fixe, schéma animé, cartes à halo, comparateur, onglets d'offres, FAQ,
+  barre de progression, menu suivant la section active, menu mobile ; tout est désactivé si le
+  visiteur réduit les animations.
+- **Partage** : image `media/og.jpg` (1200×630) déclarée pour les réseaux sociaux.
+- Vidéos libres de droits, fournies par le porteur du projet (`docs/LICENCES.md` §5).
+- Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
+
+Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:8765/.
+
+## Formulaire avant téléchargement
+
+Le bouton « Télécharger » ouvre un formulaire en trois étapes (nom, e-mail, organisation, profil,
+pays, usage, accord). Les réponses sont enregistrées dans l'espace **privé** Vercel Blob
+`ragoria-prospects` (relié au projet, clé `BLOB_READ_WRITE_TOKEN` gérée par Vercel), puis l'adresse
+de l'installateur est remise. Cette adresse n'est écrite nulle part dans le code : réglage
+`RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`).
+
+- **Voir les téléchargements** : vercel.com → Storage → `ragoria-prospects` → dossier `prospects/`
+  (une fiche par personne) et `telechargements/` (chaque nouveau téléchargement d'un visiteur connu).
+- **Export tableur (CSV)** : créer dans le projet Vercel la variable `PROSPECTS_PASSWORD`
+  (12 caractères au moins), redéployer, puis ouvrir `/api/prospects` (identifiant `admin`).
+  Tant que la variable n'existe pas, l'export n'existe pas (404).
+- Limite : quelqu'un qui a reçu le lien peut le partager ; le formulaire sert à connaître les
+  personnes, pas à protéger le fichier.
+
+## Lien court vers la démonstration en ligne
+
+`https://ragoria.vercel.app/demo` (`api/demo.js`, réécriture dans `vercel.json`) renvoie vers la
+démonstration en ligne (aujourd'hui l'essai Codespaces, plus tard le serveur). Son adresse n'est pas
+dans le code : réglage `RAGORIA_DEMO_URL` du projet Vercel (adresse `https://`), puis redéployer.
+
+- Avant de rediriger, la fonction vérifie que la démonstration répond (`/api/v1/admin/health`, 6 s
+  au plus). Sinon (codespace arrêté, port 8443 resté privé, réglage absent), le visiteur voit une
+  page « Démonstration arrêtée pour le moment » avec le contact, au lieu d'une erreur de GitHub.
+- Pour que les visiteurs y accèdent, le port 8443 du codespace doit être **public**.
+
+## Demande de démonstration : compte créé pour le visiteur (ADR-0037)
+
+Les boutons « Demander une démo » (et l'adresse `/#essayer`) ouvrent le même formulaire que le
+téléchargement. À l'envoi, `api/demande-demo.js` crée un compte dans l'instance de démonstration et
+affiche **une seule fois** l'identifiant (`demo-AAMMJJ-xxxx`) et le mot de passe (16 caractères),
+avec un bouton vers `/demo`. Le compte (rôle `user`, groupe « Démonstration ») est désactivé après
+7 jours ; le visiteur garde le mot de passe donné.
+
+Mise en service, une seule fois :
+
+1. Port 8443 du codespace **public** et `RAGORIA_DEMO_URL` réglé (section précédente).
+2. Dans le codespace : `bash infrastructure/scripts/preparer-demo-publique.sh`. Il crée le groupe
+   « Démonstration », l'autorise sur les espaces existants et crée le compte de service `site-demo`,
+   dont il affiche le mot de passe une seule fois.
+3. Dans Vercel (projet `ragoria` → Settings → Environment Variables, type **Sensitive**) :
+   `RAGORIA_DEMO_SERVICE_LOGIN` et `RAGORIA_DEMO_SERVICE_PASSWORD`. Jamais dans Git ni dans une
+   conversation. Puis redéployer.
+
+Facultatifs : `RAGORIA_DEMO_JOURS` (7), `RAGORIA_DEMO_PAR_IP` (3 demandes par adresse IP et par
+jour), `RAGORIA_DEMO_GROUPE` (« Démonstration »). Un compte par adresse électronique.
+
+- Tant que ces réglages manquent, ou si la démonstration est arrêtée, le formulaire répond que la
+  démonstration n'est pas ouverte et n'enregistre rien.
+- Pour fermer la création de comptes : retirer `RAGORIA_DEMO_SERVICE_PASSWORD` et redéployer, ou
+  désactiver `site-demo` dans Ragoria (Administration → Utilisateurs).
+- Les fiches des visiteurs vont dans `prospects/` (champ `demande: "demonstration"`, sans mot de
+  passe), comme celles des téléchargements.

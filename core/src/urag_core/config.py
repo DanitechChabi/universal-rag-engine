@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     embedding_model: str = "bge-m3"
     embedding_dimension: int = 1024
     chat_model: str = "qwen2.5:1.5b"
+    # Réponses demandées en même temps au modèle de l'installation, par processus de l'API.
+    # En production, suit URAG_OLLAMA_NUM_PARALLEL (infrastructure/compose.yml, DEPLOYMENT.md §2.4).
+    chat_max_concurrency: int = Field(default=2, ge=1, le=64)
 
     master_key_file: Path | None = None
     # Clé de signature des jetons d'accès : dérivée de la clé maîtresse si absente.
@@ -49,12 +52,24 @@ class Settings(BaseSettings):
     context_passages: int = 6
 
     cookie_secure: bool = True
+    # Adresse publique de l'installation (ex. https://urag.exemple.org) : adresse de retour déclarée chez
+    # les fournisseurs d'identité externes (ADR-0031). Absente : déduite de la requête (relais de confiance).
+    public_url: str | None = None
     api_host: str = "127.0.0.1"  # 0.0.0.0 dans le conteneur (réseau interne seulement)
     api_port: int = 8000
     api_workers: int = 1
+    api_docs: bool = False  # page de test /api/v1/docs et schéma OpenAPI : développement seulement (fermé par défaut)
     onnx_threads: int = 0  # fils de calcul ONNX par processus ; 0 : cœurs / processus de l'API (tous pour le worker)
     forwarded_allow_ips: str = "127.0.0.1"  # adresse du relais HTTPS autorisé à transmettre l'IP cliente
     login_max_failures: int = 5
+    password_reset_ttl_minutes: int = 60  # validité d'un code de récupération de compte (§10.2)
+    login_max_failures_per_ip: int = 20  # échecs par adresse en 15 min, tous comptes confondus ; puis 429
+
+    # Mode Desktop (ADR-0033) : secret de démarrage partagé avec la fenêtre Tauri, compte local ouvert
+    # par ce secret, interface web servie par l'API. Absents en Server : routes inexistantes.
+    desktop_secret: SecretStr | None = None
+    desktop_login: str = "admin"
+    web_dir: Path | None = None
 
     extra_ollama_options: dict[str, float] = Field(default_factory=dict)
 

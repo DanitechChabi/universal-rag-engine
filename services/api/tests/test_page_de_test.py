@@ -9,9 +9,19 @@ from urag_core.config import Settings
 from urag_core.security import TokenService
 
 
-def _client() -> TestClient:
-    state = AppState(Settings(), None, None, TokenService(b"k" * 32, timedelta(minutes=5), timedelta(hours=1)))
+def _client(docs: bool = True) -> TestClient:
+    state = AppState(
+        Settings(api_docs=docs), None, None, TokenService(b"k" * 32, timedelta(minutes=5), timedelta(hours=1))
+    )
     return TestClient(create_app(state))
+
+
+def test_page_de_test_fermee_par_defaut():
+    """Jamais publiée en production : elle décrit toute l'API (revue de sécurité de la phase 8)."""
+    c = _client(docs=False)
+    assert c.get("/api/v1/docs").status_code == 404
+    assert c.get("/api/v1/openapi.json").status_code == 404
+    assert c.get("/api/v1/static/swagger/swagger-ui.css").status_code == 404
 
 
 def test_page_de_test_sans_ressource_externe():

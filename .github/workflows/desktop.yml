@@ -1,0 +1,189 @@
+# Application Ragoria pour Windows (ADR-0033) : ressources embarquées, test de fumée, installateur NSIS.
+name: desktop-windows
+
+on:
+  push:
+    paths:
+      - "apps/**"
+      - "services/**"
+      - "core/**"
+      - "connectors/**"
+      - "database/**"
+      - "tools/desktop_smoke.py"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/desktop.yml"
+  # Pas de déclencheur pull_request : le push sur la branche suffit (travail Windows long, une seule fois).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Binaires tiers figés par version et empreinte SHA-256 (vérifiées avant usage).
+  PG_VERSION: "16.16-1"  # PostgreSQL License
+  PG_SHA256: "5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f"
+  QDRANT_VERSION: "v1.15.4"  # Apache-2.0, même version qu'en Server
+  QDRANT_SHA256: "5348af719d5d9f3658597c8d3a8231bb8c38e7139a8076b69bd3dd59151d06d5"
+  B: apps/desktop/resources/backend
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Interface web
+        run: pnpm install --frozen-lockfile && pnpm --filter @urag/web build
+
+      - name: Python autonome et paquets figés (uv.lock)
+        run: |
+          uv python install 3.12
+          PYDIR=$(ls -d "$(uv python dir)"/cpython-3.12*-windows-x86_64-none | head -1)
+          mkdir -p "$B" && cp -r "$PYDIR" "$B/python"
+          rm -f "$B/python/Lib/EXTERNALLY-MANAGED"
+          # Dépendances tierces figées, puis paquets du dépôt sous forme de roues (copies réelles) :
+          # jamais d'installation « éditable », qui pointerait vers ce dossier de construction.
+          uv export --package urag-desktop --no-dev --no-hashes --frozen --no-emit-workspace -o "$RUNNER_TEMP/req.txt"
+          uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache -r "$RUNNER_TEMP/req.txt"
+          uv build --all-packages --wheel -o "$RUNNER_TEMP/wheels"
+          uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache --no-deps \
+            $(ls "$RUNNER_TEMP"/wheels/urag_*.whl | grep -v simulator)
+          if ls "$B/python/Lib/site-packages" | grep -iE "editable|^__editable__"; then
+            echo "ERREUR : installation éditable dans les ressources" >&2; exit 1
+          fi
+          "$B/python/python.exe" -I -c "import urag_desktop, urag_api, urag_worker, urag_core, onnxruntime, psycopg, rapidocr; print('paquets prêts')"
+
+      - name: Schéma et interface dans les ressources
+        run: |
+          mkdir -p "$B/database"
+          cp database/alembic.ini "$B/database/"
+          cp -r database/migrations "$B/database/"
+          find "$B/database" -name __pycache__ -prune -exec rm -rf {} +
+          cp -r apps/web/dist "$B/web"
+
+      - name: PostgreSQL 16 (binaires Windows)
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/pg.zip" "https://get.enterprisedb.com/postgresql/postgresql-${PG_VERSION}-windows-x64-binaries.zip"
+          echo "${PG_SHA256}  $RUNNER_TEMP/pg.zip" | sha256sum -c -
+          7z x -y "$RUNNER_TEMP/pg.zip" "pgsql/bin" "pgsql/lib" "pgsql/share" -o"$B" > /dev/null
+          "$B/pgsql/bin/initdb.exe" --version
+
+      - name: Qdrant (binaire Windows)
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/qdrant.zip" "https://github.com/qdrant/qdrant/releases/download/${QDRANT_VERSION}/qdrant-x86_64-pc-windows-msvc.zip"
+          echo "${QDRANT_SHA256}  $RUNNER_TEMP/qdrant.zip" | sha256sum -c -
+          7z x -y "$RUNNER_TEMP/qdrant.zip" -o"$B/qdrant" > /dev/null
+          ls "$B/qdrant/qdrant.exe"
+
+      - name: Modèles ONNX (cache)
+        uses: actions/cache@v4
+        with:
+          path: models-cache
+          key: models-${{ hashFiles('services/desktop/src/urag_desktop/models.py') }}
+
+      - name: Modèles ONNX (téléchargement vérifié)
+        run: |
+          "$B/python/python.exe" -I -c "from pathlib import Path; from urag_desktop import models; models.ensure(Path('models-cache')); print('modèles vérifiés')"
+
+      - name: Test de fumée du lanceur (services réels sous Windows)
+        env:
+          URAG_ONLINE_AI: "0"  # aucune question posée ici : pas d'inscription d'essai inutile
+        run: |
+          # Comme sur le PC d'un client : les sources du dépôt sont mises à l'écart pendant le test,
+          # seul le contenu des ressources de l'installateur peut être importé.
+          cp tools/desktop_smoke.py "$RUNNER_TEMP/desktop_smoke.py"
+          mkdir -p "$RUNNER_TEMP/sources-ecartees"
+          mv core services connectors "$RUNNER_TEMP/sources-ecartees/"
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$B/python/python.exe" -I desktop_smoke.py "$GITHUB_WORKSPACE/$B" "$RUNNER_TEMP/ragoria-data" --models-from "$GITHUB_WORKSPACE/models-cache")
+          mv "$RUNNER_TEMP/sources-ecartees/"* .
+          find "$B/python" -name __pycache__ -path "*urag*" -prune -exec rm -rf {} + || true
+
+      - name: Journal du test de fumée (en cas d'échec)
+        if: failure()
+        run: cat "$RUNNER_TEMP"/ragoria-data/logs/*.log | tail -200 || true
+
+      - name: Installateur NSIS
+        working-directory: apps/desktop
+        env:
+          # Mises à jour signées : actives seulement si l'éditeur a créé ces secrets (docs/DESKTOP.md).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          if [ -n "$UPDATER_PUBKEY" ] && [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            CFG=$(printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s","endpoints":["https://github.com/%s/releases/latest/download/latest.json"]}}}' "$UPDATER_PUBKEY" "$GITHUB_REPOSITORY")
+            pnpm tauri build --config "$CFG"
+          else
+            pnpm tauri build
+          fi
+          ls -la src-tauri/target/release/bundle/nsis/
+
+      - name: Essai comme un client (installation silencieuse, vraie application, capture d'écran)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          Start-Process -Wait -FilePath $exe.FullName -ArgumentList "/S"
+          $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter ragoria.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) { throw "ragoria.exe introuvable après installation" }
+          Write-Host "Installé dans $($app.DirectoryName)"
+          # Données de l'application ; modèles déjà vérifiés plus haut, pour ne pas les retélécharger.
+          $data = Join-Path $env:LOCALAPPDATA "app.ragoria.desktop"
+          New-Item -ItemType Directory -Force "$data\models" | Out-Null
+          Copy-Item -Recurse -Force models-cache\* "$data\models\"
+          $proc = Start-Process -FilePath $app.FullName -PassThru
+          $log = "$data\logs\backend.log"
+          $fin = (Get-Date).AddMinutes(20); $etat = "attente"
+          while ((Get-Date) -lt $fin) {
+            Start-Sleep 10
+            if ($proc.HasExited) { $etat = "application fermée (code $($proc.ExitCode))"; break }
+            if (Test-Path $log) {
+              $t = Get-Content $log -Raw
+              if ($t -match '"step": "ready"') { $etat = "pret"; break }
+              if ($t -match "démarrage en échec") { $etat = "échec du démarrage"; break }
+            }
+          }
+          Start-Sleep 15  # laisser la fenêtre afficher l'interface
+          New-Item -ItemType Directory -Force essai-client | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("essai-client\ecran.png")
+          Copy-Item -Force "$data\logs\*.log" essai-client\ -ErrorAction SilentlyContinue
+          Write-Host "État : $etat"
+          # IA en ligne d'Archivexa activée au premier lancement (ADR-0035) : signalée, sans bloquer
+          # (la passerelle limite les inscriptions d'essai par adresse IP).
+          if ((Get-Content $log -Raw) -match "IA en ligne Archivexa activ") { Write-Host "IA en ligne : activée" }
+          else { Write-Host "::warning::IA en ligne non activée pendant l'essai client" }
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          Get-Process postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($etat -ne "pret") { Get-Content $log -Tail 80 -ErrorAction SilentlyContinue; throw "Essai client : $etat" }
+
+      - name: Capture et journaux de l'essai client
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: essai-client
+          path: essai-client/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ragoria-windows-installateur
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 14

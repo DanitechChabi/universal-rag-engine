@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { api, del, post } from "../api";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
+import { SourceForm } from "./SourceForm";
 
 type Source = {
   id: string;
@@ -21,9 +22,10 @@ const s = t.sources;
 export function Sources() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
+  const [form, setForm] = useState<"new" | "new-drive" | string | null>(null); // nouvelle source ou identifiant modifié
   const sources = useQuery({
     queryKey: ["sources"],
-    queryFn: () => api<{ items: Source[] }>("/sources"),
+    queryFn: () => api<{ items: Source[]; local_roots: string[] }>("/sources"),
     refetchInterval: 5000, // l'avancement des synchronisations apparaît sans recharger
   });
 
@@ -59,7 +61,31 @@ export function Sources() {
           <h1>{s.title}</h1>
           <p className="muted small">{s.intro}</p>
         </div>
+        {form === null && (
+          <div className="row-actions">
+            <button className="btn" type="button" onClick={() => setForm("new-drive")}>
+              {s.addDrive}
+            </button>
+            <button className="btn btn-primary" type="button" onClick={() => setForm("new")}>
+              {s.add}
+            </button>
+          </div>
+        )}
       </div>
+      {form !== null && (
+        <SourceForm
+          key={form}
+          sourceId={form === "new" || form === "new-drive" ? null : form}
+          kind={form === "new-drive" ? "google_drive" : "local_files"}
+          allowedRoots={sources.data?.local_roots ?? []}
+          onCancel={() => setForm(null)}
+          onDone={(text) => {
+            setForm(null);
+            setNotice({ tone: "ok", text });
+            void refresh();
+          }}
+        />
+      )}
       {notice && (
         <div className={`alert alert-${notice.tone}`} role="status">
           {notice.text}
@@ -107,6 +133,9 @@ export function Sources() {
                   <div className="row-actions">
                     <button className="btn small" type="button" disabled={!src.enabled || action.isPending} onClick={() => action.mutate({ src, kind: "sync" })}>
                       {s.sync}
+                    </button>
+                    <button className="btn btn-ghost small" type="button" onClick={() => setForm(src.id)}>
+                      {s.edit}
                     </button>
                     <button className="btn btn-ghost small" type="button" disabled={action.isPending} onClick={() => action.mutate({ src, kind: "test" })}>
                       {s.test}

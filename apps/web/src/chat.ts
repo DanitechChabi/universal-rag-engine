@@ -9,16 +9,20 @@ export type Citation = {
   excerpt: string | null;
   accessible?: boolean;
   inferred?: boolean;
+  warning?: string | null;
+  source?: string | null;
+  version?: string | null;
+  modified?: string | null;
 };
 
 export type ModelInfo = { id: string; name: string; locality: "local" | "external" } | null;
 
 export type ChatEvent =
-  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null } }
+  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean } }
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean } }
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number } }
   | { name: "error"; data: { code: string; detail: string } };
 
 export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {
@@ -43,10 +47,11 @@ export async function streamChat(
   signal: AbortSignal,
   onEvent: (e: ChatEvent) => void,
   modelId: string | null = null,
+  task: string | null = null,
 ): Promise<void> {
   const response = await raw("/chat", {
     method: "POST",
-    body: JSON.stringify({ question, conversation_id: conversationId, model_id: modelId }),
+    body: JSON.stringify({ question, conversation_id: conversationId, model_id: modelId, ...(task ? { task } : {}) }),
     signal,
   });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();

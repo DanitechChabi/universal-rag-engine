@@ -80,9 +80,20 @@ python infrastructure/scripts/verify-install.py --url https://rag.cabinet.local 
 - **Certificat** : par défaut, autorité interne du serveur ; installer
   `<données>/caddy/caddy/pki/authorities/local/root.crt` sur les postes (stratégie de groupe).
   Certificat de l'entreprise : `--tls-cert` et `--tls-key`.
+- **Derrière un relais HTTPS existant** (relais de l'entreprise, GitHub Codespaces pour un essai :
+  `docs/ESSAI-CODESPACES.md`) : `install-server.sh --behind-proxy` ; Caddy sert alors en HTTP
+  simple, publié sur `127.0.0.1` seulement, et c'est le relais qui chiffre.
 - **Dossiers de documents** : montés en lecture seule dans `/documents` ; ils doivent être
   lisibles par l'uid 10001 (`setfacl -R -m u:10001:rX /srv/documents`). Une source « fichiers
-  locaux » se déclare sur `/documents/<sous-dossier>`.
+  locaux » se déclare sur `/documents/<sous-dossier>` : c'est le **seul** dossier autorisé
+  (`URAG_LOCAL_FILES_ALLOWED_ROOTS=/documents` dans `compose.yml`) ; toute autre racine est refusée,
+  pour qu'un administrateur documentaire ne puisse pas faire indexer les fichiers du serveur.
+  Plusieurs organisations sur un même serveur : leur donner des sous-dossiers distincts et
+  vérifier les racines déclarées (la règle est commune à l'installation).
+- **Dépôts « Mes documents »** (ADR-0038) : `$URAG_DATA_DIR/depots`, monté en écriture dans `/depots`
+  (`URAG_UPLOADS_DIR`), propriété de l'uid 10001, créé par `install-server.sh`. Jamais indexable
+  par une source « fichiers locaux ». Compris dans la sauvegarde vérifiée (`depots.tar`) et restauré
+  avec elle. La fonction reste fermée tant qu'un administrateur ne l'ouvre pas.
 - **Proxy d'entreprise** : `docker build --secret id=extra_ca,src=<autorité du proxy>` (le
   certificat ne reste pas dans l'image) ; images de base surchargeables (`--build-arg
   PYTHON_IMAGE=…`, `NODE_IMAGE`, `CADDY_IMAGE`) pour passer par un miroir.
@@ -129,16 +140,37 @@ demandes attendent (60 s au plus) puis reçoivent « serveur occupé » (503). L
 | `URAG_ONNX_THREADS` | cœurs / processus de l'API | fils de calcul ONNX par processus |
 | `URAG_SEARCH_CONCURRENCY` | 4 | recherches simultanées par processus ; les suivantes attendent sans connexion à la base |
 | `URAG_SEARCH_QUEUE_TIMEOUT_S` | 60 | attente maximale avant le refus 503 |
+| (démarrage) | — | les modèles sont préchargés avant que l'API ne se déclare prête (≈ 5 s) : la première question n'attend plus leur chargement (30,5 s → 3,7 s mesurés) |
 | `URAG_RERANK_CANDIDATES` | 10 | passages reclassés (ADR-0021 : même qualité que 20, deux fois plus rapide) |
-| `max_concurrency` d'un modèle | écran « IA » | générations simultanées **par processus de l'API** |
+| « Réponses simultanées » d'un modèle (`max_concurrency`) | 2 ; écran « IA », colonne du tableau des modèles | générations simultanées **par processus de l'API** ; les suivantes attendent leur tour |
 
 **Modèle de génération local** (ADR-0024) : télécharger `qwen2.5:14b` (GPU de 12 Go et plus)
 ou `qwen2.5:7b` (8 Go) dans Ollama, puis le déclarer et le tester dans l'écran « IA » de
-l'administration (`ollama pull qwen2.5:14b`). Mesuré sur un Tesla T4 : 7 à 9 s par réponse.
+l'administration (`ollama pull qwen2.5:14b`).
+
+**Génération sur GPU, mesurée sous charge** (Tesla T4, `docs/reports/CHARGE-GPU.md`) :
+
+| Modèle | Seul : début / fin de réponse | Réponses par minute | Mémoire GPU |
+|---|---|---|---|
+| `qwen2.5:14b` | 5,5 s / 8 s | ≈ 6,5 à 9 | 10,7 Go (réglage 1) ; 16 Go sur deux cartes (réglage 4) |
+| `qwen2.5:7b` | 2,8 s / 4,3 s | ≈ 12,5 à 15 | 5,4 Go (réglage 1) ; 6,7 Go (réglage 4) |
+
+| Paramètre (`infrastructure/.env`) | Défaut | Rôle |
+|---|---|---|
+| `URAG_OLLAMA_NUM_PARALLEL` | 1 | réponses rédigées en même temps par Ollama. 1 : une par une (chaque personne en file ajoute ≈ 9 s avec le 14b, ≈ 4 s avec le 7b). 4 : chacun voit sa réponse commencer vite (7b : 4,8 s au lieu de 16 s à 4 utilisateurs) ; plus de mémoire GPU. Le modèle de l'installation suit automatiquement ce réglage (`URAG_CHAT_MAX_CONCURRENCY`, 2 si absent) ; pour un modèle déclaré dans l'écran « IA », porter ses « réponses simultanées » à la même valeur. |
+
+Choix : 14b et réglage 1 pour une petite équipe (≈ 10 personnes) avec une carte de 16 Go ;
+7b et réglage 4 jusqu'à ≈ 20 à 30 personnes ; au-delà, carte de 24 Go et plus ou deux cartes.
+Après un changement : `docker compose up -d` (Ollama, l'API et le worker reprennent le réglage).
 
 ---
 
 ## 3. Mode Desktop
+
+> Réalisé en phase 6 : voir [ADR-0033](DECISIONS/ADR-0033-application-desktop.md) et
+> [DESKTOP.md](DESKTOP.md). Écarts avec ce plan initial : dossier de données
+> `%LOCALAPPDATA%\app.ragoria.desktop\` ; Ollama détecté mais non installé silencieusement ;
+> installateur NSIS non signé tant qu'aucun certificat n'est acquis.
 
 ### 3.1 Composition
 
@@ -190,6 +222,11 @@ sudo infrastructure/scripts/restore.sh confirm /var/lib/urag/backups/urag-202611
 ```
 
 - **Planifiée** chaque nuit à 2 h 17 par l'installation (`/etc/cron.d/urag-backup`, RPO 24 h) ;
+- **À la demande** depuis l'administration (onglet « Sauvegardes ») : l'API dépose une demande,
+  exécutée dans la minute par le serveur (`backup.sh --if-requested`, planifié chaque minute, sans
+  effet sans demande ; `flock` empêche deux sauvegardes simultanées) ; historique et état visibles
+  dans le même onglet ; chaque sauvegarde est journalisée dans l'audit (`backup.verified`,
+  `backup.failed`) ;
   copier aussi les sauvegardes hors du serveur (`--dest` vers un partage ou un disque externe).
 - **Vérification** : chaque sauvegarde est restaurée dans une base temporaire ; les nombres de
   lignes de 11 tables sont comparés ; elle n'est marquée `verified` (table `backups`) qu'ensuite.
@@ -201,7 +238,75 @@ sudo infrastructure/scripts/restore.sh confirm /var/lib/urag/backups/urag-202611
 
 ---
 
-## 5. Supervision
+## 5. Licence
+
+Fichier de licence signé par l'éditeur, vérifié **sur le serveur** sans connexion à Internet
+(ADR-0029). Activation : administration, onglet « Licence », choix du fichier. Sans licence,
+l'installation fonctionne sans limite et est signalée « non activée » ; une licence expirée est
+signalée mais ne coupe jamais le service ; ses limites (utilisateurs actifs, sources) s'appliquent
+aux ajouts.
+
+Côté éditeur (poste de l'éditeur, jamais un serveur client) :
+
+```bash
+# une seule fois : la clé privée reste HORS du dépôt, la clé publique est livrée avec le produit
+python tools/licences_editeur.py cle --prive ~/secrets/urag-licences.pem \
+    --publique core/src/urag_core/licence_editeur.pub
+# pour chaque client (nom d'organisation exact de l'installation)
+python tools/licences_editeur.py emettre --prive ~/secrets/urag-licences.pem \
+    --organisation "Cabinet Exemple" --type server --utilisateurs 30 --sources 5 \
+    --expire 2027-12-31 --sortie licence-cabinet-exemple.json
+```
+
+---
+
+## 6. Connexion par Google ou GitHub (facultative)
+
+Désactivée par défaut (ADR-0031). Pour l'activer : déclarer une application chez le fournisseur
+(Google Cloud : identifiant client OAuth « Application Web » ; GitHub : OAuth App), y renseigner
+l'adresse de redirection affichée dans **Administration → Connexion externe**, puis saisir
+l'identifiant et le secret dans ce même onglet. Conditions : le serveur doit joindre le
+fournisseur sur Internet (sortie HTTPS de l'API) et être accessible aux utilisateurs à l'adresse
+déclarée (`URAG_PUBLIC_URL` dans `urag.env` si elle diffère de celle reçue par le relais). Les
+comptes restent créés par l'administrateur, avec l'adresse électronique utilisée chez le
+fournisseur. Sur un site isolé, cette option est simplement laissée désactivée.
+
+### 6.1 Google Drive (ADR-0032)
+
+Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.googleapis.com`.
+
+**Drive partagés d'une organisation (Google Workspace)**
+
+1. Console Google Cloud : créer un projet, activer **Google Drive API** et **Admin SDK API**.
+2. Créer un **compte de service** et une **clé JSON** (à conserver comme un secret).
+3. Console d'administration Google (admin.google.com) → Sécurité → Accès et contrôle des données →
+   Commandes des API → **Délégation au niveau du domaine** : ajouter l'identifiant client du compte de
+   service avec les champs d'application :
+   `https://www.googleapis.com/auth/drive.readonly`,
+   `https://www.googleapis.com/auth/admin.directory.user.readonly`,
+   `https://www.googleapis.com/auth/admin.directory.group.readonly`,
+   `https://www.googleapis.com/auth/admin.directory.group.member.readonly`.
+4. Ragoria → Sources → **Ajouter un Google Drive** : adresse d'un administrateur Google (compte
+   délégué), fichier de clé JSON, identifiants des Drive partagés (fin de leur adresse).
+5. Après la première synchronisation : Administration → Correspondance des comptes, confirmer les
+   correspondances proposées (par adresse électronique).
+
+**Drive personnels des utilisateurs**
+
+1. Même application Google que la connexion externe (§6) : activer **Google Drive API**, ajouter le
+   champ d'application `drive.readonly` à l'écran de consentement et l'adresse de redirection
+   `…/api/v1/me/google-drive/callback` (affichée dans l'onglet Connexion externe).
+2. Tant que Google n'a pas validé l'application (portée « restreinte »), déclarer les comptes autorisés
+   comme comptes de test (100 au plus).
+3. Administration → Connexion externe → Google : cocher **Autoriser chaque utilisateur à connecter son
+   Google Drive personnel**. Chacun le connecte ensuite depuis « Mon compte ».
+
+Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle
+complet quotidien).
+
+---
+
+## 7. Supervision
 
 - **Santé** : `GET /api/v1/admin/health` (PostgreSQL, Qdrant) ; sondes Docker de l'API et du
   worker (fichier daté à chaque tour ; une tâche peut durer jusqu'à 15 min).

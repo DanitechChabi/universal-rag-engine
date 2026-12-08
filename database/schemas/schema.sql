@@ -52,7 +52,7 @@ CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys
 CREATE TYPE user_role       AS ENUM ('super_admin', 'org_admin', 'doc_admin', 'user', 'auditor');
 CREATE TYPE account_status  AS ENUM ('active', 'disabled');
 CREATE TYPE principal_kind  AS ENUM ('user', 'group');
-CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator');
+CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload');  -- user_upload : migration 0016 (ADR-0038)
 CREATE TYPE source_status   AS ENUM ('active', 'disabled', 'error');
 CREATE TYPE index_status    AS ENUM ('pending', 'processing', 'indexed', 'indexed_with_warning',
                                      'failed', 'excluded', 'deleted');
@@ -62,9 +62,11 @@ CREATE TYPE message_role    AS ENUM ('user', 'assistant');
 CREATE TYPE model_purpose   AS ENUM ('chat', 'embedding', 'rerank');
 CREATE TYPE model_locality  AS ENUM ('local', 'external');
 CREATE TYPE provider_kind   AS ENUM ('ollama', 'openai_compatible', 'anthropic', 'gemini', 'openai',
-                                     'openrouter', 'groq', 'mistral');
+                                     'openrouter', 'groq', 'mistral', 'bedrock');
 CREATE TYPE ai_policy_mode  AS ENUM ('local_only', 'hybrid', 'cloud_allowed');
 CREATE TYPE embedding_state AS ENUM ('building', 'active', 'retired');
+CREATE TYPE rename_status   AS ENUM ('pending', 'proposed', 'incomplete', 'unchanged', 'applied', 'refused',
+                                     'failed', 'stale', 'reverted');  -- migration 0018 (ADR-0040)
 
 -- -----------------------------------------------------------------------------
 -- Organisations, utilisateurs, groupes, rôles
@@ -136,6 +138,21 @@ CREATE TABLE sessions (
 );
 CREATE INDEX sessions_user_idx ON sessions (user_id) WHERE revoked_at IS NULL;
 
+-- Récupération de compte (§10.2, migration 0011) : code à usage unique émis par un
+-- administrateur ; seul son hachage est stocké.
+CREATE TABLE password_resets (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id      uuid NOT NULL,
+    user_id     uuid NOT NULL,
+    code_hash   text NOT NULL,
+    expires_at  timestamptz NOT NULL,
+    used_at     timestamptz,
+    created_by  uuid,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE
+);
+CREATE INDEX password_resets_user_idx ON password_resets (user_id) WHERE used_at IS NULL;
+
 -- -----------------------------------------------------------------------------
 -- Secrets chiffrés (AES-256-GCM, clé maîtresse hors base) — ADR-0012
 -- -----------------------------------------------------------------------------
@@ -174,6 +191,21 @@ CREATE TABLE space_grants (
     FOREIGN KEY (org_id, space_id) REFERENCES spaces(org_id, id) ON DELETE CASCADE
 );
 
+-- Règles de nommage des documents (ADR-0040).
+CREATE TABLE naming_rules (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id      uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    name        text NOT NULL,
+    definition  jsonb NOT NULL,              -- modèle et champs, validés par l'application
+    is_default  boolean NOT NULL DEFAULT false,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    updated_by  uuid,
+    UNIQUE (org_id, id),
+    UNIQUE (org_id, name)
+);
+CREATE UNIQUE INDEX naming_rules_one_default ON naming_rules (org_id) WHERE is_default;
+
 CREATE TABLE sources (
     id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     org_id             uuid NOT NULL,
@@ -193,10 +225,15 @@ CREATE TABLE sources (
     last_sync_status   text,
     created_at         timestamptz NOT NULL DEFAULT now(),
     updated_at         timestamptz NOT NULL DEFAULT now(),
+    last_full_sync_at  timestamptz,                          -- dernier contrôle complet (migration 0015)
+    rename_enabled     boolean NOT NULL DEFAULT false,       -- renommage autorisé (ADR-0040, migration 0018)
+    naming_rule_id     uuid,                                 -- règle de nommage ; défaut de l'organisation sinon
     UNIQUE (org_id, id),
     FOREIGN KEY (org_id, space_id)  REFERENCES spaces(org_id, id)  ON DELETE RESTRICT,
     FOREIGN KEY (org_id, secret_id) REFERENCES secrets(org_id, id) ON DELETE RESTRICT,
-    CHECK (NOT (config ?| ARRAY['password', 'api_key', 'token', 'secret']))
+    CHECK (NOT (config ?| ARRAY['password', 'api_key', 'token', 'secret'])),
+    CONSTRAINT sources_naming_rule_fk FOREIGN KEY (org_id, naming_rule_id)
+        REFERENCES naming_rules(org_id, id) ON DELETE SET NULL (naming_rule_id)
 );
 
 -- -----------------------------------------------------------------------------
@@ -379,6 +416,44 @@ WHERE c.version_id = d.current_version_id
   AND d.acl_status = 'complete'
   AND d.status IN ('indexed', 'indexed_with_warning');
 
+-- Renommage assisté : lots et propositions (ADR-0040).
+CREATE TABLE rename_batches (
+    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id         uuid NOT NULL,
+    source_id      uuid NOT NULL,
+    rule_name      text NOT NULL,
+    rule_snapshot  jsonb NOT NULL,           -- règle appliquée, conservée pour l'audit
+    created_by     uuid NOT NULL,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (org_id, id),
+    FOREIGN KEY (org_id, source_id)  REFERENCES sources(org_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (org_id, created_by) REFERENCES users(org_id, id)   ON DELETE CASCADE
+);
+
+CREATE TABLE rename_proposals (
+    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id         uuid NOT NULL,
+    batch_id       uuid NOT NULL,
+    document_id    uuid NOT NULL,
+    old_name       text NOT NULL,
+    proposed_name  text,
+    final_name     text,
+    fields         jsonb NOT NULL DEFAULT '[]'::jsonb,   -- valeurs et passages justificatifs
+    fingerprint    text,                     -- version du fichier quand la proposition a été faite
+    status         rename_status NOT NULL DEFAULT 'pending',
+    detail         text,
+    decided_by     uuid,
+    decided_at     timestamptz,
+    applied_at     timestamptz,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (org_id, id),
+    UNIQUE (batch_id, document_id),
+    FOREIGN KEY (org_id, batch_id)    REFERENCES rename_batches(org_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id)      ON DELETE CASCADE,
+    CHECK (status NOT IN ('applied', 'reverted') OR (final_name IS NOT NULL AND decided_by IS NOT NULL))
+);
+CREATE INDEX rename_proposals_document_idx ON rename_proposals (document_id);
+
 -- -----------------------------------------------------------------------------
 -- Conversations, messages, citations
 -- -----------------------------------------------------------------------------
@@ -450,7 +525,8 @@ CREATE TABLE ai_providers (
     UNIQUE (org_id, name),
     FOREIGN KEY (org_id, secret_id) REFERENCES secrets(org_id, id) ON DELETE RESTRICT,
     CHECK (kind <> 'ollama' OR locality = 'local'),
-    CHECK (kind::text NOT IN ('anthropic', 'gemini', 'openai', 'openrouter', 'groq', 'mistral') OR locality = 'external')
+    CHECK (kind::text NOT IN ('anthropic', 'gemini', 'openai', 'openrouter', 'groq', 'mistral', 'bedrock')
+           OR locality = 'external')
 );
 
 CREATE TABLE ai_models (
@@ -562,6 +638,8 @@ CREATE TABLE audit_log (
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX audit_log_org_time ON audit_log (org_id, created_at DESC);
+CREATE INDEX audit_log_login_failures ON audit_log (ip, created_at)
+    WHERE action = 'auth.login' AND outcome = 'failure';  -- limite par adresse (migration 0010)
 
 CREATE FUNCTION urag_audit_append_only() RETURNS trigger
     LANGUAGE plpgsql AS $$
@@ -588,6 +666,31 @@ BEGIN
     DELETE FROM audit_log WHERE created_at < now() - p_older_than;
     GET DIAGNOSTICS n = ROW_COUNT;
     RETURN n;
+END $$;
+
+-- Durées de conservation (décisions Q3 et Q4, migration 0012) : conversations et journal d'audit,
+-- 12 mois par défaut, réglables par organisation ; audit jamais moins de 30 jours. Appelée chaque
+-- jour par le worker.
+CREATE FUNCTION urag_retention_purge()
+    RETURNS TABLE (org uuid, purged_conversations bigint, purged_audit bigint)
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    o record;
+    c_days integer;
+    a_days integer;
+BEGIN
+    FOR o IN SELECT id FROM organizations LOOP
+        c_days := coalesce((SELECT (s.value #>> '{}')::integer FROM settings s
+                            WHERE s.org_id = o.id AND s.key = 'retention.conversations_days'), 365);
+        a_days := greatest(30, coalesce((SELECT (s.value #>> '{}')::integer FROM settings s
+                                         WHERE s.org_id = o.id AND s.key = 'retention.audit_days'), 365));
+        DELETE FROM conversations c WHERE c.org_id = o.id AND c.updated_at < now() - make_interval(days => c_days);
+        GET DIAGNOSTICS purged_conversations = ROW_COUNT;
+        DELETE FROM audit_log a WHERE a.org_id = o.id AND a.created_at < now() - make_interval(days => a_days);
+        GET DIAGNOSTICS purged_audit = ROW_COUNT;
+        org := o.id;
+        RETURN NEXT;
+    END LOOP;
 END $$;
 
 CREATE TABLE licenses (
@@ -618,7 +721,7 @@ CREATE TABLE backups (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     org_id       uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     kind         text NOT NULL CHECK (kind IN ('manual', 'scheduled')),
-    status       text NOT NULL CHECK (status IN ('running', 'succeeded', 'failed', 'verified')),
+    status       text NOT NULL CHECK (status IN ('requested', 'running', 'succeeded', 'failed', 'verified')),  -- requested : migration 0013
     location     text NOT NULL,
     sha256       bytea,
     size_bytes   bigint,
@@ -694,6 +797,40 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
     WHERE status = 'running' AND heartbeat_at < now() - make_interval(secs => stale_after_seconds)
 $$;
 
+-- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
+-- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive ; contrôle complet
+-- une fois par jour (migration 0015, ADR-0032).
+CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, full_sync boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT s.org_id, s.id, (s.last_full_sync_at IS NULL OR s.last_full_sync_at < now() - interval '24 hours')
+    FROM sources s
+    WHERE s.enabled AND s.status <> 'error'
+      AND coalesce((s.config->>'sync_minutes')::integer, CASE WHEN s.kind::text = 'google_drive' THEN 15 END) > 0
+      AND (s.last_sync_at IS NULL OR s.last_sync_at < now() - make_interval(
+            mins => coalesce((s.config->>'sync_minutes')::integer, CASE WHEN s.kind::text = 'google_drive' THEN 15 END)))
+$$;
+
+-- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite
+-- contre l'essai d'un même mot de passe sur de nombreux comptes (migration 0010).
+-- Écran de connexion (§10.2, migration 0011) : nom de l'organisation et réglage de la
+-- récupération, quand l'installation n'en sert qu'une (décision Q2) ; fournisseurs d'identité externes
+-- activés (clés 'auth.oauth.<fournisseur>', migration 0014, ADR-0031) ; rien sinon.
+CREATE FUNCTION urag_login_page() RETURNS TABLE (org_id uuid, organization text, recovery jsonb, oauth jsonb)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT o.id, o.name,
+           (SELECT s.value FROM settings s WHERE s.org_id = o.id AND s.key = 'auth.recovery'),
+           (SELECT coalesce(jsonb_agg(substr(s.key, 12) ORDER BY s.key), '[]'::jsonb) FROM settings s
+            WHERE s.org_id = o.id AND s.key LIKE 'auth.oauth.%' AND coalesce((s.value->>'enabled')::boolean, false))
+    FROM organizations o WHERE (SELECT count(*) FROM organizations) = 1
+$$;
+
+CREATE FUNCTION urag_login_failures_from(client_ip inet, window_seconds integer) RETURNS integer
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT count(*)::integer FROM audit_log
+    WHERE action = 'auth.login' AND outcome = 'failure' AND ip = client_ip
+      AND created_at > now() - make_interval(secs => window_seconds)
+$$;
+
 -- -----------------------------------------------------------------------------
 -- Métriques de supervision (docs/DEPLOYMENT.md §5) : agrégats de toute l'installation, sans
 -- contenu ni identifiant. Droits de urag_maintenance (lecture seule).
@@ -724,7 +861,8 @@ BEGIN
         'spaces', 'space_grants', 'sources', 'external_principals', 'external_group_members',
         'principal_links', 'documents', 'document_versions', 'chunks', 'conversations',
         'messages', 'citations', 'ai_providers', 'ai_models', 'ai_policies', 'usage_records',
-        'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups'
+        'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
+        'naming_rules', 'rename_batches', 'rename_proposals'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
@@ -755,6 +893,7 @@ ALTER FUNCTION urag_auth_lookup(text) OWNER TO urag_auth;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO urag_maintenance;
 GRANT INSERT ON organizations TO urag_maintenance;
 GRANT DELETE ON audit_log TO urag_maintenance;
+GRANT DELETE ON conversations TO urag_maintenance;
 ALTER FUNCTION urag_audit_purge(interval) OWNER TO urag_maintenance;
 GRANT SELECT ON jobs TO urag_maintenance;
 ALTER FUNCTION urag_orgs_with_ready_jobs() OWNER TO urag_maintenance;
@@ -763,5 +902,13 @@ ALTER FUNCTION urag_metrics() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_metrics() FROM PUBLIC;
 ALTER FUNCTION urag_orgs_with_stale_jobs(integer) OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_orgs_with_stale_jobs(integer) FROM PUBLIC;
+ALTER FUNCTION urag_login_failures_from(inet, integer) OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_login_failures_from(inet, integer) FROM PUBLIC;
+ALTER FUNCTION urag_login_page() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_login_page() FROM PUBLIC;
+ALTER FUNCTION urag_retention_purge() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_retention_purge() FROM PUBLIC;
+ALTER FUNCTION urag_sources_due() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_sources_due() FROM PUBLIC;
 
 COMMIT;

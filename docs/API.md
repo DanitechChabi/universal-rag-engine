@@ -1,8 +1,9 @@
 # Contrats d'API — Universal RAG Engine
 
-Statut : **contrat de phase 0**. À partir de la phase 1, la description OpenAPI
-générée par FastAPI (`/api/v1/openapi.json`) fait foi ; un test vérifie qu'elle
-reste conforme à ce document.
+Statut : **aligné sur les routes livrées en fin de phase 8** (comparaison automatique avec le
+schéma OpenAPI généré par FastAPI). Le schéma (`/api/v1/openapi.json`, publié seulement si
+`URAG_API_DOCS=1`) fait foi pour le détail des champs. Les routes du contrat de phase 0 qui n'ont
+pas été livrées sont listées en §2.1 avec la raison.
 
 ---
 
@@ -39,7 +40,19 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | POST | `/auth/refresh` | public (jeton de rafraîchissement) | rotation ; réutilisation d'un ancien jeton ⇒ famille révoquée, 401 |
 | POST | `/auth/logout` | Tous | révoque la session courante |
 | GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) |
+| GET | `/auth/login-page` | public | nom de l'organisation (installation à une organisation) et réglage de récupération de compte (§10.2) |
+| POST | `/auth/reset-password` | public | `{login, code, new_password}` ⇒ 204 ; code à usage unique ; échecs comptés dans la limite par adresse ; sessions fermées (ADR-0028) |
 | POST | `/auth/password` | Tous | changement de son mot de passe (ancien requis) ; révoque les autres sessions |
+
+Connexion par un fournisseur d'identité externe (ADR-0031) :
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/auth/login-page` | public | `{organization, recovery, oauth: ["google" \| "github"]}` (fournisseurs activés) |
+| GET | `/auth/oauth/{google\|github}/start` | public | 302 vers le fournisseur (PKCE S256, état signé) ; 404 si non activé |
+| GET | `/auth/oauth/{provider}/callback` | public | session ouverte pour le compte actif à l'adresse vérifiée, puis 303 vers `/` ; sinon 303 vers `/connexion?oauth=<motif>` (`expired`, `refused`, `unverified`, `domain`, `no_account`, `locked`, `disabled`, `error`) |
+| GET | `/admin/auth/providers` | OA | réglages et adresse de redirection à déclarer ; secret jamais renvoyé (`has_secret`) |
+| PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[]}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret |
 
 ### Utilisateurs, groupes, rôles
 
@@ -47,13 +60,14 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 |---|---|---|---|
 | GET | `/users` | OA, SA | liste paginée, filtre `status`, `q` |
 | POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password_temporaire}` ; `super_admin` attribuable seulement par SA |
-| GET | `/users/{id}` | OA, SA ; soi-même | — |
-| PUT | `/users/{id}` | OA, SA | nom, courriel, rôles, statut ; désactivation ⇒ sessions révoquées |
-| DELETE | `/users/{id}` | OA, SA | désactive et anonymise (l'historique d'audit est conservé) |
+| PATCH | `/users/{id}` | OA | `{display_name?, roles?, status?}` ; désactivation ⇒ sessions révoquées ; réactivation soumise à la licence (403 `license.limit`) ; super-administrateur protégé (403 `user.protected`). Pas de suppression : un compte se désactive (l'historique d'audit le référence) |
+| POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
+| GET/PUT | `/admin/settings/uploads` | OA | `{enabled, max_documents (1-100), max_size_mb (1-50)}` ; GET ajoute `available` (dossier de dépôt de l'installation) ; fermé par défaut (ADR-0038) |
+| GET/PUT | `/admin/settings/retention` | OA | `{conversations_days, audit_days}` (30 à 3650 jours, 365 par défaut) : purge quotidienne par le worker (Q3, Q4) |
+| GET/PUT | `/admin/settings/recovery` | OA | `{enabled, help}` : option « Mot de passe oublié ? » et consigne affichée |
 | GET/POST | `/groups` | OA, SA | — |
 | PUT/DELETE | `/groups/{id}` | OA, SA | — |
 | PUT | `/groups/{id}/members` | OA, SA | remplace la liste des membres |
-| GET/POST | `/users/{id}/links` | OA, SA | liens vers les identités externes (`principal_links`) ; import en lot `POST /principal-links/import` (CSV) |
 
 ### Espaces et sources
 
@@ -67,7 +81,6 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | PUT | `/sources/{id}` | DA, OA, SA | — |
 | DELETE | `/sources/{id}` | DA, OA, SA | retire de l'index (tâche) ; **ne touche jamais la source d'origine** |
 | POST | `/sources/{id}/test` | DA, OA, SA | `ConnectionReport` (sans secret) |
-| GET | `/sources/{id}/browse?container=` | DA, OA, SA | exploration (classes M-Files, dossiers) |
 | POST | `/sources/{id}/sync` | DA, OA, SA | `{mode: "incremental" \| "full"}` ⇒ 202 + tâche |
 | POST | `/sources/{id}/disable`, `/enable` | DA, OA, SA | — |
 
@@ -75,6 +88,13 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
+| PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service) ; jamais renvoyés (`credentials_configured`) |
+| GET | `/me/documents` | U et + | « Mes documents » (ADR-0038) : `{enabled, max_documents, max_size_mb, formats, used, items[{name, size_bytes, status, detail}], source_id, naming_rule}` ; `naming_rule` : règle de nommage par défaut de l'organisation (renommage assisté de ses dépôts, ADR-0040), ou `null` |
+| POST | `/me/documents?name=<fichier>` | U et + | contenu brut du fichier dans le corps ; 201 `{name, size_bytes, status}` ; 403 fermé, 409 plafond ou nom déjà pris, 413 trop gros, 422 format |
+| DELETE | `/me/documents/{nom}` | U et + | supprime le fichier et le retire de l'index (synchronisation demandée) |
+| GET | `/me/google-drive` | U et + | `{available, connected}` : Drive personnel (ADR-0032) |
+| GET | `/me/google-drive/connect`, `/callback` | U et + | autorisation Google en lecture seule (PKCE, état signé) ; crée la source personnelle |
+| DELETE | `/me/google-drive` | U et + | retire le Drive personnel, ses documents et ses identifiants |
 | GET | `/sources/{id}/identities` | OA | utilisateurs et groupes de la source, appartenances, compte lié et état (`verified`) ; compteurs « à confirmer » et « sans compte » |
 | PUT | `/principal-links` | OA | `{user_id, external_principal_id}` ⇒ lien **confirmé** (remplace une proposition) ; un groupe ne se lie pas ; audit `identity.link` |
 | POST | `/principal-links/{external_principal_id}/confirm` | OA | confirme une proposition automatique ; audit `identity.confirm` |
@@ -94,21 +114,22 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | POST | `/documents/{id}/exclude`, `/include` | DA, OA, SA | — |
 | DELETE | `/documents/{id}/index` | DA, OA, SA | retire de l'index ; le document original n'est jamais supprimé |
 | GET | `/documents/{id}/open` | Tous | **revérifie les droits** puis redirige vers la source (lien fourni par le connecteur) ou sert le fichier relu dans la source, sous CSP `sandbox` ; types actifs (HTML…) en téléchargement ; 404 identique pour absent, supprimé ou interdit ; audit `document.open` / `document.open_denied` |
-| GET | `/chunks/{id}` | Tous | extrait d'une citation, **droits revérifiés** |
 
 ### Recherche et conversations
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
-| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?}` ⇒ flux SSE (§3) |
-| POST | `/chat/{message_id}/cancel` | auteur | interrompt la génération |
-| GET | `/conversations` | auteur | ses conversations ; `q` pour rechercher dans l'historique |
-| GET | `/conversations/{id}` | auteur | messages + citations (extraits rouverts avec droits revérifiés) |
-| PATCH | `/conversations/{id}` | auteur | renommer |
-| DELETE | `/conversations/{id}` | auteur | suppression |
-| GET | `/conversations/{id}/export?format=pdf\|docx\|md` | auteur | export |
-| POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1, comment?}` (signaler une réponse incorrecte) |
+| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?}` ⇒ flux SSE (§3) ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins |
+| GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
+| POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
+| GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
+| GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) |
+| PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
+| POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
+| POST | `/conversations/{id}/rewind` | auteur | « Réessayer » / « Modifier » : retire sa dernière question et ce qui la suit ; renvoie `{question}` ; 404 s'il n'y en a plus ; audit `conversation.rewind` |
+| DELETE | `/conversations/{id}` | auteur | suppression réelle (messages et citations effacés ; audit `conversation.delete`) |
+| GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |
 
 `/chat/{id}` du cahier des charges est couvert par `/conversations/{id}`.
 
@@ -121,7 +142,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | POST | `/admin/ai/providers` | OA | `{kind, name, endpoint?, locality?, api_key?}` ; Ollama toujours local, OpenAI et Gemini toujours externes ; clé chiffrée, jamais renvoyée |
 | PATCH / DELETE | `/admin/ai/providers/{id}` | OA | nom, adresse, activation, nouvelle clé (l'ancienne est supprimée) |
 | POST | `/admin/ai/models` | OA | `{provider_id, name, priority, temperature?, max_output_tokens?, context_window?, max_concurrency?, input_cost_per_mtok?, output_cost_per_mtok?}` |
-| PATCH / DELETE | `/admin/ai/models/{id}` | OA | — |
+| PATCH / DELETE | `/admin/ai/models/{id}` | OA | mêmes champs que la création, tous facultatifs ; `max_concurrency` de 1 à 64 (« réponses simultanées » de l'écran IA) ; tracé dans l'audit |
 | POST | `/admin/ai/models/{id}/test` | OA | test de disponibilité sans envoi de contenu ; un modèle n'est proposé qu'après un test réussi |
 | PUT | `/admin/ai/limits` | OA | plafonds de consommation **externe** par jour et par mois (jetons ou coût estimé), alerte à 80 %, coupure de l'externe au dépassement |
 | GET | `/models` | U et + | modèles que l'utilisateur peut choisir maintenant (politique et plafonds appliqués) ; `external_blocked_by_limit`, `notify_on_external` (scénario 14) |
@@ -133,17 +154,50 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | GET | `/admin/health` | public restreint (réseau local) : `{status}` ; OA, SA : détail par service | état de PostgreSQL, Qdrant, Ollama, connecteurs, worker |
-| GET | `/admin/metrics` | OA, SA | indicateurs du tableau de bord (section 15) ; `/metrics` Prometheus sur le réseau interne |
+| GET | `/metrics` | réseau interne seulement (non publiée par le relais) | indicateurs Prometheus (section 15) |
 | GET | `/admin/dashboard` | OA, SA, DA | chiffres de la section 10.3 |
 | GET | `/admin/audit` | AU, OA, SA | journal filtré, paginé, exportable |
-| GET | `/admin/jobs`, `/admin/jobs/{id}` | DA, OA, SA | file de tâches, progression |
+| GET | `/admin/jobs` | DA, OA, SA | file de tâches, progression, erreurs |
 | POST | `/admin/jobs/{id}/retry`, `/cancel` | DA, OA, SA | — |
 | GET/PUT | `/admin/settings` | OA, SA | paramètres RAG (découpage, recherche, conservation) |
 | POST | `/admin/backup` | OA, SA | 202 + tâche |
 | GET | `/admin/backups` | OA, SA | historique |
-| POST | `/admin/restore` | SA | restauration depuis une sauvegarde vérifiée ; procédure en deux étapes (préparer, confirmer) |
-| GET/POST | `/admin/license` | SA (écriture), OA (lecture) | état, import d'un fichier de licence signé |
-| GET/POST | `/admin/organizations` | SA | gestion des organisations (masquée dans l'interface du MVP) |
+| GET | `/admin/license` | OA | état (`active`, `expired`, `unlicensed`), limites, usage, historique, `verifiable` (clé publique présente) |
+| POST | `/admin/license` | OA | `{document}` : fichier de licence signé ; 422 `license.invalid` ou `license.other_organization`, 409 `license.exists` ; la licence précédente est remplacée (ADR-0029). Les créations d'utilisateurs et de sources au-delà des limites renvoient 403 `license.limit` |
+
+### Renommage assisté (ADR-0040)
+
+Rien n'est renommé sans décision explicite sur le nom exact affiché. Droit de décider :
+DA, OA, SA sur une source « fichiers locaux » dont le renommage est activé ; propriétaire seul
+pour sa source « Mes documents ».
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET/POST | `/admin/naming-rules` | DA, OA, SA | règles de nommage ; `{name, definition, is_default}`, 422 `renaming.invalid_rule` avec la raison |
+| PUT/DELETE | `/admin/naming-rules/{id}` | DA, OA, SA | — |
+| PUT | `/admin/sources/{id}/renaming` | DA, OA, SA | `{enabled, rule_id}` : verrou d'écriture de la source (fermé par défaut ; « fichiers locaux » seulement) |
+| POST | `/renaming/batches` | droit de décider | `{source_id, document_ids?, limit}` : lot de propositions « en attente » ; 403 `renaming.disabled`, 409 `renaming.no_rule` |
+| GET | `/renaming/batches?source_id=` | droit de décider | 20 derniers lots |
+| GET | `/renaming/batches/{id}` | créateur du lot ou DA | lot, propositions, champs relevés et passages justificatifs |
+| POST | `/renaming/proposals/{id}/propose` | droit de décider | relève les champs dans le document (IA selon la politique de l'organisation) et propose un nom ; `proposed`, `incomplete` ou `unchanged` ; 503 `renaming.ai_unavailable` |
+| POST | `/renaming/batches/{id}/decisions` | droit de décider | `{decisions: [{proposal_id, action: approve|refuse, name}]}` : `applied`, `refused`, `stale` (fichier modifié depuis la proposition), `failed` (nom déjà pris…) ; audit `document.rename` |
+| POST | `/renaming/batches/{id}/revert` | droit de décider | rend leur ancien nom aux fichiers du lot restés inchangés ; audit `document.rename_revert` |
+
+---
+
+### 2.1 Routes du contrat de phase 0 non livrées
+
+| Route prévue | État | Raison, et ce qui la remplace |
+|---|---|---|
+| `GET/PUT/DELETE /users/{id}` | remplacées | `PATCH /users/{id}` (modification partielle) ; pas de suppression, la désactivation suffit et conserve l'audit |
+| `GET/POST /users/{id}/links` | remplacées | correspondance des comptes par source : `GET /sources/{id}/identities`, `/principal-links` (ADR-0016) |
+| `GET /chunks/{id}` | non nécessaire | les extraits cités sont renvoyés avec la réponse et relus avec la conversation, droits revérifiés (`GET /conversations/{id}`) |
+| `POST /chat/{id}/cancel` | non nécessaire | le bouton « Arrêter » ferme le flux SSE de `POST /chat` ; le serveur cesse alors d'envoyer la réponse |
+| `GET /sources/{id}/browse` | différée | exploration utile au connecteur M-Files, non livré tant qu'un coffre de test n'est pas disponible (aucun point d'accès inventé) |
+| `GET /admin/metrics` | remplacée | `GET /admin/dashboard` (interface) et `/metrics` Prometheus (supervision) |
+| `GET /admin/jobs/{id}` | non nécessaire | `GET /admin/jobs` renvoie l'état détaillé de chaque tâche |
+| `POST /admin/restore` | volontairement absente | restauration par `restore.sh prepare` puis `confirm` sur le serveur (DEPLOYMENT.md §4) : elle arrête les services et remplace la base, ce qu'une API servie par ces mêmes services ne peut pas faire sans risque |
+| `GET/POST /admin/organizations` | différée | une installation sert une organisation (décision Q2), créée par `install.sh` |
 
 ---
 
@@ -158,10 +212,22 @@ event: sources     data: {"candidates": 12}                 # nombre de passages
 event: token       data: {"text": "Le loyer mensuel est "}  # répété
 event: citations   data: {"items": [{"rank": 1, "document_id": "...", "title": "Contrat de bail 2024",
                           "source": "Coffre M-Files", "pages": [3, 3], "excerpt": "...",
-                          "version": "5", "open_url": "/api/v1/documents/…/open"}]}
-event: done        data: {"insufficient": false, "tokens_in": 3120, "tokens_out": 210,
+                          "version": "5", "open_url": "/api/v1/documents/…/open",
+                          "warning": null}]}
+event: done        data: {"insufficient": false, "answer": "...", "tokens_in": 3120, "tokens_out": 210,
                           "removed_citations": 0}
 ```
+
+§8.2 du cahier des charges : `warning` signale un extrait issu d'une page mal reconnue par l'OCR ou
+d'un document incomplet (pages illisibles) ; la réponse finale (`done.answer`) le mentionne
+toujours (« Attention : … [n] »), même si le modèle l'a oublié. Quand les documents ne suffisent
+pas, `done.documents_non_lus` compte les documents accessibles à l'utilisateur mais non lus
+(illisibles, en échec ou en cours d'indexation) : la réponse s'y trouve peut-être.
+
+Reprise (§8.4) : un message qui demande seulement de retravailler la réponse précédente (« Résume »,
+« Plus simplement », « En 3 points », « Traduis en anglais ») réutilise les passages qu'elle citait,
+relus avec les droits du moment, sans nouvelle recherche ; `meta.reprise` vaut alors `true`. Sans
+renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
 
 - Si la politique impose de prévenir avant un appel externe, un évènement
   `external_notice` est envoyé avant tout `token`.

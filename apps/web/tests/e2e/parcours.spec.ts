@@ -1,20 +1,24 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string; to_rename: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
-async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin") {
+async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin", intro = false) {
+  // L'ouverture animée (≈ 4 s, une fois par session) est vérifiée par son propre test.
+  if (!intro) await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
   await page.goto("/connexion");
   await page.getByLabel("Identifiant").fill(info()[who]);
   await page.getByLabel("Mot de passe").fill(info().password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: intro ? 10_000 : 5_000 });
 }
 
 async function ask(page: Page, question: string) {
-  await page.getByLabel("Posez votre question…").fill(question);
-  await page.keyboard.press("Enter");
+  const box = page.getByLabel("Posez votre question…");
+  await box.fill(question);
+  await expect(box).toHaveValue(question);
+  await box.press("Enter");
   await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
   return page.locator(".msg-answer").last();
 }
@@ -77,6 +81,31 @@ test("assistant : arrêt d'une génération en cours", async ({ page }) => {
   await page.getByRole("button", { name: "Arrêter" }).click();
   await expect(page.getByText("Génération interrompue.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
+});
+
+test("assistant : réessayer la dernière réponse, puis modifier la dernière question", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  const answer = page.locator(".msg-answer").last();
+  await answer.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-answer")).toHaveCount(1);
+  await expect(page.locator(".msg-answer")).toContainText("450 000 FCFA");
+
+  await page.getByRole("button", { name: "Modifier la question" }).click();
+  const box = page.getByLabel("Posez votre question…");
+  await expect(box).toHaveValue("Quel est le loyer mensuel du bail ?");
+  await expect(page.locator(".msg-user")).toHaveCount(0);
+  await box.fill("Quelle est la durée du bail ?");
+  await box.press("Enter");
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".msg-answer")).toContainText("31/12/2026");
+  // Côté serveur aussi, la conversation ne garde que la question modifiée et sa réponse.
+  await page.reload();
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-user")).toContainText("durée du bail");
 });
 
 test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni écrans d'administration", async ({ page }) => {
@@ -179,6 +208,17 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
     await row.getByRole("button", { name: "Tester" }).click();
     await expect(row.getByText("Disponible")).toBeVisible();
   }
+  // Réponses simultanées (max_concurrency) : réglées dans l'écran, conservées après rechargement.
+  const simultanees = admin.getByLabel("Réponses simultanées de demo-local");
+  await expect(simultanees).toHaveValue("2");
+  await simultanees.fill("4");
+  await simultanees.press("Enter");
+  await expect(admin.getByText("demo-local : 4 réponses simultanées au plus")).toBeVisible();
+  await simultanees.fill("0");
+  await simultanees.press("Enter");
+  await expect(admin.getByText("un nombre entier de 1 à 64")).toBeVisible();
+  await admin.reload();
+  await expect(admin.getByLabel("Réponses simultanées de demo-local")).toHaveValue("4");
   await admin.getByLabel(/IA externe autorisée/).check();
   await admin.getByLabel("Autoriser l'envoi des extraits de documents vers l'externe").check();
   await admin.getByRole("button", { name: "Enregistrer" }).first().click();
@@ -200,4 +240,401 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
   await alice.getByRole("button", { name: "Nouvelle conversation" }).click();
   const local = await ask(alice, "Quel est le loyer mensuel du bail ?");
   await expect(local.getByText("Modèle local · demo-local")).toBeVisible();
+});
+
+test("historique : rechercher, renommer et supprimer une conversation (§8.4)", async ({ page }) => {
+  await login(page, "alice");
+  await ask(page, "Quelle est la durée du préavis du bail ?");
+  const history = page.getByRole("navigation").filter({ has: page.locator(".history-item") });
+  const row = page.locator(".history-row").filter({ hasText: "préavis" }).first();
+  await expect(row).toBeVisible();
+  // Renommer
+  await row.hover();
+  await row.getByRole("button", { name: /^Renommer/ }).click();
+  const field = page.getByLabel("Nouveau titre de la conversation");
+  await field.fill("Préavis du bail Alpha");
+  await field.press("Enter");
+  await expect(page.locator(".history-row").filter({ hasText: "Préavis du bail Alpha" })).toBeVisible();
+  // Rechercher : par le titre, puis un terme absent
+  const search = page.getByLabel("Rechercher dans l'historique");
+  await search.fill("bail alpha");
+  await expect(page.locator(".history-row")).toHaveCount(1);
+  await search.fill("introuvable-xyz");
+  await expect(page.getByText("Aucune conversation ne correspond.")).toBeVisible();
+  await search.fill("");
+  // Supprimer (confirmation acceptée)
+  page.once("dialog", (d) => void d.accept());
+  const renamed = page.locator(".history-row").filter({ hasText: "Préavis du bail Alpha" });
+  await renamed.hover();
+  await renamed.getByRole("button", { name: /^Supprimer/ }).click();
+  await expect(renamed).toHaveCount(0);
+  await expect(history).toBeVisible();
+});
+
+test("export d'une réponse en PDF et en Word, avec ses sources (§10.4)", async ({ page }) => {
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  for (const [label, ext, magic] of [
+    ["PDF", ".pdf", "%PDF"],
+    ["Word", ".docx", "PK"],
+  ] as const) {
+    await answer.getByRole("button", { name: "Exporter" }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), answer.getByRole("menuitem", { name: label }).click()]);
+    expect(download.suggestedFilename()).toMatch(new RegExp(`\\${ext}$`));
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk as Buffer);
+    const body = Buffer.concat(chunks);
+    expect(body.subarray(0, magic.length).toString()).toBe(magic);
+    expect(body.length).toBeGreaterThan(1000);
+  }
+});
+
+test("écran de connexion et récupération de compte par code (§10.2)", async ({ browser }) => {
+  // L'écran de connexion affiche le nom de l'organisation (installation à une organisation).
+  const visitor = await browser.newPage();
+  await visitor.goto("/connexion");
+  await expect(visitor.locator(".brand-tag")).toHaveText("Cabinet Démo");
+  // L'administrateur crée un compte puis lui émet un code.
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=utilisateurs");
+  const name = `essai.recup.${Date.now() % 100000}`;
+  await admin.getByLabel("Identifiant").fill(name);
+  await admin.getByLabel("Nom").fill("Essai Récupération");
+  await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
+  await admin.getByRole("button", { name: "Créer" }).click();
+  const row = admin.getByRole("row").filter({ hasText: name });
+  await row.getByRole("button", { name: "Code de récupération" }).click();
+  const code = (await admin.locator(".code-value").textContent())!.trim();
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  // L'utilisateur choisit un nouveau mot de passe depuis l'écran de connexion.
+  await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await visitor.getByLabel("Identifiant").fill(name);
+  await visitor.getByLabel("Code de récupération").fill(code.toLowerCase());
+  await visitor.getByLabel("Nouveau mot de passe (12 caractères au moins)").fill("nouveau mot de passe 2026");
+  await visitor.getByLabel("Confirmez le nouveau mot de passe").fill("nouveau mot de passe 2026");
+  await visitor.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(visitor.getByRole("status")).toContainText("Mot de passe modifié");
+  await visitor.getByLabel("Identifiant").fill(name);
+  await visitor.getByLabel("Mot de passe").fill("nouveau mot de passe 2026");
+  await visitor.getByRole("button", { name: "Se connecter" }).click();
+  await expect(visitor.getByLabel("Posez votre question…")).toBeVisible();
+});
+
+test("assistant : retravailler la réponse précédente avec les mêmes sources (§8.4)", async ({ page }) => {
+  await login(page, "alice");
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  const reworked = await ask(page, "Résume en une phrase");
+  await expect(reworked.getByText("Réponse précédente retravaillée, à partir des mêmes sources.")).toBeVisible();
+  await expect(reworked.getByRole("button", { name: /source/ })).toBeVisible();
+});
+
+test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=utilisateurs");
+  const name = `essai.mdp.${Date.now() % 100000}`;
+  await admin.getByLabel("Identifiant").fill(name);
+  await admin.getByLabel("Nom").fill("Essai Mot de passe");
+  await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
+  await admin.getByRole("button", { name: "Créer" }).click();
+  await expect(admin.getByRole("row").filter({ hasText: name })).toBeVisible();
+  const page = await browser.newPage();
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(name);
+  await page.getByLabel("Mot de passe").fill("mot de passe initial 2026");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.getByRole("link", { name: /Essai Mot de passe/ }).click();
+  await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
+  await page.getByLabel("Mot de passe actuel").fill("mot de passe initial 2026");
+  await page.getByLabel("Nouveau mot de passe", { exact: true }).fill("mon nouveau mot de passe 2026");
+  await page.getByLabel("Confirmez le nouveau mot de passe").fill("mon nouveau mot de passe 2026");
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.getByRole("status")).toContainText("Mot de passe changé");
+});
+
+test("administration : groupes et autorisations d'espace par groupe (§10.7)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=groupes");
+  const name = `Équipe essai ${Date.now() % 100000}`;
+  await page.getByLabel("Nom du nouveau groupe").fill(name);
+  await page.getByRole("button", { name: "Créer" }).click();
+  const card = page.locator("main section").filter({ has: page.getByRole("heading", { name }) });
+  await card.getByRole("button", { name: "Modifier les membres" }).click();
+  await card.locator("label.check").first().locator("input").check();
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Membres enregistrés")).toBeVisible();
+  await page.goto("/administration?onglet=espaces");
+  const space = page.locator("main section").first();
+  await space.getByRole("button", { name: "Modifier les autorisations" }).click();
+  await space.getByLabel(`Groupe : ${name}`).check();
+  await space.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(space.getByText(`Groupe : ${name}`)).toBeVisible();
+});
+
+test("journal d'audit : un auditeur arrive sur le journal et le filtre (§12.5)", async ({ browser }) => {
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=utilisateurs");
+  const name = `essai.audit.${Date.now() % 100000}`;
+  await admin.getByLabel("Identifiant").fill(name);
+  await admin.getByLabel("Nom").fill("Essai Auditeur");
+  await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe auditeur 2026");
+  const form = admin.locator("form").filter({ hasText: "Nouvel utilisateur" });
+  await form.getByLabel("Utilisateur").uncheck();
+  await form.getByLabel("Auditeur").check();
+  await admin.getByRole("button", { name: "Créer" }).click();
+  await expect(admin.getByRole("row").filter({ hasText: name })).toBeVisible();
+  const page = await browser.newPage();
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(name);
+  await page.getByLabel("Mot de passe").fill("mot de passe auditeur 2026");
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page).toHaveURL(/\/journal$/);
+  await expect(page.getByRole("heading", { name: "Journal d'audit" })).toBeVisible();
+  await page.getByLabel("Action").selectOption("user.create");
+  const rows = page.locator("tbody tr");
+  await expect(rows.first()).toContainText("user.create");
+  for (const text of await rows.locator("td:nth-child(2)").allTextContents()) expect(text).toBe("user.create");
+  await expect(page.getByRole("link", { name: "Assistant" })).toHaveCount(0);
+});
+
+test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Ajouter un dossier" }).click();
+  const form = page.getByRole("form", { name: /Nouvelle source/ });
+  const name = `Dossier essai ${Date.now() % 100000}`;
+  await form.getByLabel("Nom").fill(name);
+  await expect(form.getByText(/Dossiers autorisés par l'installation/)).toBeVisible();
+  // Un dossier hors de l'installation est refusé avec un message clair.
+  await form.getByLabel("Dossiers à indexer (un par ligne)").fill("/etc");
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(form.getByRole("alert")).toContainText("non autorisé");
+  const allowed = (await form.getByText(/Dossiers autorisés par l'installation/).textContent())!.match(/: (\S+?) \(/)![1];
+  await form.getByLabel("Dossiers à indexer (un par ligne)").fill(`${allowed}/corpus`);
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(page.getByRole("status")).toContainText("Source créée");
+  const row = page.getByRole("row").filter({ hasText: name });
+  await row.getByRole("button", { name: "Modifier" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await edit.getByLabel("Nom").fill(`${name} (renommé)`);
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("row").filter({ hasText: `${name} (renommé)` })).toBeVisible();
+});
+
+test("licence : état, usage et import signalés à l'administrateur (§17)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=licence");
+  await expect(page.getByRole("heading", { name: "Licence de l'installation" })).toBeVisible();
+  await expect(page.getByText("non activée")).toBeVisible();
+  await expect(page.getByText(/fonctionne sans limite technique/)).toBeVisible();
+  await expect(page.getByText("Utilisateurs actifs")).toBeVisible();
+  // Sans la clé publique de l'éditeur, aucun fichier ne peut être vérifié : l'import est désactivé.
+  await expect(page.getByText(/ne contient pas la clé publique/)).toBeVisible();
+  await expect(page.getByLabel("Fichier de licence")).toBeDisabled();
+});
+
+test("Ragoria : vidéo de connexion, analyse multi-documents et avis sur la réponse (§8.5)", async ({ page }) => {
+  await page.goto("/connexion");
+  const video = page.locator("video.login-video").first();
+  await expect(video).toHaveAttribute("src", "/media/clavier.mp4");
+  expect(await video.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
+  expect((await page.request.get("/media/clavier.mp4")).status()).toBe(200);
+  await login(page, "alice");
+  await page.getByRole("button", { name: /^Type d'analyse/ }).click();
+  await page.getByRole("menuitemradio", { name: /Comparer/ }).click();
+  await expect(page.getByRole("button", { name: "Type d'analyse : Comparer" })).toBeVisible();
+  const answer = await ask(page, "Compare les contrats de bail");
+  await expect(page.locator(".msg-user").last()).toContainText("Comparer");
+  const up = answer.getByRole("button", { name: "Réponse utile" });
+  await up.click();
+  await expect(up).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("status")).toContainText("votre avis est enregistré");
+  // L'avis est relu avec la conversation.
+  await page.reload();
+  await expect(page.locator(".msg-answer").last().getByRole("button", { name: "Réponse utile" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("connexion externe : Google activé par l'administrateur, proposé sur l'écran de connexion (ADR-0031)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const google = page.getByRole("region", { name: "Google" });
+  await expect(google.getByText("/api/v1/auth/oauth/google/callback")).toBeVisible();
+  await google.getByLabel("Identifiant client Google").fill("client-essai.apps.googleusercontent.com");
+  await google.getByLabel("Secret client").fill("secret-essai-123");
+  await google.getByLabel(/Continuer avec Google/).check();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("activée", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("secret-essai-123"); // jamais réaffiché
+  await expect(google.getByLabel("Secret client")).toHaveAttribute("placeholder", /enregistré/);
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/connexion");
+  const button = visitor.getByRole("link", { name: "Continuer avec Google" });
+  await expect(button).toHaveAttribute("href", "/api/v1/auth/oauth/google/start");
+  await expect(visitor.getByRole("link", { name: "Continuer avec GitHub" })).toHaveCount(0); // non activé
+  await visitor.goto("/connexion?oauth=no_account");
+  await expect(visitor.getByRole("alert")).toContainText("Aucun compte actif");
+
+  await google.getByLabel(/Continuer avec Google/).uncheck();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("désactivée", { exact: true })).toBeVisible();
+  await visitor.goto("/connexion");
+  await expect(visitor.getByRole("heading", { name: "Connexion" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Continuer avec Google" })).toHaveCount(0);
+});
+
+test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Ajouter un Google Drive" }).click();
+  const form = page.getByRole("form", { name: /Google Drive/ });
+  await expect(form.getByLabel("Administrateur Google Workspace délégué")).toBeVisible();
+  await expect(form.getByLabel("Clé du compte de service (fichier JSON)")).toHaveAttribute("required", "");
+  await form.getByRole("button", { name: "Annuler" }).click();
+
+  // Drive personnel : fermé par défaut, ouvert par l'administrateur.
+  const alice = await (await browser.newContext()).newPage();
+  await login(alice, "alice");
+  await alice.goto("/mon-compte");
+  await expect(alice.getByRole("region", { name: "Mon Google Drive" })).toHaveCount(0);
+  await page.goto("/administration?onglet=connexion");
+  const google = page.getByRole("region", { name: "Google" });
+  await google.getByLabel("Identifiant client Google").fill("client-essai.apps.googleusercontent.com");
+  await google.getByLabel("Secret client").fill("secret-essai-123");
+  await google.getByLabel(/Google Drive personnel/).check();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("/api/v1/me/google-drive/callback")).toBeVisible();
+  await alice.goto("/mon-compte?drive=scope");
+  const drive = alice.getByRole("region", { name: "Mon Google Drive" });
+  await expect(drive.getByRole("link", { name: "Connecter mon Google Drive" })).toHaveAttribute("href", "/api/v1/me/google-drive/connect");
+  await expect(drive.getByRole("status")).toContainText("n'a pas été autorisée");
+  await page.goto("/administration?onglet=connexion");
+  await google.getByLabel(/Google Drive personnel/).uncheck();
+  await google.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(google.getByText("Connexion Google enregistrée.")).toBeVisible();
+});
+
+test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(info().admin);
+  await page.getByLabel("Mot de passe").fill(info().password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  const loader = page.getByRole("status").filter({ has: page.locator('img[src="/logo-intro.svg"]') });
+  await expect(loader).toBeVisible();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.sidebar img.brand-wordmark[alt="Ragoria"]')).toBeVisible();
+  await page.reload(); // même session : plus d'attente
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 3_000 });
+  await page.getByLabel("Posez votre question…").fill("Quel est le montant du loyer ?");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('img.answer-avatar[data-logo="logo-think"]:visible')).toHaveCount(1);
+  await expect(page.locator(".answer-skeleton, .step.active").first()).toBeVisible();
+  await expect(page.locator('img.answer-avatar[data-logo="logo"]:visible').last()).toBeVisible({ timeout: 15_000 });
+});
+
+test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2 documents et les interroge (ADR-0038)", async ({ page, browser }) => {
+  // Fermé par défaut : pas de lien pour l'utilisatrice.
+  const alice = await browser.newPage();
+  await login(alice, "alice");
+  await expect(alice.getByRole("link", { name: "Mes documents" })).toHaveCount(0);
+
+  // L'administrateur ouvre la fonction : 2 documents par personne.
+  await login(page, "admin");
+  await page.goto("/administration?onglet=parametres");
+  const card = page.locator("form").filter({ has: page.getByRole("heading", { name: "Mes documents" }) });
+  await card.getByLabel("Permettre aux utilisateurs de déposer leurs documents").check();
+  await card.getByLabel("Documents par personne (100 au plus)").fill("2");
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByRole("status")).toContainText("Réglage enregistré");
+
+  await alice.reload();
+  await alice.getByRole("link", { name: "Mes documents" }).click();
+  await expect(alice.getByRole("heading", { name: "Mes documents" })).toBeVisible();
+  await expect(alice.getByText("0 sur 2 documents")).toBeVisible();
+
+  const input = alice.locator("#upload-input");
+  await input.setInputFiles({ name: "programme.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") });
+  await expect(alice.getByRole("status")).toContainText("Format non accepté");
+  await input.setInputFiles({
+    name: "Note Kapokier.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Note personnelle : le budget du projet Kapokier est de 3 275 000 FCFA, voté en janvier."),
+  });
+  await expect(alice.getByRole("status")).toContainText("« Note Kapokier.txt » déposé");
+  await input.setInputFiles({ name: "rappel.md", mimeType: "text/markdown", buffer: Buffer.from("# Rappel\nRéunion Kapokier le jeudi.") });
+  await expect(alice.getByText("2 sur 2 documents")).toBeVisible();
+  await expect(alice.getByText("Vous avez atteint le nombre maximum de documents")).toBeVisible();
+  const row = alice.getByRole("listitem").filter({ hasText: "Note Kapokier.txt" });
+  await expect(row.getByText("Indexé", { exact: true })).toBeVisible({ timeout: 20_000 });
+
+  // Interrogeable par elle…
+  await alice.getByRole("link", { name: "Interroger l'assistant" }).click();
+  const answer = await ask(alice, "Quel est le budget du projet Kapokier ?");
+  await expect(answer).toContainText("3 275 000");
+  await answer.locator(".cite").first().click();
+  await expect(alice.locator(".source").first()).toContainText("Note Kapokier");
+
+  // … et par personne d'autre.
+  const chloe = await browser.newPage();
+  await login(chloe, "chloe");
+  const other = await ask(chloe, "Quel est le budget du projet Kapokier ?");
+  await expect(other).not.toContainText("3 275 000");
+  await expect(chloe.locator(".cite")).toHaveCount(0);
+
+  // Suppression : une place se libère.
+  await alice.goto("/mes-documents");
+  alice.once("dialog", (d) => void d.accept());
+  await alice.getByRole("button", { name: "Supprimer rappel.md" }).click();
+  await expect(alice.getByRole("status")).toContainText("« rappel.md » supprimé");
+  await expect(alice.getByText("1 sur 2 documents")).toBeVisible();
+  await expect(alice.getByRole("button", { name: "Déposer un document" })).toBeVisible();
+});
+
+test("renommage assisté : règle, verrou du dossier, proposition justifiée, autorisation puis annulation (ADR-0040)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/renommage");
+  await expect(page.getByRole("heading", { name: "Renommage des documents" })).toBeVisible();
+  // Fermé par défaut : aucune proposition possible tant qu'aucun dossier n'est autorisé.
+  await expect(page.getByText("Autorisez d'abord le renommage sur un dossier.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Nouvelle règle" }).click();
+  await page.getByLabel("Nom de la règle").fill("Règle du cabinet");
+  await page.getByLabel("Modèle").fill("{date}_{type}_{tiers}_{objet}");
+  await page.locator("#rf-kind-type").selectOption("list");
+  await page.locator("#rf-values-type").fill("PV, CONTRAT, FACTURE");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Règle enregistrée.")).toBeVisible();
+
+  const allow = page.getByLabel("Autoriser le renommage : Archives à renommer");
+  await allow.click(); // enregistré côté serveur, puis affiché coché
+  await expect(allow).toBeChecked();
+  await page.getByRole("button", { name: "Préparer les propositions" }).click();
+  const proposed = "2026-11-14_PV_Cooperative-agricole-Sika_conseil-d-administration.txt";
+  await expect(page.getByLabel("Nom proposé : scan0034.txt")).toHaveValue(proposed, { timeout: 20_000 });
+  await expect(page.getByText("à autoriser")).toBeVisible();
+  await page.getByText("4 / 4").click(); // justification : chaque valeur avec son passage
+  await expect(page.locator("q").filter({ hasText: "14 novembre 2026" })).toBeVisible();
+
+  // Demande d'autorisation : la liste exacte ; refuser ne change rien.
+  await page.getByRole("button", { name: "Autoriser tout ce lot (1)" }).click();
+  const ask = page.getByRole("dialog", { name: "Ragoria demande votre autorisation" });
+  await expect(ask).toContainText("scan0034.txt");
+  await expect(ask).toContainText(proposed);
+  await ask.getByRole("button", { name: "Ne pas autoriser" }).click();
+  await expect(ask).toBeHidden();
+  await expect(page.getByText("à autoriser")).toBeVisible();
+
+  await page.getByRole("button", { name: "Autoriser tout ce lot (1)" }).click();
+  await ask.getByRole("button", { name: "Autoriser", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 fichier renommé." })).toBeVisible();
+  await expect(page.locator("tr[data-status=applied]")).toContainText(proposed);
+  expect(readdirSync(info().to_rename)).toEqual([proposed]);
+
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Annuler les renommages de ce lot" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 fichier remis à leur ancien nom." })).toBeVisible();
+  expect(readdirSync(info().to_rename)).toEqual(["scan0034.txt"]);
 });

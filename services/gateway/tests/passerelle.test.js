@@ -1,0 +1,253 @@
+// Passerelle IA (ADR-0035) contre de faux fournisseurs : jetons, quotas, relais, licences, confidentialité.
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { test } from "node:test";
+import { canonique } from "../api/_lib/jetons.js";
+import { completer, etat, inscrireEssai, modeles, transcrire } from "../api/_lib/passerelle.js";
+
+const T0 = 1_796_000_000;
+const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
+
+function memoire() {
+  const m = new Map();
+  return { m, async lire(k) { return m.get(k) ?? null; }, async ecrire(k, v) { m.set(k, v); } };
+}
+
+function env(extra = {}) {
+  return {
+    PASSERELLE_SECRET: "s".repeat(40),
+    PASSERELLE_FOURNISSEURS: JSON.stringify([
+      { nom: "premier", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" },
+      { nom: "second", url: "https://deux.exemple/v1", cle: "CLE_DEUX", modele: "m2" },
+      { nom: "sans-cle", url: "https://trois.exemple/v1", cle: "CLE_ABSENTE", modele: "m3" },
+    ]),
+    CLE_UN: "k1", CLE_DEUX: "k2", ESSAI_QUESTIONS_PAR_JOUR: "3", ...extra,
+  };
+}
+
+function faux(reponses) {
+  const appels = [];
+  const fn = async (url, init) => {
+    appels.push({ url, init, corps: JSON.parse(init.body) });
+    const r = reponses[url] ?? { statut: 500 };
+    if (r.reseau) throw new Error("coupure");
+    return new Response(r.corps ?? "data: {}\n\n", { status: r.statut, headers: { "content-type": "text/event-stream", ...(r.entetes || {}) } });
+  };
+  return { fn, appels };
+}
+
+const req = (url, corps, entetes = {}) =>
+  new Request(`https://passerelle.exemple${url}`, { method: "POST", body: JSON.stringify(corps), headers: { "content-type": "application/json", ...entetes } });
+
+async function jetonEssai(store, e = env(), t = T0, ip = "203.0.113.7") {
+  const r = await inscrireEssai(req("/v1/essai", { installation: INSTALL }, { "x-forwarded-for": ip }), { env: e, store, maintenant: t });
+  assert.equal(r.status, 200);
+  return (await r.json()).jeton;
+}
+
+const question = { messages: [{ role: "user", content: "Quel est le loyer ?" }], stream: true, max_tokens: 99999 };
+
+test("essai : jeton valable 7 jours, quota journalier, relais vers le second fournisseur si le premier sature", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 429 }, "https://deux.exemple/v1/chat/completions": { statut: 200, corps: "data: ok\n\n" } });
+  const ctx = { env: env(), store, fetchFn: f.fn, maintenant: T0 + 60 };
+  const r = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), "data: ok\n\n");
+  assert.equal(r.headers.get("x-ragoria-fournisseur"), "second");
+  assert.equal(f.appels[0].corps.model, "m1");
+  assert.equal(f.appels[1].corps.model, "m2");
+  assert.equal(f.appels[1].corps.max_tokens, 1024); // longueur plafonnée
+  assert.equal(f.appels[1].init.headers.authorization, "Bearer k2"); // clé du fournisseur, jamais celle du client
+  // Le premier, saturé (429), est écarté pour la journée : plus appelé ensuite.
+  const r2 = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  assert.equal(r2.status, 200);
+  assert.equal(f.appels.length, 3);
+  assert.equal(f.appels[2].url, "https://deux.exemple/v1/chat/completions");
+  // Quota d'essai (3 par jour dans ce test) : la 4e question est refusée, sans appeler de fournisseur.
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  const refus = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx);
+  assert.equal(refus.status, 429);
+  assert.match((await refus.json()).error.message, /Quota du jour/);
+  assert.equal(f.appels.length, 4);
+  // Le lendemain, le quota repart.
+  const demain = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { ...ctx, maintenant: T0 + 86400 });
+  assert.equal(demain.status, 200);
+  // Après 7 jours : essai terminé.
+  const fin = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { ...ctx, maintenant: T0 + 8 * 86400 });
+  assert.equal(fin.status, 401);
+  assert.match((await fin.json()).error.message, /essai .* terminé/);
+});
+
+test("aucun contenu ni adresse IP en clair dans les compteurs", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: T0 });
+  const tout = JSON.stringify([...store.m.entries()]);
+  assert.doesNotMatch(tout, /loyer|203\.0\.113\.7|3f1c2b9e/);
+});
+
+test("jetons refusés : absent, falsifié, autre secret", async () => {
+  const store = memoire();
+  const f = faux({});
+  const ctx = { env: env(), store, fetchFn: f.fn, maintenant: T0 };
+  for (const auth of [undefined, "Bearer n-importe-quoi", "Bearer essai.e30.AAAA"]) {
+    const r = await completer(req("/v1/chat/completions", question, auth ? { authorization: auth } : {}), ctx);
+    assert.equal(r.status, 401);
+  }
+  const autre = await jetonEssai(memoire(), env({ PASSERELLE_SECRET: "x".repeat(40) }));
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${autre}` }), ctx)).status, 401);
+  assert.equal(f.appels.length, 0);
+});
+
+test("inscriptions d'essai limitées par adresse et par jour", async () => {
+  const store = memoire();
+  const e = env({ INSCRIPTIONS_PAR_IP_PAR_JOUR: "2" });
+  await jetonEssai(store, e);
+  await jetonEssai(store, e);
+  const r = await inscrireEssai(req("/v1/essai", { installation: INSTALL }, { "x-forwarded-for": "203.0.113.7" }), { env: e, store, maintenant: T0 });
+  assert.equal(r.status, 429);
+  assert.equal((await inscrireEssai(req("/v1/essai", { installation: "pas-un-uuid" }), { env: e, store, maintenant: T0 })).status, 400);
+});
+
+test("tous les fournisseurs indisponibles : message clair, quota non décompté", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { reseau: true }, "https://deux.exemple/v1/chat/completions": { statut: 503 } });
+  const r = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: T0 });
+  assert.equal(r.status, 503);
+  assert.match((await r.json()).error.message, /indisponible/);
+  assert.equal([...store.m.keys()].filter((k) => k.startsWith("quota/")).length, 0);
+});
+
+test("licence signée par Archivexa acceptée ; signature falsifiée ou licence expirée refusées", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const pem = publicKey.export({ type: "spki", format: "pem" });
+  const signer = (payload) => {
+    const doc = { payload, signature: sign(null, Buffer.from(canonique(payload)), privateKey).toString("base64") };
+    return `licence.${Buffer.from(JSON.stringify(doc)).toString("base64url")}`;
+  };
+  const store = memoire();
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const ctx = { env: env({ ARCHIVEXA_CLE_PUBLIQUE: pem }), store, fetchFn: f.fn, maintenant: T0 };
+  const ok = signer({ license_id: "L-1", organization: "Cabinet", license_type: "server", issued_at: "2026-12-01" });
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${ok}` }), ctx)).status, 200);
+  const doc = JSON.parse(Buffer.from(ok.slice(8), "base64url"));
+  doc.payload.license_type = "entreprise"; // modifié après signature
+  const falsifie = `licence.${Buffer.from(JSON.stringify(doc)).toString("base64url")}`;
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${falsifie}` }), ctx)).status, 401);
+  const expiree = signer({ license_id: "L-2", organization: "Cabinet", license_type: "server", issued_at: "2020-01-01", expires_at: "2021-01-01" });
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${expiree}` }), ctx)).status, 401);
+});
+
+test("état : sans aucun secret, fournisseurs sans clé ignorés", async () => {
+  const r = await (await etat(env(), memoire())).json();
+  assert.deepEqual(r.fournisseurs, ["premier", "second"]);
+  assert.equal(r.pret, true);
+  assert.doesNotMatch(JSON.stringify(r), /k1|k2|sss/);
+});
+
+test("limite par minute (Retry-After) : pause brève, pas toute la journée", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({
+    "https://un.exemple/v1/chat/completions": { statut: 429, entetes: { "retry-after": "30" } },
+    "https://deux.exemple/v1/chat/completions": { statut: 200 },
+  });
+  const ctx = (t) => ({ env: env(), store, fetchFn: f.fn, maintenant: t });
+  const auth = { authorization: `Bearer ${jeton}` };
+  assert.equal((await completer(req("/v1/chat/completions", question, auth), ctx(T0))).headers.get("x-ragoria-fournisseur"), "second");
+  await completer(req("/v1/chat/completions", question, auth), ctx(T0 + 10)); // encore en pause : premier non appelé
+  assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 1);
+  await completer(req("/v1/chat/completions", question, auth), ctx(T0 + 31)); // pause finie : premier réessayé
+  assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 2);
+});
+
+test("réglages propres au modèle transmis ; /v1/models contrôle le jeton", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const e = env({ PASSERELLE_FOURNISSEURS: JSON.stringify([{ nom: "premier", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1", parametres: { reasoning_effort: "low" } }]) });
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: e, store, fetchFn: f.fn, maintenant: T0 });
+  assert.equal(f.appels[0].corps.reasoning_effort, "low");
+  assert.deepEqual(f.appels[0].corps.stream_options, { include_usage: true });
+  const ok = modeles(new Request("https://p.exemple/v1/models", { headers: { authorization: `Bearer ${jeton}` } }), { env: e, maintenant: T0 });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).data[0].id, "IA en ligne Archivexa");
+  assert.equal(modeles(new Request("https://p.exemple/v1/models"), { env: e, maintenant: T0 }).status, 401);
+});
+
+// ------------------------------------------------------------------ dictée (ADR-0036)
+
+function envAudio(extra = {}) {
+  return env({
+    PASSERELLE_FOURNISSEURS: JSON.stringify([
+      { nom: "texte-seul", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" },
+      { nom: "audio-a", url: "https://deux.exemple/v1", cle: "CLE_DEUX", modele: "m2", modele_audio: "whisper-a" },
+      { nom: "audio-b", url: "https://trois.exemple/v1", cle: "CLE_TROIS", modele: "m3", modele_audio: "whisper-b" },
+    ]),
+    CLE_TROIS: "k3", ESSAI_AUDIO_PAR_JOUR: "2", ...extra,
+  });
+}
+
+function reqAudio(jeton, { octets = 2000, type = "audio/webm", langue } = {}) {
+  const f = new FormData();
+  if (octets) f.append("file", new Blob([new Uint8Array(octets)], { type }), "voix.webm");
+  if (langue) f.append("language", langue);
+  return new Request("https://passerelle.exemple/v1/audio/transcriptions", { method: "POST", body: f, headers: jeton ? { authorization: `Bearer ${jeton}` } : {} });
+}
+
+test("dictée : relais vers les fournisseurs audio, bascule si saturé, quota séparé, rien de superflu renvoyé", async () => {
+  const store = memoire();
+  const e = envAudio();
+  const jeton = await jetonEssai(store, e);
+  const vus = [];
+  const fetchFn = async (url, init) => {
+    vus.push({ url, auth: init.headers.authorization, model: init.body.get("model"), langue: init.body.get("language"), fichier: init.body.get("file") });
+    if (url.startsWith("https://deux")) return new Response("{}", { status: 429, headers: { "retry-after": "30" } });
+    return Response.json({ text: "  Quel est le loyer ?  ", x_groq: { id: "interne" } });
+  };
+  const r = await transcrire(reqAudio(jeton), { env: e, store, fetchFn, maintenant: T0 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { text: "Quel est le loyer ?" });
+  assert.equal(r.headers.get("x-ragoria-fournisseur"), "audio-b");
+  assert.deepEqual(vus.map((v) => [v.url, v.auth, v.model, v.langue]), [
+    ["https://deux.exemple/v1/audio/transcriptions", "Bearer k2", "whisper-a", "fr"],
+    ["https://trois.exemple/v1/audio/transcriptions", "Bearer k3", "whisper-b", "fr"],
+  ]);
+  assert.equal(vus[1].fichier.size, 2000);
+  assert.ok(!vus.some((v) => v.url.startsWith("https://un")), "fournisseur sans modèle audio jamais appelé");
+  // Fournisseur saturé : écarté pendant le Retry-After seulement.
+  assert.equal(store.m.get("pause/audio-a/audio"), T0 + 30);
+
+  // Quota de dictées séparé de celui des questions : 2 par jour ici.
+  assert.equal((await transcrire(reqAudio(jeton), { env: e, store, fetchFn, maintenant: T0 + 60 })).status, 200);
+  const trop = await transcrire(reqAudio(jeton), { env: e, store, fetchFn, maintenant: T0 + 61 });
+  assert.equal(trop.status, 429);
+  assert.match((await trop.json()).error.message, /2 dictées/);
+  const questions = [...store.m.keys()].filter((k) => k.startsWith("quota/"));
+  assert.deepEqual(questions, [], "les dictées ne consomment pas le quota des questions");
+});
+
+test("dictée : jeton, taille, format, langue contrôlés ; aucun fournisseur audio → 503", async () => {
+  const store = memoire();
+  const e = envAudio();
+  const jeton = await jetonEssai(store, e);
+  const ok = async () => Response.json({ text: "x" });
+  const ctx = { env: e, store, fetchFn: ok, maintenant: T0 };
+  assert.equal((await transcrire(reqAudio(null), ctx)).status, 401);
+  assert.equal((await transcrire(reqAudio("faux.jeton"), ctx)).status, 401);
+  assert.equal((await transcrire(reqAudio(jeton, { octets: 0 }), ctx)).status, 400);
+  assert.equal((await transcrire(reqAudio(jeton, { octets: 4 * 1024 * 1024 + 1 }), ctx)).status, 413);
+  const f = new FormData();
+  f.append("file", new Blob([new Uint8Array(10)], { type: "application/pdf" }), "doc.pdf");
+  const pdf = new Request("https://p.exemple/v1/audio/transcriptions", { method: "POST", body: f, headers: { authorization: `Bearer ${jeton}` } });
+  assert.equal((await transcrire(pdf, ctx)).status, 415);
+  assert.equal((await transcrire(reqAudio(jeton, { langue: "fr; drop" }), ctx)).status, 400);
+  const sansAudio = env(); // fournisseurs de texte seulement
+  const r = await transcrire(reqAudio(await jetonEssai(memoire(), sansAudio)), { env: sansAudio, store: memoire(), fetchFn: ok, maintenant: T0 });
+  assert.equal(r.status, 503);
+  assert.match((await r.json()).error.message, /dictée en ligne/);
+});

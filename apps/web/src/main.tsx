@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { Unauthenticated } from "./api";
 import { App } from "./App";
 import { AuthProvider } from "./auth";
+import "@fontsource-variable/inter";
 import "./styles.css";
 import { applyTheme, readTheme } from "./theme";
 

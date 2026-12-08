@@ -251,8 +251,25 @@ connecteur M-Files est présenté comme « en développement, non validé ».
 
 ---
 
-## 5. Connecteurs futurs
+## 5. Connecteur Google Drive (ADR-0032)
 
-Alfresco, SharePoint, OneDrive, Google Drive, Nextcloud, SFTP, S3, bases SQL : même
+| Point | Mode Google Workspace | Mode Drive personnel |
+|---|---|---|
+| Authentification | compte de service, délégation au niveau du domaine (`delegated_user`) | autorisation de l'utilisateur (« Mon compte »), jeton de rafraîchissement chiffré |
+| Périmètre | Drive partagés choisis (`shared_drive_ids`) ou tout ce que voit le compte délégué | tout ce que voit l'utilisateur |
+| Identités | annuaire Google : utilisateurs, groupes, appartenances ; groupe implicite « tout le domaine » | le seul compte connecté, relié d'office à l'utilisateur |
+| Droits | permissions Drive : utilisateur, groupe, domaine ; lien public ignoré (option : espace) | lui seul |
+| Contenu | fichiers téléchargés ; Docs, Sheets, Slides exportés en DOCX, XLSX, PPTX (10 Mo au plus) | idem |
+| Changements | journal Drive toutes les 15 min ; contrôle complet quotidien (partages) | idem |
+| Ouverture d'un document | lien vers Google Drive (droits Google appliqués) | idem |
+
+Configuration (`config`) : `mode`, `delegated_user`, `shared_drive_ids`, `public_links`
+(`ignore` | `space`), `include_extensions`, `max_bytes`, `sync_minutes`. Identifiants : saisis à part
+(`credentials`), chiffrés. Statut : **développé et testé contre un faux Google ; essai sur un vrai
+Google Workspace à faire.**
+
+## 6. Connecteurs futurs
+
+Alfresco, SharePoint, OneDrive, Nextcloud, SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la
 traduction des droits ; la règle « incertain ⇒ invisible » s'applique à tous.

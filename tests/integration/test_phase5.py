@@ -19,6 +19,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import create_engine, text
+from urag_core.ai import generation_slots
 
 from tests.integration.conftest import sse_events
 from tests.integration.test_phase1 import env, sync  # noqa: F401
@@ -27,6 +28,7 @@ pytestmark = pytest.mark.integration
 SECRET_KEY = "cle-de-test-externe-123"
 CLAUDE_KEY = "cle-de-test-anthropic-456"
 ROUTER_KEY = "cle-de-test-openrouter-789"
+BEDROCK_KEY = "cle-de-test-bedrock-012"
 
 
 class FakeProvider:
@@ -53,6 +55,18 @@ class FakeProvider:
                 yield "data: [DONE]\n\n"
 
             return StreamingResponse(stream(), media_type="text/event-stream")
+
+        @self.app.post("/bedrock/openai/v1/chat/completions")
+        async def bedrock(request: Request):  # point d'accès bedrock-runtime (clé d'API Bedrock)
+            if request.headers.get("authorization") != f"Bearer {BEDROCK_KEY}":
+                return JSONResponse({"message": "Authentication failed"}, 403)
+            body = await request.json()
+            if body["model"] != "global.amazon.ergo-1.0":
+                return JSONResponse({"message": "The provided model identifier is invalid."}, 400)
+            if not body.get("stream"):
+                choice = {"index": 0, "message": {"role": "assistant", "content": "p"}, "finish_reason": "length"}
+                return {"choices": [choice]}
+            return await chat(request)
 
         @self.app.get("/v1/key")
         def openrouter_key(request: Request):  # contrôle de clé à la façon d'OpenRouter
@@ -233,6 +247,31 @@ def test_05_plafond_depasse_coupe_l_externe(env, provider):
     assert meta(events)["model"]["locality"] == "local"
 
 
+def test_05b_reponses_simultanees_reglables(env, database):
+    """Réglage « réponses simultanées » de l'écran IA (max_concurrency) : enregistré, audité, et repris
+    par le routeur de l'organisation sans redémarrage (docs/reports/CHARGE-GPU.md)."""
+    c, h, mid = env["client"], env["admin_a"], env["models"]["local"]
+    current = {m["id"]: m for m in c.get("/api/v1/admin/ai", headers=h).json()["models"]}
+    assert current[mid]["max_concurrency"] == 2  # défaut
+    for bad in (0, 65, 2.5):
+        r = c.patch(f"/api/v1/admin/ai/models/{mid}", headers=h, json={"max_concurrency": bad})
+        assert r.status_code == 422, (bad, r.text)
+    assert c.patch(f"/api/v1/admin/ai/models/{mid}", headers=env["bob"], json={"max_concurrency": 8}).status_code == 403
+    r = c.patch(f"/api/v1/admin/ai/models/{mid}", headers=h, json={"max_concurrency": 4})
+    assert r.status_code == 204, r.text
+    current = {m["id"]: m for m in c.get("/api/v1/admin/ai", headers=h).json()["models"]}
+    assert current[mid]["max_concurrency"] == 4
+    with create_engine(database["admin_url"]).connect() as conn:
+        org = conn.execute(text("SELECT org_id FROM ai_models WHERE id = :i"), {"i": mid}).scalar_one()
+        audit = conn.execute(
+            text("SELECT details::text FROM audit_log WHERE action = 'ai.model.update' ORDER BY id DESC LIMIT 1")
+        ).scalar()
+    assert '"max_concurrency": 4' in audit
+    spec = next(m for m in env["state"].routers.get(org).models if m.db_id == mid)
+    assert spec.max_concurrency == 4
+    assert generation_slots(spec)._initial_value == 4  # places de génération partagées du processus
+
+
 def test_06_reserve_a_l_administrateur(env):
     assert env["client"].get("/api/v1/admin/ai", headers=env["bob"]).status_code == 403
     r = env["client"].put("/api/v1/admin/ai/policy", headers=env["bob"], json={"mode": "cloud_allowed"})
@@ -310,3 +349,35 @@ def test_08_openrouter_cle_verifiee_et_modele_connu(env, provider):
     events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=model)
     assert meta(events)["model"]["id"] == model and provider.calls[-1]["auth"] == f"Bearer {ROUTER_KEY}"
     c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "local_only"})
+
+
+def test_09_bedrock_ergo_cle_verifiee_par_requete_minimale(env, provider):
+    c, h = env["client"], env["admin_a"]
+    endpoint = provider.url.removesuffix("/v1") + "/bedrock/openai/v1"
+    r = c.post(
+        "/api/v1/admin/ai/providers",
+        headers=h,
+        json={"kind": "bedrock", "name": "Amazon Bedrock", "endpoint": endpoint, "locality": "local"},
+    )
+    assert r.status_code == 201 and r.json()["locality"] == "external"  # toujours externe
+    pid = r.json()["id"]
+    ergo = c.post(
+        "/api/v1/admin/ai/models", headers=h, json={"provider_id": pid, "name": "global.amazon.ergo-1.0"}
+    ).json()["id"]
+    test = c.post(f"/api/v1/admin/ai/models/{ergo}/test", headers=h).json()
+    assert test["available"] is False  # sans clé
+    assert c.patch(f"/api/v1/admin/ai/providers/{pid}", headers=h, json={"api_key": "fausse"}).status_code == 204
+    test = c.post(f"/api/v1/admin/ai/models/{ergo}/test", headers=h).json()
+    assert test["available"] is False and "clé refusée" in test["detail"]
+    assert c.patch(f"/api/v1/admin/ai/providers/{pid}", headers=h, json={"api_key": BEDROCK_KEY}).status_code == 204
+    assert c.post(f"/api/v1/admin/ai/models/{ergo}/test", headers=h).json()["available"] is True
+    other = c.post("/api/v1/admin/ai/models", headers=h, json={"provider_id": pid, "name": "amazon.x"}).json()["id"]
+    test = c.post(f"/api/v1/admin/ai/models/{other}/test", headers=h).json()
+    assert test["available"] is False and "modèle refusé" in test["detail"]
+    c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "cloud_allowed", "allow_external_documents": True})
+    events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=ergo)
+    assert meta(events)["model"]["id"] == ergo and meta(events)["model"]["locality"] == "external"
+    assert provider.calls[-1]["auth"] == f"Bearer {BEDROCK_KEY}"
+    c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "local_only"})
+    events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=ergo)
+    assert meta(events)["model"]["locality"] == "local"  # politique locale : Bedrock coupé

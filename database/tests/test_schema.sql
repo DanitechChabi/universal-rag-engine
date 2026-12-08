@@ -206,6 +206,12 @@ INSERT INTO audit_log (org_id, action) VALUES ('a0000000-0000-0000-0000-00000000
 SELECT pg_temp.expect_error($$UPDATE audit_log SET action = 'falsifié'$$, '42501');
 SELECT pg_temp.expect_error($$DELETE FROM audit_log$$, '42501');
 SELECT pg_temp.expect_error($$SELECT urag_audit_purge(interval '365 days')$$, '42501');
+INSERT INTO audit_log (org_id, action, outcome, ip)
+    VALUES ('a0000000-0000-0000-0000-000000000001', 'auth.login', 'failure', '192.0.2.7');
+SET urag.org_id = '';  -- compté sans organisation (avant d'identifier le compte), sans lire le journal
+SELECT pg_temp.check(urag_login_failures_from('192.0.2.7', 900) = 1
+    AND urag_login_failures_from('192.0.2.8', 900) = 0, 'échecs de connexion comptés par adresse');
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
 
 -- 12. Politique IA : « local uniquement » interdit tout envoi externe.
 INSERT INTO ai_policies (org_id) VALUES ('a0000000-0000-0000-0000-000000000001');
@@ -251,6 +257,16 @@ SET urag.org_id = '';
 SELECT pg_temp.check((SELECT array_agg(o) FROM urag_orgs_with_stale_jobs(600) o) = ARRAY['a0000000-0000-0000-0000-000000000001'::uuid],
     'le worker trouve l''organisation qui a une tâche abandonnée');
 
+-- 13 bis. Récupération de compte (§10.2) : codes isolés par organisation ; écran de connexion.
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
+INSERT INTO password_resets (org_id, user_id, code_hash, expires_at)
+    VALUES ('a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'hachage', now() + interval '30 minutes');
+SELECT pg_temp.check((SELECT count(*) FROM password_resets) = 1, 'code de récupération visible dans son organisation');
+SET urag.org_id = 'b0000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM password_resets) = 0, 'codes de récupération invisibles pour une autre organisation');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM urag_login_page()),
+    'écran de connexion : aucun nom d''organisation quand l''installation en sert plusieurs');
+
 -- 14. Organisation B : isolée de A.
 SET urag.org_id = 'b0000000-0000-0000-0000-000000000001';
 SELECT pg_temp.check((SELECT count(*) FROM documents) = 1, 'B ne voit que son document');
@@ -266,5 +282,52 @@ SELECT pg_temp.expect_error($$SELECT urag_audit_purge(interval '1 day')$$, 'P000
 -- 16. Un seul profil d'embedding actif.
 SELECT pg_temp.expect_error($$INSERT INTO embedding_profiles (model_name, model_revision, dimension, collection_name, state)
     VALUES ('autre', 'r1', 768, 'chunks_autre', 'active')$$, '23505');
+
+-- 17. Conservation (Q3, Q4) : purge quotidienne appelée par l'application, réglable par organisation.
+SET ROLE urag_app;
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
+INSERT INTO conversations (id, org_id, user_id, title, updated_at) VALUES
+  ('a9000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'ancienne', now() - interval '400 days'),
+  ('a9000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'récente', now() - interval '10 days');
+INSERT INTO audit_log (org_id, action, created_at) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'test.tres_ancien', now() - interval '40 days'),
+  ('a0000000-0000-0000-0000-000000000001', 'test.vingt_jours', now() - interval '20 days');
+INSERT INTO settings (org_id, key, value) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'retention.audit_days', '5');
+SELECT pg_temp.check((SELECT sum(purged_conversations) FROM urag_retention_purge()) = 1,
+    'conservation : conversation de plus de 12 mois purgée');
+SELECT pg_temp.check((SELECT array_agg(title) FROM conversations) = ARRAY['récente'],
+    'conservation : conversation récente conservée');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.tres_ancien'),
+    'conservation : audit purgé selon le réglage, jamais sous 30 jours (5 demandés)');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.recent')
+    AND EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.vingt_jours'),
+    'conservation : audit de moins de 30 jours toujours conservé');
+RESET ROLE;
+
+-- 18. Renommage assisté (ADR-0040) : fermé par défaut, isolé par organisation, une règle par défaut.
+SELECT pg_temp.check(NOT (SELECT rename_enabled FROM sources WHERE id = 'b4000000-0000-0000-0000-000000000001'),
+    'renommage : désactivé par défaut sur une source');
+INSERT INTO naming_rules (id, org_id, name, definition, is_default) VALUES
+  ('a7000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Règle A', '{"template": "{date}"}', true),
+  ('b7000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Règle B', '{"template": "{date}"}', true);
+SELECT pg_temp.expect_error($$INSERT INTO naming_rules (org_id, name, definition, is_default) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Autre', '{}', true)$$, '23505');
+SELECT pg_temp.expect_error($$UPDATE sources SET naming_rule_id = 'b7000000-0000-0000-0000-000000000001'
+    WHERE id = 'a4000000-0000-0000-0000-000000000001'$$, '23503');
+INSERT INTO rename_batches (id, org_id, source_id, rule_name, rule_snapshot, created_by) VALUES
+  ('a8000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001',
+   'Règle A', '{}', 'a1000000-0000-0000-0000-000000000001');
+INSERT INTO rename_proposals (org_id, batch_id, document_id, old_name, proposed_name) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001',
+   'scan0034.pdf', '2026-11-14_PV.pdf');
+SELECT pg_temp.expect_error($$UPDATE rename_proposals SET status = 'applied'$$, '23514');
+SET ROLE urag_app;
+SET urag.org_id = 'b0000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM naming_rules) = 1 AND (SELECT count(*) FROM rename_proposals) = 0
+    AND (SELECT count(*) FROM rename_batches) = 0, 'renommage : règles et propositions isolées par organisation');
+SELECT pg_temp.expect_error($$INSERT INTO naming_rules (org_id, name, definition) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Intrusion', '{}')$$, '42501');
+RESET ROLE;
 
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

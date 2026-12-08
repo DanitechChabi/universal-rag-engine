@@ -1,21 +1,98 @@
-import { useState } from "react";
-import { NavLink, Outlet } from "react-router";
-import { CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
+import { TopProgress } from "./Loaders";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
+import { api, del } from "../api";
+import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
 import { t } from "../i18n";
+import { myDocumentsQuery } from "../pages/MyDocuments";
 import { applyTheme, nextTheme, readTheme, type Theme } from "../theme";
-import { IconAdmin, IconChat, IconDashboard, IconDocuments, IconLogout, IconSources, IconTheme } from "./icons";
+import {
+  IconAdmin,
+  IconAudit,
+  IconDashboard,
+  IconDocuments,
+  IconEdit,
+  IconLogout,
+  IconMenu,
+  IconPlus,
+  IconSearch,
+  IconSidebar,
+  IconSources,
+  IconTheme,
+  IconTrash,
+  IconUpload,
+} from "./icons";
+
+const a = t.assistant;
+const COLLAPSE_KEY = "urag.sidebar";
+
+type ConversationSummary = { id: string; title: string | null; updated_at: string };
+
+/** Rejoue l'animation de l'icône cliquée (retracé à la craie + mouvement propre, voir .clic dans styles.css). */
+export function animer(e: { currentTarget: Element }) {
+  const el = e.currentTarget.querySelector(".ico") ?? e.currentTarget;
+  el.classList.remove("clic");
+  void (el as HTMLElement).offsetWidth; // relance l'animation même sur des clics répétés
+  el.classList.add("clic");
+}
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === "collapsed";
+  } catch {
+    return false;
+  }
+}
+
+function initials(name: string | undefined): string {
+  return (name ?? "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** Groupe « Aujourd'hui », « Hier », « 7 derniers jours »… d'après la date de la dernière activité. */
+export function groupOf(date: string, now = new Date()): string {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const at = new Date(date).getTime();
+  const day = 86_400_000;
+  if (at >= start) return "today";
+  if (at >= start - day) return "yesterday";
+  if (at >= start - 7 * day) return "week";
+  if (at >= start - 30 * day) return "month";
+  return "older";
+}
 
 export function Layout() {
   const { me, logout, can } = useAuth();
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [drawer, setDrawer] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const asks = can(...CAN_ASK);
 
+  // « Mes documents » (ADR-0038) : lien affiché seulement si la fonction est ouverte (ou des dépôts existent).
+  const uploads = useQuery({ ...myDocumentsQuery, enabled: asks, staleTime: 60_000 });
   const links = [
-    { to: "/", label: t.nav.assistant, icon: <IconChat />, show: can(...CAN_ASK) },
+    {
+      to: "/mes-documents",
+      label: t.nav.myDocuments,
+      icon: <IconUpload />,
+      show: asks && !!uploads.data && (uploads.data.enabled || uploads.data.used > 0),
+    },
     { to: "/tableau-de-bord", label: t.nav.dashboard, icon: <IconDashboard />, show: can(...DOC_ADMIN) },
     { to: "/sources", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) },
     { to: "/documents", label: t.nav.documents, icon: <IconDocuments />, show: can(...DOC_ADMIN) },
+    { to: "/renommage", label: t.nav.renaming, icon: <IconEdit />, show: can(...DOC_ADMIN) },
+    { to: "/journal", label: t.nav.audit, icon: <IconAudit />, show: can(...AUDIT) },
     { to: "/administration", label: t.nav.admin, icon: <IconAdmin />, show: can(...ORG_ADMIN) },
   ].filter((l) => l.show);
+
+  useEffect(() => setDrawer(false), [location.pathname, location.search]);
 
   function toggleTheme() {
     const next = nextTheme(theme);
@@ -23,37 +100,110 @@ export function Layout() {
     setTheme(next);
   }
 
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem(COLLAPSE_KEY, next ? "collapsed" : "open");
+    } catch {
+      // préférence non retenue
+    }
+  }
+
+  function newConversation() {
+    navigate("/", { state: { fresh: Date.now() } });
+  }
+
+  useEffect(() => {
+    if (!asks) return;
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        navigate("/", { state: { fresh: Date.now() } });
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [asks, navigate]);
+
+  const brand = (
+    <div className="brand">
+      <div className="brand-text">
+        <img className="brand-wordmark" src="/wordmark.svg" alt={t.product} width={132} height={39} />
+        <div className="brand-tag">{me?.organization}</div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <img src="/logo.svg" alt="" width={28} height={28} />
-          <div className="brand-text">
-            <div className="brand-name">{t.product}</div>
-            <div className="brand-tag">{me?.organization}</div>
-          </div>
+    <div className={`shell ${collapsed ? "collapsed" : ""} ${drawer ? "drawer" : ""}`}>
+      <TopProgress />
+      <header className="topbar">
+        <button className="icon-btn" type="button" aria-label={t.nav.menu} onClick={() => setDrawer(true)}>
+          <IconMenu />
+        </button>
+        {brand}
+        {asks && (
+          <button className="icon-btn" type="button" aria-label={a.newConversation} title={a.newConversation} onClick={newConversation}>
+            <IconPlus />
+          </button>
+        )}
+      </header>
+      <div className="scrim" onClick={() => setDrawer(false)} aria-hidden />
+      <aside className="sidebar" aria-label={t.nav.menu}>
+        <div className="sb-head">
+          {brand}
+          <button
+            className="icon-btn sb-collapse"
+            type="button"
+            onClick={(e) => { animer(e); toggleCollapsed(); }}
+            data-icon="sidebar"
+            aria-label={collapsed ? t.nav.expand : t.nav.collapse}
+            title={collapsed ? t.nav.expand : t.nav.collapse}
+          >
+            <IconSidebar />
+          </button>
         </div>
-        <nav className="nav" aria-label="Navigation principale">
-          {links.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.to === "/"} title={l.label}>
-              {l.icon}
-              <span>{l.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          <div className="user">
-            <span className="user-name">{me?.display_name}</span>
-            <span className="small muted">{me?.roles.map((r) => t.roles[r] ?? r).join(", ")}</span>
-          </div>
-          <span className={`badge ${me?.ai_mode === "local_only" ? "badge-ok" : "badge-warn"}`} title="Politique d'IA de l'organisation">
-            {t.aiMode[me?.ai_mode ?? "local_only"]}
-          </span>
+        {asks && (
+          <button className="sb-new" type="button" onClick={(e) => { animer(e); newConversation(); }} data-icon="new" title={`${a.newConversation} (Ctrl+Maj+O)`}>
+            <IconPlus />
+            <span>{a.newConversation}</span>
+            <span className="kbd">Ctrl ⇧ O</span>
+          </button>
+        )}
+        <div className="sb-scroll">
+          {links.length > 0 && (
+            <nav className="nav" aria-label="Navigation principale">
+              {links.map((l) => (
+                <NavLink key={l.to} to={l.to} title={l.label} onClick={animer}>
+                  {/* Enveloppe animée : la classe du lien est réécrite par le routeur à chaque navigation. */}
+                  <i className="ico" data-icon={l.to.slice(1)}>{l.icon}</i>
+                  <span>{l.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+          )}
+          {asks && <History />}
+        </div>
+        <div className="sb-foot">
+          <NavLink className="user-card" to="/mon-compte" title={t.nav.account}>
+            <span className="avatar" aria-hidden>
+              {initials(me?.display_name)}
+            </span>
+            <span className="user-text">
+              <span className="user-name">{me?.display_name}</span>
+              <span className="user-org">{me?.roles.map((r) => t.roles[r] ?? r).join(", ")}</span>
+            </span>
+          </NavLink>
           <div className="foot-actions">
-            <button className="btn btn-ghost" type="button" onClick={toggleTheme} title={`${t.nav.theme} (${t.nav.themes[theme]})`} aria-label={t.nav.theme}>
+            <span className={`badge ${me?.ai_mode === "local_only" ? "badge-ok" : "badge-warn"}`} title="Politique d'IA de l'organisation">
+              <span className="dot" />
+              {t.aiMode[me?.ai_mode ?? "local_only"]}
+            </span>
+            <button className="icon-btn" type="button" onClick={(e) => { animer(e); toggleTheme(); }} data-icon="theme" title={`${t.nav.theme} (${t.nav.themes[theme]})`} aria-label={t.nav.theme}>
               <IconTheme />
             </button>
-            <button className="btn btn-ghost" type="button" onClick={() => void logout()} title={t.nav.logout} aria-label={t.nav.logout}>
+            <button className="icon-btn" type="button" onClick={(e) => { animer(e); void logout(); }} data-icon="logout" title={t.nav.logout} aria-label={t.nav.logout}>
               <IconLogout />
             </button>
           </div>
@@ -63,5 +213,123 @@ export function Layout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+function History() {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const current = location.pathname === "/" ? params.get("c") : null;
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [renaming, setRenaming] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const history = useQuery({
+    queryKey: ["conversations", query],
+    queryFn: () => api<{ items: ConversationSummary[] }>(`/conversations${query ? `?q=${encodeURIComponent(query)}` : ""}`),
+  });
+
+  async function rename(id: string, title: string) {
+    setRenaming(null);
+    const value = title.trim();
+    if (!value) return;
+    try {
+      await api(`/conversations/${id}`, { method: "PATCH", body: JSON.stringify({ title: value }) });
+    } catch {
+      window.alert(a.actionFailed);
+    }
+    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+  }
+
+  async function remove(id: string, title: string) {
+    if (!window.confirm(a.confirmDelete(title || a.untitled))) return;
+    try {
+      await del(`/conversations/${id}`);
+      if (id === current) navigate("/", { state: { fresh: Date.now() } });
+    } catch {
+      window.alert(a.actionFailed);
+    }
+    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+  }
+
+  const items = history.data?.items ?? [];
+  const groups: [string, ConversationSummary[]][] = [];
+  for (const c of items) {
+    const g = groupOf(c.updated_at);
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(c);
+    else groups.push([g, [c]]);
+  }
+
+  return (
+    <section aria-label={a.history}>
+      <p className="sb-label">{t.nav.conversations}</p>
+      <label className="history-search">
+        <IconSearch />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={a.searchHistory}
+          aria-label={a.searchHistory}
+          maxLength={200}
+        />
+      </label>
+      <nav className="history-list" aria-label={a.history}>
+        {history.data && items.length === 0 && <p className="small muted history-empty">{query ? a.noMatch : a.noHistory}</p>}
+        {groups.map(([group, list]) => (
+          <div key={group} className="history-group">
+            <p className="sb-label">{a.groups[group]}</p>
+            {list.map((c) =>
+              renaming === c.id ? (
+                <input
+                  key={c.id}
+                  className="history-rename"
+                  aria-label={a.renameLabel}
+                  defaultValue={c.title ?? ""}
+                  maxLength={200}
+                  autoFocus
+                  onBlur={(e) => void rename(c.id, e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                    if (e.key === "Escape") setRenaming(null);
+                  }}
+                />
+              ) : (
+                <div key={c.id} className="history-row">
+                  <button
+                    type="button"
+                    className="history-item"
+                    aria-current={c.id === current ? "page" : undefined}
+                    title={c.title || a.untitled}
+                    onClick={() => navigate(`/?c=${c.id}`)}
+                  >
+                    {c.title || a.untitled}
+                  </button>
+                  <div className="history-actions">
+                    <button type="button" title={a.rename} aria-label={`${a.rename} : ${c.title || a.untitled}`} onClick={() => setRenaming(c.id)}>
+                      <IconEdit />
+                    </button>
+                    <button
+                      type="button"
+                      title={a.deleteConversation}
+                      aria-label={`${a.deleteConversation} : ${c.title || a.untitled}`}
+                      onClick={() => void remove(c.id, c.title ?? "")}
+                    >
+                      <IconTrash />
+                    </button>
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
+        ))}
+      </nav>
+    </section>
   );
 }

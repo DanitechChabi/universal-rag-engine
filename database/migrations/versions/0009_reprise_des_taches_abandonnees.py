@@ -15,9 +15,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute(
-        (Path(__file__).resolve().parents[1] / "sql" / "0009_reprise_des_taches_abandonnees.sql").read_text(encoding="utf-8")
-    )
+    sql = Path(__file__).resolve().parents[1] / "sql" / "0009_reprise_des_taches_abandonnees.sql"
+    op.execute(sql.read_text(encoding="utf-8"))
 
 
 def downgrade() -> None:

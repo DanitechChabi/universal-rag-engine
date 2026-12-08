@@ -2,6 +2,7 @@
 # Sauvegarde complète et vérifiée (docs/DEPLOYMENT.md §4, ADR-0025).
 #
 #   sudo infrastructure/scripts/backup.sh [--dest DOSSIER] [--keep N] [--kind manual|scheduled]
+#   sudo infrastructure/scripts/backup.sh --if-requested   (sauvegarde demandée depuis l'administration)
 #
 # Contenu : base PostgreSQL (pg_dump, format personnalisé), instantanés des collections Qdrant,
 # réglages non secrets, manifeste avec empreintes SHA-256 et nombres de lignes.
@@ -11,16 +12,23 @@
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
-DEST="" KEEP=14 KIND=manual
+DEST="" KEEP=14 KIND=manual IF_REQUESTED=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dest) DEST=$2; shift 2 ;;
     --keep) KEEP=$2; shift 2 ;;
     --kind) KIND=$2; shift 2 ;;
+    --if-requested) IF_REQUESTED=1; shift ;;
     *) fail "option inconnue : $1" ;;
   esac
 done
 load_env
+if [[ $IF_REQUESTED == 1 ]]; then
+  # Appelé chaque minute : ne fait rien sans demande ; la demande passe « en cours ».
+  if [[ $(psql_q -d urag -c "SELECT count(*) FROM backups WHERE status = 'requested'") == 0 ]]; then exit 0; fi
+  psql_q -d urag -c "UPDATE backups SET status = 'running', started_at = now() WHERE status = 'requested'" >/dev/null
+  KIND=manual
+fi
 DEST=${DEST:-$URAG_DATA_DIR/backups}
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 OUT="$DEST/urag-$STAMP"
@@ -28,11 +36,15 @@ umask 077
 mkdir -p "$OUT/qdrant"
 START=$(date +%s)
 ORGS=$(psql_q -d urag -c "SELECT id FROM organizations")
-record() {  # journal des sauvegardes, par organisation
+record() {  # journal des sauvegardes et de l'audit (§12.5, §16), par organisation
   local status=$1 err=${2:-}
+  psql_q -d urag -c "DELETE FROM backups WHERE status = 'running' AND location = ''" >/dev/null
   for org in $ORGS; do
     psql_q -d urag -c "INSERT INTO backups (org_id, kind, status, location, size_bytes, finished_at, error)
       VALUES ('$org', '$KIND', '$status', '$OUT', $(du -sb "$OUT" | cut -f1), now(), NULLIF('$err', ''))" >/dev/null
+    psql_q -d urag -c "INSERT INTO audit_log (org_id, action, outcome, details)
+      VALUES ('$org', 'backup.$status', '$([[ $status == failed ]] && echo failure || echo success)',
+              jsonb_build_object('type', '$KIND'))" >/dev/null
   done
 }
 trap 'record failed "interrompue ou en erreur (voir la sortie du script)" || true' ERR
@@ -51,6 +63,14 @@ for c in $COLLECTIONS; do
   qdrant DELETE "/collections/$c/snapshots/$name?wait=true" >/dev/null
   echo "collection $c : $(du -h "$OUT/qdrant/$c.snapshot" | cut -f1)"
 done
+
+step "Dépôts « Mes documents »"
+if [[ -d "$URAG_DATA_DIR/depots" ]]; then
+  tar -C "$URAG_DATA_DIR" -cf "$OUT/depots.tar" depots
+  echo "dépôts : $(find "$URAG_DATA_DIR/depots" -type f | wc -l) fichier(s), $(du -h "$OUT/depots.tar" | cut -f1)"
+else
+  echo "aucun dépôt"
+fi
 
 step "Réglages (sans secrets)"
 grep -vE '_PASSWORD=|_API_KEY=' "$ENV_FILE" > "$OUT/env.sans-secrets"

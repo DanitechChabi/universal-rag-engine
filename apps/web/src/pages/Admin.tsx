@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, Status } from "../components/ui";
+import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AdminAI } from "./AdminAI";
 
@@ -39,10 +40,15 @@ export function Admin() {
   const tab = params.get("onglet") ?? "utilisateurs";
   const tabs = [
     ["utilisateurs", m.tabs.users],
+    ["groupes", m.tabs.groups],
     ["espaces", m.tabs.spaces],
     ["correspondances", m.tabs.identities],
     ["ia", m.tabs.ai],
     ["taches", m.tabs.jobs],
+    ["sauvegardes", m.tabs.backups],
+    ["parametres", m.tabs.settings],
+    ["licence", m.tabs.license],
+    ["connexion", m.tabs.signIn],
   ];
   return (
     <div className="page">
@@ -55,10 +61,22 @@ export function Admin() {
         ))}
       </div>
       {tab === "utilisateurs" && <Users />}
+      {tab === "groupes" && <Groups />}
       {tab === "espaces" && <Spaces />}
       {tab === "correspondances" && <Identities />}
       {tab === "ia" && <AdminAI />}
       {tab === "taches" && <Jobs />}
+      {tab === "sauvegardes" && <Backups />}
+      {tab === "licence" && <License />}
+      {tab === "connexion" && <SignInProviders />}
+      {tab === "parametres" && (
+        <>
+          <RagSettings />
+          <RecoverySettings />
+          <RetentionSettings />
+          <UploadSettings />
+        </>
+      )}
     </div>
   );
 }
@@ -72,6 +90,13 @@ function Users() {
   const patch = useMutation({
     mutationFn: ({ id, body }: { id: string; body: object }) => api(`/users/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
     onSuccess: () => void refresh(),
+    onError: notice.error,
+  });
+  const [issued, setIssued] = useState<{ login: string; code: string; expires_at: string } | null>(null);
+  const issue = useMutation({
+    mutationFn: (u: User) =>
+      post<{ code: string; expires_at: string }>(`/users/${u.id}/password-reset`).then((r) => ({ ...r, login: u.login })),
+    onSuccess: (r) => setIssued(r),
     onError: notice.error,
   });
   const create = useMutation({
@@ -99,6 +124,18 @@ function Users() {
   return (
     <>
       {notice.view}
+      {issued && (
+        <div className="card card-pad code-card" role="status">
+          <h2>{m.codeFor(issued.login)}</h2>
+          <p className="code-value mono">{issued.code}</p>
+          <p className="small muted">
+            {m.codeUntil(new Date(issued.expires_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}
+          </p>
+          <button className="btn btn-ghost small" type="button" onClick={() => setIssued(null)}>
+            {m.close}
+          </button>
+        </div>
+      )}
       <div className="card table-wrap">
         <table className="table">
           <thead>
@@ -146,6 +183,16 @@ function Users() {
                       {u.status === "active" ? m.disable : m.enable}
                     </button>
                   )}
+                  {u.id !== me?.user_id && (
+                    <button
+                      className="btn btn-ghost small"
+                      type="button"
+                      disabled={issue.isPending}
+                      onClick={() => issue.mutate(u)}
+                    >
+                      {m.issueCode}
+                    </button>
+                  )}
                 </div>
                 </td>
               </tr>
@@ -189,15 +236,657 @@ function Users() {
   );
 }
 
+function RecoverySettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["recovery"],
+    queryFn: () => api<{ enabled: boolean; help: string | null }>("/admin/settings/recovery"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings/recovery", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["recovery"] });
+    },
+    onError: notice.error,
+  });
+  if (!current.data) return null;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({ enabled: Boolean(f.get("enabled")), help: String(f.get("help") ?? "") || null });
+      }}
+    >
+      <h2 className="span-all">{m.recoveryTitle}</h2>
+      <p className="small muted span-all">{m.recoveryIntro}</p>
+      {notice.view}
+      <label className="check span-all">
+        <input type="checkbox" name="enabled" defaultChecked={current.data.enabled} />
+        {m.recoveryEnabled}
+      </label>
+      <div className="field span-all">
+        <label htmlFor="rc-help">{m.recoveryHelp}</label>
+        <input className="input" id="rc-help" name="help" maxLength={300} defaultValue={current.data.help ?? ""} />
+      </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+type OAuthProvider = {
+  provider: "google" | "github";
+  enabled: boolean;
+  client_id: string;
+  has_secret: boolean;
+  allowed_domains: string[];
+  redirect_uri: string;
+  drive_personal: boolean | null;
+  drive_redirect_uri: string | null;
+};
+
+function SignInProviders() {
+  const list = useQuery({ queryKey: ["oauth-providers"], queryFn: () => api<{ items: OAuthProvider[] }>("/admin/auth/providers") });
+  return (
+    <>
+      <p className="small muted">{isDesktop() ? m.oauthIntroDesktop : m.oauthIntro}</p>
+      {list.data?.items
+        .filter((p) => !isDesktop() || p.provider === "google")
+        .map((p) => <ProviderCard key={p.provider} provider={p} />)}
+    </>
+  );
+}
+
+function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
+  const desktop = isDesktop();
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const name = p.provider === "google" ? "Google" : "GitHub";
+  const save = useMutation({
+    mutationFn: (body: object) => put(`/admin/auth/providers/${p.provider}`, body),
+    onSuccess: () => {
+      notice.ok(m.oauthSaved(name));
+      void qc.invalidateQueries({ queryKey: ["oauth-providers"] });
+    },
+    onError: notice.error,
+  });
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const secret = String(f.get("client_secret") ?? "").trim();
+    save.mutate({
+      enabled: f.get("enabled") === "on",
+      client_id: String(f.get("client_id") ?? ""),
+      ...(secret ? { client_secret: secret } : {}),
+      allowed_domains: String(f.get("allowed_domains") ?? "")
+        .split(/[\s,;]+/)
+        .filter(Boolean),
+      drive_personal: f.get("drive_personal") === "on",
+    });
+    e.currentTarget.reset();
+  }
+  return (
+    <section className="card card-pad stack" aria-label={name}>
+      {notice.view}
+      <div className="page-head">
+        <h2>{name}</h2>
+        <span className={`badge ${p.enabled ? "badge-ok" : ""}`}>{p.enabled ? m.oauthOn : m.oauthOff}</span>
+      </div>
+      <p className="small muted">
+        {desktop ? m.oauthHelpGoogleDesktop : p.provider === "google" ? m.oauthHelpGoogle : m.oauthHelpGithub}
+      </p>
+      {!desktop && (
+        <div className="field">
+          <span>{m.oauthRedirect}</span>
+          <code className="mono code-inline">{p.redirect_uri}</code>
+        </div>
+      )}
+      <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}-${p.drive_personal}`}>
+        <label className="field">
+          <span>{m.oauthClientId(name)}</span>
+          <input className="input" name="client_id" defaultValue={p.client_id} maxLength={300} autoComplete="off" />
+        </label>
+        <label className="field">
+          <span>{m.oauthSecret}</span>
+          <input
+            className="input"
+            name="client_secret"
+            type="password"
+            autoComplete="new-password"
+            maxLength={500}
+            placeholder={p.has_secret ? m.oauthSecretKept : ""}
+          />
+        </label>
+        {!desktop && (
+          <label className="field span-all">
+            <span>{m.oauthDomains}</span>
+            <input className="input" name="allowed_domains" defaultValue={p.allowed_domains.join(", ")} placeholder="cabinet.exemple.org" />
+          </label>
+        )}
+        {!desktop && (
+          <label className="check span-all">
+            <input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {m.oauthEnable(name)}
+          </label>
+        )}
+        {p.provider === "google" && (
+          <div className="field span-all">
+            <label className="check">
+              <input type="checkbox" name="drive_personal" defaultChecked={Boolean(p.drive_personal)} /> {m.drivePersonal}
+            </label>
+            <span className="small muted">{desktop ? m.drivePersonalHelpDesktop : m.drivePersonalHelp}</span>
+            {!desktop && <code className="mono code-inline">{p.drive_redirect_uri}</code>}
+          </div>
+        )}
+        <div className="row-actions start span-all">
+          <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+            {m.oauthSave}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+type LicenseInfo = {
+  status: "active" | "expired" | "unlicensed";
+  license_id: string | null;
+  license_type: string | null;
+  organization: string | null;
+  expires_at: string | null;
+  max_users: number | null;
+  max_sources: number | null;
+  features: string[];
+  usage: { users: number; sources: number };
+  history: { license_id: string; license_type: string; activated_at: string; expires_at: string | null; status: string }[];
+  verifiable: boolean;
+};
+
+function License() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const info = useQuery({ queryKey: ["license"], queryFn: () => api<LicenseInfo>("/admin/license") });
+  const activate = useMutation({
+    mutationFn: (document: string) => post("/admin/license", { document }),
+    onSuccess: () => {
+      notice.ok(m.licenseActivated);
+      void qc.invalidateQueries({ queryKey: ["license"] });
+    },
+    onError: notice.error,
+  });
+  const d = info.data;
+  if (!d) return null;
+  const limit = (used: number, max: number | null) => (max ? `${used} / ${max}` : `${used} (${m.licenseNoLimit})`);
+  return (
+    <>
+      {notice.view}
+      <section className="card card-pad stack">
+        <div className="page-head">
+          <h2>{m.licenseTitle}</h2>
+          <span className={`badge ${d.status === "active" ? "badge-ok" : "badge-warn"}`}>{m.licenseStatus[d.status]}</span>
+        </div>
+        {d.status === "unlicensed" && <p className="small muted">{m.licenseUnlicensed}</p>}
+        {d.status === "expired" && <p className="alert alert-warn small">{m.licenseExpired(formatDate(d.expires_at))}</p>}
+        {d.license_id && (
+          <dl className="detail-grid">
+            <dt>{m.licenseId}</dt>
+            <dd className="mono">{d.license_id}</dd>
+            <dt>{m.licenseType}</dt>
+            <dd>{m.licenseTypes[d.license_type ?? ""] ?? d.license_type}</dd>
+            <dt>{m.licenseOrg}</dt>
+            <dd>{d.organization}</dd>
+            <dt>{m.licenseExpires}</dt>
+            <dd>{d.expires_at ? formatDate(d.expires_at) : m.licenseNever}</dd>
+            <dt>{m.licenseFeatures}</dt>
+            <dd>{d.features.length ? d.features.join(", ") : "—"}</dd>
+          </dl>
+        )}
+        <dl className="detail-grid">
+          <dt>{m.licenseUsers}</dt>
+          <dd>{limit(d.usage.users, d.max_users)}</dd>
+          <dt>{m.licenseSources}</dt>
+          <dd>{limit(d.usage.sources, d.max_sources)}</dd>
+        </dl>
+      </section>
+      <section className="card card-pad stack">
+        <h2>{m.licenseImport}</h2>
+        <p className="small muted">{d.verifiable ? m.licenseImportHelp : m.licenseNoKey}</p>
+        <label className="field">
+          <span>{m.licenseFile}</span>
+          <input
+            className="input"
+            type="file"
+            accept=".json,.lic,application/json"
+            disabled={!d.verifiable || activate.isPending}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void file.text().then((text) => activate.mutate(text));
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </section>
+      {d.history.length > 0 && (
+        <div className="card table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{m.licenseId}</th>
+                <th>{m.licenseType}</th>
+                <th>{m.licenseActivatedAt}</th>
+                <th>{m.licenseExpires}</th>
+                <th>{m.status}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.history.map((h) => (
+                <tr key={h.license_id}>
+                  <td className="mono small">{h.license_id}</td>
+                  <td>{m.licenseTypes[h.license_type] ?? h.license_type}</td>
+                  <td>{formatDate(h.activated_at)}</td>
+                  <td>{h.expires_at ? formatDate(h.expires_at) : m.licenseNever}</td>
+                  <td>{m.licenseRowStatus[h.status] ?? h.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+type Backup = {
+  id: string;
+  kind: string;
+  status: string;
+  name: string | null;
+  size_bytes: number | null;
+  started_at: string;
+  finished_at: string | null;
+  error: string | null;
+};
+
+function Backups() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const backups = useQuery({
+    queryKey: ["backups"],
+    queryFn: () => api<{ items: Backup[] }>("/admin/backups"),
+    refetchInterval: 10000,
+  });
+  const request = useMutation({
+    mutationFn: () => post("/admin/backup"),
+    onSuccess: () => {
+      notice.ok(m.backupRequested);
+      void qc.invalidateQueries({ queryKey: ["backups"] });
+    },
+    onError: notice.error,
+  });
+  const busy = backups.data?.items.some((b) => b.status === "requested" || b.status === "running");
+  return (
+    <>
+      <div className="page-head">
+        <p className="muted small">{m.backupsIntro}</p>
+        <button className="btn btn-primary" type="button" disabled={busy || request.isPending} onClick={() => request.mutate()}>
+          {m.backupNow}
+        </button>
+      </div>
+      {notice.view}
+      <div className="card table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{m.backupDate}</th>
+              <th>{m.backupKind}</th>
+              <th>{m.status}</th>
+              <th>{m.backupName}</th>
+              <th className="num">{m.backupSize}</th>
+              <th>{m.lastError}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {backups.data?.items.length === 0 && (
+              <tr>
+                <td colSpan={6} className="muted">
+                  {m.noBackup}
+                </td>
+              </tr>
+            )}
+            {backups.data?.items.map((b) => (
+              <tr key={b.id}>
+                <td>{formatDate(b.finished_at ?? b.started_at, true)}</td>
+                <td>{m.backupKinds[b.kind] ?? b.kind}</td>
+                <td>
+                  <span className={`badge ${b.status === "verified" ? "badge-ok" : b.status === "failed" ? "badge-danger" : "badge-accent"}`}>
+                    {m.backupStatus[b.status] ?? b.status}
+                  </span>
+                </td>
+                <td className="mono small">{b.name ?? ""}</td>
+                <td className="num">{b.size_bytes ? `${Math.round(b.size_bytes / 1048576)} Mo` : ""}</td>
+                <td className="small text-danger">{b.error ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function RagSettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["rag-settings"],
+    queryFn: () =>
+      api<{
+        log_question_text: boolean;
+        context_passages: number;
+        installation: { context_passages: number; retrieval_candidates: number; rerank_candidates: number };
+      }>("/admin/settings"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["rag-settings"] });
+    },
+    onError: notice.error,
+  });
+  if (!current.data) return null;
+  const i = current.data.installation;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({ log_question_text: Boolean(f.get("log")), context_passages: Number(f.get("passages")) });
+      }}
+    >
+      <h2 className="span-all">{m.ragTitle}</h2>
+      {notice.view}
+      <div className="field">
+        <label htmlFor="rg-passages">{m.ragPassages}</label>
+        <input className="input" id="rg-passages" name="passages" type="number" min={2} max={12} required defaultValue={current.data.context_passages} />
+        <span className="small muted">{m.ragPassagesHelp}</span>
+      </div>
+      <label className="check span-all">
+        <input type="checkbox" name="log" defaultChecked={current.data.log_question_text} />
+        {m.ragLog}
+      </label>
+      <p className="small muted span-all">{m.ragLogHelp}</p>
+      <p className="small muted span-all">{m.ragInstallation(i.retrieval_candidates, i.rerank_candidates)}</p>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function RetentionSettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["retention"],
+    queryFn: () => api<{ conversations_days: number; audit_days: number }>("/admin/settings/retention"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings/retention", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["retention"] });
+    },
+    onError: notice.error,
+  });
+  if (!current.data) return null;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({ conversations_days: Number(f.get("conversations")), audit_days: Number(f.get("audit")) });
+      }}
+    >
+      <h2 className="span-all">{m.retentionTitle}</h2>
+      <p className="small muted span-all">{m.retentionIntro}</p>
+      {notice.view}
+      <div className="field">
+        <label htmlFor="rt-conv">{m.retentionConversations}</label>
+        <input className="input" id="rt-conv" name="conversations" type="number" min={30} max={3650} required defaultValue={current.data.conversations_days} />
+      </div>
+      <div className="field">
+        <label htmlFor="rt-audit">{m.retentionAudit}</label>
+        <input className="input" id="rt-audit" name="audit" type="number" min={30} max={3650} required defaultValue={current.data.audit_days} />
+      </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+type UploadSettingsData = { enabled: boolean; max_documents: number; max_size_mb: number; available: boolean };
+
+/** « Mes documents » (ADR-0038) : fermé par défaut ; plafond par personne. */
+function UploadSettings() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const current = useQuery({
+    queryKey: ["upload-settings"],
+    queryFn: () => api<UploadSettingsData>("/admin/settings/uploads"),
+  });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/settings/uploads", body),
+    onSuccess: () => {
+      notice.ok(m.recoverySaved);
+      void qc.invalidateQueries({ queryKey: ["upload-settings"] });
+      void qc.invalidateQueries({ queryKey: ["my-documents"] });
+    },
+    onError: notice.error,
+  });
+  const d = current.data;
+  if (!d) return null;
+  return (
+    <form
+      className="card card-pad form-grid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        save.mutate({
+          enabled: f.get("enabled") === "on",
+          max_documents: Number(f.get("max_documents")),
+          max_size_mb: Number(f.get("max_size_mb")),
+        });
+      }}
+    >
+      <h2 className="span-all">{m.uploadsTitle}</h2>
+      <p className="small muted span-all">{m.uploadsIntro}</p>
+      {!d.available && <p className="small span-all">{m.uploadsUnavailable}</p>}
+      {notice.view}
+      <label className="check span-all">
+        <input type="checkbox" name="enabled" defaultChecked={d.enabled} disabled={!d.available} /> {m.uploadsEnabled}
+      </label>
+      <div className="field">
+        <label htmlFor="up-max">{m.uploadsMax}</label>
+        <input className="input" id="up-max" name="max_documents" type="number" min={1} max={100} required defaultValue={d.max_documents} disabled={!d.available} />
+      </div>
+      <div className="field">
+        <label htmlFor="up-size">{m.uploadsSize}</label>
+        <input className="input" id="up-size" name="max_size_mb" type="number" min={1} max={50} required defaultValue={d.max_size_mb} disabled={!d.available} />
+      </div>
+      <div>
+        <button className="btn btn-primary" type="submit" disabled={save.isPending || !d.available}>
+          {m.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+type Group = { id: string; name: string; members: string[] };
+
+function Groups() {
+  const qc = useQueryClient();
+  const notice = useNotice();
+  const groups = useQuery({ queryKey: ["groups"], queryFn: () => api<{ items: Group[] }>("/groups") });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api<{ items: User[] }>("/users") });
+  const [editing, setEditing] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["groups"] });
+    void qc.invalidateQueries({ queryKey: ["spaces"] });
+  };
+  const create = useMutation({ mutationFn: (name: string) => post("/groups", { name }), onSuccess: refresh, onError: notice.error });
+  const members = useMutation({
+    mutationFn: (id: string) => put(`/groups/${id}/members`, [...chosen]),
+    onSuccess: () => {
+      setEditing(null);
+      notice.ok(m.membersSaved);
+      refresh();
+    },
+    onError: notice.error,
+  });
+  const rename = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) => put(`/groups/${id}`, { name }),
+    onSuccess: refresh,
+    onError: notice.error,
+  });
+  const remove = useMutation({ mutationFn: (id: string) => del(`/groups/${id}`), onSuccess: refresh, onError: notice.error });
+  const nameOf = (id: string) => users.data?.items.find((u) => u.id === id)?.display_name ?? "?";
+
+  return (
+    <>
+      <p className="muted small">{m.groupsIntro}</p>
+      {notice.view}
+      {groups.data?.items.length === 0 && <p className="small muted">{m.noGroup}</p>}
+      {groups.data?.items.map((g) => (
+        <section key={g.id} className="card card-pad stack">
+          <div className="page-head">
+            <h2>{g.name}</h2>
+            <div className="row-actions">
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => {
+                  const name = window.prompt(m.renameGroup, g.name);
+                  if (name && name.trim() && name.trim() !== g.name) rename.mutate({ id: g.id, name: name.trim() });
+                }}
+              >
+                {m.renameGroup}
+              </button>
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => window.confirm(m.confirmDeleteGroup(g.name)) && remove.mutate(g.id)}
+              >
+                {m.deleteGroup}
+              </button>
+            </div>
+          </div>
+          {editing === g.id ? (
+            <>
+              <div className="checks">
+                {users.data?.items.map((u) => (
+                  <label key={u.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={chosen.has(u.id)}
+                      onChange={(e) => {
+                        const next = new Set(chosen);
+                        if (e.target.checked) next.add(u.id);
+                        else next.delete(u.id);
+                        setChosen(next);
+                      }}
+                    />
+                    {u.display_name}
+                  </label>
+                ))}
+              </div>
+              <div className="row-actions start">
+                <button className="btn btn-primary small" type="button" onClick={() => members.mutate(g.id)}>
+                  {m.save}
+                </button>
+                <button className="btn btn-ghost small" type="button" onClick={() => setEditing(null)}>
+                  {m.cancel}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="detail-badges">
+              {g.members.length === 0 && <span className="small muted">{m.noMember}</span>}
+              {g.members.map((id) => (
+                <span key={id} className="badge">
+                  {nameOf(id)}
+                </span>
+              ))}
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => {
+                  setChosen(new Set(g.members));
+                  setEditing(g.id);
+                }}
+              >
+                {m.editMembers}
+              </button>
+            </div>
+          )}
+        </section>
+      ))}
+      <form
+        className="inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const input = e.currentTarget.elements.namedItem("group") as HTMLInputElement;
+          if (input.value.trim()) create.mutate(input.value.trim());
+          input.value = "";
+        }}
+      >
+        <input className="input" name="group" placeholder={m.newGroup} aria-label={m.newGroup} maxLength={120} />
+        <button className="btn btn-primary" type="submit">
+          {m.create}
+        </button>
+      </form>
+    </>
+  );
+}
+
 function Spaces() {
   const qc = useQueryClient();
   const notice = useNotice();
   const spaces = useQuery({ queryKey: ["spaces"], queryFn: () => api<{ items: Space[] }>("/spaces") });
   const users = useQuery({ queryKey: ["users"], queryFn: () => api<{ items: User[] }>("/users") });
+  const groups = useQuery({ queryKey: ["groups"], queryFn: () => api<{ items: Group[] }>("/groups") });
   const [editing, setEditing] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [chosen, setChosen] = useState<Set<string>>(new Set()); // « user:<id> » ou « group:<id> »
+  const toggle = (key: string, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(key);
+    else next.delete(key);
+    setChosen(next);
+  };
   const save = useMutation({
-    mutationFn: (id: string) => put(`/spaces/${id}/grants`, [...chosen].map((p) => ({ principal_type: "user", principal_id: p }))),
+    mutationFn: (id: string) =>
+      put(
+        `/spaces/${id}/grants`,
+        [...chosen].map((k) => {
+          const [principal_type, principal_id] = k.split(":");
+          return { principal_type, principal_id };
+        }),
+      ),
     onSuccess: () => {
       setEditing(null);
       notice.ok(m.grantsSaved);
@@ -223,19 +912,20 @@ function Spaces() {
           </div>
           {editing === s.id ? (
             <>
+              {(groups.data?.items.length ?? 0) > 0 && (
+                <div className="checks">
+                  {groups.data?.items.map((g) => (
+                    <label key={g.id} className="check">
+                      <input type="checkbox" checked={chosen.has(`group:${g.id}`)} onChange={(e) => toggle(`group:${g.id}`, e.target.checked)} />
+                      {m.groupLabel(g.name)}
+                    </label>
+                  ))}
+                </div>
+              )}
               <div className="checks">
                 {users.data?.items.map((u) => (
                   <label key={u.id} className="check">
-                    <input
-                      type="checkbox"
-                      checked={chosen.has(u.id)}
-                      onChange={(e) => {
-                        const next = new Set(chosen);
-                        if (e.target.checked) next.add(u.id);
-                        else next.delete(u.id);
-                        setChosen(next);
-                      }}
-                    />
+                    <input type="checkbox" checked={chosen.has(`user:${u.id}`)} onChange={(e) => toggle(`user:${u.id}`, e.target.checked)} />
                     {u.display_name}
                   </label>
                 ))}
@@ -254,14 +944,14 @@ function Spaces() {
               {s.grants.length === 0 && <span className="small muted">{m.noGrant}</span>}
               {s.grants.map((g) => (
                 <span key={g.principal_id} className="badge badge-accent">
-                  {g.name}
+                  {g.principal_type === "group" ? m.groupLabel(g.name) : g.name}
                 </span>
               ))}
               <button
                 className="btn btn-ghost small"
                 type="button"
                 onClick={() => {
-                  setChosen(new Set(s.grants.filter((g) => g.principal_type === "user").map((g) => g.principal_id)));
+                  setChosen(new Set(s.grants.map((g) => `${g.principal_type}:${g.principal_id}`)));
                   setEditing(s.id);
                 }}
               >
@@ -429,8 +1119,17 @@ function Identities() {
 }
 
 function Jobs() {
+  const qc = useQueryClient();
+  const notice = useNotice();
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: () => api<{ items: Job[] }>("/admin/jobs"), refetchInterval: 5000 });
+  const act = useMutation({
+    mutationFn: ({ id, what }: { id: number; what: "retry" | "cancel" }) => post(`/admin/jobs/${id}/${what}`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["jobs"] }),
+    onError: notice.error,
+  });
   return (
+    <>
+    {notice.view}
     <div className="card table-wrap">
       <table className="table">
         <thead>
@@ -441,6 +1140,7 @@ function Jobs() {
             <th>{m.created}</th>
             <th>{m.finished}</th>
             <th>{m.lastError}</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -456,10 +1156,23 @@ function Jobs() {
               <td>{formatDate(j.created_at, true)}</td>
               <td>{formatDate(j.finished_at, true)}</td>
               <td className="small text-danger">{j.last_error ?? ""}</td>
+              <td>
+                {(j.status === "failed" || j.status === "cancelled") && (
+                  <button className="btn btn-ghost small" type="button" disabled={act.isPending} onClick={() => act.mutate({ id: j.id, what: "retry" })}>
+                    {m.retryJob}
+                  </button>
+                )}
+                {j.status === "queued" && (
+                  <button className="btn btn-ghost small" type="button" disabled={act.isPending} onClick={() => act.mutate({ id: j.id, what: "cancel" })}>
+                    {m.cancelJob}
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    </>
   );
 }

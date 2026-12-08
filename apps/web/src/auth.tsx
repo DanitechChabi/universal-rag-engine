@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, post, type Me } from "./api";
 
 type AuthState = {
@@ -15,16 +15,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Une connexion ou une déconnexion plus récente l'emporte sur la vérification de session lancée à
+  // l'ouverture de la page (sinon une réponse tardive peut écraser la session qui vient d'être ouverte).
+  const generation = useRef(0);
   useEffect(() => {
+    const started = generation.current;
     api<Me>("/auth/me")
-      .then(setMe)
-      .catch(() => setMe(null))
+      .then((value) => generation.current === started && setMe(value))
+      .catch(() => generation.current === started && setMe(null))
       .finally(() => setLoading(false));
   }, []);
 
   const login = useCallback(async (login: string, password: string) => {
     await post("/auth/login", { login, password });
-    setMe(await api<Me>("/auth/me"));
+    const value = await api<Me>("/auth/me");
+    generation.current += 1;
+    setMe(value);
+    setLoading(false);
   }, []);
 
   const logout = useCallback(async () => {
@@ -33,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
     }
+    generation.current += 1;
     setMe(null);
   }, []);
 
@@ -51,3 +59,4 @@ export function useAuth(): AuthState {
 export const CAN_ASK = ["user", "doc_admin", "org_admin"];
 export const DOC_ADMIN = ["doc_admin", "org_admin"];
 export const ORG_ADMIN = ["org_admin"];
+export const AUDIT = ["auditor", "org_admin"];

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import timedelta
 from functools import cached_property
+from typing import Any
 
 from urag_core.ai import ModelRouter, ModelSpec, OllamaAdapter
 from urag_core.ai.catalog import RouterCache, load_router
@@ -27,10 +28,18 @@ class AppState:
     encoder_override: Encoder | None = None
     router_override: ModelRouter | None = None
     secrets: SecretBox | None = None  # chiffre les clés d'API des fournisseurs (ADR-0012)
+    license_public_key: bytes | None = None  # tests seulement ; sinon la clé de l'éditeur livrée (ADR-0029)
+    oauth_transport: Any = None  # tests seulement : faux fournisseur d'identité (httpx.MockTransport)
 
     @cached_property
     def encoder(self) -> Encoder:
         return self.encoder_override or build_encoder(self.settings, api_onnx_threads(self.settings))
+
+    def __post_init__(self) -> None:
+        if self.secrets is not None:
+            from urag_core.sources import configure_secrets
+
+            configure_secrets(self.secrets)  # identifiants chiffrés des sources (ADR-0032)
 
     @cached_property
     def ingestion(self) -> IngestionService:
@@ -44,6 +53,22 @@ class AppState:
             ocr=build_engine(self.settings.ocr_engine),
             tika_url=self.settings.tika_url,
         )
+
+    def warm_up(self) -> None:
+        """Charge et exerce une fois les modèles (sessions ONNX, connexions) avant la première question."""
+        import logging
+        import time
+
+        log = logging.getLogger("urag.api")
+        start = time.perf_counter()
+        self.encoder.encode(["préchauffage du modèle d'encodage"])
+        if self.reranker is not None:
+            self.reranker.scores("préchauffage", ["passage de préchauffage"])
+        try:
+            _ = self.retriever  # profil d'encodage lu en base
+        except Exception:  # noqa: BLE001 - base pas encore prête : lu à la première question
+            log.warning("préchauffage : base indisponible, profil lu à la première question")
+        log.info("modèles préchargés", extra={"ms": round((time.perf_counter() - start) * 1000)})
 
     @cached_property
     def reranker(self):
@@ -70,7 +95,13 @@ class AppState:
     def router(self) -> ModelRouter:
         if self.router_override is not None:
             return self.router_override
-        model = ModelSpec(id="local-default", name=self.settings.chat_model, provider="ollama", locality="local")
+        model = ModelSpec(
+            id="local-default",
+            name=self.settings.chat_model,
+            provider="ollama",
+            locality="local",
+            max_concurrency=self.settings.chat_max_concurrency,
+        )
         return ModelRouter({"ollama": OllamaAdapter(self.settings.ollama_url)}, [model])
 
     @cached_property

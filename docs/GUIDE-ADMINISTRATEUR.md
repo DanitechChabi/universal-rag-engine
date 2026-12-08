@@ -1,0 +1,291 @@
+# Ragoria — guide de l'administrateur
+
+Ce guide s'adresse aux **administrateurs** de Ragoria : administrateur de l'organisation,
+administrateur documentaire, auditeur. Il décrit l'administration **dans l'application**.
+L'installation et l'exploitation du serveur (Docker, HTTPS, mises à jour, sauvegardes en ligne de
+commande, supervision) sont dans le [guide de déploiement](DEPLOYMENT.md) ; l'application Windows
+dans [DESKTOP.md](DESKTOP.md) ; les incidents dans le [guide de dépannage](GUIDE-DEPANNAGE.md).
+
+## 1. Rôles
+
+| Rôle | Peut |
+|---|---|
+| **Utilisateur** | poser des questions sur les documents auxquels il a droit |
+| **Administrateur documentaire** | en plus : tableau de bord, sources, documents |
+| **Auditeur** | consulter le journal d'audit (ne pose pas de questions) |
+| **Administrateur** (de l'organisation) | tout ce qui précède, et l'écran Administration |
+
+Un compte peut cumuler plusieurs rôles. Le menu de gauche n'affiche que les écrans permis.
+
+> Principe de sécurité : **fermé par défaut**. Un document n'est visible que si une règle l'autorise
+> explicitement (droits de la GED, ou autorisation d'espace pour les dossiers locaux). Toute
+> recherche filtre les droits **avant** de lire les passages.
+
+## 2. Premiers pas après l'installation
+
+Le premier administrateur est créé par l'installation (serveur : mot de passe dans
+`/var/lib/urag/premier-administrateur.txt` ; application Windows : session ouverte
+automatiquement). Ordre conseillé :
+
+1. **Mon compte** → changer le mot de passe initial.
+2. **Administration → Espaces et autorisations** : créer un espace (ex. « Juridique »).
+3. **Sources → Ajouter un dossier** (ou un Google Drive) dans cet espace.
+4. **Administration → Groupes** puis **Espaces et autorisations** : ouvrir l'espace aux bonnes
+   personnes.
+5. **Administration → Utilisateurs** : créer les comptes.
+6. **Administration → Modèles d'IA** : vérifier la politique d'IA et le modèle de réponse.
+7. **Administration → Licence** : activer la licence reçue d'Archivexa.
+
+## 3. Utilisateurs (Administration → Utilisateurs)
+
+- **Nouvel utilisateur** : identifiant, nom, courriel (facultatif, mais nécessaire pour la
+  connexion Google/GitHub), mot de passe initial (12 caractères au moins), **rôles**. Les rôles se
+  choisissent à la création.
+- **Désactiver / Réactiver** : un compte désactivé ne peut plus se connecter ; ses conversations
+  sont conservées.
+- **Code de récupération** : pour un utilisateur qui a oublié son mot de passe. Le code s'affiche
+  **une seule fois** ; remettez-le en personne ou par téléphone, jamais par écrit. Il ne sert qu'une
+  fois et expire rapidement. L'utilisateur choisit lui-même son nouveau mot de passe depuis l'écran
+  de connexion (« Mot de passe oublié ? », à activer dans **Paramètres**).
+
+Après plusieurs échecs, un compte est verrouillé quelques minutes ; le nombre d'essais par poste est
+aussi limité.
+
+## 4. Groupes (Administration → Groupes)
+
+Un groupe rassemble des utilisateurs (un service, une équipe) pour leur ouvrir un espace en une
+fois. **Modifier les membres** : effet immédiat sur les droits. Supprimer un groupe retire à ses
+membres les accès qu'ils tenaient de lui.
+
+## 5. Espaces, sources et droits
+
+### 5.1 Espaces (Administration → Espaces et autorisations)
+
+Un espace regroupe des sources. **Modifier les autorisations** désigne les utilisateurs et groupes
+autorisés ; effet immédiat. Les autorisations d'espace s'appliquent aux sources **sans droits
+propres** (dossiers locaux), et seulement si la source a coché « Les personnes autorisées sur
+l'espace voient les documents de cette source ».
+
+### 5.2 Sources (menu Sources)
+
+| Type | Droits appliqués |
+|---|---|
+| **Dossier de documents** (fichiers locaux) | autorisations de l'espace, si la case est cochée ; sinon **personne** |
+| **Google Drive** (Google Workspace, Drive partagés) | partages de chaque fichier dans Google, via la correspondance des comptes |
+| **Google Drive personnel** (connecté par chaque utilisateur dans « Mon compte ») | visible de son propriétaire seul |
+
+**Ajouter un dossier** : nom, espace, dossiers à indexer (un par ligne). Seuls les dossiers
+autorisés par l'installation sont acceptés (serveur : sous `/documents` ; application Windows :
+bouton **Parcourir…**). « Créer et synchroniser » lance la première indexation.
+
+**Ajouter un Google Drive** (Workspace) : compte de service Google Cloud avec délégation au niveau
+du domaine, administrateur Google Workspace délégué, fichier de clé JSON (chiffré, jamais
+réaffiché), identifiants des Drive partagés (vide : tout ce que voit le compte délégué).
+
+Actions sur une source :
+
+| Action | Effet |
+|---|---|
+| Synchroniser | prend en compte ajouts, modifications et suppressions depuis la dernière fois |
+| Tester la connexion | vérifie l'accès sans rien indexer |
+| Modifier | change nom, dossiers, réglages ; une synchronisation complète recalcule documents et droits si nécessaire |
+| Désactiver / Réactiver | plus de synchronisation ; les documents restent interrogeables |
+| Supprimer | retire la source **et tous ses documents de l'index** ; les fichiers d'origine ne sont jamais touchés |
+
+> **M-Files** : le connecteur n'est pas encore livré (il doit être validé sur un coffre de test
+> réel ; voir ADR-0022).
+
+### 5.3 Correspondance des comptes (Administration → Correspondance des comptes)
+
+Pour une source qui a ses propres droits (Google Drive Workspace), chaque compte Ragoria doit être
+**relié à son identité dans la source**. Une correspondance **proposée** automatiquement (même
+adresse électronique) ne donne **aucun droit** avant d'être **confirmée**. Un compte sans
+correspondance ne voit aucun document de la source. Les groupes de la source transmettent leurs
+droits à leurs membres.
+
+Import en masse : fichier CSV, une ligne par compte `login_local;identifiant_externe`. **Tout ou
+rien** : une seule ligne invalide et rien n'est importé.
+
+### 5.4 Documents (menu Documents)
+
+Recherche par nom, filtres par statut et par source. Pour chaque document : métadonnées,
+historique des versions, droits (clés d'accès, refus explicites), nombre de fragments.
+
+| Statut | Signification |
+|---|---|
+| En attente / En cours | dans la file de traitement |
+| Indexé | interrogeable |
+| Indexé avec avertissement | interrogeable, mais incomplet (ex. une page illisible) |
+| Échec | non interrogeable ; voir l'erreur, corriger, puis **Réindexer** |
+| Exclu | volontairement écarté des recherches et réponses |
+
+Actions : **Réindexer**, **Exclure / Réintégrer**, **Retirer de l'index** (fragments et vecteurs
+supprimés ; le document d'origine n'est jamais touché), **Ouvrir l'original**.
+
+Formats pris en charge : PDF (y compris scannés, par reconnaissance de caractères), Word, Excel,
+PowerPoint, texte ; formats anciens (DOC, XLS, PPT, RTF, ODT) si le service Apache Tika est
+installé.
+
+### 5.5 Renommage des documents (menu Renommage)
+
+Ragoria lit chaque document et propose un nom conforme aux règles de votre organisation
+(ADR-0040). **Rien n'est renommé sans votre autorisation.**
+
+1. **Règle de nommage** : un modèle de champs entre accolades, par exemple
+   `{date}_{type}_{tiers}_{objet}`. Pour chaque champ : son type (date, liste fermée, texte), ce
+   que l'IA doit chercher, les valeurs autorisées (liste), le format (date), une valeur à
+   utiliser s'il est absent du document (facultatif). Une règle peut être celle « par défaut ».
+2. **Dossiers autorisés** : cochez « Autoriser le renommage » pour un dossier (fermé par
+   défaut) et choisissez sa règle. Le service Ragoria doit pouvoir écrire dans ce dossier (en
+   installation serveur, un montage en écriture dédié ; le dossier `/documents` habituel est en
+   lecture seule).
+3. **Proposer des noms** : Ragoria relève chaque champ dans le contenu et montre, sous
+   « Justification », le passage exact d'où vient chaque valeur. Une valeur introuvable dans le
+   document n'est jamais inventée : la proposition est alors « incomplète » et vous pouvez
+   saisir le nom vous-même.
+4. **Autoriser** : une fenêtre liste chaque « ancien nom → nouveau nom ». Rien n'est fait si vous
+   refusez. Si un fichier a changé depuis la proposition, il n'est pas renommé (« fichier
+   modifié ») ; un nom déjà pris n'écrase jamais un autre fichier.
+5. **Annuler les renommages de ce lot** rend leur ancien nom aux fichiers restés inchangés.
+
+Seul le nom change : contenu, emplacement et index sont conservés, sans réindexation. Chaque
+renommage figure au journal d'audit (`document.rename`). L'IA utilisée suit la politique
+d'IA de l'organisation (§6) : avec une IA en ligne, le texte des documents lui est envoyé.
+
+## 6. Intelligence artificielle (Administration → Modèles d'IA)
+
+### 6.1 Politique d'IA de l'organisation
+
+| Mode | Effet |
+|---|---|
+| IA locale uniquement | rien ne quitte l'organisation : seuls les modèles locaux répondent ; dictée vocale indisponible |
+| IA locale et externe | modèles locaux par défaut ; envois externes selon les cases ci-dessous |
+| IA externe autorisée | les modèles externes peuvent recevoir questions et extraits |
+
+Cases : autoriser l'envoi des **questions**, des **extraits de documents**, la **bascule** vers
+l'externe si le modèle local est indisponible, **prévenir l'utilisateur** quand un modèle externe
+répond. Effet immédiat.
+
+### 6.2 IA en ligne Archivexa
+
+Ragoria est livré avec l'**IA en ligne fournie par Archivexa** active par défaut (ADR-0035) : elle
+répond sans installation de modèle sur la machine. Les questions et extraits passent par la
+passerelle d'Archivexa par une connexion chiffrée, **sans y être conservés** ; l'utilisateur en est
+informé dans la zone de saisie et chaque appel est tracé. Quota d'essai : 10 questions par jour
+pendant 7 jours par installation ; ensuite, selon la licence.
+
+**La désactiver** : passer la politique en « IA locale uniquement », ou installer le serveur avec
+`--ia-locale`, ou définir `URAG_ONLINE_AI=0`.
+
+### 6.3 Fournisseurs et modèles
+
+- **Fournisseurs** : Ollama (toujours local), serveur compatible OpenAI (vLLM, LM Studio… ; local
+  ou externe selon votre choix), OpenAI, Gemini, Anthropic (Claude), OpenRouter, Groq, Mistral
+  (toujours externes). Les clés d'API sont **chiffrées** et jamais réaffichées. Attention : les
+  offres gratuites de certains fournisseurs peuvent conserver ou réutiliser les données.
+- **Modèles** : nom exact du modèle chez le fournisseur, priorité (la plus basse est choisie par
+  défaut), prix par million de jetons (pour l'estimation des coûts). Un modèle n'est proposé aux
+  utilisateurs qu'après un **test de disponibilité réussi**.
+- **Réponses simultanées** (colonne du tableau, 2 par défaut) : nombre de réponses que Ragoria
+  demande en même temps à ce modèle, par processus de l'API ; au-delà, les questions attendent
+  leur tour. Modifier la valeur puis valider (Entrée) : effet immédiat. Pour un modèle Ollama, ne
+  pas dépasser le réglage `URAG_OLLAMA_NUM_PARALLEL` du serveur (`DEPLOYMENT.md` §2.4).
+- Sans modèle configuré, le modèle local de l'installation répond.
+
+### 6.4 Plafonds et consommation
+
+Plafonds de jetons ou de coût estimé, **par jour** et **par mois**. Alerte à 80 % ; au-delà du
+plafond, les modèles externes sont coupés jusqu'à la période suivante. Le tableau « Consommation du
+mois » donne appels, jetons et coût estimé par modèle.
+
+## 7. Tâches (Administration → Tâches)
+
+Synchronisations et traitements de documents : état, nombre d'essais, dernière erreur. **Relancer**
+une tâche en échec, **Annuler** une tâche en attente.
+
+## 8. Sauvegardes (Administration → Sauvegardes)
+
+Une sauvegarde complète (base et index) est faite **chaque nuit** et **vérifiée** par une
+restauration d'essai. **Sauvegarder maintenant** : le serveur la lance dans la minute. L'historique
+montre date, type, taille et état (demandée, en cours, terminée, vérifiée, en échec).
+
+La **restauration** se fait sur le serveur, en deux étapes, et la **clé maîtresse** se sauvegarde à
+part : voir [DEPLOYMENT.md §4](DEPLOYMENT.md#4-sauvegarde-et-restauration). Sans la clé maîtresse,
+les secrets enregistrés (clés d'API, clés Google) ne sont pas récupérables.
+
+Application Windows : une sauvegarde est faite automatiquement avant chaque mise à jour du schéma
+(les 3 dernières sont gardées).
+
+## 9. Paramètres (Administration → Paramètres)
+
+| Réglage | Par défaut |
+|---|---|
+| Extraits transmis au modèle pour chaque question (2 à 12) | réglage de l'installation |
+| Conserver le texte des questions dans le journal d'audit | oui (le journal devient sensible) |
+| Récupération de compte (« Mot de passe oublié ? ») et consigne affichée | désactivée |
+| Durée de conservation des conversations sans activité (30 jours au moins) | 365 jours |
+| Durée de conservation du journal d'audit (30 jours au moins) | 365 jours |
+| « Mes documents » : dépôt de documents par chaque utilisateur, nombre par personne (1 à 100), taille par fichier (1 à 50 Mo) | fermé (5 documents, 20 Mo une fois ouvert) |
+
+L'effacement au-delà des durées est automatique, chaque jour.
+
+**Mes documents** (ADR-0038) : chaque utilisateur dépose ses fichiers dans un espace « Mes documents ·
+nom » qu'il est seul à voir ; il apparaît dans les espaces et les sources, mais n'est pas modifiable
+(ni dossier ni héritage des droits) et ne compte pas dans la licence. Ne donnez pas d'autres
+autorisations à ces espaces. Les dépôts sont conservés quand un compte est désactivé, et inclus dans
+la sauvegarde ; pour les effacer, supprimez le dossier `depots/<organisation>/<utilisateur>` du
+dossier de données. Le réglage est grisé si l'installation n'a pas de dossier de dépôt
+(`URAG_UPLOADS_DIR`, prévu par défaut en mode Server).
+
+## 10. Licence (Administration → Licence)
+
+**Activer une licence** : choisir le fichier fourni par Archivexa. Sa signature est vérifiée **sur
+place**, sans Internet. L'écran montre le type, l'organisation, l'échéance, les modules et les
+limites (utilisateurs actifs, sources).
+
+- Sans licence : l'installation fonctionne, signalée « non activée ».
+- Licence expirée : signalée, le service **continue** ; importer la licence renouvelée.
+- Les limites s'appliquent aux **ajouts** (nouveaux comptes, nouvelles sources).
+- Le nom de l'organisation doit être exactement celui de la licence.
+
+## 11. Connexion externe (Administration → Connexion externe)
+
+Connexion par **Google** ou **GitHub** : identifiant et secret client de l'application créée chez
+le fournisseur, adresse de redirection affichée à déclarer chez lui, domaines autorisés
+(facultatif). **Aucun compte n'est créé** : la connexion n'aboutit que si un compte actif existe
+déjà avec la même adresse électronique, vérifiée par le fournisseur.
+
+Même écran : **autoriser chaque utilisateur à connecter son Google Drive personnel**. Google classe
+cet accès comme « restreint » : sans validation de l'application par Google, seuls les comptes de
+test déclarés (100 au plus) peuvent l'utiliser. Application Windows : ID client de type
+« Application de bureau » (procédure dans [DESKTOP.md](DESKTOP.md)).
+
+## 12. Tableau de bord (administrateurs documentaires)
+
+Sources actives, documents indexés, fragments, tâches en cours, erreurs, part des réponses jugées
+utiles (👍/👎 sur 30 jours), état des services, modèle de réponse, politique d'IA, consommation sur
+30 jours et activité récente.
+
+Surveillez en priorité : **erreurs** (documents en échec), **tâches** qui s'accumulent, réponses
+jugées **à revoir**.
+
+## 13. Journal d'audit (auditeurs et administrateurs)
+
+Toutes les actions sensibles : connexions, questions, ouvertures de documents (et refus),
+modifications de sources, de droits, de comptes, sauvegardes, appels aux IA externes (y compris les
+transcriptions vocales, sans contenu), passages suspects écartés (tentatives d'injection dans un
+document). Filtrage par action, par résultat (réussite ou refus) et par période.
+
+Le journal ne contient **jamais** les réponses, les extraits de documents, le son ni les secrets. Le
+texte des questions n'y figure que si le réglage est activé.
+
+## 14. Bonnes pratiques de sécurité
+
+- Un compte par personne ; pas de compte partagé. Rôles au plus juste.
+- Désactiver immédiatement le compte d'une personne qui part.
+- Vérifier les correspondances **proposées** avant de les confirmer.
+- Ne cocher « visibles par l'espace » que pour des dossiers dont tout l'espace peut tout lire.
+- Exporter la **clé maîtresse** et la ranger hors du serveur ; copier les sauvegardes hors du
+  serveur.
+- Fixer des **plafonds** de consommation externe ; choisir « IA locale uniquement » pour les
+  documents qui ne doivent pas sortir.

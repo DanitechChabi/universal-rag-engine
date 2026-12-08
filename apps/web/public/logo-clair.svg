@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Ragoria"><defs><filter id="chalk" x="-10%" y="-10%" width="120%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="3" result="g"/>
+  <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.45" result="mask"/>
+  <feComposite in="d" in2="mask" operator="in"/>
+</filter></defs><g class="r" transform="translate(14,0)" fill="none" stroke="#f3f2ee" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#chalk)"><path pathLength="1" d="M16,79 C15,60 17,40 15,22"/><path pathLength="1" d="M15,23 C34,18 50,26 47,38 C45,49 30,51 17,50"/><path pathLength="1" d="M28,50 C34,60 41,70 49,79"/></g><circle class="d" cx="77" cy="24" r="5.5" fill="#f5c96a"/></svg>

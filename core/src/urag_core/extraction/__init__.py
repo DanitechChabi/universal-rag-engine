@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+import zipfile
 from dataclasses import dataclass, field
 from importlib.metadata import version as _version
 from pathlib import Path
@@ -405,11 +406,58 @@ def extract_with_tika(path: Path, tika_url: str, timeout: float = 120.0) -> Extr
     )
 
 
+# Formats Office récents = archives ZIP : contrôlées avant ouverture (« bombe de décompression » :
+# quelques Ko qui se décompressent en plusieurs Go et épuisent la mémoire du worker).
+OOXML = {".docx", ".xlsx", ".pptx"}
+MAX_UNCOMPRESSED = 512 * 1024 * 1024
+MAX_RATIO = 200  # compression au-delà de 200:1 sur un gros élément : anormale pour un document
+
+
+_LOW_OCR = re.compile(r"qualité OCR insuffisante page\(s\) ([\d, ]+)")
+_EMPTY = re.compile(r"(\d+) page\(s\) sans texte")
+
+
+def passage_warning(warnings: list[str] | None, page_start: int | None, page_end: int | None) -> str | None:
+    """Avertissement à montrer avec un passage (§8.2 : documents illisibles ou incomplets), d'après les
+    avertissements d'extraction de sa version (format produit par ``extract_pdf`` ci-dessus)."""
+    low: set[int] = set()
+    empty = 0
+    for w in warnings or []:
+        if m := _LOW_OCR.search(w):
+            low |= {int(x) for x in m.group(1).replace(" ", "").split(",") if x}
+        if m := _EMPTY.search(w):
+            empty += int(m.group(1))
+    if page_start is not None and low:
+        pages = sorted(p for p in range(page_start, (page_end or page_start) + 1) if p in low)
+        if pages:
+            label = ", ".join(map(str, pages))
+            return f"texte reconnu par OCR de qualité insuffisante (page {label}) : à vérifier dans l'original"
+    if empty:
+        return f"document incomplet : {empty} page(s) illisible(s) n'ont pas pu être lues"
+    return None
+
+
+def check_archive(path: Path) -> None:
+    try:
+        with zipfile.ZipFile(path) as z:
+            infos = z.infolist()
+    except zipfile.BadZipFile as e:
+        raise ExtractionError(f"fichier Office illisible : {e}") from e
+    total = sum(i.file_size for i in infos)
+    if total > MAX_UNCOMPRESSED:
+        raise UnsupportedFormatError(f"archive trop volumineuse une fois décompressée ({total // 2**20} Mo)")
+    for i in infos:
+        if i.file_size > 10 * 2**20 and i.file_size > MAX_RATIO * max(i.compress_size, 1):
+            raise UnsupportedFormatError(f"archive suspecte : taux de compression anormal ({i.filename})")
+
+
 def extract(path: Path, ocr=None, tika_url: str | None = None) -> ExtractedDocument:
     """Extrait un document ; ``ocr`` (moteur OCR) est utilisé pour les pages et images sans texte,
     ``tika_url`` (service Tika) pour les formats anciens."""
     suffix = path.suffix.lower()
     extractor = EXTRACTORS.get(suffix)
+    if suffix in OOXML:
+        check_archive(path)
     if extractor is None and suffix in LEGACY_FORMATS:
         if not tika_url:
             raise UnsupportedFormatError(f"format ancien {suffix} : service Tika non configuré")

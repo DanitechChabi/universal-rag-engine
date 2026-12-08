@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ragoria</title>
+  <link rel="stylesheet" href="splash.css">
+</head>
+<body>
+  <main class="splash" aria-live="polite">
+    <img class="intro" src="logo-intro.svg" alt="Ragoria" width="340" height="214">
+
+    <section id="starting" class="panel">
+      <div class="bar" role="progressbar" aria-label="Démarrage" aria-valuemin="0" aria-valuemax="100">
+        <div class="fill" id="fill"></div>
+      </div>
+      <p class="status" id="status">Démarrage des services…</p>
+      <p class="hint" id="hint">Le premier lancement prépare la base locale et télécharge les modèles d'analyse : quelques minutes.</p>
+    </section>
+
+    <section id="error" class="panel" hidden>
+      <p class="error-title">Ragoria n'a pas pu démarrer</p>
+      <p class="error-text" id="error-text"></p>
+      <div class="actions">
+        <button class="primary" id="retry" type="button">Réessayer</button>
+        <button id="logs" type="button">Ouvrir le journal</button>
+      </div>
+    </section>
+
+    <footer id="version"></footer>
+  </main>
+  <script src="splash.js"></script>
+</body>
+</html>

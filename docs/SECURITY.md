@@ -96,11 +96,25 @@ Un changement de droits change le hachage des clés et invalide le cache.
   requêtes qui modifient. Desktop : API liée à `127.0.0.1` avec un secret de
   démarrage partagé entre Tauri et le service local.
 - Verrouillage : 5 échecs ⇒ 1 min, puis durée doublée à chaque série (max. 1 h) ;
-  message d'erreur identique pour compte inconnu et mauvais mot de passe.
+  message d'erreur identique pour compte inconnu et mauvais mot de passe. Les essais d'un même
+  compte sont traités l'un après l'autre (ligne verrouillée en base) : des essais simultanés
+  ne contournent pas le blocage. Le compte super-administrateur ne peut être ni désactivé ni
+  modifié dans ses rôles par un administrateur d'organisation.
+- Récupération de compte (§10.2 du cahier des charges, ADR-0028) : code à usage unique (≈ 60 bits)
+  émis par un administrateur et remis de vive voix, valable 1 h ; seul son hachage est stocké ;
+  un nouveau code annule le précédent ; les échecs comptent dans la limite par adresse ; le
+  changement de mot de passe ferme toutes les sessions. Option désactivable par l'organisation.
 - Comptes désactivés : refus immédiat, sessions révoquées. **À chaque requête**, l'API vérifie en
   base que la session est ouverte et le compte actif, et relit les rôles : un rôle retiré ou une
   session fermée s'applique à la requête suivante, sans attendre l'expiration du jeton (phase 4).
 - LDAP / Active Directory : interface prévue (ADR-0016), implémentation après le MVP.
+- Connexion par Google ou GitHub (ADR-0031) : **désactivée par défaut**, activée par un
+  administrateur d'organisation (secret de l'application chiffré par la clé maîtresse, jamais
+  renvoyé). Échange « code d'autorisation » avec PKCE S256 ; état, nonce et vérificateur dans un
+  cookie `HttpOnly` signé (HMAC, clé dérivée), `SameSite=Lax`, 10 min. **Aucun compte n'est créé** :
+  la session n'est ouverte que pour le compte **actif** de l'organisation dont l'adresse est celle,
+  **vérifiée** par le fournisseur (une seule correspondance), domaines autorisés facultatifs ; tout
+  refus est journalisé (`auth.login`, motif), sans session.
 - Identités externes : une correspondance compte local ↔ utilisateur de la source n'est
   **active qu'une fois confirmée** par un administrateur d'organisation (vérifié dans
   `urag_user_access_keys`) ; une identité disparue de la source perd ses liens à la
@@ -172,6 +186,14 @@ Le contenu des documents est **toujours** une donnée non fiable.
    document piégé (2 réponses sur 40).
 7. Jeu de tests d'injection (`docs/TESTING.md` §5) exécuté à chaque version.
 
+### Échanges ordinaires (ADR-0027)
+
+Salutations, remerciements et questions sur l'assistant reçoivent une réponse naturelle du
+modèle **sans recherche ni extrait** ; il ne reçoit que la conversation, le prénom, le nom de
+l'organisation et quelques **titres** de documents accessibles (droits appliqués). Toute réponse
+contenant un nombre absent de ces données est remplacée par une présentation sobre : aucun fait
+non sourcé n'est affiché.
+
 ---
 
 ## 7. Journal d'audit
@@ -201,7 +223,21 @@ restaurations.
   réseau interne Docker.
 - Qdrant protégé par clé d'API même en réseau interne.
 - En-têtes de sécurité (CSP stricte, `X-Content-Type-Options`, `Referrer-Policy`).
-- Limitation du débit par utilisateur et par adresse sur la connexion et `/chat`.
+- Connexion : blocage par compte (§3) et **limite par adresse** (20 échecs en 15 minutes, tous
+  comptes confondus, puis 429 avec `Retry-After`), calculée en base pour tous les processus.
+  Recherche et questions : file d'attente bornée par processus, puis 503 « serveur occupé »
+  (phase 7) ; consommation externe bornée par les plafonds (phase 5). Pas de limite de débit
+  par utilisateur au-delà.
+- Sources « fichiers locaux » : racines limitées aux dossiers fixés par l'installation
+  (`URAG_LOCAL_FILES_ALLOWED_ROOTS`), contrôlées par le connecteur à chaque usage (API et
+  worker) ; aucune source locale sans cette variable.
+- « Mes documents » (ADR-0038) : fermé par défaut (dossier de dépôt de l'installation et réglage de
+  l'organisation) ; racine de chaque dépôt imposée (`<dépôt>/<organisation>/<utilisateur>`, UUID),
+  jamais lue d'une configuration modifiable ; espace autorisé à son seul propriétaire ; extensions
+  limitées, taille lue en flux et arrêtée au plafond, nom nettoyé, plafond compté sous verrou ;
+  dossier de dépôt refusé aux sources « fichiers locaux ».
+- Documents Office (archives ZIP) : taille décompressée et taux de compression contrôlés avant
+  ouverture (bombes de décompression).
 - Desktop : aucun port en écoute hors `127.0.0.1`.
 
 ---
@@ -226,3 +262,4 @@ démarrage en cas d'arrêt brutal.
 | Rôles sur chaque route | tests de matrice RBAC générés depuis le tableau §2.1 (phase 1 et 4) |
 | Injection de prompt | corpus d'injection (phase 1, puis chaque version) |
 | Secrets jamais exposés | tests API + recherche de secrets dans les réponses et journaux (phase 5) |
+| Correctifs de la revue de sécurité | `tests/integration/test_phase8.py`, `connectors/local_files/test_local_files.py`, `core/tests/test_charge.py` (phase 8, `docs/reports/SECURITE-PHASE8.md`) |

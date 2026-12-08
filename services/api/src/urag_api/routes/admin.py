@@ -10,13 +10,24 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from urag_connectors_base import ConnectorError, load_connector_class
+from urag_connectors_base import AccessDeniedError, ConnectorError, load_connector_class
+
+try:  # connecteur de fichiers locaux livré avec le produit
+    from urag_connector_local_files import allowed_roots as allowed_local_roots
+except ImportError:  # pragma: no cover
+
+    def allowed_local_roots() -> list:
+        return []
+
+
 from urag_core.audit import record
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
+from urag_core.sources import open_connector, store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
+from .license import check_limit
 
 router = APIRouter(tags=["administration"])
 SECRET_FIELDS = {"password", "api_key", "token", "secret", "credentials"}
@@ -40,6 +51,7 @@ def create_user(body: UserIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), 
         raise problem(422, "user.weak_password", f"Mot de passe trop faible : {e}") from e
     try:
         with state.db.org(user.org_id) as conn:
+            check_limit(conn, "users")  # licence (§17)
             uid = conn.execute(
                 text("""INSERT INTO users (org_id, login, display_name, email, password_hash)
                                        VALUES (:o, :l, :d, :e, :p) RETURNING id"""),
@@ -148,11 +160,35 @@ def set_grants(
 
 
 class SourceIn(BaseModel):
-    kind: Literal["local_files", "mfiles", "simulator"]
+    kind: Literal["local_files", "mfiles", "simulator", "google_drive"]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
     config: dict = Field(default_factory=dict)
     inherit_space_access: bool = False  # décision Q9 : fermé par défaut
+    credentials: dict | None = None  # identifiants, chiffrés à part, jamais renvoyés (ADR-0032)
+
+
+def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
+    """Forme des identifiants attendus par le connecteur ; jamais recopiés dans un message d'erreur."""
+    if kind == "google_drive":
+        if str(config.get("mode") or "workspace") != "workspace":
+            raise problem(422, "source.credentials", "Un Drive personnel se connecte depuis « Mon compte »")
+        sa = credentials.get("service_account", credentials)
+        if (
+            not isinstance(sa, dict)
+            or sa.get("type") != "service_account"
+            or not sa.get("client_email")
+            or not str(sa.get("private_key", "")).startswith("-----BEGIN")
+        ):
+            raise problem(422, "source.credentials", "Clé de compte de service Google invalide (fichier JSON attendu)")
+        return {
+            "service_account": {
+                k: sa[k]
+                for k in ("type", "client_email", "private_key", "client_id", "token_uri", "project_id")
+                if k in sa
+            }
+        }
+    raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
 @router.post("/sources", status_code=201)
@@ -161,7 +197,17 @@ def create_source(
 ):
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
+    credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
+    if body.kind in ("local_files", "google_drive"):
+        # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
+        try:
+            load_connector_class(body.kind)(dict(body.config))
+        except AccessDeniedError as e:
+            raise problem(422, "source.root_not_allowed", str(e)) from None
+        except ConnectorError as e:
+            raise problem(422, "source.bad_config", str(e)) from None
     with state.db.org(user.org_id) as conn:
+        check_limit(conn, "sources")  # licence (§17)
         if conn.execute(text("SELECT 1 FROM spaces WHERE id = :s"), {"s": body.space_id}).first() is None:
             raise problem(422, "source.bad_space", "Espace inconnu")
         sid = conn.execute(
@@ -177,6 +223,8 @@ def create_source(
                 "inh": body.inherit_space_access,
             },
         ).scalar_one()
+        if credentials:
+            store_source_secret(conn, user.org_id, sid, credentials)
         record(
             conn,
             user.org_id,
@@ -195,7 +243,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
         rows = conn.execute(
             text("""
             SELECT s.id, s.name, s.kind::text AS kind, s.status::text AS status, s.enabled, s.last_sync_at,
-                   s.inherit_space_access,
+                   s.inherit_space_access, s.space_id, s.rename_enabled, s.naming_rule_id,
                    count(d.id) FILTER (WHERE d.deleted_at IS NULL) AS documents,
                    count(d.id) FILTER (WHERE d.status = 'failed') AS errors
             FROM sources s LEFT JOIN documents d ON d.source_id = s.id GROUP BY s.id ORDER BY s.name""")
@@ -212,19 +260,90 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                 "documents": r.documents,
                 "errors": r.errors,
                 "inherit_space_access": r.inherit_space_access,
+                "space_id": str(r.space_id),
+                "rename_enabled": r.rename_enabled,
+                "naming_rule_id": str(r.naming_rule_id) if r.naming_rule_id else None,
             }
             for r in rows
-        ]
+        ],
+        # Dossiers que l'installation autorise pour les sources « fichiers locaux » (ADR-0026).
+        "local_roots": [str(p) for p in allowed_local_roots()],
     }
 
 
 def _source_row(conn, source_id):
     row = conn.execute(
-        text("SELECT id, kind::text AS kind, config FROM sources WHERE id = :s"), {"s": source_id}
+        text("SELECT id, kind::text AS kind, config, secret_id FROM sources WHERE id = :s"), {"s": source_id}
     ).first()
     if row is None:
         raise problem(404, "source.not_found", "Source introuvable")
     return row
+
+
+class SourcePatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    config: dict | None = None
+    inherit_space_access: bool | None = None
+
+
+@router.put("/sources/{source_id}")
+def update_source(
+    source_id: uuid.UUID,
+    body: SourcePatch,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Nom, paramètres (sans secret) et héritage des droits de l'espace (§10.5). Un changement de
+    paramètres ou de droits relance une synchronisation complète : documents et droits recalculés."""
+    with state.db.org(user.org_id) as conn:
+        row = _source_row(conn, source_id)
+    if row.kind == "user_upload" and (body.config is not None or body.inherit_space_access is not None):
+        # Racine et propriétaire fixés par l'API « Mes documents » (ADR-0038) : les changer exposerait
+        # le dépôt d'une autre personne.
+        raise problem(422, "source.personal", "Source « Mes documents » : paramètres non modifiables")
+    if body.config is not None:
+        if SECRET_FIELDS & {k.lower() for k in body.config}:
+            raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
+        try:
+            load_connector_class(row.kind)(dict(body.config))  # dossiers autorisés, paramètres valides
+        except AccessDeniedError as e:
+            raise problem(422, "source.root_not_allowed", str(e)) from None
+        except ConnectorError as e:
+            raise problem(422, "source.bad_config", str(e)) from None
+    resync = body.config is not None or body.inherit_space_access is not None
+    with state.db.org(user.org_id) as conn:
+        if body.name is not None:
+            conn.execute(text("UPDATE sources SET name = :n WHERE id = :s"), {"n": body.name.strip(), "s": source_id})
+        if body.config is not None:
+            conn.execute(
+                text("UPDATE sources SET config = CAST(:c AS jsonb) WHERE id = :s"),
+                {"c": json.dumps(body.config), "s": source_id},
+            )
+        if body.inherit_space_access is not None:
+            conn.execute(
+                text("UPDATE sources SET inherit_space_access = :i WHERE id = :s"),
+                {"i": body.inherit_space_access, "s": source_id},
+            )
+        job_id = None
+        if resync and conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one():
+            job_id = enqueue(
+                conn,
+                user.org_id,
+                "sync_source",
+                {"source_id": str(source_id), "mode": "full"},
+                dedup_key=f"sync:{source_id}",
+                priority=20,
+            )
+        record(
+            conn,
+            user.org_id,
+            "source.update",
+            actor=user.user_id,
+            target_type="source",
+            target_id=str(source_id),
+            details={"champs": sorted(body.model_dump(exclude_none=True)), "resynchronisation": resync},
+        )
+    return {"resync": resync, "job_id": job_id}
 
 
 @router.get("/sources/{source_id}")
@@ -303,10 +422,12 @@ def delete_source(
 ):
     """Retire la source et tous ses documents de l'index. **Ne touche jamais la source d'origine.**"""
     with state.db.org(user.org_id) as conn:
-        _source_row(conn, source_id)
+        row = _source_row(conn, source_id)
         collection = state.ingestion.profile(conn).collection
         conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": str(source_id)})
         conn.execute(text("DELETE FROM sources WHERE id = :s"), {"s": source_id})  # documents, fragments en cascade
+        if row.secret_id is not None:  # identifiants chiffrés effacés avec la source
+            conn.execute(text("DELETE FROM secrets WHERE id = :k"), {"k": row.secret_id})
         record(conn, user.org_id, "source.delete", actor=user.user_id, target_type="source", target_id=str(source_id))
     state.vectors.delete_where(collection, user.org_id, "source_id", source_id)
 
@@ -315,10 +436,10 @@ def delete_source(
 def test_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
-    with state.db.org(user.org_id) as conn:
-        row = _source_row(conn, source_id)
     try:
-        connector = load_connector_class(row.kind)(dict(row.config))
+        with state.db.org(user.org_id) as conn:
+            row = _source_row(conn, source_id)
+            connector = open_connector(conn, user.org_id, row.id, row.kind, row.config, row.secret_id)
         with connector:
             report = connector.test_connection()
     except ConnectorError as e:
@@ -376,6 +497,41 @@ def list_jobs(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
     return {"items": [dict(r._mapping) for r in rows]}
 
 
+def _job(conn, job_id: int):
+    row = conn.execute(text("SELECT id, status::text AS status FROM jobs WHERE id = :i"), {"i": job_id}).first()
+    if row is None:
+        raise problem(404, "job.not_found", "Tâche introuvable")
+    return row
+
+
+@router.post("/admin/jobs/{job_id}/retry", status_code=204)
+def retry_job(job_id: int, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
+    """Relance une tâche en échec ou annulée (§10.7), avec un nouveau compteur d'essais."""
+    with state.db.org(user.org_id) as conn:
+        if _job(conn, job_id).status not in ("failed", "cancelled"):
+            raise problem(409, "job.not_retryable", "Seule une tâche en échec ou annulée peut être relancée")
+        conn.execute(
+            text("""UPDATE jobs SET status = 'queued', attempts = 0, run_after = now(), last_error = NULL,
+                    finished_at = NULL, cancel_requested = false, locked_by = NULL WHERE id = :i"""),
+            {"i": job_id},
+        )
+        record(conn, user.org_id, "job.retry", actor=user.user_id, target_type="job", target_id=str(job_id))
+
+
+@router.post("/admin/jobs/{job_id}/cancel", status_code=204)
+def cancel_job(job_id: int, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
+    """Annule une tâche qui n'a pas encore démarré ; une tâche en cours va jusqu'au bout (une
+    interruption au milieu d'une indexation laisserait un document à moitié traité)."""
+    with state.db.org(user.org_id) as conn:
+        if _job(conn, job_id).status != "queued":
+            raise problem(409, "job.not_cancellable", "Seule une tâche en attente peut être annulée")
+        conn.execute(
+            text("UPDATE jobs SET status = 'cancelled', finished_at = now() WHERE id = :i AND status = 'queued'"),
+            {"i": job_id},
+        )
+        record(conn, user.org_id, "job.cancel", actor=user.user_id, target_type="job", target_id=str(job_id))
+
+
 @router.get("/admin/health")
 def health(state: AppState = Depends(get_state)):
     checks = {}
@@ -392,3 +548,125 @@ def health(state: AppState = Depends(get_state)):
         checks["qdrant"] = "error"
     status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
     return {"status": status, "services": checks}
+
+
+# ------------------------------------------------------------------ groupes (§10.7, §11)
+
+
+class GroupIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+def _group_exists(conn, group_id: uuid.UUID) -> None:
+    if conn.execute(text("SELECT 1 FROM groups WHERE id = :g"), {"g": group_id}).first() is None:
+        raise problem(404, "group.not_found", "Groupe introuvable")
+
+
+@router.get("/groups")
+def list_groups(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    with state.db.org(user.org_id) as conn:
+        rows = conn.execute(
+            text("""SELECT g.id, g.name,
+                           coalesce(array_agg(gm.user_id) FILTER (WHERE gm.user_id IS NOT NULL), '{}') AS members
+                    FROM groups g LEFT JOIN group_members gm ON gm.group_id = g.id
+                    GROUP BY g.id, g.name ORDER BY g.name""")
+        ).all()
+    return {"items": [{"id": str(r.id), "name": r.name, "members": [str(m) for m in r.members]} for r in rows]}
+
+
+@router.post("/groups", status_code=201)
+def create_group(body: GroupIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    try:
+        with state.db.org(user.org_id) as conn:
+            gid = conn.execute(
+                text("INSERT INTO groups (org_id, name) VALUES (:o, :n) RETURNING id"),
+                {"o": user.org_id, "n": body.name.strip()},
+            ).scalar_one()
+            record(conn, user.org_id, "group.create", actor=user.user_id, target_type="group", target_id=str(gid))
+    except IntegrityError as e:
+        raise problem(409, "group.exists", "Un groupe porte déjà ce nom") from e
+    return {"id": str(gid)}
+
+
+@router.put("/groups/{group_id}", status_code=204)
+def rename_group(
+    group_id: uuid.UUID,
+    body: GroupIn,
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    try:
+        with state.db.org(user.org_id) as conn:
+            _group_exists(conn, group_id)
+            conn.execute(text("UPDATE groups SET name = :n WHERE id = :g"), {"n": body.name.strip(), "g": group_id})
+            record(conn, user.org_id, "group.update", actor=user.user_id, target_type="group", target_id=str(group_id))
+    except IntegrityError as e:
+        raise problem(409, "group.exists", "Un groupe porte déjà ce nom") from e
+
+
+@router.delete("/groups/{group_id}", status_code=204)
+def delete_group(
+    group_id: uuid.UUID, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    """Le groupe et ses autorisations disparaissent ensemble : ses membres perdent immédiatement
+    les accès qu'ils tenaient de lui (droits recalculés à chaque question)."""
+    with state.db.org(user.org_id) as conn:
+        _group_exists(conn, group_id)
+        conn.execute(
+            text("DELETE FROM space_grants WHERE principal_type = 'group' AND principal_id = :g"), {"g": group_id}
+        )
+        conn.execute(text("DELETE FROM groups WHERE id = :g"), {"g": group_id})
+        record(conn, user.org_id, "group.delete", actor=user.user_id, target_type="group", target_id=str(group_id))
+
+
+@router.put("/groups/{group_id}/members", status_code=204)
+def set_members(
+    group_id: uuid.UUID,
+    members: list[uuid.UUID],
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Remplace la liste des membres ; effet immédiat sur les droits."""
+    wanted = sorted(set(members))
+    with state.db.org(user.org_id) as conn:
+        _group_exists(conn, group_id)
+        known = set(conn.execute(text("SELECT id FROM users WHERE id = ANY(:ids)"), {"ids": wanted}).scalars().all())
+        if len(known) != len(wanted):
+            raise problem(422, "group.bad_member", "Utilisateur inconnu")
+        conn.execute(text("DELETE FROM group_members WHERE group_id = :g"), {"g": group_id})
+        for uid in wanted:
+            conn.execute(
+                text("INSERT INTO group_members (org_id, group_id, user_id) VALUES (:o, :g, :u)"),
+                {"o": user.org_id, "g": group_id, "u": uid},
+            )
+        record(
+            conn,
+            user.org_id,
+            "group.members",
+            actor=user.user_id,
+            target_type="group",
+            target_id=str(group_id),
+            details={"members": len(wanted)},
+        )
+
+
+class CredentialsIn(BaseModel):
+    credentials: dict
+
+
+@router.put("/sources/{source_id}/credentials", status_code=204)
+def set_credentials(
+    source_id: uuid.UUID,
+    body: CredentialsIn,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Remplace les identifiants chiffrés de la source ; ils ne sont jamais renvoyés."""
+    with state.db.org(user.org_id) as conn:
+        row = _source_row(conn, source_id)
+        value = _check_credentials(row.kind, row.config, body.credentials)
+        store_source_secret(conn, user.org_id, source_id, value)
+        conn.execute(text("UPDATE sources SET status = 'active' WHERE id = :s AND status = 'error'"), {"s": source_id})
+        record(
+            conn, user.org_id, "source.credentials", actor=user.user_id, target_type="source", target_id=str(source_id)
+        )

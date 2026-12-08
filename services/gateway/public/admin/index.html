@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Clés IA Ragoria</title>
+<style>
+  :root { --fond: #f4f5f7; --texte: #1f2933; --doux: #5b6773; --carte: #fff; --bord: #d5dae0; --accent: #2457c5;
+          --ok: #1f8a4c; --ko: #b4361a; --champ: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fond: #161b22; --texte: #e6e9ee; --doux: #9aa5b1; --carte: #1f262f; --bord: #374151; --accent: #7aa2f7;
+            --ok: #4cc38a; --ko: #f08a6a; --champ: #161b22; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 16px; }
+  main { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 1.3rem; margin: 8px 0 4px; }
+  p { margin: 6px 0; color: var(--doux); }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 16px; margin: 12px 0; }
+  label { display: block; font-size: .8rem; color: var(--doux); margin-bottom: 2px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: var(--champ); color: var(--texte); font: inherit; }
+  button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); font: inherit; cursor: pointer; }
+  button.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--ko); }
+  button:disabled { opacity: .5; cursor: default; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .rang { font-weight: 600; }
+  #message { min-height: 1.5em; font-weight: 600; }
+  .ok { color: var(--ok); } .ko { color: var(--ko); }
+  .test { font-size: .85rem; margin-top: 6px; }
+  .cache { display: none; }
+  @media (max-width: 640px) { .grille { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Clés des fournisseurs d'IA</h1>
+  <p>Passerelle IA en ligne de Ragoria. Les fournisseurs sont essayés dans l'ordre de la liste : si le premier est saturé, le suivant répond.</p>
+
+  <section id="connexion" class="carte cache">
+    <form id="form-connexion">
+      <label for="mdp">Mot de passe d'administration</label>
+      <input id="mdp" type="password" autocomplete="current-password" required>
+      <div class="actions"><button class="principal" type="submit">Se connecter</button></div>
+    </form>
+  </section>
+
+  <section id="admin" class="cache">
+    <p id="origine"></p>
+    <div id="liste"></div>
+    <div class="actions">
+      <button id="ajouter" type="button">+ Ajouter un fournisseur</button>
+      <button id="enregistrer" class="principal" type="button">Enregistrer</button>
+      <button id="quitter" type="button">Se déconnecter</button>
+    </div>
+  </section>
+
+  <p id="message" role="status"></p>
+</main>
+
+<template id="modele-ligne">
+  <div class="carte ligne">
+    <div class="entete">
+      <span class="rang"></span>
+      <span>
+        <button type="button" data-action="monter" title="Monter">↑</button>
+        <button type="button" data-action="descendre" title="Descendre">↓</button>
+        <button type="button" data-action="supprimer" class="danger">Supprimer</button>
+      </span>
+    </div>
+    <div class="grille">
+      <div><label>Nom (libre, ex. groq-1)</label><input data-champ="nom" maxlength="40"></div>
+      <div><label>Fournisseur</label>
+        <select data-champ="prereglage">
+          <option value="">Autre (adresse ci-dessous)</option>
+          <option value="https://api.groq.com/openai/v1">Groq</option>
+          <option value="https://api.cerebras.ai/v1">Cerebras</option>
+          <option value="https://api.mistral.ai/v1">Mistral</option>
+          <option value="https://generativelanguage.googleapis.com/v1beta/openai">Google Gemini</option>
+          <option value="https://openrouter.ai/api/v1">OpenRouter</option>
+        </select>
+      </div>
+      <div><label>Adresse de l'API (compatible OpenAI)</label><input data-champ="url" placeholder="https://…/v1"></div>
+      <div><label>Clé d'API</label><input data-champ="cle" type="password" autocomplete="off"></div>
+      <div><label>Modèle</label><input data-champ="modele" list="" placeholder="Tester la clé pour voir la liste"></div>
+      <div><label>Modèle audio pour la dictée (facultatif, ex. whisper-large-v3-turbo)</label><input data-champ="modele_audio" list="" placeholder="Vide : pas de dictée avec ce fournisseur"></div>
+      <div><label>Réglages avancés (JSON, facultatif)</label><input data-champ="parametres" placeholder='{"reasoning_effort":"low"}'></div>
+    </div>
+    <div class="actions">
+      <button type="button" data-action="tester">Tester la clé</button>
+      <span class="test"></span>
+    </div>
+    <datalist></datalist>
+  </div>
+</template>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ENTETES = { "content-type": "application/json", "x-ragoria-admin": "1" };
+  let lignes = []; // {nom, ancien_nom, url, modele, parametres, cle, apercu}
+  let compteur = 0;
+
+  function message(texte, ok) { const m = $("message"); m.textContent = texte || ""; m.className = ok ? "ok" : "ko"; }
+
+  async function appel(url, options = {}) {
+    const r = await fetch(url, { credentials: "same-origin", ...options });
+    let corps = {};
+    try { corps = await r.json(); } catch {}
+    if (r.status === 401 && url !== "/api/admin/session") { afficher(false); }
+    return { r, corps };
+  }
+
+  function afficher(connecte) {
+    $("connexion").classList.toggle("cache", connecte);
+    $("admin").classList.toggle("cache", !connecte);
+  }
+
+  function lireFormulaire() {
+    document.querySelectorAll("#liste .ligne").forEach((el, i) => {
+      for (const champ of ["nom", "url", "modele", "modele_audio", "parametres", "cle"]) lignes[i][champ] = el.querySelector(`[data-champ="${champ}"]`).value;
+    });
+  }
+
+  function dessiner() {
+    const liste = $("liste");
+    liste.textContent = "";
+    lignes.forEach((l, i) => {
+      const el = $("modele-ligne").content.firstElementChild.cloneNode(true);
+      el.querySelector(".rang").textContent = i === 0 ? "1 — utilisé en premier" : `${i + 1} — secours`;
+      for (const champ of ["nom", "url", "modele", "modele_audio", "parametres", "cle"]) el.querySelector(`[data-champ="${champ}"]`).value = l[champ] || "";
+      const cle = el.querySelector('[data-champ="cle"]');
+      cle.placeholder = l.apercu ? `${l.apercu} (inchangée si vide)` : "Coller la clé ici";
+      const pre = el.querySelector('[data-champ="prereglage"]');
+      pre.value = [...pre.options].some((o) => o.value === l.url) ? l.url : "";
+      pre.addEventListener("change", () => { if (pre.value) el.querySelector('[data-champ="url"]').value = pre.value; });
+      const dl = el.querySelector("datalist");
+      dl.id = `modeles-${++compteur}`;
+      el.querySelector('[data-champ="modele"]').setAttribute("list", dl.id);
+      el.querySelector('[data-champ="modele_audio"]').setAttribute("list", dl.id);
+      for (const m of l.modeles || []) { const o = document.createElement("option"); o.value = m; dl.appendChild(o); }
+      el.querySelector('[data-action="monter"]').disabled = i === 0;
+      el.querySelector('[data-action="descendre"]').disabled = i === lignes.length - 1;
+      el.addEventListener("click", (ev) => action(ev, i, el));
+      liste.appendChild(el);
+    });
+    if (!lignes.length) { const p = document.createElement("p"); p.textContent = "Aucun fournisseur : l'IA en ligne est indisponible."; liste.appendChild(p); }
+  }
+
+  async function action(ev, i, el) {
+    const a = ev.target.closest("button")?.dataset.action;
+    if (!a) return;
+    lireFormulaire();
+    if (a === "monter" && i > 0) [lignes[i - 1], lignes[i]] = [lignes[i], lignes[i - 1]];
+    if (a === "descendre" && i < lignes.length - 1) [lignes[i + 1], lignes[i]] = [lignes[i], lignes[i + 1]];
+    if (a === "supprimer" && confirm(`Retirer « ${lignes[i].nom || "ce fournisseur"} » ? (effectif après « Enregistrer »)`)) lignes.splice(i, 1);
+    if (a === "tester") {
+      const l = lignes[i];
+      const zone = el.querySelector(".test");
+      zone.textContent = "Test en cours…"; zone.className = "test";
+      const corps = { url: l.url, ...(l.cle ? { cle: l.cle } : { nom: l.ancien_nom }) };
+      const { corps: rep } = await appel("/api/admin/tester", { method: "POST", headers: ENTETES, body: JSON.stringify(corps) });
+      zone.textContent = rep.ok ? `${rep.message} ${rep.modeles?.length || 0} modèle(s) : choisissez dans la liste « Modèle ».` : rep.message || "Échec du test.";
+      zone.className = `test ${rep.ok ? "ok" : "ko"}`;
+      if (rep.ok) { l.modeles = rep.modeles || []; const dl = el.querySelector("datalist"); dl.textContent = ""; for (const m of l.modeles) { const o = document.createElement("option"); o.value = m; dl.appendChild(o); } }
+      return;
+    }
+    dessiner();
+  }
+
+  async function charger() {
+    const { r, corps } = await appel("/api/admin/fournisseurs");
+    if (r.status === 404) { afficher(false); $("connexion").classList.add("cache"); message("Administration désactivée : réglage ADMIN_MOT_DE_PASSE absent sur Vercel.", false); return; }
+    if (r.status === 401) { afficher(false); return; }
+    if (!r.ok) { message(corps.message || "Erreur de chargement.", false); return; }
+    afficher(true);
+    $("origine").textContent = corps.origine === "page"
+      ? "Liste enregistrée depuis cette page."
+      : "Liste actuelle : réglages Vercel. Au premier enregistrement, la liste de cette page les remplace.";
+    lignes = corps.fournisseurs.map((f) => ({ nom: f.nom, ancien_nom: f.nom, url: f.url, modele: f.modele, modele_audio: f.modele_audio || "",
+      parametres: f.parametres ? JSON.stringify(f.parametres) : "", cle: "", apercu: f.cle }));
+    dessiner();
+  }
+
+  $("form-connexion").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const { r, corps } = await appel("/api/admin/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mot_de_passe: $("mdp").value }) });
+    $("mdp").value = "";
+    if (!r.ok) { message(corps.message || "Connexion refusée.", false); return; }
+    message("");
+    charger();
+  });
+
+  $("ajouter").addEventListener("click", () => { lireFormulaire(); lignes.push({ nom: "", url: "", modele: "", modele_audio: "", parametres: "", cle: "" }); dessiner(); });
+
+  $("enregistrer").addEventListener("click", async () => {
+    lireFormulaire();
+    let fournisseurs;
+    try {
+      fournisseurs = lignes.map((l, i) => {
+        let parametres = null;
+        if (l.parametres.trim()) { try { parametres = JSON.parse(l.parametres); } catch { throw new Error(`Ligne ${i + 1} : réglages avancés invalides (JSON).`); } }
+        return { nom: l.nom.trim(), ancien_nom: l.ancien_nom, url: l.url.trim(), modele: l.modele.trim(), modele_audio: (l.modele_audio || "").trim(), parametres, cle: l.cle.trim() };
+      });
+    } catch (e) { message(e.message, false); return; }
+    const { r, corps } = await appel("/api/admin/fournisseurs", { method: "PUT", headers: ENTETES, body: JSON.stringify({ fournisseurs }) });
+    if (!r.ok) { message(corps.message || "Enregistrement refusé.", false); return; }
+    message(`Enregistré : ${corps.nombre} fournisseur(s). Actif d'ici une minute.`, true);
+    charger();
+  });
+
+  $("quitter").addEventListener("click", async () => { await appel("/api/admin/session", { method: "DELETE" }); lignes = []; afficher(false); message("Déconnecté.", true); });
+
+  charger();
+</script>
+</body>
+</html>

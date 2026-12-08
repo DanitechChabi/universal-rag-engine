@@ -67,6 +67,7 @@ URAG_DATABASE_URL=postgresql+psycopg://urag_app:MOT-DE-PASSE-APP@127.0.0.1:5432/
 URAG_QDRANT_URL=http://127.0.0.1:6333
 URAG_QDRANT_API_KEY=dev-qdrant-key
 URAG_OLLAMA_URL=http://127.0.0.1:11434
+URAG_API_DOCS=true
 URAG_MASTER_KEY_FILE=.urag-dev/master.key
 URAG_COOKIE_SECURE=false
 URAG_TMP_DIR=.urag-dev/tmp

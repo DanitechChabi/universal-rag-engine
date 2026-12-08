@@ -17,7 +17,8 @@
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Micro autorisé pour ce site seulement : conversation vocale (ADR-0036)
+		Permissions-Policy "camera=(), microphone=(self), geolocation=()"
 		-Server
 	}
 

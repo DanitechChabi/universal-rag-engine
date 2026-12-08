@@ -11,8 +11,10 @@ impératives). Résumé à appliquer à chaque session :
   Chaque phase se termine par un compte rendu : fonctions réalisées, fichiers,
   tests exécutés et résultats, anomalies, décisions, suite.
 - **Sécurité d'abord** : filtrage des droits dans la recherche dès le départ ;
-  fermé par défaut ; `org_id` + RLS partout ; API externes désactivables et
-  désactivées par défaut.
+  fermé par défaut ; `org_id` + RLS partout ; API externes toujours désactivables.
+  Exception décidée par le porteur du projet (ADR-0035) : l'IA en ligne fournie par
+  Archivexa est active par défaut, avec information de l'utilisateur et traçage ; les
+  autres API externes restent désactivées par défaut.
 - **Ne jamais inventer** d'intégration ni de point d'accès M-Files ; s'appuyer
   sur la documentation officielle et un coffre de test.
 - **Secrets** : jamais dans le code ni dans Git ; `.env.example` sans valeur

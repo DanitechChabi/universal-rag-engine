@@ -12,7 +12,7 @@ set -euo pipefail
 INFRA=$(cd "$(dirname "$0")/.." && pwd)
 SITE="" ORG_NAME="" ORG_SLUG="" ADMIN_LOGIN="admin"
 DATA_DIR=/var/lib/urag DOCUMENTS_DIR=/srv/documents HTTPS_PORT=443
-TLS=internal MODELS_FROM="" CHAT_MODEL="qwen2.5:14b" PULL_LLM=1 GPU=auto
+TLS=internal MODELS_FROM="" CHAT_MODEL="qwen2.5:14b" PULL_LLM=1 GPU=auto BEHIND_PROXY=0 IA_LOCALE=0
 
 usage() {
   cat <<'TXT'
@@ -28,7 +28,10 @@ Options :
   --models-from DOSSIER   installation hors ligne des modèles d'encodage
   --chat-model NOM        modèle de génération local (défaut : qwen2.5:14b, ADR-0024)
   --no-llm                ne pas télécharger le modèle de génération
+  --ia-locale             IA locale uniquement : pas d'IA en ligne Archivexa (activée par défaut)
   --gpu oui|non|auto      génération sur GPU NVIDIA (défaut : détection)
+  --behind-proxy          derrière un relais HTTPS existant (ex. GitHub Codespaces, relais de
+                          l'entreprise) : HTTP simple, publié sur 127.0.0.1 seulement
 TXT
 }
 
@@ -47,7 +50,9 @@ while [[ $# -gt 0 ]]; do
     --models-from) MODELS_FROM=$2; shift 2 ;;
     --chat-model) CHAT_MODEL=$2; shift 2 ;;
     --no-llm) PULL_LLM=0; shift ;;
+    --ia-locale) IA_LOCALE=1; shift ;;
     --gpu) GPU=$2; shift 2 ;;
+    --behind-proxy) BEHIND_PROXY=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "option inconnue : $1" >&2; usage; exit 2 ;;
   esac
@@ -102,6 +107,8 @@ else
 fi
 # Lisible par le seul compte de l'application dans les conteneurs (uid 10001).
 chown 10001:10001 "$DATA_DIR/master.key" && chmod 400 "$DATA_DIR/master.key"
+# Dépôts « Mes documents » (ADR-0038) : écrits par l'application seule.
+mkdir -p "$DATA_DIR/depots" && chown 10001:10001 "$DATA_DIR/depots" && chmod 700 "$DATA_DIR/depots"
 
 ENV_FILE="$INFRA/.env"
 if [[ -f "$ENV_FILE" ]]; then
@@ -114,11 +121,19 @@ else
   else
     tls_value="$TLS"
   fi
+  site_value=$SITE bind_value=0.0.0.0 container_port=443
+  if [[ $BEHIND_PROXY == 1 ]]; then
+    # Le relais fournit le HTTPS : Caddy sert en HTTP (port 8080 du conteneur), joignable depuis
+    # cette machine seulement.
+    site_value="http://:8080" bind_value=127.0.0.1 container_port=8080
+  fi
   cat > "$ENV_FILE" <<ENV
 # Généré par install-server.sh le $(date -Iseconds). Contient des secrets : ne pas copier, ne pas committer.
 URAG_DATA_DIR=$DATA_DIR
 URAG_DOCUMENTS_DIR=$DOCUMENTS_DIR
-URAG_SITE_ADDRESS=$SITE
+URAG_SITE_ADDRESS=$site_value
+URAG_BIND_ADDRESS=$bind_value
+URAG_WEB_CONTAINER_PORT=$container_port
 URAG_TLS=$tls_value
 URAG_HTTPS_PORT=$HTTPS_PORT
 URAG_API_WORKERS=$api_workers
@@ -172,10 +187,15 @@ else
   export URAG_ADMIN_PASSWORD_IN="$admin_password"
   "${COMPOSE[@]}" run --rm --no-deps -T -e URAG_ADMIN_DATABASE_URL -e URAG_ADMIN_PASSWORD_IN api \
     urag-admin bootstrap --org-name "$ORG_NAME" --org-slug "$ORG_SLUG" --admin-login "$ADMIN_LOGIN" \
-    --admin-password-env URAG_ADMIN_PASSWORD_IN
+    --admin-password-env URAG_ADMIN_PASSWORD_IN $([[ "$IA_LOCALE" == 1 ]] && echo --ia-locale)
   unset URAG_ADMIN_PASSWORD_IN
   printf 'identifiant : %s\nmot de passe provisoire : %s\n' "$ADMIN_LOGIN" "$admin_password" > "$ADMIN_SECRET_FILE"
   chmod 600 "$ADMIN_SECRET_FILE"
+fi
+
+# IA en ligne d'Archivexa par défaut (ADR-0035) ; sans réseau, relancer plus tard : urag-admin ia-en-ligne.
+if [[ "$IA_LOCALE" != 1 ]]; then
+  admin ia-en-ligne || echo "ATTENTION : IA en ligne non activée (réseau ?) ; IA locale en attendant"
 fi
 
 step "Démarrage"
@@ -190,7 +210,9 @@ if [[ -d /etc/cron.d ]]; then
   cat > /etc/cron.d/urag-backup <<CRON
 # Universal RAG Engine : sauvegarde vérifiée chaque nuit (14 conservées). Journal : /var/log/urag-backup.log
 SHELL=/bin/bash
-17 2 * * * root $INFRA/scripts/backup.sh --kind scheduled >> /var/log/urag-backup.log 2>&1
+17 2 * * * root flock /run/urag-backup.lock $INFRA/scripts/backup.sh --kind scheduled >> /var/log/urag-backup.log 2>&1
+# Sauvegarde demandée depuis l'administration : vérifiée chaque minute (rien à faire sans demande).
+* * * * * root flock -n /run/urag-backup.lock $INFRA/scripts/backup.sh --if-requested >> /var/log/urag-backup.log 2>&1
 CRON
   chmod 644 /etc/cron.d/urag-backup
   echo "planifiée à 2 h 17 (/etc/cron.d/urag-backup) ; copiez aussi les sauvegardes hors du serveur (--dest)"
@@ -198,22 +220,24 @@ else
   echo "ATTENTION : cron absent ; planifiez $INFRA/scripts/backup.sh --kind scheduled chaque jour"
 fi
 
-step "Test de santé (HTTPS)"
+step "Test de santé"
+if [[ $BEHIND_PROXY == 1 ]]; then health_url="http://127.0.0.1:$HTTPS_PORT/api/v1/admin/health"
+else health_url="https://$SITE:$HTTPS_PORT/api/v1/admin/health"; fi
 ok=0
 for _ in $(seq 1 60); do
-  if curl -fsS -k --noproxy "*" --resolve "$SITE:$HTTPS_PORT:127.0.0.1" "https://$SITE:$HTTPS_PORT/api/v1/admin/health" 2>/dev/null \
+  if curl -fsS -k --noproxy "*" --resolve "$SITE:$HTTPS_PORT:127.0.0.1" "$health_url" 2>/dev/null \
       | grep -q '"status":"ok"'; then ok=1; break; fi
   sleep 3
 done
-[[ $ok == 1 ]] || fail "le service ne répond pas en HTTPS ; voir : docker compose logs"
+[[ $ok == 1 ]] || fail "le service ne répond pas ; voir : docker compose logs"
 echo "service en bonne santé"
 
 cat <<TXT
 
 Installation terminée.
-  Adresse        : https://$SITE$( [[ "$HTTPS_PORT" == 443 ]] || echo ":$HTTPS_PORT" )
+  Adresse        : $( if [[ $BEHIND_PROXY == 1 ]]; then echo "celle du relais HTTPS (port local $HTTPS_PORT)"; else echo "https://$SITE$( [[ "$HTTPS_PORT" == 443 ]] || echo ":$HTTPS_PORT" )"; fi )
   Administrateur : voir $ADMIN_SECRET_FILE (mot de passe provisoire, à changer puis supprimer le fichier)
   Clé maîtresse  : $DATA_DIR/master.key — à sauvegarder À PART des sauvegardes de la base
   Sauvegarde     : chaque nuit (backup.sh) ; exportez la clé : master-key.sh export FICHIER
-$( [[ "$TLS" == internal && -z "$TLS_CERT" ]] && echo "  Certificat     : autorité interne du serveur ; à installer sur les postes : $DATA_DIR/caddy/caddy/pki/authorities/local/root.crt" )
+$( [[ "$TLS" == internal && -z "$TLS_CERT" && $BEHIND_PROXY == 0 ]] && echo "  Certificat     : autorité interne du serveur ; à installer sur les postes : $DATA_DIR/caddy/caddy/pki/authorities/local/root.crt" )
 TXT

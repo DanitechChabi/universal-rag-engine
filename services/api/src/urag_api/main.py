@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,12 +14,34 @@ from fastapi.staticfiles import StaticFiles
 from urag_core.config import get_settings
 
 from . import metrics
-from .routes import admin, ai_admin, auth, chat, dashboard, documents, identities
+from .routes import (
+    admin,
+    ai_admin,
+    audit,
+    auth,
+    chat,
+    dashboard,
+    desktop,
+    documents,
+    drive_personal,
+    identities,
+    license,
+    me_documents,
+    oauth,
+    recovery,
+    renaming,
+    voice,
+)
 from .state import AppState
 
 API_PREFIX = "/api/v1"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STRICT_CSP = "default-src 'self'; img-src 'self'; frame-ancestors 'none'"
+# Interface web servie par l'API en mode Desktop (ADR-0033) : même politique que Caddy en Server.
+WEB_CSP = (
+    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
 # Page de test : la bibliothèque Swagger UI est servie localement (fonctionnement hors ligne) ;
 # son script d'initialisation est en ligne, d'où 'unsafe-inline' sur cette seule page.
 DOCS_CSP = (
@@ -26,13 +50,24 @@ DOCS_CSP = (
 )
 
 
-def create_app(state: AppState) -> FastAPI:
+def create_app(state: AppState, warm: bool = False) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if warm:
+            # Modèles chargés avant d'accepter des requêtes : la première question n'attend pas
+            # leur chargement (≈ 15 s mesurées) ; la sonde de santé n'est verte qu'après.
+            await asyncio.to_thread(state.warm_up)
+        yield
+
+    docs = state.settings.api_docs
+    web_dir = state.settings.web_dir
     app = FastAPI(
         title="Universal RAG Engine",
         version="0.1.0",
-        openapi_url=f"{API_PREFIX}/openapi.json",
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
         docs_url=None,
         redoc_url=None,
+        lifespan=lifespan,
     )
     app.state.urag = state
 
@@ -43,6 +78,7 @@ def create_app(state: AppState) -> FastAPI:
             status_code=exc.status_code,
             media_type="application/problem+json",
             content={"type": "about:blank", "status": exc.status_code, **detail},
+            headers=getattr(exc, "headers", None),  # ex. Retry-After
         )
 
     @app.middleware("http")
@@ -50,22 +86,31 @@ def create_app(state: AppState) -> FastAPI:
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
-        csp = DOCS_CSP if request.url.path == f"{API_PREFIX}/docs" else STRICT_CSP
+        path = request.url.path
+        if path == f"{API_PREFIX}/docs":
+            csp = DOCS_CSP
+        elif web_dir is not None and not path.startswith("/api/"):
+            csp = WEB_CSP
+        else:
+            csp = STRICT_CSP
         response.headers.setdefault("Content-Security-Policy", csp)
         return response
 
     metrics.install(app, state)
-    app.mount(f"{API_PREFIX}/static", StaticFiles(directory=STATIC_DIR), name="static")
+    if docs:
+        app.mount(f"{API_PREFIX}/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-    @app.get(f"{API_PREFIX}/docs", include_in_schema=False)
-    async def docs() -> HTMLResponse:
-        return get_swagger_ui_html(
-            openapi_url=f"{API_PREFIX}/openapi.json",
-            title="Universal RAG Engine — page de test",
-            swagger_js_url=f"{API_PREFIX}/static/swagger/swagger-ui-bundle.js",
-            swagger_css_url=f"{API_PREFIX}/static/swagger/swagger-ui.css",
-            swagger_favicon_url=f"{API_PREFIX}/static/swagger/favicon.png",
-        )
+    if docs:  # jamais publiée par défaut : décrit toute l'API (URAG_API_DOCS=true en développement)
+
+        @app.get(f"{API_PREFIX}/docs", include_in_schema=False)
+        async def docs_page() -> HTMLResponse:
+            return get_swagger_ui_html(
+                openapi_url=f"{API_PREFIX}/openapi.json",
+                title="Universal RAG Engine — page de test",
+                swagger_js_url=f"{API_PREFIX}/static/swagger/swagger-ui-bundle.js",
+                swagger_css_url=f"{API_PREFIX}/static/swagger/swagger-ui.css",
+                swagger_favicon_url=f"{API_PREFIX}/static/swagger/favicon.png",
+            )
 
     for router in (
         auth.router,
@@ -75,14 +120,55 @@ def create_app(state: AppState) -> FastAPI:
         identities.router,
         dashboard.router,
         ai_admin.router,
+        recovery.router,
+        audit.router,
+        license.router,
+        oauth.router,
+        drive_personal.router,
+        me_documents.router,
+        voice.router,
+        renaming.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
+    if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:
+        app.include_router(desktop.router, prefix=API_PREFIX)
+
+        @app.middleware("http")
+        async def google_drive_loopback(request: Request, call_next):
+            # Retour de Google dans le navigateur du système (http://127.0.0.1:<port>/?state=…&code=…),
+            # seulement pour un parcours de connexion de Drive en cours (ADR-0033).
+            if request.url.path == "/" and drive_personal.owns_desktop_callback(request.query_params):
+                return await asyncio.to_thread(drive_personal.desktop_callback, state, request.query_params)
+            return await call_next(request)
+
+    if web_dir is not None:
+        _serve_web(app, web_dir)
     return app
+
+
+def _serve_web(app: FastAPI, web_dir: Path) -> None:
+    """Fichiers de l'interface ; toute autre adresse hors /api renvoie index.html (routage côté client)."""
+    from fastapi.responses import FileResponse
+
+    root = web_dir.resolve()
+    index = root / "index.html"
+    if not index.is_file():
+        raise RuntimeError(f"interface web introuvable : {index}")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def web(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404, detail={"code": "not_found", "title": "Ressource introuvable"})
+        target = (root / path).resolve()
+        if path and target.is_file() and target.is_relative_to(root):
+            cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"
+            return FileResponse(target, headers={"Cache-Control": cache})
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 def app_from_settings() -> FastAPI:
     """Fabrique utilisée par uvicorn : chaque processus construit son propre état."""
-    return create_app(AppState.from_settings(get_settings()))
+    return create_app(AppState.from_settings(get_settings()), warm=True)
 
 
 def run() -> None:

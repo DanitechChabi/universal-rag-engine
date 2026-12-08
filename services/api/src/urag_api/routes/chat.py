@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import uuid
+from typing import Literal
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.audit import record
 from urag_core.citations import pages_label
+from urag_core.extraction import passage_warning
 from urag_core.permissions import AccessScope
 from urag_core.retrieval import SearchBusy, SearchFilters
 
@@ -62,6 +65,7 @@ def search(body: SearchIn, user: CurrentUser = Depends(require(*CAN_ASK)), state
                 "excerpt": p.text[:600],
                 "score": round(p.score, 5),
                 "suspect": p.suspicious,
+                "warning": p.warning,
                 "channels": list(p.channels),
             }
             for p in passages
@@ -74,6 +78,11 @@ class ChatIn(BaseModel):
     conversation_id: uuid.UUID | None = None
     model_id: str | None = None
     filters: Filters = Field(default_factory=Filters)
+    # Analyse multi-documents (§8.5) : forme de la réponse et passages plus nombreux.
+    task: Literal["synthese", "comparaison", "chronologie", "extraction"] | None = None
+
+
+MASKED = "Réponse masquée : un document qu'elle cite ne vous est plus accessible."
 
 
 def _pages(start: int | None, end: int | None) -> str:
@@ -97,7 +106,13 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
         if owner != user.user_id:
             raise problem(404, "conversation.not_found", "Conversation introuvable")
     events = state.rag.answer(
-        user.org_id, user.user_id, body.question, body.conversation_id, body.filters.to_core(), body.model_id
+        user.org_id,
+        user.user_id,
+        body.question,
+        body.conversation_id,
+        body.filters.to_core(),
+        body.model_id,
+        task=body.task,
     )
     return StreamingResponse(
         (_sse(e.name, e.data) for e in events),
@@ -107,39 +122,180 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
 
 
 @router.get("/conversations")
-def conversations(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
+def conversations(
+    q: str | None = Query(default=None, max_length=200),
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Ses conversations ; ``q`` : recherche littérale dans les titres et dans ses propres questions
+    (jamais dans les réponses, qui peuvent reprendre un document devenu inaccessible)."""
+    like = "%" + (q or "").replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     with state.db.org(user.org_id) as conn:
         rows = conn.execute(
-            text("""SELECT id, title, updated_at FROM conversations
-                                    WHERE user_id = :u AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 200"""),
-            {"u": user.user_id},
+            text("""SELECT c.id, c.title, c.updated_at FROM conversations c
+                    WHERE c.user_id = :u AND c.deleted_at IS NULL
+                      AND (CAST(:q AS text) IS NULL
+                           OR c.title ILIKE :like ESCAPE '\\'
+                           OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.role = 'user'
+                                      AND m.content ILIKE :like ESCAPE '\\'))
+                    ORDER BY c.updated_at DESC LIMIT 200"""),
+            {"u": user.user_id, "q": q.strip() if q and q.strip() else None, "like": like},
         ).all()
     return {"items": [{"id": str(r.id), "title": r.title, "updated_at": r.updated_at} for r in rows]}
+
+
+class ConversationPatch(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+def _own_conversation(conn, conversation_id: uuid.UUID, user: CurrentUser):
+    conv = conn.execute(
+        text("SELECT id, title, user_id FROM conversations WHERE id = :c AND deleted_at IS NULL"),
+        {"c": conversation_id},
+    ).first()
+    if conv is None or conv.user_id != user.user_id:
+        raise problem(404, "conversation.not_found", "Conversation introuvable")
+    return conv
+
+
+@router.get("/conversations/{conversation_id}/export")
+def export_conversation(
+    conversation_id: uuid.UUID,
+    format: Literal["pdf", "docx", "md"] = "pdf",  # noqa: A002 - nom du paramètre public (docs/API.md)
+    message_id: uuid.UUID | None = None,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Export de la conversation, ou d'une seule réponse (``message_id``) avec sa question (§8.4, §10.4)."""
+    from ..export import FORMATS, filename
+
+    view = conversation_view(state, user, conversation_id)
+    if message_id is not None:
+        ids = [m["id"] for m in view["messages"]]
+        if str(message_id) not in ids:
+            raise problem(404, "message.not_found", "Réponse introuvable")
+        i = ids.index(str(message_id))
+        start = i - 1 if i > 0 and view["messages"][i - 1]["role"] == "user" else i
+        view = {**view, "messages": view["messages"][start : i + 1]}
+    with state.db.org(user.org_id) as conn:
+        who = conn.execute(
+            text("""SELECT u.display_name, o.name FROM users u JOIN organizations o ON o.id = u.org_id
+                    WHERE u.id = :u"""),
+            {"u": user.user_id},
+        ).one()
+        record(
+            conn,
+            user.org_id,
+            "conversation.export",
+            actor=user.user_id,
+            target_type="conversation",
+            target_id=str(conversation_id),
+            details={"format": format, "reponse_seule": message_id is not None},
+        )
+    build, media_type, ext = FORMATS[format]
+    content = build(view, who.name, who.display_name)
+    name = filename(view["title"], ext)
+    return Response(
+        content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f"attachment; filename=\"export.{ext}\"; filename*=UTF-8''{quote(name)}",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.patch("/conversations/{conversation_id}", status_code=204)
+def rename_conversation(
+    conversation_id: uuid.UUID,
+    body: ConversationPatch,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    with state.db.org(user.org_id) as conn:
+        _own_conversation(conn, conversation_id, user)
+        conn.execute(
+            text("UPDATE conversations SET title = :t WHERE id = :c"), {"t": body.title.strip(), "c": conversation_id}
+        )
+
+
+@router.delete("/conversations/{conversation_id}", status_code=204)
+def delete_conversation(
+    conversation_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+):
+    """Suppression réelle : messages et citations effacés (cascade) ; l'audit garde la trace de l'action."""
+    with state.db.org(user.org_id) as conn:
+        _own_conversation(conn, conversation_id, user)
+        conn.execute(text("DELETE FROM conversations WHERE id = :c"), {"c": conversation_id})
+        record(
+            conn,
+            user.org_id,
+            "conversation.delete",
+            actor=user.user_id,
+            target_type="conversation",
+            target_id=str(conversation_id),
+        )
+
+
+@router.post("/conversations/{conversation_id}/rewind")
+def rewind_conversation(
+    conversation_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+):
+    """« Modifier » ou « Réessayer » : retire sa dernière question et ce qui la suit (réponse, citations).
+
+    Renvoie la question retirée ; la question suivante (modifiée, ou la même) repart de l'historique
+    antérieur, sans la réponse écartée. Suppression réelle ; l'audit garde la trace de l'action.
+    """
+    with state.db.org(user.org_id) as conn:
+        _own_conversation(conn, conversation_id, user)
+        last = conn.execute(
+            text("""SELECT created_at, content FROM messages WHERE conversation_id = :c AND role = 'user'
+                    ORDER BY created_at DESC, id DESC LIMIT 1"""),
+            {"c": conversation_id},
+        ).first()
+        if last is None:
+            raise problem(404, "message.not_found", "Aucune question à reprendre")
+        removed = conn.execute(
+            text("DELETE FROM messages WHERE conversation_id = :c AND created_at >= :t"),
+            {"c": conversation_id, "t": last.created_at},
+        ).rowcount
+        record(
+            conn,
+            user.org_id,
+            "conversation.rewind",
+            actor=user.user_id,
+            target_type="conversation",
+            target_id=str(conversation_id),
+            details={"messages_removed": removed},
+        )
+    return {"question": last.content}
 
 
 @router.get("/conversations/{conversation_id}")
 def conversation(
     conversation_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
 ):
+    return conversation_view(state, user, conversation_id)
+
+
+def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.UUID) -> dict:
+    """Conversation telle que l'utilisateur a le droit de la voir maintenant (lecture et export)."""
     with state.db.org(user.org_id) as conn:
-        conv = conn.execute(
-            text("SELECT id, title, user_id FROM conversations WHERE id = :c AND deleted_at IS NULL"),
-            {"c": conversation_id},
-        ).first()
-        if conv is None or conv.user_id != user.user_id:
-            raise problem(404, "conversation.not_found", "Conversation introuvable")
+        conv = _own_conversation(conn, conversation_id, user)
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
-            text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality
-                                        FROM messages WHERE conversation_id = :c ORDER BY created_at, id"""),
+            text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
+                           feedback FROM messages WHERE conversation_id = :c ORDER BY created_at, id"""),
             {"c": conversation_id},
         ).all()
         cites = conn.execute(
             text("""
             SELECT c.message_id, c.rank, c.document_id, c.page_start, c.page_end, c.excerpt, d.title,
+                   d.source_modified_at, s.name AS source_name, v.warnings,
                    (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) AND d.acl_status = 'complete'
                     AND d.deleted_at IS NULL) AS accessible
-            FROM citations c JOIN documents d ON d.id = c.document_id
+            FROM citations c JOIN documents d ON d.id = c.document_id JOIN sources s ON s.id = d.source_id
+            LEFT JOIN document_versions v ON v.id = c.version_id
             WHERE c.message_id = ANY(CAST(:ids AS uuid[])) ORDER BY c.rank"""),
             {"keys": list(scope.keys), "ids": [str(m.id) for m in messages]},
         ).all()
@@ -153,9 +309,15 @@ def conversation(
                 "pages": _pages(c.page_start, c.page_end) if c.accessible else None,
                 "title": c.title if c.accessible else None,
                 "excerpt": c.excerpt if c.accessible else None,
+                "source": c.source_name if c.accessible else None,
+                "modified": c.source_modified_at.date().isoformat() if c.accessible and c.source_modified_at else None,
+                "warning": passage_warning(c.warnings, c.page_start, c.page_end) if c.accessible else None,
                 "accessible": c.accessible,
             }
         )
+    # §8.4 : une réponse qui cite un document devenu inaccessible n'est plus affichée (son texte peut
+    # reprendre le contenu du document) ; la question de l'utilisateur reste visible.
+    masked = {mid for mid, items in by_message.items() if any(not c["accessible"] for c in items)}
     return {
         "id": str(conv.id),
         "title": conv.title,
@@ -163,12 +325,47 @@ def conversation(
             {
                 "id": str(m.id),
                 "role": m.role,
-                "content": m.content,
+                "content": MASKED if m.id in masked else m.content,
+                "masked": m.id in masked,
                 "insufficient": m.insufficient,
                 "locality": m.locality,
+                "feedback": m.feedback,
                 "created_at": m.created_at,
                 "citations": by_message.get(m.id, []),
             }
             for m in messages
         ],
     }
+
+
+class FeedbackIn(BaseModel):
+    value: Literal[-1, 0, 1]  # 0 : avis retiré
+
+
+@router.post("/messages/{message_id}/feedback", status_code=204)
+def feedback(
+    message_id: uuid.UUID,
+    body: FeedbackIn,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Avis de l'auteur sur une réponse (utile / à revoir) : suivi de la qualité, sans texte libre."""
+    with state.db.org(user.org_id) as conn:
+        updated = conn.execute(
+            text("""UPDATE messages m SET feedback = :v FROM conversations c
+                    WHERE m.id = :m AND m.role = 'assistant' AND c.id = m.conversation_id
+                      AND c.user_id = :u AND c.deleted_at IS NULL RETURNING m.conversation_id"""),
+            {"v": body.value or None, "m": message_id, "u": user.user_id},
+        ).first()
+        if updated is None:
+            raise problem(404, "message.not_found", "Réponse introuvable")
+        record(
+            conn,
+            user.org_id,
+            "message.feedback",
+            actor=user.user_id,
+            target_type="message",
+            target_id=str(message_id),
+            details={"avis": body.value},
+        )
+    return Response(status_code=204)

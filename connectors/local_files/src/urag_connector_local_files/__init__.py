@@ -6,6 +6,13 @@ Configuration (non secrète) :
     exclude_globs      motifs de chemins relatifs à exclure (ex. "archives/**")
     max_size_bytes     taille maximale (défaut 200 Mo)
 
+Dossiers autorisés : fixés par l'installation dans la variable d'environnement
+``URAG_LOCAL_FILES_ALLOWED_ROOTS`` (dossiers séparés par « : », « ; » sous Windows), jamais
+par la configuration de la source. Une racine hors de ces dossiers est refusée ; sans la
+variable, aucune source locale n'est acceptée (fermé par défaut). Sans cette règle, un
+administrateur documentaire pourrait faire indexer n'importe quel fichier lisible par le
+service (clé maîtresse, configuration, dossiers d'une autre organisation).
+
 Pas de droits propres : chaque document reçoit l'entrée « space ». Le cœur la
 traduit en clé ``sp:<espace>`` seulement si la source est configurée pour hériter
 de l'espace ; sinon le document n'est visible par personne (fermé par défaut).
@@ -55,6 +62,14 @@ DEFAULT_EXTENSIONS = (
     ".jpeg",
     ".md",
 )
+ALLOWED_ROOTS_ENV = "URAG_LOCAL_FILES_ALLOWED_ROOTS"
+
+
+def allowed_roots() -> list[Path]:
+    raw = os.environ.get(ALLOWED_ROOTS_ENV, "")
+    return [Path(r).expanduser().resolve() for r in raw.split(os.pathsep) if r.strip()]
+
+
 IGNORED_NAMES = {"thumbs.db", "desktop.ini", ".ds_store"}
 IGNORED_PREFIXES = ("~$", ".~lock.", "._")
 IGNORED_SUFFIXES = (".tmp", ".temp", ".swp", ".part", ".crdownload")
@@ -82,6 +97,21 @@ class LocalFilesConnector(BaseConnector):
         if not roots:
             raise UnsupportedError("au moins un dossier racine est requis")
         self.roots = [Path(r).expanduser().resolve() for r in roots]
+        permitted = allowed_roots()
+        depots = uploads_dir()
+        outside = [
+            str(r)
+            for r in self.roots
+            if not any(r.is_relative_to(a) for a in permitted)
+            # Le dossier de dépôt « Mes documents » n'est jamais indexable par une source ordinaire
+            # (ADR-0038), même si un dossier autorisé le contient.
+            or (depots is not None and (r.is_relative_to(depots) or depots.is_relative_to(r)))
+        ]
+        if outside:
+            raise AccessDeniedError(
+                f"dossier non autorisé par l'installation : {', '.join(outside)} "
+                f"(dossiers autorisés : {', '.join(map(str, permitted)) or 'aucun'} ; {ALLOWED_ROOTS_ENV})"
+            )
         self.extensions = tuple(e.lower() for e in config.get("include_extensions") or DEFAULT_EXTENSIONS)
         self.exclude_globs = tuple(config.get("exclude_globs") or ())
         self.max_size = int(config.get("max_size_bytes") or 200 * 1024 * 1024)
@@ -176,5 +206,102 @@ class LocalFilesConnector(BaseConnector):
     def get_access(self, refs: Sequence[DocumentRef]) -> list[DocumentAccess]:
         return [DocumentAccess(ref=r, entries=(AccessEntry("space"),), complete=True) for r in refs]
 
+    # ------------------------------------------------------------ renommage (ADR-0040)
+
+    def current_version(self, external_id: str) -> str | None:
+        """Version du fichier telle que la synchronisation la calcule ; ``None`` s'il a disparu."""
+        try:
+            st = self._resolve(external_id).stat()
+        except (OSError, NotFoundError):
+            return None
+        return f"{st.st_size}:{st.st_mtime_ns}"
+
+    def sibling_names(self, external_id: str) -> list[str]:
+        """Noms déjà pris dans le dossier du fichier (pour ne jamais proposer un doublon)."""
+        try:
+            return [p.name for p in self._resolve(external_id).parent.iterdir()]
+        except (OSError, NotFoundError):
+            return []
+
+    def rename(self, external_id: str, new_name: str) -> str:
+        """Renomme le fichier **dans son dossier**, sans jamais écraser un autre fichier ; renvoie
+        le nouvel identifiant. Le contenu et la date de modification sont inchangés : la
+        synchronisation suivante reconnaît le document sans le réindexer."""
+        path = self._resolve(external_id)
+        if not path.is_file() or path.is_symlink():
+            raise NotFoundError(external_id)
+        if not new_name or new_name in (".", "..") or Path(new_name).name != new_name or "\\" in new_name:
+            raise AccessDeniedError("nom de fichier invalide")
+        root = Path(external_id.partition(SEPARATOR)[0])
+        target = path.with_name(new_name)
+        if not target.parent.resolve().is_relative_to(root):
+            raise AccessDeniedError("chemin hors de la racine")
+        if target.exists() and not os.path.samefile(path, target):
+            raise FileExistsError(new_name)
+        _rename_no_replace(path, target)
+        return self._external_id(root, target)
+
+
+def _rename_no_replace(path: Path, target: Path) -> None:
+    """Renommage qui échoue plutôt que d'écraser : lien puis suppression (POSIX, atomique), et
+    ``os.rename`` sous Windows (qui refuse déjà d'écraser) ou pour un simple changement de casse."""
+    if os.name == "nt" or (target.exists() and os.path.samefile(path, target)):
+        os.rename(path, target)
+        return
+    try:
+        os.link(path, target)  # FileExistsError si un fichier est apparu entre-temps
+    except FileExistsError:
+        raise
+    except OSError:  # système de fichiers sans liens (certains partages) : contrôle puis renommage
+        if target.exists():
+            raise FileExistsError(target.name) from None
+        os.rename(path, target)
+        return
+    os.unlink(path)
+
 
 __all__ = ["LocalFilesConnector", "is_ignored_name"]
+
+
+# ------------------------------------------------------------------ « Mes documents » (ADR-0038)
+
+UPLOADS_DIR_ENV = "URAG_UPLOADS_DIR"
+UPLOAD_EXTENSIONS = (".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv")
+
+
+def uploads_dir() -> Path | None:
+    """Dossier de dépôt de l'installation, ou None : la fonction « Mes documents » n'existe pas."""
+    raw = os.environ.get(UPLOADS_DIR_ENV, "").strip()
+    return Path(raw).expanduser().resolve() if raw else None
+
+
+def user_upload_root(org_id: str, user_id: str) -> Path:
+    """Dossier d'une personne : <dépôt>/<organisation>/<utilisateur>, identifiants UUID seulement."""
+    import uuid
+
+    base = uploads_dir()
+    if base is None:
+        raise UnsupportedError(f"dépôt de documents non configuré ({UPLOADS_DIR_ENV})")
+    try:
+        org, user = str(uuid.UUID(str(org_id))), str(uuid.UUID(str(user_id)))
+    except ValueError:
+        raise UnsupportedError("identifiants du dépôt invalides") from None
+    return base / org / user
+
+
+class UserUploadConnector(LocalFilesConnector):
+    """Dépôt personnel : la racine est imposée par l'installation et le propriétaire, jamais par
+    une liste de dossiers de la configuration (ADR-0038). Le dossier peut ne pas encore exister."""
+
+    kind: ClassVar[str] = "user_upload"
+
+    def __init__(self, config, secrets=None) -> None:
+        root = user_upload_root(config.get("org_id", ""), config.get("owner_user_id", ""))
+        BaseConnector.__init__(self, config, secrets)
+        self.roots = [root]
+        self.extensions = UPLOAD_EXTENSIONS
+        self.exclude_globs = ()
+        self.max_size = 50 * 1024 * 1024
+
+    def test_connection(self) -> ConnectionReport:
+        return ConnectionReport(True, "dépôt personnel")
