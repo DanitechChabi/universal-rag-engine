@@ -515,6 +515,8 @@ test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", as
   const row = page.getByRole("row").filter({ hasText: name });
   await row.getByRole("button", { name: "Modifier" }).click();
   const edit = page.getByRole("form", { name: /Modifier la source/ });
+  // Lecture du manuscrit par l'IA en ligne (ADR-0046) : proposée, jamais cochée d'office.
+  await expect(edit.getByLabel(/Lire l'écriture manuscrite/)).not.toBeChecked();
   await edit.getByLabel("Nom").fill(`${name} (renommé)`);
   await edit.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("row").filter({ hasText: `${name} (renommé)` })).toBeVisible();

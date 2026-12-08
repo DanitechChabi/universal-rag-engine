@@ -21,7 +21,8 @@ RENDER_DPI = 300
 @dataclass(frozen=True)
 class OcrPage:
     text: str
-    confidence: float  # 0 à 1
+    confidence: float  # 0 à 1 (moteur local)
+    read_online: bool = False  # page lue par l'IA de vision en ligne (ADR-0046)
 
 
 class OcrEngine(Protocol):
@@ -82,6 +83,42 @@ class RapidOcrEngine:
         scores = list(result.scores or ())
         confidence = sum(scores) / len(scores) if scores else 0.0
         return OcrPage("\n".join(texts), round(float(confidence), 3))
+
+
+VISION_MAX_SIDE = 2000  # pixels : lisible pour le manuscrit, sous la limite de taille de la passerelle
+
+
+class OnlineVisionEngine:
+    """Manuscrit (ADR-0046) : le moteur local d'abord ; une page qu'il lit mal (confiance < 0,60) est
+    envoyée à l'IA de vision en ligne. En cas d'échec (quota, réseau), le texte local est gardé et la
+    page reste « à vérifier ». ``sent`` / ``failed`` : nombre de pages, pour l'audit."""
+
+    def __init__(self, base: OcrEngine, reader) -> None:
+        self.base = base
+        self.reader = reader  # (png: bytes) -> str
+        self.name = f"{base.name}+vision"
+        self.sent = 0
+        self.failed = 0
+
+    def recognize(self, image) -> OcrPage:
+        import io
+
+        local = self.base.recognize(image)
+        if local.confidence >= LOW_CONFIDENCE:
+            return local
+        page = image.copy()
+        page.thumbnail((VISION_MAX_SIDE, VISION_MAX_SIDE))
+        buffer = io.BytesIO()
+        page.convert("L").save(buffer, format="PNG", optimize=True)
+        try:
+            text = self.reader(buffer.getvalue())
+        except Exception:  # noqa: BLE001 - quota, réseau, refus : repli sur le texte local
+            self.failed += 1
+            return local
+        self.sent += 1
+        if not text.strip():
+            return local
+        return OcrPage(text, local.confidence, read_online=True)
 
 
 def build_engine(name: str | None) -> OcrEngine | None:

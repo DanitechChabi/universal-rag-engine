@@ -33,7 +33,7 @@ from ..embeddings import Encoder, collection_name
 from ..extraction import ExtractionError, UnsupportedFormatError, detect_language, extract
 from ..injection import suspicious_reason
 from ..jobs import enqueue
-from ..ocr import OcrEngine
+from ..ocr import OcrEngine, OnlineVisionEngine
 from ..permissions import document_keys
 from ..storage import Database, VectorPoint, VectorStore
 
@@ -76,6 +76,9 @@ class EmbeddingProfile:
     dimension: int
 
 
+HANDWRITING_KEY = "handwriting_online"  # réglage de la source (ADR-0046), faux par défaut
+
+
 class IngestionService:
     def __init__(
         self,
@@ -86,8 +89,11 @@ class IngestionService:
         chunking: ChunkingProfile | None = None,
         ocr: OcrEngine | None = None,
         tika_url: str | None = None,
+        vision_for=None,
     ) -> None:
         self.ocr = ocr
+        # Manuscrit (ADR-0046) : (conn, org_id) -> lecteur de page en ligne, ou None si non autorisé.
+        self.vision_for = vision_for
         self.tika_url = tika_url  # formats anciens (DOC, XLS, PPT, RTF, ODT), facultatif
         self.db = db
         self.vectors = vectors
@@ -433,6 +439,14 @@ class IngestionService:
             or row.status not in ("indexed", "indexed_with_warning")
             # pages scannées laissées sans texte, alors qu'un moteur OCR est maintenant disponible
             or (self.ocr is not None and row.status == "indexed_with_warning" and row.current_ocr is None)
+            # lecture du manuscrit par l'IA en ligne accordée depuis pour cette source (ADR-0046)
+            or (
+                self.vision_for is not None
+                and (getattr(source, "config", None) or {}).get(HANDWRITING_KEY)
+                and row.status == "indexed_with_warning"
+                and row.current_ocr is not None
+                and "+vision" not in row.current_ocr
+            )
             # traitement d'indexation amélioré depuis (découpage, contexte…) : réindexation
             or (row.current_pipeline is not None and row.current_pipeline < PIPELINE_VERSION)
         )
@@ -503,6 +517,11 @@ class IngestionService:
             from ..sources import open_connector
 
             connector = open_connector(conn, org_id, doc.source_id, doc.kind, doc.config, doc.secret_id)
+            ocr = self.ocr
+            if ocr is not None and self.vision_for is not None and (doc.config or {}).get(HANDWRITING_KEY):
+                reader = self.vision_for(conn, org_id)
+                if reader is not None:
+                    ocr = OnlineVisionEngine(self.ocr, reader)
 
         from urag_connectors_base import DocumentRef
 
@@ -521,11 +540,15 @@ class IngestionService:
             ).first()
             # Même contenu déjà indexé : rien à faire, sauf si des pages sans texte peuvent
             # maintenant être lues par un moteur OCR qui n'avait pas été utilisé.
+            # (ou par l'IA de vision en ligne, activée depuis la dernière lecture : ADR-0046).
             ocr_now_possible = (
                 same is not None
-                and self.ocr is not None
+                and ocr is not None
                 and same.status == "indexed_with_warning"
-                and same.ocr_engine is None
+                and (
+                    same.ocr_engine is None
+                    or (isinstance(ocr, OnlineVisionEngine) and "+vision" not in same.ocr_engine)
+                )
             )
             if same is not None and not ocr_now_possible:
                 conn.execute(
@@ -537,7 +560,20 @@ class IngestionService:
                 )
                 return IngestReport(document_id, "unchanged", same.chunk_count)
 
-        extracted = extract(fetched.path, self.ocr, self.tika_url)
+        extracted = extract(fetched.path, ocr, self.tika_url)
+        if isinstance(ocr, OnlineVisionEngine) and (ocr.sent or ocr.failed):
+            # Pages envoyées à l'IA de vision en ligne : tracées, jamais leur contenu (ADR-0046).
+            from ..audit import record
+
+            with self.db.org(org_id) as conn:
+                record(
+                    conn,
+                    org_id,
+                    "ai.external_ocr",
+                    target_type="document",
+                    target_id=str(document_id),
+                    details={"pages_lues": ocr.sent, "pages_en_echec": ocr.failed, "moteur": "IA en ligne Archivexa"},
+                )
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)

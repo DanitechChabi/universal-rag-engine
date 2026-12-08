@@ -71,3 +71,19 @@ Deux options ont été présentées pour chaque point ; le porteur du projet a r
   rien (défaut fermé).
 - Coût : une requête de vision par page manuscrite, à la charge d'Archivexa dans les quotas.
 - Version de la consigne : `2026-12-p8`.
+
+## Mise en œuvre (8 décembre 2026)
+
+- Reconstitution : consigne `RECONSTRUCTION_RULE`, garde-fou `guard_reconstructions` (un chiffre
+  dans `⟦…⟧` devient `⟦illisible⟧`), réglage `rag.reconstruction`, rendu en pointillés, exports en
+  « [reconstitué : …] ».
+- Manuscrit : route `POST /v1/vision/transcription` de la passerelle (fournisseurs dont le « Modèle
+  de vision » est renseigné, quota de pages par jour) ; moteur `OnlineVisionEngine` (OCR local
+  d'abord, page de confiance < 0,60 envoyée en PNG gris de 2000 px au plus, repli sur le texte local
+  en cas d'échec) ; réglage de source `handwriting_online` (`PUT /sources/{id}/handwriting`),
+  refusé si la politique d'IA n'autorise pas l'envoi des documents ; relecture des documents déjà
+  indexés à l'activation ; audit `source.handwriting_online` et `ai.external_ocr` (nombre de pages,
+  jamais le contenu) ; passage marqué « écriture manuscrite lue par IA en ligne : à vérifier ».
+- Tests : `core/tests/test_reconstitution.py`, `core/tests/test_ocr_vision.py`,
+  `tests/integration/test_reconstitution.py`, `tests/integration/test_manuscrit.py`, tests de la
+  passerelle, parcours Playwright « sources ».

@@ -328,6 +328,28 @@ class OpenAICompatibleAdapter:
             raise ProviderError("dictée : réponse invalide")
         return text_.strip()
 
+    def read_page(self, image: bytes, content_type: str, language: str = "fr") -> str:
+        """Page (manuscrit) → texte, ``POST /vision/transcription`` de la passerelle Archivexa (ADR-0046),
+        qui choisit elle-même le modèle de vision. Ni image ni texte conservés par la passerelle."""
+        import base64
+
+        body = {"image": base64.b64encode(image).decode("ascii"), "type": content_type, "langue": language}
+        try:
+            r = self._client.post(
+                f"{self.base_url}/vision/transcription", headers=self._headers(), json=body, timeout=120.0
+            )
+        except httpx.HTTPError as e:
+            raise ProviderError(f"lecture du manuscrit : {type(e).__name__}") from e
+        if r.status_code != 200:
+            raise ProviderError(_error_message(r))
+        try:
+            text_ = r.json()["text"]
+        except (ValueError, KeyError, TypeError) as e:
+            raise ProviderError("lecture du manuscrit : réponse invalide") from e
+        if not isinstance(text_, str):
+            raise ProviderError("lecture du manuscrit : réponse invalide")
+        return text_.strip()
+
 
 class BedrockAdapter(OpenAICompatibleAdapter):
     """Amazon Bedrock par son API Chat Completions compatible OpenAI (point d'accès

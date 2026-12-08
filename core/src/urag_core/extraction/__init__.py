@@ -98,6 +98,7 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
     blocks: list[Block] = []
     empty: list[int] = []
     low: list[int] = []
+    online: list[int] = []  # pages lues par l'IA de vision en ligne (ADR-0046)
     confidences: list[float] = []
     try:
         for index in range(len(pdf)):
@@ -111,7 +112,9 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
             elif ocr is not None:
                 result = ocr.recognize(page.render(scale=RENDER_DPI / 72).to_pil())
                 confidences.append(result.confidence)
-                if result.confidence < LOW_CONFIDENCE:
+                if result.read_online:
+                    online.append(index + 1)
+                elif result.confidence < LOW_CONFIDENCE:
                     low.append(index + 1)
                 if len(result.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE:
                     blocks.extend(_ocr_blocks(result.text, index + 1))
@@ -130,6 +133,8 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
         warnings.append(f"{len(empty)} page(s) sans texte ({reason})")
     if low:
         warnings.append(f"qualité OCR insuffisante page(s) {', '.join(map(str, low))}")
+    if online:
+        warnings.append(f"{ONLINE_READ} page(s) {', '.join(map(str, online))}")
     return ExtractedDocument(
         blocks,
         count,
@@ -231,7 +236,10 @@ def extract_image(path: Path, ocr=None) -> ExtractedDocument:
             result = ocr.recognize(im.convert("RGB"))
     except OSError as e:
         raise ExtractionError(f"image illisible : {e}") from e
-    warnings = ["qualité OCR insuffisante"] if result.confidence < LOW_CONFIDENCE else []
+    if result.read_online:
+        warnings = [f"{ONLINE_READ} page(s) 1"]
+    else:
+        warnings = ["qualité OCR insuffisante"] if result.confidence < LOW_CONFIDENCE else []
     blocks = _ocr_blocks(result.text, 1) if len(result.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE else []
     return ExtractedDocument(blocks, 1, [] if blocks else [1], "image", warnings, ocr.name, result.confidence)
 
@@ -413,6 +421,8 @@ MAX_UNCOMPRESSED = 512 * 1024 * 1024
 MAX_RATIO = 200  # compression au-delà de 200:1 sur un gros élément : anormale pour un document
 
 
+ONLINE_READ = "manuscrit lu par IA en ligne"
+_ONLINE = re.compile(ONLINE_READ + r" page\(s\) ([\d, ]+)")
 _LOW_OCR = re.compile(r"qualité OCR insuffisante page\(s\) ([\d, ]+)")
 _EMPTY = re.compile(r"(\d+) page\(s\) sans texte")
 
@@ -421,8 +431,11 @@ def passage_warning(warnings: list[str] | None, page_start: int | None, page_end
     """Avertissement à montrer avec un passage (§8.2 : documents illisibles ou incomplets), d'après les
     avertissements d'extraction de sa version (format produit par ``extract_pdf`` ci-dessus)."""
     low: set[int] = set()
+    online: set[int] = set()
     empty = 0
     for w in warnings or []:
+        if m := _ONLINE.search(w):
+            online |= {int(x) for x in m.group(1).replace(" ", "").split(",") if x}
         if m := _LOW_OCR.search(w):
             low |= {int(x) for x in m.group(1).replace(" ", "").split(",") if x}
         if m := _EMPTY.search(w):
@@ -432,6 +445,11 @@ def passage_warning(warnings: list[str] | None, page_start: int | None, page_end
         if pages:
             label = ", ".join(map(str, pages))
             return f"texte reconnu par OCR de qualité insuffisante (page {label}) : à vérifier dans l'original"
+    if online:
+        pages = sorted(p for p in range(page_start or 1, (page_end or page_start or 1) + 1) if p in online)
+        if pages:
+            label = ", ".join(map(str, pages))
+            return f"écriture manuscrite lue par IA en ligne (page {label}) : à vérifier dans l'original"
     if empty:
         return f"document incomplet : {empty} page(s) illisible(s) n'ont pas pu être lues"
     return None

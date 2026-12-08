@@ -10,6 +10,7 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 |---|---|---|
 | `POST` | `/v1/essai` | `{"installation": "<uuid>"}` → jeton d'essai (7 jours) |
 | `POST` | `/v1/chat/completions` | question, avec `Authorization: Bearer <jeton d'essai ou licence>` |
+| `POST` | `/v1/vision/transcription` | page manuscrite mal lue par l'OCR local (ADR-0046) : `{image (base64), type: image/png\|image/jpeg, langue}` → `{text}` |
 | `GET` | `/v1/etat` | passerelle prête, fournisseurs actifs (aucun secret) |
 | `GET` | `/v1/models` | modèle présenté à Ragoria (jeton exigé) |
 | — | `/admin` | page d'administration des clés (voir plus bas) |
@@ -31,6 +32,12 @@ tous les fournisseurs épuisés : `503` avec un message en français.
 - **Rien n'est conservé** : ni question, ni extrait, ni réponse. Seuls des compteurs, dont les clés
   sont des empreintes (installation, licence, adresse IP jamais en clair), dans un magasin Vercel
   Blob **privé**.
+
+- **Manuscrit** (ADR-0046) : seuls les fournisseurs dont le « Modèle de vision » (`modele_vision`)
+  est renseigné reçoivent les pages, avec une consigne de transcription fidèle (`[illisible]` plutôt
+  qu'une invention). Image de 3 Mo au plus (PNG ou JPEG vérifiés). Quota de pages par jour :
+  `ESSAI_PAGES_MANUSCRITES_PAR_JOUR` (20 par défaut) et `LICENCE_PAGES_MANUSCRITES_PAR_JOUR` (200).
+  Aucun modèle de vision : `503`. L'image n'est pas conservée.
 
 ## Mise en ligne (Vercel)
 
@@ -56,7 +63,9 @@ Ajouter, modifier, retirer et ordonner les fournisseurs sans passer par Vercel.
 1. Vercel → Settings → Environment Variables : `ADMIN_MOT_DE_PASSE` (« Sensitive », 12 caractères au
    moins), puis redéployer. Sans ce réglage, la page et ses routes répondent `404`.
 2. Ouvrir `https://<passerelle>/admin`, se connecter. « Tester la clé » interroge `GET <adresse>/models`
-   du fournisseur : le modèle se choisit dans la liste renvoyée, jamais au hasard.
+   du fournisseur : le modèle se choisit dans la liste renvoyée, jamais au hasard. Le « Modèle de
+   vision » (lecture du manuscrit) se renseigne de même, d'après la documentation du fournisseur ;
+   vide, le fournisseur ne reçoit aucune page.
 3. « Enregistrer » : la liste est stockée **chiffrée** (AES-256-GCM, clé dérivée de
    `PASSERELLE_SECRET`) dans le magasin Blob privé et remplace `PASSERELLE_FOURNISSEURS`. Prise en
    compte en moins d'une minute.

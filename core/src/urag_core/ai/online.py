@@ -149,3 +149,26 @@ def online_adapter(router):
         if model.name == PROVIDER_NAME and model.locality == "external" and hasattr(adapter, "transcribe"):
             return model, adapter
     return None
+
+
+def vision_reader(conn, org_id: uuid.UUID, box):
+    """Lecteur de page manuscrite par l'IA de vision en ligne (ADR-0046) : ``(png) -> texte``, ou ``None``
+    si l'organisation ne l'autorise pas (politique d'IA sans envoi externe des documents, plafond de
+    consommation atteint, IA en ligne Archivexa non configurée). L'accord par source est vérifié par
+    l'indexation (réglage ``handwriting_online``)."""
+    from ..rag import load_policy
+    from ..usage import external_allowed
+    from . import DataKind
+    from .catalog import load_router
+
+    if box is None or not load_policy(conn, org_id).allows_external({DataKind.DOCUMENTS}):
+        return None
+    if not external_allowed(conn, org_id, None):
+        return None
+    found = online_adapter(load_router(conn, org_id, box))
+    if found is None:
+        return None
+    _, adapter = found
+    if not hasattr(adapter, "read_page"):
+        return None
+    return lambda png: adapter.read_page(png, "image/png")

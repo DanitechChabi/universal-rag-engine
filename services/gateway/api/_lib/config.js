@@ -33,7 +33,8 @@ function depuisReglages(env) {
   return liste
     .filter((f) => f && f.nom && f.url && f.cle && f.modele && env[f.cle])
     .map((f) => ({ nom: f.nom, url: f.url, modele: f.modele, parametres: f.parametres || undefined,
-                   modeleAudio: f.modele_audio || undefined, valeurCle: env[f.cle] }));
+                   modeleAudio: f.modele_audio || undefined,
+                   modeleVision: f.modele_vision || undefined, valeurCle: env[f.cle] }));
 }
 
 function normaliser(f) {

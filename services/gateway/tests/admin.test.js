@@ -73,7 +73,7 @@ test("liste : clés masquées ; enregistrement : en-tête exigé, clé conservé
 
   const l = await (await lister(req("GET", undefined, { cookie }), ctx)).json();
   assert.equal(l.origine, "reglages");
-  assert.deepEqual(l.fournisseurs, [{ nom: "groq", url: "https://api.groq.exemple/v1", modele: "m1", modele_audio: "", parametres: null, cle: "…1234" }]);
+  assert.deepEqual(l.fournisseurs, [{ nom: "groq", url: "https://api.groq.exemple/v1", modele: "m1", modele_audio: "", modele_vision: "", parametres: null, cle: "…1234" }]);
   assert.ok(!JSON.stringify(l).includes("gsk_ancienne"));
 
   const nouvelle = {

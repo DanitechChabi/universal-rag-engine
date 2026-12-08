@@ -991,3 +991,21 @@ dialog.permission h2 { margin-top: 0; }
 .illegible:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .reconstructed-note { align-items: flex-start; line-height: 1.45; }
 .reconstructed-swatch { flex: none; width: 16px; margin-top: 8px; border-bottom: 2px dotted var(--gold); }
+
+/* Lecture du manuscrit par l'IA en ligne (ADR-0046) : réglage d'une source */
+.handwriting {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.handwriting p {
+  margin: 0;
+}
+.handwriting-reason {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 8px;
+  padding: 6px 10px;
+}

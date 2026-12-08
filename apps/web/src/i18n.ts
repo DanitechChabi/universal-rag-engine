@@ -482,6 +482,11 @@ export const t = {
       allowed ? `Dossiers autorisés par l'installation : ${allowed} (et leurs sous-dossiers).` : "Aucun dossier n'est autorisé par l'installation.",
     inherit: "Les personnes autorisées sur l'espace voient les documents de cette source",
     inheritHelp: "Décoché, les documents restent invisibles à tous (fermé par défaut).",
+    handwriting: "Lire l'écriture manuscrite avec l'IA en ligne d'Archivexa",
+    handwritingHelp:
+      "Les pages que la lecture locale déchiffre mal (écriture à la main, scan flou) sont envoyées, en image, à l'IA de vision d'Archivexa. Chaque envoi est tracé dans le journal d'audit et les passages lus ainsi restent marqués « à vérifier dans l'original ».",
+    handwritingOn: "Lecture du manuscrit activée : la source est relue.",
+    handwritingOff: "Lecture du manuscrit désactivée : plus aucune page n'est envoyée.",
     save: "Enregistrer",
     create: "Créer et synchroniser",
     cancel: "Annuler",

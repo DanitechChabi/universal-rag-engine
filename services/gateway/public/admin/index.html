@@ -87,6 +87,7 @@
       <div><label>Clé d'API</label><input data-champ="cle" type="password" autocomplete="off"></div>
       <div><label>Modèle</label><input data-champ="modele" list="" placeholder="Tester la clé pour voir la liste"></div>
       <div><label>Modèle audio pour la dictée (facultatif, ex. whisper-large-v3-turbo)</label><input data-champ="modele_audio" list="" placeholder="Vide : pas de dictée avec ce fournisseur"></div>
+      <div><label>Modèle de vision pour le manuscrit (facultatif, nom exact d'après la documentation du fournisseur)</label><input data-champ="modele_vision" list="" placeholder="Vide : pas de lecture du manuscrit avec ce fournisseur"></div>
       <div><label>Réglages avancés (JSON, facultatif)</label><input data-champ="parametres" placeholder='{"reasoning_effort":"low"}'></div>
     </div>
     <div class="actions">
@@ -120,7 +121,7 @@
 
   function lireFormulaire() {
     document.querySelectorAll("#liste .ligne").forEach((el, i) => {
-      for (const champ of ["nom", "url", "modele", "modele_audio", "parametres", "cle"]) lignes[i][champ] = el.querySelector(`[data-champ="${champ}"]`).value;
+      for (const champ of ["nom", "url", "modele", "modele_audio", "modele_vision", "parametres", "cle"]) lignes[i][champ] = el.querySelector(`[data-champ="${champ}"]`).value;
     });
   }
 
@@ -130,7 +131,7 @@
     lignes.forEach((l, i) => {
       const el = $("modele-ligne").content.firstElementChild.cloneNode(true);
       el.querySelector(".rang").textContent = i === 0 ? "1 — utilisé en premier" : `${i + 1} — secours`;
-      for (const champ of ["nom", "url", "modele", "modele_audio", "parametres", "cle"]) el.querySelector(`[data-champ="${champ}"]`).value = l[champ] || "";
+      for (const champ of ["nom", "url", "modele", "modele_audio", "modele_vision", "parametres", "cle"]) el.querySelector(`[data-champ="${champ}"]`).value = l[champ] || "";
       const cle = el.querySelector('[data-champ="cle"]');
       cle.placeholder = l.apercu ? `${l.apercu} (inchangée si vide)` : "Coller la clé ici";
       const pre = el.querySelector('[data-champ="prereglage"]');
@@ -140,6 +141,7 @@
       dl.id = `modeles-${++compteur}`;
       el.querySelector('[data-champ="modele"]').setAttribute("list", dl.id);
       el.querySelector('[data-champ="modele_audio"]').setAttribute("list", dl.id);
+      el.querySelector('[data-champ="modele_vision"]').setAttribute("list", dl.id);
       for (const m of l.modeles || []) { const o = document.createElement("option"); o.value = m; dl.appendChild(o); }
       el.querySelector('[data-action="monter"]').disabled = i === 0;
       el.querySelector('[data-action="descendre"]').disabled = i === lignes.length - 1;
@@ -179,7 +181,7 @@
     $("origine").textContent = corps.origine === "page"
       ? "Liste enregistrée depuis cette page."
       : "Liste actuelle : réglages Vercel. Au premier enregistrement, la liste de cette page les remplace.";
-    lignes = corps.fournisseurs.map((f) => ({ nom: f.nom, ancien_nom: f.nom, url: f.url, modele: f.modele, modele_audio: f.modele_audio || "",
+    lignes = corps.fournisseurs.map((f) => ({ nom: f.nom, ancien_nom: f.nom, url: f.url, modele: f.modele, modele_audio: f.modele_audio || "", modele_vision: f.modele_vision || "",
       parametres: f.parametres ? JSON.stringify(f.parametres) : "", cle: "", apercu: f.cle }));
     dessiner();
   }
@@ -193,7 +195,7 @@
     charger();
   });
 
-  $("ajouter").addEventListener("click", () => { lireFormulaire(); lignes.push({ nom: "", url: "", modele: "", modele_audio: "", parametres: "", cle: "" }); dessiner(); });
+  $("ajouter").addEventListener("click", () => { lireFormulaire(); lignes.push({ nom: "", url: "", modele: "", modele_audio: "", modele_vision: "", parametres: "", cle: "" }); dessiner(); });
 
   $("enregistrer").addEventListener("click", async () => {
     lireFormulaire();
@@ -202,7 +204,7 @@
       fournisseurs = lignes.map((l, i) => {
         let parametres = null;
         if (l.parametres.trim()) { try { parametres = JSON.parse(l.parametres); } catch { throw new Error(`Ligne ${i + 1} : réglages avancés invalides (JSON).`); } }
-        return { nom: l.nom.trim(), ancien_nom: l.ancien_nom, url: l.url.trim(), modele: l.modele.trim(), modele_audio: (l.modele_audio || "").trim(), parametres, cle: l.cle.trim() };
+        return { nom: l.nom.trim(), ancien_nom: l.ancien_nom, url: l.url.trim(), modele: l.modele.trim(), modele_audio: (l.modele_audio || "").trim(), modele_vision: (l.modele_vision || "").trim(), parametres, cle: l.cle.trim() };
       });
     } catch (e) { message(e.message, false); return; }
     const { r, corps } = await appel("/api/admin/fournisseurs", { method: "PUT", headers: ENTETES, body: JSON.stringify({ fournisseurs }) });

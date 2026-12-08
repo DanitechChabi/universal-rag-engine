@@ -11,9 +11,16 @@ type Detail = {
   name: string;
   kind: string;
   credentials_configured?: boolean;
-  config: { roots?: string[]; mode?: string; delegated_user?: string; shared_drive_ids?: string[]; public_links?: string };
+  config: {
+    roots?: string[];
+    mode?: string;
+    delegated_user?: string;
+    shared_drive_ids?: string[];
+    public_links?: string;
+  };
   inherit_space_access: boolean;
   space: { id: string; name: string };
+  handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
 /** Création ou modification d'une source « fichiers locaux » ou « Google Drive » (§10.5, ADR-0032). */
@@ -44,7 +51,10 @@ export function SourceForm({
     const folder = await desktop.pickFolder();
     const area = rootsRef.current;
     if (!folder || !area) return;
-    const lines = area.value.split("\n").map((l) => l.trim()).filter((l) => l && !allowedRoots.includes(l.replace(/[\\/]$/, "")));
+    const lines = area.value
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !allowedRoots.includes(l.replace(/[\\/]$/, "")));
     if (!lines.includes(folder)) lines.push(folder);
     area.value = lines.join("\n");
   }
@@ -52,33 +62,43 @@ export function SourceForm({
   const drive = kind === "google_drive";
   const save = useMutation({
     mutationFn: async (f: FormData) => {
-      if (drive) return saveDrive(f);
-      const roots = String(f.get("roots") ?? "")
-        .split("\n")
-        .map((x) => x.trim())
-        .filter(Boolean);
-      const inherit = Boolean(f.get("inherit"));
-      const name = String(f.get("name") ?? "").trim();
-      if (sourceId) {
-        const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, {
-          name,
-          config: { ...(detail.data?.config ?? {}), roots },
-          inherit_space_access: inherit,
-        });
-        return r.resync ? s.updatedResync : s.updated;
+      const message = drive ? await saveDrive(f) : await saveLocal(f);
+      const before = detail.data?.handwriting?.enabled ?? false;
+      const wanted = Boolean(f.get("handwriting"));
+      if (sourceId && detail.data?.handwriting && wanted !== before) {
+        await put(`/sources/${sourceId}/handwriting`, { enabled: wanted });
+        return wanted ? s.handwritingOn : s.handwritingOff;
       }
-      const created = await post<{ id: string }>("/sources", {
-        kind: "local_files",
-        name,
-        space_id: f.get("space"),
-        config: { roots },
-        inherit_space_access: inherit,
-      });
-      await post(`/sources/${created.id}/sync`, { mode: "full" });
-      return s.created;
+      return message;
     },
     onSuccess: onDone,
   });
+
+  async function saveLocal(f: FormData): Promise<string> {
+    const roots = String(f.get("roots") ?? "")
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const inherit = Boolean(f.get("inherit"));
+    const name = String(f.get("name") ?? "").trim();
+    if (sourceId) {
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, {
+        name,
+        config: { ...(detail.data?.config ?? {}), roots },
+        inherit_space_access: inherit,
+      });
+      return r.resync ? s.updatedResync : s.updated;
+    }
+    const created = await post<{ id: string }>("/sources", {
+      kind: "local_files",
+      name,
+      space_id: f.get("space"),
+      config: { roots },
+      inherit_space_access: inherit,
+    });
+    await post(`/sources/${created.id}/sync`, { mode: "full" });
+    return s.created;
+  }
 
   async function saveDrive(f: FormData): Promise<string> {
     const config = {
@@ -102,8 +122,13 @@ export function SourceForm({
     const name = String(f.get("name") ?? "").trim();
     const inherit = Boolean(f.get("inherit"));
     if (sourceId) {
-      if (credentials) await put(`/sources/${sourceId}/credentials`, { credentials });
-      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, { name, config, inherit_space_access: inherit });
+      if (credentials)
+        await put(`/sources/${sourceId}/credentials`, { credentials });
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, {
+        name,
+        config,
+        inherit_space_access: inherit,
+      });
       return r.resync ? s.updatedResync : s.updated;
     }
     if (!credentials) throw new Error(s.driveKeyRequired);
@@ -128,8 +153,14 @@ export function SourceForm({
   }
 
   return (
-    <form className="card card-pad form-grid" onSubmit={submit} aria-label={d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}>
-      <h2 className="span-all">{d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}</h2>
+    <form
+      className="card card-pad form-grid"
+      onSubmit={submit}
+      aria-label={d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}
+    >
+      <h2 className="span-all">
+        {d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}
+      </h2>
       {drive && <p className="small muted span-all">{s.driveIntro}</p>}
       {save.error && (
         <div className="alert alert-error span-all" role="alert">
@@ -138,12 +169,24 @@ export function SourceForm({
       )}
       <div className="field">
         <label htmlFor="sf-name">{s.name}</label>
-        <input className="input" id="sf-name" name="name" required maxLength={200} defaultValue={d?.name ?? ""} />
+        <input
+          className="input"
+          id="sf-name"
+          name="name"
+          required
+          maxLength={200}
+          defaultValue={d?.name ?? ""}
+        />
       </div>
       <div className="field">
         <label htmlFor="sf-space">{s.space}</label>
         {d ? (
-          <input className="input" id="sf-space" value={d.space.name} disabled />
+          <input
+            className="input"
+            id="sf-space"
+            value={d.space.name}
+            disabled
+          />
         ) : spaces.data && spaces.data.items.length === 0 ? (
           <p className="small text-danger">{s.noSpace}</p>
         ) : (
@@ -160,53 +203,112 @@ export function SourceForm({
         <>
           <div className="field">
             <label htmlFor="sf-delegated">{s.driveDelegated}</label>
-            <input className="input" id="sf-delegated" name="delegated" type="email" required defaultValue={d?.config.delegated_user ?? ""} placeholder="admin@votre-domaine.com" />
+            <input
+              className="input"
+              id="sf-delegated"
+              name="delegated"
+              type="email"
+              required
+              defaultValue={d?.config.delegated_user ?? ""}
+              placeholder="admin@votre-domaine.com"
+            />
             <span className="small muted">{s.driveDelegatedHelp}</span>
           </div>
           <div className="field">
             <label htmlFor="sf-key">{s.driveKey}</label>
-            <input className="input" id="sf-key" name="key" type="file" accept=".json,application/json" required={!d} />
-            <span className="small muted">{d?.credentials_configured ? s.driveKeyKept : s.driveKeyHelp}</span>
+            <input
+              className="input"
+              id="sf-key"
+              name="key"
+              type="file"
+              accept=".json,application/json"
+              required={!d}
+            />
+            <span className="small muted">
+              {d?.credentials_configured ? s.driveKeyKept : s.driveKeyHelp}
+            </span>
           </div>
           <div className="field span-all">
             <label htmlFor="sf-drives">{s.driveIds}</label>
-            <textarea className="input mono" id="sf-drives" name="drives" rows={2} defaultValue={(d?.config.shared_drive_ids ?? []).join("\n")} />
+            <textarea
+              className="input mono"
+              id="sf-drives"
+              name="drives"
+              rows={2}
+              defaultValue={(d?.config.shared_drive_ids ?? []).join("\n")}
+            />
             <span className="small muted">{s.driveIdsHelp}</span>
           </div>
           <label className="check span-all">
-            <input type="checkbox" name="public" defaultChecked={d?.config.public_links === "space"} />
+            <input
+              type="checkbox"
+              name="public"
+              defaultChecked={d?.config.public_links === "space"}
+            />
             {s.drivePublic}
           </label>
         </>
       ) : (
-      <div className="field span-all">
-        <label htmlFor="sf-roots">{s.roots}</label>
-        <textarea
-          className="input mono"
-          id="sf-roots"
-          ref={rootsRef}
-          name="roots"
-          rows={3}
-          required
-          defaultValue={(d?.config.roots ?? []).join("\n") || (allowedRoots[0] ? `${allowedRoots[0]}/` : "")}
-        />
-        {isDesktop() && (
-          <div>
-            <button className="btn small" type="button" onClick={browse}>
-              {t.desktop.browse}
-            </button>
-          </div>
-        )}
-        <span className="small muted">{s.rootsHelp(allowedRoots.join(", "))}</span>
-      </div>
+        <div className="field span-all">
+          <label htmlFor="sf-roots">{s.roots}</label>
+          <textarea
+            className="input mono"
+            id="sf-roots"
+            ref={rootsRef}
+            name="roots"
+            rows={3}
+            required
+            defaultValue={
+              (d?.config.roots ?? []).join("\n") ||
+              (allowedRoots[0] ? `${allowedRoots[0]}/` : "")
+            }
+          />
+          {isDesktop() && (
+            <div>
+              <button className="btn small" type="button" onClick={browse}>
+                {t.desktop.browse}
+              </button>
+            </div>
+          )}
+          <span className="small muted">
+            {s.rootsHelp(allowedRoots.join(", "))}
+          </span>
+        </div>
       )}
       <label className="check span-all">
-        <input type="checkbox" name="inherit" defaultChecked={d?.inherit_space_access ?? isDesktop()} />
+        <input
+          type="checkbox"
+          name="inherit"
+          defaultChecked={d?.inherit_space_access ?? isDesktop()}
+        />
         {s.inherit}
       </label>
       <p className="small muted span-all">{s.inheritHelp}</p>
+      {d?.handwriting && (
+        <div className="span-all handwriting">
+          <label className="check">
+            <input
+              type="checkbox"
+              name="handwriting"
+              defaultChecked={d.handwriting.enabled}
+              disabled={!d.handwriting.available && !d.handwriting.enabled}
+            />
+            {s.handwriting}
+          </label>
+          <p className="small muted">{s.handwritingHelp}</p>
+          {!d.handwriting.available && d.handwriting.reason && (
+            <p className="small handwriting-reason" role="note">
+              {d.handwriting.reason}
+            </p>
+          )}
+        </div>
+      )}
       <div className="row-actions start span-all">
-        <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+        <button
+          className="btn btn-primary"
+          type="submit"
+          disabled={save.isPending}
+        >
           {d ? s.save : s.create}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onCancel}>

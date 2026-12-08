@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, modeles, transcrire } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, lirePage, modeles, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -250,4 +250,76 @@ test("dictée : jeton, taille, format, langue contrôlés ; aucun fournisseur au
   const r = await transcrire(reqAudio(await jetonEssai(memoire(), sansAudio)), { env: sansAudio, store: memoire(), fetchFn: ok, maintenant: T0 });
   assert.equal(r.status, 503);
   assert.match((await r.json()).error.message, /dictée en ligne/);
+});
+
+// ------------------------------------------------------------------ manuscrit (ADR-0046)
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(500)]).toString("base64");
+
+function envVision(extra = {}) {
+  return env({
+    PASSERELLE_FOURNISSEURS: JSON.stringify([
+      { nom: "texte-seul", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" },
+      { nom: "vision-a", url: "https://deux.exemple/v1", cle: "CLE_DEUX", modele: "m2", modele_vision: "vision-a" },
+      { nom: "vision-b", url: "https://trois.exemple/v1", cle: "CLE_TROIS", modele: "m3", modele_vision: "vision-b" },
+    ]),
+    CLE_TROIS: "k3", ESSAI_PAGES_MANUSCRITES_PAR_JOUR: "2", ...extra,
+  });
+}
+
+function reqPage(jeton, corps = { image: PNG, type: "image/png" }) {
+  return new Request("https://passerelle.exemple/v1/vision/transcription", {
+    method: "POST", body: JSON.stringify(corps),
+    headers: { "content-type": "application/json", ...(jeton ? { authorization: `Bearer ${jeton}` } : {}) },
+  });
+}
+
+test("manuscrit : relais vers les modèles de vision, bascule si saturé, quota de pages séparé", async () => {
+  const store = memoire();
+  const e = envVision();
+  const jeton = await jetonEssai(store, e);
+  const vus = [];
+  const fetchFn = async (url, init) => {
+    vus.push({ url, corps: JSON.parse(init.body) });
+    if (url.startsWith("https://deux")) return new Response("{}", { status: 429, headers: { "retry-after": "60" } });
+    return Response.json({ choices: [{ message: { content: "  Reçu de M. Adjovi : 25 000 FCFA.  " } }], id: "interne" });
+  };
+  const r = await lirePage(reqPage(jeton), { env: e, store, fetchFn, maintenant: T0 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { text: "Reçu de M. Adjovi : 25 000 FCFA." });
+  assert.equal(r.headers.get("x-ragoria-fournisseur"), "vision-b");
+  assert.deepEqual(vus.map((v) => [v.url, v.corps.model]), [
+    ["https://deux.exemple/v1/chat/completions", "vision-a"],
+    ["https://trois.exemple/v1/chat/completions", "vision-b"],
+  ]);
+  const contenu = vus[1].corps.messages[0].content;
+  assert.match(contenu[0].text, /n'invente rien/);
+  assert.equal(contenu[1].image_url.url, `data:image/png;base64,${PNG}`);
+  assert.equal(vus[1].corps.temperature, 0);
+  assert.equal(store.m.get("pause/vision-a/vision"), T0 + 60);
+
+  assert.equal((await lirePage(reqPage(jeton), { env: e, store, fetchFn, maintenant: T0 + 70 })).status, 200);
+  const trop = await lirePage(reqPage(jeton), { env: e, store, fetchFn, maintenant: T0 + 71 });
+  assert.equal(trop.status, 429);
+  assert.match((await trop.json()).error.message, /2 pages manuscrites/);
+  assert.deepEqual([...store.m.keys()].filter((k) => k.startsWith("quota/")), [], "quota des questions intact");
+});
+
+test("manuscrit : jeton, format et taille contrôlés ; sans modèle de vision → 503", async () => {
+  const store = memoire();
+  const e = envVision();
+  const jeton = await jetonEssai(store, e);
+  const ok = async () => Response.json({ choices: [{ message: { content: "x" } }] });
+  const ctx = { env: e, store, fetchFn: ok, maintenant: T0 };
+  assert.equal((await lirePage(reqPage(null), ctx)).status, 401);
+  assert.equal((await lirePage(reqPage(jeton, { image: PNG, type: "image/gif" }), ctx)).status, 415);
+  assert.equal((await lirePage(reqPage(jeton, { image: "PHN2Zz4=", type: "image/png" }), ctx)).status, 415);
+  assert.equal((await lirePage(reqPage(jeton, { type: "image/png" }), ctx)).status, 400);
+  const gros = "iVBORw0KGgo" + "A".repeat(4 * 1024 * 1024);
+  assert.equal((await lirePage(reqPage(jeton, { image: gros, type: "image/png" }), ctx)).status, 413);
+  assert.equal((await lirePage(reqPage(jeton, { image: PNG, type: "image/png", langue: "fra" }), ctx)).status, 400);
+
+  const sans = env({ PASSERELLE_FOURNISSEURS: JSON.stringify([{ nom: "t", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" }]) });
+  const j2 = await jetonEssai(memoire(), sans);
+  assert.equal((await lirePage(reqPage(j2), { env: sans, store: memoire(), fetchFn: ok, maintenant: T0 })).status, 503);
 });

@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover
 
 
 from urag_core.audit import record
+from urag_core.ingestion import HANDWRITING_KEY
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
 from urag_core.sources import open_connector, store_source_secret
@@ -304,6 +305,7 @@ def update_source(
     if body.config is not None:
         if SECRET_FIELDS & {k.lower() for k in body.config}:
             raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
+        body.config.pop(HANDWRITING_KEY, None)  # réglé par sa propre route (ADR-0046)
         try:
             load_connector_class(row.kind)(dict(body.config))  # dossiers autorisés, paramètres valides
         except AccessDeniedError as e:
@@ -316,8 +318,10 @@ def update_source(
             conn.execute(text("UPDATE sources SET name = :n WHERE id = :s"), {"n": body.name.strip(), "s": source_id})
         if body.config is not None:
             conn.execute(
-                text("UPDATE sources SET config = CAST(:c AS jsonb) WHERE id = :s"),
-                {"c": json.dumps(body.config), "s": source_id},
+                text("""UPDATE sources SET config = CAST(:c AS jsonb)
+                        || jsonb_strip_nulls(jsonb_build_object(CAST(:k AS text), config->CAST(:k AS text)))
+                        WHERE id = :s"""),
+                {"c": json.dumps(body.config), "k": HANDWRITING_KEY, "s": source_id},
             )
         if body.inherit_space_access is not None:
             conn.execute(
@@ -346,6 +350,69 @@ def update_source(
     return {"resync": resync, "job_id": job_id}
 
 
+class HandwritingIn(BaseModel):
+    enabled: bool
+
+
+def _handwriting_available(conn, state: AppState, org_id: uuid.UUID) -> tuple[bool, str | None]:
+    from urag_core.ai.online import vision_reader
+
+    if vision_reader(conn, org_id, state.secrets) is not None:
+        return True, None
+    return False, (
+        "La lecture du manuscrit utilise l'IA en ligne d'Archivexa : elle demande que la politique d'IA "
+        "de l'organisation autorise l'envoi des documents à un service externe (Administration → IA)."
+    )
+
+
+@router.put("/sources/{source_id}/handwriting")
+def set_handwriting(
+    source_id: uuid.UUID,
+    body: HandwritingIn,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Lire l'écriture manuscrite de cette source avec l'IA de vision en ligne (ADR-0046). Désactivé par
+    défaut ; les pages entières des scans mal lus quittent alors la machine à l'indexation. L'activation
+    relance une synchronisation complète : les pages déjà indexées sont relues."""
+    with state.db.org(user.org_id) as conn:
+        row = _source_row(conn, source_id)
+        if row.kind == "user_upload":
+            raise problem(422, "source.personal", "Source « Mes documents » : paramètres non modifiables")
+        if body.enabled:
+            ok, reason = _handwriting_available(conn, state, user.org_id)
+            if not ok:
+                raise problem(422, "source.handwriting_unavailable", reason)
+        conn.execute(
+            text(
+                "UPDATE sources SET config = config || jsonb_build_object(CAST(:k AS text), CAST(:v AS boolean)) "
+                "WHERE id = :s"
+            ),
+            {"k": HANDWRITING_KEY, "v": body.enabled, "s": source_id},
+        )
+        job_id = None
+        enabled = conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one()
+        if body.enabled and enabled:
+            job_id = enqueue(
+                conn,
+                user.org_id,
+                "sync_source",
+                {"source_id": str(source_id), "mode": "full"},
+                dedup_key=f"sync:{source_id}",
+                priority=20,
+            )
+        record(
+            conn,
+            user.org_id,
+            "source.handwriting_online",
+            actor=user.user_id,
+            target_type="source",
+            target_id=str(source_id),
+            details={"active": body.enabled},
+        )
+    return {"enabled": body.enabled, "job_id": str(job_id) if job_id else None}
+
+
 @router.get("/sources/{source_id}")
 def source_detail(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
@@ -362,6 +429,8 @@ def source_detail(
         ).first()
     if r is None:
         raise problem(404, "source.not_found", "Source introuvable")
+    with state.db.org(user.org_id) as conn:
+        available, why = _handwriting_available(conn, state, user.org_id)
     try:
         last = json.loads(r.last_sync_status) if r.last_sync_status else None
     except ValueError:
@@ -379,6 +448,7 @@ def source_detail(
         "last_sync_at": r.last_sync_at,
         "last_sync": last,
         "incremental": r.incremental,
+        "handwriting": {"enabled": bool((r.config or {}).get(HANDWRITING_KEY)), "available": available, "reason": why},
     }
 
 

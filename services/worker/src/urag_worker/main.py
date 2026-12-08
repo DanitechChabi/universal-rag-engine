@@ -187,14 +187,17 @@ class Worker:
 
 
 def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
+    box = None
     if settings.master_key_file is not None:
         from urag_core.security import SecretBox, load_master_key
         from urag_core.sources import configure_secrets
 
-        configure_secrets(SecretBox(load_master_key(settings.master_key_file)))  # identifiants des sources
+        box = SecretBox(load_master_key(settings.master_key_file))
+        configure_secrets(box)  # identifiants des sources
     db = Database(settings.database_url, pool_size=4)
     api_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
     encoder = encoder or build_encoder(settings)
+    from urag_core.ai.online import vision_reader
     from urag_core.ocr import build_engine
 
     ingestion = IngestionService(
@@ -204,6 +207,7 @@ def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
         settings.tmp_dir,
         ocr=build_engine(settings.ocr_engine),
         tika_url=settings.tika_url,
+        vision_for=lambda conn, org_id: vision_reader(conn, org_id, box),  # manuscrit (ADR-0046)
     )
     return Worker(db, ingestion)
 

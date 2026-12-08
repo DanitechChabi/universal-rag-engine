@@ -77,12 +77,13 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | PUT | `/spaces/{id}/grants` | OA, SA | utilisateurs et groupes autorisés |
 | GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur |
 | POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `credentials` chiffrés, jamais renvoyés |
-| GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) |
+| GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
 | DELETE | `/sources/{id}` | DA, OA, SA | retire de l'index (tâche) ; **ne touche jamais la source d'origine** |
 | POST | `/sources/{id}/test` | DA, OA, SA | `ConnectionReport` (sans secret) |
 | POST | `/sources/{id}/sync` | DA, OA, SA | `{mode: "incremental" \| "full"}` ⇒ 202 + tâche |
 | POST | `/sources/{id}/disable`, `/enable` | DA, OA, SA | — |
+| PUT | `/sources/{id}/handwriting` | DA, OA, SA | `{enabled}` : lecture du manuscrit par l'IA de vision en ligne (ADR-0046), désactivée par défaut ; 422 `source.handwriting_unavailable` si la politique d'IA n'autorise pas l'envoi des documents ; l'activation relance une synchronisation complète (`job_id`) ; audit `source.handwriting_online`, puis `ai.external_ocr` (nombre de pages, jamais le contenu) |
 
 ### Identités externes (ADR-0016)
 

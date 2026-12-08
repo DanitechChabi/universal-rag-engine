@@ -43,6 +43,7 @@ class AppState:
 
     @cached_property
     def ingestion(self) -> IngestionService:
+        from urag_core.ai.online import vision_reader
         from urag_core.ocr import build_engine
 
         return IngestionService(
@@ -52,6 +53,7 @@ class AppState:
             self.settings.tmp_dir,
             ocr=build_engine(self.settings.ocr_engine),
             tika_url=self.settings.tika_url,
+            vision_for=lambda conn, org_id: vision_reader(conn, org_id, self.secrets),
         )
 
     def warm_up(self) -> None:
