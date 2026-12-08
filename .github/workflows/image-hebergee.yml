@@ -1,0 +1,58 @@
+name: Image hébergée (tout-en-un)
+
+# ADR-0045 : image publiée dans le registre GitHub (ghcr.io), privée comme le dépôt ; l'hébergeur la
+# tire avec un jeton en lecture seule. Construite à la demande ou quand son contenu change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/phase-9-assistant]
+    paths:
+      - "core/**"
+      - "connectors/**"
+      - "services/**"
+      - "database/**"
+      - "apps/web/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "pnpm-lock.yaml"
+      - "infrastructure/docker/hosted*"
+      - ".github/workflows/image-hebergee.yml"
+
+concurrency:
+  group: image-hebergee-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nom de l'image
+        id: nom
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ragoria-heberge" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construction et essai de démarrage
+        run: |
+          docker build -f infrastructure/docker/hosted.Dockerfile -t ragoria-heberge:essai .
+          # Essai : le conteneur doit refuser de démarrer sans mot de passe administrateur (premier démarrage).
+          if docker run --rm -e URAG_DATA_DIR=/tmp/essai ragoria-heberge:essai > sortie.txt 2>&1; then
+            echo "démarrage accepté sans mot de passe administrateur" >&2; exit 1
+          fi
+          grep -q "URAG_ADMIN_PASSWORD" sortie.txt
+      - name: Publication
+        run: |
+          IMG=${{ steps.nom.outputs.image }}
+          docker tag ragoria-heberge:essai "$IMG:${GITHUB_SHA::12}"
+          docker tag ragoria-heberge:essai "$IMG:latest"
+          docker push "$IMG:${GITHUB_SHA::12}"
+          docker push "$IMG:latest"

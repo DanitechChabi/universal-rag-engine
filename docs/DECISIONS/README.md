@@ -48,5 +48,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0042](ADR-0042-preferences-de-reponse.md) | Préférences de réponse de chaque utilisateur (longueur, présentation), en listes fermées | acceptée |
 | [ADR-0043](ADR-0043-pour-aller-plus-loin.md) | « Pour aller plus loin » : analyses des documents cités proposées sans appel au modèle | acceptée |
 | [ADR-0044](ADR-0044-couverture-periodes-et-documents.md) | Questions sur plusieurs périodes ou documents : une recherche par période ou document, chacun représenté | acceptée |
+| [ADR-0045](ADR-0045-mode-heberge-tout-en-un.md) | Mode hébergé : Ragoria entier dans un seul conteneur (hébergeur à application unique) | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

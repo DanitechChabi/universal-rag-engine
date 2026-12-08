@@ -78,6 +78,12 @@ class Launcher:
     models_from: Path | None = None
     skip_models: bool = False  # tests : encodeur fourni par le test
     encoder_override: object = None
+    # Mode hébergé (ADR-0045) : adresse d'écoute fixe et organisation nommée ; poste : 127.0.0.1, port libre.
+    bind_host: str = "127.0.0.1"
+    bind_port: int | None = None
+    org_name: str = "Mon espace"
+    org_slug: str = "mon-espace"
+    space: tuple[str, str] = ("Mes documents", "Dossiers de ce poste")
 
     def __post_init__(self) -> None:
         self.pg = Postgres(self.resources.pg_bin, self.data / "pgdata", self.data / "logs" / "postgres.log")
@@ -176,14 +182,13 @@ class Launcher:
                 name = getpass.getuser()
             except Exception:  # noqa: BLE001
                 name = "Administrateur"
-            ids = bootstrap(superuser, "Mon espace", "mon-espace", "admin", s.admin_password, name)
+            ids = bootstrap(superuser, self.org_name, self.org_slug, "admin", s.admin_password, name)
             # Poste mono-utilisateur : un espace prêt à recevoir des dossiers, ouvert à l'administrateur local.
             engine = create_engine(superuser)
             with engine.begin() as conn:
                 space = conn.execute(
-                    text("""INSERT INTO spaces (org_id, name, description) VALUES (:o, 'Mes documents',
-                            'Dossiers de ce poste') RETURNING id"""),
-                    {"o": ids["org_id"]},
+                    text("INSERT INTO spaces (org_id, name, description) VALUES (:o, :n, :d) RETURNING id"),
+                    {"o": ids["org_id"], "n": self.space[0], "d": self.space[1]},
                 ).scalar_one()
                 conn.execute(
                     text("""INSERT INTO space_grants (org_id, space_id, principal_type, principal_id)
@@ -306,7 +311,7 @@ class Launcher:
         from urag_worker.main import build
 
         os.environ.setdefault("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(Path.home()))
-        port = free_port()
+        port = self.bind_port or free_port()
         settings = self.settings(s, port)
         box = SecretBox(bytes.fromhex(s.master_key))
         from datetime import timedelta
@@ -316,8 +321,9 @@ class Launcher:
         state = AppState(settings, Database(settings.database_url), VectorStore(settings.qdrant_url, s.qdrant_api_key),
                          tokens, secrets=box, encoder_override=self.encoder_override)  # fmt: skip
         app = create_app(state, warm=self.encoder_override is None)
-        config = uvicorn.Config(app, host="127.0.0.1", port=port, access_log=False, log_config=None,
-                                lifespan="on")  # fmt: skip
+        config = uvicorn.Config(app, host=self.bind_host, port=port, access_log=False, log_config=None,
+                                lifespan="on", proxy_headers=settings.forwarded_allow_ips != "127.0.0.1",
+                                forwarded_allow_ips=settings.forwarded_allow_ips)  # fmt: skip
         self.server = uvicorn.Server(config)
         self.server.install_signal_handlers = lambda: None  # signaux gérés par le lanceur
         t = threading.Thread(target=self.server.run, name="api", daemon=True)
