@@ -34,7 +34,7 @@ def _run(args: list[str], env: dict[str, str] | None = None, timeout: float = 30
     return proc.stdout
 
 
-def _run_logged(args: list[str], log_file: Path, timeout: float) -> None:
+def _run_logged(args: list[str], log_file: Path, timeout: float, env: dict[str, str] | None = None) -> None:
     """Pour ``pg_ctl start`` et ``stop`` : sorties vers un fichier, jamais vers un tube.
 
     Sous Windows, le serveur lancé par pg_ctl hérite des descripteurs standard : avec des tubes,
@@ -44,7 +44,7 @@ def _run_logged(args: list[str], log_file: Path, timeout: float) -> None:
     log_file.parent.mkdir(parents=True, exist_ok=True)
     with log_file.open("ab") as out:
         proc = subprocess.Popen(  # noqa: S603 - binaires embarqués, arguments construits ici
-            args, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW
+            args, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW, env=env
         )
         try:
             code = proc.wait(timeout)
@@ -55,6 +55,18 @@ def _run_logged(args: list[str], log_file: Path, timeout: float) -> None:
     if code != 0:
         tail = log_file.read_text(encoding="utf-8", errors="replace")[-2000:]
         raise RuntimeError(f"{Path(args[0]).name} a échoué ({code}) : {tail.strip()}")
+
+
+def pg_env(extra: dict[str, str] | None = None) -> dict[str, str] | None:
+    """Environnement des binaires PostgreSQL. ``URAG_PG_PRELOAD`` (mode hébergé, ADR-0045) : bibliothèque
+    chargée pour eux seuls quand l'hébergeur exécute l'image en root sans changement d'utilisateur possible."""
+    preload = os.environ.get("URAG_PG_PRELOAD")
+    if not preload and not extra:
+        return None
+    env = dict(os.environ, **(extra or {}))
+    if preload:
+        env["LD_PRELOAD"] = preload
+    return env
 
 
 class Postgres:
@@ -82,7 +94,7 @@ class Postgres:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(superuser_password)
             _run([self.tool("initdb"), "-D", str(self.data), "-U", "postgres", f"--pwfile={pwfile}",
-                  "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"])  # fmt: skip
+                  "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"], env=pg_env())  # fmt: skip
         finally:
             os.unlink(pwfile)
         with (self.data / "postgresql.conf").open("a", encoding="utf-8") as f:
@@ -100,7 +112,7 @@ class Postgres:
         self.log_file.parent.mkdir(parents=True, exist_ok=True)
         _run_logged([self.tool("pg_ctl"), "-D", str(self.data), "-l", str(self.log_file), "-w", "-t", str(int(timeout)),
                      "-o", f"-p {self.port} -c listen_addresses=127.0.0.1", "start"],
-                    self.log_file.with_name("pg_ctl.log"), timeout + 30)  # fmt: skip
+                    self.log_file.with_name("pg_ctl.log"), timeout + 30, env=pg_env())  # fmt: skip
         log.info("PostgreSQL démarré", extra={"port": self.port})
 
     def stop(self) -> None:
@@ -108,7 +120,7 @@ class Postgres:
             return
         try:
             _run_logged([self.tool("pg_ctl"), "-D", str(self.data), "-m", "fast", "-w", "-t", "60", "stop"],
-                        self.log_file.with_name("pg_ctl.log"), 90)  # fmt: skip
+                        self.log_file.with_name("pg_ctl.log"), 90, env=pg_env())  # fmt: skip
         except Exception:  # noqa: BLE001 - arrêt au mieux
             log.exception("arrêt de PostgreSQL en échec")
 
@@ -118,7 +130,7 @@ class Postgres:
         return f"postgresql+psycopg://{user}:{quote(password, safe='')}@127.0.0.1:{self.port}/{database}"
 
     def dump(self, password: str, target: Path) -> None:
-        env = dict(os.environ, PGPASSWORD=password)
+        env = pg_env({"PGPASSWORD": password})
         target.parent.mkdir(parents=True, exist_ok=True)
         _run([self.tool("pg_dump"), "-h", "127.0.0.1", "-p", str(self.port), "-U", "postgres", "-Fc",
               "-f", str(target), "urag"], env=env, timeout=3600)  # fmt: skip

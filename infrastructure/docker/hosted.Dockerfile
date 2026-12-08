@@ -35,6 +35,16 @@ RUN --mount=type=secret,id=extra_ca \
 
 FROM ${QDRANT_IMAGE} AS qdrant
 
+# Bibliothèque pg-sans-root (voir hosted-entrypoint.sh) : compilée ici, seul le .so reste dans l'image.
+FROM ${PYTHON_IMAGE} AS shim
+RUN --mount=type=secret,id=extra_ca \
+    if [ -s /run/secrets/extra_ca ]; then \
+      cp /run/secrets/extra_ca /tmp/extra_ca.crt && chmod 644 /tmp/extra_ca.crt \
+      && printf 'Acquire::https::CaInfo "/tmp/extra_ca.crt";\n' > /etc/apt/apt.conf.d/99extra-ca; fi \
+    && apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+COPY infrastructure/docker/pg-sans-root.c /src/
+RUN gcc -O2 -Wall -Werror -shared -fPIC -o /src/pg-sans-root.so /src/pg-sans-root.c -ldl
+
 FROM ${PYTHON_IMAGE}
 # PostgreSQL 16 (licence PostgreSQL) depuis le dépôt officiel PGDG ; libunwind8 (MIT) requise par Qdrant ;
 # Tesseract (Apache-2.0) : OCR du mode Server (ADR-0017), sans téléchargement à l'exécution ;
@@ -55,6 +65,7 @@ COPY --from=qdrant /qdrant/qdrant /usr/local/bin/qdrant
 COPY --from=build /opt/urag /opt/urag
 COPY --from=web /src/apps/web/dist /opt/urag-resources/web
 COPY database /opt/urag-resources/database
+COPY --from=shim /src/pg-sans-root.so /opt/urag-resources/pg-sans-root.so
 COPY infrastructure/docker/hosted-entrypoint.sh /usr/local/bin/urag-hosted
 RUN mkdir -p /opt/urag-resources/pgsql /opt/urag-resources/qdrant \
     && ln -s /usr/lib/postgresql/16/bin /opt/urag-resources/pgsql/bin \

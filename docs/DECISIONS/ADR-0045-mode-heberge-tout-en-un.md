@@ -42,6 +42,14 @@ un seul processus, avec **un seul exemplaire des modèles en mémoire** partagé
    journalisée. Sans elle, le conteneur refuse de démarrer.
 5. Le point d'entrée démarre en root pour donner le dossier de données au compte `urag`, puis
    abandonne tous ses droits (`setpriv`) ; PostgreSQL et Qdrant n'écoutent que sur 127.0.0.1.
+   **Constaté chez Altare** (8 décembre 2026) : l'image y tourne en root dans un espace
+   d'utilisateurs isolé où tout changement d'utilisateur est refusé (`setresgid failed: Operation
+   not permitted`). Le point d'entrée garde alors l'identifiant donné par l'hébergeur et charge,
+   pour les seuls binaires PostgreSQL, `pg-sans-root.so` (code du projet,
+   `infrastructure/docker/pg-sans-root.c`) qui leur présente l'identifiant 0 comme « daemon »
+   (PostgreSQL refuse de tourner sous l'identifiant 0). Aucun droit n'est gagné : vérifié en
+   reproduisant la situation (`unshare --user --map-root-user`), les processus tournent sous un
+   identifiant ordinaire de la machine.
 6. L'image est construite et publiée par GitHub Actions (`image-hebergee.yml`) dans ghcr.io.
    **Décision du porteur du projet (8 décembre 2026) : image publique**, pour que l'hébergeur la
    tire sans identifiant. Le dépôt reste privé ; l'image contient le code Python et l'interface
