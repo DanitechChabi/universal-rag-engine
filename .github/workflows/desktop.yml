@@ -176,6 +176,7 @@ jobs:
 
       - name: Capture et journaux de l'essai client
         if: always()
+        continue-on-error: true  # diagnostic seulement : un quota de stockage plein ne doit pas faire échouer la construction
         uses: actions/upload-artifact@v4
         with:
           name: essai-client
