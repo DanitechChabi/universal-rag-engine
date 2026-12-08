@@ -5,7 +5,7 @@ Pour un hébergeur qui n'accepte qu'une application, par exemple l'offre gratuit
 
 ## Ce que contient l'image
 
-`ghcr.io/danitechchabi/ragoria-heberge:latest`, construite par GitHub Actions
+`ghcr.io/danitechchabi/ragoria-heberge:latest` (publique), construite par GitHub Actions
 (`.github/workflows/image-hebergee.yml`) à chaque modification du code :
 
 - PostgreSQL 16 et Qdrant, qui n'écoutent que dans le conteneur ;
@@ -17,22 +17,17 @@ données `/data`, conservé d'un déploiement à l'autre.
 
 ## Mise en place sur Altare (au téléphone)
 
-### 1. Un jeton de lecture pour l'image (GitHub)
+### 1. Image publique (une seule fois)
 
-L'image est privée, comme le dépôt. Altare a besoin d'un jeton qui ne peut **que lire** les images.
-
-1. Ouvrir https://github.com/settings/tokens/new (jeton « classic »).
-2. Note : `Altare - lecture image Ragoria`. Expiration : au choix (90 jours, par exemple).
-3. Cocher **uniquement** `read:packages`.
-4. « Generate token », puis copier le jeton. Il n'est affiché qu'une fois.
-   Ne le collez nulle part ailleurs que dans Altare.
+L'image est publique (ADR-0045) : Altare la tire sans identifiant. Si elle ne l'est pas encore :
+https://github.com/users/DanitechChabi/packages/container/ragoria-heberge/settings → « Danger
+Zone » → « Change visibility » → Public. Le dépôt de code reste privé.
 
 ### 2. Créer l'application
 
 1. Altare → Créer une app → onglet **Image Docker**.
 2. Image : `ghcr.io/danitechchabi/ragoria-heberge:latest`
-3. Activer **Registre privé** : identifiant = votre nom d'utilisateur GitHub, jeton = celui de l'étape 1.
-   Puis « Vérifier ».
+3. Laisser **Registre privé** désactivé, puis « Vérifier ».
 4. Région : la plus proche de vos utilisateurs (pour l'Afrique de l'Ouest, une région d'Europe
    répond plus vite que Singapour).
 5. « Continuer », puis aux étapes suivantes :

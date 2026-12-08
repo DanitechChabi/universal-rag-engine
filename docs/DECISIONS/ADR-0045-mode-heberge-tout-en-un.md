@@ -42,9 +42,12 @@ un seul processus, avec **un seul exemplaire des modèles en mémoire** partagé
    journalisée. Sans elle, le conteneur refuse de démarrer.
 5. Le point d'entrée démarre en root pour donner le dossier de données au compte `urag`, puis
    abandonne tous ses droits (`setpriv`) ; PostgreSQL et Qdrant n'écoutent que sur 127.0.0.1.
-6. L'image est construite et publiée par GitHub Actions (`image-hebergee.yml`) dans ghcr.io,
-   **privée** comme le dépôt ; l'hébergeur la tire avec un jeton en lecture seule
-   (`read:packages`) que le porteur du projet saisit lui-même dans les réglages de l'hébergeur.
+6. L'image est construite et publiée par GitHub Actions (`image-hebergee.yml`) dans ghcr.io.
+   **Décision du porteur du projet (8 décembre 2026) : image publique**, pour que l'hébergeur la
+   tire sans identifiant. Le dépôt reste privé ; l'image contient le code Python et l'interface
+   construite, jamais de secret (vérifié : tous les secrets sont tirés au premier démarrage dans
+   le dossier de données). Revenir à une image privée : réglages du paquet sur GitHub, puis jeton
+   `read:packages` dans les réglages du registre de l'hébergeur.
 7. **Démonstration allégée** : sans reclassement par défaut (`URAG_RERANK_BACKEND=none`) et OCR
    Tesseract inclus dans l'image (RapidOCR télécharge ses modèles à l'exécution depuis un serveur
    tiers). Le reclassement reste celui du poste (Desktop) et du mode Server.
@@ -60,7 +63,8 @@ un seul processus, avec **un seul exemplaire des modèles en mémoire** partagé
   données les garde d'un déploiement à l'autre.
 - **Mot de passe administrateur tiré au hasard et affiché dans les journaux** : les journaux de
   l'hébergeur ne sont pas un canal sûr pour un secret.
-- **Image publique** : elle exposerait le code du produit ; possible plus tard par décision du porteur.
+- **Image privée avec jeton GitHub** : une étape de plus au téléphone et un jeton à renouveler ;
+  écartée par le porteur du projet, qui accepte que le code de l'image soit lisible.
 - **Ollama dans le conteneur** : un modèle génératif sur CPU partagé serait très lent et consommerait
   la mémoire ; la démonstration utilise l'IA en ligne d'Archivexa (ADR-0035), désactivable.
 

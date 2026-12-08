@@ -1,7 +1,7 @@
 name: Image hébergée (tout-en-un)
 
-# ADR-0045 : image publiée dans le registre GitHub (ghcr.io), privée comme le dépôt ; l'hébergeur la
-# tire avec un jeton en lecture seule. Construite à la demande ou quand son contenu change.
+# ADR-0045 : image publiée dans le registre GitHub (ghcr.io), publique (décision du porteur du projet) ;
+# l'hébergeur la tire sans identifiant. Construite à la demande ou quand son contenu change.
 on:
   workflow_dispatch:
   push:
