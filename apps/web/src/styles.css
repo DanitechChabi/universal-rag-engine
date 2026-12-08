@@ -790,7 +790,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 
 .ico { display: inline-flex; font-style: normal; flex: none; }
 /* Icônes de la barre latérale animées au clic : le trait se retrace à la craie, plus un geste propre à chacune. */
-.clic svg path { animation: retrace .55s cubic-bezier(.6, 0, .3, 1); }
+.clic svg > :not(title) { animation: retrace .55s cubic-bezier(.6, 0, .3, 1); }
 @keyframes retrace { from { stroke-dasharray: 1 1.01; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1.01; stroke-dashoffset: 0; } }
 .clic svg { animation: tape .45s var(--ease); transform-origin: 50% 50%; }
 @keyframes tape { 40% { transform: scale(.82); } 75% { transform: scale(1.12); } }

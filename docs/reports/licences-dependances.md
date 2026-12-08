@@ -3,17 +3,20 @@
 Généré par `tools/verifier_licences.py` (ne pas modifier à la main). Explications et
 obligations : `docs/LICENCES.md`.
 
-92 dépendances ; 4 sous copyleft faible ; 0 refusées ou inconnues.
+95 dépendances ; 4 sous copyleft faible ; 0 refusées ou inconnues.
 
 | Écosystème | Paquet | Version | Licence | Classe |
 |---|---|---|---|---|
+| JavaScript | @fontsource-variable/inter | 5.3.0 | OFL-1.1 | permissive |
 | JavaScript | @remix-run/route-pattern | 0.22.1 | MIT | permissive |
 | JavaScript | @tanstack/query-core | 5.108.4 | MIT | permissive |
 | JavaScript | @tanstack/react-query | 5.108.4 | MIT | permissive |
+| JavaScript | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | permissive |
 | JavaScript | @types/react | 19.3.3 | MIT | permissive |
 | JavaScript | @types/react-dom | 19.3.0 | MIT | permissive |
 | JavaScript | cookie-es | 3.1.1 | MIT | permissive |
 | JavaScript | csstype | 3.2.4 | MIT | permissive |
+| JavaScript | lucide | 1.76.0 | ISC | permissive |
 | JavaScript | react | 19.3.1 | MIT | permissive |
 | JavaScript | react-dom | 19.3.1 | MIT | permissive |
 | JavaScript | react-router | 8.5.3 | MIT | permissive |
