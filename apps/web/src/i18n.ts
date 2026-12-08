@@ -393,6 +393,7 @@ export const t = {
       n === "IA en ligne Archivexa"
         ? "L'IA en ligne est gérée par Archivexa : votre question et les extraits utiles lui sont transmis par une connexion chiffrée, sans être conservés."
         : `Votre question et les extraits de documents seront envoyés à « ${n} », un service externe à l'organisation.`,
+    understood: "Compris",
     limitReached: "Plafond de consommation externe atteint : seuls les modèles locaux répondent jusqu'à la prochaine période.",
     noModel: "Aucun modèle de réponse n'est autorisé par la politique de l'organisation.",
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,

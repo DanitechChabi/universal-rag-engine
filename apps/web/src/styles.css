@@ -539,7 +539,12 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .send-btn svg { width: 18px; height: 18px; }
 .send-btn.stop { background: var(--text); color: var(--bg); }
 .composer-note { margin: 0; text-align: center; font-size: 12px; color: var(--text-3); }
-.composer-warning { margin: 0; }
+.composer-warning { margin: 0; display: flex; align-items: center; gap: 10px; animation: rise .25s var(--ease) both; }
+.composer-warning > span { flex: 1; min-width: 0; }
+.warning-ok { flex: none; border: 0; border-radius: 999px; padding: 5px 12px; font: 600 12.5px var(--font); cursor: pointer;
+  background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; transition: background .15s; }
+.warning-ok:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+.model-pick > svg { display: none; }
 
 /* Panneau des sources (preuves) */
 .sources {
@@ -768,10 +773,22 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 @media (max-width: 640px) {
   html, body, #root { height: 100dvh; }
   .composer-bar { flex-wrap: nowrap; }
-  .model-pick, .model-tag { min-width: 0; overflow: hidden; }
-  .model-tag { white-space: nowrap; text-overflow: ellipsis; max-width: 38vw; display: block; }
-  .model-pick select { max-width: 34vw; text-overflow: ellipsis; }
-  .composer-dock { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  /* Saisie compacte : le mode se réduit à son icône, le modèle à un bouton rond qui ouvre le sélecteur
+     natif du téléphone (noms complets) ; la note de bas de page laisse la place à la conversation. */
+  .composer-box { padding: 8px 8px 8px 14px; gap: 4px; }
+  .composer-bar { gap: 4px; }
+  .mode-chip { padding: 0; width: 36px; height: 36px; justify-content: center; }
+  .mode-chip span, .mode-chip > svg:last-child { display: none; }
+  .mode-chip svg { width: 17px; height: 17px; }
+  .model-pick { position: relative; width: 36px; height: 36px; padding: 0; justify-content: center; border-color: var(--border); flex: none; }
+  .model-pick > svg { display: block; width: 17px; height: 17px; color: var(--text-2); }
+  .model-pick .dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--surface); }
+  .model-pick select { position: absolute; inset: 0; width: 100%; max-width: none; opacity: 0; font-size: 16px; }
+  .model-tag { font-size: 0; gap: 0; }
+  .composer-note { display: none; }
+  .composer-warning { font-size: 13px; padding: 8px 8px 8px 12px; line-height: 1.4; }
+  .composer-dock { padding-inline: 12px; }
+  .composer-dock { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
   .composer-box textarea { font-size: 16px; } /* pas de zoom automatique à la saisie sur iPhone */
   .login-main input, .input { font-size: 16px; }
   .page { animation-duration: .25s; }

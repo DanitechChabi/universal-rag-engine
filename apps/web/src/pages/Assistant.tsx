@@ -22,6 +22,7 @@ import {
   IconFile,
   IconLayers,
   IconLock,
+  IconModel,
   IconOpen,
   IconQuestion,
   IconEdit,
@@ -131,6 +132,18 @@ export function Assistant() {
   const [modelId, setModelId] = useState<string>("");
   const models = usable.data?.items ?? [];
   const chosen = models.find((x) => x.id === modelId) ?? models[0];
+  // Avertissement d'envoi externe (ADR-0035) : montré une fois par modèle et par navigateur, jusqu'à « Compris » ;
+  // ensuite le point orange du modèle et la mention sous chaque réponse continuent de le signaler.
+  const [understood, setUnderstood] = useState<string[]>(readUnderstood);
+  function acknowledge(name: string) {
+    const next = [...new Set([...understood, name])];
+    setUnderstood(next);
+    try {
+      localStorage.setItem(UNDERSTOOD_KEY, JSON.stringify(next));
+    } catch {
+      // non retenu : l'avertissement reviendra à la prochaine visite
+    }
+  }
 
   // « Nouvelle conversation » (colonne latérale, raccourci) : remise à zéro explicite.
   const fresh = (location.state as { fresh?: number } | null)?.fresh;
@@ -665,7 +678,8 @@ export function Assistant() {
           )}
           <ModePicker mode={mode} onChange={(m) => chooseMode(m)} />
           {models.length > 1 ? (
-            <label className="model-pick">
+            <label className="model-pick" title={`${a.model} : ${chosen?.name ?? ""}`}>
+              <IconModel />
               <span className="dot" style={{ color: chosen?.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
               <span className="visually-hidden">{a.model}</span>
               <select aria-label={a.model} value={modelId} onChange={(e) => setModelId(e.target.value)}>
@@ -678,7 +692,7 @@ export function Assistant() {
               </select>
             </label>
           ) : chosen ? (
-            <span className="model-tag" title={a.model}>
+            <span className="model-tag" title={`${a.model} : ${chosen.name}`}>
               <span className="dot" style={{ color: chosen.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
               {chosen.name}
             </span>
@@ -712,9 +726,12 @@ export function Assistant() {
           {vocalErreur}
         </div>
       )}
-      {chosen?.locality === "external" && usable.data?.notify_on_external && (
+      {chosen?.locality === "external" && usable.data?.notify_on_external && !understood.includes(chosen.name) && (
         <div className="alert alert-warn small composer-warning" role="note">
-          {a.externalWarning(chosen.name)}
+          <span>{a.externalWarning(chosen.name)}</span>
+          <button type="button" className="warning-ok" onClick={() => acknowledge(chosen.name)}>
+            {a.understood}
+          </button>
         </div>
       )}
       {usable.data?.external_blocked_by_limit && <div className="alert alert-warn small composer-warning">{a.limitReached}</div>}
@@ -868,6 +885,17 @@ function ShortcutsHelp({ onClose }: { onClose: () => void }) {
       </button>
     </dialog>
   );
+}
+
+const UNDERSTOOD_KEY = "ragoria-avertissement-externe";
+
+function readUnderstood(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(UNDERSTOOD_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
