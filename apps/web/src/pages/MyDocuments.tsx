@@ -5,6 +5,7 @@ import { api, ApiError, del, raw } from "../api";
 import { IconTrash } from "../components/icons";
 import { Status } from "../components/ui";
 import { t } from "../i18n";
+import { Proposals } from "./Renaming";
 
 const m = t.myDocuments;
 
@@ -15,6 +16,8 @@ export type MyDocumentsData = {
   formats: string[];
   used: number;
   items: { name: string; size_bytes: number; status: string; detail: string | null }[];
+  source_id: string | null;
+  naming_rule: string | null;
 };
 
 export const myDocumentsQuery = {
@@ -33,6 +36,7 @@ export function MyDocuments() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [over, setOver] = useState(false);
+  const [renameNotice, setRenameNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const docs = useQuery({
     ...myDocumentsQuery,
     // Rafraîchi tant qu'un document attend son indexation.
@@ -173,6 +177,22 @@ export function MyDocuments() {
             )}
             <p className="small muted">{m.privacy}</p>
           </section>
+          {d.source_id && d.naming_rule && d.items.some((i) => i.status === "indexed" || i.status === "indexed_with_warning") && (
+            <div className="stack">
+              <p className="muted small">{m.renameIntro(d.naming_rule)}</p>
+              {renameNotice && (
+                <div className={`alert alert-${renameNotice.tone}`} role="status">
+                  {renameNotice.text}
+                </div>
+              )}
+              <Proposals
+                single
+                sources={[{ id: d.source_id, name: m.title, kind: "user_upload", rename_enabled: true, naming_rule_id: null, documents: d.used }]}
+                onNotice={setRenameNotice}
+                onChanged={() => void qc.invalidateQueries({ queryKey: ["my-documents"] })}
+              />
+            </div>
+          )}
         </>
       )}
     </div>

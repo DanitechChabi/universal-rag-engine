@@ -258,3 +258,45 @@ def test_renommage_de_bout_en_bout(env):
         json={"decisions": [{"proposal_id": facture["id"], "action": "refuse"}]},
     )
     assert r.status_code == 403
+
+
+def test_renommage_de_ses_propres_documents(env, monkeypatch, tmp_path):
+    """« Mes documents » : la personne renomme ses seuls dépôts, après son autorisation, sans
+    verrou administrateur (ADR-0040, point 6) ; personne d'autre ne voit ni ne décide."""
+    c, admin = env["client"], env["admin"]
+    monkeypatch.setenv("URAG_UPLOADS_DIR", str(tmp_path / "depots"))
+    assert c.put("/api/v1/admin/settings/uploads", headers=admin, json={"enabled": True}).status_code == 204
+    r = c.post(
+        "/api/v1/me/documents",
+        params={"name": "scan0099.txt"},
+        headers={**env["user"], "content-type": "application/octet-stream"},
+        content=SIKA.encode(),
+    )
+    assert r.status_code in (200, 201), r.text
+    env["worker"].run_until_idle()
+    mine = c.get("/api/v1/me/documents", headers=env["user"]).json()
+    assert mine["naming_rule"] == "Cabinet" and mine["source_id"]
+    assert mine["items"][0]["status"].startswith("indexed")
+
+    # Un administrateur ne décide pas pour la personne ; elle seule prépare et autorise.
+    r = c.post("/api/v1/renaming/batches", headers=admin, json={"source_id": mine["source_id"]})
+    assert r.status_code == 404
+    r = c.post("/api/v1/renaming/batches", headers=env["user"], json={"source_id": mine["source_id"]})
+    assert r.status_code == 201, r.text
+    batch = r.json()
+    (proposal,) = batch["proposals"]
+    proposal = c.post(f"/api/v1/renaming/proposals/{proposal['id']}/propose", headers=env["user"]).json()
+    assert proposal["status"] == "proposed", proposal
+    name = proposal["proposed_name"]
+    assert name.startswith("2026-11-14_PV_") and name.endswith(".txt")
+    r = c.post(
+        f"/api/v1/renaming/batches/{batch['id']}/decisions",
+        headers=env["user"],
+        json={"decisions": [{"proposal_id": proposal["id"], "action": "approve", "name": name}]},
+    )
+    assert r.status_code == 200 and r.json()["applied"] == 1, r.text
+    assert [i["name"] for i in c.get("/api/v1/me/documents", headers=env["user"]).json()["items"]] == [name]
+
+    r = c.post(f"/api/v1/renaming/batches/{batch['id']}/revert", headers=env["user"])
+    assert r.status_code == 200 and r.json()["reverted"] == 1
+    assert [i["name"] for i in c.get("/api/v1/me/documents", headers=env["user"]).json()["items"]] == ["scan0099.txt"]

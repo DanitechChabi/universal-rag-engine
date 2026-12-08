@@ -95,8 +95,13 @@ Sous chaque réponse :
 | Bouton | Effet |
 |---|---|
 | Copier | copie le texte de la réponse |
+| Réessayer (dernière réponse) | repose la même question ; la réponse précédente est remplacée |
 | Exporter | télécharge la réponse et ses sources en **PDF**, **Word (DOCX)** ou **Markdown** |
 | 👍 / 👎 | indique si la réponse était utile (aide l'administrateur à mesurer la qualité) |
+
+Le crayon à côté de votre **dernière question** la remet dans la zone de saisie pour la corriger :
+la question et sa réponse sont retirées de la conversation, puis la question corrigée est posée à
+la place.
 
 ## 5. Conversation vocale
 
@@ -142,6 +147,11 @@ quelques secondes, l'état passe à **Indexé** : posez alors vos questions dans
 documents sont **visibles de vous seul** dans les réponses. La corbeille supprime un document et le
 retire des réponses ; une place se libère. Un document « Échec » (par exemple un scan sans texte)
 indique la raison sous son nom.
+
+Si votre organisation a défini une règle de nommage, Ragoria peut aussi **proposer un nom** pour vos
+documents (par exemple `2026-11-14_PV_Cooperative-Sika_Conseil.pdf`), à partir de leur contenu.
+Chaque valeur est justifiée par le passage du document qui la porte. Rien n'est renommé avant que
+vous ayez cliqué sur **Autoriser**, et un lot peut être annulé.
 
 ## 8. Affichage
 

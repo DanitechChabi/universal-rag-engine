@@ -176,6 +176,8 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
         s = _settings(conn, user.org_id)
         mine = _mine(conn, user.user_id)
         known = {}
+        # Renommage assisté de ses propres dépôts (ADR-0040) : règle par défaut de l'organisation.
+        rule = conn.execute(text("SELECT name FROM naming_rules WHERE is_default")).scalar_one_or_none()
         if mine is not None:
             for r in conn.execute(
                 text("""SELECT id, filename, status::text AS status, status_detail FROM documents
@@ -203,6 +205,8 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
         "formats": [e[1:] for e in UPLOAD_EXTENSIONS],
         "used": len(items),
         "items": items,
+        "source_id": str(mine.id) if mine is not None else None,
+        "naming_rule": rule,
     }
 
 

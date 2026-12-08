@@ -237,6 +237,40 @@ def delete_conversation(
         )
 
 
+@router.post("/conversations/{conversation_id}/rewind")
+def rewind_conversation(
+    conversation_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+):
+    """« Modifier » ou « Réessayer » : retire sa dernière question et ce qui la suit (réponse, citations).
+
+    Renvoie la question retirée ; la question suivante (modifiée, ou la même) repart de l'historique
+    antérieur, sans la réponse écartée. Suppression réelle ; l'audit garde la trace de l'action.
+    """
+    with state.db.org(user.org_id) as conn:
+        _own_conversation(conn, conversation_id, user)
+        last = conn.execute(
+            text("""SELECT created_at, content FROM messages WHERE conversation_id = :c AND role = 'user'
+                    ORDER BY created_at DESC, id DESC LIMIT 1"""),
+            {"c": conversation_id},
+        ).first()
+        if last is None:
+            raise problem(404, "message.not_found", "Aucune question à reprendre")
+        removed = conn.execute(
+            text("DELETE FROM messages WHERE conversation_id = :c AND created_at >= :t"),
+            {"c": conversation_id, "t": last.created_at},
+        ).rowcount
+        record(
+            conn,
+            user.org_id,
+            "conversation.rewind",
+            actor=user.user_id,
+            target_type="conversation",
+            target_id=str(conversation_id),
+            details={"messages_removed": removed},
+        )
+    return {"question": last.content}
+
+
 @router.get("/conversations/{conversation_id}")
 def conversation(
     conversation_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)

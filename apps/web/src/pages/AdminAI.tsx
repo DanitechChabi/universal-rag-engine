@@ -73,7 +73,12 @@ export function AdminAI() {
       return;
     }
     run.mutate(async () => {
-      await api(`/admin/ai/models/${x.id}`, { method: "PATCH", body: JSON.stringify({ max_concurrency: v }) });
+      try {
+        await api(`/admin/ai/models/${x.id}`, { method: "PATCH", body: JSON.stringify({ max_concurrency: v }) });
+      } catch (e) {
+        input.value = String(x.max_concurrency);
+        throw e;
+      }
       setNotice({ tone: "ok", text: m.concurrencySaved(x.name, v) });
     });
   }
@@ -194,7 +199,6 @@ export function AdminAI() {
                   <td className="num">{x.priority}</td>
                   <td className="num">
                     <input
-                      key={x.max_concurrency}
                       className="input input-sm input-num"
                       type="number"
                       min={1}

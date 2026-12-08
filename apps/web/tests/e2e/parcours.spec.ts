@@ -83,6 +83,31 @@ test("assistant : arrêt d'une génération en cours", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
 });
 
+test("assistant : réessayer la dernière réponse, puis modifier la dernière question", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  const answer = page.locator(".msg-answer").last();
+  await answer.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-answer")).toHaveCount(1);
+  await expect(page.locator(".msg-answer")).toContainText("450 000 FCFA");
+
+  await page.getByRole("button", { name: "Modifier la question" }).click();
+  const box = page.getByLabel("Posez votre question…");
+  await expect(box).toHaveValue("Quel est le loyer mensuel du bail ?");
+  await expect(page.locator(".msg-user")).toHaveCount(0);
+  await box.fill("Quelle est la durée du bail ?");
+  await box.press("Enter");
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".msg-answer")).toContainText("31/12/2026");
+  // Côté serveur aussi, la conversation ne garde que la question modifiée et sa réponse.
+  await page.reload();
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-user")).toContainText("durée du bail");
+});
+
 test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni écrans d'administration", async ({ page }) => {
   await login(page, "chloe");
   const answer = await ask(page, "Quel est le loyer mensuel du bail ?");

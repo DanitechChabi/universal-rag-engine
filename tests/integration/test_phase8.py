@@ -1116,3 +1116,36 @@ def test_35_debut_de_connexion_externe(env, database, monkeypatch):
     finally:
         monkeypatch.undo()
         c.put("/api/v1/admin/auth/providers/google", headers=env["admin_a"], json={"enabled": False})
+
+
+def test_36_reessayer_ou_modifier_la_derniere_question(env, database):
+    """« Réessayer » / « Modifier » : la dernière question et sa réponse sont retirées, le reste demeure."""
+    sync(env)
+    c = env["client"]
+    conv = _ask(env, "bob", "Quel est le montant du loyer mensuel ?")
+    r = c.post("/api/v1/chat", headers=env["bob"], json={"question": "Et la durée du bail ?", "conversation_id": conv})
+    assert r.status_code == 200, r.text
+    assert len(c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]) == 4
+
+    assert c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["carol"]).status_code == 404  # pas la sienne
+    r = c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["bob"])
+    assert r.status_code == 200 and r.json() == {"question": "Et la durée du bail ?"}
+    messages = c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant"]
+    assert messages[0]["content"] == "Quel est le montant du loyer mensuel ?"
+
+    # La question reposée repart de l'historique restant.
+    r = c.post(
+        "/api/v1/chat", headers=env["bob"], json={"question": "Et le dépôt de garantie ?", "conversation_id": conv}
+    )
+    assert r.status_code == 200, r.text
+    assert len(c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"]) == 4
+
+    assert c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["bob"]).status_code == 200
+    assert c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["bob"]).status_code == 200
+    assert c.post(f"/api/v1/conversations/{conv}/rewind", headers=env["bob"]).status_code == 404  # plus rien
+    with create_engine(database["admin_url"]).connect() as conn:
+        audit = conn.execute(
+            text("SELECT count(*) FROM audit_log WHERE action = 'conversation.rewind' AND target_id = :c"), {"c": conv}
+        ).scalar_one()
+    assert audit == 3

@@ -35,6 +35,8 @@ installations pilotes restent à faire (§5).
 | Deuxième mesure GPU, 4 réponses simultanées : attente avant la réponse divisée par 2 à 4 jusqu'à 4 utilisateurs, débit presque inchangé ; réglage `URAG_OLLAMA_NUM_PARALLEL` (défaut 1) suivi par le modèle de l'installation ; « réponses simultanées » par modèle dans l'écran IA | §14.4, §20.5 | `docs/reports/CHARGE-GPU.md` §4–5, `charge-gpu-t4-parallele-4.json`, tests d'intégration et Playwright |
 | Fournisseur **Amazon Bedrock** (modèle Amazon Ergo), clé d'API Bedrock, test par requête minimale ; essai réel en attente du compte AWS | §9 | ADR-0039, migration 0017, `core/tests/test_bedrock.py`, `test_phase5::test_09` |
 | **Renommage assisté** selon les règles de nommage de l'organisation : champs relevés dans le contenu avec leur passage, aucune valeur inventée, autorisation explicite de l'utilisateur, aucun écrasement, audit, retour arrière ; écriture fermée par défaut | — | ADR-0040, migration 0018, `core/tests/test_renommage.py`, `tests/integration/test_renommage.py`, Playwright |
+| Assistant : **Réessayer** la dernière réponse et **Modifier** la dernière question (la question et sa réponse sont retirées, la suite repart de l'historique antérieur ; audit `conversation.rewind`) ; correction d'un aperçu de citation en HTML invalide ; écran IA : la case « Réponses simultanées » n'efface plus une saisie en cours (cause d'un échec aléatoire du parcours « IA hybride ») | §8.4 | `test_phase8::test_36`, Playwright |
+| Renommage assisté dans **Mes documents** : la personne renomme ses seuls dépôts, selon la règle par défaut de l'organisation | — | ADR-0040, `test_renommage::test_renommage_de_ses_propres_documents` |
 
 ## 2. Tests exécutés et résultats (fin de phase)
 

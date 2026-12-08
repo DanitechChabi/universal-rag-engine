@@ -22,6 +22,8 @@ import {
   IconLock,
   IconOpen,
   IconQuestion,
+  IconEdit,
+  IconRefresh,
   IconMic,
   IconSend,
   IconShield,
@@ -191,12 +193,12 @@ export function Assistant() {
   }
 
   /** Pose la question (tapée, ou dictée : `dictee`) ; renvoie le texte final de la réponse. */
-  async function ask(e?: FormEvent, dictee?: string): Promise<string | null> {
+  async function ask(e?: FormEvent, dictee?: string, forcedTask?: string | null): Promise<string | null> {
     e?.preventDefault();
     const text = (dictee ?? question).trim();
     if (!text || (streaming && dictee === undefined)) return null;
     const key = crypto.randomUUID();
-    const task = mode === "question" ? null : mode;
+    const task = forcedTask !== undefined ? forcedTask : mode === "question" ? null : mode;
     let final: string | null = null;
     const conversation = convRef.current;
     if (dictee === undefined) setQuestion("");
@@ -274,6 +276,48 @@ export function Assistant() {
     }
     return final;
   }
+
+  /**
+   * « Réessayer » (même question) ou « Modifier » (question remise dans la zone de saisie), comme dans
+   * Claude : la dernière question et sa réponse sont retirées de la conversation côté serveur, pour
+   * que la suite reparte de l'historique antérieur.
+   */
+  const [rewindError, setRewindError] = useState<string | null>(null);
+  async function rewind(edit: boolean) {
+    if (streaming) return;
+    const last = turns.map((x) => x.role).lastIndexOf("user");
+    if (last < 0) return;
+    const asked = turns[last];
+    setRewindError(null);
+    const conversation = convRef.current;
+    if (conversation) {
+      try {
+        await api(`/conversations/${conversation}/rewind`, { method: "POST" });
+      } catch (err) {
+        // 404 : la question n'avait pas été enregistrée (erreur avant l'envoi) ; rien à retirer.
+        if (!(err instanceof ApiError && err.status === 404)) {
+          setRewindError(a.actionFailed);
+          return;
+        }
+      }
+    }
+    setTurns((all) => all.slice(0, last));
+    setSelected(null);
+    if (edit) {
+      setQuestion(asked.content);
+      setMode(asked.task && (MODES as readonly string[]).includes(asked.task) ? (asked.task as Mode) : "question");
+      requestAnimationFrame(() => {
+        const el = inputRef.current;
+        if (el) {
+          el.focus();
+          el.setSelectionRange(el.value.length, el.value.length);
+        }
+      });
+    } else {
+      void ask(undefined, asked.content, asked.task ?? null);
+    }
+  }
+  const lastUser = turns.map((x) => x.role).lastIndexOf("user");
 
   // Conversation vocale mains libres (ADR-0036) : écoute → transcription → question → lecture → écoute…
   const av = t.voice;
@@ -541,11 +585,18 @@ export function Assistant() {
               }}
             >
               <div className="messages-inner">
-                {turns.map((turn) =>
+                {turns.map((turn, i) =>
                   turn.role === "user" ? (
-                    <div key={turn.key} className="msg msg-user">
-                      {turn.task && <div className="msg-note">{MODE_ICONS[turn.task as Mode]} {a.modes[turn.task].label}</div>}
-                      {turn.content}
+                    <div key={turn.key} className="msg-user-row">
+                      <div className="msg msg-user">
+                        {turn.task && <div className="msg-note">{MODE_ICONS[turn.task as Mode]} {a.modes[turn.task].label}</div>}
+                        {turn.content}
+                      </div>
+                      {i === lastUser && !streaming && (
+                        <button type="button" className="icon-btn msg-edit" onClick={() => void rewind(true)} title={a.editQuestion} aria-label={a.editQuestion}>
+                          <IconEdit />
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <Answer
@@ -556,8 +607,14 @@ export function Assistant() {
                       onCite={(rank) => setSelected({ turn: turn.key, rank })}
                       onSources={() => setSelected({ turn: turn.key, rank: null })}
                       onFeedback={(value) => patch(turn.key, { feedback: value })}
+                      onRetry={i === turns.length - 1 && i > lastUser && lastUser >= 0 && !streaming ? () => void rewind(false) : undefined}
                     />
                   ),
+                )}
+                {rewindError && (
+                  <div className="alert alert-error small" role="alert">
+                    {rewindError}
+                  </div>
                 )}
               </div>
             </div>
@@ -676,7 +733,7 @@ function CitePreview({ citation }: { citation: Citation }) {
     <span className="cite-pop" role="tooltip">
       <strong>{citation.title ?? a.restricted}</strong>
       {citation.pages && <span className="muted">{citation.pages}</span>}
-      {citation.excerpt && <p>{citation.excerpt}</p>}
+      {citation.excerpt && <span className="cite-pop-excerpt">{citation.excerpt}</span>}
     </span>
   );
 }
@@ -688,6 +745,7 @@ function Answer({
   onCite,
   onSources,
   onFeedback,
+  onRetry,
 }: {
   turn: Turn;
   conversationId: string | null;
@@ -695,6 +753,7 @@ function Answer({
   onCite: (rank: number) => void;
   onSources: () => void;
   onFeedback: (value: number | null) => void;
+  onRetry?: () => void;
 }) {
   const [toast, setToast] = useState<string | null>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -794,6 +853,11 @@ function Answer({
         )}
         {turn.status === "stopped" && <div className="alert alert-warn small">{a.stopped}</div>}
         {turn.status === "error" && <div className="alert alert-error small">{turn.error}</div>}
+        {onRetry && (turn.status === "stopped" || turn.status === "error") && (
+          <button type="button" className="btn btn-ghost small retry-btn" onClick={onRetry}>
+            <IconRefresh /> {a.retry}
+          </button>
+        )}
         {done && documents.length > 0 && (
           <div className="grounding">
             <span className="grounding-label">
@@ -817,6 +881,11 @@ function Answer({
             <button type="button" className="icon-btn" onClick={() => void copy()} title={a.copy} aria-label={a.copy}>
               <IconCopy />
             </button>
+            {onRetry && (
+              <button type="button" className="icon-btn" onClick={onRetry} title={a.retry} aria-label={a.retry}>
+                <IconRefresh />
+              </button>
+            )}
             {turn.messageId && conversationId && (
               <div className="menu-wrap">
                 <button

@@ -94,7 +94,8 @@ humain à chaque étape.
   externes de l'organisation ; l'interface affiche l'avancement), décisions, retour arrière.
 - Droit de décider (précision du point 4) : **administrateur documentaire** sur une source
   « fichiers locaux » dont le renommage est activé ; pour « Mes documents », le
-  **propriétaire** seul, sur ses propres dépôts (API prête ; écran à venir). Pas de nouveau rôle.
+  **propriétaire** seul, sur ses propres dépôts, selon la règle par défaut de l'organisation (écran « Mes documents »). Pas
+  de nouveau rôle.
 - Interface : menu **Renommage** (règles, dossiers autorisés, propositions avec justification,
   fenêtre d'autorisation listant chaque « ancien nom → nouveau nom », retour arrière).
 - Limite connue : le titre rappelé en tête des passages déjà indexés (`document_versions.context`)

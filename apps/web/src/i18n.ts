@@ -165,6 +165,8 @@ export const t = {
     reverted: (n: number) => `${n} fichier${n > 1 ? "s" : ""} remis à leur ancien nom.`,
   },
   myDocuments: {
+    renameIntro: (rule: string) =>
+      `Ragoria peut proposer pour vos documents un nom conforme à la règle « ${rule} » de votre organisation. Rien n'est renommé sans votre autorisation, et vous pouvez annuler.`,
     title: "Mes documents",
     intro: "Déposez vos documents pour interroger l'assistant à leur sujet. Vous seul les voyez dans vos recherches.",
     closed: "Le dépôt de documents n'est pas ouvert dans votre organisation. Adressez-vous à votre administrateur.",
@@ -325,6 +327,8 @@ export const t = {
     close: "Fermer",
     copy: "Copier",
     copied: "Copié",
+    retry: "Réessayer",
+    editQuestion: "Modifier la question",
     local: "Modèle local",
     external: "Modèle externe",
     stopped: "Génération interrompue.",

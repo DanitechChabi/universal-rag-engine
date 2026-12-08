@@ -19,6 +19,7 @@ type FieldDef = {
 };
 type RuleDef = { template: string; fields: FieldDef[]; word_separator?: string; case?: string; max_length?: number };
 type Rule = { id: string; name: string; definition: RuleDef; is_default: boolean };
+export type RenameSource = Source;
 type Source = { id: string; name: string; kind: string; rename_enabled: boolean; naming_rule_id: string | null; documents: number };
 type FieldValue = { name: string; value: string | null; evidence: string | null; status: string; reason: string };
 type Proposal = {
@@ -353,7 +354,21 @@ function SourcesCard({ sources, rules, onNotice }: { sources: Source[]; rules: R
 
 // ------------------------------------------------------------------ propositions et autorisation
 
-function Proposals({ sources, onNotice }: { sources: Source[]; onNotice: (n: Notice) => void }) {
+/**
+ * Propositions et autorisations. Réutilisé par « Mes documents » (ADR-0040, point 6) : `single` masque
+ * le choix de la source, `onChanged` signale un renommage appliqué ou annulé.
+ */
+export function Proposals({
+  sources,
+  onNotice,
+  single = false,
+  onChanged,
+}: {
+  sources: Source[];
+  onNotice: (n: Notice) => void;
+  single?: boolean;
+  onChanged?: () => void;
+}) {
   const [sourceId, setSourceId] = useState("");
   const [count, setCount] = useState(20);
   const [batch, setBatch] = useState<Batch | null>(null);
@@ -412,6 +427,7 @@ function Proposals({ sources, onNotice }: { sources: Source[]; onNotice: (n: Not
       onNotice(problems.length ? { tone: "warn", text: [m.applied(r.applied), ...problems].join(" ") } : { tone: "ok", text: m.applied(r.applied) });
       await reload(batch.id);
       void history.refetch();
+      onChanged?.();
     } catch (e) {
       onNotice({ tone: "error", text: message(e) });
     }
@@ -423,6 +439,7 @@ function Proposals({ sources, onNotice }: { sources: Source[]; onNotice: (n: Not
       const r = await post<{ reverted: number }>(`/renaming/batches/${batch.id}/revert`);
       onNotice({ tone: "ok", text: m.reverted(r.reverted) });
       await reload(batch.id);
+      onChanged?.();
     } catch (e) {
       onNotice({ tone: "error", text: message(e) });
     }
@@ -440,7 +457,7 @@ function Proposals({ sources, onNotice }: { sources: Source[]; onNotice: (n: Not
         <p className="muted">{m.noEnabled}</p>
       ) : (
         <div className="form-grid">
-          <div className="field">
+          <div className="field" hidden={single}>
             <label htmlFor="rp-source">{m.source}</label>
             <select className="input" id="rp-source" value={source?.id ?? ""} onChange={(e) => { setSourceId(e.target.value); setBatch(null); }}>
               {sources.map((s) => (

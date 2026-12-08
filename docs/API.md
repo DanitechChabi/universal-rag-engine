@@ -89,7 +89,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service) ; jamais renvoyés (`credentials_configured`) |
-| GET | `/me/documents` | U et + | « Mes documents » (ADR-0038) : `{enabled, max_documents, max_size_mb, formats, used, items[{name, size_bytes, status, detail}]}` |
+| GET | `/me/documents` | U et + | « Mes documents » (ADR-0038) : `{enabled, max_documents, max_size_mb, formats, used, items[{name, size_bytes, status, detail}], source_id, naming_rule}` ; `naming_rule` : règle de nommage par défaut de l'organisation (renommage assisté de ses dépôts, ADR-0040), ou `null` |
 | POST | `/me/documents?name=<fichier>` | U et + | contenu brut du fichier dans le corps ; 201 `{name, size_bytes, status}` ; 403 fermé, 409 plafond ou nom déjà pris, 413 trop gros, 422 format |
 | DELETE | `/me/documents/{nom}` | U et + | supprime le fichier et le retire de l'index (synchronisation demandée) |
 | GET | `/me/google-drive` | U et + | `{available, connected}` : Drive personnel (ADR-0032) |
@@ -127,6 +127,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
 | POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
+| POST | `/conversations/{id}/rewind` | auteur | « Réessayer » / « Modifier » : retire sa dernière question et ce qui la suit ; renvoie `{question}` ; 404 s'il n'y en a plus ; audit `conversation.rewind` |
 | DELETE | `/conversations/{id}` | auteur | suppression réelle (messages et citations effacés ; audit `conversation.delete`) |
 | GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |
 
