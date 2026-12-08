@@ -81,6 +81,14 @@ Le bouton **Question** sous la zone de saisie permet de choisir :
 | Chronologie | les dates et évènements dans l'ordre |
 | Extraire | dates, montants, parties, références… |
 
+### Pour aller plus loin
+
+Sous la dernière réponse, Ragoria propose deux ou trois analyses des documents qu'elle vient de
+citer : **comparer** ces documents (s'il y en a plusieurs), en faire la **synthèse**, en extraire les
+**dates, montants et parties**, ou retracer leur **chronologie**. Un clic pose la question : elle
+porte sur ces documents seulement, qui s'affichent dans votre bulle. L'analyse que vous venez de
+faire n'est pas reproposée.
+
 ### Modèle de réponse
 
 Le nom du modèle s'affiche à droite de la zone de saisie ; s'il y en a plusieurs, vous pouvez le

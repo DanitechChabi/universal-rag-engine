@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import type { Citation } from "./chat";
+import { citedDocuments, suggestions } from "./suggestions";
+
+const cite = (rank: number, document_id: string, title: string | null, accessible = true): Citation => ({
+  rank,
+  document_id,
+  title,
+  pages: null,
+  excerpt: null,
+  accessible,
+});
+
+describe("suggestions « Pour aller plus loin »", () => {
+  it("rien sans document cité", () => {
+    expect(suggestions([])).toEqual([]);
+  });
+
+  it("documents cités uniques, accessibles et titrés, dans l'ordre des citations", () => {
+    const docs = citedDocuments([cite(2, "b", "Bail"), cite(1, "a", "Avenant"), cite(3, "a", "Avenant"), cite(4, "x", null), cite(5, "y", "Caché", false)]);
+    expect(docs).toEqual([
+      { id: "a", name: "Avenant" },
+      { id: "b", name: "Bail" },
+    ]);
+  });
+
+  it("un document : synthèse, extraction, chronologie, sans répéter l'analyse en cours", () => {
+    const s = suggestions([cite(1, "a", "Bail entrepôt")]);
+    expect(s.map((x) => x.task)).toEqual(["synthese", "extraction", "chronologie"]);
+    expect(s[0]!.question).toBe("Fais la synthèse de « Bail entrepôt »");
+    expect(s[0]!.docs).toEqual([{ id: "a", name: "Bail entrepôt" }]);
+    expect(suggestions([cite(1, "a", "Bail")], "synthese").map((x) => x.task)).toEqual(["extraction", "chronologie"]);
+  });
+
+  it("plusieurs documents : la comparaison d'abord, au plus 5 documents", () => {
+    const many = ["A", "B", "C", "D", "E", "F"].map((n, i) => cite(i + 1, n, `Doc ${n}`));
+    const s = suggestions(many);
+    expect(s[0]!.task).toBe("comparaison");
+    expect(s[0]!.label).toBe("Comparer ces 5 documents");
+    expect(s[0]!.question).toBe("Compare « Doc A », « Doc B », « Doc C », « Doc D » et « Doc E »");
+    expect(s[0]!.docs).toHaveLength(5);
+  });
+
+  it("titre long raccourci dans l'étiquette, entier dans la question", () => {
+    const title = "Contrat-cadre de prestations de maintenance des installations électriques 2026";
+    const s = suggestions([cite(1, "a", title)]);
+    expect(s[0]!.label.length).toBeLessThan(60);
+    expect(s[0]!.question).toContain(title);
+  });
+});

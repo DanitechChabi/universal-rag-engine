@@ -886,3 +886,20 @@ dialog.permission h2 { margin-top: 0; }
 .shortcuts dt { white-space: nowrap; }
 .shortcuts dd { margin: 0; color: var(--text-2); font-size: 14px; }
 .shortcuts kbd { font: 12px/1 ui-monospace, monospace; padding: 3px 6px; border: 1px solid var(--border-strong, var(--border)); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3, var(--surface)); }
+
+/* « Pour aller plus loin » : analyses des documents cités, sous la dernière réponse. */
+.follow-ups { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px 44px; /* aligné sur le texte de la réponse (.answer-row : 30px + 14px) */ animation: rise .25s ease both; }
+.follow-ups-title { width: 100%; font-size: 12.5px; font-weight: 600; color: var(--text-2); letter-spacing: .02em; }
+.follow-up {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.follow-up:hover { border-color: var(--gold); background: var(--amber-soft); }
+.follow-up:active { transform: translateY(1px); }
+.follow-up:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.follow-up svg { width: 15px; height: 15px; flex: none; color: var(--text-2); }
+.follow-up span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .follow-ups { animation: none; } }
+@media (max-width: 640px) { .follow-ups { margin-left: 0; } }

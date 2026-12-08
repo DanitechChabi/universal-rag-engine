@@ -8,6 +8,7 @@ import { api, ApiError, API, raw } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { useAuth } from "../auth";
 import { streamChat, type Citation, type ModelInfo } from "../chat";
+import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, lire, lireStop, micPossible, transcrire, type Disponibilite, type Ecoute } from "../voice";
 import {
   IconAlert,
@@ -230,15 +231,18 @@ export function Assistant() {
   }
 
   /** Pose la question (tapée, ou dictée : `dictee`) ; renvoie le texte final de la réponse. */
-  async function ask(e?: FormEvent, dictee?: string, forcedTask?: string | null): Promise<string | null> {
+  async function ask(e?: FormEvent, dictee?: string, forcedTask?: string | null, forcedDocs?: SuggestedDoc[]): Promise<string | null> {
     e?.preventDefault();
     const text = (dictee ?? question).trim();
-    if (!text || (streaming && dictee === undefined) || attachBusy) return null;
+    if (!text || (streaming && dictee === undefined) || (attachBusy && !forcedDocs)) return null;
     const key = crypto.randomUUID();
     const task = forcedTask !== undefined ? forcedTask : mode === "question" ? null : mode;
     let final: string | null = null;
     const conversation = convRef.current;
-    const joined = attachments.filter((x) => x.status === "ready" && x.documentId);
+    // Suggestion « Pour aller plus loin » : ses documents remplacent les pièces jointes, sans les effacer.
+    const joined = forcedDocs
+      ? forcedDocs.map((d) => ({ name: d.name, documentId: d.id }))
+      : attachments.filter((x) => x.status === "ready" && x.documentId);
     if (dictee === undefined) setQuestion("");
     pinned.current = true;
     setTurns((all) => [
@@ -783,6 +787,9 @@ export function Assistant() {
                     />
                   ),
                 )}
+                {!streaming && turns.length > 0 && turns[turns.length - 1]!.role === "assistant" && (
+                  <FollowUps turn={turns[turns.length - 1]!} onPick={(s) => void ask(undefined, s.question, s.task, s.docs)} />
+                )}
                 {rewindError && (
                   <div className="alert alert-error small" role="alert">
                     {rewindError}
@@ -798,6 +805,24 @@ export function Assistant() {
       {current && <Evidence turn={current} rank={selected?.rank ?? null} onClose={() => setSelected(null)} />}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
     </div>
+  );
+}
+
+/** « Pour aller plus loin » : analyses des documents que la réponse vient de citer (voir suggestions.ts). */
+function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof suggestions>[number]) => void }) {
+  if (turn.status !== "done" || turn.insufficient) return null;
+  const items = suggestions(turn.citations, turn.task);
+  if (items.length === 0) return null;
+  return (
+    <nav className="follow-ups" aria-label={a.followUps}>
+      <span className="follow-ups-title">{a.followUps}</span>
+      {items.map((s) => (
+        <button key={s.task} type="button" className="follow-up" onClick={() => onPick(s)} title={s.question}>
+          {MODE_ICONS[s.task as Mode]}
+          <span>{s.label}</span>
+        </button>
+      ))}
+    </nav>
   );
 }
 

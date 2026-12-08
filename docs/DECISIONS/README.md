@@ -46,5 +46,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0040](ADR-0040-renommage-assiste.md) | Renommage assisté selon les règles de nommage de l'organisation, avec autorisation de l'utilisateur | acceptée |
 | [ADR-0041](ADR-0041-piece-jointe-a-la-question.md) | Joindre un document à une question : recherche limitée aux documents joints, droits inchangés | acceptée |
 | [ADR-0042](ADR-0042-preferences-de-reponse.md) | Préférences de réponse de chaque utilisateur (longueur, présentation), en listes fermées | acceptée |
+| [ADR-0043](ADR-0043-pour-aller-plus-loin.md) | « Pour aller plus loin » : analyses des documents cités proposées sans appel au modèle | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

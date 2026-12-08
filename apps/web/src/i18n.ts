@@ -288,6 +288,7 @@ export const t = {
       extraction: "Extrais les montants, dates et parties des contrats",
     } as Record<string, string>,
     modeLabel: "Type d'analyse",
+    followUps: "Pour aller plus loin",
     steps: {
       search: "Recherche dans vos documents",
       found: (n: number) => (n > 1 ? `${n} passages retenus` : n === 1 ? "1 passage retenu" : "Aucun passage pertinent"),

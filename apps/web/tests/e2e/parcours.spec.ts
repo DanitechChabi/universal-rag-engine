@@ -366,6 +366,29 @@ test("assistant : retravailler la réponse précédente avec les mêmes sources 
   await expect(reworked.getByRole("button", { name: /source/ })).toBeVisible();
 });
 
+test("assistant : « Pour aller plus loin » propose une analyse des documents cités et la limite à eux", async ({ page }) => {
+  await login(page, "alice");
+  const first = await ask(page, "Quel est le loyer mensuel du bail ?");
+  await expect(first).toContainText("450 000 FCFA");
+  const cited = (await first.locator(".doc-chip").first().innerText()).trim();
+  const next = page.getByRole("navigation", { name: "Pour aller plus loin" });
+  await expect(next).toBeVisible();
+  const synthese = next.getByRole("button", { name: /^Synthèse de/ });
+  await expect(synthese).toHaveAttribute("title", /Fais la synthèse de « .+ »/);
+  await synthese.click();
+  await expect(next).toHaveCount(0); // masqué pendant la réponse
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  const asked = page.locator(".msg-user").last();
+  await expect(asked).toContainText("Synthèse");
+  await expect(asked.locator(".doc-chip")).toHaveCount(1); // la question porte sur le document cité, et lui seul
+  await expect(asked.locator(".doc-chip")).toContainText(cited);
+  for (const chip of await answer.locator(".doc-chip").all()) await expect(chip).toContainText(cited);
+  // L'analyse qui vient d'être faite n'est plus proposée.
+  await expect(page.getByRole("navigation", { name: "Pour aller plus loin" }).getByRole("button", { name: /^Synthèse de/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Pour aller plus loin" }).getByRole("button", { name: /^Chronologie de/ })).toBeVisible();
+});
+
 test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
   const admin = await browser.newPage();
   await login(admin, "admin");
