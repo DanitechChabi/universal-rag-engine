@@ -1,0 +1,58 @@
+"""Indexation en cours, vue par l'utilisateur connecté (indicateur de l'interface).
+
+Administrateurs documentaires : toute l'organisation. Autres utilisateurs : leurs seuls dépôts
+« Mes documents » (ADR-0038). Ne renvoie que des noms de fichiers que l'utilisateur peut déjà voir
+dans « Documents » ou « Mes documents », jamais de contenu.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import text
+
+from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, require
+from ..state import AppState
+
+router = APIRouter(tags=["documents"])
+RECENT = "10 minutes"  # traitements terminés comptés dans la progression
+NAMES = 3
+
+
+@router.get("/indexing")
+def indexing_status(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
+    admin = user.has(*DOC_ADMIN)
+    # Portée : toute l'organisation (administrateurs) ou les sources de dépôt de l'utilisateur.
+    scope = "TRUE" if admin else """s.kind = 'user_upload' AND s.config->>'owner_user_id' = :u"""
+    with state.db.org(user.org_id) as conn:
+        params = {"u": str(user.user_id)}
+        docs = conn.execute(
+            text(f"""
+                SELECT j.status::text AS status, j.progress, j.finished_at, d.filename
+                FROM jobs j
+                JOIN documents d ON d.id = (j.payload->>'document_id')::uuid
+                JOIN sources s ON s.id = d.source_id
+                WHERE j.kind = 'ingest_document' AND ({scope})
+                  AND (j.status IN ('queued', 'running')
+                       OR j.finished_at > now() - CAST(:recent AS interval))
+                ORDER BY j.status = 'running' DESC, j.id"""),  # noqa: S608 - portée fixe, valeurs liées
+            {**params, "recent": RECENT},
+        ).all()
+        scanning = conn.execute(
+            text(f"""
+                SELECT count(*) FROM jobs j JOIN sources s ON s.id = (j.payload->>'source_id')::uuid
+                WHERE j.kind = 'sync_source' AND j.status IN ('queued', 'running') AND ({scope})"""),  # noqa: S608
+            params,
+        ).scalar_one()
+    running = [r for r in docs if r.status == "running"]
+    queued = sum(r.status == "queued" for r in docs)
+    done = sum(r.status == "succeeded" for r in docs)
+    failed = sum(r.status in ("failed", "cancelled") for r in docs)
+    return {
+        "active": bool(running or queued or scanning),
+        "scanning": scanning > 0,
+        "running": [{"name": r.filename, "progress": r.progress} for r in running[:NAMES]],
+        "running_count": len(running),
+        "queued": queued,
+        "done": done,
+        "failed": failed,
+    }

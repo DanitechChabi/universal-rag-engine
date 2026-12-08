@@ -113,6 +113,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | POST | `/documents/{id}/reindex` | DA, OA, SA | 202 + tâche |
 | POST | `/documents/{id}/exclude`, `/include` | DA, OA, SA | — |
 | DELETE | `/documents/{id}/index` | DA, OA, SA | retire de l'index ; le document original n'est jamais supprimé |
+| GET | `/indexing` | U et + | indicateur d'indexation de l'interface : `{active, scanning, running[{name, progress}] (3 au plus), running_count, queued, done, failed}` ; `done`/`failed` : traitements finis depuis 10 min ; portée : toute l'organisation pour DA/OA, sinon les seuls dépôts « Mes documents » de l'utilisateur (ADR-0038) ; noms de fichiers seulement, jamais de contenu |
 | GET | `/documents/{id}/open` | Tous | **revérifie les droits** puis redirige vers la source (lien fourni par le connecteur) ou sert le fichier relu dans la source, sous CSP `sandbox` ; types actifs (HTML…) en téléchargement ; 404 identique pour absent, supprimé ou interdit ; audit `document.open` / `document.open_denied` |
 
 ### Recherche et conversations

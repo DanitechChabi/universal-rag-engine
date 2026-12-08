@@ -250,6 +250,18 @@ export const t = {
     myDocuments: "Mes documents",
     renaming: "Renommage",
   },
+  indexing: {
+    running: "Indexation en cours",
+    scanning: "Analyse des sources…",
+    scanningHint: "Recherche des nouveaux documents",
+    done: "Indexation terminée",
+    doneWithFailures: (n: number) => (n > 1 ? `Terminée, ${n} échecs` : "Terminée, 1 échec"),
+    doneHint: "Prêts à être interrogés",
+    waiting: (n: number) => (n > 1 ? `${n} documents en attente` : "1 document en attente"),
+    count: (done: number, total: number) => `${done} sur ${total}`,
+    short: "Indexation",
+    open: "voir les documents",
+  },
   roles: {
     org_admin: "Administrateur",
     doc_admin: "Administrateur documentaire",

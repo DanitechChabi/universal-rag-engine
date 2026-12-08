@@ -29,7 +29,11 @@ export function Sources() {
     refetchInterval: 5000, // l'avancement des synchronisations apparaît sans recharger
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["sources"] });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["sources"] }),
+      queryClient.invalidateQueries({ queryKey: ["indexing"] }),
+    ]);
   const action = useMutation({
     mutationFn: async ({ src, kind }: { src: Source; kind: "sync" | "test" | "toggle" | "remove" }) => {
       if (kind === "sync") {

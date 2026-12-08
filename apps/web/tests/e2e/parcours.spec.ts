@@ -660,6 +660,12 @@ test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2
     buffer: Buffer.from("Note personnelle : le budget du projet Kapokier est de 3 275 000 FCFA, voté en janvier."),
   });
   await expect(alice.getByRole("status")).toContainText("« Note Kapokier.txt » déposé");
+  // L'indexation se voit depuis la colonne latérale, puis son bilan.
+  const ix = alice.locator(".ix-card");
+  await expect(ix).toBeVisible();
+  await expect(ix).toHaveAttribute("href", "/mes-documents");
+  await expect(ix.getByRole("status")).toHaveText(/Indexation (en cours|terminée)|Analyse des sources/);
+  await expect(ix.getByRole("status")).toHaveText("Indexation terminée", { timeout: 20_000 });
   await input.setInputFiles({ name: "rappel.md", mimeType: "text/markdown", buffer: Buffer.from("# Rappel\nRéunion Kapokier le jeudi.") });
   await expect(alice.getByText("2 sur 2 documents")).toBeVisible();
   await expect(alice.getByText("Vous avez atteint le nombre maximum de documents")).toBeVisible();

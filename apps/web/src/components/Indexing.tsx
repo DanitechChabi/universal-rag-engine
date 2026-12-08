@@ -1,0 +1,147 @@
+// Indexation en cours, visible depuis tous les écrans (GET /indexing) : carte dans la colonne latérale,
+// anneau dans le panneau réduit, pastille dans la barre du haut sur téléphone.
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { api } from "../api";
+import { t } from "../i18n";
+import { IconAlert, IconCheck } from "./icons";
+
+export type Indexing = {
+  active: boolean;
+  scanning: boolean;
+  running: { name: string; progress: number | null }[];
+  running_count: number;
+  queued: number;
+  done: number;
+  failed: number;
+};
+
+const x = t.indexing;
+const SHOW_DONE_MS = 4500;
+
+export const indexingQuery = {
+  queryKey: ["indexing"],
+  queryFn: () => api<Indexing>("/indexing"),
+};
+
+// Avancement : terminés + part déjà faite des documents en cours, sur le total du lot.
+function measure(d: Indexing) {
+  const total = d.done + d.failed + d.queued + d.running_count;
+  const partial = d.running.reduce((s, r) => s + (r.progress ?? 0), 0);
+  const finished = d.done + d.failed;
+  return { total, finished, ratio: total ? Math.min(1, (finished + partial) / total) : null };
+}
+
+/** État partagé par les trois présentations ; `null` quand il n'y a rien à montrer. */
+export function useIndexing(enabled: boolean) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    ...indexingQuery,
+    enabled,
+    // Suivi serré pendant un traitement, lent au repos (un dépôt relance aussitôt la requête).
+    refetchInterval: (query) => (query.state.data?.active ? 2500 : 20_000),
+  });
+  const data = q.data;
+  const wasActive = useRef(false);
+  const lastFinished = useRef<number | null>(null);
+  const [finished, setFinished] = useState<Indexing | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+    const count = data.done + data.failed;
+    const before = lastFinished.current;
+    lastFinished.current = count;
+    if (data.active) {
+      wasActive.current = true;
+      setFinished(null);
+      return;
+    }
+    // Lot terminé, même s'il a été traité entre deux interrogations (aucun état « en cours » vu).
+    const grew = before !== null && count > before;
+    if (!wasActive.current && !grew) return;
+    // Fin d'un lot : les listes de documents se mettent à jour, le bilan reste affiché un instant.
+    wasActive.current = false;
+    setFinished(data);
+    for (const key of ["my-documents", "documents", "document", "dashboard", "sources"]) {
+      void qc.invalidateQueries({ queryKey: [key] });
+    }
+    const timer = window.setTimeout(() => setFinished(null), SHOW_DONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [data, qc]);
+
+  if (data?.active) return { phase: "active" as const, data, ...measure(data) };
+  if (finished) return { phase: "done" as const, data: finished, ...measure(finished) };
+  return null;
+}
+
+type State = NonNullable<ReturnType<typeof useIndexing>>;
+
+function title(s: State): string {
+  if (s.phase === "done") return s.data.failed ? x.doneWithFailures(s.data.failed) : x.done;
+  if (!s.total) return x.scanning;
+  return x.running;
+}
+
+function Ring({ ratio, done, failed }: { ratio: number | null; done?: boolean; failed?: boolean }) {
+  return (
+    <span
+      className={`ix-ring ${ratio === null ? "indeterminate" : ""} ${done ? "is-done" : ""} ${failed ? "is-failed" : ""}`}
+      style={{ "--p": ratio ?? 0.25 } as CSSProperties}
+      aria-hidden
+    >
+      {done && (failed ? <IconAlert /> : <IconCheck />)}
+    </span>
+  );
+}
+
+/** Carte de la colonne latérale (et anneau seul quand le panneau est réduit). */
+export function IndexingCard({ state, to }: { state: State | null; to: string }) {
+  // La carte reste montée le temps de sa sortie animée.
+  const [shown, setShown] = useState(state);
+  useEffect(() => {
+    if (state) setShown(state);
+  }, [state]);
+  const s = state ?? shown;
+  if (!s) return null;
+  const isDone = s.phase === "done";
+  const current = s.data.running[0];
+  const label = title(s);
+  return (
+    <div
+      className={`ix ${state ? "open" : "closing"} ${isDone ? "is-done" : ""}`}
+      onTransitionEnd={(e) => {
+        if (!state && e.target === e.currentTarget) setShown(null);
+      }}
+    >
+      <Link className="ix-card" to={to} title={label} aria-label={`${label} — ${x.open}`}>
+        <Ring ratio={isDone ? 1 : s.ratio} done={isDone} failed={isDone && s.data.failed > 0} />
+        <span className="ix-body">
+          <span className="ix-head">
+            <span className="ix-title" role="status" aria-live="polite">{label}</span>
+            {s.total > 0 && <span className="ix-count">{x.count(s.finished, s.total)}</span>}
+          </span>
+          <span className="ix-file">
+            {isDone ? x.doneHint : current ? current.name : s.data.queued ? x.waiting(s.data.queued) : x.scanningHint}
+          </span>
+          <span className={`ix-bar ${s.ratio === null && !isDone ? "indeterminate" : ""}`} aria-hidden>
+            <span style={{ transform: `scaleX(${isDone ? 1 : (s.ratio ?? 0)})` }} />
+          </span>
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+/** Pastille de la barre du haut (téléphone), visible sans ouvrir le menu. */
+export function IndexingPill({ state, to }: { state: State | null; to: string }) {
+  if (!state) return null;
+  const isDone = state.phase === "done";
+  const label = title(state);
+  return (
+    <Link className={`ix-pill ${isDone ? "is-done" : ""}`} to={to} title={label} aria-label={`${label} — ${x.open}`}>
+      <Ring ratio={isDone ? 1 : state.ratio} done={isDone} failed={isDone && state.data.failed > 0} />
+      <span>{state.total > 0 ? x.count(state.finished, state.total) : x.short}</span>
+    </Link>
+  );
+}

@@ -910,3 +910,57 @@ dialog.permission h2 { margin-top: 0; }
 .follow-up span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .follow-ups { animation: none; } }
 @media (max-width: 640px) { .follow-ups { margin-left: 0; } }
+
+/* Indexation en cours (components/Indexing.tsx) : carte de la colonne latérale, anneau du panneau réduit,
+   pastille de la barre du haut. Entrée et sortie par la hauteur (grille 0fr → 1fr), sans saut de mise en page. */
+.ix { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(6px);
+  transition: grid-template-rows .32s var(--ease), opacity .24s var(--ease), transform .32s var(--ease); }
+.ix.open { grid-template-rows: 1fr; opacity: 1; transform: none; }
+@starting-style { .ix.open { grid-template-rows: 0fr; opacity: 0; transform: translateY(6px); } }
+.ix > * { min-height: 0; overflow: hidden; }
+.ix-card { display: flex; align-items: center; gap: 11px; padding: 10px 11px; border-radius: var(--radius);
+  background: var(--sb-hover); border: 1px solid var(--sb-line); color: var(--sb-text); text-decoration: none;
+  transition: border-color .15s, background .15s; }
+.ix-card:hover { background: var(--sb-active); border-color: var(--gold); }
+.ix-card:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.ix-body { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.ix-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ix-title { font-size: 13px; font-weight: 640; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-count { margin-left: auto; font-size: 12px; color: var(--sb-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ix-file { font-size: 12px; color: var(--sb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-bar { position: relative; height: 3px; border-radius: 3px; background: var(--sb-line); overflow: hidden; margin-top: 2px; }
+.ix-bar > span { position: absolute; inset: 0; background: var(--gold); transform-origin: left; border-radius: inherit;
+  transition: transform .6s var(--ease), background .3s; }
+.ix-bar.indeterminate > span { transform: none !important; width: 35%; animation: ix-slide 1.3s var(--ease) infinite; }
+.ix.is-done .ix-bar > span { background: #7ad89a; }
+@keyframes ix-slide { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+/* Anneau : avancement en arc (conic-gradient), rotation lente tant que le total est inconnu. */
+.ix-ring { --p: 0; position: relative; width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: conic-gradient(var(--gold) calc(var(--p) * 1turn), var(--sb-line) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  transition: --p .6s var(--ease); }
+.ix-ring.indeterminate { background: conic-gradient(from 0deg, transparent 0 55%, var(--gold) 100%); animation: spin .9s linear infinite; }
+.ix-ring.is-done { -webkit-mask: none; mask: none; background: rgb(87 194 122 / 18%); color: #7ad89a; animation: ix-pop .4s var(--ease); }
+.ix-ring.is-failed { background: rgb(227 179 65 / 18%); color: #e9c46a; }
+.ix-ring svg { width: 15px; height: 15px; }
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+@keyframes ix-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+.shell.collapsed .ix-card { padding: 9px; justify-content: center; }
+.shell.collapsed .ix-body { display: none; }
+/* Téléphone : pastille dans la barre du haut (la colonne latérale est fermée). */
+.ix-pill { display: none; }
+@media (max-width: 900px) {
+  .topbar .ix-pill { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; padding: 4px 10px 4px 5px; border-radius: 999px;
+    background: var(--sb-hover); border: 1px solid var(--sb-line); color: var(--sb-text); font-size: 12.5px; font-weight: 600;
+    text-decoration: none; font-variant-numeric: tabular-nums; animation: ix-pop .35s var(--ease); }
+  .topbar .ix-pill .ix-ring { width: 20px; height: 20px; }
+  .topbar .ix-pill .ix-ring svg { width: 12px; height: 12px; }
+  .topbar .ix-pill + .icon-btn { margin-left: 0; }
+}
+/* Statut « En attente » / « En cours » des listes : point pulsé. */
+.badge-live .dot { animation: pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ix, .ix-bar > span, .ix-ring { transition: none; }
+  .ix-ring.indeterminate, .ix-bar.indeterminate > span, .ix-ring.is-done, .topbar .ix-pill, .badge-live .dot { animation: none; }
+  .ix-bar.indeterminate > span { width: 100%; opacity: .5; }
+}

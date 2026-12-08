@@ -1,3 +1,4 @@
+import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
 import { TopProgress } from "./Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -92,6 +93,10 @@ export function Layout() {
     { to: "/administration", label: t.nav.admin, icon: <IconAdmin />, show: can(...ORG_ADMIN) },
   ].filter((l) => l.show);
 
+  // Indexation visible partout ; le lien mène à la liste que l'utilisateur peut consulter.
+  const indexing = useIndexing(asks);
+  const indexingTo = can(...DOC_ADMIN) ? "/documents" : "/mes-documents";
+
   useEffect(() => setDrawer(false), [location.pathname, location.search]);
 
   function toggleTheme() {
@@ -143,6 +148,7 @@ export function Layout() {
           <IconMenu />
         </button>
         {brand}
+        <IndexingPill state={indexing} to={indexingTo} />
         {asks && (
           <button className="icon-btn" type="button" aria-label={a.newConversation} title={a.newConversation} onClick={newConversation}>
             <IconPlus />
@@ -185,6 +191,7 @@ export function Layout() {
           )}
           {asks && <History />}
         </div>
+        <IndexingCard state={indexing} to={indexingTo} />
         <div className="sb-foot">
           <NavLink className="user-card" to="/mon-compte" title={t.nav.account}>
             <span className="avatar" aria-hidden>

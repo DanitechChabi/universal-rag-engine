@@ -15,7 +15,14 @@ const TONE: Record<string, string> = {
 };
 
 export function Status({ value }: { value: string }) {
-  return <span className={`badge ${TONE[value] ?? ""}`}>{t.status[value] ?? value}</span>;
+  // En attente / en cours : point pulsé, pour qu'un traitement se voie d'un coup d'œil dans les listes.
+  const live = value === "pending" || value === "processing";
+  return (
+    <span className={`badge ${TONE[value] ?? ""} ${live ? "badge-live" : ""}`}>
+      {live && <span className="dot" aria-hidden />}
+      {t.status[value] ?? value}
+    </span>
+  );
 }
 
 export function formatDate(value: string | null | undefined, withTime = false): string {

@@ -66,6 +66,7 @@ export function MyDocuments() {
       setSending(false);
       if (input.current) input.current.value = "";
       void qc.invalidateQueries({ queryKey: ["my-documents"] });
+      void qc.invalidateQueries({ queryKey: ["indexing"] });
     }
   }
 
