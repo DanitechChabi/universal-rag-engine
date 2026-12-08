@@ -1208,6 +1208,21 @@ def test_37_question_sur_un_document_joint(env):
     assert all(x["document_id"] == archivage for x in cites)
     cites, _ = ask("bob", "Résume ce document", [bail])
     assert cites and all(x["document_id"] == bail for x in cites)
+    # Plusieurs documents joints : chacun est représenté en tête, même si la question n'en vise qu'un.
+    r = c.post(
+        "/api/v1/search",
+        headers=env["bob"],
+        json={"query": "loyer mensuel du bail", "limit": 2, "filters": {"document_ids": [bail, archivage]}},
+    )
+    assert r.status_code == 200, r.text
+    assert {i["document_id"] for i in r.json()["items"]} == {bail, archivage}
+    # Le filtre reste restrictif : un document joint que Carol ne peut pas lire n'apparaît jamais.
+    r = c.post(
+        "/api/v1/search",
+        headers=env["carol"],
+        json={"query": "loyer mensuel du bail", "filters": {"document_ids": [bail, archivage]}},
+    )
+    assert r.status_code == 200 and r.json()["items"] == []
     # « Merci » avec une pièce jointe vise le document : pas un simple échange.
     _, events = ask("bob", "merci", [bail])
     assert not events["meta"].get("conversation")
@@ -1258,3 +1273,24 @@ def test_38_preferences_de_reponse(env):
     assert "PRÉFÉRENCE" not in prompt("admin_a")  # celles de Bob ne valent que pour lui
     assert c.put("/api/v1/me/preferences", headers=env["bob"], json={}).status_code == 204
     assert "PRÉFÉRENCE" not in prompt("bob")
+
+
+def test_39_question_sur_deux_periodes(env):
+    """ADR-0044 : le modèle reçoit les périodes demandées, tirées de la question, en consigne fixe."""
+    from tests.integration.conftest import sse_events
+
+    sync(env)
+    c = env["client"]
+    r = c.post(
+        "/api/v1/chat",
+        headers=env["bob"],
+        json={"question": "Comparez le loyer mensuel du bail en janvier 2024 et en décembre 2026."},
+    )
+    assert r.status_code == 200, r.text
+    sent = env["adapter"].last_messages[-1].content
+    assert "PÉRIODES DEMANDÉES : janvier 2024 ; décembre 2026." in sent
+    meta = dict(sse_events(r.text))["meta"]
+    assert meta["periodes"] == ["janvier 2024", "décembre 2026"]  # montrées à l'utilisateur
+    # Une question sur une seule période ne reçoit aucune consigne de ce type.
+    c.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel du bail en 2024 ?"})
+    assert "PÉRIODES DEMANDÉES" not in env["adapter"].last_messages[-1].content

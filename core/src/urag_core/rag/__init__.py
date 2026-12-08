@@ -22,10 +22,11 @@ from ..citations import INSUFFICIENT, Citation, build_context, pages_label, sani
 from ..extraction import detect_language
 from ..permissions import AccessScope, late_check
 from ..retrieval import Retriever, SearchBusy, SearchFilters
+from ..retrieval.periodes import periods_in, sub_queries
 from ..storage import Database
 from ..usage import external_allowed, record_usage
 
-PROMPT_VERSION = "2026-11-p6"
+PROMPT_VERSION = "2026-12-p7"  # p7 : périodes demandées (ADR-0044)
 
 SYSTEM_PROMPT = f"""Tu es l'assistant documentaire d'une organisation. Tu réponds dans la langue indiquée \
 après la question (« LANGUE DE LA RÉPONSE »), même si les extraits sont dans une autre langue.
@@ -378,6 +379,17 @@ PREFERENCES: dict[str, dict[str, str]] = {
 }
 
 
+def period_rule(question: str) -> str | None:
+    """Question sur plusieurs périodes (ADR-0044) : consigne fixe, les périodes venant de la question."""
+    if not sub_queries(question):
+        return None
+    names = " ; ".join(m.group(0) for m in periods_in(question))
+    return (
+        f"PÉRIODES DEMANDÉES : {names}. Donne l'information pour chacune, citée ; si l'une d'elles "
+        "n'est pas dans les extraits, dis-le pour celle-là sans rien supposer."
+    )
+
+
 def preference_rule(preferences: dict | None) -> str | None:
     """Consigne de forme tirée des préférences reconnues ; ``None`` sans préférence (réglages par défaut)."""
     rules = [PREFERENCES[k][v] for k, v in (preferences or {}).items() if v in PREFERENCES.get(k, {})]
@@ -563,6 +575,8 @@ class RagOrchestrator:
         rework = task is None and conversation_id is not None and rework_request(question)
         rewritten = None if rework else self.standalone_question(org_id, user_id, conversation_id, question)
         asked = rewritten or question  # question utilisée pour la recherche et transmise au modèle
+        # Périodes recherchées séparément (ADR-0044), montrées à l'utilisateur.
+        periods = [m.group(0) for m in periods_in(asked)] if sub_queries(asked) else []
         previous: str | None = None  # réponse précédente à retravailler (§8.4)
         try:
             with self.retriever.admit(), self.db.org(org_id) as conn:
@@ -643,6 +657,7 @@ class RagOrchestrator:
                     "conversation_id": str(conversation_id),
                     "model": None,
                     "question_reformulee": rewritten,
+                    **({"periodes": periods} if periods else {}),
                 },
             )
             yield Event("sources", {"candidates": 0})
@@ -679,6 +694,7 @@ class RagOrchestrator:
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
                     + (f"FORME DE LA RÉPONSE : {TASKS[task]}\n\n" if task else "")
                     + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else "")
+                    + (f"{hint}\n\n" if (hint := period_rule(asked)) else "")
                     + f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
                 ),
             ]
@@ -708,6 +724,7 @@ class RagOrchestrator:
                     "model": {"id": model.id, "name": model.name, "locality": model.locality} if model else None,
                     "question_reformulee": rewritten,
                     "reprise": previous is not None,
+                    **({"periodes": periods} if periods else {}),
                 },
             )
             yield Event("sources", {"candidates": len(passages)})

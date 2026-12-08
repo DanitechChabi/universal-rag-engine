@@ -1,0 +1,1022 @@
+{
+ "questions": 33,
+ "passages_transmis": 6,
+ "variantes": [
+  {
+   "variante": "sans décomposition",
+   "reponse_dans_les_passages": 26,
+   "taux": 78.8,
+   "tous_les_documents_transmis": 24,
+   "duree_recherche_mediane_s": 3.34,
+   "questions": [
+    {
+     "id": "Q01",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-040",
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q02",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q03",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-034",
+      "bceao-040",
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q04",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q05",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q06",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-057",
+      "bceao-060",
+      "bceao-061",
+      "bceao-062"
+     ]
+    },
+    {
+     "id": "Q07",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      1,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-028",
+      "bceao-031",
+      "bceao-061"
+     ]
+    },
+    {
+     "id": "Q08",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-047",
+      "bceao-057",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q09",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-047",
+      "bceao-048",
+      "bceao-049",
+      "bceao-055"
+     ]
+    },
+    {
+     "id": "Q10",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-050",
+      "bceao-057",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q11",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-032",
+      "bceao-050",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q12",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-032",
+      "bceao-050",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q13",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-050",
+      "bceao-057",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q14",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-025",
+      "bceao-031",
+      "bceao-072"
+     ]
+    },
+    {
+     "id": "Q15",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-025",
+      "bceao-031",
+      "bceao-033",
+      "bceao-072"
+     ]
+    },
+    {
+     "id": "Q16",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-026",
+      "bceao-031",
+      "bceao-077"
+     ]
+    },
+    {
+     "id": "Q17",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-037"
+     ]
+    },
+    {
+     "id": "Q18",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "Q19",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031"
+     ]
+    },
+    {
+     "id": "Q20",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q21",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-040",
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "Q22",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-028",
+      "bceao-040",
+      "bceao-057"
+     ]
+    },
+    {
+     "id": "Q23",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-026",
+      "bceao-031",
+      "bceao-033",
+      "bceao-034",
+      "bceao-040",
+      "bceao-077"
+     ]
+    },
+    {
+     "id": "Q24",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-028"
+     ]
+    },
+    {
+     "id": "Q25",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-028",
+      "bceao-031",
+      "bceao-039",
+      "bceao-057",
+      "bceao-068"
+     ]
+    },
+    {
+     "id": "Q26",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-028"
+     ]
+    },
+    {
+     "id": "Q34",
+     "categorie": "anglais_vers_francais",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "Q35",
+     "categorie": "multi_documents",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      2
+     ],
+     "documents_transmis": [
+      "bceao-034",
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q36",
+     "categorie": "multi_documents",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      3
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q37",
+     "categorie": "multi_documents",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      3,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-042",
+      "bceao-045",
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "B35",
+     "categorie": "multi_documents_bref",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      2
+     ],
+     "documents_transmis": [
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "B36",
+     "categorie": "multi_documents_bref",
+     "decomposee": true,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      null,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "B37",
+     "categorie": "multi_documents_bref",
+     "decomposee": true,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null,
+      3
+     ],
+     "documents_transmis": [
+      "bceao-032",
+      "bceao-034",
+      "bceao-054"
+     ]
+    }
+   ]
+  },
+  {
+   "variante": "décomposition par période",
+   "reponse_dans_les_passages": 27,
+   "taux": 81.8,
+   "tous_les_documents_transmis": 24,
+   "duree_recherche_mediane_s": 3.67,
+   "questions": [
+    {
+     "id": "Q01",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-040",
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q02",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q03",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-034",
+      "bceao-040",
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q04",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q05",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q06",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-057",
+      "bceao-060",
+      "bceao-061",
+      "bceao-062"
+     ]
+    },
+    {
+     "id": "Q07",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      1,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-028",
+      "bceao-031",
+      "bceao-061"
+     ]
+    },
+    {
+     "id": "Q08",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-047",
+      "bceao-057",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q09",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-047",
+      "bceao-048",
+      "bceao-049",
+      "bceao-055"
+     ]
+    },
+    {
+     "id": "Q10",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-050",
+      "bceao-057",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q11",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-032",
+      "bceao-050",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q12",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-032",
+      "bceao-050",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q13",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-050",
+      "bceao-057",
+      "bceao-058"
+     ]
+    },
+    {
+     "id": "Q14",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-025",
+      "bceao-031",
+      "bceao-072"
+     ]
+    },
+    {
+     "id": "Q15",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-025",
+      "bceao-031",
+      "bceao-033",
+      "bceao-072"
+     ]
+    },
+    {
+     "id": "Q16",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-026",
+      "bceao-031",
+      "bceao-077"
+     ]
+    },
+    {
+     "id": "Q17",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-037"
+     ]
+    },
+    {
+     "id": "Q18",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "Q19",
+     "categorie": "tableau",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-031"
+     ]
+    },
+    {
+     "id": "Q20",
+     "categorie": "factuel_natif",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1
+     ],
+     "documents_transmis": [
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q21",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-031",
+      "bceao-040",
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "Q22",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-028",
+      "bceao-040",
+      "bceao-057"
+     ]
+    },
+    {
+     "id": "Q23",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      2
+     ],
+     "documents_transmis": [
+      "bceao-026",
+      "bceao-031",
+      "bceao-033",
+      "bceao-034",
+      "bceao-040",
+      "bceao-077"
+     ]
+    },
+    {
+     "id": "Q24",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-028"
+     ]
+    },
+    {
+     "id": "Q25",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-028",
+      "bceao-031",
+      "bceao-039",
+      "bceao-057",
+      "bceao-068"
+     ]
+    },
+    {
+     "id": "Q26",
+     "categorie": "factuel_scan",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-028"
+     ]
+    },
+    {
+     "id": "Q34",
+     "categorie": "anglais_vers_francais",
+     "decomposee": false,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "Q35",
+     "categorie": "multi_documents",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      2,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-034",
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q36",
+     "categorie": "multi_documents",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      4
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "Q37",
+     "categorie": "multi_documents",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      3,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-033",
+      "bceao-040",
+      "bceao-042",
+      "bceao-045",
+      "bceao-054"
+     ]
+    },
+    {
+     "id": "B35",
+     "categorie": "multi_documents_bref",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      1,
+      2
+     ],
+     "documents_transmis": [
+      "bceao-042",
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "B36",
+     "categorie": "multi_documents_bref",
+     "decomposee": true,
+     "reponse_dans_les_passages": false,
+     "tous_les_documents_transmis": false,
+     "rangs": [
+      null,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-045"
+     ]
+    },
+    {
+     "id": "B37",
+     "categorie": "multi_documents_bref",
+     "decomposee": true,
+     "reponse_dans_les_passages": true,
+     "tous_les_documents_transmis": true,
+     "rangs": [
+      2,
+      1
+     ],
+     "documents_transmis": [
+      "bceao-040",
+      "bceao-045",
+      "bceao-054"
+     ]
+    }
+   ]
+  }
+ ]
+}

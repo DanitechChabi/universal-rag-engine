@@ -106,6 +106,9 @@ la période suivante.
 - Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre
   l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine
   (un PDF s'ouvre directement à la page de l'extrait).
+- Pour une question qui compare plusieurs périodes (« à fin juin 2025 et à fin décembre 2025 »),
+  Ragoria cherche chaque période séparément et l'indique au-dessus de la réponse ; si l'une
+  d'elles n'est pas dans vos documents, la réponse le dit pour celle-là.
 - « Ancrée dans N documents » résume les sources ; une source dont l'accès vous a été retiré depuis
   est signalée et n'est plus lisible.
 - Un avertissement peut indiquer que des documents de vos sources **n'ont pas pu être lus** ou sont

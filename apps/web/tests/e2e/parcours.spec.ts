@@ -418,6 +418,14 @@ test("assistant : « Pour aller plus loin » propose une analyse des documents c
   await expect(page.getByRole("navigation", { name: "Pour aller plus loin" }).getByRole("button", { name: /^Chronologie de/ })).toBeVisible();
 });
 
+test("assistant : une question sur deux périodes est recherchée période par période (ADR-0044)", async ({ page }) => {
+  await login(page, "alice");
+  const answer = await ask(page, "Comparez le loyer mensuel du bail en janvier 2024 et en décembre 2026");
+  await expect(answer.locator(".msg-note")).toContainText("Recherche menée pour chaque période : janvier 2024 · décembre 2026");
+  await page.reload(); // note propre à la recherche du moment : pas d'erreur au rechargement
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible();
+});
+
 test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
   const admin = await browser.newPage();
   await login(admin, "admin");

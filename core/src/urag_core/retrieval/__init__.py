@@ -32,8 +32,10 @@ from ..embeddings import Encoder
 from ..extraction import detect_language, passage_warning
 from ..permissions import AccessScope, late_check
 from ..storage import VectorStore
+from .periodes import sub_queries
 
 RRF_K = 60
+PER_DOCUMENT = 5  # candidats propres à chaque document désigné (plusieurs documents joints)
 _REFERENCE = re.compile(r"\b(?=[\w./-]*\d)(?=[\w./-]*[a-zA-Z])[\w][\w./-]{3,}\b|\b\d[\d ./-]{4,}\d\b")
 
 
@@ -83,6 +85,27 @@ def references_in(query: str) -> list[str]:
     return list(dict.fromkeys(m.group(0).strip() for m in _REFERENCE.finditer(query)))[:5]
 
 
+def cover(passages: list[Passage], groups: list[list[uuid.UUID]]) -> list[Passage]:
+    """Place en tête, après le premier passage, le meilleur passage encore présent de chaque groupe
+    (période citée, document désigné).
+
+    Appliqué après le contrôle des droits et le reclassement : seuls des passages déjà autorisés
+    sont déplacés, aucun n'est ajouté.
+    """
+    if not passages:
+        return passages
+    present = {p.chunk_id: p for p in passages}
+    best = [next((cid for cid in ids if cid in present), None) for ids in groups]
+    pinned = [present[cid] for cid in dict.fromkeys(b for b in best if b is not None)]
+    seen: set[uuid.UUID] = set()
+    out = []
+    for p in [passages[0], *pinned, *passages[1:]]:
+        if p.chunk_id not in seen:
+            seen.add(p.chunk_id)
+            out.append(p)
+    return out
+
+
 class SearchBusy(RuntimeError):
     """Trop de recherches en cours : réessayer plus tard."""
 
@@ -98,6 +121,7 @@ class Retriever:
         rerank_candidates: int = 10,
         concurrency: int = 4,
         queue_timeout: float = 60.0,
+        split_periods: bool = True,
     ) -> None:
         self.vectors = vectors
         self.encoder = encoder
@@ -107,6 +131,7 @@ class Retriever:
         self.rerank_candidates = rerank_candidates
         self._slots = threading.BoundedSemaphore(max(1, concurrency))
         self.queue_timeout = queue_timeout
+        self.split_periods = split_periods  # une sous-requête par période citée (ADR-0044)
 
     @contextmanager
     def admit(self) -> Iterator[None]:
@@ -118,8 +143,10 @@ class Retriever:
         finally:
             self._slots.release()
 
-    def dense(self, scope: AccessScope, query: str, limit: int, filters: SearchFilters) -> list[uuid.UUID]:
-        vector = self.encoder.encode([query])[0]
+    def dense(
+        self, scope: AccessScope, query: str, limit: int, filters: SearchFilters, vector: list[float] | None = None
+    ) -> list[uuid.UUID]:
+        vector = vector if vector is not None else self.encoder.encode([query])[0]
         hits = self.vectors.search(
             self.collection,
             scope.org_id,
@@ -240,18 +267,43 @@ class Retriever:
         filters = filters or SearchFilters()
         if not scope.keys or not query.strip():
             return []
-        ranked = rrf(
-            {
-                "dense": self.dense(scope, query, candidates, filters),
-                "lexical": self.lexical(conn, scope, query, candidates, filters),
+        vector = self.encoder.encode([query])[0]
+        rankings = {
+            "dense": self.dense(scope, query, candidates, filters, vector),
+            "lexical": self.lexical(conn, scope, query, candidates, filters),
+        }
+        # Chaque groupe (période citée, document désigné) doit être représenté dans le résultat
+        # (ADR-0044) : ses propres listes entrent dans la fusion, et son meilleur passage garde une place.
+        groups: list[list[uuid.UUID]] = []
+        for i, sub in enumerate(sub_queries(query) if self.split_periods else []):
+            own = {
+                f"dense:p{i}": self.dense(scope, sub, candidates, filters),
+                f"lexical:p{i}": self.lexical(conn, scope, sub, candidates, filters),
             }
-        )
-        passages = self.load(conn, scope, ranked[:candidates])
+            rankings |= own
+            groups.append([cid for cid, _, _ in rrf(own)])
+        if len(filters.document_ids) > 1:
+            for i, doc in enumerate(filters.document_ids):
+                only = dataclasses.replace(filters, document_ids=(doc,))
+                own = {
+                    f"dense:d{i}": self.dense(scope, query, PER_DOCUMENT, only, vector),
+                    f"lexical:d{i}": self.lexical(conn, scope, query, PER_DOCUMENT, only),
+                }
+                rankings |= own
+                groups.append([cid for cid, _, _ in rrf(own)])
+        ranked = rrf(rankings)
+        if groups:
+            head = {cid for cid, _, _ in ranked[:candidates]}
+            extra = {ids[0] for ids in groups if ids and ids[0] not in head}
+            ranked = ranked[:candidates] + [x for x in ranked[candidates:] if x[0] in extra]
+        passages = self.load(conn, scope, ranked[: candidates + len(groups)])
         if self.late_check and passages:
             allowed = late_check(conn, scope, list(dict.fromkeys(p.document_id for p in passages)))
             passages = [p for p in passages if p.document_id in allowed]
         if self.reranker is not None and len(passages) > 1:
             passages = self.rerank(query, passages)
+        if groups:
+            passages = cover(passages, groups)
         # Sommaires et index : utiles pour s'orienter, jamais devant un passage de contenu.
         passages = [p for p in passages if not p.navigational] + [p for p in passages if p.navigational]
         return passages[:limit]

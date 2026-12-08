@@ -384,6 +384,7 @@ export const t = {
     limitReached: "Plafond de consommation externe atteint : seuls les modèles locaux répondent jusqu'à la prochaine période.",
     noModel: "Aucun modèle de réponse n'est autorisé par la politique de l'organisation.",
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
+    periods: (p: string[]) => `Recherche menée pour chaque période : ${p.join(" · ")}`,
     note: "Ragoria répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.",
   },
   voice: {

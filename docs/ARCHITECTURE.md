@@ -136,7 +136,7 @@ Outils : **uv** (espace de travail Python, versions verrouillées dans `uv.lock`
 | `ocr` | Reconnaissance des pages images, score de confiance par page | `OcrEngine.recognize(image) -> OcrPage` |
 | `chunking` | Découpage par titres / paragraphes / tableaux, pages conservées | `Chunker.split(doc, profile) -> list[Chunk]` |
 | `embeddings` | Encodage dense (+ lexical creux si retenu), lié à un profil versionné | `EmbeddingProfile`, `Encoder.encode(texts)` |
-| `retrieval` | Recherche dense (Qdrant), lexicale (PostgreSQL), fusion RRF, reranking | `Retriever.search(query, scope) -> list[ScoredChunk]` |
+| `retrieval` | Recherche dense (Qdrant), lexicale (PostgreSQL), fusion RRF, reranking ; une recherche par période citée ou par document désigné, chacun gardant une place (ADR-0044) | `Retriever.search(query, scope) -> list[ScoredChunk]` |
 | `permissions` | Calcule les clés d'accès d'un utilisateur ; construit les filtres ; vérification tardive | `AccessScope.for_user(user)`, `LateAccessChecker` |
 | `rag` | Orchestrateur question → contexte → génération → citations | `RagOrchestrator.answer(question, user, conversation)` |
 | `citations` | Numérote les extraits, valide les références renvoyées par le modèle | `CitationBuilder`, `CitationValidator` |

@@ -48,6 +48,7 @@ type Turn = {
   model?: ModelInfo;
   locality?: string | null;
   rewritten?: string | null;
+  periods?: string[];
   status: "streaming" | "done" | "stopped" | "error";
   error?: string;
   messageId?: string;
@@ -266,6 +267,7 @@ export function Assistant() {
                 model: ev.data.model,
                 locality: ev.data.model?.locality ?? null,
                 rewritten: ev.data.question_reformulee,
+                periods: ev.data.periodes ?? [],
                 reworked: ev.data.reprise ?? false,
               });
               if (!conversation) {
@@ -1052,6 +1054,7 @@ function Answer({
       <ThemedLogo className="answer-avatar" thinking={turn.status === "streaming"} />
       <div className={`msg msg-answer ${turn.insufficient ? "msg-insufficient" : ""}`}>
         {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
+        {turn.periods && turn.periods.length > 1 && <div className="msg-note">{a.periods(turn.periods)}</div>}
         {turn.reworked && <div className="msg-note">{a.reworked}</div>}
         {turn.status === "streaming" && (
           <div className="steps" aria-label={a.searching}>
