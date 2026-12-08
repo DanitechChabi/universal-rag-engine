@@ -51,7 +51,7 @@ test("assistant : réponse sourcée, extrait, ouverture du document, historique"
   await expect(source.locator(".excerpt")).toContainText("450 000");
   const link = source.getByRole("link", { name: "Ouvrir le document" });
   const href = await link.getAttribute("href");
-  expect(href).toMatch(/^\/api\/v1\/documents\/[0-9a-f-]+\/open$/);
+  expect(href).toMatch(/^\/api\/v1\/documents\/[0-9a-f-]+\/open#page=\d+$/); // à la page de l'extrait
   expect(await link.getAttribute("rel")).toContain("noopener");
   const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
   await popup.close();

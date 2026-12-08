@@ -104,7 +104,8 @@ la période suivante.
 ## 4. Lire une réponse et ses sources
 
 - Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre
-  l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine.
+  l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine
+  (un PDF s'ouvre directement à la page de l'extrait).
 - « Ancrée dans N documents » résume les sources ; une source dont l'accès vous a été retiré depuis
   est signalée et n'est plus lisible.
 - Un avertissement peut indiquer que des documents de vos sources **n'ont pas pu être lus** ou sont

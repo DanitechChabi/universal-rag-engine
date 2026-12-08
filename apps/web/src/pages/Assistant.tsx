@@ -7,7 +7,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { api, ApiError, API, raw } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { useAuth } from "../auth";
-import { streamChat, type Citation, type ModelInfo } from "../chat";
+import { openHref, streamChat, type Citation, type ModelInfo } from "../chat";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, lire, lireStop, micPossible, transcrire, type Disponibilite, type Ecoute } from "../voice";
 import {
@@ -947,7 +947,7 @@ function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; on
           )}
           {c.excerpt && <blockquote className="excerpt">{c.excerpt}</blockquote>}
           {c.title && (
-            <a className="btn btn-ghost small" href={`${API}/documents/${c.document_id}/open`} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn-ghost small" href={openHref(API, c.document_id, c.pages)} target="_blank" rel="noopener noreferrer">
               <IconOpen /> {a.open}
             </a>
           )}

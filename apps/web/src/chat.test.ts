@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSse, splitCitations } from "./chat";
+import { openHref, parseSse, splitCitations } from "./chat";
 
 describe("flux de réponse", () => {
   it("découpe les évènements, même coupés en plusieurs paquets", () => {
@@ -21,5 +21,17 @@ describe("flux de réponse", () => {
     ]);
     // Un balisage éventuel reste du texte : React l'échappe à l'affichage.
     expect(splitCitations("<img src=x onerror=alert(1)> [1]")).toEqual(["<img src=x onerror=alert(1)> ", 1]);
+  });
+});
+
+describe("ouverture d'un document cité", () => {
+  it("à la page de l'extrait quand elle est connue", () => {
+    expect(openHref("/api/v1", "d1", "page 3")).toBe("/api/v1/documents/d1/open#page=3");
+    expect(openHref("/api/v1", "d1", "pages 4-6")).toBe("/api/v1/documents/d1/open#page=4");
+  });
+  it("sans fragment sinon", () => {
+    expect(openHref("/api/v1", "d1", null)).toBe("/api/v1/documents/d1/open");
+    expect(openHref("/api/v1", "d1", "")).toBe("/api/v1/documents/d1/open");
+    expect(openHref("/api/v1", "d1", "page 0")).toBe("/api/v1/documents/d1/open");
   });
 });

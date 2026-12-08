@@ -15,6 +15,15 @@ export type Citation = {
   modified?: string | null;
 };
 
+/**
+ * Lien d'ouverture d'un document cité, à la page de l'extrait quand elle est connue : le fragment
+ * standard `#page=N` est suivi par les lecteurs PDF des navigateurs et ignoré par les autres formats.
+ */
+export function openHref(base: string, documentId: string, pages: string | null | undefined): string {
+  const page = /\d+/.exec(pages ?? "")?.[0];
+  return `${base}/documents/${documentId}/open${page && Number(page) > 0 ? `#page=${Number(page)}` : ""}`;
+}
+
 export type ModelInfo = { id: string; name: string; locality: "local" | "external" } | null;
 
 export type ChatEvent =
