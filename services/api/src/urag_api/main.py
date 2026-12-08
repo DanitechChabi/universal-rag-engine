@@ -29,6 +29,7 @@ from .routes import (
     me_documents,
     oauth,
     recovery,
+    renaming,
     voice,
 )
 from .state import AppState
@@ -126,6 +127,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         drive_personal.router,
         me_documents.router,
         voice.router,
+        renaming.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:

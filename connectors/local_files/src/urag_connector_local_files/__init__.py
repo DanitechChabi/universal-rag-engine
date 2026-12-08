@@ -206,6 +206,59 @@ class LocalFilesConnector(BaseConnector):
     def get_access(self, refs: Sequence[DocumentRef]) -> list[DocumentAccess]:
         return [DocumentAccess(ref=r, entries=(AccessEntry("space"),), complete=True) for r in refs]
 
+    # ------------------------------------------------------------ renommage (ADR-0040)
+
+    def current_version(self, external_id: str) -> str | None:
+        """Version du fichier telle que la synchronisation la calcule ; ``None`` s'il a disparu."""
+        try:
+            st = self._resolve(external_id).stat()
+        except (OSError, NotFoundError):
+            return None
+        return f"{st.st_size}:{st.st_mtime_ns}"
+
+    def sibling_names(self, external_id: str) -> list[str]:
+        """Noms déjà pris dans le dossier du fichier (pour ne jamais proposer un doublon)."""
+        try:
+            return [p.name for p in self._resolve(external_id).parent.iterdir()]
+        except (OSError, NotFoundError):
+            return []
+
+    def rename(self, external_id: str, new_name: str) -> str:
+        """Renomme le fichier **dans son dossier**, sans jamais écraser un autre fichier ; renvoie
+        le nouvel identifiant. Le contenu et la date de modification sont inchangés : la
+        synchronisation suivante reconnaît le document sans le réindexer."""
+        path = self._resolve(external_id)
+        if not path.is_file() or path.is_symlink():
+            raise NotFoundError(external_id)
+        if not new_name or new_name in (".", "..") or Path(new_name).name != new_name or "\\" in new_name:
+            raise AccessDeniedError("nom de fichier invalide")
+        root = Path(external_id.partition(SEPARATOR)[0])
+        target = path.with_name(new_name)
+        if not target.parent.resolve().is_relative_to(root):
+            raise AccessDeniedError("chemin hors de la racine")
+        if target.exists() and not os.path.samefile(path, target):
+            raise FileExistsError(new_name)
+        _rename_no_replace(path, target)
+        return self._external_id(root, target)
+
+
+def _rename_no_replace(path: Path, target: Path) -> None:
+    """Renommage qui échoue plutôt que d'écraser : lien puis suppression (POSIX, atomique), et
+    ``os.rename`` sous Windows (qui refuse déjà d'écraser) ou pour un simple changement de casse."""
+    if os.name == "nt" or (target.exists() and os.path.samefile(path, target)):
+        os.rename(path, target)
+        return
+    try:
+        os.link(path, target)  # FileExistsError si un fichier est apparu entre-temps
+    except FileExistsError:
+        raise
+    except OSError:  # système de fichiers sans liens (certains partages) : contrôle puis renommage
+        if target.exists():
+            raise FileExistsError(target.name) from None
+        os.rename(path, target)
+        return
+    os.unlink(path)
+
 
 __all__ = ["LocalFilesConnector", "is_ignored_name"]
 

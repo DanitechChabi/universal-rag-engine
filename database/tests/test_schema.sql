@@ -305,4 +305,29 @@ SELECT pg_temp.check(EXISTS (SELECT 1 FROM audit_log WHERE action = 'test.recent
     'conservation : audit de moins de 30 jours toujours conservé');
 RESET ROLE;
 
+-- 18. Renommage assisté (ADR-0040) : fermé par défaut, isolé par organisation, une règle par défaut.
+SELECT pg_temp.check(NOT (SELECT rename_enabled FROM sources WHERE id = 'b4000000-0000-0000-0000-000000000001'),
+    'renommage : désactivé par défaut sur une source');
+INSERT INTO naming_rules (id, org_id, name, definition, is_default) VALUES
+  ('a7000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Règle A', '{"template": "{date}"}', true),
+  ('b7000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Règle B', '{"template": "{date}"}', true);
+SELECT pg_temp.expect_error($$INSERT INTO naming_rules (org_id, name, definition, is_default) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Autre', '{}', true)$$, '23505');
+SELECT pg_temp.expect_error($$UPDATE sources SET naming_rule_id = 'b7000000-0000-0000-0000-000000000001'
+    WHERE id = 'a4000000-0000-0000-0000-000000000001'$$, '23503');
+INSERT INTO rename_batches (id, org_id, source_id, rule_name, rule_snapshot, created_by) VALUES
+  ('a8000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001',
+   'Règle A', '{}', 'a1000000-0000-0000-0000-000000000001');
+INSERT INTO rename_proposals (org_id, batch_id, document_id, old_name, proposed_name) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001',
+   'scan0034.pdf', '2026-11-14_PV.pdf');
+SELECT pg_temp.expect_error($$UPDATE rename_proposals SET status = 'applied'$$, '23514');
+SET ROLE urag_app;
+SET urag.org_id = 'b0000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM naming_rules) = 1 AND (SELECT count(*) FROM rename_proposals) = 0
+    AND (SELECT count(*) FROM rename_batches) = 0, 'renommage : règles et propositions isolées par organisation');
+SELECT pg_temp.expect_error($$INSERT INTO naming_rules (org_id, name, definition) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Intrusion', '{}')$$, '42501');
+RESET ROLE;
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

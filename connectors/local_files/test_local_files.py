@@ -90,3 +90,26 @@ def test_sans_dossier_autorise_aucune_source_locale(tmp_path, monkeypatch):
     monkeypatch.delenv("URAG_LOCAL_FILES_ALLOWED_ROOTS", raising=False)
     with pytest.raises(AccessDeniedError, match="aucun"):
         LocalFilesConnector({"roots": [str(tmp_path)]})  # fermé par défaut
+
+
+def test_renommage_dans_le_dossier_sans_ecraser_ni_reindexer(tmp_path):
+    root = _tree(tmp_path)
+    c = LocalFilesConnector({"roots": [str(root)]})
+    doc = next(d for d in c.list_documents() if d.filename == "contrat.pdf")
+    assert c.current_version(doc.ref.external_id) == doc.ref.version
+    new_id = c.rename(doc.ref.external_id, "2026-11-14_CONTRAT_Sika.pdf")
+    assert not (root / "a" / "contrat.pdf").exists()
+    assert (root / "a" / "2026-11-14_CONTRAT_Sika.pdf").read_bytes() == b"%PDF-1.4 test"
+    renamed = next(d for d in c.list_documents() if d.filename == "2026-11-14_CONTRAT_Sika.pdf")
+    assert renamed.ref.external_id == new_id and renamed.ref.version == doc.ref.version  # même version
+    assert c.current_version(doc.ref.external_id) is None
+    with pytest.raises(FileExistsError):
+        c.rename(new_id, "note.TXT")  # jamais d'écrasement
+    assert (root / "a" / "note.TXT").read_text() == "bonjour"
+    for bad in ("../x.pdf", "sous/x.pdf", "..", "a\\b.pdf", ""):
+        with pytest.raises(AccessDeniedError):
+            c.rename(new_id, bad)
+    with pytest.raises(NotFoundError):
+        c.rename(doc.ref.external_id, "y.pdf")  # l'ancien nom n'existe plus
+    back = c.rename(new_id, "CONTRAT.pdf")
+    assert c.rename(back, "contrat.pdf").endswith("|a/contrat.pdf")  # simple changement de casse
