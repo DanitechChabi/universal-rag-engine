@@ -304,7 +304,8 @@ function SourcesCard({ sources, rules, onNotice }: { sources: Source[]; rules: R
       {sources.length === 0 ? (
         <p className="muted">{m.noSource}</p>
       ) : (
-        <table className="table">
+        <div className="table-wrap">
+          <table className="table">
           <thead>
             <tr>
               <th>{m.source}</th>
@@ -347,6 +348,7 @@ function SourcesCard({ sources, rules, onNotice }: { sources: Source[]; rules: R
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );
