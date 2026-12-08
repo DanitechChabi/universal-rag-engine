@@ -108,6 +108,42 @@ test("assistant : réessayer la dernière réponse, puis modifier la dernière q
   await expect(page.locator(".msg-user")).toContainText("durée du bail");
 });
 
+test("assistant : raccourcis clavier (Échap arrête, ↑ reprend la question, ? affiche l'aide)", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  const box = page.getByLabel("Posez votre question…");
+  await box.fill("Quelle est la durée de conservation des dossiers de crédit ?");
+  await box.press("Enter");
+  await expect(page.getByRole("button", { name: "Arrêter" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Génération interrompue.")).toBeVisible();
+
+  await box.focus();
+  await box.press("ArrowUp");
+  await expect(box).toHaveValue("Quelle est la durée de conservation des dossiers de crédit ?");
+  await expect(page.locator(".msg-user")).toHaveCount(0);
+
+  await page.locator(".thread").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("?");
+  const help = page.getByRole("dialog", { name: "Raccourcis clavier" });
+  await expect(help).toBeVisible();
+  await expect(help).toContainText("Modifier la dernière question");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+});
+
+test("mon compte : préférences de réponse enregistrées et conservées (ADR-0042)", async ({ page }) => {
+  await login(page, "chloe");
+  await page.goto("/mon-compte");
+  const length = page.getByLabel("Longueur");
+  await length.selectOption({ label: "Courte : l'essentiel en 2 ou 3 phrases" });
+  await expect(page.getByRole("status")).toContainText("Préférence enregistrée");
+  await page.reload();
+  await expect(page.getByLabel("Longueur")).toHaveValue("courte");
+  await page.getByLabel("Longueur").selectOption("");
+  await expect(page.getByRole("status")).toContainText("Préférence enregistrée");
+});
+
 test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni écrans d'administration", async ({ page }) => {
   await login(page, "chloe");
   const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
@@ -637,4 +673,34 @@ test("renommage assisté : règle, verrou du dossier, proposition justifiée, au
   await page.getByRole("button", { name: "Annuler les renommages de ce lot" }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 fichier remis à leur ancien nom." })).toBeVisible();
   expect(readdirSync(info().to_rename)).toEqual(["scan0034.txt"]);
+});
+
+test("pièce jointe : joindre un document à la question, la réponse ne s'appuie que sur lui (ADR-0041)", async ({ page }) => {
+  // Après le parcours « mes documents » : le dépôt est ouvert par l'administrateur.
+  await login(page, "doc_admin");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  const box = page.getByLabel("Posez votre question…");
+  await page.locator('.composer input[type="file"]').setInputFiles({
+    name: "Bail entrepot Kapokier.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Bail de l'entrepôt Kapokier. Le loyer mensuel de l'entrepôt est de 90 000 FCFA, payable d'avance."),
+  });
+  const chip = page.locator(".attachment").filter({ hasText: "Bail entrepot Kapokier.txt" });
+  await expect(chip).toContainText("joint", { timeout: 30_000 });
+  await box.fill("Quel est le loyer mensuel ?");
+  await box.press("Enter");
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(answer).toContainText("90 000 FCFA");
+  await expect(answer).not.toContainText("450 000");
+  await expect(page.locator(".msg-user").last().locator(".doc-chip")).toContainText("Bail entrepot Kapokier.txt");
+  await answer.locator(".cite").first().click();
+  await expect(page.locator(".source").first()).toContainText("Bail entrepot Kapokier");
+
+  // La pièce jointe se retire ; la question suivante interroge de nouveau tous les documents.
+  await chip.getByRole("button", { name: /Retirer/ }).click();
+  await expect(page.locator(".attachment")).toHaveCount(0);
+  // Elle reste dans « Mes documents ».
+  await page.getByRole("link", { name: "Mes documents" }).click();
+  await expect(page.getByText("Bail entrepot Kapokier.txt")).toBeVisible();
 });

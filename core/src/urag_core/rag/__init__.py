@@ -364,6 +364,25 @@ TASKS: dict[str, str] = {
 }
 MULTI_DOCUMENT_PASSAGES = 10
 
+# Préférences de réponse de l'utilisateur (ADR-0042) : listes fermées, jamais de texte libre envoyé au
+# modèle. Elles portent sur la forme seulement ; les règles du SYSTEM_PROMPT restent prioritaires.
+PREFERENCES: dict[str, dict[str, str]] = {
+    "longueur": {
+        "courte": "Réponds en deux ou trois phrases au plus, en allant à l'essentiel.",
+        "detaillee": "Réponds de façon détaillée : développe chaque point utile présent dans les extraits.",
+    },
+    "presentation": {
+        "listes": "Présente la réponse en liste à puces dès que c'est possible.",
+        "paragraphes": "Rédige la réponse en paragraphes, sans liste à puces.",
+    },
+}
+
+
+def preference_rule(preferences: dict | None) -> str | None:
+    """Consigne de forme tirée des préférences reconnues ; ``None`` sans préférence (réglages par défaut)."""
+    rules = [PREFERENCES[k][v] for k, v in (preferences or {}).items() if v in PREFERENCES.get(k, {})]
+    return " ".join(rules) or None
+
 
 REWORK_RULE = """
 
@@ -535,7 +554,9 @@ class RagOrchestrator:
     ) -> Iterator[Event]:
         question = question.strip()[:4000]
         task = task if task in TASKS else None
-        intent = None if task else social_intent(question)
+        attached = bool(filters and filters.document_ids)
+        # Avec une pièce jointe, « merci, résume-le » vise le document : jamais un simple échange.
+        intent = None if task or attached else social_intent(question)
         if intent is not None:
             yield from self._converse(org_id, user_id, conversation_id, question, intent, model_id)
             return
@@ -547,7 +568,7 @@ class RagOrchestrator:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
                 n_passages = org_setting(conn, org_id, "rag.context_passages", self.context_passages)
-                if task:
+                if task or attached:
                     n_passages = max(n_passages, MULTI_DOCUMENT_PASSAGES)
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
                 conn.execute(
@@ -567,6 +588,14 @@ class RagOrchestrator:
                 passages = [p for p in found if not p.suspicious][:n_passages]
                 policy = load_policy(conn, org_id)
                 allow_external = external_allowed(conn, org_id, user_id)  # plafond de consommation dépassé : non
+                # Une analyse (§8.5) impose déjà sa forme : les préférences ne s'appliquent qu'aux questions.
+                style = (
+                    None
+                    if task
+                    else preference_rule(
+                        conn.execute(text("SELECT preferences FROM users WHERE id = :u"), {"u": user_id}).scalar()
+                    )
+                )
                 record(
                     conn,
                     org_id,
@@ -643,6 +672,7 @@ class RagOrchestrator:
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
                     + (f"FORME DE LA RÉPONSE : {TASKS[task]}\n\n" if task else "")
+                    + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else "")
                     + f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
                 ),
             ]

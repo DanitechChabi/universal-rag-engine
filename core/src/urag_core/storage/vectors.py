@@ -101,6 +101,7 @@ class VectorStore:
         limit: int,
         source_ids: Sequence[uuid.UUID] | None = None,
         doc_classes: Sequence[str] | None = None,
+        document_ids: Sequence[uuid.UUID] | None = None,
     ) -> list[VectorHit]:
         if not access_keys:
             return []
@@ -109,6 +110,8 @@ class VectorStore:
             must.append(qm.FieldCondition(key="source_id", match=qm.MatchAny(any=[str(s) for s in source_ids])))
         if doc_classes:
             must.append(qm.FieldCondition(key="doc_class", match=qm.MatchAny(any=list(doc_classes))))
+        if document_ids:
+            must.append(qm.FieldCondition(key="document_id", match=qm.MatchAny(any=[str(d) for d in document_ids])))
         query_filter = self._org_filter(org_id, *must)
         # Refus explicite (ADR-0020) : une clé de refus commune exclut le point.
         query_filter.must_not = [qm.FieldCondition(key="deny_keys", match=qm.MatchAny(any=list(access_keys)))]

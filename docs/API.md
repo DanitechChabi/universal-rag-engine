@@ -120,13 +120,14 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
-| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?}` ⇒ flux SSE (§3) ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins |
+| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?}` ⇒ flux SSE (§3) ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins ; `filters` : `{source_ids?, doc_classes?, document_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), sans jamais élargir les droits |
 | GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
 | POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
 | GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
 | POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
+| GET/PUT | `/me/preferences` | U et + | préférences de réponse (ADR-0042) : `{longueur: courte\|detaillee\|null, presentation: listes\|paragraphes\|null}` ; toute autre valeur refusée (422) ; audit `user.preferences` |
 | POST | `/conversations/{id}/rewind` | auteur | « Réessayer » / « Modifier » : retire sa dernière question et ce qui la suit ; renvoie `{question}` ; 404 s'il n'y en a plus ; audit `conversation.rewind` |
 | DELETE | `/conversations/{id}` | auteur | suppression réelle (messages et citations effacés ; audit `conversation.delete`) |
 | GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |

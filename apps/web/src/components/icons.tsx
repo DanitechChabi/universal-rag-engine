@@ -24,6 +24,7 @@ export const IconStop = svg("M8 8h8v8H8z");
 export const IconCopy = svg("M9 9h11v11H9zM5 15H4V4h11v1");
 export const IconOpen = svg("M14 4h6v6M20 4l-9 9M18 14v6H4V6h6");
 export const IconPlus = svg("M12 5v14M5 12h14");
+export const IconClip = svg("M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4");
 export const IconEdit = svg("M4 20h4L19 9l-4-4L4 16zM14 6l4 4");
 export const IconTrash = svg("M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6");
 export const IconAudit = svg("M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4");

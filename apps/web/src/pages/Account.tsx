@@ -10,6 +10,62 @@ import { t } from "../i18n";
 
 const m = t.account;
 
+type Preferences = { longueur: string | null; presentation: string | null };
+
+/** Préférences de réponse (ADR-0042) : forme des réponses de l'assistant, pour soi seul. */
+function PreferencesCard() {
+  const qc = useQueryClient();
+  const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api<Preferences>("/me/preferences") });
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  if (!prefs.data) return null;
+
+  async function save(change: Partial<Preferences>) {
+    const next = { ...prefs.data!, ...change };
+    setNotice(null);
+    try {
+      await api("/me/preferences", {
+        method: "PUT",
+        body: JSON.stringify(Object.fromEntries(Object.entries(next).filter(([, v]) => v))),
+      });
+      qc.setQueryData(["preferences"], next);
+      setNotice({ tone: "ok", text: m.prefsSaved });
+    } catch (err) {
+      setNotice({ tone: "error", text: err instanceof ApiError ? err.message : t.errors.generic });
+    }
+  }
+
+  return (
+    <section className="card card-pad form-grid" aria-labelledby="prefs-title">
+      <h2 className="span-all" id="prefs-title">
+        {m.prefsTitle}
+      </h2>
+      <p className="small muted span-all">{m.prefsIntro}</p>
+      {notice && (
+        <div className={`alert alert-${notice.tone} span-all`} role="status">
+          {notice.text}
+        </div>
+      )}
+      {(["longueur", "presentation"] as const).map((key) => (
+        <div className="field" key={key}>
+          <label htmlFor={`pref-${key}`}>{m.prefs[key].label}</label>
+          <select
+            className="input"
+            id={`pref-${key}`}
+            value={prefs.data![key] ?? ""}
+            onChange={(e) => void save({ [key]: e.target.value || null })}
+          >
+            {Object.entries(m.prefs[key].options).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function Account() {
   const { me } = useAuth();
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -59,6 +115,7 @@ export function Account() {
           {me?.organization} — {me?.roles.map((r) => t.roles[r] ?? r).join(", ")}
         </p>
       </div>
+      <PreferencesCard />
       {isDesktop() ? <DesktopCard /> : (
       <form className="card card-pad form-grid" onSubmit={submit}>
         <h2 className="span-all">{m.changeTitle}</h2>

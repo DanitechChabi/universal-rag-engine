@@ -33,6 +33,13 @@ l'administrateur (il vous le remet en personne ou par téléphone, jamais par é
 votre identifiant, le code et votre nouveau mot de passe (12 caractères au moins). Le code ne sert
 qu'une fois et expire rapidement. Vos sessions ouvertes sont fermées.
 
+### Préférences de réponse
+
+**Mon compte** → « Mes préférences de réponse » : longueur (courte, normale, détaillée) et
+présentation (listes à puces ou paragraphes). Elles s'appliquent à vos prochaines questions, pour
+vous seul. Les réponses restent tirées de vos documents et citées ; les analyses (synthèse,
+comparaison…) gardent leur propre présentation.
+
 ### Changer son mot de passe
 
 **Mon compte** → « Changer mon mot de passe ». Vos autres sessions ouvertes sont fermées.
@@ -53,6 +60,14 @@ Conseils :
 - Vous pouvez demander de **retravailler la réponse précédente** : « résume », « plus simplement »,
   « en tableau »… Ragoria la reprend à partir des mêmes sources (mention « Réponse précédente
   retravaillée »).
+
+### Joindre un document
+
+Si « Mes documents » est ouvert, le **trombone** de la zone de saisie (ou un glisser-déposer)
+joint un fichier à votre question : Ragoria le lit (« lecture… », puis « joint »), et la réponse
+ne s'appuie **que sur les documents joints**. Utile pour « Résume ce document » ou « Quelles sont
+les échéances de ce contrat ? ». Le document reste joint pour les questions suivantes jusqu'à ce
+que vous le retiriez (×) ; il est rangé dans « Mes documents », visible de vous seul.
 
 ### Types d'analyse
 

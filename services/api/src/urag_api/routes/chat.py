@@ -26,9 +26,11 @@ router = APIRouter(tags=["recherche"])
 class Filters(BaseModel):
     source_ids: list[uuid.UUID] = Field(default_factory=list)
     doc_classes: list[str] = Field(default_factory=list)
+    # Pièces jointes de la question (ADR-0041) ; les droits de l'utilisateur s'appliquent toujours.
+    document_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5)
 
     def to_core(self) -> SearchFilters:
-        return SearchFilters(tuple(self.source_ids), tuple(self.doc_classes))
+        return SearchFilters(tuple(self.source_ids), tuple(self.doc_classes), tuple(self.document_ids))
 
 
 class SearchIn(BaseModel):
@@ -336,6 +338,33 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
             for m in messages
         ],
     }
+
+
+class PreferencesIn(BaseModel):
+    """Préférences de réponse (ADR-0042) : listes fermées ; ``None`` rétablit le réglage par défaut."""
+
+    longueur: Literal["courte", "detaillee"] | None = None
+    presentation: Literal["listes", "paragraphes"] | None = None
+
+
+@router.get("/me/preferences")
+def get_preferences(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
+    with state.db.org(user.org_id) as conn:
+        prefs = conn.execute(text("SELECT preferences FROM users WHERE id = :u"), {"u": user.user_id}).scalar()
+    return PreferencesIn.model_validate(prefs or {}).model_dump()
+
+
+@router.put("/me/preferences", status_code=204)
+def set_preferences(
+    body: PreferencesIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+):
+    prefs = body.model_dump(exclude_none=True)
+    with state.db.org(user.org_id) as conn:
+        conn.execute(
+            text("UPDATE users SET preferences = CAST(:p AS jsonb), updated_at = now() WHERE id = :u"),
+            {"p": json.dumps(prefs), "u": user.user_id},
+        )
+        record(conn, user.org_id, "user.preferences", actor=user.user_id, details=prefs)
 
 
 class FeedbackIn(BaseModel):

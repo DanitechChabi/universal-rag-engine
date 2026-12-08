@@ -48,10 +48,17 @@ export async function streamChat(
   onEvent: (e: ChatEvent) => void,
   modelId: string | null = null,
   task: string | null = null,
+  documentIds: string[] = [],
 ): Promise<void> {
   const response = await raw("/chat", {
     method: "POST",
-    body: JSON.stringify({ question, conversation_id: conversationId, model_id: modelId, ...(task ? { task } : {}) }),
+    body: JSON.stringify({
+      question,
+      conversation_id: conversationId,
+      model_id: modelId,
+      ...(task ? { task } : {}),
+      ...(documentIds.length ? { filters: { document_ids: documentIds } } : {}),
+    }),
     signal,
   });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();

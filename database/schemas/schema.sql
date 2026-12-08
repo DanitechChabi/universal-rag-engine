@@ -93,6 +93,9 @@ CREATE TABLE users (
     updated_at       timestamptz NOT NULL DEFAULT now(),
     UNIQUE (org_id, id)
 );
+-- Préférences de réponse (ADR-0042, migration 0019) : colonne ajoutée en fin de table.
+ALTER TABLE users ADD COLUMN preferences jsonb NOT NULL DEFAULT '{}'::jsonb
+    CHECK (jsonb_typeof(preferences) = 'object');
 -- Identifiant de connexion unique sur l'installation (insensible à la casse).
 CREATE UNIQUE INDEX users_login_uq ON users (lower(login));
 

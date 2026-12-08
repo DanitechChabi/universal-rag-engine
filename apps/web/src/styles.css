@@ -860,3 +860,29 @@ dialog.permission::backdrop { background: rgb(0 0 0 / 45%); }
 dialog.permission h2 { margin-top: 0; }
 .permission-list { list-style: none; padding: 10px 12px; margin: 10px 0; max-height: 45vh; overflow: auto; display: grid; gap: 6px;
   background: var(--surface-2); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+
+/* Pièces jointes de la question (ADR-0041) */
+.composer-box.dragging { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
+.attachments { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.attachment {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2, var(--surface)); font-size: 13px;
+}
+.attachment svg { width: 14px; height: 14px; flex: none; }
+.attachment .spinner { width: 12px; height: 12px; }
+.attachment-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.attachment-state { color: var(--text-3); font-size: 12px; }
+.attachment-failed { border-color: var(--danger, #c0392b); }
+.attachment-failed svg:first-child { color: var(--danger, #c0392b); }
+.attachment .icon-btn { width: 24px; height: 24px; }
+.msg-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+
+/* Aide des raccourcis clavier */
+.shortcuts { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 20px 22px; width: min(440px, calc(100vw - 32px)); box-shadow: var(--shadow-lg); }
+.shortcuts::backdrop { background: rgba(0, 0, 0, .35); }
+.shortcuts h2 { margin: 0 0 12px; font-size: 17px; }
+.shortcuts dl { margin: 0 0 16px; display: grid; gap: 8px; }
+.shortcuts dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: baseline; }
+.shortcuts dt { white-space: nowrap; }
+.shortcuts dd { margin: 0; color: var(--text-2); font-size: 14px; }
+.shortcuts kbd { font: 12px/1 ui-monospace, monospace; padding: 3px 6px; border: 1px solid var(--border-strong, var(--border)); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-3, var(--surface)); }

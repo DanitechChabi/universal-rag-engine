@@ -15,7 +15,7 @@ export type MyDocumentsData = {
   max_size_mb: number;
   formats: string[];
   used: number;
-  items: { name: string; size_bytes: number; status: string; detail: string | null }[];
+  items: { name: string; size_bytes: number; status: string; detail: string | null; document_id?: string | null }[];
   source_id: string | null;
   naming_rule: string | null;
 };

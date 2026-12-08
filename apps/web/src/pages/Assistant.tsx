@@ -4,7 +4,8 @@ import { AnswerSkeleton } from "../components/Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { api, ApiError, API } from "../api";
+import { api, ApiError, API, raw } from "../api";
+import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { useAuth } from "../auth";
 import { streamChat, type Citation, type ModelInfo } from "../chat";
 import { ecouter, lire, lireStop, micPossible, transcrire, type Disponibilite, type Ecoute } from "../voice";
@@ -23,6 +24,7 @@ import {
   IconOpen,
   IconQuestion,
   IconEdit,
+  IconClip,
   IconRefresh,
   IconMic,
   IconSend,
@@ -53,7 +55,13 @@ type Turn = {
   candidates?: number | null;
   feedback?: number | null;
   task?: string | null;
+  files?: string[];
 };
+
+/** Pièce jointe de la question (ADR-0041) : déposée dans « Mes documents », puis indexée. */
+type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string };
+const MAX_ATTACHMENTS = 5;
+const INDEXED = new Set(["indexed", "indexed_with_warning"]);
 
 type ConversationDetail = {
   id: string;
@@ -92,6 +100,11 @@ export function Assistant() {
   const [selected, setSelected] = useState<{ turn: string; rank: number | null } | null>(null);
   const [question, setQuestion] = useState("");
   const [mode, setMode] = useState<Mode>("question");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const uploads = useQuery({ ...myDocumentsQuery, staleTime: 60_000 });
+  const canAttach = !!uploads.data?.enabled;
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -128,6 +141,7 @@ export function Assistant() {
     setTitle(null);
     setSelected(null);
     setMode("question");
+    setAttachments([]);
     inputRef.current?.focus();
   }, [fresh]);
 
@@ -154,6 +168,7 @@ export function Assistant() {
           })),
         );
         setSelected(null);
+        setAttachments([]);
       })
       .catch(() => !cancelled && setParams({}));
     return () => {
@@ -168,13 +183,27 @@ export function Assistant() {
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
 
+  // Raccourcis : Échap arrête la réponse en cours (sinon ferme les sources), « / » va à la saisie,
+  // « ? » affiche l'aide des raccourcis.
+  const [help, setHelp] = useState(false);
+  const streamingRef = useRef(false);
+  streamingRef.current = streaming;
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
-      if (e.key === "Escape") setSelected(null);
       const target = e.target as HTMLElement;
-      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) {
+      const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable;
+      if (e.key === "Escape") {
+        if (streamingRef.current) abortRef.current?.abort();
+        else setSelected(null);
+        setHelp(false);
+      }
+      if (e.key === "/" && !typing) {
         e.preventDefault();
         inputRef.current?.focus();
+      }
+      if (e.key === "?" && !typing) {
+        e.preventDefault();
+        setHelp((x) => !x);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -196,16 +225,17 @@ export function Assistant() {
   async function ask(e?: FormEvent, dictee?: string, forcedTask?: string | null): Promise<string | null> {
     e?.preventDefault();
     const text = (dictee ?? question).trim();
-    if (!text || (streaming && dictee === undefined)) return null;
+    if (!text || (streaming && dictee === undefined) || attachBusy) return null;
     const key = crypto.randomUUID();
     const task = forcedTask !== undefined ? forcedTask : mode === "question" ? null : mode;
     let final: string | null = null;
     const conversation = convRef.current;
+    const joined = attachments.filter((x) => x.status === "ready" && x.documentId);
     if (dictee === undefined) setQuestion("");
     pinned.current = true;
     setTurns((all) => [
       ...all,
-      { key: `q-${key}`, role: "user", content: text, citations: [], status: "done", task },
+      { key: `q-${key}`, role: "user", content: text, citations: [], status: "done", task, files: joined.map((x) => x.name) },
       { key, role: "assistant", content: "", citations: [], status: "streaming", candidates: null, task },
     ]);
     setSelected(null);
@@ -261,6 +291,7 @@ export function Assistant() {
         },
         modelId || null,
         task,
+        joined.map((x) => x.documentId!),
       );
       patch(key, (x) => (x.status === "streaming" ? { status: "error", error: a.interrupted } : {}));
     } catch (err) {
@@ -449,10 +480,74 @@ export function Assistant() {
     </div>
   );
 
+  /**
+   * Joindre un document (ADR-0041) : il est déposé dans « Mes documents » (privé, plafonné), puis la
+   * question ne cherche que dans les documents joints. Un document de même nom déjà déposé est réutilisé.
+   */
+  function patchAttachment(name: string, change: Partial<Attachment>) {
+    setAttachments((all) => all.map((x) => (x.name === name ? { ...x, ...change } : x)));
+  }
+
+  async function attach(file: File | undefined) {
+    if (!file || !uploads.data) return;
+    if (attachments.length >= MAX_ATTACHMENTS) return;
+    let name = file.name;
+    if (attachments.some((x) => x.name === name)) return;
+    setAttachments((all) => [...all, { name, documentId: null, status: "sending" }]);
+    try {
+      const r = await raw(`/me/documents?name=${encodeURIComponent(file.name)}`, {
+        method: "POST",
+        body: file,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+      const sent = ((await r.json()) as { name: string }).name;
+      if (sent !== name) {
+        setAttachments((all) => all.map((x) => (x.name === name ? { ...x, name: sent } : x)));
+        name = sent;
+      }
+    } catch (err) {
+      // Déjà déposé sous ce nom : on interroge ce document-là.
+      if (!(err instanceof ApiError && err.code === "uploads.exists")) {
+        patchAttachment(name, { status: "failed", error: err instanceof ApiError ? err.message : a.attachFailed });
+        return;
+      }
+    }
+    patchAttachment(name, { status: "indexing" });
+    const deadline = Date.now() + 180_000;
+    while (Date.now() < deadline) {
+      let data: MyDocumentsData;
+      try {
+        data = await api<MyDocumentsData>("/me/documents");
+      } catch {
+        break;
+      }
+      const item = data.items.find((x) => x.name === name);
+      if (item?.status === "failed") {
+        patchAttachment(name, { status: "failed", error: item.detail ?? a.attachFailed });
+        void queryClient.invalidateQueries({ queryKey: ["my-documents"] });
+        return;
+      }
+      if (item && INDEXED.has(item.status) && item.document_id) {
+        patchAttachment(name, { status: "ready", documentId: item.document_id });
+        void queryClient.invalidateQueries({ queryKey: ["my-documents"] });
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    patchAttachment(name, { status: "failed", error: a.attachTimeout });
+  }
+
+  const attachBusy = attachments.some((x) => x.status === "sending" || x.status === "indexing");
+
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void ask();
+    }
+    // Flèche haut dans une zone vide : reprendre la dernière question pour la modifier.
+    if (e.key === "ArrowUp" && !question && !streaming && lastUser >= 0) {
+      e.preventDefault();
+      void rewind(true);
     }
   }
 
@@ -466,8 +561,43 @@ export function Assistant() {
   const empty = turns.length === 0;
 
   const composer = (
-    <form className="composer" onSubmit={ask}>
-      <div className="composer-box">
+    <form
+      className="composer"
+      onSubmit={ask}
+      onDragOver={(e) => {
+        if (!canAttach || !e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        if (!canAttach) return;
+        e.preventDefault();
+        setDragging(false);
+        Array.from(e.dataTransfer.files).forEach((f) => void attach(f));
+      }}
+    >
+      <div className={`composer-box ${dragging ? "dragging" : ""}`}>
+        {attachments.length > 0 && (
+          <ul className="attachments" aria-label={a.attachments}>
+            {attachments.map((x) => (
+              <li key={x.name} className={`attachment attachment-${x.status}`} title={x.error ?? x.name}>
+                {x.status === "sending" || x.status === "indexing" ? <span className="spinner" /> : x.status === "failed" ? <IconAlert /> : <IconFile />}
+                <span className="attachment-name">{x.name}</span>
+                <span className="attachment-state">{a.attachState[x.status]}</span>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={a.removeAttachment(x.name)}
+                  title={a.removeAttachment(x.name)}
+                  onClick={() => setAttachments((all) => all.filter((y) => y.name !== x.name))}
+                >
+                  <IconX />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <label htmlFor="question" className="visually-hidden">
           {a.placeholder}
         </label>
@@ -483,6 +613,31 @@ export function Assistant() {
           autoFocus
         />
         <div className="composer-bar">
+          {canAttach && (
+            <>
+              <input
+                ref={fileRef}
+                type="file"
+                hidden
+                multiple
+                accept={uploads.data!.formats.map((f) => `.${f}`).join(",")}
+                onChange={(e) => {
+                  Array.from(e.currentTarget.files ?? []).forEach((f) => void attach(f));
+                  e.currentTarget.value = "";
+                }}
+              />
+              <button
+                type="button"
+                className="mic-btn"
+                onClick={() => fileRef.current?.click()}
+                disabled={attachments.length >= MAX_ATTACHMENTS}
+                aria-label={a.attach}
+                title={a.attachTitle}
+              >
+                <IconClip />
+              </button>
+            </>
+          )}
           <ModePicker mode={mode} onChange={(m) => chooseMode(m)} />
           {models.length > 1 ? (
             <label className="model-pick">
@@ -520,7 +675,7 @@ export function Assistant() {
               <IconStop />
             </button>
           ) : (
-            <button className="send-btn" type="submit" disabled={!question.trim()} aria-label={a.send} title={a.send}>
+            <button className="send-btn" type="submit" disabled={!question.trim() || attachBusy} aria-label={a.send} title={attachBusy ? a.attachWait : a.send}>
               <IconSend />
             </button>
           )}
@@ -590,6 +745,15 @@ export function Assistant() {
                     <div key={turn.key} className="msg-user-row">
                       <div className="msg msg-user">
                         {turn.task && <div className="msg-note">{MODE_ICONS[turn.task as Mode]} {a.modes[turn.task].label}</div>}
+                        {turn.files && turn.files.length > 0 && (
+                          <div className="msg-files">
+                            {turn.files.map((f) => (
+                              <span key={f} className="doc-chip">
+                                <IconFile /> <span>{f}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         {turn.content}
                       </div>
                       {i === lastUser && !streaming && (
@@ -624,7 +788,39 @@ export function Assistant() {
       </section>
 
       {current && <Evidence turn={current} rank={selected?.rank ?? null} onClose={() => setSelected(null)} />}
+      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
     </div>
+  );
+}
+
+function ShortcutsHelp({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="shortcuts" aria-labelledby="shortcuts-title" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <h2 id="shortcuts-title">{a.shortcuts.title}</h2>
+      <dl>
+        {a.shortcuts.items.map(([keys, label]) => (
+          <div key={label}>
+            <dt>
+              {keys.split(" + ").map((k, i) => (
+                <span key={k}>
+                  {i > 0 && " + "}
+                  <kbd>{k}</kbd>
+                </span>
+              ))}
+            </dt>
+            <dd>{label}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className="btn" onClick={onClose} autoFocus>
+        {a.close}
+      </button>
+    </dialog>
   );
 }
 

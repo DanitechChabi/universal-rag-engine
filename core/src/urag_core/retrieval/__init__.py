@@ -41,6 +41,8 @@ _REFERENCE = re.compile(r"\b(?=[\w./-]*\d)(?=[\w./-]*[a-zA-Z])[\w][\w./-]{3,}\b|
 class SearchFilters:
     source_ids: tuple[uuid.UUID, ...] = ()
     doc_classes: tuple[str, ...] = ()
+    # Question posée sur des documents précis (pièce jointe, ADR-0041) : restreint, n'élargit jamais.
+    document_ids: tuple[uuid.UUID, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,7 @@ class Retriever:
             limit,
             source_ids=filters.source_ids or None,
             doc_classes=filters.doc_classes or None,
+            document_ids=filters.document_ids or None,
         )
         return [h.id for h in hits]
 
@@ -142,10 +145,12 @@ class Retriever:
             "lim": limit,
             "src": [str(s) for s in filters.source_ids] or None,
             "cls": list(filters.doc_classes) or None,
+            "docs": [str(d) for d in filters.document_ids] or None,
         }
         common = """urag_doc_visible(access_keys, deny_keys, CAST(:keys AS text[]))
                     AND (CAST(:src AS uuid[]) IS NULL OR source_id = ANY(CAST(:src AS uuid[])))
-                    AND (CAST(:cls AS text[]) IS NULL OR doc_class = ANY(CAST(:cls AS text[])))"""
+                    AND (CAST(:cls AS text[]) IS NULL OR doc_class = ANY(CAST(:cls AS text[])))
+                    AND (CAST(:docs AS uuid[]) IS NULL OR document_id = ANY(CAST(:docs AS uuid[])))"""
         rows = (
             conn.execute(
                 text(f"""

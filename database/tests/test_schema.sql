@@ -330,4 +330,10 @@ SELECT pg_temp.expect_error($$INSERT INTO naming_rules (org_id, name, definition
     ('a0000000-0000-0000-0000-000000000001', 'Intrusion', '{}')$$, '42501');
 RESET ROLE;
 
+-- 19. Préférences de réponse (ADR-0042) : objet JSON vide par défaut, jamais une autre forme.
+SELECT pg_temp.check((SELECT preferences = '{}'::jsonb FROM users WHERE id = 'a1000000-0000-0000-0000-000000000001'),
+    'préférences : vides par défaut');
+SELECT pg_temp.expect_error($$UPDATE users SET preferences = '"court"' WHERE id = 'a1000000-0000-0000-0000-000000000001'$$,
+    '23514');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'
