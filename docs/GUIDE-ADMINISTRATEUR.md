@@ -126,6 +126,32 @@ Formats pris en charge : PDF (y compris scannés, par reconnaissance de caractè
 PowerPoint, texte ; formats anciens (DOC, XLS, PPT, RTF, ODT) si le service Apache Tika est
 installé.
 
+### 5.5 Renommage des documents (menu Renommage)
+
+Ragoria lit chaque document et propose un nom conforme aux règles de votre organisation
+(ADR-0040). **Rien n'est renommé sans votre autorisation.**
+
+1. **Règle de nommage** : un modèle de champs entre accolades, par exemple
+   `{date}_{type}_{tiers}_{objet}`. Pour chaque champ : son type (date, liste fermée, texte), ce
+   que l'IA doit chercher, les valeurs autorisées (liste), le format (date), une valeur à
+   utiliser s'il est absent du document (facultatif). Une règle peut être celle « par défaut ».
+2. **Dossiers autorisés** : cochez « Autoriser le renommage » pour un dossier (fermé par
+   défaut) et choisissez sa règle. Le service Ragoria doit pouvoir écrire dans ce dossier (en
+   installation serveur, un montage en écriture dédié ; le dossier `/documents` habituel est en
+   lecture seule).
+3. **Proposer des noms** : Ragoria relève chaque champ dans le contenu et montre, sous
+   « Justification », le passage exact d'où vient chaque valeur. Une valeur introuvable dans le
+   document n'est jamais inventée : la proposition est alors « incomplète » et vous pouvez
+   saisir le nom vous-même.
+4. **Autoriser** : une fenêtre liste chaque « ancien nom → nouveau nom ». Rien n'est fait si vous
+   refusez. Si un fichier a changé depuis la proposition, il n'est pas renommé (« fichier
+   modifié ») ; un nom déjà pris n'écrase jamais un autre fichier.
+5. **Annuler les renommages de ce lot** rend leur ancien nom aux fichiers restés inchangés.
+
+Seul le nom change : contenu, emplacement et index sont conservés, sans réindexation. Chaque
+renommage figure au journal d'audit (`document.rename`). L'IA utilisée suit la politique
+d'IA de l'organisation (§6) : avec une IA en ligne, le texte des documents lui est envoyé.
+
 ## 6. Intelligence artificielle (Administration → Modèles d'IA)
 
 ### 6.1 Politique d'IA de l'organisation

@@ -12,6 +12,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Documents } from "./pages/Documents";
 import { Login } from "./pages/Login";
 import { MyDocuments } from "./pages/MyDocuments";
+import { Renaming } from "./pages/Renaming";
 import { Sources } from "./pages/Sources";
 
 /** Ouverture animée jouée en entier une fois par session du navigateur, puis plus jamais attendue. */
@@ -76,6 +77,7 @@ export function App() {
           <Route path="administration" element={<RequireRole roles={ORG_ADMIN}><Admin /></RequireRole>} />
           <Route path="sources" element={<RequireRole roles={DOC_ADMIN}><Sources /></RequireRole>} />
           <Route path="documents" element={<RequireRole roles={DOC_ADMIN}><Documents /></RequireRole>} />
+          <Route path="renommage" element={<RequireRole roles={DOC_ADMIN}><Renaming /></RequireRole>} />
           <Route path="mon-compte" element={<Account />} />
           <Route path="mes-documents" element={<RequireRole roles={CAN_ASK}><MyDocuments /></RequireRole>} />
           <Route path="*" element={<div className="center">{t.errors.notFound}</div>} />

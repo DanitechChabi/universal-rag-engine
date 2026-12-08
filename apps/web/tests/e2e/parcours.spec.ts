@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string; to_rename: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin", intro = false) {
@@ -566,4 +566,50 @@ test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2
   await expect(alice.getByRole("status")).toContainText("« rappel.md » supprimé");
   await expect(alice.getByText("1 sur 2 documents")).toBeVisible();
   await expect(alice.getByRole("button", { name: "Déposer un document" })).toBeVisible();
+});
+
+test("renommage assisté : règle, verrou du dossier, proposition justifiée, autorisation puis annulation (ADR-0040)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/renommage");
+  await expect(page.getByRole("heading", { name: "Renommage des documents" })).toBeVisible();
+  // Fermé par défaut : aucune proposition possible tant qu'aucun dossier n'est autorisé.
+  await expect(page.getByText("Autorisez d'abord le renommage sur un dossier.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Nouvelle règle" }).click();
+  await page.getByLabel("Nom de la règle").fill("Règle du cabinet");
+  await page.getByLabel("Modèle").fill("{date}_{type}_{tiers}_{objet}");
+  await page.locator("#rf-kind-type").selectOption("list");
+  await page.locator("#rf-values-type").fill("PV, CONTRAT, FACTURE");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Règle enregistrée.")).toBeVisible();
+
+  const allow = page.getByLabel("Autoriser le renommage : Archives à renommer");
+  await allow.click(); // enregistré côté serveur, puis affiché coché
+  await expect(allow).toBeChecked();
+  await page.getByRole("button", { name: "Préparer les propositions" }).click();
+  const proposed = "2026-11-14_PV_Cooperative-agricole-Sika_conseil-d-administration.txt";
+  await expect(page.getByLabel("Nom proposé : scan0034.txt")).toHaveValue(proposed, { timeout: 20_000 });
+  await expect(page.getByText("à autoriser")).toBeVisible();
+  await page.getByText("4 / 4").click(); // justification : chaque valeur avec son passage
+  await expect(page.locator("q").filter({ hasText: "14 novembre 2026" })).toBeVisible();
+
+  // Demande d'autorisation : la liste exacte ; refuser ne change rien.
+  await page.getByRole("button", { name: "Autoriser tout ce lot (1)" }).click();
+  const ask = page.getByRole("dialog", { name: "Ragoria demande votre autorisation" });
+  await expect(ask).toContainText("scan0034.txt");
+  await expect(ask).toContainText(proposed);
+  await ask.getByRole("button", { name: "Ne pas autoriser" }).click();
+  await expect(ask).toBeHidden();
+  await expect(page.getByText("à autoriser")).toBeVisible();
+
+  await page.getByRole("button", { name: "Autoriser tout ce lot (1)" }).click();
+  await ask.getByRole("button", { name: "Autoriser", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 fichier renommé." })).toBeVisible();
+  await expect(page.locator("tr[data-status=applied]")).toContainText(proposed);
+  expect(readdirSync(info().to_rename)).toEqual([proposed]);
+
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Annuler les renommages de ce lot" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 fichier remis à leur ancien nom." })).toBeVisible();
+  expect(readdirSync(info().to_rename)).toEqual(["scan0034.txt"]);
 });

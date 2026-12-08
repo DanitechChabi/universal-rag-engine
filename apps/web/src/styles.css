@@ -833,3 +833,24 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .voice-bar .voice-wave i:nth-child(5) { animation-delay: .4s; }
 @keyframes voix-attente { 50% { height: 18px; } }
 @media (prefers-reduced-motion: reduce) { .voice-bar .voice-wave i { animation: none !important; } }
+
+/* Renommage assisté (ADR-0040) */
+.card.section { padding: 18px; display: grid; gap: 12px; margin-bottom: 16px; }
+.section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rule-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.rule-form { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.rule-form h3 { font-size: 14px; margin: 4px 0 0; }
+.field-def { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px 12px; margin: 0; }
+.field-def legend { padding: 0 6px; font-size: 13px; }
+.batch-actions { margin: 4px 0; }
+.renaming-table td { vertical-align: top; }
+.renaming-table .input-sm { max-width: none; width: 100%; min-width: 220px; }
+.renaming-table details ul { margin-top: 6px; }
+.renaming-table q { color: var(--text-2); }
+dialog.permission { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-lg, 0 20px 50px rgb(0 0 0 / 25%)); padding: 20px; width: min(620px, calc(100vw - 32px)); }
+dialog.permission::backdrop { background: rgb(0 0 0 / 45%); }
+dialog.permission h2 { margin-top: 0; }
+.permission-list { list-style: none; padding: 10px 12px; margin: 10px 0; max-height: 45vh; overflow: auto; display: grid; gap: 6px;
+  background: var(--surface-2); border-radius: var(--radius-sm); overflow-wrap: anywhere; }

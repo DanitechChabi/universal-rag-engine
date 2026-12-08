@@ -1,9 +1,9 @@
 # ADR-0040 — Renommage assisté des documents selon les règles de nommage de l'organisation
 
-- Statut : **proposée** (8 décembre 2026, demande du porteur du projet : « Ragoria prend un
+- Statut : **acceptée** (8 décembre 2026, demande du porteur du projet : « Ragoria prend un
   dossier, indexe et renomme les pièces en fonction du contenu et des règles de nommage de
-  chaque institution » ; « il demandera l'autorisation de l'utilisateur »). À valider avant tout
-  développement.
+  chaque institution » ; « il demandera l'autorisation de l'utilisateur » ; fiche validée le
+  même jour). Première version livrée : voir « Mise en œuvre ».
 - Complète : ADR-0006 (droits, fermé par défaut), ADR-0026 (dossiers autorisés), ADR-0038
   (« Mes documents »)
 
@@ -77,3 +77,25 @@ humain à chaque étape.
   refus et autorisation partielle, fichier modifié entre proposition et accord, annulation,
   droits (utilisateur sans `documents.rename`, source non autorisée en écriture), interface
   Playwright du parcours d'autorisation.
+
+## Mise en œuvre (première version, 8 décembre 2026)
+
+- Moteur : `core/src/urag_core/renommage.py` (règle, contrôle des valeurs contre le texte du
+  document, assemblage). Une valeur n'est retenue que si son passage figure dans le document et
+  la porte (date lisible dans le passage, mots du texte libre présents, valeur de la liste
+  fermée) ; sinon le champ est « absent », ou prend la valeur par défaut de la règle.
+- Schéma : migration 0018 (`naming_rules`, `rename_batches`, `rename_proposals`,
+  `sources.rename_enabled`, `sources.naming_rule_id`), RLS par organisation.
+- Connecteur « fichiers locaux » : `rename` dans le même dossier, sans écrasement (lien puis
+  suppression sous POSIX, refus natif sous Windows), contenu et date de modification
+  inchangés ; la synchronisation suivante reconnaît le document sans le réindexer.
+- API (`docs/API.md`) : règles, verrou par source, lots, proposition **document par document**
+  (appel de l'IA dans l'API, avec la politique d'IA, les plafonds et la traçabilité des appels
+  externes de l'organisation ; l'interface affiche l'avancement), décisions, retour arrière.
+- Droit de décider (précision du point 4) : **administrateur documentaire** sur une source
+  « fichiers locaux » dont le renommage est activé ; pour « Mes documents », le
+  **propriétaire** seul, sur ses propres dépôts (API prête ; écran à venir). Pas de nouveau rôle.
+- Interface : menu **Renommage** (règles, dossiers autorisés, propositions avec justification,
+  fenêtre d'autorisation listant chaque « ancien nom → nouveau nom », retour arrière).
+- Limite connue : le titre rappelé en tête des passages déjà indexés (`document_versions.context`)
+  garde l'ancien nom jusqu'à la prochaine réindexation du document.

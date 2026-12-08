@@ -164,6 +164,24 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | GET | `/admin/license` | OA | état (`active`, `expired`, `unlicensed`), limites, usage, historique, `verifiable` (clé publique présente) |
 | POST | `/admin/license` | OA | `{document}` : fichier de licence signé ; 422 `license.invalid` ou `license.other_organization`, 409 `license.exists` ; la licence précédente est remplacée (ADR-0029). Les créations d'utilisateurs et de sources au-delà des limites renvoient 403 `license.limit` |
 
+### Renommage assisté (ADR-0040)
+
+Rien n'est renommé sans décision explicite sur le nom exact affiché. Droit de décider :
+DA, OA, SA sur une source « fichiers locaux » dont le renommage est activé ; propriétaire seul
+pour sa source « Mes documents ».
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET/POST | `/admin/naming-rules` | DA, OA, SA | règles de nommage ; `{name, definition, is_default}`, 422 `renaming.invalid_rule` avec la raison |
+| PUT/DELETE | `/admin/naming-rules/{id}` | DA, OA, SA | — |
+| PUT | `/admin/sources/{id}/renaming` | DA, OA, SA | `{enabled, rule_id}` : verrou d'écriture de la source (fermé par défaut ; « fichiers locaux » seulement) |
+| POST | `/renaming/batches` | droit de décider | `{source_id, document_ids?, limit}` : lot de propositions « en attente » ; 403 `renaming.disabled`, 409 `renaming.no_rule` |
+| GET | `/renaming/batches?source_id=` | droit de décider | 20 derniers lots |
+| GET | `/renaming/batches/{id}` | créateur du lot ou DA | lot, propositions, champs relevés et passages justificatifs |
+| POST | `/renaming/proposals/{id}/propose` | droit de décider | relève les champs dans le document (IA selon la politique de l'organisation) et propose un nom ; `proposed`, `incomplete` ou `unchanged` ; 503 `renaming.ai_unavailable` |
+| POST | `/renaming/batches/{id}/decisions` | droit de décider | `{decisions: [{proposal_id, action: approve|refuse, name}]}` : `applied`, `refused`, `stale` (fichier modifié depuis la proposition), `failed` (nom déjà pris…) ; audit `document.rename` |
+| POST | `/renaming/batches/{id}/revert` | droit de décider | rend leur ancien nom aux fichiers du lot restés inchangés ; audit `document.rename_revert` |
+
 ---
 
 ### 2.1 Routes du contrat de phase 0 non livrées
