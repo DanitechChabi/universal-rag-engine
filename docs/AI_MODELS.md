@@ -37,10 +37,15 @@ configurés par organisation (`urag_core.ai.catalog`), consommation et plafonds
 | `openrouter` | OpenRouter (`https://openrouter.ai/api/v1`) : accès à de nombreux modèles, dont des modèles gratuits (suffixe `:free`) ; clé vérifiée par `/key`, la liste des modèles étant publique | oui |
 | `groq` | Groq (`https://api.groq.com/openai/v1`), offre gratuite limitée en débit | oui |
 | `mistral` | Mistral AI (`https://api.mistral.ai/v1`), offre gratuite d'expérimentation | oui |
+| `bedrock` | Amazon Bedrock, API Chat Completions (`https://bedrock-runtime.<région>.amazonaws.com/openai/v1`, us-east-1 par défaut), clé d'API Bedrock ; modèle Amazon Ergo : `global.amazon.ergo-1.0` (ADR-0039) | oui |
 
 OpenRouter, Groq et Mistral passent par l'adaptateur compatible OpenAI, avec leur adresse
 officielle par défaut (migration 0007) ; ils sont **toujours externes**. Le test de
 disponibilité vérifie la clé et la présence du nom du modèle dans la liste du fournisseur.
+
+Amazon Bedrock passe aussi par cet adaptateur (migration 0017, ADR-0039), toujours externe.
+Son point d'accès n'ayant pas de liste des modèles, le test de disponibilité envoie une
+requête minimale (« ping », 1 jeton au plus, aucun contenu de document).
 
 **Offres gratuites** : elles conviennent aux essais et aux documents publics. Leurs conditions
 peuvent autoriser la conservation ou la réutilisation des données envoyées, et elles changent

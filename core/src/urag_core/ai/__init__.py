@@ -329,14 +329,45 @@ class OpenAICompatibleAdapter:
         return text_.strip()
 
 
+class BedrockAdapter(OpenAICompatibleAdapter):
+    """Amazon Bedrock par son API Chat Completions compatible OpenAI (point d'accès
+    ``bedrock-runtime``), avec une **clé d'API Bedrock** envoyée en ``Authorization: Bearer``
+    (documentation AWS « Chat Completions API », fiche du modèle Amazon Ergo-1.0 ; ADR-0039).
+
+    ``bedrock-runtime`` n'offre pas ``GET /models`` (réponse 404 ``UnknownOperationException``) :
+    la clé et le modèle sont vérifiés par une requête minimale (« ping », 1 jeton au plus, aucun
+    contenu de document), dont le coût est négligeable."""
+
+    def health(self) -> bool:
+        return bool(self._key)  # vérification réelle : ``probe`` avec le nom du modèle
+
+    def available_models(self) -> set[str] | None:
+        return None
+
+    def probe(self, model_name: str) -> tuple[bool, str]:
+        body = {"model": model_name, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}
+        try:
+            r = self._client.post(f"{self.base_url}/chat/completions", headers=self._headers(), json=body, timeout=30)
+        except httpx.HTTPError as e:
+            return False, f"Bedrock injoignable : {type(e).__name__}"
+        if r.status_code == 200:
+            return True, "modèle disponible pour cette clé"
+        if r.status_code in (401, 403):
+            return False, f"clé refusée ou accès au modèle non autorisé : {_error_message(r)}"
+        return False, f"modèle refusé par Bedrock : {_error_message(r)}"
+
+
 def _error_message(r: httpx.Response) -> str:
     """Message d'erreur renvoyé par le service (ex. passerelle Archivexa : « Quota du jour atteint »),
     à défaut le code HTTP. Tronqué : jamais de longue réponse recopiée dans l'interface."""
     try:
-        message = r.json()["error"]["message"]
+        data = r.json()
+        error = data.get("error")
+        # Format OpenAI : {"error": {"message": …}} ; format AWS : {"message": …}.
+        message = error.get("message") if isinstance(error, dict) else data.get("message")
         if isinstance(message, str) and message.strip():
             return message.strip()[:300]
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, AttributeError):
         pass
     return f"HTTP {r.status_code}"
 

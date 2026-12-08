@@ -42,5 +42,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0036](ADR-0036-conversation-vocale.md) | Conversation vocale (mains libres) | acceptée |
 | [ADR-0037](ADR-0037-demo-publique.md) | Démonstration publique : comptes créés depuis le site vitrine | acceptée |
 | [ADR-0038](ADR-0038-mes-documents.md) | « Mes documents » : dépôt par l'utilisateur, espace privé, plafond par personne | acceptée |
+| [ADR-0039](ADR-0039-fournisseur-amazon-bedrock.md) | Fournisseur Amazon Bedrock (modèle Amazon Ergo), clé d'API Bedrock | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

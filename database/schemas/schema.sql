@@ -62,7 +62,7 @@ CREATE TYPE message_role    AS ENUM ('user', 'assistant');
 CREATE TYPE model_purpose   AS ENUM ('chat', 'embedding', 'rerank');
 CREATE TYPE model_locality  AS ENUM ('local', 'external');
 CREATE TYPE provider_kind   AS ENUM ('ollama', 'openai_compatible', 'anthropic', 'gemini', 'openai',
-                                     'openrouter', 'groq', 'mistral');
+                                     'openrouter', 'groq', 'mistral', 'bedrock');
 CREATE TYPE ai_policy_mode  AS ENUM ('local_only', 'hybrid', 'cloud_allowed');
 CREATE TYPE embedding_state AS ENUM ('building', 'active', 'retired');
 
@@ -466,7 +466,8 @@ CREATE TABLE ai_providers (
     UNIQUE (org_id, name),
     FOREIGN KEY (org_id, secret_id) REFERENCES secrets(org_id, id) ON DELETE RESTRICT,
     CHECK (kind <> 'ollama' OR locality = 'local'),
-    CHECK (kind::text NOT IN ('anthropic', 'gemini', 'openai', 'openrouter', 'groq', 'mistral') OR locality = 'external')
+    CHECK (kind::text NOT IN ('anthropic', 'gemini', 'openai', 'openrouter', 'groq', 'mistral', 'bedrock')
+           OR locality = 'external')
 );
 
 CREATE TABLE ai_models (

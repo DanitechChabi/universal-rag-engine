@@ -15,6 +15,7 @@ from sqlalchemy import Connection, text
 
 from . import (
     AnthropicAdapter,
+    BedrockAdapter,
     GeminiAdapter,
     ModelRouter,
     ModelSpec,
@@ -31,6 +32,9 @@ DEFAULT_ENDPOINTS = {
     "openrouter": "https://openrouter.ai/api/v1",
     "groq": "https://api.groq.com/openai/v1",
     "mistral": "https://api.mistral.ai/v1",
+    # Amazon Bedrock, point d'accès Chat Completions d'une région (fiche AWS d'Amazon Ergo-1.0,
+    # vérifiée le 8 décembre 2026) ; l'administrateur peut choisir une autre région.
+    "bedrock": "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
 }
 OPENAI_COMPATIBLE_KINDS = ("openai", "openai_compatible", "openrouter", "groq", "mistral")
 
@@ -55,6 +59,8 @@ def build_adapter(kind: str, endpoint: str | None, api_key: str | None) -> Provi
         return GeminiAdapter(api_key or "", endpoint or DEFAULT_ENDPOINTS["gemini"])
     if kind == "anthropic":
         return AnthropicAdapter(api_key, endpoint or DEFAULT_ENDPOINTS["anthropic"])
+    if kind == "bedrock":
+        return BedrockAdapter(endpoint or DEFAULT_ENDPOINTS["bedrock"], api_key)
     if kind in OPENAI_COMPATIBLE_KINDS:
         base = endpoint or DEFAULT_ENDPOINTS.get(kind)
         if not base:

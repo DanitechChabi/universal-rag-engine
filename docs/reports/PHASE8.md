@@ -33,6 +33,7 @@ installations pilotes restent à faire (§5).
 | Guides de l'utilisateur, de l'administrateur et de dépannage (livrables 22 à 24) | §23 | `docs/GUIDE-UTILISATEUR.md`, `docs/GUIDE-ADMINISTRATEUR.md`, `docs/GUIDE-DEPANNAGE.md` (relus contre le code ; liens vérifiés) |
 | Charge réelle de la génération sur GPU (Tesla T4, Ollama du produit, 1 à 8 utilisateurs) : réponses rédigées une par une avec le réglage par défaut ; 14b ≈ 6,5 réponses/min, 7b ≈ 12,5 ; aucun échec, aucune réponse inventée | §14.4, §20.5 | `docs/reports/CHARGE-GPU.md`, `charge-gpu-t4.json` |
 | Deuxième mesure GPU, 4 réponses simultanées : attente avant la réponse divisée par 2 à 4 jusqu'à 4 utilisateurs, débit presque inchangé ; réglage `URAG_OLLAMA_NUM_PARALLEL` (défaut 1) suivi par le modèle de l'installation ; « réponses simultanées » par modèle dans l'écran IA | §14.4, §20.5 | `docs/reports/CHARGE-GPU.md` §4–5, `charge-gpu-t4-parallele-4.json`, tests d'intégration et Playwright |
+| Fournisseur **Amazon Bedrock** (modèle Amazon Ergo), clé d'API Bedrock, test par requête minimale ; essai réel en attente du compte AWS | §9 | ADR-0039, migration 0017, `core/tests/test_bedrock.py`, `test_phase5::test_09` |
 
 ## 2. Tests exécutés et résultats (fin de phase)
 

@@ -28,6 +28,7 @@ pytestmark = pytest.mark.integration
 SECRET_KEY = "cle-de-test-externe-123"
 CLAUDE_KEY = "cle-de-test-anthropic-456"
 ROUTER_KEY = "cle-de-test-openrouter-789"
+BEDROCK_KEY = "cle-de-test-bedrock-012"
 
 
 class FakeProvider:
@@ -54,6 +55,18 @@ class FakeProvider:
                 yield "data: [DONE]\n\n"
 
             return StreamingResponse(stream(), media_type="text/event-stream")
+
+        @self.app.post("/bedrock/openai/v1/chat/completions")
+        async def bedrock(request: Request):  # point d'accès bedrock-runtime (clé d'API Bedrock)
+            if request.headers.get("authorization") != f"Bearer {BEDROCK_KEY}":
+                return JSONResponse({"message": "Authentication failed"}, 403)
+            body = await request.json()
+            if body["model"] != "global.amazon.ergo-1.0":
+                return JSONResponse({"message": "The provided model identifier is invalid."}, 400)
+            if not body.get("stream"):
+                choice = {"index": 0, "message": {"role": "assistant", "content": "p"}, "finish_reason": "length"}
+                return {"choices": [choice]}
+            return await chat(request)
 
         @self.app.get("/v1/key")
         def openrouter_key(request: Request):  # contrôle de clé à la façon d'OpenRouter
@@ -336,3 +349,35 @@ def test_08_openrouter_cle_verifiee_et_modele_connu(env, provider):
     events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=model)
     assert meta(events)["model"]["id"] == model and provider.calls[-1]["auth"] == f"Bearer {ROUTER_KEY}"
     c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "local_only"})
+
+
+def test_09_bedrock_ergo_cle_verifiee_par_requete_minimale(env, provider):
+    c, h = env["client"], env["admin_a"]
+    endpoint = provider.url.removesuffix("/v1") + "/bedrock/openai/v1"
+    r = c.post(
+        "/api/v1/admin/ai/providers",
+        headers=h,
+        json={"kind": "bedrock", "name": "Amazon Bedrock", "endpoint": endpoint, "locality": "local"},
+    )
+    assert r.status_code == 201 and r.json()["locality"] == "external"  # toujours externe
+    pid = r.json()["id"]
+    ergo = c.post(
+        "/api/v1/admin/ai/models", headers=h, json={"provider_id": pid, "name": "global.amazon.ergo-1.0"}
+    ).json()["id"]
+    test = c.post(f"/api/v1/admin/ai/models/{ergo}/test", headers=h).json()
+    assert test["available"] is False  # sans clé
+    assert c.patch(f"/api/v1/admin/ai/providers/{pid}", headers=h, json={"api_key": "fausse"}).status_code == 204
+    test = c.post(f"/api/v1/admin/ai/models/{ergo}/test", headers=h).json()
+    assert test["available"] is False and "clé refusée" in test["detail"]
+    assert c.patch(f"/api/v1/admin/ai/providers/{pid}", headers=h, json={"api_key": BEDROCK_KEY}).status_code == 204
+    assert c.post(f"/api/v1/admin/ai/models/{ergo}/test", headers=h).json()["available"] is True
+    other = c.post("/api/v1/admin/ai/models", headers=h, json={"provider_id": pid, "name": "amazon.x"}).json()["id"]
+    test = c.post(f"/api/v1/admin/ai/models/{other}/test", headers=h).json()
+    assert test["available"] is False and "modèle refusé" in test["detail"]
+    c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "cloud_allowed", "allow_external_documents": True})
+    events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=ergo)
+    assert meta(events)["model"]["id"] == ergo and meta(events)["model"]["locality"] == "external"
+    assert provider.calls[-1]["auth"] == f"Bearer {BEDROCK_KEY}"
+    c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "local_only"})
+    events = chat(env, "Quel est le loyer mensuel du bail ?", model_id=ergo)
+    assert meta(events)["model"]["locality"] == "local"  # politique locale : Bedrock coupé
