@@ -1184,9 +1184,20 @@ def test_37_question_sur_un_document_joint(env):
     _, events = ask("bob", "merci", [bail])
     assert not events["meta"].get("conversation")
 
-    # Carol n'a pas accès à l'espace : joindre l'identifiant du bail ne lui donne rien.
+    # Les pièces jointes sont gardées avec la question : la conversation rouverte les retrouve.
+    conv = events["meta"]["conversation_id"]
+    first = c.get(f"/api/v1/conversations/{conv}", headers=env["bob"]).json()["messages"][0]
+    assert first["attachments"] == [
+        {"document_id": bail, "title": first["attachments"][0]["title"], "accessible": True}
+    ]
+    assert "contrat_bail_alpha" in first["attachments"][0]["title"]
+
+    # Carol n'a pas accès à l'espace : joindre l'identifiant du bail ne lui donne rien, pas même son titre.
     cites, events = ask("carol", "Quel est le montant du loyer mensuel ?", [bail])
     assert cites == [] and events["done"]["insufficient"] is True
+    conv = events["meta"]["conversation_id"]
+    first = c.get(f"/api/v1/conversations/{conv}", headers=env["carol"]).json()["messages"][0]
+    assert first["attachments"] == [{"document_id": bail, "title": None, "accessible": False}]
 
     r = c.post("/api/v1/chat", headers=env["bob"], json={"question": "x", "filters": {"document_ids": [bail] * 6}})
     assert r.status_code == 422  # au plus 5 pièces jointes

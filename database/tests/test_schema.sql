@@ -336,4 +336,13 @@ SELECT pg_temp.check((SELECT preferences = '{}'::jsonb FROM users WHERE id = 'a1
 SELECT pg_temp.expect_error($$UPDATE users SET preferences = '"court"' WHERE id = 'a1000000-0000-0000-0000-000000000001'$$,
     '23514');
 
+-- 20. Pièces jointes d'une question (ADR-0041) : aucune par défaut, 5 au plus.
+INSERT INTO messages (id, org_id, conversation_id, role, content) VALUES
+  ('a9100000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001',
+   'a9000000-0000-0000-0000-000000000002', 'user', 'question');
+SELECT pg_temp.check((SELECT attached_documents = '{}' FROM messages WHERE id = 'a9100000-0000-0000-0000-000000000001'),
+    'pièces jointes : aucune par défaut');
+SELECT pg_temp.expect_error($$UPDATE messages SET attached_documents = ARRAY[gen_random_uuid(), gen_random_uuid(),
+    gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()]$$, '23514');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

@@ -75,6 +75,7 @@ type ConversationDetail = {
     locality: string | null;
     feedback?: number | null;
     citations: Citation[];
+    attachments?: { document_id: string; title: string | null; accessible: boolean }[];
   }>;
 };
 
@@ -164,11 +165,18 @@ export function Assistant() {
             insufficient: m.insufficient || m.masked,
             locality: m.locality,
             feedback: m.feedback ?? null,
+            files: (m.attachments ?? []).map((x) => x.title ?? a.attachRestricted),
             status: "done",
           })),
         );
         setSelected(null);
-        setAttachments([]);
+        // Les documents joints à la dernière question restent joints (ADR-0041), s'ils sont encore accessibles.
+        const lastAsked = [...detail.messages].reverse().find((x) => x.role === "user");
+        setAttachments(
+          (lastAsked?.attachments ?? [])
+            .filter((x) => x.accessible && x.title)
+            .map((x) => ({ name: x.title!, documentId: x.document_id, status: "ready" as const })),
+        );
       })
       .catch(() => !cancelled && setParams({}));
     return () => {

@@ -28,6 +28,10 @@ se retrouvait mêlé aux autres, et la réponse pouvait citer un document voisin
    que les analyses multi-documents), pour qu'une synthèse couvre le document.
 5. La pièce jointe reste attachée pour les questions suivantes de la conversation, jusqu'à ce que
    l'utilisateur la retire ; elle reste dans « Mes documents » (il la supprime là, s'il le souhaite).
+6. **Gardée avec la question** (`messages.attached_documents`, migration 0020, 5 au plus) : la
+   conversation rouverte depuis l'historique affiche les documents joints et les rejoint à la
+   question suivante. Les droits sont revérifiés à la lecture : un document devenu inaccessible
+   n'est plus nommé ni rejoint.
 
 ## Alternatives écartées
 
@@ -41,6 +45,4 @@ se retrouvait mêlé aux autres, et la réponse pouvait citer un document voisin
 
 - Nécessite que « Mes documents » soit ouvert par l'administrateur ; sinon le trombone n'apparaît pas.
 - La pièce jointe compte dans le plafond de « Mes documents ».
-- Limite : la liste des pièces jointes n'est pas enregistrée avec la conversation ; rouverte depuis
-  l'historique, la conversation interroge de nouveau tous les documents.
 - Tests : `test_phase8::test_37` (filtre, droits, plafond de 5), parcours Playwright « pièce jointe ».

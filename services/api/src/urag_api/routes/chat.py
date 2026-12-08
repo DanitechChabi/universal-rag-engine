@@ -287,9 +287,21 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
             text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
-                           feedback FROM messages WHERE conversation_id = :c ORDER BY created_at, id"""),
+                           feedback, attached_documents FROM messages WHERE conversation_id = :c
+                    ORDER BY created_at, id"""),
             {"c": conversation_id},
         ).all()
+        # Pièces jointes (ADR-0041) : titre seulement si le document est encore accessible.
+        attached_ids = sorted({str(d) for m in messages for d in m.attached_documents})
+        attached = {
+            str(r.id): r
+            for r in conn.execute(
+                text("""SELECT d.id, d.title, (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))
+                                AND d.acl_status = 'complete' AND d.deleted_at IS NULL AND NOT d.excluded) AS ok
+                        FROM documents d WHERE d.id = ANY(CAST(:ids AS uuid[]))"""),
+                {"keys": list(scope.keys), "ids": attached_ids},
+            )
+        }
         cites = conn.execute(
             text("""
             SELECT c.message_id, c.rank, c.document_id, c.page_start, c.page_end, c.excerpt, d.title,
@@ -334,6 +346,14 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "feedback": m.feedback,
                 "created_at": m.created_at,
                 "citations": by_message.get(m.id, []),
+                "attachments": [
+                    {
+                        "document_id": str(d),
+                        "title": attached[str(d)].title if attached.get(str(d)) and attached[str(d)].ok else None,
+                        "accessible": bool(attached.get(str(d)) and attached[str(d)].ok),
+                    }
+                    for d in m.attached_documents
+                ],
             }
             for m in messages
         ],

@@ -572,8 +572,14 @@ class RagOrchestrator:
                     n_passages = max(n_passages, MULTI_DOCUMENT_PASSAGES)
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
                 conn.execute(
-                    text("INSERT INTO messages (org_id, conversation_id, role, content) VALUES (:o, :c, 'user', :q)"),
-                    {"o": org_id, "c": conversation_id, "q": question},
+                    text("""INSERT INTO messages (org_id, conversation_id, role, content, attached_documents)
+                            VALUES (:o, :c, 'user', :q, CAST(:docs AS uuid[]))"""),
+                    {
+                        "o": org_id,
+                        "c": conversation_id,
+                        "q": question,
+                        "docs": [str(d) for d in (filters.document_ids if filters else ())],
+                    },
                 )
                 found = self._previous_passages(conn, scope, conversation_id) if rework else None
                 if found:

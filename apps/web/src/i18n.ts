@@ -352,6 +352,7 @@ export const t = {
     attachments: "Documents joints",
     attachState: { sending: "envoi…", indexing: "lecture…", ready: "joint", failed: "échec" } as Record<string, string>,
     attachFailed: "Le document n'a pas pu être joint.",
+    attachRestricted: "Document qui ne vous est plus accessible",
     attachTimeout: "La lecture du document prend trop de temps : réessayez plus tard depuis « Mes documents ».",
     attachWait: "Patientez : le document joint est en cours de lecture",
     removeAttachment: (name: string) => `Retirer ${name}`,

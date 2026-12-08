@@ -685,7 +685,7 @@ test("pièce jointe : joindre un document à la question, la réponse ne s'appui
     mimeType: "text/plain",
     buffer: Buffer.from("Bail de l'entrepôt Kapokier. Le loyer mensuel de l'entrepôt est de 90 000 FCFA, payable d'avance."),
   });
-  const chip = page.locator(".attachment").filter({ hasText: "Bail entrepot Kapokier.txt" });
+  const chip = page.locator(".attachment").filter({ hasText: "Bail entrepot Kapokier" });
   await expect(chip).toContainText("joint", { timeout: 30_000 });
   await box.fill("Quel est le loyer mensuel ?");
   await box.press("Enter");
@@ -696,6 +696,11 @@ test("pièce jointe : joindre un document à la question, la réponse ne s'appui
   await expect(page.locator(".msg-user").last().locator(".doc-chip")).toContainText("Bail entrepot Kapokier.txt");
   await answer.locator(".cite").first().click();
   await expect(page.locator(".source").first()).toContainText("Bail entrepot Kapokier");
+
+  // Rouverte depuis l'historique, la conversation garde sa pièce jointe.
+  await page.reload();
+  await expect(page.locator(".msg-user").last().locator(".doc-chip")).toContainText("Bail entrepot Kapokier");
+  await expect(chip).toContainText("joint");
 
   // La pièce jointe se retire ; la question suivante interroge de nouveau tous les documents.
   await chip.getByRole("button", { name: /Retirer/ }).click();
