@@ -18,6 +18,11 @@
       accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
+    android: {
+      eyebrow: "Ragoria pour Android", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement", plateforme: "android",
+      accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
+      manque: "Cochez votre accord pour télécharger.",
+    },
     demo: {
       eyebrow: "Démonstration en ligne", title: "Essayer Ragoria", last: "Créer mon accès", endpoint: "/api/demande-demo",
       accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
@@ -61,7 +66,7 @@
     requestAnimationFrame(function () { modal.classList.add("open"); });
     openedAt = Date.now();
     done.hidden = true; doneDemo.hidden = true;
-    if (mode === "telechargement" && known && known.id) { quick(known); return; }
+    if ((mode === "telechargement" || mode === "android") && known && known.id) { quick(known); return; }
     form.hidden = false;
     show(0);
   }
@@ -138,7 +143,7 @@
 
   function quick(known) {
     form.hidden = true; done.hidden = true;
-    send({ retour_id: known.id }).then(function (res) {
+    send({ retour_id: known.id, plateforme: MODES[mode].plateforme || "windows" }).then(function (res) {
       if (res.ok) finish(res.j.url, known.nom);
       else { store(false, null); form.hidden = false; show(0); }
     }).catch(function () { form.hidden = false; show(0); fail("Connexion impossible. Réessayez dans un instant."); });
@@ -153,7 +158,7 @@
       nom: data.get("nom"), email: data.get("email"), organisation: data.get("organisation"),
       profil: data.get("profil"), pays: data.get("pays"), usage: data.get("usage") || "",
       consentement: data.get("consentement") === "on", nouvelles: data.get("nouvelles") === "on",
-      site: data.get("site") || "", ouvert_depuis_ms: Date.now() - openedAt,
+      site: data.get("site") || "", ouvert_depuis_ms: Date.now() - openedAt, plateforme: MODES[mode].plateforme || "windows",
     };
     send(payload).then(function (res) {
       if (!res.ok) { fail(res.j.message || "Envoi impossible.", res.j.champ); return; }
@@ -164,6 +169,14 @@
   });
   back.addEventListener("click", function () { if (step > 0) show(step - 1); });
   [].slice.call(document.querySelectorAll("[data-download]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "telechargement"); }); });
+  [].slice.call(document.querySelectorAll("[data-download-android]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "android"); }); });
+  // Sur un téléphone Android, l'application Android passe devant l'installateur Windows.
+  if (/android/i.test(navigator.userAgent)) {
+    var win = document.querySelector(".hero-ctas [data-download]"), and = document.querySelector(".hero-ctas [data-download-android]");
+    if (win && and) { and.lastChild.textContent = "Télécharger pour Android"; win.parentNode.insertBefore(and, win); win.hidden = true; }
+    var cards = document.querySelector(".dl-cards"), card = document.querySelector(".dl-cards [data-download-android]");
+    if (cards && card) cards.insertBefore(card.closest(".dl-card"), cards.firstElementChild);
+  }
   [].slice.call(document.querySelectorAll("[data-demo]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "demo"); }); });
   [].slice.call(modal.querySelectorAll("[data-close]")).forEach(function (b) { b.addEventListener("click", close); });
   modal.addEventListener("keydown", function (e) {

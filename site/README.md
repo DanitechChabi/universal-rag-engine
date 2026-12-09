@@ -26,6 +26,11 @@ pays, usage, accord). Les réponses sont enregistrées dans l'espace **privé** 
 de l'installateur est remise. Cette adresse n'est écrite nulle part dans le code : réglage
 `RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`).
 
+Le bouton **Android** ouvre le même formulaire (champ `plateforme: "android"`). Il remet
+`site/android/ragoria-android.apk`, servi avec le type MIME Android (`vercel.json`). On peut aussi
+définir `RAGORIA_ANDROID_URL` (et `RAGORIA_ANDROID_VERSION`) pour servir le fichier ailleurs. Mise à
+jour du fichier : voir `apps/android/README.md`.
+
 - **Voir les téléchargements** : vercel.com → Storage → `ragoria-prospects` → dossier `prospects/`
   (une fiche par personne) et `telechargements/` (chaque nouveau téléchargement d'un visiteur connu).
 - **Export tableur (CSV)** : créer dans le projet Vercel la variable `PROSPECTS_PASSWORD`

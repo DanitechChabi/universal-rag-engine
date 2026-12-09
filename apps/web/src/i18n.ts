@@ -197,6 +197,8 @@ export const t = {
   },
   account: {
     title: "Mon compte",
+    androidServer: (host: string) => `Application Android reliée au serveur ${host}.`,
+    androidChange: "Changer de serveur",
     prefsTitle: "Mes préférences de réponse",
     prefsIntro: "La forme des réponses de l'assistant, pour vous seul. Les réponses restent toujours tirées de vos documents et citées ; les analyses (synthèse, comparaison…) gardent leur propre présentation.",
     prefsSaved: "Préférence enregistrée : elle s'applique à vos prochaines questions.",

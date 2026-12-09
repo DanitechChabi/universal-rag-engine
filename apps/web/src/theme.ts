@@ -1,3 +1,4 @@
+import { androidBridge } from "./android";
 // Préférence d'affichage (sans donnée sensible) : système, clair ou sombre.
 export type Theme = "system" | "light" | "dark";
 const KEY = "urag.theme";
@@ -25,11 +26,19 @@ export function applyTheme(theme: Theme): void {
 
 export const nextTheme = (t: Theme): Theme => (t === "system" ? "light" : t === "light" ? "dark" : "system");
 
+let override: string | null = null;
+
 /** Couleur de la barre d'état du téléphone (application installée) : celle de l'en-tête, selon le thème. */
 export function syncStatusBar(): void {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) return;
   const forced = document.documentElement.getAttribute("data-theme");
   const dark = forced ? forced === "dark" : window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  meta.setAttribute("content", dark ? "#0a0a0a" : "#f3f2ee");
+  const color = override ?? (dark ? "#0a0a0a" : "#f3f2ee");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  androidBridge()?.barColor(color);
+}
+
+/** Un écran au fond propre (la connexion, sombre en haut) impose sa couleur ; null rend la main au thème. */
+export function overrideStatusBar(color: string | null): void {
+  override = color;
+  syncStatusBar();
 }

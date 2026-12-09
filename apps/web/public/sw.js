@@ -27,6 +27,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // toujours le réseau, jamais de copie
+  if (url.pathname.startsWith("/__android/")) return; // fichiers partagés, servis par l'application Android
   if (request.method === "POST" && url.pathname === "/partager") {
     event.respondWith(receiveShare(request));
     return;

@@ -1,0 +1,55 @@
+# Application Ragoria pour Android (ADR-0050) : contrôles, APK signé, déposé comme artefact.
+# Clé de signature : secrets ANDROID_KEYSTORE_B64 (fichier PKCS12 en base64) et ANDROID_KEY_PASSWORD.
+# Sans ces secrets, l'APK est construit sans signature (contrôle seulement) et un avertissement s'affiche.
+name: android
+
+on:
+  push:
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # numéro de version Android = nombre de commits (toujours croissant)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: SDK Android (plateforme 35, outils 35.0.0)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Contrôles et APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            umask 077
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ragoria.p12"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/ragoria.p12"
+          else
+            echo "::warning::Secrets de signature absents : APK non signé (contrôle seulement)."
+          fi
+          apps/android/build.sh
+          rm -f "$RUNNER_TEMP/ragoria.p12"
+          cd apps/android/build
+          APK=$(ls ragoria.apk 2>/dev/null || ls ragoria-non-signe.apk)
+          VERSION=$(tr -d '[:space:]' < ../version.txt)
+          mkdir -p ../dist && cp "$APK" "../dist/ragoria-android-$VERSION.apk"
+          (cd ../dist && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ragoria-android
+          path: apps/android/dist/
+          retention-days: 30

@@ -55,6 +55,7 @@
       <div class="hero-ctas">
         <a class="btn btn-gold magnetic demo-link" href="#contact" data-demo>Demander une démo <span aria-hidden="true">→</span></a>
         <a class="btn btn-ghost" href="#telecharger" data-download><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg>Télécharger pour Windows</a>
+        <a class="btn btn-ghost" href="#telecharger" data-download-android><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></svg>Android</a>
       </div>
       <ul class="hero-trust">
         <li>Installé sur votre serveur</li><li>IA locale par défaut</li><li>Droits d'accès respectés</li>
@@ -238,15 +239,16 @@
 <section id="telecharger" class="download">
   <div class="wrap dl-grid">
     <div class="reveal">
-      <p class="eyebrow">Application de bureau</p>
-      <h2>Ragoria sur votre PC Windows.</h2>
-      <p class="lead">Tout est inclus : base de données, index et modèles d'analyse tournent sur votre poste. Aucun Docker, aucun serveur, et vos documents ne quittent jamais votre ordinateur.</p>
+      <p class="eyebrow">Applications</p>
+      <h2>Ragoria sur votre PC et votre téléphone.</h2>
+      <p class="lead">Sur Windows, tout est inclus : base de données, index et modèles d'analyse tournent sur votre poste, et vos documents ne quittent jamais votre ordinateur. Sur Android, l'application se connecte au serveur Ragoria de votre organisation, ou à la démonstration.</p>
       <ul class="dl-points">
-        <li>Windows 10 ou 11, 64 bits — 16 Go de mémoire recommandés</li>
-        <li>Installation sans droits d'administrateur</li>
-        <li>Premier lancement : téléchargement des modèles (≈ 1,2 Go), ensuite hors ligne</li>
+        <li>Windows 10 ou 11, 64 bits — 16 Go de mémoire recommandés, sans droits d'administrateur</li>
+        <li>Android 8 ou plus — scanner vos papiers, partager un fichier WhatsApp, poser vos questions à la voix</li>
+        <li>Mêmes réponses sourcées, mêmes droits d'accès, partout</li>
       </ul>
     </div>
+    <div class="dl-cards">
     <div class="dl-card reveal">
       <img src="logo-clair.svg" alt="" width="64" height="64">
       <strong>Ragoria pour Windows</strong>
@@ -256,6 +258,17 @@
         <summary>Windows affiche « Windows a protégé votre ordinateur » ?</summary>
         <p>La préversion n'est pas encore signée. Cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>. Pour rédiger les réponses, installez aussi Ollama (gratuit, ollama.com) ou configurez un fournisseur dans Administration → IA.</p>
       </details>
+    </div>
+    <div class="dl-card reveal">
+      <img src="logo-clair.svg" alt="" width="64" height="64">
+      <strong>Ragoria pour Android</strong>
+      <span class="dl-meta">Préversion 0.1.0 · 180 Ko · Android 8+</span>
+      <a class="btn btn-gold dl-btn" href="#telecharger" data-download-android><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></svg><span>Télécharger</span></a>
+      <details class="dl-help">
+        <summary>Android demande une autorisation ?</summary>
+        <p>L'application ne vient pas du Play Store. Ouvrez le fichier téléchargé, touchez <b>Paramètres</b>, autorisez votre navigateur à <b>installer des applications inconnues</b>, puis revenez et touchez <b>Installer</b>. À l'ouverture, saisissez l'adresse de votre serveur ou choisissez <b>Essayer la démonstration</b>.</p>
+      </details>
+    </div>
     </div>
   </div>
 </section>

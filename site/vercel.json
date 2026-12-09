@@ -1,3 +1,31 @@
 {
-  "rewrites": [{ "source": "/demo", "destination": "/api/demo" }]
+  "rewrites": [
+    {
+      "source": "/demo",
+      "destination": "/api/demo"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/android/(.*)\\.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"Ragoria.apk\""
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ]
 }

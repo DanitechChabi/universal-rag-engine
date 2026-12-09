@@ -40,10 +40,12 @@ import {
 } from "../components/icons";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
+import { isAndroidApp } from "../android";
 import { shareText } from "../pwa";
 
 // Feuille de partage du système : téléphones et tablettes (ADR-0048).
-const canShare = typeof navigator !== "undefined" && "share" in navigator && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+const canShare =
+  isAndroidApp() || (typeof navigator !== "undefined" && "share" in navigator && (window.matchMedia?.("(pointer: coarse)").matches ?? false));
 
 type Turn = {
   key: string;

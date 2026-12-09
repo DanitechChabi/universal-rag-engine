@@ -2,12 +2,14 @@ import { GitHubMark, GoogleMark } from "../components/BrandIcons";
 import { LoginStory } from "../components/LoginStory";
 import { LoginVideo } from "../components/LoginVideo";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
+import { isAndroidApp } from "../android";
 import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
+import { overrideStatusBar } from "../theme";
 
 export function Login() {
   const { me, login } = useAuth();
@@ -27,7 +29,14 @@ export function Login() {
     retry: false,
   });
   const recovery = page.data?.recovery;
-  const providers = (["google", "github"] as const).filter((p) => page.data?.oauth?.includes(p));
+  // Google et GitHub refusent la connexion dans un affichage web intégré : identifiant et mot de passe
+  // seulement dans l'application Android (ADR-0050).
+  const providers = isAndroidApp() ? [] : (["google", "github"] as const).filter((p) => page.data?.oauth?.includes(p));
+  useEffect(() => {
+    // Sur téléphone, le haut de l'écran de connexion est le panneau sombre : la barre d'état le prolonge.
+    if (window.matchMedia?.("(max-width: 900px)").matches) overrideStatusBar("#101010");
+    return () => overrideStatusBar(null);
+  }, []);
   const oauthError = new URLSearchParams(location.search).get("oauth");
 
   if (me)

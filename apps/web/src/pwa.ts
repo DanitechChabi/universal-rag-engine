@@ -1,5 +1,6 @@
 // Application installable (ADR-0048) : service worker et invitation à installer.
 import { useEffect, useState } from "react";
+import { androidBridge, isAndroidApp } from "./android";
 import { isDesktop } from "./desktop";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -70,7 +71,7 @@ export function useInstallOffer(): InstallOffer {
   }, []);
   // Téléphones et tablettes seulement : sur ordinateur, l'application de bureau est proposée.
   const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-  if (closed || isDesktop() || standalone() || !touch) return null;
+  if (closed || isDesktop() || isAndroidApp() || standalone() || !touch) return null;
   const dismiss = () => {
     remember("refusee");
     setClosed(true);
@@ -95,6 +96,8 @@ export function useInstallOffer(): InstallOffer {
 
 /** Feuille de partage du téléphone (WhatsApp, courriel…) ; faux si elle n'existe pas. */
 export async function shareText(title: string, text: string): Promise<"shared" | "cancelled" | "unsupported"> {
+  const bridge = androidBridge(); // application Android : feuille de partage du téléphone
+  if (bridge) return bridge.share(title, text) ? "shared" : "unsupported";
   if (!navigator.share) return "unsupported";
   try {
     await navigator.share({ title, text });

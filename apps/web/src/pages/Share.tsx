@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { IconFile, IconImages, IconQuestion } from "../components/icons";
+import { isAndroidApp } from "../android";
 import { t } from "../i18n";
 
 const s = t.share;
@@ -13,7 +14,23 @@ type Meta = {
   files: { id: string; name: string; type: string; size: number }[];
 };
 
+const ANDROID = "/__android/partage/"; // servi par l'application Android (ADR-0050), jamais par le serveur
+
+async function readAndroidShare(): Promise<{ meta: Meta; files: File[] } | null> {
+  const r = await fetch(`${ANDROID}meta`, { cache: "no-store" });
+  if (!r.ok) return null;
+  const meta = (await r.json()) as Meta;
+  const files: File[] = [];
+  for (const f of meta.files) {
+    if (!f.id.startsWith(ANDROID)) continue;
+    const b = await fetch(f.id, { cache: "no-store" });
+    if (b.ok) files.push(new File([await b.blob()], f.name, { type: f.type }));
+  }
+  return { meta, files };
+}
+
 async function readShare(): Promise<{ meta: Meta; files: File[] } | null> {
+  if (isAndroidApp()) return readAndroidShare();
   if (!("caches" in window)) return null;
   const cache = await caches.open(CACHE);
   const raw = await cache.match("/partage/meta");
@@ -28,7 +45,8 @@ async function readShare(): Promise<{ meta: Meta; files: File[] } | null> {
 }
 
 async function clearShare() {
-  if ("caches" in window) await caches.delete(CACHE);
+  if (isAndroidApp()) await fetch(`${ANDROID}vider`, { cache: "no-store" }).catch(() => undefined);
+  else if ("caches" in window) await caches.delete(CACHE);
 }
 
 /** « Partager vers Ragoria » (ADR-0048) : ce que l'utilisateur a partagé, et ce qu'il veut en faire. */

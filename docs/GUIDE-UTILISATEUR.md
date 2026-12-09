@@ -193,6 +193,13 @@ Ragoria s'installe comme une application, sans boutique (ADR-0048) :
 - **Android** (Chrome, Edge, Samsung Internet) : touchez « Installer » dans l'invitation qui apparaît
   sur l'accueil, ou menu ⋮ → « Installer l'application ».
 - **iPhone** (Safari) : touchez **Partager**, puis « Sur l'écran d'accueil ».
+- **Application Android** (ADR-0050) : téléchargez-la depuis ragoria.vercel.app, bouton
+  « Android ». À l'ouverture du fichier, Android demande d'autoriser votre navigateur à installer des
+  applications : acceptez, puis touchez « Installer ». Au premier lancement, saisissez l'adresse du
+  serveur Ragoria de votre organisation, ou touchez « Essayer la démonstration ». Pour changer de
+  serveur, ouvrez **Mon compte**, puis « Changer de serveur ». Dans l'application, on se connecte
+  avec son identifiant Ragoria, car Google n'autorise pas sa connexion dans une application de ce
+  type.
 
 Une fois installé :
 

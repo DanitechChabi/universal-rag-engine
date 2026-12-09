@@ -5,6 +5,7 @@ import { api, API, ApiError, del } from "../api";
 import { GoogleMark } from "../components/BrandIcons";
 import { formatDate } from "../components/ui";
 import { useAuth } from "../auth";
+import { androidBridge, CHANGE_SERVER_URL } from "../android";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
@@ -66,6 +67,25 @@ function PreferencesCard() {
   );
 }
 
+/** Application Android (ADR-0050) : le serveur auquel elle est reliée, et le moyen d'en changer. */
+function AndroidServer() {
+  const bridge = androidBridge();
+  if (!bridge) return null;
+  const host = (() => {
+    try {
+      return new URL(bridge.server()).host;
+    } catch {
+      return window.location.host;
+    }
+  })();
+  return (
+    <p className="small muted android-server">
+      {m.androidServer(host)}{" "}
+      <a href={CHANGE_SERVER_URL}>{m.androidChange}</a>
+    </p>
+  );
+}
+
 export function Account() {
   const { me } = useAuth();
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -114,6 +134,7 @@ export function Account() {
         <p className="small muted">
           {me?.organization} — {me?.roles.map((r) => t.roles[r] ?? r).join(", ")}
         </p>
+        <AndroidServer />
       </div>
       <PreferencesCard />
       {isDesktop() ? <DesktopCard /> : (

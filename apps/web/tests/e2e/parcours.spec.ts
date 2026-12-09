@@ -166,11 +166,11 @@ test("mon compte : préférences de réponse enregistrées et conservées (ADR-0
   await page.goto("/mon-compte");
   const length = page.getByLabel("Longueur");
   await length.selectOption({ label: "Courte : l'essentiel en 2 ou 3 phrases" });
-  await expect(page.getByRole("status")).toContainText("Préférence enregistrée");
+  await expect(page.getByRole("status").filter({ hasText: "Préférence enregistrée" })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Longueur")).toHaveValue("courte");
   await page.getByLabel("Longueur").selectOption("");
-  await expect(page.getByRole("status")).toContainText("Préférence enregistrée");
+  await expect(page.getByRole("status").filter({ hasText: "Préférence enregistrée" })).toBeVisible();
 });
 
 test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni écrans d'administration", async ({ page }) => {
@@ -447,7 +447,7 @@ test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
   await page.getByLabel("Nouveau mot de passe", { exact: true }).fill("mon nouveau mot de passe 2026");
   await page.getByLabel("Confirmez le nouveau mot de passe").fill("mon nouveau mot de passe 2026");
   await page.getByRole("button", { name: "Changer le mot de passe" }).click();
-  await expect(page.getByRole("status")).toContainText("Mot de passe changé");
+  await expect(page.getByRole("status").filter({ hasText: "Mot de passe changé" })).toBeVisible();
 });
 
 test("administration : groupes et autorisations d'espace par groupe (§10.7)", async ({ page }) => {
@@ -511,7 +511,7 @@ test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", as
   const allowed = (await form.getByText(/Dossiers autorisés par l'installation/).textContent())!.match(/: (\S+?) \(/)![1];
   await form.getByLabel("Dossiers à indexer (un par ligne)").fill(`${allowed}/corpus`);
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
-  await expect(page.getByRole("status")).toContainText("Source créée");
+  await expect(page.getByRole("status").filter({ hasText: "Source créée" })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: name });
   await row.getByRole("button", { name: "Modifier" }).click();
   const edit = page.getByRole("form", { name: /Modifier la source/ });
@@ -549,7 +549,7 @@ test("Ragoria : vidéo de connexion, analyse multi-documents et avis sur la rép
   const up = answer.getByRole("button", { name: "Réponse utile" });
   await up.click();
   await expect(up).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("status")).toContainText("votre avis est enregistré");
+  await expect(page.getByRole("status").filter({ hasText: "votre avis est enregistré" })).toBeVisible();
   // L'avis est relu avec la conversation.
   await page.reload();
   await expect(page.locator(".msg-answer").last().getByRole("button", { name: "Réponse utile" })).toHaveAttribute("aria-pressed", "true");
@@ -901,4 +901,69 @@ test("téléphone : partager une réponse avec ses sources (ADR-0048)", async ({
   const shared = (await page.evaluate(() => (window as unknown as { __partage: { title: string; text: string }[] }).__partage))[0];
   expect(shared.title).toBe("Réponse de Ragoria");
   expect(shared.text).toContain("Sources :");
+});
+
+// Application Android (ADR-0050) : l'affichage web de l'application se signale dans l'agent
+// utilisateur et offre un pont (barColor, share, server) ; les fichiers partagés depuis une autre
+// application sont servis par l'application sous /__android/partage/, simulés ici.
+test("application Android : connexion, barre d'état, partage reçu, serveur dans Mon compte", async ({ browser }) => {
+  await openUploads(browser);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 RagoriaAndroid/0.1.0",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const w = window as unknown as { __barres: string[]; __partages: string[][]; RagoriaAndroid: unknown };
+    w.__barres = [];
+    w.__partages = [];
+    w.RagoriaAndroid = {
+      barColor: (c: string) => void w.__barres.push(c),
+      share: (t: string, s: string) => (w.__partages.push([t, s]), true),
+      server: () => location.origin,
+    };
+  });
+  const fichier = `releve-android-${Date.now() % 100000}.txt`;
+  let vide = false;
+  await page.route("**/__android/partage/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/meta")) {
+      if (vide) return route.fulfill({ status: 404, body: "{}" });
+      return route.fulfill({
+        json: { title: "", text: "", url: "", files: [{ id: "/__android/partage/0", name: fichier, type: "text/plain", size: 40 }] },
+      });
+    }
+    if (path.endsWith("/vider")) {
+      vide = true;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ body: "Relevé : 12 factures payées en novembre.", contentType: "text/plain" });
+  });
+
+  // Connexion : pas de Google ni GitHub dans l'application ; la barre d'état prolonge le panneau sombre.
+  await page.goto("/connexion");
+  await expect(page.getByRole("link", { name: /Continuer avec/ })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __barres: string[] }).__barres.at(-1))).toBe("#101010");
+  await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
+  await page.getByLabel("Identifiant").fill(info().alice);
+  await page.getByLabel("Mot de passe").fill(info().password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __barres: string[] }).__barres.at(-1))).toBe("#f3f2ee");
+  await expect(page.locator(".install-banner")).toHaveCount(0); // déjà installée : pas d'invitation
+
+  // Partage reçu d'une autre application : même page qu'au navigateur, puis vidé.
+  await page.goto("/partager?android=1");
+  await expect(page.getByText("1 fichier reçu")).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter à Mes documents" }).click();
+  await expect(page).toHaveURL(/\/mes-documents$/);
+  await expect(page.getByRole("main").getByRole("status").first()).toContainText(`« ${fichier} » déposé`);
+  expect(vide).toBe(true);
+  await removeMine(page, fichier);
+
+  // Mon compte : le serveur relié et le lien que l'application intercepte.
+  await page.goto("/mon-compte");
+  await expect(page.getByText(/Application Android reliée au serveur 127\.0\.0\.1/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Changer de serveur" })).toHaveAttribute("href", "ragoria://serveur");
+  await context.close();
 });

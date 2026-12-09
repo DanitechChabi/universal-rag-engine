@@ -1,0 +1,60 @@
+# Ragoria pour Android
+
+Client natif léger : une WebView restreinte au serveur Ragoria choisi. Décision et sécurité :
+`docs/DECISIONS/ADR-0050-application-android.md`.
+
+## Construire
+
+Il faut un JDK 17 ou plus récent, et le SDK Android avec `platforms;android-35` et
+`build-tools;35.0.0`. Gradle n'est pas nécessaire.
+
+```sh
+ANDROID_HOME=/chemin/vers/sdk ./apps/android/build.sh
+# Résultat : apps/android/build/ragoria.apk
+```
+
+- Les tests de `Serveur` tournent à chaque construction. Pour vérifier en plus un vrai serveur :
+  `RAGORIA_TEST_SERVER=https://ragoria.go.altare.global`.
+- Pour signer, ajouter `ANDROID_KEYSTORE=/chemin/cle.p12` et `ANDROID_KEY_PASSWORD=…`
+  (PKCS12, alias `ragoria`). Sans ces variables, l'APK n'est pas signé et Android refusera de
+  l'installer.
+- `versionCode` = nombre de commits. La version affichée vient de `version.txt`.
+
+## Construction par GitHub Actions
+
+Le workflow `.github/workflows/android.yml` se lance à chaque modification de `apps/android/`, ou à
+la main (« Run workflow »). Il dépose l'artefact `ragoria-android` (APK et `SHA256SUMS`, gardés
+30 jours). Ce n'est pas une release.
+
+Secrets du dépôt (Settings → Secrets and variables → Actions) :
+
+| Secret | Contenu |
+|---|---|
+| `ANDROID_KEYSTORE_B64` | le fichier `.p12` encodé en base64 |
+| `ANDROID_KEY_PASSWORD` | son mot de passe |
+
+La clé n'est **jamais** dans Git (`.gitignore` exclut `*.p12`, `*.jks` et `*.keystore`). Toutes les
+versions doivent être signées par la même clé. Empreinte SHA-256 du certificat :
+`dd:e0:ce:41:dd:1c:a9:b5:a2:5a:68:a8:62:34:08:68:c7:cd:98:81:7b:1d:28:1e:43:c3:85:d0:85:da:41:74`.
+
+## Publier une nouvelle version sur le site
+
+1. Si besoin, augmenter `version.txt`.
+2. Récupérer l'artefact `ragoria-android` du workflow.
+3. Vérifier la signature : `apksigner verify --print-certs` doit afficher l'empreinte ci-dessus.
+4. Remplacer `site/android/ragoria-android.apk` et mettre à jour la ligne « Préversion … » de
+   `site/index.html`.
+5. Committer, puis redéployer le site.
+
+## Essais
+
+Aucun émulateur n'est disponible dans l'environnement de développement. Les vérifications sont :
+
+- tests JVM ;
+- `lint` Android : 0 erreur attendue ;
+- `aapt2 dump badging build/ragoria.apk` ;
+- `apksigner verify` ;
+- le parcours Playwright « application Android », qui simule l'application côté web.
+
+L'essai réel se fait sur un téléphone : premier écran, démonstration, connexion, scanner,
+« Partager vers Ragoria » depuis WhatsApp, micro, export d'une réponse.
