@@ -1,3 +1,3 @@
-Mises à jour dans l'application : téléchargement vérifié, puis installation en une touche.
+Mises à jour dans l'application : téléchargement vérifié, puis installation en quelques touches.
 Une notification vous prévient quand une nouvelle version est prête, avec ses nouveautés.
 Nouvel écran « À propos » : version, mises à jour, serveur et logiciels libres inclus.

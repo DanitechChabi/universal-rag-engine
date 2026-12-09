@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 APK="${1:?APK signé attendu}"
 AAPT2="${ANDROID_HOME:?ANDROID_HOME}/build-tools/${BUILD_TOOLS:-35.0.0}/aapt2"
-BADGE=$("$AAPT2" dump badging "$APK" | head -1)
+BADGE=$("$AAPT2" dump badging "$APK" | sed -n 1p)
 CODE=$(sed -E "s/.*versionCode='([0-9]+)'.*/\1/" <<<"$BADGE")
 VERSION=$(sed -E "s/.*versionName='([^']+)'.*/\1/" <<<"$BADGE")
 URL="${2:-https://ragoria.vercel.app/android/ragoria-android.apk?v=$CODE}"

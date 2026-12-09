@@ -1,0 +1,13 @@
+{
+ "version": "0.3.0",
+ "code": 187,
+ "url": "https://ragoria.vercel.app/android/ragoria-android.apk?v=187",
+ "size": 72961163,
+ "sha256": "5d5ba0a3f25ecaa675f24b96b5bb0c1671c83d5c2a44f1ec5dfef6a6d08293d0",
+ "date": "2026-12-09",
+ "notes": [
+  "Mises à jour dans l'application : téléchargement vérifié, puis installation en quelques touches.",
+  "Une notification vous prévient quand une nouvelle version est prête, avec ses nouveautés.",
+  "Nouvel écran « À propos » : version, mises à jour, serveur et logiciels libres inclus."
+ ]
+}
