@@ -1144,6 +1144,18 @@ test("prise en main : « Bien démarrer » suit l'état réel ; administration e
   await expect(card.locator(".gs-step.is-done").filter({ hasText: "Ajoutez vos documents" })).toBeVisible();
   const next = card.locator(".gs-step.is-next");
   await expect(next).toContainText("Posez votre première question");
+  // Menu des modes ouvert vers le bas : entier, opaque et au premier plan, devant la carte.
+  await page.locator(".composer .menu-wrap button").first().click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitemradio").first()).toBeVisible();
+  const dessus = await menu.evaluate((m) => {
+    const r = m.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + 40, r.bottom - 12);
+    return { hauteur: r.height, devant: !!el && m.contains(el) };
+  });
+  expect(dessus.hauteur).toBeGreaterThan(150);
+  expect(dessus.devant).toBe(true);
+  await page.keyboard.press("Escape");
   await next.getByRole("button", { name: "Écrire ma question" }).click();
   await expect(page.getByLabel("Posez votre question…")).toBeFocused();
   // Masquée, elle ne revient pas.

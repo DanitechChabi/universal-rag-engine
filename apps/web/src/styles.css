@@ -508,7 +508,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .menu-text strong { font-size: 14px; font-weight: 600; }
 .menu-text span { font-size: 12.5px; color: var(--text-2); }
 .menu[role="menu"].menu-modes { bottom: calc(100% + 8px); }
-.welcome .menu-modes { bottom: auto; top: calc(100% + 8px); }
+.welcome .menu[role="menu"].menu-modes { bottom: auto; top: calc(100% + 8px); }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 13.5px; box-shadow: var(--shadow-lg); z-index: 40; animation: rise .2s var(--ease) both; }
 
 /* Zone de saisie */
@@ -1257,3 +1257,6 @@ dialog.permission h2 { margin-top: 0; }
 .welcome { align-content: safe center; }
 .tabs { position: relative; } /* repère des positions d'onglets pour le défilement horizontal */
 .page-intro { margin: 4px 0 14px; max-width: 70ch; }
+/* Le menu des modes s'ouvre vers le bas sur l'accueil : la saisie passe au-dessus de ce qui suit
+   (avertissement IA en ligne, « Bien démarrer »), sinon le menu glisse dessous et les textes se mêlent. */
+.welcome .composer { position: relative; z-index: 6; }
