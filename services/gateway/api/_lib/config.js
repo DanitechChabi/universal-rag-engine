@@ -71,3 +71,24 @@ export async function enregistrerFournisseurs(env, store, liste) {
 export function viderCache() {
   cache = null;
 }
+
+// Clé du moteur de recherche web (ADR-0056), chiffrée comme celles des fournisseurs. Sans clé
+// enregistrée depuis la page, le réglage Vercel TAVILY_API_KEY s'applique ; sans les deux, la
+// recherche web est indisponible (refus explicite, jamais d'autre moteur en secours).
+const CLE_RECHERCHE = "config/recherche";
+
+export async function cleRecherche(env, store, { source = false } = {}) {
+  const stocke = env.PASSERELLE_SECRET ? await store.lire(CLE_RECHERCHE) : null;
+  if (typeof stocke === "string") {
+    try {
+      const v = dechiffrer(stocke, env.PASSERELLE_SECRET);
+      if (v && typeof v.cle === "string" && v.cle) return source ? { cle: v.cle, origine: "page" } : v.cle;
+    } catch { /* secret changé : retour au réglage Vercel */ }
+  }
+  const cle = env.TAVILY_API_KEY || "";
+  return source ? { cle, origine: cle ? "reglages" : "" } : cle;
+}
+
+export async function enregistrerCleRecherche(env, store, cle) {
+  await store.ecrire(CLE_RECHERCHE, chiffrer({ cle }, env.PASSERELLE_SECRET));
+}

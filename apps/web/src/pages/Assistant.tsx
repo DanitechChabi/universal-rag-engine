@@ -28,6 +28,7 @@ import {
   IconQuestion,
   IconEdit,
   IconClip,
+  IconGlobe,
   IconRefresh,
   IconMic,
   IconSend,
@@ -68,7 +69,20 @@ type Turn = {
   feedback?: number | null;
   task?: string | null;
   files?: string[];
+  // Recherche web (ADR-0056) : phase en cours, réponse tirée du web, ou recherche sans résultat utile.
+  webPhase?: "searching" | "answer";
+  web?: boolean;
+  webIssue?: "indisponible" | "aucun_resultat";
 };
+
+const WEB_KEY = "ragoria.recherche-web";
+function readWeb(): boolean {
+  try {
+    return localStorage.getItem(WEB_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** Pièce jointe de la question (ADR-0041) : déposée dans « Mes documents », puis indexée. */
 type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string };
@@ -87,6 +101,7 @@ type ConversationDetail = {
     locality: string | null;
     feedback?: number | null;
     citations: Citation[];
+    web?: boolean;
     attachments?: { document_id: string; title: string | null; accessible: boolean }[];
   }>;
 };
@@ -135,10 +150,23 @@ export function Assistant() {
         items: { id: string; name: string; locality: "local" | "external" }[];
         external_blocked_by_limit: boolean;
         notify_on_external: boolean;
+        web_search?: boolean;
       }>("/models"),
     staleTime: 30_000,
   });
   const [modelId, setModelId] = useState<string>("");
+  // Recherche web (ADR-0056) : proposée si l'organisation l'a activée ; choix de l'utilisateur, coupé par défaut.
+  const webAvailable = !!(usable.data?.web_search ?? me?.web_search);
+  const [webOn, setWebOn] = useState<boolean>(readWeb);
+  function toggleWeb() {
+    const next = !webOn;
+    setWebOn(next);
+    try {
+      localStorage.setItem(WEB_KEY, next ? "1" : "0");
+    } catch {
+      // non retenu : le choix vaut pour cette visite
+    }
+  }
   const models = usable.data?.items ?? [];
   const chosen = models.find((x) => x.id === modelId) ?? models[0];
   // Avertissement d'envoi externe (ADR-0035) : montré une fois par modèle et par navigateur, jusqu'à « Compris » ;
@@ -192,6 +220,7 @@ export function Assistant() {
             insufficient: m.insufficient || m.masked,
             locality: m.locality,
             feedback: m.feedback ?? null,
+            web: m.web ?? false,
             files: (m.attachments ?? []).map((x) => x.title ?? a.attachRestricted),
             status: "done",
           })),
@@ -270,6 +299,8 @@ export function Assistant() {
       ? forcedDocs.map((d) => ({ name: d.name, documentId: d.id }))
       : attachments.filter((x) => x.status === "ready" && x.documentId);
     if (dictee === undefined) setQuestion("");
+    // Pas de recherche web pour une analyse ni avec des documents joints : la question porte sur eux.
+    const web = webAvailable && webOn && !task && joined.length === 0;
     pinned.current = true;
     setTurns((all) => [
       ...all,
@@ -294,6 +325,7 @@ export function Assistant() {
                 rewritten: ev.data.question_reformulee,
                 periods: ev.data.periodes ?? [],
                 reworked: ev.data.reprise ?? false,
+                ...(ev.data.web ? { web: true, webPhase: "answer" as const } : {}),
               });
               if (!conversation) {
                 createdHere.current = ev.data.conversation_id;
@@ -310,6 +342,19 @@ export function Assistant() {
             case "citations":
               patch(key, { citations: ev.data.items });
               break;
+            case "web":
+              // La réponse sur les documents (insuffisante) laisse la place à celle tirée du web.
+              if (ev.data.etape === "recherche") patch(key, { content: "", citations: [], webPhase: "searching" });
+              else if (ev.data.etape === "reponse")
+                patch(key, (x) => ({
+                  content: "",
+                  web: true,
+                  webPhase: "answer",
+                  model: ev.data.model ?? x.model,
+                  locality: ev.data.model?.locality ?? x.locality,
+                }));
+              else patch(key, { content: "", webPhase: undefined, webIssue: ev.data.etape });
+              break;
             case "done":
               final = ev.data.insufficient ? a.insufficientTitle : ev.data.answer;
               // Texte validé par le serveur : citations vérifiées, liens et images retirés.
@@ -317,6 +362,7 @@ export function Assistant() {
                 content: ev.data.answer,
                 insufficient: ev.data.insufficient,
                 unread: ev.data.documents_non_lus ?? 0,
+                webPhase: undefined,
                 status: "done",
               });
               break;
@@ -331,6 +377,7 @@ export function Assistant() {
         modelId || null,
         task,
         joined.map((x) => x.documentId!),
+        web,
       );
       patch(key, (x) => (x.status === "streaming" ? { status: "error", error: a.interrupted } : {}));
     } catch (err) {
@@ -717,6 +764,18 @@ export function Assistant() {
             </>
           )}
           <ModePicker mode={mode} onChange={(m) => chooseMode(m)} />
+          {webAvailable && mode === "question" && (
+            <button
+              type="button"
+              className={`web-toggle ${webOn ? "is-on" : ""}`}
+              aria-pressed={webOn}
+              onClick={toggleWeb}
+              title={webOn ? a.webOn : a.webOff}
+            >
+              <IconGlobe />
+              <span>{a.web}</span>
+            </button>
+          )}
           {models.length > 1 ? (
             <label className="model-pick" title={`${a.model} : ${chosen?.name ?? ""}`}>
               <IconModel />
@@ -775,7 +834,7 @@ export function Assistant() {
         </div>
       )}
       {usable.data?.external_blocked_by_limit && <div className="alert alert-warn small composer-warning">{a.limitReached}</div>}
-      {!empty && <p className="composer-note">{a.note}</p>}
+      {!empty && <p className="composer-note">{webAvailable && webOn && mode === "question" ? a.noteWeb : a.note}</p>}
     </form>
   );
 
@@ -1004,7 +1063,7 @@ function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; on
           <IconX />
         </button>
       </div>
-      <p className="sources-intro">{a.evidenceIntro}</p>
+      <p className="sources-intro">{turn.web ? a.webIntro : a.evidenceIntro}</p>
       {turn.citations.length === 0 && <p className="small muted">{a.noSources}</p>}
       {turn.citations.map((c) => (
         <article key={c.rank} className={`source ${rank === c.rank ? "source-active" : ""}`} id={`source-${c.rank}`}>
@@ -1012,6 +1071,11 @@ function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; on
             <span className="cite cite-static">{c.rank}</span>
             <strong>{c.title ?? a.restricted}</strong>
           </div>
+          {c.web && (
+            <span className="source-kind">
+              <IconGlobe /> {a.webSource}
+            </span>
+          )}
           {(c.pages || c.source || c.modified) && (
             <div className="source-meta">
               {c.source && <span>{c.source}</span>}
@@ -1030,10 +1094,16 @@ function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; on
             </p>
           )}
           {c.excerpt && <blockquote className="excerpt">{c.excerpt}</blockquote>}
-          {c.title && (
-            <a className="btn btn-ghost small" href={openHref(API, c.document_id, c.pages)} target="_blank" rel="noopener noreferrer">
-              <IconOpen /> {a.open}
+          {c.web && c.url ? (
+            <a className="btn btn-ghost small" href={c.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
+              <IconOpen /> {a.openPage}
             </a>
+          ) : (
+            c.title && (
+              <a className="btn btn-ghost small" href={openHref(API, c.document_id, c.pages)} target="_blank" rel="noopener noreferrer">
+                <IconOpen /> {a.open}
+              </a>
+            )
           )}
         </article>
       ))}
@@ -1045,6 +1115,7 @@ function CitePreview({ citation }: { citation: Citation }) {
   return (
     <span className="cite-pop" role="tooltip">
       <strong>{citation.title ?? a.restricted}</strong>
+      {citation.web && citation.source && <span className="muted">{`${a.webSource} · ${citation.source}`}</span>}
       {citation.pages && <span className="muted">{citation.pages}</span>}
       {citation.excerpt && <span className="cite-pop-excerpt">{citation.excerpt}</span>}
     </span>
@@ -1073,7 +1144,8 @@ function Answer({
   const [menu, setMenu] = useState(false);
   const byRank = new Map(turn.citations.map((c) => [c.rank, c]));
   const local = (turn.model?.locality ?? turn.locality) !== "external";
-  const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.document_id, c])).values()];
+  const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.web ? c.url : c.document_id, c])).values()];
+  const webOnly = documents.length > 0 && documents.every((c) => c.web);
   const done = turn.status === "done";
 
   useEffect(() => {
@@ -1092,7 +1164,7 @@ function Answer({
     const body = plainText(turn.content)
       .replace(/⟦illisible⟧/g, "[illisible]")
       .replace(/⟦([^⟦⟧\n]*)⟧/g, "[reconstitué : $1]");
-    const sources = documents.map((c) => `• ${c.title}`).join("\n");
+    const sources = documents.map((c) => (c.web ? `• ${c.title} — ${c.url}` : `• ${c.title}`)).join("\n");
     const result = await shareText(a.shareTitle, sources ? `${body}\n\n${a.shareSources}\n${sources}` : body);
     if (result === "unsupported") await copy();
   }
@@ -1137,12 +1209,21 @@ function Answer({
         {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
         {turn.periods && turn.periods.length > 1 && <div className="msg-note">{a.periods(turn.periods)}</div>}
         {turn.reworked && <div className="msg-note">{a.reworked}</div>}
+        {done && turn.web && !turn.insufficient && (
+          <div className="msg-note web-note" role="note">
+            <IconGlobe /> {a.webNote}
+          </div>
+        )}
         {turn.status === "streaming" && (
           <div className="steps" aria-label={a.searching}>
-            <span className={`step ${turn.candidates != null ? "done" : "active"}`}>
-              {turn.candidates != null ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
+            <span className={`step ${turn.candidates != null || turn.webPhase ? "done" : "active"}`}>
+              {turn.candidates != null || turn.webPhase ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
             </span>
-            {turn.candidates != null && (
+            {turn.webPhase ? (
+              <span className={`step step-web ${turn.content ? "done" : "active"}`}>
+                {turn.content ? <IconCheck /> : <span className="spinner" />} <IconGlobe /> {a.webSearching}
+              </span>
+            ) : turn.candidates != null && (
               <span className={`step ${turn.content ? "done" : "active"}`}>
                 {turn.content ? <IconCheck /> : <span className="spinner" />} {a.steps.found(turn.candidates)}
               </span>
@@ -1170,6 +1251,11 @@ function Answer({
             </div>
           )
         )}
+        {done && turn.webIssue && (
+          <div className={turn.webIssue === "indisponible" ? "alert alert-warn small" : "msg-note"} role="note">
+            {turn.webIssue === "indisponible" ? a.webUnavailable : a.webNothing}
+          </div>
+        )}
         {done && turn.insufficient && (turn.unread ?? 0) > 0 && (
           <div className="alert alert-warn small" role="note">
             {a.unread(turn.unread ?? 0)}
@@ -1191,11 +1277,11 @@ function Answer({
         {done && documents.length > 0 && (
           <div className="grounding">
             <span className="grounding-label">
-              <IconAnchor /> {a.grounded(documents.length)}
+              {webOnly ? <IconGlobe /> : <IconAnchor />} {webOnly ? a.groundedWeb(documents.length) : a.grounded(documents.length)}
             </span>
             {documents.slice(0, 4).map((c) => (
-              <button key={c.document_id} type="button" className="doc-chip" onClick={() => onCite(c.rank)} title={c.title ?? ""}>
-                {extension(c.title) ? <span className="doc-ext">{extension(c.title)}</span> : <IconFile />}
+              <button key={c.web ? c.url : c.document_id} type="button" className={`doc-chip ${c.web ? "doc-chip-web" : ""}`} onClick={() => onCite(c.rank)} title={c.web ? c.url : (c.title ?? "")}>
+                {c.web ? <IconGlobe /> : extension(c.title) ? <span className="doc-ext">{extension(c.title)}</span> : <IconFile />}
                 <span>{c.title}</span>
               </button>
             ))}

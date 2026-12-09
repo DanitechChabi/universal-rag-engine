@@ -25,7 +25,8 @@ function list(names: string[]): string {
 export function citedDocuments(citations: Citation[]): SuggestedDoc[] {
   const seen = new Map<string, SuggestedDoc>();
   for (const c of [...citations].sort((x, y) => x.rank - y.rank)) {
-    if (!c.title || c.accessible === false || seen.has(c.document_id)) continue;
+    // Pages web (ADR-0056) : pas de document à analyser.
+    if (c.web || !c.title || c.accessible === false || seen.has(c.document_id)) continue;
     seen.set(c.document_id, { id: c.document_id, name: c.title });
   }
   return [...seen.values()].slice(0, MAX_DOCS);

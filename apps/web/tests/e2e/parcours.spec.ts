@@ -1191,3 +1191,85 @@ test("aide Ragoria : une question sur l'application montre les fiches rédigées
   await ask(page, "Quel est le loyer mensuel du bail ?");
   await expect(page.getByRole("region", { name: "Aide sur Ragoria" })).toHaveCount(2);
 });
+
+test("recherche web : bouton « Web » au choix de l'utilisateur, réponse tirée du web marquée, pages citées (ADR-0056)", async ({ page }) => {
+  // Le moteur (passerelle, politique, remplacement de la réponse) est vérifié par tests/integration/test_recherche_web.py ;
+  // ici, l'interface : interrupteur, étapes, note « tirée du web », sources web ouvrables.
+  await page.route("**/api/v1/models", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), web_search: true } });
+  });
+  const bodies: Record<string, unknown>[] = [];
+  await page.route("**/api/v1/chat", async (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    bodies.push(body);
+    const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+    const cid = "00000000-0000-4000-8000-000000000056";
+    const parts = [
+      sse("meta", { message_id: "10000000-0000-4000-8000-000000000056", conversation_id: cid, model: { id: "m", name: "IA en ligne Archivexa", locality: "external" } }),
+      sse("sources", { candidates: 1 }),
+      sse("token", { text: "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude." }),
+      ...(body.web
+        ? [
+            sse("web", { etape: "recherche" }),
+            sse("web", { etape: "reponse", model: { id: "m", name: "IA en ligne Archivexa", locality: "external" }, resultats: 1 }),
+            sse("sources", { candidates: 1 }),
+            sse("token", { text: "Le taux normal de TVA est de 18 % [1]." }),
+            sse("citations", { items: [{ rank: 1, web: true, document_id: "", title: "Taux de TVA en vigueur", url: "https://impots.exemple/tva", source: "impots.exemple", pages: null, excerpt: "Le taux normal de TVA est de 18 %.", modified: "2026-01-05", inferred: false, accessible: true }] }),
+            sse("done", { insufficient: false, answer: "Le taux normal de TVA est de 18 % [1].", web: "reponse" }),
+          ]
+        : [sse("citations", { items: [] }), sse("done", { insufficient: true, answer: "Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude." })]),
+    ];
+    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: parts.join("") });
+  });
+  await page.route("**/api/v1/conversations/00000000-0000-4000-8000-000000000056", (route) =>
+    route.fulfill({ json: { id: "00000000-0000-4000-8000-000000000056", title: "TVA", messages: [] } }),
+  );
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("test-web")) return; // une seule fois : le rechargement doit retrouver le choix
+    sessionStorage.setItem("test-web", "1");
+    localStorage.removeItem("ragoria.recherche-web");
+  });
+  await login(page, "alice");
+
+  // Coupée par défaut : la question part sans recherche web.
+  const web = page.getByRole("button", { name: "Web" });
+  await expect(web).toHaveAttribute("aria-pressed", "false");
+  let answer = await ask(page, "Quel est le taux normal de TVA ?");
+  expect(bodies.at(-1)?.web).toBeUndefined();
+  await expect(answer).toContainText("ne permettent pas de répondre");
+  await expect(answer.locator(".web-note")).toHaveCount(0);
+
+  // Activée : documents insuffisants → réponse tirée du web, marquée, page citée et ouvrable.
+  await web.click();
+  await expect(web).toHaveAttribute("aria-pressed", "true");
+  answer = await ask(page, "Quel est le taux normal de TVA ?");
+  expect(bodies.at(-1)?.web).toBe(true);
+  await expect(answer).toContainText("Le taux normal de TVA est de 18 %");
+  await expect(answer).not.toContainText("ne permettent pas de répondre");
+  await expect(answer.locator(".web-note")).toContainText("Réponse tirée du web");
+  await expect(answer.locator(".grounding")).toContainText("1 page web");
+  await expect(page.getByText(/Synthèse de « Taux de TVA/)).toHaveCount(0); // pas d'analyse d'une page web
+  await answer.getByRole("button", { name: /Source 1/ }).click();
+  const sources = page.getByRole("complementary", { name: "Sources" });
+  await expect(sources).toContainText("Source web");
+  const link = sources.getByRole("link", { name: "Ouvrir la page" });
+  await expect(link).toHaveAttribute("href", "https://impots.exemple/tva");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+
+  // Choix retenu au rechargement.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Web" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("recherche web : réglage d'organisation, désactivé par défaut, impossible sans IA en ligne Archivexa", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=ia");
+  const card = page.getByRole("region", { name: "Recherche sur internet" });
+  await expect(card).toBeVisible();
+  const box = card.getByRole("checkbox", { name: "Autoriser la recherche web" });
+  await expect(box).not.toBeChecked();
+  // Serveur de test sans IA en ligne Archivexa : l'activation est impossible et l'explication est donnée.
+  await expect(box).toBeDisabled();
+  await expect(card).toContainText("jamais vos documents");
+});

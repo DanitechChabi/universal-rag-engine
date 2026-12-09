@@ -122,7 +122,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
-| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?}` ⇒ flux SSE (§3) ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins ; `filters` : `{source_ids?, doc_classes?, document_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), sans jamais élargir les droits |
+| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?, web?}` ⇒ flux SSE (§3) ; `web` : recherche web si les documents ne suffisent pas (ADR-0056), appliquée seulement si l'organisation l'a autorisée ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins ; `filters` : `{source_ids?, doc_classes?, document_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), sans jamais élargir les droits |
 | GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
 | POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
@@ -142,6 +142,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 |---|---|---|---|
 | GET | `/admin/ai` | OA | politique, fournisseurs (sans clé : `key_configured`), modèles, plafonds et leur état, consommation du mois |
 | PUT | `/admin/ai/policy` | OA | `{mode, allow_external_questions, allow_external_documents, allow_fallback_to_external, notify_user_on_external}` ; incohérence ⇒ 422 ; effet immédiat (scénario 15) |
+| PUT | `/admin/ai/web-search` | OA | `{enabled}` : recherche web de l'assistant (ADR-0056), désactivée par défaut ; refusée (422 `ai.web_search_policy`) si la politique interdit l'envoi des questions à l'extérieur. État dans `GET /admin/ai` (`web_search: {enabled, available}`) ; `GET /models` et `GET /auth/me` indiquent `web_search` (bouton « Web » proposé) |
 | POST | `/admin/ai/providers` | OA | `{kind, name, endpoint?, locality?, api_key?}` ; Ollama toujours local, OpenAI et Gemini toujours externes ; clé chiffrée, jamais renvoyée |
 | PATCH / DELETE | `/admin/ai/providers/{id}` | OA | nom, adresse, activation, nouvelle clé (l'ancienne est supprimée) |
 | POST | `/admin/ai/models` | OA | `{provider_id, name, priority, temperature?, max_output_tokens?, context_window?, max_concurrency?, input_cost_per_mtok?, output_cost_per_mtok?}` |
@@ -226,6 +227,14 @@ d'un document incomplet (pages illisibles) ; la réponse finale (`done.answer`) 
 toujours (« Attention : … [n] »), même si le modèle l'a oublié. Quand les documents ne suffisent
 pas, `done.documents_non_lus` compte les documents accessibles à l'utilisateur mais non lus
 (illisibles, en échec ou en cours d'indexation) : la réponse s'y trouve peut-être.
+
+Recherche web (ADR-0056) : avec `web: true`, organisation autorisée, quand aucun passage n'est
+trouvé ou que la réponse sur les documents est insuffisante, l'assistant cherche sur le web.
+Évènements `web` : `{"etape": "recherche"}` (la réponse sur les documents, déjà envoyée, est
+remplacée), `{"etape": "reponse", "model", "resultats"}`, ou `{"etape": "indisponible" |
+"aucun_resultat", "detail"?}`. Les citations web portent `web: true`, `url`, `source` (site) et
+`modified` (date de publication) ; `meta.web` et `done.web` l'indiquent aussi. Gardées avec le
+message (`messages.web_sources`), elles reviennent dans `GET /conversations/{id}` (`web: true`).
 
 Reprise (§8.4) : un message qui demande seulement de retravailler la réponse précédente (« Résume »,
 « Plus simplement », « En 3 points », « Traduis en anglais ») réutilise les passages qu'elle citait,

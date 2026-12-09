@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, del, post, put } from "../api";
 import { formatDate } from "../components/ui";
+import { IconGlobe } from "../components/icons";
 import { t } from "../i18n";
 
 const m = t.ai;
@@ -30,6 +31,7 @@ type Model = {
 type Limit = { period: "day" | "month"; max_tokens: number | null; max_cost: number | null; alert_ratio: number; disable_on_exceed: boolean };
 type LimitStatus = { period: string; used_tokens: number; used_cost: number; max_tokens: number | null; max_cost: number | null; ratio: number; alert: boolean; exceeded: boolean };
 type Overview = {
+  web_search: { enabled: boolean; available: boolean };
   policy: Policy;
   providers: Provider[];
   models: Model[];
@@ -181,6 +183,31 @@ export function AdminAI() {
         <p className="small muted">{m.policyNote}</p>
         <div><button className="btn btn-primary" type="submit">{m.save}</button></div>
       </form>
+
+      <section className="card card-pad stack" aria-labelledby="web-title">
+        <h2 id="web-title">
+          <IconGlobe /> {m.webTitle}
+        </h2>
+        <p className="small muted">{m.webIntro}</p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={d.web_search.enabled}
+            disabled={run.isPending || (!d.web_search.enabled && (d.policy.mode === "local_only" || !d.policy.allow_external_questions || !d.web_search.available))}
+            onChange={(e) => {
+              const on = e.currentTarget.checked;
+              run.mutate(async () => {
+                await put("/admin/ai/web-search", { enabled: on });
+                setNotice({ tone: "ok", text: m.webSaved(on) });
+              });
+            }}
+          />
+          {m.webEnable}
+        </label>
+        {(d.policy.mode === "local_only" || !d.policy.allow_external_questions) && <p className="small muted">{m.webLocalOnly}</p>}
+        {!d.web_search.available && <p className="small muted">{m.webNoGateway}</p>}
+        <p className="small muted">{m.webPrivacy}</p>
+      </section>
 
       <section className="card card-pad stack">
         <h2>{m.models}</h2>

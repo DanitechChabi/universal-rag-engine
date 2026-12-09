@@ -56,6 +56,20 @@
       <button id="enregistrer" class="principal" type="button">Enregistrer</button>
       <button id="quitter" type="button">Se déconnecter</button>
     </div>
+
+    <div class="carte" id="recherche">
+      <h2 style="font-size:1.05rem;margin:0 0 4px">Recherche web de l'assistant</h2>
+      <p>Moteur : Tavily (offre gratuite : 1 000 crédits par mois, sans carte bancaire ; une recherche = 1 crédit).
+         Clé créée sur app.tavily.com, commençant par « tvly- ». Chaque organisation Ragoria décide ensuite elle-même d'activer ou non la recherche web.</p>
+      <p id="recherche-etat"></p>
+      <label for="recherche-cle">Clé Tavily</label>
+      <input id="recherche-cle" type="password" autocomplete="off" placeholder="Coller la clé ici">
+      <div class="actions">
+        <button id="recherche-tester" type="button">Tester la clé</button>
+        <button id="recherche-enregistrer" class="principal" type="button">Enregistrer la clé</button>
+        <span class="test" id="recherche-test"></span>
+      </div>
+    </div>
   </section>
 
   <p id="message" role="status"></p>
@@ -170,7 +184,33 @@
       return;
     }
     dessiner();
+    chargerRecherche();
   }
+
+  async function chargerRecherche() {
+    const { r, corps } = await appel("/api/admin/recherche");
+    if (!r.ok) return;
+    $("recherche-etat").textContent = corps.cle
+      ? `Clé active ${corps.cle} (${corps.origine === "page" ? "enregistrée depuis cette page" : "réglage Vercel TAVILY_API_KEY"}).`
+      : "Aucune clé : la recherche web est indisponible pour toutes les installations.";
+    $("recherche-cle").placeholder = corps.cle ? `${corps.cle} (laisser vide pour la garder)` : "Coller la clé ici";
+  }
+
+  $("recherche-tester").addEventListener("click", async () => {
+    const t = $("recherche-test");
+    t.textContent = "Test…"; t.className = "test";
+    const { corps } = await appel("/api/admin/recherche", { method: "POST", headers: ENTETES, body: JSON.stringify({ cle: $("recherche-cle").value.trim() }) });
+    t.textContent = corps.message || "Échec du test."; t.className = `test ${corps.ok ? "ok" : "ko"}`;
+  });
+
+  $("recherche-enregistrer").addEventListener("click", async () => {
+    const cle = $("recherche-cle").value.trim();
+    if (!cle && !confirm("Champ vide : retirer la clé enregistrée depuis cette page ?")) return;
+    const { r, corps } = await appel("/api/admin/recherche", { method: "PUT", headers: ENTETES, body: JSON.stringify({ cle }) });
+    message(corps.message || (r.ok ? "Enregistré." : "Enregistrement refusé."), r.ok);
+    $("recherche-cle").value = "";
+    chargerRecherche();
+  });
 
   async function charger() {
     const { r, corps } = await appel("/api/admin/fournisseurs");

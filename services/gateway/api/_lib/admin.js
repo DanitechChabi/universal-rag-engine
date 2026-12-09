@@ -4,7 +4,7 @@
 // - Modifications : en-tête « x-ragoria-admin » exigé en plus du cookie (protection contre les requêtes
 //   d'un autre site). Les clés ne sont jamais renvoyées : seulement leurs 4 derniers caractères.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { enregistrerFournisseurs, fournisseurs } from "./config.js";
+import { cleRecherche, enregistrerCleRecherche, enregistrerFournisseurs, fournisseurs } from "./config.js";
 
 const COOKIE = "ragoria_admin";
 const DUREE_SESSION = 2 * 3600;
@@ -163,4 +163,41 @@ export async function tester(request, { env, store, maintenant, fetchFn }) {
   let modeles = [];
   try { modeles = ((await r.json()).data || []).map((m) => m.id).filter((x) => typeof x === "string").sort().slice(0, 200); } catch { modeles = []; }
   return json({ ok: true, message: "Clé acceptée.", modeles });
+}
+
+/** GET /api/admin/recherche : clé du moteur de recherche web (4 derniers caractères) et son origine.
+ *  PUT {cle} : enregistre la clé (vide : retire celle de la page ; le réglage Vercel reprend la main).
+ *  POST {cle?} : teste la clé par une recherche d'un crédit (ADR-0056). */
+export async function recherche(request, { env, store, maintenant, fetchFn }) {
+  const methode = request.method.toUpperCase();
+  const refus = garde(request, env, maintenant, methode !== "GET");
+  if (refus) return refus;
+  if (methode === "GET") {
+    const { cle, origine } = await cleRecherche(env, store, { source: true });
+    return json({ origine, cle: apercu(cle) });
+  }
+  let corps;
+  try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
+  const saisie = typeof corps?.cle === "string" ? corps.cle.trim() : "";
+  if (saisie && (saisie.length > 200 || /\s/.test(saisie))) return json({ message: "Clé invalide." }, 400);
+  if (methode === "PUT") {
+    await enregistrerCleRecherche(env, store, saisie);
+    return json({ ok: true, message: saisie ? "Clé de recherche enregistrée." : "Clé de la page retirée." });
+  }
+  const cle = saisie || (await cleRecherche(env, store));
+  if (!cle) return json({ message: "Clé manquante." }, 400);
+  let r;
+  try {
+    r = await fetchFn("https://api.tavily.com/search", {
+      method: "POST", headers: { authorization: `Bearer ${cle}`, "content-type": "application/json" },
+      body: JSON.stringify({ query: "Ragoria", max_results: 1, search_depth: "basic" }), signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return json({ ok: false, message: "Moteur de recherche injoignable." });
+  }
+  try { await r.body?.cancel(); } catch { /* corps déjà fermé */ }
+  if (r.ok) return json({ ok: true, message: "Clé acceptée (1 crédit utilisé)." });
+  if (r.status === 401) return json({ ok: false, message: "Clé refusée par le moteur de recherche." });
+  if (r.status === 432 || r.status === 433) return json({ ok: false, message: "Crédits du mois épuisés pour cette clé." });
+  return json({ ok: false, message: `Réponse du moteur de recherche : HTTP ${r.status}.` });
 }

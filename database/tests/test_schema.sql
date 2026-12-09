@@ -345,4 +345,10 @@ SELECT pg_temp.check((SELECT attached_documents = '{}' FROM messages WHERE id = 
 SELECT pg_temp.expect_error($$UPDATE messages SET attached_documents = ARRAY[gen_random_uuid(), gen_random_uuid(),
     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()]$$, '23514');
 
+-- Sources web d'une réponse (ADR-0056) : tableau, 5 au plus.
+SELECT pg_temp.check((SELECT web_sources = '[]'::jsonb FROM messages WHERE id = 'a9100000-0000-0000-0000-000000000001'),
+    'sources web : aucune par défaut');
+SELECT pg_temp.expect_error($$UPDATE messages SET web_sources = '{"url": "x"}'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE messages SET web_sources = '[1,2,3,4,5,6]'$$, '23514');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

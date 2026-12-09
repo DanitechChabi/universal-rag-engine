@@ -68,6 +68,17 @@ export const HELP: HelpEntry[] = [
     keywords: ["micro", "voix", "vocal", "parler", "dicter", "dictee", "oral", "audio", "lire a voix haute"],
   },
   {
+    id: "recherche-web",
+    title: "Chercher aussi sur internet",
+    steps: [
+      "Touchez « Web » à côté du choix du mode : il s'allume quand la recherche web est activée.",
+      "Ragoria cherche d'abord dans vos documents ; il ne va sur le web que s'ils ne contiennent pas la réponse.",
+      "Une réponse tirée du web est marquée comme telle, avec les pages citées : ouvrez-les pour vérifier.",
+      "Si le bouton « Web » n'apparaît pas, l'administrateur ne l'a pas autorisé (Administration → Intelligence artificielle).",
+    ],
+    keywords: ["internet", "web", "en ligne", "google", "recherche web", "chercher sur internet", "site", "actualite"],
+  },
+  {
     id: "conversations",
     title: "Retrouver, renommer ou supprimer une conversation",
     steps: [

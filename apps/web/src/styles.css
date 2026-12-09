@@ -1270,3 +1270,34 @@ dialog.permission h2 { margin-top: 0; }
 .help-entry ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
 @media (max-width: 640px) { .help-card { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .help-card { animation: none; } }
+
+/* Recherche web (ADR-0056) : interrupteur du composer, note sous la réponse, sources web marquées. */
+.web-toggle {
+  height: 36px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid var(--border); display: inline-flex;
+  align-items: center; gap: 6px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px;
+  cursor: pointer; flex: none; transition: color .15s, border-color .15s, background-color .2s var(--ease), transform .15s;
+}
+.web-toggle svg { width: 16px; height: 16px; transition: transform .35s var(--ease); }
+.web-toggle:hover { color: var(--text); border-color: var(--border-strong); transform: translateY(-1px); }
+.web-toggle.is-on { color: var(--amber); border-color: var(--gold); background: var(--amber-soft); }
+.web-toggle.is-on svg { transform: rotate(-20deg); }
+.web-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 520px) { .web-toggle { padding: 0; width: 36px; justify-content: center; } .web-toggle span { display: none; } }
+.web-note {
+  align-items: flex-start; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--amber-soft);
+  color: var(--amber); line-height: 1.45; animation: web-in .3s var(--ease);
+}
+.web-note svg { margin-top: 2px; flex: none; }
+.step-web svg + svg, .step-web > svg:not(:first-child) { color: var(--amber); }
+.source-kind {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 29px; font-size: 12px; font-weight: 600;
+  color: var(--amber); letter-spacing: .01em;
+}
+.source-kind svg { width: 13px; height: 13px; }
+.doc-chip-web svg { color: var(--amber); }
+@keyframes web-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .web-note { animation: none; } .web-toggle svg { transition: none; } }
+#web-title { display: flex; align-items: center; gap: 8px; }
+#web-title svg { width: 18px; height: 18px; color: var(--amber); }
+/* Écran tactile : pas d'aperçu au survol (il débordait au bord de l'écran) ; toucher [n] ouvre les sources. */
+@media (hover: none) { .cite-pop { display: none; } }

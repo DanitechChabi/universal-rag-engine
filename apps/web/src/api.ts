@@ -91,5 +91,6 @@ export type Me = {
   organization: string;
   roles: string[];
   ai_mode: string;
+  web_search?: boolean; // recherche web proposée à l'utilisateur (ADR-0056)
   demo?: boolean; // démonstration publique (ADR-0047)
 };

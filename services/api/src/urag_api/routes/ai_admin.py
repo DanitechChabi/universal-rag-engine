@@ -16,8 +16,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from urag_core.ai import DataKind, ModelSpec
 from urag_core.ai.catalog import build_adapter, provider_secret_purpose, read_secret
+from urag_core.ai.online import PROVIDER_NAME
 from urag_core.audit import record
-from urag_core.rag import load_policy
+from urag_core.rag import WEB_SEARCH_KEY, load_policy, org_setting
 from urag_core.usage import external_allowed, limits_status
 
 from ..deps import CAN_ASK, ORG_ADMIN, CurrentUser, get_state, problem, require
@@ -52,6 +53,10 @@ def overview(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
                     FROM usage_limits WHERE user_id IS NULL ORDER BY period""")
         ).all()
         status = limits_status(conn, user.org_id, None)
+        web_enabled = bool(org_setting(conn, user.org_id, WEB_SEARCH_KEY, False))
+        online = conn.execute(
+            text("SELECT EXISTS (SELECT 1 FROM ai_providers WHERE name = :n AND enabled)"), {"n": PROVIDER_NAME}
+        ).scalar_one()
         usage = conn.execute(
             text("""SELECT coalesce(m.name, 'modèle de l''installation') AS model, r.locality::text AS locality,
                            count(*) AS calls, sum(r.tokens_in) AS tokens_in, sum(r.tokens_out) AS tokens_out,
@@ -61,6 +66,8 @@ def overview(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
                     GROUP BY 1, 2 ORDER BY 1""")
         ).all()
     return {
+        # Recherche web (ADR-0056) : passe par l'IA en ligne Archivexa ; désactivée par défaut.
+        "web_search": {"enabled": web_enabled, "available": bool(online)},
         "policy": {
             "mode": policy.mode,
             "allow_external_questions": policy.allow_external_questions,
@@ -131,6 +138,34 @@ def set_policy(body: PolicyIn, user: CurrentUser = Depends(require(*ORG_ADMIN)),
             "ai.policy_incoherent",
             "Politique incohérente : en mode « local uniquement », aucun envoi vers l'extérieur n'est possible",
         ) from e
+
+
+class WebSearchIn(BaseModel):
+    enabled: bool
+
+
+@router.put("/admin/ai/web-search", status_code=204)
+def set_web_search(
+    body: WebSearchIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    """Recherche web de l'assistant (ADR-0056) : la question part vers le moteur de recherche par la
+    passerelle Archivexa. Refusée si la politique d'IA interdit l'envoi des questions à l'extérieur."""
+    import json
+
+    with state.db.org(user.org_id) as conn:
+        if body.enabled and not load_policy(conn, user.org_id).allows_external({DataKind.QUESTION}):
+            raise problem(
+                422,
+                "ai.web_search_policy",
+                "La politique d'IA interdit l'envoi des questions à l'extérieur : la recherche web est impossible.",
+            )
+        conn.execute(
+            text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
+                    ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(),
+                    updated_by = EXCLUDED.updated_by"""),
+            {"o": user.org_id, "k": WEB_SEARCH_KEY, "v": json.dumps(body.enabled), "u": user.user_id},
+        )
+        record(conn, user.org_id, "settings.web_search", actor=user.user_id, details={"enabled": body.enabled})
 
 
 # ------------------------------------------------------------------ fournisseurs
@@ -488,10 +523,13 @@ def usable_models(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppStat
     with state.db.org(user.org_id) as conn:
         policy = load_policy(conn, user.org_id)
         allow_external = external_allowed(conn, user.org_id, user.user_id)
+        web = bool(org_setting(conn, user.org_id, WEB_SEARCH_KEY, False))
     routing = state.routers.get(user.org_id) or state.router
     models: list[ModelSpec] = routing.candidates(policy, {DataKind.QUESTION, DataKind.DOCUMENTS}, None, allow_external)
     return {
         "items": [{"id": m.id, "name": m.name, "locality": m.locality} for m in models],
         "external_blocked_by_limit": not allow_external,
         "notify_on_external": policy.notify_user_on_external,
+        # Recherche web (ADR-0056) : bouton « Web » proposé à l'utilisateur.
+        "web_search": web and allow_external and policy.allows_external({DataKind.QUESTION}),
     }

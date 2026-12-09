@@ -13,6 +13,8 @@ export type Citation = {
   source?: string | null;
   version?: string | null;
   modified?: string | null;
+  web?: boolean; // source web (ADR-0056) : page publique, pas de document à ouvrir
+  url?: string;
 };
 
 /**
@@ -27,12 +29,14 @@ export function openHref(base: string, documentId: string, pages: string | null 
 export type ModelInfo = { id: string; name: string; locality: "local" | "external" } | null;
 
 export type ChatEvent =
-  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean; periodes?: string[] } }
+  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean; periodes?: string[]; web?: boolean } }
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number } }
-  | { name: "error"; data: { code: string; detail: string } };
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string } }
+  | { name: "error"; data: { code: string; detail: string } }
+  // Recherche web (ADR-0056) : « recherche » remplace la réponse sur les documents, insuffisante.
+  | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string } };
 
 export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {
   const events: ChatEvent[] = [];
@@ -58,6 +62,7 @@ export async function streamChat(
   modelId: string | null = null,
   task: string | null = null,
   documentIds: string[] = [],
+  web = false,
 ): Promise<void> {
   const response = await raw("/chat", {
     method: "POST",
@@ -66,6 +71,7 @@ export async function streamChat(
       conversation_id: conversationId,
       model_id: modelId,
       ...(task ? { task } : {}),
+      ...(web ? { web: true } : {}),
       ...(documentIds.length ? { filters: { document_ids: documentIds } } : {}),
     }),
     signal,

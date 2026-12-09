@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, lirePage, modeles, transcrire } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, lirePage, modeles, rechercher, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -322,4 +322,55 @@ test("manuscrit : jeton, format et taille contrôlés ; sans modèle de vision �
   const sans = env({ PASSERELLE_FOURNISSEURS: JSON.stringify([{ nom: "t", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" }]) });
   const j2 = await jetonEssai(memoire(), sans);
   assert.equal((await lirePage(reqPage(j2), { env: sans, store: memoire(), fetchFn: ok, maintenant: T0 })).status, 503);
+});
+
+test("recherche web : jeton exigé, clé côté passerelle, résultats nettoyés, quota, pause si crédits épuisés", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const auth = { authorization: `Bearer ${jeton}` };
+  const tavily = (statut, corps) => {
+    const appels = [];
+    return { appels, fn: async (url, init) => { appels.push({ url, init, corps: JSON.parse(init.body) }); return new Response(JSON.stringify(corps ?? {}), { status: statut }); } };
+  };
+  const e = env({ TAVILY_API_KEY: "tvly-cle", ESSAI_RECHERCHES_PAR_JOUR: "2" });
+  const ctx = (f, extra = {}) => ({ env: e, store, fetchFn: f.fn, maintenant: T0 + 60, ...extra });
+
+  let f = tavily(200, {});
+  assert.equal((await rechercher(req("/v1/recherche", { question: "x y" }), ctx(f))).status, 401);
+  assert.equal((await rechercher(req("/v1/recherche", { question: "" }, auth), ctx(f))).status, 400);
+  assert.equal((await rechercher(req("/v1/recherche", { question: "a".repeat(401) }, auth), ctx(f))).status, 413);
+  let r = await rechercher(req("/v1/recherche", { question: "taux TVA" }, auth), { ...ctx(f), env: env() });
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).error.code, "non_configuree");
+  assert.equal(f.appels.length, 0);
+
+  f = tavily(200, { results: [
+    { title: "Taux de TVA", url: "https://www.impots.exemple/tva", content: "Le taux normal\u0000 est   de 20 %.", score: 0.9, published_date: "2026-01-03T10:00:00Z" },
+    { title: "Piège", url: "javascript:alert(1)", content: "x" },
+    { title: "Sans extrait", url: "https://b.exemple", content: "" },
+  ] });
+  r = await rechercher(req("/v1/recherche", { question: "taux TVA", langue: "fr" }, auth), ctx(f));
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { resultats: [{ titre: "Taux de TVA", url: "https://www.impots.exemple/tva", extrait: "Le taux normal est de 20 %.", date: "2026-01-03" }] });
+  assert.equal(f.appels[0].url, "https://api.tavily.com/search");
+  assert.equal(f.appels[0].init.headers.authorization, "Bearer tvly-cle");
+  assert.deepEqual([f.appels[0].corps.query, f.appels[0].corps.search_depth, f.appels[0].corps.max_results], ["taux TVA", "basic", 5]);
+  assert.ok(![...store.m.values()].some((v) => String(v).includes("TVA")), "ni question ni résultat conservés");
+
+  r = await rechercher(req("/v1/recherche", { question: "deux" }, auth), ctx(f));
+  assert.equal(r.status, 200);
+  r = await rechercher(req("/v1/recherche", { question: "trois" }, auth), ctx(f));
+  assert.equal(r.status, 429, "quota de 2 recherches par jour pour l'essai");
+
+  const store2 = memoire();
+  const j2 = await jetonEssai(store2);
+  f = tavily(432, { detail: { error: "plan limit" } });
+  r = await rechercher(req("/v1/recherche", { question: "a b" }, { authorization: `Bearer ${j2}` }), { ...ctx(f), store: store2 });
+  assert.equal(r.status, 503);
+  f = tavily(200, { results: [] });
+  r = await rechercher(req("/v1/recherche", { question: "a b" }, { authorization: `Bearer ${j2}` }), { ...ctx(f), store: store2 });
+  assert.equal(r.status, 503, "crédits épuisés : moteur mis de côté jusqu'au lendemain");
+  assert.equal(f.appels.length, 0);
+  r = await rechercher(req("/v1/recherche", { question: "a b" }, { authorization: `Bearer ${j2}` }), { ...ctx(f), store: store2, maintenant: T0 + 86400 });
+  assert.equal(r.status, 200);
 });

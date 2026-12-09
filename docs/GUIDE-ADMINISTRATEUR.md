@@ -177,6 +177,16 @@ pendant 7 jours par installation ; ensuite, selon la licence.
 **La désactiver** : passer la politique en « IA locale uniquement », ou installer le serveur avec
 `--ia-locale`, ou définir `URAG_ONLINE_AI=0`.
 
+### 6.2 bis Recherche sur internet (ADR-0056)
+
+Carte « Recherche sur internet » : **désactivée par défaut**. Cochée, elle permet à l'assistant de
+chercher sur le web quand les documents ne contiennent pas la réponse ; chaque utilisateur choisit
+ensuite, avec le bouton « Web » de la zone de saisie. Conditions : l'IA en ligne Archivexa est
+configurée, et la politique d'IA autorise l'envoi des questions hors de l'installation (impossible
+en « local uniquement »). Seule la question est envoyée, par la passerelle Archivexa, au moteur de
+recherche ; jamais un document. Chaque recherche est inscrite au journal d'activité
+(`ai.web_search`, sans contenu) ; l'activation l'est aussi (`settings.web_search`).
+
 ### 6.3 Fournisseurs et modèles
 
 - **Fournisseurs** : Ollama (toujours local), serveur compatible OpenAI (vLLM, LM Studio… ; local

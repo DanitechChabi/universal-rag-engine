@@ -494,6 +494,9 @@ CREATE INDEX messages_conversation_idx ON messages (conversation_id, created_at)
 -- Documents joints à la question (ADR-0041, migration 0020) : colonne ajoutée en fin de table.
 ALTER TABLE messages ADD COLUMN attached_documents uuid[] NOT NULL DEFAULT '{}'
     CHECK (cardinality(attached_documents) <= 5);
+-- Sources web d'une réponse (ADR-0056, migration 0021) : copie figée des pages citées.
+ALTER TABLE messages ADD COLUMN web_sources jsonb NOT NULL DEFAULT '[]'::jsonb
+    CHECK (jsonb_typeof(web_sources) = 'array' AND jsonb_array_length(web_sources) <= 5);
 
 -- Une citation garde une copie de l'extrait : la conversation reste lisible si le
 -- document change, mais l'accès au document est revérifié à chaque consultation.

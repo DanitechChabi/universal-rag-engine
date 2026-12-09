@@ -25,6 +25,10 @@ def _excerpt(text: str | None) -> str:
 def _source_line(c: dict) -> str:
     if not c["accessible"]:
         return f"[{c['rank']}] document devenu inaccessible"
+    if c.get("web"):  # source web (ADR-0056) : page publique, adresse en toutes lettres
+        when = f"publié le {'/'.join(reversed(c['modified'].split('-')))}" if c.get("modified") else ""
+        parts = [c["title"] or "page", c.get("url") or "", when]
+        return f"[{c['rank']}] Source web — " + " — ".join(p for p in parts if p)
     parts = [c["title"] or "document", c.get("pages") or "", c.get("source") or ""]
     date = ""
     if c.get("modified"):

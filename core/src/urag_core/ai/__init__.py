@@ -350,6 +350,28 @@ class OpenAICompatibleAdapter:
             raise ProviderError("lecture du manuscrit : réponse invalide")
         return text_.strip()
 
+    def web_search(self, question: str, language: str = "fr") -> list[dict]:
+        """Recherche web, ``POST /recherche`` de la passerelle Archivexa (ADR-0056) :
+        ``[{titre, url, extrait, date?}]``. Ni question ni résultat conservés par la passerelle."""
+        try:
+            r = self._client.post(
+                f"{self.base_url}/recherche",
+                headers=self._headers(),
+                json={"question": question[:400], "langue": language},
+                timeout=30.0,
+            )
+        except httpx.HTTPError as e:
+            raise ProviderError(f"recherche web : {type(e).__name__}") from e
+        if r.status_code != 200:
+            raise ProviderError(_error_message(r))
+        try:
+            results = r.json()["resultats"]
+        except (ValueError, KeyError, TypeError) as e:
+            raise ProviderError("recherche web : réponse invalide") from e
+        if not isinstance(results, list):
+            raise ProviderError("recherche web : réponse invalide")
+        return [x for x in results if isinstance(x, dict)]
+
 
 class BedrockAdapter(OpenAICompatibleAdapter):
     """Amazon Bedrock par son API Chat Completions compatible OpenAI (point d'accès

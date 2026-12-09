@@ -11,6 +11,7 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 | `POST` | `/v1/essai` | `{"installation": "<uuid>"}` → jeton d'essai (7 jours) |
 | `POST` | `/v1/chat/completions` | question, avec `Authorization: Bearer <jeton d'essai ou licence>` |
 | `POST` | `/v1/vision/transcription` | page manuscrite mal lue par l'OCR local (ADR-0046) : `{image (base64), type: image/png\|image/jpeg, langue}` → `{text}` |
+| `POST` | `/v1/recherche` | recherche web de l'assistant (ADR-0056) : `{question (400 caractères au plus), langue}` → `{resultats: [{titre, url, extrait, date?}]}` (5 au plus) |
 | `GET` | `/v1/etat` | passerelle prête, fournisseurs actifs (aucun secret) |
 | `GET` | `/v1/models` | modèle présenté à Ragoria (jeton exigé) |
 | — | `/admin` | page d'administration des clés (voir plus bas) |
@@ -78,6 +79,24 @@ champ de clé vide = clé inchangée. Changer `ADMIN_MOT_DE_PASSE` ferme les ses
 
 Avant d'ajouter une offre gratuite : vérifier ses conditions (usage commercial, non-entraînement
 sur les données). Une seule inscription par fournisseur.
+
+## Recherche web (ADR-0056)
+
+Moteur : **Tavily** (`POST https://api.tavily.com/search`, recherche « basic » = 1 crédit ; offre
+gratuite de 1 000 crédits par mois, sans carte bancaire). La clé (« tvly-… ») se crée sur
+app.tavily.com et s'enregistre, au choix :
+
+- sur la page `/admin`, carte « Recherche web de l'assistant » (« Tester la clé » consomme 1 crédit),
+  stockée chiffrée comme les clés des fournisseurs ;
+- ou dans Vercel → Settings → Environment Variables : `TAVILY_API_KEY` (« Sensitive »), puis
+  redéployer.
+
+Quotas par jour et par installation : `ESSAI_RECHERCHES_PAR_JOUR` (10), `LICENCE_RECHERCHES_PAR_JOUR`
+(30). Sans clé : `503` code `non_configuree`. Crédits du mois épuisés ou clé refusée : moteur mis de
+côté jusqu'au lendemain, `503`. `GET /v1/etat` indique `"recherche": true` quand une clé est en place.
+Ni question ni résultat ne sont conservés. Chaque organisation Ragoria décide ensuite d'activer ou
+non la recherche web (Administration → Intelligence artificielle), puis chaque utilisateur, question
+par question (bouton « Web »).
 
 ## Tests
 

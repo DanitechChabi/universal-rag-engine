@@ -48,3 +48,10 @@ describe("suggestions « Pour aller plus loin »", () => {
     expect(s[0]!.question).toContain(title);
   });
 });
+
+describe("suggestions : pages web (ADR-0056)", () => {
+  it("aucune analyse proposée pour une page web citée", () => {
+    const web = { rank: 1, web: true, url: "https://a.exemple", document_id: "", title: "Page", pages: null, excerpt: "x" };
+    expect(suggestions([web])).toEqual([]);
+  });
+});

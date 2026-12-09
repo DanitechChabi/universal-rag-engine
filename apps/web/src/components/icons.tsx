@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import {
   Anchor, ArrowLeft, ArrowRight, ArrowUp, Camera, HardDrive, Images, ScanLine, Share, Share2, Smartphone, Check, ChevronDown, CircleHelp, Clock, Columns2, Copy, Cpu, Database, Download,
-  ExternalLink, File, FileText, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageSquare, Mic,
+  ExternalLink, File, FileText, Globe, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageSquare, Mic,
   Moon, PanelLeft, Paperclip, Pencil, Plus, RefreshCw, ScrollText, Search, Settings, ShieldCheck,
   Square, Table, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Upload, X,
 } from "lucide";
@@ -37,6 +37,7 @@ export const IconCopy = icon(Copy);
 export const IconOpen = icon(ExternalLink);
 export const IconPlus = icon(Plus);
 export const IconClip = icon(Paperclip);
+export const IconGlobe = icon(Globe);
 export const IconEdit = icon(Pencil);
 export const IconTrash = icon(Trash2);
 export const IconAudit = icon(ScrollText);

@@ -26,3 +26,9 @@ describe("aide Ragoria : pas de bruit", () => {
     expect(helpFor("Comment ajouter un utilisateur dans Ragoria ?", ["org_admin"]).map((e) => e.id)).toEqual(["utilisateur"]);
   });
 });
+
+describe("aide : recherche web (ADR-0056)", () => {
+  it("une question sur la recherche internet montre la fiche dédiée", () => {
+    expect(helpFor("Comment chercher sur internet avec Ragoria ?", ["user"]).map((h) => h.id)).toContain("recherche-web");
+  });
+});

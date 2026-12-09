@@ -234,6 +234,13 @@ def me(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_
         mode = conn.execute(
             text("SELECT mode::text FROM ai_policies WHERE org_id = :o"), {"o": user.org_id}
         ).scalar_one_or_none()
+        from urag_core.ai import DataKind
+        from urag_core.rag import WEB_SEARCH_KEY, load_policy, org_setting
+
+        # Recherche web (ADR-0056) : proposée seulement si l'organisation l'a activée et l'autorise.
+        web_search = bool(org_setting(conn, user.org_id, WEB_SEARCH_KEY, False)) and load_policy(
+            conn, user.org_id
+        ).allows_external({DataKind.QUESTION})
     if row is None or row.status != "active" or sess is None or sess.revoked_at is not None:
         raise problem(401, "auth.invalid_token", "Session expirée ou invalide")
     return {
@@ -243,6 +250,7 @@ def me(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_
         "organization": row.org_name,
         "roles": sorted(user.roles),
         "ai_mode": mode or "local_only",
+        "web_search": web_search,
         "demo": state.settings.demo,  # démonstration publique : fonctions grisées (ADR-0047)
     }
 

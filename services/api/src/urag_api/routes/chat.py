@@ -15,6 +15,7 @@ from urag_core.audit import record
 from urag_core.citations import pages_label
 from urag_core.extraction import passage_warning
 from urag_core.permissions import AccessScope
+from urag_core.rag import web_citation
 from urag_core.retrieval import SearchBusy, SearchFilters
 
 from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
@@ -82,6 +83,8 @@ class ChatIn(BaseModel):
     filters: Filters = Field(default_factory=Filters)
     # Analyse multi-documents (§8.5) : forme de la réponse et passages plus nombreux.
     task: Literal["synthese", "comparaison", "chronologie", "extraction"] | None = None
+    # Recherche web si les documents ne suffisent pas (ADR-0056) : appliquée seulement si l'organisation l'autorise.
+    web: bool = False
 
 
 MASKED = "Réponse masquée : un document qu'elle cite ne vous est plus accessible."
@@ -115,6 +118,7 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
         body.filters.to_core(),
         body.model_id,
         task=body.task,
+        web=body.web,
     )
     return StreamingResponse(
         (_sse(e.name, e.data) for e in events),
@@ -307,7 +311,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
             text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
-                           feedback, attached_documents FROM messages WHERE conversation_id = :c
+                           feedback, attached_documents, web_sources FROM messages WHERE conversation_id = :c
                     ORDER BY created_at, id"""),
             {"c": conversation_id},
         ).all()
@@ -365,7 +369,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "locality": m.locality,
                 "feedback": m.feedback,
                 "created_at": m.created_at,
-                "citations": by_message.get(m.id, []),
+                "citations": by_message.get(m.id, []) or [web_citation(x) for x in m.web_sources or []],
+                "web": bool(m.web_sources),
                 "attachments": [
                     {
                         "document_id": str(d),

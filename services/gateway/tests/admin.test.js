@@ -1,9 +1,9 @@
 // Page d'administration des clés : connexion, limitation des essais, session, protection, enregistrement chiffré.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { connexion, enregistrer, lister, tester } from "../api/_lib/admin.js";
+import { connexion, enregistrer, lister, recherche, tester } from "../api/_lib/admin.js";
 import { fournisseurs, viderCache } from "../api/_lib/config.js";
-import { completer } from "../api/_lib/passerelle.js";
+import { completer, etat } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const MDP = "un-mot-de-passe-solide";
@@ -175,4 +175,40 @@ test("tester une clé : liste des modèles du fournisseur, clé refusée, clé e
   await tester(req("POST", { url: "https://api.groq.exemple/v1", nom: "groq" }, h), { ...ctx, fetchFn });
   assert.deepEqual(vus.at(-1), ["https://api.groq.exemple/v1/models", "Bearer gsk_ancienne_1234"]);
   assert.equal((await tester(req("POST", { url: "https://api.exemple.com/v1", cle: "k" }, { cookie }), { ...ctx, fetchFn })).status, 403);
+});
+
+test("clé de recherche web : masquée, chiffrée, réglage Vercel en secours, test d'un crédit, protections", async () => {
+  const store = memoire();
+  const cookie = await session(store);
+  const ctx = (fetchFn) => ({ env: env({ TAVILY_API_KEY: "tvly-vercel-9999" }), store, maintenant: T0 + 10, fetchFn });
+
+  assert.equal((await recherche(req("GET"), ctx())).status, 401);
+  let r = await recherche(req("GET", undefined, { cookie }), ctx());
+  assert.deepEqual(await r.json(), { origine: "reglages", cle: "…9999" });
+
+  r = await recherche(req("PUT", { cle: "tvly-page-4321" }, { cookie }), ctx());
+  assert.equal(r.status, 403, "en-tête anti-requête d'un autre site exigé");
+  r = await recherche(req("PUT", { cle: "tvly page" }, { cookie, "x-ragoria-admin": "1" }), ctx());
+  assert.equal(r.status, 400);
+  r = await recherche(req("PUT", { cle: "tvly-page-4321" }, { cookie, "x-ragoria-admin": "1" }), ctx());
+  assert.equal(r.status, 200);
+  assert.ok(![...store.m.values()].some((v) => String(v).includes("tvly-page")), "jamais en clair dans le stockage");
+  r = await recherche(req("GET", undefined, { cookie }), ctx());
+  assert.deepEqual(await r.json(), { origine: "page", cle: "…4321" });
+  assert.equal((await (await etat(env(), store)).json()).recherche, true);
+
+  const appels = [];
+  const f = (statut) => async (url, init) => { appels.push({ url, init }); return new Response("{}", { status: statut }); };
+  r = await recherche(req("POST", {}, { cookie, "x-ragoria-admin": "1" }), ctx(f(200)));
+  assert.equal((await r.json()).ok, true);
+  assert.equal(appels[0].url, "https://api.tavily.com/search");
+  assert.equal(appels[0].init.headers.authorization, "Bearer tvly-page-4321");
+  assert.equal(JSON.parse(appels[0].init.body).max_results, 1);
+  r = await recherche(req("POST", { cle: "tvly-autre" }, { cookie, "x-ragoria-admin": "1" }), ctx(f(401)));
+  assert.deepEqual(await r.json(), { ok: false, message: "Clé refusée par le moteur de recherche." });
+
+  r = await recherche(req("PUT", { cle: "" }, { cookie, "x-ragoria-admin": "1" }), ctx());
+  r = await recherche(req("GET", undefined, { cookie }), ctx());
+  assert.deepEqual(await r.json(), { origine: "reglages", cle: "…9999" }, "clé de la page retirée : le réglage Vercel reprend");
+  assert.equal((await (await etat(env(), memoire())).json()).recherche, false);
 });

@@ -1,7 +1,7 @@
 // Cœur de la passerelle (ADR-0035) : quotas, relais entre fournisseurs, aucun contenu conservé.
 // Dépendances injectées (stockage des compteurs, fetch, horloge) : testable sans réseau.
 import { createHash } from "node:crypto";
-import { fournisseurs } from "./config.js";
+import { cleRecherche, fournisseurs } from "./config.js";
 import { signerEssai, verifierJeton } from "./jetons.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,6 +17,8 @@ export function reglages(env) {
     licenceAudioParJour: Number(env.LICENCE_AUDIO_PAR_JOUR || 60),
     essaiPagesParJour: Number(env.ESSAI_PAGES_MANUSCRITES_PAR_JOUR || 20),
     licencePagesParJour: Number(env.LICENCE_PAGES_MANUSCRITES_PAR_JOUR || 200),
+    essaiRecherchesParJour: Number(env.ESSAI_RECHERCHES_PAR_JOUR || 10),
+    licenceRecherchesParJour: Number(env.LICENCE_RECHERCHES_PAR_JOUR || 30),
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
     maxCaracteres: Number(env.MAX_CARACTERES_DEMANDE || 60000),
@@ -240,6 +242,76 @@ export async function lirePage(request, { env, store, fetchFn, maintenant }) {
   return erreurOpenAI(503, "La lecture du manuscrit en ligne est momentanément indisponible.", "indisponible");
 }
 
+const TAVILY = "https://api.tavily.com/search";
+const RECHERCHE_MAX_RESULTATS = 5;
+const nettoyer = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** POST /v1/recherche {question, langue?} → {resultats: [{titre, url, extrait, date?}]} (ADR-0056).
+ *  Recherche web pour l'assistant, quand les documents ne suffisent pas. Moteur : Tavily (clé côté
+ *  passerelle). Ni question ni résultat conservés ; seuls les compteurs du jour sont écrits. */
+export async function rechercher(request, { env, store, fetchFn, maintenant }) {
+  const r = reglages(env);
+  const auth = request.headers.get("authorization") || "";
+  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+
+  let corps;
+  try { corps = await request.json(); } catch { return erreurOpenAI(400, "Requête invalide."); }
+  const question = nettoyer(corps && corps.question, 1000);
+  if (question.length < 2) return erreurOpenAI(400, "Question absente.");
+  if (question.length > 400) return erreurOpenAI(413, "Question trop longue pour une recherche web (400 caractères au plus).");
+  const langue = String((corps && corps.langue) || "fr").toLowerCase();
+  if (!/^[a-z]{2}$/.test(langue)) return erreurOpenAI(400, "Langue invalide.");
+
+  const cle = await cleRecherche(env, store);
+  if (!cle) return erreurOpenAI(503, "La recherche web n'est pas encore activée par Archivexa.", "non_configuree");
+  if (((await store.lire("pause/recherche")) || 0) > maintenant) {
+    return erreurOpenAI(503, "La recherche web est momentanément indisponible. Réessayez plus tard.", "indisponible");
+  }
+  const quota = qui.type === "essai" ? r.essaiRecherchesParJour : r.licenceRecherchesParJour;
+  const cleQuota = `quota-recherche/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
+  const utilise = (await store.lire(cleQuota)) || 0;
+  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} recherches web). La recherche web revient demain.`, "quota");
+
+  let rep;
+  try {
+    rep = await fetchFn(TAVILY, {
+      method: "POST",
+      headers: { authorization: `Bearer ${cle}`, "content-type": "application/json" },
+      body: JSON.stringify({ query: question, search_depth: "basic", max_results: RECHERCHE_MAX_RESULTATS, topic: "general",
+                             include_answer: false, include_raw_content: false, include_images: false }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    return erreurOpenAI(503, "Le moteur de recherche web ne répond pas. Réessayez plus tard.", "indisponible");
+  }
+  if (!rep.ok) {
+    // 429 : trop de demandes ; 432/433 : crédits du mois épuisés ; 401 : clé refusée.
+    if ([401, 429, 432, 433].includes(rep.status)) await store.ecrire("pause/recherche", rep.status === 429 ? finDePause(rep, maintenant) : (Math.floor(maintenant / 86400) + 1) * 86400);
+    try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
+    return erreurOpenAI(503, "La recherche web est momentanément indisponible. Réessayez plus tard.", "indisponible");
+  }
+  let brut;
+  try { brut = await rep.json(); } catch { brut = null; }
+  const resultats = (Array.isArray(brut && brut.results) ? brut.results : [])
+    .map((x) => {
+      let url = "";
+      try {
+        const u = new URL(String(x.url || ""));
+        if ((u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password) url = u.toString();
+      } catch { url = ""; }
+      const date = /^\d{4}-\d{2}-\d{2}/.test(String(x.published_date || "")) ? String(x.published_date).slice(0, 10) : undefined;
+      return { titre: nettoyer(x.title, 200) || url, url: url.slice(0, 500), extrait: nettoyer(x.content, 1200), ...(date ? { date } : {}) };
+    })
+    .filter((x) => x.url && x.extrait)
+    .slice(0, RECHERCHE_MAX_RESULTATS);
+  await store.ecrire(cleQuota, utilise + 1);
+  return new Response(JSON.stringify({ resultats }), {
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+               "x-ragoria-restant": String(quota - utilise - 1) },
+  });
+}
+
 /** Refus pour quota : limite par minute (Retry-After court) → pause brève ; sinon → jusqu'au lendemain (UTC). */
 function finDePause(rep, maintenant) {
   const lendemain = (Math.floor(maintenant / 86400) + 1) * 86400;
@@ -257,6 +329,7 @@ export async function etat(env, store) {
     fournisseurs: liste.map((f) => f.nom),
     dictee: liste.some((f) => f.modeleAudio),
     manuscrit: liste.some((f) => f.modeleVision),
+    recherche: Boolean(await cleRecherche(env, store)),
     licences: Boolean(r.clePubliqueEditeur),
     essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour },
   }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

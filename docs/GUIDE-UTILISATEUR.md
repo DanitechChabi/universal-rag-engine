@@ -102,6 +102,18 @@ citer : **comparer** ces documents (s'il y en a plusieurs), en faire la **synth�
 porte sur ces documents seulement, qui s'affichent dans votre bulle. L'analyse que vous venez de
 faire n'est pas reproposée.
 
+### Chercher aussi sur internet (si l'administrateur l'a autorisé)
+
+Le bouton **Web**, à côté du choix du mode, active la recherche sur internet ; il s'allume quand elle
+est active et Ragoria retient votre choix. Ragoria cherche **d'abord dans vos documents** : il ne va
+sur le web que s'ils ne contiennent pas la réponse. Vous voyez alors l'étape « Vos documents ne
+suffisent pas : recherche sur le web ».
+
+Une réponse tirée du web porte la mention **« Réponse tirée du web »** ; ses sources sont marquées
+« Source web », avec le site, la date de publication et le lien **Ouvrir la page**. Vérifiez-les :
+elles ne viennent pas de votre organisation. Seule votre question est envoyée au moteur de
+recherche, jamais vos documents. Pas de recherche web pour une analyse ni avec un document joint.
+
 ### Modèle de réponse
 
 Le nom du modèle s'affiche à droite de la zone de saisie ; s'il y en a plusieurs, vous pouvez le
