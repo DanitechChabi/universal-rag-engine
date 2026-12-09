@@ -52,5 +52,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0046](ADR-0046-ocr-imparfait-et-manuscrit.md) | Texte mal reconnu : reconstitution signalée ; manuscrit lu par IA de vision en ligne, sur accord | acceptée |
 | [ADR-0047](ADR-0047-demo-fonctions-grisees.md) | Démonstration : fonctions de l'application de bureau grisées | acceptée |
 | [ADR-0048](ADR-0048-application-mobile.md) | Application mobile : installable et pensée pour le téléphone | acceptée |
+| [ADR-0049](ADR-0049-revue-de-design.md) | Revue de design : thème, typographie, écrans sur téléphone | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

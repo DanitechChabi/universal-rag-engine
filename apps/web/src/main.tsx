@@ -7,9 +7,10 @@ import { AuthProvider } from "./auth";
 import "@fontsource-variable/inter";
 import "./styles.css";
 import { setupPwa } from "./pwa";
-import { applyTheme, readTheme } from "./theme";
+import { applyTheme, readTheme, syncStatusBar } from "./theme";
 
 applyTheme(readTheme());
+window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", syncStatusBar);
 setupPwa();
 
 const queryClient = new QueryClient({

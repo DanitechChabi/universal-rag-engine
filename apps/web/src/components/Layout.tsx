@@ -3,13 +3,15 @@ import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
 import { InstallBanner } from "./InstallBanner";
 import { TopProgress } from "./Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import { api, del } from "../api";
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
 import { t } from "../i18n";
 import { myDocumentsQuery } from "../pages/MyDocuments";
 import { applyTheme, nextTheme, readTheme, type Theme } from "../theme";
+import { BrandWordmark } from "./ThemedLogo";
+import { watchTables } from "../tableLabels";
 import {
   IconAdmin,
   IconAudit,
@@ -102,6 +104,8 @@ export function Layout() {
   const indexingTo = can(...DOC_ADMIN) ? "/documents" : "/mes-documents";
 
   useEffect(() => setDrawer(false), [location.pathname, location.search]);
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => (mainRef.current ? watchTables(mainRef.current) : undefined), []);
 
   function toggleTheme() {
     const next = nextTheme(theme);
@@ -138,7 +142,7 @@ export function Layout() {
   const brand = (
     <div className="brand">
       <div className="brand-text">
-        <img className="brand-wordmark" src="/wordmark.svg" alt={t.product} width={132} height={39} />
+        <BrandWordmark alt={t.product} />
         <div className="brand-tag">{me?.organization}</div>
       </div>
     </div>
@@ -221,7 +225,7 @@ export function Layout() {
           </div>
         </div>
       </aside>
-      <main className="main">
+      <main className="main" ref={mainRef}>
         {/* Invitation à installer : sur l'accueil seulement, où elle ne cache rien (ADR-0048). */}
         {location.pathname === "/" && !new URLSearchParams(location.search).get("c") && <InstallBanner />}
         <Outlet />

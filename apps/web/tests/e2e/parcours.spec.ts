@@ -623,7 +623,7 @@ test("identité : ouverture animée une fois par session, mot-symbole, réponse 
   const loader = page.getByRole("status").filter({ has: page.locator('img[src="/logo-intro.svg"]') });
   await expect(loader).toBeVisible();
   await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('.sidebar img.brand-wordmark[alt="Ragoria"]')).toBeVisible();
+  await expect(page.locator('.sidebar img.brand-wordmark[alt="Ragoria"]:visible')).toBeVisible();
   await page.reload(); // même session : plus d'attente
   await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 3_000 });
   await page.getByLabel("Posez votre question…").fill("Quel est le montant du loyer ?");

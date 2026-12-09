@@ -18,3 +18,13 @@ export function ChalkWordmark({ className }: { className?: string }) {
     </>
   );
 }
+
+/** Le nom « Ragoria » de la barre latérale et de l'en-tête : encre sur clair, craie sur sombre. */
+export function BrandWordmark({ alt }: { alt: string }) {
+  return (
+    <>
+      <img className="brand-wordmark only-light" src="/wordmark-encre.svg" alt={alt} width={132} height={39} />
+      <img className="brand-wordmark only-dark" src="/wordmark.svg" alt={alt} width={132} height={39} />
+    </>
+  );
+}

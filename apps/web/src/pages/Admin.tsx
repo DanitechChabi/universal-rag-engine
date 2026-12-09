@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
@@ -38,6 +38,12 @@ function useNotice() {
 export function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("onglet") ?? "utilisateurs";
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Sur téléphone, la rangée défile : l'onglet ouvert reste en vue.
+    const active = tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    active?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [tab]);
   const tabs = [
     ["utilisateurs", m.tabs.users],
     ["groupes", m.tabs.groups],
@@ -53,7 +59,7 @@ export function Admin() {
   return (
     <div className="page">
       <h1>{t.nav.admin}</h1>
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" ref={tabsRef}>
         {tabs.map(([id, label]) => (
           <button key={id} role="tab" type="button" aria-selected={tab === id} className="tab" onClick={() => setParams({ onglet: id })}>
             {label}
