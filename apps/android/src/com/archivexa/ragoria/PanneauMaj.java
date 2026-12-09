@@ -65,7 +65,10 @@ final class PanneauMaj {
 
     static final int REQ_NOTIFS = 5;
     private static final long PLUS_TARD = 3L * 24 * 3600 * 1000;
-    private static final long INTERVALLE = 6L * 3600 * 1000;
+    /** Vrai une fois la première page chargée : avant, le retour dans l'application ne vérifie rien. */
+    private boolean premiereFaite;
+    /** Vérification à l'ouverture ou au retour dans l'application, au plus une fois par heure. */
+    private static final long INTERVALLE = 3600L * 1000;
 
     private static final int OR = 0xFFE9B949;
     private static final int OR_FONCE = 0xFF8A6A1C;
@@ -129,6 +132,7 @@ final class PanneauMaj {
 
     /** Première page de Ragoria affichée : nouveautés d'une version tout juste installée, sinon vérification. */
     void apresChargement() {
+        premiereFaite = true;
         SharedPreferences p = MiseAJour.prefs(a);
         long code = MiseAJour.codeActuel(a);
         long vu = p.getLong(MiseAJour.P_CODE_VU, 0);
@@ -191,6 +195,10 @@ final class PanneauMaj {
     void surReprise() {
         if (etat == Etat.AUTORISER && MiseAJour.peutInstaller(a)) installer();
         if (apropos != null) majAPropos();
+        else if (voile == null && annonce == null && premiereFaite
+                && System.currentTimeMillis() - MiseAJour.prefs(a).getLong(MiseAJour.P_VERIF, 0) >= INTERVALLE) {
+            rechercher(false);
+        }
     }
 
     /** Bouton Retour : ferme l'écran « À propos », puis le panneau (le téléchargement continue). */

@@ -1,12 +1,12 @@
 {
- "version": "0.3.1",
- "code": 188,
- "url": "https://ragoria.vercel.app/android/ragoria-android.apk?v=188",
+ "version": "0.3.2",
+ "code": 189,
+ "url": "https://ragoria.vercel.app/android/ragoria-android.apk?v=189",
  "size": 72961163,
- "sha256": "a0c146364115e584c228a635216527fa9619196f6a1632118845019cba22587f",
+ "sha256": "fa678d6c7fbabf45bf43520910840c837fa755cd852762e9fe43e454c8941ef1",
  "date": "2026-12-09",
  "notes": [
-  "« Essayer la démonstration » fonctionne avec tous les réseaux : nouvelle adresse plus fiable, avec secours automatique.",
-  "Message plus clair quand la connexion internet manque, et nouvel essai automatique."
+  "Micro : la dictée fonctionne aussi avec les serveurs Ragoria plus anciens (autorisation audio ajoutée).",
+  "Les mises à jour sont recherchées à chaque retour dans l'application (au plus une fois par heure)."
  ]
 }

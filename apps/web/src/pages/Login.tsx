@@ -139,7 +139,7 @@ export function Login() {
     return (
       <main className="login-page">
         {aside}
-        <div className="login-main">
+        <div className="login-main" key="recover">
         <form
           className="login-card"
           onSubmit={submitRecovery}
@@ -222,7 +222,7 @@ export function Login() {
   return (
     <main className="login-page">
       {aside}
-      <div className="login-main">
+      <div className="login-main" key="login">
       <form
         className="login-card"
         onSubmit={submit}

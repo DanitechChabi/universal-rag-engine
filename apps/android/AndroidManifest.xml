@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Dictée et mode mains libres : demandé seulement quand l'utilisateur touche le micro. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Exigée par la WebView pour donner le micro à une page (getUserMedia), en plus de RECORD_AUDIO. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Mises à jour (ADR-0052) : installer la nouvelle version (avec l'accord de l'utilisateur),
          la notifier, vérifier une fois par jour même après un redémarrage, conseiller le Wi-Fi. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

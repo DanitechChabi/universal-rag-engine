@@ -374,7 +374,14 @@ test("écran de connexion et récupération de compte par code (§10.2)", async 
   const code = (await admin.locator(".code-value").textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   // L'utilisateur choisit un nouveau mot de passe depuis l'écran de connexion.
+  // Le clic ne doit pas valider le nouveau formulaire (bulle « champ obligatoire » par-dessus la page).
+  await visitor.evaluate(() => {
+    (window as unknown as { invalides: number }).invalides = 0;
+    document.addEventListener("invalid", () => (window as unknown as { invalides: number }).invalides++, true);
+  });
   await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await expect(visitor.getByRole("heading", { name: "Récupération de compte" })).toBeVisible();
+  expect(await visitor.evaluate(() => (window as unknown as { invalides: number }).invalides)).toBe(0);
   await visitor.getByLabel("Identifiant").fill(name);
   await visitor.getByLabel("Code de récupération").fill(code.toLowerCase());
   await visitor.getByLabel("Nouveau mot de passe (12 caractères au moins)").fill("nouveau mot de passe 2026");
