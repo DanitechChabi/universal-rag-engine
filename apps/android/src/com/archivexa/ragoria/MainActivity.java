@@ -83,7 +83,11 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final String PREFS = "ragoria";
     private static final String CLE_SERVEUR = "serveur";
-    static final String DEMO = "https://ragoria.go.altare.global";
+    /**
+     * Démonstration : d'abord le relais vercel.app (résolu par tous les DNS, y compris ceux des
+     * opérateurs qui ignorent le domaine d'hébergement), puis l'adresse directe en secours.
+     */
+    static final String[] DEMOS = {"https://ragoria-demo.vercel.app", "https://ragoria.go.altare.global"};
     private static final int REQ_FICHIERS = 1;
     private static final int REQ_MICRO = 2;
     private static final int REQ_SCAN = 3;
@@ -378,7 +382,7 @@ public final class MainActivity extends Activity {
                 message.setVisibility(View.VISIBLE);
                 return;
             }
-            verifierPuisOuvrir(origine, continuer, demo, message, adresse);
+            verifierPuisOuvrir(new String[] {origine}, continuer, demo, message, adresse);
         };
         continuer.setOnClickListener(v -> valider.run());
         adresse.setOnEditorActionListener((v, action, ev) -> {
@@ -388,38 +392,61 @@ public final class MainActivity extends Activity {
             }
             return false;
         });
-        demo.setOnClickListener(v -> verifierPuisOuvrir(DEMO, continuer, demo, message, adresse));
+        demo.setOnClickListener(v -> verifierPuisOuvrir(DEMOS, continuer, demo, message, adresse));
 
         accueil = defile;
         montrer(defile);
     }
 
-    private void verifierPuisOuvrir(String origine, Button continuer, Button demo, TextView message, EditText adresse) {
+    private void verifierPuisOuvrir(String[] origines, Button continuer, Button demo, TextView message, EditText adresse) {
+        boolean estDemo = origines.length > 1;
+        Button actif = estDemo ? demo : continuer;
+        CharSequence libelle = actif.getText();
         continuer.setEnabled(false);
         demo.setEnabled(false);
-        continuer.setText("Vérification…");
+        actif.setText(estDemo ? "Connexion à la démonstration…" : "Vérification…");
         message.setVisibility(View.GONE);
         InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(adresse.getWindowToken(), 0);
         fond.execute(() -> {
             String refus = null;
-            try {
-                Serveur.verifier(origine);
-            } catch (Serveur.Refus r) {
-                refus = r.getMessage();
+            String retenue = null;
+            // Chaque adresse a droit à deux essais : un réseau mobile qui se réveille rate souvent le premier.
+            for (String origine : origines) {
+                for (int essai = 0; essai < 2 && retenue == null; essai++) {
+                    try {
+                        Serveur.verifier(origine);
+                        retenue = origine;
+                    } catch (Serveur.Refus r) {
+                        if (refus == null) refus = r.getMessage();
+                        if (essai == 0) {
+                            try {
+                                Thread.sleep(1200);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (retenue != null) break;
             }
             String r = refus;
+            String ok = retenue;
             ui.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 continuer.setEnabled(true);
                 demo.setEnabled(true);
-                continuer.setText("Continuer");
-                if (r != null) {
-                    message.setText(r);
+                actif.setText(libelle);
+                if (ok == null) {
+                    message.setText(estDemo
+                            ? "La démonstration est injoignable pour l'instant. Vérifiez votre connexion internet "
+                                    + "(données mobiles ou Wi-Fi), puis réessayez."
+                            : r);
                     message.setVisibility(View.VISIBLE);
                     return;
                 }
-                enregistrerServeur(origine);
+                enregistrerServeur(ok);
                 fermer(accueil);
                 accueil = null;
                 ouvrir(partage.present() ? "/partager?android=1" : "/");

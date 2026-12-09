@@ -1,13 +1,12 @@
 {
- "version": "0.3.0",
- "code": 187,
- "url": "https://ragoria.vercel.app/android/ragoria-android.apk?v=187",
+ "version": "0.3.1",
+ "code": 188,
+ "url": "https://ragoria.vercel.app/android/ragoria-android.apk?v=188",
  "size": 72961163,
- "sha256": "5d5ba0a3f25ecaa675f24b96b5bb0c1671c83d5c2a44f1ec5dfef6a6d08293d0",
+ "sha256": "a0c146364115e584c228a635216527fa9619196f6a1632118845019cba22587f",
  "date": "2026-12-09",
  "notes": [
-  "Mises à jour dans l'application : téléchargement vérifié, puis installation en quelques touches.",
-  "Une notification vous prévient quand une nouvelle version est prête, avec ses nouveautés.",
-  "Nouvel écran « À propos » : version, mises à jour, serveur et logiciels libres inclus."
+  "« Essayer la démonstration » fonctionne avec tous les réseaux : nouvelle adresse plus fiable, avec secours automatique.",
+  "Message plus clair quand la connexion internet manque, et nouvel essai automatique."
  ]
 }

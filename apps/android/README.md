@@ -21,7 +21,7 @@ ANDROID_HOME=/chemin/vers/sdk ./apps/android/build.sh
 ```
 
 - Les tests de `Serveur` tournent à chaque construction. Pour vérifier en plus un vrai serveur :
-  `RAGORIA_TEST_SERVER=https://ragoria.go.altare.global`.
+  `RAGORIA_TEST_SERVER=https://ragoria-demo.vercel.app`.
 - Pour signer, ajouter `ANDROID_KEYSTORE=/chemin/cle.p12` et `ANDROID_KEY_PASSWORD=…`
   (PKCS12, alias `ragoria`). Sans ces variables, l'APK n'est pas signé et Android refusera de
   l'installer.

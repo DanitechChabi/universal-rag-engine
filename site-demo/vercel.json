@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "https://ragoria.go.altare.global/" },
+    { "source": "/:path*", "destination": "https://ragoria.go.altare.global/:path*" }
+  ]
+}

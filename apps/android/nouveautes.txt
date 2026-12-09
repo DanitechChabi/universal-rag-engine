@@ -1,3 +1,2 @@
-Mises à jour dans l'application : téléchargement vérifié, puis installation en quelques touches.
-Une notification vous prévient quand une nouvelle version est prête, avec ses nouveautés.
-Nouvel écran « À propos » : version, mises à jour, serveur et logiciels libres inclus.
+« Essayer la démonstration » fonctionne avec tous les réseaux : nouvelle adresse plus fiable, avec secours automatique.
+Message plus clair quand la connexion internet manque, et nouvel essai automatique.
