@@ -5,6 +5,7 @@ import { api, API, ApiError, del } from "../api";
 import { GoogleMark } from "../components/BrandIcons";
 import { formatDate } from "../components/ui";
 import { useAuth } from "../auth";
+import { useSpotlight } from "../components/SettingsSearch";
 import { androidAppInfo, androidBridge, CHANGE_SERVER_URL } from "../android";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
@@ -36,7 +37,7 @@ function PreferencesCard() {
   }
 
   return (
-    <section className="card card-pad form-grid" aria-labelledby="prefs-title">
+    <section id="reglage-preferences" className="card card-pad form-grid" aria-labelledby="prefs-title">
       <h2 className="span-all" id="prefs-title">
         {m.prefsTitle}
       </h2>
@@ -99,6 +100,7 @@ function AndroidServer() {
 
 export function Account() {
   const { me } = useAuth();
+  useSpotlight();
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -149,7 +151,7 @@ export function Account() {
       </div>
       <PreferencesCard />
       {isDesktop() ? <DesktopCard /> : (
-      <form className="card card-pad form-grid" onSubmit={submit}>
+      <form id="reglage-mot-de-passe" className="card card-pad form-grid" onSubmit={submit}>
         <h2 className="span-all">{m.changeTitle}</h2>
         <p className="small muted span-all">{m.changeIntro}</p>
         {message && (
@@ -231,7 +233,7 @@ function PersonalDrive() {
     }
   }
   return (
-    <section className="card card-pad stack" id="drive" aria-label={m.driveTitle}>
+    <section className="card card-pad stack" id="drive" data-reglage="drive" aria-label={m.driveTitle}>
       <div className="page-head">
         <h2 className="drive-title">
           <GoogleMark /> {m.driveTitle}

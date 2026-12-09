@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { api, del, post, put } from "../api";
 import { formatDate } from "../components/ui";
 import { IconGlobe } from "../components/icons";
@@ -43,7 +43,7 @@ type Overview = {
 const num = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("fr-FR"));
 const money = (v: number | null | undefined) => (v == null ? "—" : `${v.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} $`);
 
-export function AdminAI() {
+export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
   const qc = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [keyFor, setKeyFor] = useState<string | null>(null);
@@ -161,7 +161,7 @@ export function AdminAI() {
         </div>
       )}
 
-      <form className="card card-pad stack" onSubmit={savePolicy} key={JSON.stringify(d.policy)}>
+      <form id="reglage-politique-ia" className="card card-pad stack" onSubmit={savePolicy} key={JSON.stringify(d.policy)}>
         <h2>{m.policy}</h2>
         <div className="radios">
           {(["local_only", "hybrid", "cloud_allowed"] as const).map((mode) => (
@@ -184,7 +184,7 @@ export function AdminAI() {
         <div><button className="btn btn-primary" type="submit">{m.save}</button></div>
       </form>
 
-      <section className="card card-pad stack" aria-labelledby="web-title">
+      <section id="reglage-recherche-web" className="card card-pad stack" aria-labelledby="web-title">
         <h2 id="web-title">
           <IconGlobe /> {m.webTitle}
         </h2>
@@ -210,7 +210,9 @@ export function AdminAI() {
         <p className="small muted">{m.webNoKey}</p>
       </section>
 
-      <section className="card card-pad stack">
+      {answers}
+
+      <section id="reglage-modeles" className="card card-pad stack">
         <h2>{m.models}</h2>
         <div className="table-wrap">
           <table className="table">
@@ -274,7 +276,7 @@ export function AdminAI() {
         <p className="small muted">{m.concurrencyNote}</p>
       </section>
 
-      <section className="card card-pad stack">
+      <section id="reglage-fournisseurs" className="card card-pad stack">
         <h2>{m.providers}</h2>
         <div className="table-wrap">
           <table className="table">
@@ -328,7 +330,7 @@ export function AdminAI() {
         <p className="small muted">{m.keyNote}</p>
       </section>
 
-      <form className="card card-pad stack" onSubmit={saveLimits} key={JSON.stringify(d.limits)}>
+      <form id="reglage-plafonds" className="card card-pad stack" onSubmit={saveLimits} key={JSON.stringify(d.limits)}>
         <h2>{m.limits}</h2>
         <p className="small muted">{m.limitsNote}</p>
         <div className="form-grid">
@@ -349,7 +351,7 @@ export function AdminAI() {
         <div><button className="btn btn-primary" type="submit">{m.save}</button></div>
       </form>
 
-      <section className="card card-pad stack">
+      <section id="reglage-consommation" className="card card-pad stack">
         <h2>{m.usage}</h2>
         <div className="table-wrap">
           <table className="table">

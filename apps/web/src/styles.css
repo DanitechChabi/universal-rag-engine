@@ -1215,15 +1215,95 @@ dialog.permission h2 { margin-top: 0; }
   .inline-form .input { flex: 1 1 180px; }
 }
 
-/* Administration : l'essentiel d'abord, le reste sous « Plus de réglages » ; une phrase d'aide par onglet. */
+/* Administration (ADR-0057) : onglets rangés en familles, une phrase d'aide par onglet,
+   et « Trouver un réglage » dans l'en-tête. */
 .tabs .tablist { display: contents; }
-.admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; position: relative; z-index: 5; }
 .admin-head h1 { margin-bottom: 0; }
-.tab-more { display: inline-flex; align-items: center; gap: 6px; }
-.tab-more-chevron { display: inline-block; font-size: 11px; transition: transform .2s var(--ease); }
-.tab-more[aria-expanded="true"] .tab-more-chevron { transform: rotate(180deg); }
 .tab-help { margin: 12px 0 4px; padding: 10px 14px; border-left: 3px solid var(--gold); background: var(--surface-2, var(--surface)); border-radius: 0 var(--radius) var(--radius) 0; color: var(--text-2); font-size: 14px; line-height: 1.5; animation: rise .25s ease both; }
-@media (prefers-reduced-motion: reduce) { .tab-help { animation: none; } .tab-more-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tab-help { animation: none; } }
+
+/* Une couleur par famille, reprise dans les onglets et dans les résultats. */
+[data-family="personnes"] { --fam: #4f8cc9; }
+[data-family="documents"] { --fam: #3fa37a; }
+[data-family="assistant"] { --fam: var(--gold); }
+[data-family="systeme"] { --fam: #8a7fd0; }
+[data-family="compte"] { --fam: #d0825a; }
+.reglages-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--fam, var(--text-3)); }
+
+.tab-group { display: flex; flex-direction: column; position: relative; }
+.tab-group + .tab-group { margin-left: 14px; }
+.tab-group + .tab-group::before { content: ""; position: absolute; left: -8px; bottom: 10px; width: 1px; height: 18px; background: var(--border); }
+.tab-group-label { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.tab-group-tabs { display: flex; gap: 4px; }
+.tab-group .tab[aria-selected="true"] { border-bottom-color: var(--fam, var(--gold)); }
+
+/* La recherche : une saisie sobre qui s'élargit au focus et propose les familles. */
+.reglages { position: relative; flex: 0 1 380px; min-width: 0; margin-left: auto; }
+.reglages-field { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px 0 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-3); transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease); }
+.reglages-field > svg { width: 17px; height: 17px; flex: none; transition: color .2s var(--ease), transform .3s var(--ease); }
+.reglages-field:hover { border-color: var(--border-strong, var(--text-3)); }
+.reglages.is-open .reglages-field, .reglages-field:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 22%, transparent); }
+.reglages-field:focus-within > svg { color: var(--text); transform: rotate(-12deg) scale(1.08); }
+.reglages-input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; }
+.reglages-input::placeholder { color: var(--text-3); transition: opacity .3s; }
+.reglages-input::-webkit-search-cancel-button { display: none; }
+.reglages-kbd { flex: none; }
+.reglages-clear { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--text-3); cursor: pointer; }
+.reglages-clear:hover { background: var(--surface-2); color: var(--text); }
+.reglages-clear svg { width: 15px; height: 15px; }
+.reglages-pop { position: absolute; top: calc(100% + 8px); right: 0; width: min(460px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 18px 50px -12px rgb(0 0 0 / .28); transform-origin: top right; animation: reglages-in .18s var(--ease) both; }
+@keyframes reglages-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.reglages-caption { margin: 4px 8px 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.reglages-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
+.reglages-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font: inherit; font-size: 13.5px; cursor: pointer; transition: border-color .15s var(--ease), color .15s var(--ease), transform .15s var(--ease); }
+.reglages-chip:hover, .reglages-chip:focus-visible { border-color: var(--fam, var(--gold)); color: var(--text); }
+.reglages-chip:active { transform: scale(.96); }
+.reglages-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.reglages-list:empty { display: none; }
+.reglages-option { position: relative; display: grid; grid-template-columns: 7px 1fr auto; align-items: start; gap: 12px; padding: 10px 12px; border-radius: 11px; cursor: pointer; animation: reglages-item .22s var(--ease) both; }
+.reglages-option .reglages-dot { margin-top: 7px; }
+@keyframes reglages-item { from { opacity: 0; transform: translateX(-4px); } }
+.reglages-option[aria-selected="true"] { background: var(--surface-2); }
+.reglages-option[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--fam); }
+.reglages-text { display: grid; gap: 1px; min-width: 0; }
+.reglages-title { font-weight: 600; font-size: 14.5px; color: var(--text); }
+.reglages-title mark { background: color-mix(in srgb, var(--fam, var(--gold)) 26%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.reglages-where { font-size: 12px; color: var(--text-3); }
+.reglages-hint { font-size: 13px; color: var(--text-2); line-height: 1.4; }
+.reglages-enter { align-self: center; color: var(--text-3); font-size: 13px; opacity: 0; transition: opacity .15s; }
+.reglages-option[aria-selected="true"] .reglages-enter { opacity: 1; }
+.reglages-empty { padding: 10px 8px 4px; }
+.reglages-empty p { margin: 0 6px 10px; color: var(--text-2); font-size: 14px; }
+.reglages-foot { margin: 6px 10px 2px; font-size: 12px; color: var(--text-3); }
+
+/* Le réglage trouvé : un halo doré l'entoure puis s'efface. */
+.reglage-spot { animation: reglage-halo 2.4s var(--ease) both; scroll-margin-top: 90px; }
+.reglage-anchor.reglage-spot { border-radius: 8px; }
+[id^="reglage-"] { scroll-margin-top: 90px; }
+[id^="reglage-"]:focus { outline: none; }
+@keyframes reglage-halo {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 0%, transparent); }
+  18% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 70%, transparent), 0 0 0 14px color-mix(in srgb, var(--gold) 16%, transparent); }
+  70% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent), 0 0 0 8px color-mix(in srgb, var(--gold) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 0%, transparent); }
+}
+
+@media (max-width: 760px) {
+  .admin-head { flex-direction: column; align-items: stretch; }
+  .reglages { flex-basis: auto; margin-left: 0; }
+  .reglages-pop { left: 0; right: 0; width: auto; max-height: 62vh; }
+  .reglages-input { font-size: 16px; } /* évite le zoom automatique sur téléphone */
+  .reglages-kbd { display: none; }
+  .tab-group-label { padding: 0 10px; }
+}
+@media (hover: none) { .reglages-kbd, .reglages-keys { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .reglages-pop, .reglages-option { animation: none; }
+  .reglages-field > svg { transition: none; }
+  .reglages-field:focus-within > svg { transform: none; }
+  @keyframes reglage-halo { 0%, 80% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 60%, transparent); } 100% { box-shadow: none; } }
+}
 
 /* « Bien démarrer » : premiers pas cochés d'après l'état réel, sur l'accueil de l'assistant. */
 .getting-started { width: min(760px, 100%); border: 1px solid var(--border); border-radius: calc(var(--radius) + 4px); background: var(--surface); padding: 16px 18px 12px; box-shadow: var(--shadow, none); animation: rise .6s .2s var(--ease) both; }
@@ -1251,8 +1331,6 @@ dialog.permission h2 { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .getting-started { animation: none; } .gs-bar span, .gs-mark { transition: none; } }
 .tabs .tab { white-space: nowrap; }
-.tab-advanced { position: relative; margin-left: 10px; }
-.tab-advanced::before { content: ""; position: absolute; left: -7px; top: 50%; width: 1px; height: 18px; transform: translateY(-50%); background: var(--border); }
 /* Accueil plus haut que l'écran (téléphone) : on part du haut au lieu de rogner le titre. */
 .welcome { align-content: safe center; }
 .tabs { position: relative; } /* repère des positions d'onglets pour le défilement horizontal */

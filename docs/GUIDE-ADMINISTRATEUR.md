@@ -23,6 +23,16 @@ Un compte peut cumuler plusieurs rôles. Le menu de gauche n'affiche que les éc
 
 ## 2. Premiers pas après l'installation
 
+**Trouver un réglage.** L'administration range ses onglets en quatre familles : **Personnes**
+(Utilisateurs, Groupes, Comptes liés, Connexion), **Documents** (Accès aux documents, Dépôt et
+conservation), **Assistant** (Intelligence artificielle) et **Système** (Activité, Sauvegardes,
+Licence). Chaque réglage n'a qu'une place. En haut à droite (sous le titre sur téléphone), la
+saisie **« Trouver un réglage »** retrouve n'importe lequel par ses mots ou les vôtres (« mot de
+passe », « internet », « budget », « qui voit »…), sans souci d'accents et malgré une faute de
+frappe ; elle couvre aussi les réglages de **Mon compte**. La touche **/** y place le curseur,
+↑ ↓ choisissent, Entrée ouvre : le bon onglet s'affiche et la carte s'entoure brièvement d'un halo
+doré. Saisie vide : les familles sont proposées pour parcourir (ADR-0057).
+
 Le premier administrateur est créé par l'installation (serveur : mot de passe dans
 `/var/lib/urag/premier-administrateur.txt` ; application Windows : session ouverte
 automatiquement). Ordre conseillé :
@@ -95,7 +105,7 @@ Actions sur une source :
 > **M-Files** : le connecteur n'est pas encore livré (il doit être validé sur un coffre de test
 > réel ; voir ADR-0022).
 
-### 5.3 Comptes liés (Administration → Plus de réglages → Comptes liés)
+### 5.3 Comptes liés (Administration → Comptes liés)
 
 Pour une source qui a ses propres droits (Google Drive Workspace), chaque compte Ragoria doit être
 **relié à son identité dans la source**. Une correspondance **proposée** automatiquement (même
@@ -208,7 +218,15 @@ Plafonds de jetons ou de coût estimé, **par jour** et **par mois**. Alerte à 
 plafond, les modèles externes sont coupés jusqu'à la période suivante. Le tableau « Consommation du
 mois » donne appels, jetons et coût estimé par modèle.
 
-## 7. Activité (Administration → Plus de réglages → Activité)
+### 6.5 Qualité des réponses
+
+| Réglage | Par défaut |
+|---|---|
+| Extraits transmis au modèle pour chaque question (2 à 12) | réglage de l'installation |
+| Reconstituer le texte mal reconnu (scans, OCR), signalé en pointillés (ADR-0046) | oui |
+| Conserver le texte des questions dans le journal d'audit | oui (le journal devient sensible) |
+
+## 7. Activité (Administration → Activité)
 
 Synchronisations et traitements de documents : état, nombre d'essais, dernière erreur. **Relancer**
 une tâche en échec, **Annuler** une tâche en attente.
@@ -226,16 +244,17 @@ les secrets enregistrés (clés d'API, clés Google) ne sont pas récupérables.
 Application Windows : une sauvegarde est faite automatiquement avant chaque mise à jour du schéma
 (les 3 dernières sont gardées).
 
-## 9. Réglages (Administration → Plus de réglages → Réglages)
+## 9. Dépôt et conservation (Administration → Dépôt et conservation)
 
 | Réglage | Par défaut |
 |---|---|
-| Extraits transmis au modèle pour chaque question (2 à 12) | réglage de l'installation |
-| Conserver le texte des questions dans le journal d'audit | oui (le journal devient sensible) |
-| Récupération de compte (« Mot de passe oublié ? ») et consigne affichée | désactivée |
+| « Mes documents » : dépôt de documents par chaque utilisateur, nombre par personne (1 à 100), taille par fichier (1 à 50 Mo) | fermé (5 documents, 20 Mo une fois ouvert) |
 | Durée de conservation des conversations sans activité (30 jours au moins) | 365 jours |
 | Durée de conservation du journal d'audit (30 jours au moins) | 365 jours |
-| « Mes documents » : dépôt de documents par chaque utilisateur, nombre par personne (1 à 100), taille par fichier (1 à 50 Mo) | fermé (5 documents, 20 Mo une fois ouvert) |
+
+Les réglages des réponses (extraits transmis, reconstitution, texte des questions au journal) sont
+dans **Intelligence artificielle → Qualité des réponses** (§6.5) ; « Mot de passe oublié » est dans
+**Connexion** (§11).
 
 L'effacement au-delà des durées est automatique, chaque jour.
 
@@ -258,12 +277,15 @@ limites (utilisateurs actifs, sources).
 - Les limites s'appliquent aux **ajouts** (nouveaux comptes, nouvelles sources).
 - Le nom de l'organisation doit être exactement celui de la licence.
 
-## 11. Connexion Google / GitHub (Administration → Plus de réglages → Connexion Google / GitHub)
+## 11. Connexion (Administration → Connexion)
 
 Connexion par **Google** ou **GitHub** : identifiant et secret client de l'application créée chez
 le fournisseur, adresse de redirection affichée à déclarer chez lui, domaines autorisés
 (facultatif). **Aucun compte n'est créé** : la connexion n'aboutit que si un compte actif existe
 déjà avec la même adresse électronique, vérifiée par le fournisseur.
+
+**Mot de passe oublié** (même écran, carte « Récupération de compte ») : proposer « Mot de passe
+oublié ? » sur l'écran de connexion, avec une consigne facultative (désactivé par défaut).
 
 Même écran : **autoriser chaque utilisateur à connecter son Google Drive personnel**. Google classe
 cet accès comme « restreint » : sans validation de l'application par Google, seuls les comptes de

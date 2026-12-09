@@ -1165,17 +1165,64 @@ test("prise en main : « Bien démarrer » suit l'état réel ; administration e
   await expect(page.getByLabel("Posez votre question…")).toBeVisible();
   await expect(page.getByRole("region", { name: "Bien démarrer" })).toHaveCount(0);
 
-  // Administration : l'essentiel d'abord, une phrase d'aide par onglet, le reste sur demande.
+  // Administration : onglets rangés en familles, une phrase d'aide par onglet.
   await page.goto("/administration");
   const tabs = page.getByRole("tablist", { name: "Administration" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Utilisateurs", "Groupes", "Accès aux documents", "Intelligence artificielle"]);
+  await expect(tabs.getByRole("tab")).toHaveText([
+    "Utilisateurs",
+    "Groupes",
+    "Comptes liés",
+    "Connexion",
+    "Accès aux documents",
+    "Dépôt et conservation",
+    "Intelligence artificielle",
+    "Activité",
+    "Sauvegardes",
+    "Licence",
+  ]);
+  await expect(page.locator(".tab-group-label")).toHaveText(["Personnes", "Documents", "Assistant", "Système"]);
   await expect(page.locator(".tab-help")).toContainText("Créez le compte de chaque collègue");
-  await page.getByRole("button", { name: "Plus de réglages" }).click();
   await tabs.getByRole("tab", { name: "Comptes liés" }).click();
   await expect(page.locator(".tab-help")).toContainText("droits d'origine");
-  // Un lien direct vers un réglage avancé l'affiche d'office.
   await page.goto("/administration?onglet=sauvegardes");
   await expect(tabs.getByRole("tab", { name: "Sauvegardes" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("trouver un réglage : la recherche ouvre le bon onglet et met la carte en lumière", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration");
+  const search = page.getByRole("combobox", { name: "Trouver un réglage" });
+  // « / » place le curseur dans la recherche ; vide, elle propose les familles.
+  await page.locator("h1").click();
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await expect(page.locator(".reglages-families")).toContainText("Personnes");
+  // Sans accent et avec une faute : le réglage est trouvé quand même.
+  await search.fill("mot de pase oublie");
+  const options = page.getByRole("listbox", { name: "Réglages trouvés" }).getByRole("option");
+  await expect(options.first()).toContainText("Mot de passe oublié");
+  await expect(options.first()).toContainText("Personnes › Connexion");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/onglet=connexion/);
+  await expect(page.getByRole("tab", { name: "Connexion" })).toHaveAttribute("aria-selected", "true");
+  const card = page.locator("#reglage-recuperation");
+  await expect(card).toBeFocused();
+  await expect(card).toBeInViewport();
+  // Le clic sur un résultat d'une autre famille change d'onglet.
+  await search.fill("internet");
+  await page.getByRole("option", { name: /Recherche sur internet/ }).click();
+  await expect(page.getByRole("tab", { name: "Intelligence artificielle" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#reglage-recherche-web")).toBeFocused();
+  // Rien ne correspond : des pistes sont proposées.
+  await search.fill("xylophone");
+  await expect(page.locator(".reglages-empty")).toContainText("Aucun réglage ne répond");
+  await page.locator(".reglages-empty").getByRole("button", { name: "sauvegarde" }).click();
+  await expect(options.first()).toContainText("Sauvegardes");
+  // Échap vide la saisie puis referme.
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await search.press("Escape");
+  await expect(page.locator(".reglages-pop")).toHaveCount(0);
 });
 
 test("aide Ragoria : une question sur l'application montre les fiches rédigées et le bon écran", async ({ page }) => {

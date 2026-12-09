@@ -7,6 +7,8 @@ import { formatDate, Status } from "../components/ui";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AdminAI } from "./AdminAI";
+import { SettingsSearch, useSpotlight } from "../components/SettingsSearch";
+import { ADMIN_TABS, FAMILIES } from "../settingsIndex";
 
 const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
@@ -39,6 +41,7 @@ export function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("onglet") ?? "utilisateurs";
   const tabsRef = useRef<HTMLDivElement>(null);
+  useSpotlight();
   useEffect(() => {
     // Sur téléphone, la rangée défile : l'onglet ouvert reste en vue.
     const row = tabsRef.current;
@@ -47,87 +50,65 @@ export function Admin() {
       row.scrollTo({ left: active.offsetLeft - 8, behavior: "smooth" });
     }
   }, [tab]);
-  // L'essentiel d'abord ; le reste sous « Plus de réglages », ouvert d'office si l'onglet demandé y est.
-  const essentials: [string, keyof typeof m.tabHelp][] = [
-    ["utilisateurs", "users"],
-    ["groupes", "groups"],
-    ["espaces", "spaces"],
-    ["ia", "ai"],
-  ];
-  const advanced: [string, keyof typeof m.tabHelp][] = [
-    ["taches", "jobs"],
-    ["parametres", "settings"],
-    ["correspondances", "identities"],
-    ["sauvegardes", "backups"],
-    ["connexion", "signIn"],
-    ["licence", "license"],
-  ];
-  const current = [...essentials, ...advanced].find(([id]) => id === tab);
-  const [more, setMore] = useState(() => advanced.some(([id]) => id === tab));
-  // Réglages dépliés : le premier réglage avancé vient en vue (sur téléphone, la rangée défile).
-  const firstAdvanced = useRef<HTMLButtonElement>(null);
-  const opened = useRef(more);
-  useEffect(() => {
-    // Défilement de la rangée seule : la page, elle, ne bouge pas.
-    const row = tabsRef.current;
-    const first = firstAdvanced.current;
-    if (more && !opened.current && row && first && row.scrollWidth > row.clientWidth) {
-      row.scrollTo({ left: first.offsetLeft - 8, behavior: "smooth" });
-    }
-    opened.current = more;
-  }, [more]);
-  const renderTab = ([id, key]: [string, keyof typeof m.tabHelp]) => (
-    <button
-      key={id}
-      ref={id === advanced[0][0] ? firstAdvanced : undefined}
-      role="tab"
-      type="button"
-      aria-selected={tab === id}
-      className={`tab ${id === advanced[0][0] ? "tab-advanced" : ""}`}
-      onClick={() => setParams({ onglet: id })}
-    >
-      {m.tabs[key]}
-    </button>
-  );
+  // Chaque réglage a une seule place : quatre familles, dans l'ordre où l'on s'en sert (ADR-0057).
+  const current = ADMIN_TABS.find((x) => x.id === tab);
   return (
     <div className="page">
       <div className="admin-head">
         <h1>{t.nav.admin}</h1>
-        <button type="button" className="btn btn-ghost small tab-more" aria-expanded={more} onClick={() => setMore((x) => !x)}>
-          {more ? m.fewerSettings : m.moreSettings}
-          <span aria-hidden className="tab-more-chevron">
-            ▾
-          </span>
-        </button>
+        <SettingsSearch />
       </div>
       <div className="tabs" ref={tabsRef}>
         <div className="tablist" role="tablist" aria-label={t.nav.admin}>
-          {essentials.map(renderTab)}
-          {more && advanced.map(renderTab)}
+          {FAMILIES.filter((f) => ADMIN_TABS.some((x) => x.family === f.id)).map((f) => (
+            <div key={f.id} role="presentation" className="tab-group" data-family={f.id}>
+              <span className="tab-group-label" aria-hidden>
+                <span className="reglages-dot" />
+                {f.label}
+              </span>
+              <div role="presentation" className="tab-group-tabs">
+                {ADMIN_TABS.filter((x) => x.family === f.id).map((x) => (
+                  <button
+                    key={x.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={tab === x.id}
+                    className="tab"
+                    onClick={() => setParams({ onglet: x.id })}
+                  >
+                    {m.tabs[x.key]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
       {current && (
         <p className="tab-help" key={tab}>
-          {m.tabHelp[current[1]]}
+          {m.tabHelp[current.key]}
         </p>
       )}
       {tab === "utilisateurs" && <Users />}
       {tab === "groupes" && <Groups />}
-      {tab === "espaces" && <Spaces />}
       {tab === "correspondances" && <Identities />}
-      {tab === "ia" && <AdminAI />}
+      {tab === "connexion" && (
+        <>
+          <SignInProviders />
+          <RecoverySettings />
+        </>
+      )}
+      {tab === "espaces" && <Spaces />}
+      {tab === "parametres" && (
+        <>
+          <UploadSettings />
+          <RetentionSettings />
+        </>
+      )}
+      {tab === "ia" && <AdminAI answers={<RagSettings />} />}
       {tab === "taches" && <Jobs />}
       {tab === "sauvegardes" && <Backups />}
       {tab === "licence" && <License />}
-      {tab === "connexion" && <SignInProviders />}
-      {tab === "parametres" && (
-        <>
-          <RagSettings />
-          <RecoverySettings />
-          <RetentionSettings />
-          <UploadSettings />
-        </>
-      )}
     </div>
   );
 }
@@ -187,7 +168,7 @@ function Users() {
           </button>
         </div>
       )}
-      <div className="card table-wrap">
+      <div id="reglage-comptes" className="card table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -251,7 +232,7 @@ function Users() {
           </tbody>
         </table>
       </div>
-      <form className="card card-pad form-grid" onSubmit={submit}>
+      <form id="reglage-nouvel-utilisateur" className="card card-pad form-grid" onSubmit={submit}>
         <h2 className="span-all">{m.newUser}</h2>
         <div className="field">
           <label htmlFor="nu-login">{m.login}</label>
@@ -305,7 +286,7 @@ function RecoverySettings() {
   if (!current.data) return null;
   return (
     <form
-      className="card card-pad form-grid"
+      id="reglage-recuperation" className="card card-pad form-grid"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -384,7 +365,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
     e.currentTarget.reset();
   }
   return (
-    <section className="card card-pad stack" aria-label={name}>
+    <section id={`reglage-${p.provider}`} className="card card-pad stack" aria-label={name}>
       {notice.view}
       <div className="page-head">
         <h2>{name}</h2>
@@ -477,7 +458,7 @@ function License() {
   return (
     <>
       {notice.view}
-      <section className="card card-pad stack">
+      <section id="reglage-licence" className="card card-pad stack">
         <div className="page-head">
           <h2>{m.licenseTitle}</h2>
           <span className={`badge ${d.status === "active" ? "badge-ok" : "badge-warn"}`}>{m.licenseStatus[d.status]}</span>
@@ -505,7 +486,7 @@ function License() {
           <dd>{limit(d.usage.sources, d.max_sources)}</dd>
         </dl>
       </section>
-      <section className="card card-pad stack">
+      <section id="reglage-activer-licence" className="card card-pad stack">
         <h2>{m.licenseImport}</h2>
         <p className="small muted">{d.verifiable ? m.licenseImportHelp : m.licenseNoKey}</p>
         <label className="field">
@@ -590,7 +571,7 @@ function Backups() {
         </button>
       </div>
       {notice.view}
-      <div className="card table-wrap">
+      <div id="reglage-sauvegardes" className="card table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -656,7 +637,7 @@ function RagSettings() {
   const i = current.data.installation;
   return (
     <form
-      className="card card-pad form-grid"
+      id="reglage-reponses" className="card card-pad form-grid"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -712,7 +693,7 @@ function RetentionSettings() {
   if (!current.data) return null;
   return (
     <form
-      className="card card-pad form-grid"
+      id="reglage-conservation" className="card card-pad form-grid"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -762,7 +743,7 @@ function UploadSettings() {
   if (!d) return null;
   return (
     <form
-      className="card card-pad form-grid"
+      id="reglage-depot" className="card card-pad form-grid"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -830,7 +811,7 @@ function Groups() {
 
   return (
     <>
-      <p className="muted small">{m.groupsIntro}</p>
+      <p id="reglage-groupes" className="muted small reglage-anchor">{m.groupsIntro}</p>
       {notice.view}
       {groups.data?.items.length === 0 && <p className="small muted">{m.noGroup}</p>}
       {groups.data?.items.map((g) => (
@@ -963,7 +944,7 @@ function Spaces() {
 
   return (
     <>
-      <p className="muted small">{m.spacesIntro}</p>
+      <p id="reglage-espaces" className="muted small reglage-anchor">{m.spacesIntro}</p>
       {notice.view}
       {spaces.data?.items.map((s) => (
         <section key={s.id} className="card card-pad stack">
@@ -1090,7 +1071,7 @@ function Identities() {
           <span className="badge">{m.unlinked(ids.data.unlinked_users)}</span>
         </div>
       )}
-      <div className="card table-wrap">
+      <div id="reglage-correspondances" className="card table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -1159,7 +1140,7 @@ function Identities() {
         </table>
       </div>
       <form
-        className="card card-pad stack"
+        id="reglage-import-csv" className="card card-pad stack"
         onSubmit={(e) => {
           e.preventDefault();
           const area = e.currentTarget.elements.namedItem("csv") as HTMLTextAreaElement;
@@ -1191,7 +1172,7 @@ function Jobs() {
   return (
     <>
     {notice.view}
-    <div className="card table-wrap">
+    <div id="reglage-activite" className="card table-wrap">
       <table className="table">
         <thead>
           <tr>

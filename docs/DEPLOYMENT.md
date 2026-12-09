@@ -264,7 +264,7 @@ python tools/licences_editeur.py emettre --prive ~/secrets/urag-licences.pem \
 
 Désactivée par défaut (ADR-0031). Pour l'activer : déclarer une application chez le fournisseur
 (Google Cloud : identifiant client OAuth « Application Web » ; GitHub : OAuth App), y renseigner
-l'adresse de redirection affichée dans **Administration → Plus de réglages → Connexion Google / GitHub**, puis saisir
+l'adresse de redirection affichée dans **Administration → Connexion**, puis saisir
 l'identifiant et le secret dans ce même onglet. Conditions : le serveur doit joindre le
 fournisseur sur Internet (sortie HTTPS de l'API) et être accessible aux utilisateurs à l'adresse
 déclarée (`URAG_PUBLIC_URL` dans `urag.env` si elle diffère de celle reçue par le relais). Les
@@ -288,7 +288,7 @@ Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.
    `https://www.googleapis.com/auth/admin.directory.group.member.readonly`.
 4. Ragoria → Sources → **Ajouter un Google Drive** : adresse d'un administrateur Google (compte
    délégué), fichier de clé JSON, identifiants des Drive partagés (fin de leur adresse).
-5. Après la première synchronisation : Administration → Plus de réglages → Comptes liés, confirmer les
+5. Après la première synchronisation : Administration → Comptes liés, confirmer les
    correspondances proposées (par adresse électronique).
 
 **Drive personnels des utilisateurs**
@@ -298,7 +298,7 @@ Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.
    `…/api/v1/me/google-drive/callback` (affichée dans l'onglet Connexion Google / GitHub).
 2. Tant que Google n'a pas validé l'application (portée « restreinte »), déclarer les comptes autorisés
    comme comptes de test (100 au plus).
-3. Administration → Plus de réglages → Connexion Google / GitHub → Google : cocher **Autoriser chaque utilisateur à connecter son
+3. Administration → Connexion → Google : cocher **Autoriser chaque utilisateur à connecter son
    Google Drive personnel**. Chacun le connecte ensuite depuis « Mon compte ».
 
 Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle

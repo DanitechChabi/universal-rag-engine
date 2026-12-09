@@ -30,7 +30,7 @@ service en cause dans `services`.
 | « Le service est indisponible » | API arrêtée ou injoignable | voir §0 : état des services |
 | « Continuer avec Google » : « Aucun compte actif n'est associé à cette adresse » | aucun compte Ragoria avec cette adresse (aucun compte n'est créé automatiquement) | l'administrateur crée le compte avec la même adresse électronique |
 | Google : « adresse… pas un domaine autorisé » | domaines autorisés restreints dans Connexion Google / GitHub | utiliser une adresse du domaine, ou élargir la liste |
-| Google : `redirect_uri_mismatch` sur la page de Google | adresse de redirection non déclarée chez Google | copier l'adresse affichée dans Administration → Plus de réglages → Connexion Google / GitHub dans la console Google Cloud (à l'identique, `https://` compris) |
+| Google : `redirect_uri_mismatch` sur la page de Google | adresse de redirection non déclarée chez Google | copier l'adresse affichée dans Administration → Connexion dans la console Google Cloud (à l'identique, `https://` compris) |
 | Déconnecté sans raison | session expirée, mot de passe changé ailleurs, compte désactivé | se reconnecter ; sinon voir l'administrateur |
 | Navigateur : avertissement de certificat | certificat de l'autorité interne du serveur non installé sur le poste | installer `…/caddy/pki/authorities/local/root.crt` sur les postes (DEPLOYMENT §2.3), ou utiliser le certificat de l'entreprise |
 | Windows : « Windows a protégé votre ordinateur » à l'installation | installateur pas encore signé | **Informations complémentaires** → **Exécuter quand même** |

@@ -57,8 +57,9 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0051](ADR-0051-android-voix-scanner.md) | Android : conversation vocale hors ligne et scanner intelligent | acceptée |
 | [ADR-0052](ADR-0052-android-mises-a-jour.md) | Android : mise à jour dans l'application et notification des nouvelles versions | acceptée |
 | [ADR-0053](ADR-0053-demo-relais-vercel.md) | Démonstration : relais par une adresse vercel.app | acceptée |
-| [ADR-0054](ADR-0054-prise-en-main.md) | Prise en main sans formation : « Bien démarrer », administration en langage simple | acceptée |
+| [ADR-0054](ADR-0054-prise-en-main.md) | Prise en main sans formation : « Bien démarrer », administration en langage simple | acceptée (§2 remplacé en partie par ADR-0057) |
 | [ADR-0055](ADR-0055-aide-integree.md) | Aide sur Ragoria intégrée à l'assistant (fiches rédigées, filtrées par rôle) | acceptée |
 | [ADR-0056](ADR-0056-recherche-web.md) | Recherche web de l'assistant, en option (passerelle Archivexa, Tavily) | acceptée |
+| [ADR-0057](ADR-0057-reglages-ranges-et-recherche.md) | Réglages rangés en familles et « Trouver un réglage » | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.
