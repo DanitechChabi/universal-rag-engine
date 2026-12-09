@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { api, API, ApiError, del } from "../api";
 import { GoogleMark } from "../components/BrandIcons";
@@ -171,6 +171,11 @@ function PersonalDrive() {
   });
   const [desktopError, setDesktopError] = useState(false);
   const d = drive.data;
+  const loaded = d !== undefined;
+  useEffect(() => {
+    // Lien « Connecter mon Drive » de « Mes documents » (ADR-0048) : la section est amenée à l'écran.
+    if (loaded && window.location.hash === "#drive") document.getElementById("drive")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [loaded]);
   if (waiting && d?.connected) setWaiting(false);
   if (!d || (!d.available && !d.connected)) return null;
   async function connectDesktop() {
@@ -194,7 +199,7 @@ function PersonalDrive() {
     }
   }
   return (
-    <section className="card card-pad stack" aria-label={m.driveTitle}>
+    <section className="card card-pad stack" id="drive" aria-label={m.driveTitle}>
       <div className="page-head">
         <h2 className="drive-title">
           <GoogleMark /> {m.driveTitle}

@@ -32,11 +32,23 @@
 		}
 	}
 
+	# « Partager vers Ragoria » reçu sans service worker actif (ADR-0048) : la page invite à recommencer.
+	@partage {
+		method POST
+		path /partager
+	}
+	handle @partage {
+		redir * /partager?erreur=1 303
+	}
+
 	handle {
 		root * /srv/web
-		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		header /assets/* Cache-Control "public, max-age=31536000, immutable"
 		header /index.html Cache-Control "no-cache"
+		# Application installable (ADR-0048) : service worker et manifeste toujours relus.
+		header /sw.js Cache-Control "no-cache"
+		header /manifest.json Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}

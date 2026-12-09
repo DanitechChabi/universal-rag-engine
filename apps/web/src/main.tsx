@@ -6,9 +6,11 @@ import { App } from "./App";
 import { AuthProvider } from "./auth";
 import "@fontsource-variable/inter";
 import "./styles.css";
+import { setupPwa } from "./pwa";
 import { applyTheme, readTheme } from "./theme";
 
 applyTheme(readTheme());
+setupPwa();
 
 const queryClient = new QueryClient({
   defaultOptions: {

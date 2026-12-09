@@ -1,5 +1,6 @@
 import { DesktopOnlyNav } from "./DesktopOnly";
 import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
+import { InstallBanner } from "./InstallBanner";
 import { TopProgress } from "./Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -221,6 +222,8 @@ export function Layout() {
         </div>
       </aside>
       <main className="main">
+        {/* Invitation à installer : sur l'accueil seulement, où elle ne cache rien (ADR-0048). */}
+        {location.pathname === "/" && !new URLSearchParams(location.search).get("c") && <InstallBanner />}
         <Outlet />
       </main>
     </div>

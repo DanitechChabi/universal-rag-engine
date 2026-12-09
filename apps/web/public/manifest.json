@@ -1,0 +1,42 @@
+{
+  "id": "/",
+  "name": "Ragoria",
+  "short_name": "Ragoria",
+  "description": "Interrogez vos documents : chaque réponse cite ses sources.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/?source=application",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#131313",
+  "theme_color": "#131313",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nouvelle question", "short_name": "Question", "url": "/?source=raccourci", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Scanner un document", "short_name": "Scanner", "url": "/mes-documents?scanner=1", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mes documents", "short_name": "Documents", "url": "/mes-documents", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "/partager",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "fichiers",
+          "accept": ["image/jpeg", "image/png", "image/webp", "application/pdf", ".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv", "text/plain", "text/markdown", "text/csv", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.openxmlformats-officedocument.presentationml.presentation"]
+        }
+      ]
+    }
+  }
+}

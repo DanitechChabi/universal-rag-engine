@@ -40,7 +40,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 STRICT_CSP = "default-src 'self'; img-src 'self'; frame-ancestors 'none'"
 # Interface web servie par l'API en mode Desktop (ADR-0033) : même politique que Caddy en Server.
 WEB_CSP = (
-    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+    "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'none'"
 )
 # Page de test : la bibliothèque Swagger UI est servie localement (fonctionnement hors ligne) ;
@@ -156,6 +156,14 @@ def _serve_web(app: FastAPI, web_dir: Path) -> None:
     index = root / "index.html"
     if not index.is_file():
         raise RuntimeError(f"interface web introuvable : {index}")
+
+    @app.post("/partager", include_in_schema=False)
+    async def shared_without_worker():
+        """« Partager vers Ragoria » reçu sans service worker actif (ADR-0048) : rien n'est gardé, la
+        page explique qu'il faut recommencer."""
+        from fastapi.responses import RedirectResponse
+
+        return RedirectResponse("/partager?erreur=1", status_code=303)
 
     @app.get("/{path:path}", include_in_schema=False)
     async def web(path: str):

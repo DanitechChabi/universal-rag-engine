@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type DragEvent } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, del, raw } from "../api";
 import { useAuth, ORG_ADMIN } from "../auth";
 import { DesktopOnlyCard } from "../components/DesktopOnly";
-import { IconTrash } from "../components/icons";
+import { IconCamera, IconDrive, IconTrash, IconUpload } from "../components/icons";
+import { ScanSheet } from "../components/ScanSheet";
 import { Status } from "../components/ui";
 import { t } from "../i18n";
 import { Proposals } from "./Renaming";
@@ -40,6 +41,7 @@ export function MyDocuments() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [over, setOver] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
   const [renameNotice, setRenameNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const docs = useQuery({
     ...myDocumentsQuery,
@@ -48,14 +50,43 @@ export function MyDocuments() {
   });
   const d = docs.data;
 
-  async function send(file: File | undefined) {
-    if (!file || !d) return;
-    setNotice(null);
+  const [scanning, setScanning] = useState<Blob[] | null>(null); // pages à mettre dans le scanner
+  const [params, setParams] = useSearchParams();
+  const drive = useQuery({
+    queryKey: ["my-drive"],
+    queryFn: () => api<{ available: boolean; connected: { documents: number } | null }>("/me/google-drive"),
+    staleTime: 60_000,
+  });
+
+  // Fichiers reçus par « Partager vers Ragoria », après accord sur l'écran de partage (ADR-0048).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const shared = (location.state as { shared?: File[] } | null)?.shared;
+  const taken = useRef<File[] | null>(null); // un partage n'est déposé qu'une fois
+  useEffect(() => {
+    if (!shared?.length || !d || taken.current === shared) return;
+    taken.current = shared;
+    navigate(location.pathname, { replace: true, state: null });
+    if (d.enabled) void sendFiles(shared);
+    else setNotice({ tone: "error", text: m.closed });
+  }, [shared, d?.enabled]);
+
+  // Raccourci « Scanner un document » de l'application installée (ADR-0048).
+  useEffect(() => {
+    if (params.get("scanner") && d?.enabled && !desktopOnly) {
+      setScanning([]);
+      params.delete("scanner");
+      setParams(params, { replace: true });
+    }
+  }, [params, d?.enabled, desktopOnly, setParams]);
+
+  /** Dépose un fichier ; vrai si accepté. */
+  async function upload(file: File): Promise<boolean> {
+    if (!d) return false;
     if (file.size > d.max_size_mb * 1024 * 1024) {
       setNotice({ tone: "error", text: `${file.name} : ${m.limits(d.formats.join(", ").toUpperCase(), d.max_size_mb)}` });
-      return;
+      return false;
     }
-    setSending(true);
     try {
       const r = await raw(`/me/documents?name=${encodeURIComponent(file.name)}`, {
         method: "POST",
@@ -64,14 +95,43 @@ export function MyDocuments() {
       });
       const { name } = (await r.json()) as { name: string };
       setNotice({ tone: "ok", text: m.sent(name) });
+      return true;
     } catch (e) {
       setNotice({ tone: "error", text: e instanceof ApiError ? e.message : String(e) });
+      return false;
     } finally {
-      setSending(false);
-      if (input.current) input.current.value = "";
       void qc.invalidateQueries({ queryKey: ["my-documents"] });
       void qc.invalidateQueries({ queryKey: ["indexing"] });
     }
+  }
+
+  /** Plusieurs fichiers : les photos vont au scanner, les documents sont déposés un par un. */
+  async function sendFiles(list: File[]) {
+    if (!d || list.length === 0) return;
+    setNotice(null);
+    const images = list.filter((f) => f.type.startsWith("image/"));
+    const docsToSend = list.filter((f) => !f.type.startsWith("image/"));
+    if (images.length) setScanning(images);
+    const supported = docsToSend; // le format est vérifié par le serveur, message à l'appui
+    if (supported.length === 0) return;
+    setSending(true);
+    let done = 0;
+    let room = d.max_documents - d.used;
+    for (const [i, file] of supported.entries()) {
+      if (room <= 0) {
+        setNotice({ tone: "error", text: m.stoppedFull(done) });
+        break;
+      }
+      if (supported.length > 1) setProgress(m.sendingMany(i + 1, supported.length));
+      if (await upload(file)) {
+        done += 1;
+        room -= 1;
+      } else if (supported.length > 1) break;
+    }
+    setProgress(null);
+    setSending(false);
+    if (input.current) input.current.value = "";
+    if (done > 1 && done === supported.length) setNotice({ tone: "ok", text: m.sentMany(done) });
   }
 
   async function remove(name: string) {
@@ -89,7 +149,7 @@ export function MyDocuments() {
   function onDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setOver(false);
-    void send(e.dataTransfer.files[0]);
+    void sendFiles(Array.from(e.dataTransfer.files));
   }
 
   if (!d) return <div className="page"><h1>{m.title}</h1></div>;
@@ -133,14 +193,22 @@ export function MyDocuments() {
                       ref={input}
                       id="upload-input"
                       type="file"
-                      accept={accept}
+                      accept={`${accept},image/*`}
+                      multiple
                       hidden
-                      onChange={(e) => void send(e.currentTarget.files?.[0])}
+                      onChange={(e) => void sendFiles(Array.from(e.currentTarget.files ?? []))}
                     />
-                    <button className="btn btn-primary" type="button" disabled={sending} onClick={() => input.current?.click()}>
-                      {sending ? m.sending : m.choose}
-                    </button>
-                    <p className="small muted">{m.drop}</p>
+                    <div className="upload-actions">
+                      {!desktopOnly && (
+                        <button className="btn btn-primary" type="button" disabled={sending || scanning !== null} onClick={() => setScanning([])}>
+                          <IconCamera /> {m.scan}
+                        </button>
+                      )}
+                      <button className={`btn ${desktopOnly ? "btn-primary" : ""}`} type="button" disabled={sending} onClick={() => input.current?.click()}>
+                        <IconUpload /> {sending ? (progress ?? m.sending) : m.choose}
+                      </button>
+                    </div>
+                    <p className="small muted upload-drop">{m.drop}</p>
                     <p className="small muted">{m.limits(d.formats.join(", ").toUpperCase(), d.max_size_mb)}</p>
                   </>
                 )}
@@ -182,6 +250,25 @@ export function MyDocuments() {
             )}
             <p className="small muted">{m.privacy}</p>
           </section>
+          {scanning !== null && d.enabled && !full && (
+            <ScanSheet initial={scanning} maxSizeMb={d.max_size_mb} onSend={upload} onClose={() => setScanning(null)} />
+          )}
+          {drive.data?.available && (
+            <section className="card card-pad drive-row" aria-label={m.driveTitle}>
+              <span className="drive-ico" aria-hidden>
+                <IconDrive />
+              </span>
+              <div>
+                <strong>{m.driveTitle}</strong>
+                <p className="small muted">
+                  {drive.data.connected ? m.driveOn(drive.data.connected.documents) : m.driveOff}
+                </p>
+              </div>
+              <Link className={`btn ${drive.data.connected ? "" : "btn-primary"}`} to="/mon-compte#drive">
+                {drive.data.connected ? m.driveManage : m.driveConnect}
+              </Link>
+            </section>
+          )}
           {desktopOnly && d.naming_rule && d.items.length > 0 && (
             <DesktopOnlyCard label={t.desktopOnly.renaming} why={t.desktopOnly.renamingWhy} />
           )}

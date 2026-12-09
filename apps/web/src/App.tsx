@@ -12,6 +12,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Documents } from "./pages/Documents";
 import { Login } from "./pages/Login";
 import { MyDocuments } from "./pages/MyDocuments";
+import { Share } from "./pages/Share";
 import { Renaming } from "./pages/Renaming";
 import { Sources } from "./pages/Sources";
 
@@ -80,6 +81,7 @@ export function App() {
           <Route path="renommage" element={<RequireRole roles={DOC_ADMIN}><Renaming /></RequireRole>} />
           <Route path="mon-compte" element={<Account />} />
           <Route path="mes-documents" element={<RequireRole roles={CAN_ASK}><MyDocuments /></RequireRole>} />
+          <Route path="partager" element={<RequireRole roles={CAN_ASK}><Share /></RequireRole>} />
           <Route path="*" element={<div className="center">{t.errors.notFound}</div>} />
         </Route>
       </Routes>

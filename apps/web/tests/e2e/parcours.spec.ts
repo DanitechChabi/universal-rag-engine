@@ -793,3 +793,112 @@ test("démonstration : fonctions de l'application de bureau montrées grisées (
   await group.getByRole("button", { name: /^Renommage :/ }).click();
   await expect(note).toHaveCount(0);
 });
+
+// --- Téléphone (ADR-0048) ----------------------------------------------------------------------
+const RECU_JPEG = readFileSync(new URL("./fixtures/recu.jpg", import.meta.url));
+const photo = (name: string) => ({ name, mimeType: "image/jpeg", buffer: RECU_JPEG });
+
+/** Ouvre « Mes documents » (5 par personne) : chaque parcours du téléphone se suffit à lui-même. */
+async function openUploads(browser: import("@playwright/test").Browser) {
+  const admin = await browser.newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=parametres");
+  const card = admin.locator("form").filter({ has: admin.getByRole("heading", { name: "Mes documents" }) });
+  await card.getByLabel("Permettre aux utilisateurs de déposer leurs documents").check();
+  await card.getByLabel("Documents par personne (100 au plus)").fill("5");
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByRole("status")).toContainText("Réglage enregistré");
+  await admin.close();
+}
+
+/** Retire les documents déposés par un parcours (la base de démonstration est conservée). */
+async function removeMine(page: Page, name: string) {
+  await page.goto("/mes-documents");
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: `Supprimer ${name}` }).click();
+  await expect(page.getByRole("main").getByRole("status").first()).toContainText(`« ${name} » supprimé`);
+}
+
+async function asPhone(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => (q === "(pointer: coarse)" ? ({ ...real(q), matches: true } as MediaQueryList) : real(q));
+    (window as unknown as { __partage: unknown[] }).__partage = [];
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (data: unknown) => void (window as unknown as { __partage: unknown[] }).__partage.push(data),
+    });
+  });
+}
+
+test("téléphone : scanner un document de plusieurs pages, assemblé en PDF (ADR-0048)", async ({ page, browser }) => {
+  await openUploads(browser);
+  await asPhone(page);
+  await login(page, "chloe");
+  await page.goto("/mes-documents?scanner=1"); // raccourci de l'application installée
+  const sheet = page.getByRole("region", { name: "Scanner un document" });
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/mes-documents$/);
+  await sheet.getByLabel("Photographier une page").setInputFiles(photo("page1.jpg"));
+  await expect(sheet.getByRole("img", { name: "Page 1" })).toBeVisible();
+  await sheet.getByLabel("Depuis la galerie").setInputFiles([photo("page2.jpg"), photo("page3.jpg")]);
+  const pages = sheet.getByRole("list", { name: "3 pages" });
+  await expect(pages.getByRole("img")).toHaveCount(3);
+  await expect(sheet.getByRole("button", { name: "Placer la page 1 avant" })).toHaveCount(0); // masqué : rien avant la 1re page
+  await sheet.getByRole("button", { name: "Placer la page 1 après" }).click();
+  await sheet.getByRole("button", { name: "Retirer la page 3" }).click();
+  await expect(sheet.getByRole("list", { name: "2 pages" }).getByRole("img")).toHaveCount(2);
+  const nom = `Reçu scanné ${Date.now() % 100000}`; // la base de démonstration est conservée entre deux passages
+  await sheet.getByLabel("Nom du document").fill(nom);
+  await sheet.getByRole("button", { name: "Envoyer les 2 pages" }).click();
+  await expect(page.getByRole("main").getByRole("status").first()).toContainText(`« ${nom}.pdf » déposé`);
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: `${nom}.pdf` })).toBeVisible();
+  await removeMine(page, `${nom}.pdf`);
+});
+
+test("téléphone : partager vers Ragoria un texte puis un fichier, avec accord (ADR-0048)", async ({ page, browser }) => {
+  await openUploads(browser);
+  await asPhone(page);
+  await login(page, "alice");
+  const put = (files: { name: string; type: string; body: string }[], text: string) =>
+    page.evaluate(
+      async ({ files, text }) => {
+        const cache = await caches.open("ragoria-partage");
+        const meta = { title: "", text, url: "", files: files.map((f, i) => ({ id: `/partage/${i}`, name: f.name, type: f.type, size: f.body.length })) };
+        await Promise.all(files.map((f, i) => cache.put(`/partage/${i}`, new Response(f.body, { headers: { "Content-Type": f.type } }))));
+        await cache.put("/partage/meta", new Response(JSON.stringify(meta)));
+      },
+      { files, text },
+    );
+
+  await put([], "Quel est le délai de préavis prévu au contrat ?");
+  await page.goto("/partager?recu=1");
+  await expect(page.getByText("Quel est le délai de préavis prévu au contrat ?")).toBeVisible();
+  await page.getByRole("button", { name: "En faire une question" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toHaveValue("Quel est le délai de préavis prévu au contrat ?");
+
+  // Déjà reçu : rien ne reste en attente.
+  await page.goto("/partager");
+  await expect(page.getByText(/Rien à recevoir pour le moment/)).toBeVisible();
+
+  const fichier = `message-whatsapp-${Date.now() % 100000}.txt`;
+  await put([{ name: fichier, type: "text/plain", body: "Le loyer du local Akpakpa passe à 180 000 FCFA." }], "");
+  await page.goto("/partager?recu=1");
+  await expect(page.getByText("1 fichier reçu")).toBeVisible();
+  await page.getByRole("button", { name: "Ajouter à Mes documents" }).click();
+  await expect(page).toHaveURL(/\/mes-documents$/);
+  await expect(page.getByRole("main").getByRole("status").first()).toContainText(`« ${fichier} » déposé`);
+  await removeMine(page, fichier);
+});
+
+test("téléphone : partager une réponse avec ses sources (ADR-0048)", async ({ page }) => {
+  await asPhone(page);
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le délai de préavis ?");
+  await answer.getByRole("button", { name: "Partager" }).click();
+  const shared = (await page.evaluate(() => (window as unknown as { __partage: { title: string; text: string }[] }).__partage))[0];
+  expect(shared.title).toBe("Réponse de Ragoria");
+  expect(shared.text).toContain("Sources :");
+});

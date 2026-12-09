@@ -186,7 +186,29 @@ vous ayez cliqué sur **Autoriser**, et un lot peut être annulé.
 - **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne.
 - La colonne peut être **réduite** (icône en haut) ; sur téléphone, elle s'ouvre par le menu.
 
-## 9. Confidentialité, en bref
+## 9. Sur le téléphone
+
+Ragoria s'installe comme une application, sans boutique (ADR-0048) :
+
+- **Android** (Chrome, Edge, Samsung Internet) : touchez « Installer » dans l'invitation qui apparaît
+  sur l'accueil, ou menu ⋮ → « Installer l'application ».
+- **iPhone** (Safari) : touchez **Partager**, puis « Sur l'écran d'accueil ».
+
+Une fois installé :
+
+- **Scanner un document** (« Mes documents », ou appui long sur l'icône → « Scanner ») :
+  photographiez chaque page, réordonnez-les, puis envoyez. Ragoria en fait un seul PDF, lu et
+  indexé comme vos autres documents. Les photos de la galerie sont acceptées aussi.
+- **Partager vers Ragoria** (Android) : depuis WhatsApp, la galerie ou les fichiers, choisissez
+  « Partager », puis Ragoria. Un fichier va dans « Mes documents », un texte devient une question.
+  Rien n'est envoyé sans votre accord.
+- **Partager une réponse** : le bouton de partage sous une réponse l'envoie avec la liste de ses
+  sources (WhatsApp, courriel…).
+- **Google Drive** : « Mes documents » propose de connecter votre Drive, si votre organisation l'a
+  autorisé (voir la section 7).
+- Sans connexion, Ragoria l'indique : vos documents et conversations restent sur le serveur.
+
+## 10. Confidentialité, en bref
 
 - Vous ne voyez que les documents auxquels vous avez droit ; vos questions ne donnent jamais accès à
   d'autres documents.

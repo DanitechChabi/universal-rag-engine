@@ -1047,3 +1047,101 @@ dialog.permission h2 { margin-top: 0; }
 .desk-card-ico { display: inline-flex; color: var(--amber); padding-top: 2px; }
 .desk-card-ico svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .desk-note { animation: none; } }
+
+/* Invitation à installer l'application (ADR-0048) : carte flottante, n'occupe pas la mise en page */
+.install-banner {
+  position: absolute; z-index: 30; top: 10px; left: 10px; right: 10px; margin: 0 auto; max-width: 560px;
+  display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 14px;
+  background: var(--sidebar-bg); color: #f3f2ee; border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%), 0 0 0 1px rgb(255 255 255 / 6%);
+  animation: install-in .42s var(--ease) .6s both;
+}
+.install-ico { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: rgb(255 255 255 / 8%); color: var(--gold); }
+.install-ico svg { width: 19px; height: 19px; }
+.install-text { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.4; color: #c9c6be; }
+.install-text strong { color: #fff; font-size: 14px; font-weight: 650; }
+.install-share { display: inline-grid; place-items: center; vertical-align: -3px; color: #fff; }
+.install-share svg { width: 15px; height: 15px; }
+.install-banner .btn { flex: none; background: #f3f2ee; color: #131313; border-color: transparent; }
+.install-banner .icon-btn { flex: none; color: #8d8a83; }
+.install-banner .icon-btn:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+@keyframes install-in { from { opacity: 0; transform: translateY(-14px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .install-banner { animation: none; } }
+
+/* Mes documents sur téléphone (ADR-0048) : scanner, plusieurs fichiers, Google Drive */
+.upload-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.upload-actions .btn svg { width: 17px; height: 17px; }
+@media (pointer: coarse) { .upload-drop { display: none; } }
+.scan-sheet { padding: 18px; display: grid; gap: 14px; animation: scan-in .32s var(--ease) both; scroll-margin-top: 12px; }
+.scan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.scan-head h2 { margin: 0 0 2px; font-size: 17px; }
+.scan-head p { margin: 0; }
+.scan-pages {
+  list-style: none; margin: 0; padding: 2px; display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.scan-page, .scan-add {
+  position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.scan-page { animation: scan-pop .28s var(--ease) both; box-shadow: var(--shadow-sm); }
+.scan-page img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-num {
+  position: absolute; top: 6px; left: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: rgb(19 19 19 / 78%); color: #fff; font-size: 12px; font-weight: 650; display: grid; place-items: center;
+}
+.scan-tools {
+  position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; padding: 5px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 38%));
+}
+.scan-tools button {
+  width: 28px; height: 28px; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgb(255 255 255 / 94%); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); color: #141414; cursor: pointer; transition: transform .15s var(--ease), opacity .15s;
+}
+.scan-tools button:active { transform: scale(.9); }
+.scan-tools button:disabled { opacity: .35; cursor: default; }
+.scan-tools svg { width: 14px; height: 14px; }
+.scan-tools button:disabled { visibility: hidden; }
+.scan-wait { display: grid; place-items: center; }
+.scan-wait .spinner { width: 22px; height: 22px; }
+.scan-add { border: 1.5px dashed var(--border-strong); background: transparent; }
+.scan-add button {
+  width: 100%; height: 100%; border: 0; background: none; cursor: pointer; color: var(--text-2);
+  display: grid; place-content: center; justify-items: center; gap: 8px; font: inherit; font-size: 13px; font-weight: 600;
+  padding: 8px; text-align: center; transition: background-color .2s var(--ease), color .2s;
+}
+.scan-add button:hover, .scan-add button:focus-visible { background: var(--accent-soft); color: var(--text); }
+.scan-add svg { width: 26px; height: 26px; color: var(--amber); }
+.scan-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.scan-row .btn svg { width: 17px; height: 17px; }
+.scan-foot { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; border-top: 1px solid var(--border); padding-top: 14px; }
+@media (max-width: 640px) {
+  .scan-sheet { padding: 14px; }
+  .scan-pages { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .scan-foot { grid-template-columns: 1fr; }
+  .scan-foot .btn { width: 100%; justify-content: center; min-height: 46px; }
+  .upload-actions { display: grid; grid-template-columns: 1fr; width: 100%; }
+  .upload-actions .btn { justify-content: center; min-height: 46px; }
+}
+@keyframes scan-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes scan-pop { from { opacity: 0; transform: scale(.94); } }
+.drive-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+.drive-row p { margin: 2px 0 0; }
+.drive-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); }
+.drive-ico svg { width: 20px; height: 20px; }
+@media (max-width: 480px) { .drive-row { grid-template-columns: auto 1fr; } .drive-row .btn { grid-column: 1 / -1; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .scan-sheet, .scan-page { animation: none; } }
+
+/* « Partager vers Ragoria » (ADR-0048) */
+.share-card { max-width: 560px; }
+.share-card .btn { justify-content: center; min-height: 44px; }
+.share-card .btn svg { width: 17px; height: 17px; }
+.share-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.share-files li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
+.share-ico { display: inline-flex; color: var(--amber); }
+.share-ico svg { width: 18px; height: 18px; }
+.share-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.share-text {
+  margin: 0; padding: 12px 14px; border-left: 3px solid var(--gold); background: var(--surface-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto;
+}

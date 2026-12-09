@@ -2,7 +2,7 @@
 // Grille de 24, coins arrondis, trait fin régulier : un seul dessin pour toute l'interface.
 import { createElement } from "react";
 import {
-  Anchor, ArrowUp, Check, ChevronDown, CircleHelp, Clock, Columns2, Copy, Cpu, Database, Download,
+  Anchor, ArrowLeft, ArrowRight, ArrowUp, Camera, HardDrive, Images, ScanLine, Share, Share2, Smartphone, Check, ChevronDown, CircleHelp, Clock, Columns2, Copy, Cpu, Database, Download,
   ExternalLink, File, FileText, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageSquare, Mic,
   Moon, PanelLeft, Paperclip, Pencil, Plus, RefreshCw, ScrollText, Search, Settings, ShieldCheck,
   Square, Table, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Upload, X,
@@ -62,3 +62,12 @@ export const IconFile = icon(File);
 export const IconX = icon(X);
 export const IconChevron = icon(ChevronDown);
 export const IconModel = icon(Cpu);
+export const IconCamera = icon(Camera);
+export const IconImages = icon(Images);
+export const IconScan = icon(ScanLine);
+export const IconShareIos = icon(Share);
+export const IconShare = icon(Share2);
+export const IconPhone = icon(Smartphone);
+export const IconDrive = icon(HardDrive);
+export const IconLeft = icon(ArrowLeft);
+export const IconRight = icon(ArrowRight);

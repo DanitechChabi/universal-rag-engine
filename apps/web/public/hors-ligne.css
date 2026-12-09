@@ -1,0 +1,26 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: #131313; color: #f3f2ee; display: grid; place-items: center;
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+main { max-width: 360px; text-align: center; display: grid; gap: 14px; justify-items: center; animation: in .5s cubic-bezier(.2,.7,.2,1) both; }
+img { margin-bottom: 8px; }
+h1 { font-size: 22px; font-weight: 650; margin: 4px 0 0; letter-spacing: -.01em; }
+p { margin: 0; color: #c9c6be; }
+.muted { color: #8d8a83; font-size: 14px; }
+.btn {
+  margin-top: 10px; display: inline-block; padding: 12px 22px; border-radius: 999px; background: #f3f2ee;
+  color: #131313; font-weight: 650; text-decoration: none; transition: transform .15s;
+}
+.btn:active { transform: scale(.97); }
+.signal { display: flex; gap: 6px; align-items: flex-end; height: 26px; }
+.signal span { width: 6px; border-radius: 3px; background: #3a3936; animation: pulse 1.6s ease-in-out infinite; }
+.signal span:nth-child(1) { height: 10px; }
+.signal span:nth-child(2) { height: 18px; animation-delay: .2s; }
+.signal span:nth-child(3) { height: 26px; animation-delay: .4s; background: #e9b949; opacity: .35; }
+@keyframes pulse { 50% { opacity: .35; } }
+@keyframes in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { main, .signal span { animation: none; } }

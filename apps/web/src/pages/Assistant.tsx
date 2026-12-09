@@ -18,6 +18,7 @@ import {
   IconClock,
   IconCompare,
   IconCopy,
+  IconShare,
   IconDownload,
   IconFile,
   IconLayers,
@@ -39,6 +40,10 @@ import {
 } from "../components/icons";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
+import { shareText } from "../pwa";
+
+// Feuille de partage du système : téléphones et tablettes (ADR-0048).
+const canShare = typeof navigator !== "undefined" && "share" in navigator && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
 
 type Turn = {
   key: string;
@@ -147,6 +152,8 @@ export function Assistant() {
 
   // « Nouvelle conversation » (colonne latérale, raccourci) : remise à zéro explicite.
   const fresh = (location.state as { fresh?: number } | null)?.fresh;
+  // Texte partagé depuis une autre application (ADR-0048) : proposé comme question, jamais envoyé seul.
+  const draft = (location.state as { draft?: string } | null)?.draft;
   useEffect(() => {
     if (!fresh) return;
     abortRef.current?.abort();
@@ -158,6 +165,7 @@ export function Assistant() {
     setSelected(null);
     setMode("question");
     setAttachments([]);
+    if (draft) setQuestion(draft);
     inputRef.current?.focus();
   }, [fresh]);
 
@@ -1044,6 +1052,16 @@ function Answer({
     setToast(a.copied);
   }
 
+  // Feuille de partage du téléphone (ADR-0048) : la réponse et ses sources, en texte lisible.
+  async function share() {
+    const body = plainText(turn.content)
+      .replace(/⟦illisible⟧/g, "[illisible]")
+      .replace(/⟦([^⟦⟧\n]*)⟧/g, "[reconstitué : $1]");
+    const sources = documents.map((c) => `• ${c.title}`).join("\n");
+    const result = await shareText(a.shareTitle, sources ? `${body}\n\n${a.shareSources}\n${sources}` : body);
+    if (result === "unsupported") await copy();
+  }
+
   async function rate(value: number) {
     if (!turn.messageId) return;
     const next = turn.feedback === value ? 0 : value;
@@ -1158,6 +1176,11 @@ function Answer({
             <button type="button" className="icon-btn" onClick={() => void copy()} title={a.copy} aria-label={a.copy}>
               <IconCopy />
             </button>
+            {canShare && (
+              <button type="button" className="icon-btn" onClick={() => void share()} title={a.share} aria-label={a.share}>
+                <IconShare />
+              </button>
+            )}
             {onRetry && (
               <button type="button" className="icon-btn" onClick={onRetry} title={a.retry} aria-label={a.retry}>
                 <IconRefresh />
