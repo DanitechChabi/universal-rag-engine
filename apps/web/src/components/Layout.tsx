@@ -1,3 +1,4 @@
+import { DesktopOnlyNav } from "./DesktopOnly";
 import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
 import { TopProgress } from "./Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -78,6 +79,8 @@ export function Layout() {
 
   // « Mes documents » (ADR-0038) : lien affiché seulement si la fonction est ouverte (ou des dépôts existent).
   const uploads = useQuery({ ...myDocumentsQuery, enabled: asks, staleTime: 60_000 });
+  // Démonstration publique (ADR-0047) : réservé à l'administrateur, montré grisé aux autres.
+  const desktopOnly = !!me?.demo && !can(...ORG_ADMIN);
   const links = [
     {
       to: "/mes-documents",
@@ -86,9 +89,9 @@ export function Layout() {
       show: asks && !!uploads.data && (uploads.data.enabled || uploads.data.used > 0),
     },
     { to: "/tableau-de-bord", label: t.nav.dashboard, icon: <IconDashboard />, show: can(...DOC_ADMIN) },
-    { to: "/sources", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) },
+    { to: "/sources", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) && !desktopOnly },
     { to: "/documents", label: t.nav.documents, icon: <IconDocuments />, show: can(...DOC_ADMIN) },
-    { to: "/renommage", label: t.nav.renaming, icon: <IconEdit />, show: can(...DOC_ADMIN) },
+    { to: "/renommage", label: t.nav.renaming, icon: <IconEdit />, show: can(...DOC_ADMIN) && !desktopOnly },
     { to: "/journal", label: t.nav.audit, icon: <IconAudit />, show: can(...AUDIT) },
     { to: "/administration", label: t.nav.admin, icon: <IconAdmin />, show: can(...ORG_ADMIN) },
   ].filter((l) => l.show);
@@ -189,6 +192,7 @@ export function Layout() {
               ))}
             </nav>
           )}
+          {desktopOnly && <DesktopOnlyNav />}
           {asks && <History />}
         </div>
         <IndexingCard state={indexing} to={indexingTo} />

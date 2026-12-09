@@ -1009,3 +1009,41 @@ dialog.permission h2 { margin-top: 0; }
   border-radius: 8px;
   padding: 6px 10px;
 }
+
+/* Démonstration publique (ADR-0047) : fonctions de l'application de bureau, montrées grisées */
+.desk-only { display: grid; gap: 2px; }
+.desk-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0;
+  border-radius: var(--radius-sm); background: none; font: inherit; font-weight: 550; font-size: 14px;
+  color: var(--sb-muted); text-align: left; white-space: nowrap; cursor: help; opacity: .62;
+  transition: opacity .2s var(--ease), background-color .2s var(--ease);
+}
+.desk-item:hover, .desk-item[aria-expanded="true"] { opacity: .9; background: var(--sb-hover); }
+.desk-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.desk-item .ico { display: inline-flex; }
+.desk-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.desk-item svg { width: 18px; height: 18px; flex: none; }
+.desk-lock { display: inline-flex; margin-left: auto; color: var(--gold); }
+.desk-lock svg { width: 14px; height: 14px; }
+.desk-note {
+  display: grid; gap: 4px; margin: 6px 4px 0; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--sb-hover); border: 1px solid var(--sb-line); color: var(--sb-text); font-size: 13px;
+  line-height: 1.45; white-space: normal; animation: desk-in .24s var(--ease) both;
+}
+.desk-note strong { color: #fff; font-weight: 650; }
+.desk-note a { color: var(--gold); font-weight: 600; text-decoration: none; }
+.desk-note a:hover { text-decoration: underline; }
+@keyframes desk-in { from { opacity: 0; transform: translateY(-4px); } }
+.shell.collapsed .desk-only .sb-label, .shell.collapsed .desk-item span, .shell.collapsed .desk-lock,
+.shell.collapsed .desk-note { display: none; }
+.shell.collapsed .desk-item { justify-content: center; }
+.desk-card {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius);
+  border: 1px dashed var(--border-strong); background: var(--surface-2); color: var(--text-2);
+}
+.desk-card p { margin: 2px 0 6px; }
+.desk-card strong { color: var(--text); font-weight: 650; }
+.desk-card a { color: var(--amber); font-weight: 600; }
+.desk-card-ico { display: inline-flex; color: var(--amber); padding-top: 2px; }
+.desk-card-ico svg { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .desk-note { animation: none; } }

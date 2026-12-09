@@ -11,7 +11,7 @@ from sqlalchemy import text
 from urag_core.audit import record
 from urag_core.licensing import LicenseError, LicenseState, state_from, vendor_public_key, verify
 
-from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
 
 router = APIRouter(tags=["administration"])
@@ -69,7 +69,7 @@ class LicenseIn(BaseModel):
     document: str = Field(min_length=10, max_length=20_000, description="contenu du fichier de licence")
 
 
-@router.post("/admin/license", status_code=201)
+@router.post("/admin/license", status_code=201, dependencies=[Depends(desktop_only)])
 def activate_license(
     body: LicenseIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
 ):

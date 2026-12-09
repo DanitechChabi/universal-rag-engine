@@ -50,5 +50,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0044](ADR-0044-couverture-periodes-et-documents.md) | Questions sur plusieurs périodes ou documents : une recherche par période ou document, chacun représenté | acceptée |
 | [ADR-0045](ADR-0045-mode-heberge-tout-en-un.md) | Mode hébergé : Ragoria entier dans un seul conteneur (hébergeur à application unique) | acceptée |
 | [ADR-0046](ADR-0046-ocr-imparfait-et-manuscrit.md) | Texte mal reconnu : reconstitution signalée ; manuscrit lu par IA de vision en ligne, sur accord | acceptée |
+| [ADR-0047](ADR-0047-demo-fonctions-grisees.md) | Démonstration : fonctions de l'application de bureau grisées | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

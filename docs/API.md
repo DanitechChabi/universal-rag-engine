@@ -39,7 +39,7 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | POST | `/auth/login` | public | `{login, password}` ⇒ cookies de session + `{user, roles, org}` ; 401 `auth.invalid` (même message pour compte inconnu) ; 423 `auth.locked` |
 | POST | `/auth/refresh` | public (jeton de rafraîchissement) | rotation ; réutilisation d'un ancien jeton ⇒ famille révoquée, 401 |
 | POST | `/auth/logout` | Tous | révoque la session courante |
-| GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) |
+| GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) ; `demo` : démonstration publique (ADR-0047) |
 | GET | `/auth/login-page` | public | nom de l'organisation (installation à une organisation) et réglage de récupération de compte (§10.2) |
 | POST | `/auth/reset-password` | public | `{login, code, new_password}` ⇒ 204 ; code à usage unique ; échecs comptés dans la limite par adresse ; sessions fermées (ADR-0028) |
 | POST | `/auth/password` | Tous | changement de son mot de passe (ancien requis) ; révoque les autres sessions |
@@ -251,3 +251,11 @@ renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
 - Aucune réponse ne contient de champ `password`, `password_hash`, `api_key`,
   `ciphertext`, `credentials` (vérification automatique sur toutes les réponses
   des tests).
+
+### Démonstration publique (ADR-0047)
+
+Avec `URAG_DEMO=true`, les actions d'écriture sur les sources (création, modification, suppression,
+activation, test, synchronisation, identifiants, manuscrit, import des correspondances), le renommage
+(règles, réglage par source, propositions, décisions, retour arrière), la sauvegarde et l'import de
+licence répondent `403 demo.desktop_only` « Disponible dans l'application de bureau » à tout compte
+qui n'est pas administrateur de l'organisation. La consultation reste possible.

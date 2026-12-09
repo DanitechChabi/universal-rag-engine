@@ -776,3 +776,20 @@ test("pièce jointe : joindre un document à la question, la réponse ne s'appui
   await page.getByRole("link", { name: "Mes documents" }).click();
   await expect(page.getByText("Bail entrepot Kapokier.txt")).toBeVisible();
 });
+
+test("démonstration : fonctions de l'application de bureau montrées grisées (ADR-0047)", async ({ page }) => {
+  // Le serveur de test n'est pas en démonstration : la réponse de /auth/me est complétée.
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), demo: true } });
+  });
+  await login(page, "alice");
+  const group = page.getByRole("group", { name: "Application de bureau" });
+  await expect(group.getByRole("button")).toHaveCount(3);
+  await group.getByRole("button", { name: /^Renommage :/ }).click();
+  const note = page.getByRole("note");
+  await expect(note).toContainText("Disponible dans l'application de bureau");
+  await expect(note.getByRole("link", { name: "Découvrir l'application" })).toHaveAttribute("href", /#telecharger$/);
+  await group.getByRole("button", { name: /^Renommage :/ }).click();
+  await expect(note).toHaveCount(0);
+});

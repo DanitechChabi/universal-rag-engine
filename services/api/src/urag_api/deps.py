@@ -90,6 +90,13 @@ def require(*roles: str):
     return checker
 
 
+def desktop_only(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_state)) -> None:
+    """Démonstration publique (ADR-0047) : fonctions lourdes ou propres à une vraie installation,
+    réservées à l'administrateur de l'organisation de démonstration."""
+    if state.settings.demo and not user.has("org_admin"):
+        raise problem(403, "demo.desktop_only", "Disponible dans l'application de bureau")
+
+
 ANY_USER = ("user", "doc_admin", "org_admin", "auditor")
 CAN_ASK = ("user", "doc_admin", "org_admin")
 DOC_ADMIN = ("doc_admin", "org_admin")

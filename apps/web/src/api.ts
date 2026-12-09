@@ -91,4 +91,5 @@ export type Me = {
   organization: string;
   roles: string[];
   ai_mode: string;
+  demo?: boolean; // démonstration publique (ADR-0047)
 };

@@ -250,6 +250,17 @@ export const t = {
     myDocuments: "Mes documents",
     renaming: "Renommage",
   },
+  desktopOnly: {
+    title: "Application de bureau",
+    available: "Disponible dans l'application de bureau",
+    discover: "Découvrir l'application",
+    sources: "Sources et synchronisation",
+    sourcesWhy: "Reliez vos dossiers, vos partages et Google Drive : Ragoria les indexe sur votre machine et suit chaque modification.",
+    renaming: "Renommage",
+    renamingWhy: "Ragoria propose un nom clair pour chaque fichier d'après son contenu ; rien n'est renommé sans votre accord.",
+    backups: "Sauvegardes et licence",
+    backupsWhy: "Sauvegardes chiffrées de votre installation et licence activée hors ligne.",
+  },
   indexing: {
     running: "Indexation en cours",
     scanning: "Analyse des sources…",

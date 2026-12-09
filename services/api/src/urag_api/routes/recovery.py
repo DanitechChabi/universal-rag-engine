@@ -24,7 +24,7 @@ from sqlalchemy import text
 from urag_core.audit import record
 from urag_core.security import WeakPasswordError
 
-from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
 from .auth import _client_ip, check_ip_limit
 
@@ -316,7 +316,7 @@ def list_backups(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppSta
     }
 
 
-@router.post("/admin/backup", status_code=202)
+@router.post("/admin/backup", status_code=202, dependencies=[Depends(desktop_only)])
 def request_backup(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
     """Demande une sauvegarde complète et vérifiée ; le serveur l'exécute dans la minute qui suit
     (backup.sh --if-requested, planifié à l'installation) avec ses propres droits."""

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.audit import record
 
-from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
 
 router = APIRouter(tags=["identités externes"])
@@ -149,7 +149,7 @@ class ImportIn(BaseModel):
     csv: str = Field(min_length=1, max_length=1_000_000, description="« login_local;identifiant_externe » par ligne")
 
 
-@router.post("/sources/{source_id}/principal-links/import")
+@router.post("/sources/{source_id}/principal-links/import", dependencies=[Depends(desktop_only)])
 def import_links(
     source_id: uuid.UUID,
     body: ImportIn,

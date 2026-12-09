@@ -243,6 +243,7 @@ def me(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_
         "organization": row.org_name,
         "roles": sorted(user.roles),
         "ai_mode": mode or "local_only",
+        "demo": state.settings.demo,  # démonstration publique : fonctions grisées (ADR-0047)
     }
 
 

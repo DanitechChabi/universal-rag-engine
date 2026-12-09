@@ -69,6 +69,7 @@ mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups
 | `URAG_PUBLIC_URL` | adresse publique https (sinon `ALTARE_URL`) | — |
 | `URAG_RERANK_BACKEND` | reclassement des passages (`onnx`) : 11 s par recherche sur 1,25 CPU | `none` |
 | `URAG_OCR_ENGINE` | OCR des pages scannées | `tesseract` |
+| `URAG_DEMO` | démonstration publique : sources, renommage, sauvegardes et licence grisés pour les comptes non administrateurs (ADR-0047) | `false` |
 | `URAG_FORWARDED_ALLOW_IPS` | relais dont l'adresse cliente transmise est crue | `*` |
 
 ## Mesures (4 Gio, 1,25 CPU, comme l'offre gratuite d'Altare)

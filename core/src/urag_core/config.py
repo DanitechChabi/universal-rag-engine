@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="URAG_", env_file=".env", extra="ignore")
 
     mode: str = "server"
+    # Démonstration publique (ADR-0047) : sources, renommage, sauvegardes et licence réservés à
+    # l'administrateur de l'organisation ; grisés pour les autres (« application de bureau »).
+    demo: bool = False
     env: str = "development"
 
     database_url: str = "postgresql+psycopg://urag_app@localhost:5432/urag"

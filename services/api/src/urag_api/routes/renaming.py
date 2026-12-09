@@ -34,7 +34,7 @@ from urag_core.renommage import (
 from urag_core.sources import open_connector
 from urag_core.usage import external_allowed, record_usage
 
-from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
 
 router = APIRouter(tags=["renommage"])
@@ -113,7 +113,7 @@ def _save_rule(conn, user: CurrentUser, rule_id: uuid.UUID, body: RuleIn, create
     )
 
 
-@router.post("/admin/naming-rules", status_code=201)
+@router.post("/admin/naming-rules", status_code=201, dependencies=[Depends(desktop_only)])
 def create_rule(body: RuleIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
     rule_id = uuid.uuid4()
     from sqlalchemy.exc import IntegrityError
@@ -126,7 +126,7 @@ def create_rule(body: RuleIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), 
     return {"id": str(rule_id)}
 
 
-@router.put("/admin/naming-rules/{rule_id}", status_code=204)
+@router.put("/admin/naming-rules/{rule_id}", status_code=204, dependencies=[Depends(desktop_only)])
 def update_rule(
     rule_id: uuid.UUID,
     body: RuleIn,
@@ -142,7 +142,7 @@ def update_rule(
         raise problem(409, "renaming.rule_exists", "Une règle porte déjà ce nom") from e
 
 
-@router.delete("/admin/naming-rules/{rule_id}", status_code=204)
+@router.delete("/admin/naming-rules/{rule_id}", status_code=204, dependencies=[Depends(desktop_only)])
 def delete_rule(
     rule_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
@@ -167,7 +167,7 @@ class SourceRenamingIn(BaseModel):
     rule_id: uuid.UUID | None = None
 
 
-@router.put("/admin/sources/{source_id}/renaming", status_code=204)
+@router.put("/admin/sources/{source_id}/renaming", status_code=204, dependencies=[Depends(desktop_only)])
 def set_source_renaming(
     source_id: uuid.UUID,
     body: SourceRenamingIn,
@@ -263,7 +263,7 @@ class BatchIn(BaseModel):
     limit: int = Field(default=20, ge=1, le=MAX_BATCH)
 
 
-@router.post("/renaming/batches", status_code=201)
+@router.post("/renaming/batches", status_code=201, dependencies=[Depends(desktop_only)])
 def create_batch(body: BatchIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     """Prépare un lot : un nom sera proposé pour chaque document, rien n'est encore renommé."""
     with state.db.org(user.org_id) as conn:
@@ -395,7 +395,7 @@ def _document_text(conn, document_id) -> str:
     )
 
 
-@router.post("/renaming/proposals/{proposal_id}/propose")
+@router.post("/renaming/proposals/{proposal_id}/propose", dependencies=[Depends(desktop_only)])
 def propose(
     proposal_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
 ):
@@ -502,7 +502,7 @@ class DecisionsIn(BaseModel):
     decisions: list[Decision] = Field(min_length=1, max_length=MAX_BATCH)
 
 
-@router.post("/renaming/batches/{batch_id}/decisions")
+@router.post("/renaming/batches/{batch_id}/decisions", dependencies=[Depends(desktop_only)])
 def decide(
     batch_id: uuid.UUID,
     body: DecisionsIn,
@@ -615,7 +615,7 @@ def _sync_later(conn, org_id, source_id) -> None:
 # ------------------------------------------------------------------ retour arrière
 
 
-@router.post("/renaming/batches/{batch_id}/revert")
+@router.post("/renaming/batches/{batch_id}/revert", dependencies=[Depends(desktop_only)])
 def revert(batch_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     """Rend leur ancien nom aux fichiers renommés par ce lot, s'ils n'ont pas changé depuis."""
     results = []

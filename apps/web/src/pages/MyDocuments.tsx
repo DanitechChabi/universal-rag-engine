@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { api, ApiError, del, raw } from "../api";
+import { useAuth, ORG_ADMIN } from "../auth";
+import { DesktopOnlyCard } from "../components/DesktopOnly";
 import { IconTrash } from "../components/icons";
 import { Status } from "../components/ui";
 import { t } from "../i18n";
@@ -32,6 +34,8 @@ function size(bytes: number): string {
 /** « Mes documents » (ADR-0038) : dépôt personnel, visible de la seule personne. */
 export function MyDocuments() {
   const qc = useQueryClient();
+  const { me, can } = useAuth();
+  const desktopOnly = !!me?.demo && !can(...ORG_ADMIN); // démonstration publique (ADR-0047)
   const input = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -178,7 +182,10 @@ export function MyDocuments() {
             )}
             <p className="small muted">{m.privacy}</p>
           </section>
-          {d.source_id && d.naming_rule && d.items.some((i) => i.status === "indexed" || i.status === "indexed_with_warning") && (
+          {desktopOnly && d.naming_rule && d.items.length > 0 && (
+            <DesktopOnlyCard label={t.desktopOnly.renaming} why={t.desktopOnly.renamingWhy} />
+          )}
+          {!desktopOnly && d.source_id && d.naming_rule && d.items.some((i) => i.status === "indexed" || i.status === "indexed_with_warning") && (
             <div className="stack">
               <p className="muted small">{m.renameIntro(d.naming_rule)}</p>
               {renameNotice && (

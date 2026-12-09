@@ -26,7 +26,7 @@ from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
 from urag_core.sources import open_connector, store_source_secret
 
-from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
 from .license import check_limit
 
@@ -192,7 +192,7 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
-@router.post("/sources", status_code=201)
+@router.post("/sources", status_code=201, dependencies=[Depends(desktop_only)])
 def create_source(
     body: SourceIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
@@ -287,7 +287,7 @@ class SourcePatch(BaseModel):
     inherit_space_access: bool | None = None
 
 
-@router.put("/sources/{source_id}")
+@router.put("/sources/{source_id}", dependencies=[Depends(desktop_only)])
 def update_source(
     source_id: uuid.UUID,
     body: SourcePatch,
@@ -365,7 +365,7 @@ def _handwriting_available(conn, state: AppState, org_id: uuid.UUID) -> tuple[bo
     )
 
 
-@router.put("/sources/{source_id}/handwriting")
+@router.put("/sources/{source_id}/handwriting", dependencies=[Depends(desktop_only)])
 def set_handwriting(
     source_id: uuid.UUID,
     body: HandwritingIn,
@@ -452,7 +452,7 @@ def source_detail(
     }
 
 
-@router.post("/sources/{source_id}/disable", status_code=204)
+@router.post("/sources/{source_id}/disable", status_code=204, dependencies=[Depends(desktop_only)])
 def disable_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
@@ -460,7 +460,7 @@ def disable_source(
     _set_enabled(state, user, source_id, False)
 
 
-@router.post("/sources/{source_id}/enable", status_code=204)
+@router.post("/sources/{source_id}/enable", status_code=204, dependencies=[Depends(desktop_only)])
 def enable_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
@@ -486,7 +486,7 @@ def _set_enabled(state: AppState, user: CurrentUser, source_id: uuid.UUID, enabl
         )
 
 
-@router.delete("/sources/{source_id}", status_code=204)
+@router.delete("/sources/{source_id}", status_code=204, dependencies=[Depends(desktop_only)])
 def delete_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
@@ -502,7 +502,7 @@ def delete_source(
     state.vectors.delete_where(collection, user.org_id, "source_id", source_id)
 
 
-@router.post("/sources/{source_id}/test")
+@router.post("/sources/{source_id}/test", dependencies=[Depends(desktop_only)])
 def test_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
@@ -521,7 +521,7 @@ class SyncIn(BaseModel):
     mode: Literal["auto", "incremental", "full"] = "auto"
 
 
-@router.post("/sources/{source_id}/sync", status_code=202)
+@router.post("/sources/{source_id}/sync", status_code=202, dependencies=[Depends(desktop_only)])
 def sync_source(
     source_id: uuid.UUID,
     body: SyncIn | None = None,
@@ -724,7 +724,7 @@ class CredentialsIn(BaseModel):
     credentials: dict
 
 
-@router.put("/sources/{source_id}/credentials", status_code=204)
+@router.put("/sources/{source_id}/credentials", status_code=204, dependencies=[Depends(desktop_only)])
 def set_credentials(
     source_id: uuid.UUID,
     body: CredentialsIn,
