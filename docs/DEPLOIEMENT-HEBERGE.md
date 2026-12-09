@@ -46,7 +46,7 @@ Zone » → « Change visibility » → Public. Le dépôt de code reste privé.
 
 1. Ouvrir l'adresse https de l'application.
 2. Se connecter avec `admin` et le mot de passe choisi.
-3. Administration → IA : l'IA en ligne d'Archivexa est activée par défaut (ADR-0035) ; vérifier
+3. Administration → Intelligence artificielle : l'IA en ligne d'Archivexa est activée par défaut (ADR-0035) ; vérifier
    l'état affiché.
 4. Ajouter des documents : « Mes documents » (dépôt depuis le téléphone) une fois ouvert dans
    Administration, ou une source Google Drive. Une source « fichiers locaux » sur `/data/documents`
@@ -90,5 +90,5 @@ mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups
 - Les sauvegardes restent dans le même dossier de données : en garder une copie ailleurs reste à
   organiser.
 - Pas de modèle génératif local dans le conteneur : les réponses passent par l'IA en ligne
-  d'Archivexa (désactivable dans Administration → IA ; sans elle, la recherche fonctionne mais
+  d'Archivexa (désactivable dans Administration → Intelligence artificielle ; sans elle, la recherche fonctionne mais
   l'assistant ne rédige pas de réponse).

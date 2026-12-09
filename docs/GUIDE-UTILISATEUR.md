@@ -44,6 +44,19 @@ comparaison…) gardent leur propre présentation.
 
 **Mon compte** → « Changer mon mot de passe ». Vos autres sessions ouvertes sont fermées.
 
+### Bien démarrer
+
+Tant que vos premiers pas ne sont pas faits, l'accueil de l'assistant affiche une carte
+« Bien démarrer ». Elle coche chaque étape d'après ce qui est réellement fait :
+
+- administrateur : ajouter des documents, laisser Ragoria les lire, poser une première
+  question, inviter un collègue ;
+- utilisateur : ajouter un document à soi (si « Mes documents » est ouvert), poser une
+  première question.
+
+Seule l'étape suivante est détaillée, avec un bouton qui y mène. La carte disparaît quand tout
+est fait ; la croix la masque pour de bon.
+
 ## 3. Poser une question
 
 Tapez votre question dans la zone de saisie, puis **Entrée** (Maj + Entrée pour aller à la ligne).

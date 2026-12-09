@@ -41,31 +41,76 @@ export function Admin() {
   const tabsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Sur téléphone, la rangée défile : l'onglet ouvert reste en vue.
-    const active = tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-    active?.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    const row = tabsRef.current;
+    const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (row && active && (active.offsetLeft < row.scrollLeft || active.offsetLeft + active.offsetWidth > row.scrollLeft + row.clientWidth)) {
+      row.scrollTo({ left: active.offsetLeft - 8, behavior: "smooth" });
+    }
   }, [tab]);
-  const tabs = [
-    ["utilisateurs", m.tabs.users],
-    ["groupes", m.tabs.groups],
-    ["espaces", m.tabs.spaces],
-    ["correspondances", m.tabs.identities],
-    ["ia", m.tabs.ai],
-    ["taches", m.tabs.jobs],
-    ["sauvegardes", m.tabs.backups],
-    ["parametres", m.tabs.settings],
-    ["licence", m.tabs.license],
-    ["connexion", m.tabs.signIn],
+  // L'essentiel d'abord ; le reste sous « Plus de réglages », ouvert d'office si l'onglet demandé y est.
+  const essentials: [string, keyof typeof m.tabHelp][] = [
+    ["utilisateurs", "users"],
+    ["groupes", "groups"],
+    ["espaces", "spaces"],
+    ["ia", "ai"],
   ];
+  const advanced: [string, keyof typeof m.tabHelp][] = [
+    ["taches", "jobs"],
+    ["parametres", "settings"],
+    ["correspondances", "identities"],
+    ["sauvegardes", "backups"],
+    ["connexion", "signIn"],
+    ["licence", "license"],
+  ];
+  const current = [...essentials, ...advanced].find(([id]) => id === tab);
+  const [more, setMore] = useState(() => advanced.some(([id]) => id === tab));
+  // Réglages dépliés : le premier réglage avancé vient en vue (sur téléphone, la rangée défile).
+  const firstAdvanced = useRef<HTMLButtonElement>(null);
+  const opened = useRef(more);
+  useEffect(() => {
+    // Défilement de la rangée seule : la page, elle, ne bouge pas.
+    const row = tabsRef.current;
+    const first = firstAdvanced.current;
+    if (more && !opened.current && row && first && row.scrollWidth > row.clientWidth) {
+      row.scrollTo({ left: first.offsetLeft - 8, behavior: "smooth" });
+    }
+    opened.current = more;
+  }, [more]);
+  const renderTab = ([id, key]: [string, keyof typeof m.tabHelp]) => (
+    <button
+      key={id}
+      ref={id === advanced[0][0] ? firstAdvanced : undefined}
+      role="tab"
+      type="button"
+      aria-selected={tab === id}
+      className={`tab ${id === advanced[0][0] ? "tab-advanced" : ""}`}
+      onClick={() => setParams({ onglet: id })}
+    >
+      {m.tabs[key]}
+    </button>
+  );
   return (
     <div className="page">
-      <h1>{t.nav.admin}</h1>
-      <div className="tabs" role="tablist" ref={tabsRef}>
-        {tabs.map(([id, label]) => (
-          <button key={id} role="tab" type="button" aria-selected={tab === id} className="tab" onClick={() => setParams({ onglet: id })}>
-            {label}
-          </button>
-        ))}
+      <div className="admin-head">
+        <h1>{t.nav.admin}</h1>
+        <button type="button" className="btn btn-ghost small tab-more" aria-expanded={more} onClick={() => setMore((x) => !x)}>
+          {more ? m.fewerSettings : m.moreSettings}
+          <span aria-hidden className="tab-more-chevron">
+            ▾
+          </span>
+        </button>
       </div>
+      <div className="tabs" ref={tabsRef}>
+        <div className="tablist" role="tablist" aria-label={t.nav.admin}>
+          {essentials.map(renderTab)}
+          {more && advanced.map(renderTab)}
+        </div>
+      </div>
+      {current && (
+        <p className="tab-help" key={tab}>
+          {m.tabHelp[current[1]]}
+        </p>
+      )}
       {tab === "utilisateurs" && <Users />}
       {tab === "groupes" && <Groups />}
       {tab === "espaces" && <Spaces />}

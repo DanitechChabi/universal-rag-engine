@@ -38,6 +38,7 @@ import {
   IconThumbUp,
   IconX,
 } from "../components/icons";
+import { GettingStarted } from "../components/GettingStarted";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
 import { isAndroidApp, nativeVoice } from "../android";
@@ -789,6 +790,7 @@ export function Assistant() {
               <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
             </div>
             {composer}
+            <GettingStarted onAsk={() => inputRef.current?.focus()} />
             <div className="starters">
               {MODES.slice(1).map((m) => (
                 <button key={m} type="button" className="starter" aria-pressed={mode === m} title={a.modes[m].hint} onClick={() => chooseMode(m, true)}>

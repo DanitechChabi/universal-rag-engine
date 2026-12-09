@@ -57,5 +57,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0051](ADR-0051-android-voix-scanner.md) | Android : conversation vocale hors ligne et scanner intelligent | acceptée |
 | [ADR-0052](ADR-0052-android-mises-a-jour.md) | Android : mise à jour dans l'application et notification des nouvelles versions | acceptée |
 | [ADR-0053](ADR-0053-demo-relais-vercel.md) | Démonstration : relais par une adresse vercel.app | acceptée |
+| [ADR-0054](ADR-0054-prise-en-main.md) | Prise en main sans formation : « Bien démarrer », administration en langage simple | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -1134,3 +1134,34 @@ test("application Android : version et mise à jour dans Mon compte, écran « �
   await expect.poll(() => page.evaluate(() => (window as unknown as { __appels: string[] }).__appels)).toContain("a-propos");
   await context.close();
 });
+
+test("prise en main : « Bien démarrer » suit l'état réel ; administration en langage simple", async ({ page }) => {
+  // Aucune conversation encore (réponse simulée) : la carte guide vers la première question.
+  await page.route("**/api/v1/conversations", (r) => r.fulfill({ json: { items: [] } }));
+  await login(page, "admin");
+  const card = page.getByRole("region", { name: "Bien démarrer" });
+  await expect(card).toBeVisible();
+  await expect(card.locator(".gs-step.is-done").filter({ hasText: "Ajoutez vos documents" })).toBeVisible();
+  const next = card.locator(".gs-step.is-next");
+  await expect(next).toContainText("Posez votre première question");
+  await next.getByRole("button", { name: "Écrire ma question" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeFocused();
+  // Masquée, elle ne revient pas.
+  await card.getByRole("button", { name: "Masquer « Bien démarrer »" }).click();
+  await expect(card).toBeHidden();
+  await page.reload();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bien démarrer" })).toHaveCount(0);
+
+  // Administration : l'essentiel d'abord, une phrase d'aide par onglet, le reste sur demande.
+  await page.goto("/administration");
+  const tabs = page.getByRole("tablist", { name: "Administration" });
+  await expect(tabs.getByRole("tab")).toHaveText(["Utilisateurs", "Groupes", "Accès aux documents", "Intelligence artificielle"]);
+  await expect(page.locator(".tab-help")).toContainText("Créez le compte de chaque collègue");
+  await page.getByRole("button", { name: "Plus de réglages" }).click();
+  await tabs.getByRole("tab", { name: "Comptes liés" }).click();
+  await expect(page.locator(".tab-help")).toContainText("droits d'origine");
+  // Un lien direct vers un réglage avancé l'affiche d'office.
+  await page.goto("/administration?onglet=sauvegardes");
+  await expect(tabs.getByRole("tab", { name: "Sauvegardes" })).toHaveAttribute("aria-selected", "true");
+});

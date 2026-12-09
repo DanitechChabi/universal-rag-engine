@@ -43,6 +43,7 @@ export function Dashboard() {
   return (
     <div className="page">
       <h1>{t.nav.dashboard}</h1>
+      <p className="muted small page-intro">{b.intro}</p>
       <div className="tiles">
         {tiles.map((x) => {
           const body = (

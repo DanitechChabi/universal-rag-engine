@@ -28,12 +28,12 @@ Le premier administrateur est créé par l'installation (serveur : mot de passe 
 automatiquement). Ordre conseillé :
 
 1. **Mon compte** → changer le mot de passe initial.
-2. **Administration → Espaces et autorisations** : créer un espace (ex. « Juridique »).
+2. **Administration → Accès aux documents** : créer un espace (ex. « Juridique »).
 3. **Sources → Ajouter un dossier** (ou un Google Drive) dans cet espace.
-4. **Administration → Groupes** puis **Espaces et autorisations** : ouvrir l'espace aux bonnes
+4. **Administration → Groupes** puis **Accès aux documents** : ouvrir l'espace aux bonnes
    personnes.
 5. **Administration → Utilisateurs** : créer les comptes.
-6. **Administration → Modèles d'IA** : vérifier la politique d'IA et le modèle de réponse.
+6. **Administration → Intelligence artificielle** : vérifier la politique d'IA et le modèle de réponse.
 7. **Administration → Licence** : activer la licence reçue d'Archivexa.
 
 ## 3. Utilisateurs (Administration → Utilisateurs)
@@ -59,7 +59,7 @@ membres les accès qu'ils tenaient de lui.
 
 ## 5. Espaces, sources et droits
 
-### 5.1 Espaces (Administration → Espaces et autorisations)
+### 5.1 Espaces (Administration → Accès aux documents)
 
 Un espace regroupe des sources. **Modifier les autorisations** désigne les utilisateurs et groupes
 autorisés ; effet immédiat. Les autorisations d'espace s'appliquent aux sources **sans droits
@@ -95,7 +95,7 @@ Actions sur une source :
 > **M-Files** : le connecteur n'est pas encore livré (il doit être validé sur un coffre de test
 > réel ; voir ADR-0022).
 
-### 5.3 Correspondance des comptes (Administration → Correspondance des comptes)
+### 5.3 Comptes liés (Administration → Plus de réglages → Comptes liés)
 
 Pour une source qui a ses propres droits (Google Drive Workspace), chaque compte Ragoria doit être
 **relié à son identité dans la source**. Une correspondance **proposée** automatiquement (même
@@ -152,7 +152,7 @@ Seul le nom change : contenu, emplacement et index sont conservés, sans réinde
 renommage figure au journal d'audit (`document.rename`). L'IA utilisée suit la politique
 d'IA de l'organisation (§6) : avec une IA en ligne, le texte des documents lui est envoyé.
 
-## 6. Intelligence artificielle (Administration → Modèles d'IA)
+## 6. Intelligence artificielle (Administration → Intelligence artificielle)
 
 ### 6.1 Politique d'IA de l'organisation
 
@@ -198,7 +198,7 @@ Plafonds de jetons ou de coût estimé, **par jour** et **par mois**. Alerte à 
 plafond, les modèles externes sont coupés jusqu'à la période suivante. Le tableau « Consommation du
 mois » donne appels, jetons et coût estimé par modèle.
 
-## 7. Tâches (Administration → Tâches)
+## 7. Activité (Administration → Plus de réglages → Activité)
 
 Synchronisations et traitements de documents : état, nombre d'essais, dernière erreur. **Relancer**
 une tâche en échec, **Annuler** une tâche en attente.
@@ -216,7 +216,7 @@ les secrets enregistrés (clés d'API, clés Google) ne sont pas récupérables.
 Application Windows : une sauvegarde est faite automatiquement avant chaque mise à jour du schéma
 (les 3 dernières sont gardées).
 
-## 9. Paramètres (Administration → Paramètres)
+## 9. Réglages (Administration → Plus de réglages → Réglages)
 
 | Réglage | Par défaut |
 |---|---|
@@ -248,7 +248,7 @@ limites (utilisateurs actifs, sources).
 - Les limites s'appliquent aux **ajouts** (nouveaux comptes, nouvelles sources).
 - Le nom de l'organisation doit être exactement celui de la licence.
 
-## 11. Connexion externe (Administration → Connexion externe)
+## 11. Connexion Google / GitHub (Administration → Plus de réglages → Connexion Google / GitHub)
 
 Connexion par **Google** ou **GitHub** : identifiant et secret client de l'application créée chez
 le fournisseur, adresse de redirection affichée à déclarer chez lui, domaines autorisés

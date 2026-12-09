@@ -89,6 +89,7 @@ export function Documents() {
           <h1>{d.title}</h1>
           <span className="muted small">{list.data ? d.total(list.data.total) : ""}</span>
         </div>
+        <p className="muted small page-intro">{d.intro}</p>
         <div className="filters">
           <input className="input" type="search" placeholder={d.search} aria-label={d.search} value={q} onChange={(e) => setParam("q", e.target.value)} />
           <select className="input" aria-label={d.status} value={status} onChange={(e) => setParam("status", e.target.value)}>

@@ -29,8 +29,8 @@ service en cause dans `services`.
 | « Trop d'essais de connexion depuis ce poste » | limite par adresse | attendre 15 minutes |
 | « Le service est indisponible » | API arrêtée ou injoignable | voir §0 : état des services |
 | « Continuer avec Google » : « Aucun compte actif n'est associé à cette adresse » | aucun compte Ragoria avec cette adresse (aucun compte n'est créé automatiquement) | l'administrateur crée le compte avec la même adresse électronique |
-| Google : « adresse… pas un domaine autorisé » | domaines autorisés restreints dans Connexion externe | utiliser une adresse du domaine, ou élargir la liste |
-| Google : `redirect_uri_mismatch` sur la page de Google | adresse de redirection non déclarée chez Google | copier l'adresse affichée dans Administration → Connexion externe dans la console Google Cloud (à l'identique, `https://` compris) |
+| Google : « adresse… pas un domaine autorisé » | domaines autorisés restreints dans Connexion Google / GitHub | utiliser une adresse du domaine, ou élargir la liste |
+| Google : `redirect_uri_mismatch` sur la page de Google | adresse de redirection non déclarée chez Google | copier l'adresse affichée dans Administration → Plus de réglages → Connexion Google / GitHub dans la console Google Cloud (à l'identique, `https://` compris) |
 | Déconnecté sans raison | session expirée, mot de passe changé ailleurs, compte désactivé | se reconnecter ; sinon voir l'administrateur |
 | Navigateur : avertissement de certificat | certificat de l'autorité interne du serveur non installé sur le poste | installer `…/caddy/pki/authorities/local/root.crt` sur les postes (DEPLOYMENT §2.3), ou utiliser le certificat de l'entreprise |
 | Windows : « Windows a protégé votre ordinateur » à l'installation | installateur pas encore signé | **Informations complémentaires** → **Exécuter quand même** |
@@ -40,11 +40,11 @@ service en cause dans `services`.
 | Symptôme | Cause probable | Que faire |
 |---|---|---|
 | « Les documents accessibles ne permettent pas de répondre » alors que le document existe | l'utilisateur n'y a pas droit ; document pas encore indexé, en échec ou exclu ; question trop vague | vérifier dans Documents (statut, droits) ; vérifier l'espace et la case « visibles par l'espace » de la source ; reformuler plus précisément |
-| Un utilisateur ne trouve **rien** | aucun espace ouvert ; correspondance des comptes **proposée** mais pas **confirmée** ; source avec case « visibles par l'espace » décochée | Administration → Espaces / Correspondance des comptes (fermé par défaut : c'est voulu) |
-| « Aucun modèle de réponse n'est autorisé par la politique » | politique « IA locale uniquement » sans modèle local disponible | installer Ollama et un modèle, ou assouplir la politique (Administration → Modèles d'IA) |
-| « Le modèle de réponse est indisponible » | Ollama arrêté, modèle non téléchargé, fournisseur externe en panne ou clé refusée | Modèles d'IA → **Tester** chaque modèle ; serveur : `sudo docker compose logs ollama` et `sudo docker compose exec ollama ollama list` |
+| Un utilisateur ne trouve **rien** | aucun espace ouvert ; correspondance des comptes **proposée** mais pas **confirmée** ; source avec case « visibles par l'espace » décochée | Administration → Accès aux documents / Comptes liés (fermé par défaut : c'est voulu) |
+| « Aucun modèle de réponse n'est autorisé par la politique » | politique « IA locale uniquement » sans modèle local disponible | installer Ollama et un modèle, ou assouplir la politique (Administration → Intelligence artificielle) |
+| « Le modèle de réponse est indisponible » | Ollama arrêté, modèle non téléchargé, fournisseur externe en panne ou clé refusée | Administration → Intelligence artificielle → **Tester** chaque modèle ; serveur : `sudo docker compose logs ollama` et `sudo docker compose exec ollama ollama list` |
 | Windows : la recherche marche mais aucune réponse n'est rédigée | ni Ollama sur le poste, ni fournisseur externe actif | installer Ollama (ollama.com), ou activer un fournisseur externe |
-| « Plafond de consommation externe atteint » | plafond jour/mois atteint | attendre la période suivante, ou relever le plafond (Modèles d'IA → Plafonds) |
+| « Plafond de consommation externe atteint » | plafond jour/mois atteint | attendre la période suivante, ou relever le plafond (Administration → Intelligence artificielle → Plafonds) |
 | IA en ligne Archivexa : quota atteint | quota d'essai (10 questions par jour pendant 7 jours) ou de licence | attendre le lendemain ; activer une licence ; ajouter un modèle local |
 | « Le serveur traite déjà beaucoup de questions » | file de questions pleine | réessayer dans un instant ; si fréquent : dimensionnement (DEPLOYMENT §2.4, GPU) |
 | Réponses très lentes | modèle local sur processeur, mémoire insuffisante, trop d'extraits par question | GPU ; modèle plus petit ; réduire les extraits (Paramètres, 2 à 12) ; fermer d'autres applications |
@@ -74,7 +74,7 @@ service en cause dans `services`.
 | Symptôme | Cause probable | Que faire |
 |---|---|---|
 | Pas de bouton micro | navigateur sans enregistrement audio, ou page non sécurisée (`http://` autre que la machine locale) | navigateur récent (Edge, Chrome, Firefox, Safari) ; adresse en `https://` |
-| Micro grisé, avec une raison au survol | politique « IA locale uniquement » ; IA en ligne non activée ; plafond externe atteint | selon la raison : Administration → Modèles d'IA |
+| Micro grisé, avec une raison au survol | politique « IA locale uniquement » ; IA en ligne non activée ; plafond externe atteint | selon la raison : Administration → Intelligence artificielle |
 | « Le micro n'est pas accessible » | autorisation refusée dans le navigateur ou par Windows ; micro utilisé par une autre application | cadenas de la barre d'adresse → Micro → Autoriser ; Windows : Paramètres → Confidentialité → Microphone |
 | Serveur : micro toujours refusé malgré l'autorisation | en-tête `Permissions-Policy` d'un relais HTTPS de l'entreprise interdisant le micro | le relais doit autoriser `microphone=(self)` (c'est le réglage de Caddy fourni) |
 | « Je n'ai rien entendu » | micro coupé, trop faible ou mauvais micro par défaut | vérifier le micro choisi dans le navigateur ; parler plus près |
