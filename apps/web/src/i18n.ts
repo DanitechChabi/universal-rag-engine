@@ -880,6 +880,7 @@ export const t = {
     webIntro:
       "Quand vos documents ne contiennent pas la réponse, l'assistant peut chercher sur le web. Chaque utilisateur l'active ou non, question par question, avec le bouton « Web » de la zone de saisie.",
     webEnable: "Autoriser la recherche web",
+    webNoKey: "Aucune clé à saisir ici : le moteur de recherche est fourni par Archivexa, sur sa passerelle.",
     webPrivacy:
       "Seule la question est envoyée (par la passerelle Archivexa, au moteur de recherche Tavily) ; jamais vos documents. Les réponses tirées du web sont marquées et leurs pages citées. Chaque recherche est inscrite au journal d'activité, sans son contenu.",
     webLocalOnly: "Impossible en « local uniquement » : la politique ci-dessus interdit d'envoyer les questions hors de l'installation.",

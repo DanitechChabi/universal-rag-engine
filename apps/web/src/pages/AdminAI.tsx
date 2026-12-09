@@ -207,6 +207,7 @@ export function AdminAI() {
         {(d.policy.mode === "local_only" || !d.policy.allow_external_questions) && <p className="small muted">{m.webLocalOnly}</p>}
         {!d.web_search.available && <p className="small muted">{m.webNoGateway}</p>}
         <p className="small muted">{m.webPrivacy}</p>
+        <p className="small muted">{m.webNoKey}</p>
       </section>
 
       <section className="card card-pad stack">
