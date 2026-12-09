@@ -20,11 +20,21 @@ export const HELP: HelpEntry[] = [
     title: "Utiliser Ragoria en 4 gestes",
     steps: [
       "Écrivez votre question comme à un collègue, puis touchez la flèche (ou Entrée).",
-      "Ragoria répond uniquement à partir de vos documents : touchez un numéro [1], [2]… pour lire l'extrait exact.",
+      "Ragoria répond à partir de vos documents (et du web si vous allumez « Web ») : touchez un numéro [1], [2]… pour lire l'extrait exact.",
       "Pour une synthèse, une comparaison, une chronologie ou un tableau, choisissez le mode sous la zone de saisie.",
       "Retrouvez vos échanges dans « Conversations », dans le menu.",
     ],
     keywords: ["utiliser", "fonctionne", "marche", "commencer", "debuter", "aide", "tutoriel", "guide", "prise en main", "c'est quoi", "a quoi sert", "comment ca"],
+  },
+  {
+    id: "a-propos",
+    title: "Qui fait Ragoria ?",
+    steps: [
+      "Ragoria est conçu et édité par Archivexa.",
+      "C'est l'assistant documentaire de votre organisation : il répond à partir de vos documents, avec leurs sources, et ne vous montre que ce que vous avez le droit de lire.",
+      "Pour une question, une démonstration ou une licence, contactez Archivexa.",
+    ],
+    keywords: ["cree", "createur", "qui a fait", "qui a cree", "concu", "concepteur", "editeur", "edite", "auteur", "developpe", "fabrique", "archivexa", "qui est derriere", "proprietaire", "societe", "entreprise"],
   },
   {
     id: "citations",

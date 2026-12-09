@@ -32,3 +32,9 @@ describe("aide : recherche web (ADR-0056)", () => {
     expect(helpFor("Comment chercher sur internet avec Ragoria ?", ["user"]).map((h) => h.id)).toContain("recherche-web");
   });
 });
+
+describe("aide : à propos", () => {
+  it("« ragoria a été créé par qui ? » montre la fiche « Qui fait Ragoria ? » seule", () => {
+    expect(helpFor("ragoria a ete crée par qui ?", ["user"]).map((h) => h.id)).toEqual(["a-propos"]);
+  });
+});
