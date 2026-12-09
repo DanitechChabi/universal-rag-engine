@@ -151,6 +151,9 @@ h1 { font-size: 28px; font-weight: 640; letter-spacing: -.028em; line-height: 1.
 h2 { font-size: 16.5px; font-weight: 620; letter-spacing: -.014em; }
 h3 { font-size: 15px; font-weight: 650; }
 a { color: var(--accent); }
+/* Bouton présenté comme un lien (action dans une phrase). */
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.android-update { color: var(--text); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 ::selection { background: var(--accent-soft); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

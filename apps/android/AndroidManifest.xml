@@ -8,6 +8,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Dictée et mode mains libres : demandé seulement quand l'utilisateur touche le micro. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Mises à jour (ADR-0052) : installer la nouvelle version (avec l'accord de l'utilisateur),
+         la notifier, vérifier une fois par jour même après un redémarrage, conseiller le Wi-Fi. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Pas de permission CAMERA : la photo passe par l'application Appareil photo du téléphone. -->
 
     <application
@@ -57,6 +63,12 @@
             android:name=".ScanActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density" />
+
+        <!-- Vérification quotidienne d'une nouvelle version (ADR-0052). -->
+        <service
+            android:name=".VerifJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Photos prises pour le scanner : dossier privé de l'application, jamais la galerie. -->
         <provider

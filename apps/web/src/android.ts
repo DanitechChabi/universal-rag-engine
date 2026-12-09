@@ -12,6 +12,9 @@ type Pont = {
   speakStop?(): void;
   scan?(): boolean;
   pendingScan?(): string;
+  // ADR-0052 (0.3.0 et suivantes)
+  appInfo?(): string;
+  about?(): void;
 };
 
 export function isAndroidApp(): boolean {
@@ -65,4 +68,17 @@ export async function takePendingScan(): Promise<{ file: File; info: ScanResult 
   if (!r.ok) return null;
   const blob = await r.blob();
   return { file: new File([blob], info.name, { type: "application/pdf" }), info };
+}
+
+export type AppInfo = { version: string; code: number; update?: { version: string; size: number } };
+
+/** Version de l'application et mise à jour disponible (ADR-0052), ou null avant la 0.3.0. */
+export function androidAppInfo(): AppInfo | null {
+  const b = androidBridge();
+  if (!b || typeof b.appInfo !== "function") return null;
+  try {
+    return JSON.parse(b.appInfo()) as AppInfo;
+  } catch {
+    return null;
+  }
 }

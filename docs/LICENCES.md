@@ -80,8 +80,8 @@ Bibliothèques intégrées à l'APK, épinglées par SHA-256 dans `apps/android/
 | `tessdata_best` fra et eng, `pdf.ttf` | Apache-2.0 | données de lecture et police invisible du PDF |
 | `androidx.annotation` | Apache-2.0 | compilation seulement |
 
-Rien sous AGPL ni SSPL. Les mentions des licences sont à reprendre dans l'écran « À propos » de
-l'application (action restante).
+Rien sous AGPL ni SSPL. Ces mentions figurent dans l'écran « À propos » de l'application
+(ADR-0052).
 
 ## 5. Police et vidéos de l'interface
 

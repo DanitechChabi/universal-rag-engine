@@ -54,9 +54,10 @@ javac -encoding UTF-8 --release 11 -Xlint:all,-options,-deprecation,-classfile -
 # Contrôles en Java pur (adresse du serveur) avant d'assembler l'APK ; RAGORIA_TEST_SERVER pour l'essai en ligne.
 mkdir -p "$OUT/tests"
 javac -encoding UTF-8 --release 11 -Xlint:all,-options -Werror -d "$OUT/tests" \
-  src/com/archivexa/ragoria/Serveur.java src/com/archivexa/ragoria/Feuille.java tests/*.java
+  src/com/archivexa/ragoria/Serveur.java src/com/archivexa/ragoria/Feuille.java src/com/archivexa/ragoria/Annonce.java tests/*.java
 java -Dstdout.encoding=UTF-8 -cp "$OUT/tests" com.archivexa.ragoria.ServeurTest ${RAGORIA_TEST_SERVER:-}
 java -Dstdout.encoding=UTF-8 -cp "$OUT/tests" com.archivexa.ragoria.FeuilleTest
+java -Dstdout.encoding=UTF-8 -cp "$OUT/tests" com.archivexa.ragoria.AnnonceTest
 "$BT/d8" --release --min-api 26 --lib "$JAR" --classpath "$DEPS/annotation.jar" --output "$OUT/dex" \
   $(find "$OUT/classes" -name '*.class') "$OUT/libs/vosk/classes.jar" "$OUT/libs/jna/classes.jar" "$OUT/libs/tesseract/classes.jar"
 cp "$OUT/base.apk" "$OUT/brut.apk"

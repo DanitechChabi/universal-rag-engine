@@ -214,6 +214,14 @@ téléphone** :
   viser), choisissez le rendu (Document, Couleur, Noir et blanc) et la langue du texte, ajoutez
   d'autres pages, puis « Terminer ». Le texte est reconnu sur le téléphone : le PDF déposé dans
   « Mes documents » est déjà lisible et cherchable.
+- **Mises à jour** (depuis la 0.3.0) : quand une nouvelle version est prête, Ragoria la propose,
+  avec ses nouveautés. Touchez « Mettre à jour » : le téléchargement continue même si vous masquez
+  le panneau, et reprend où il s'était arrêté en cas de coupure. Ragoria vérifie le fichier, puis
+  Android vous demande de confirmer. La première fois, Android demande aussi d'autoriser Ragoria
+  à installer ses mises à jour. Vos réglages et votre connexion sont conservés.
+- **Notifications** : Ragoria peut vous prévenir des nouvelles versions, et de rien d'autre. Pour
+  changer d'avis, ouvrez **Mon compte**, puis « À propos et mises à jour ». Cet écran affiche aussi
+  la version installée, le serveur relié et les logiciels libres inclus.
 - L'application pèse environ 73 Mo (modèle de reconnaissance vocale et données de lecture du
   texte) : téléchargez-la de préférence en Wi-Fi.
 

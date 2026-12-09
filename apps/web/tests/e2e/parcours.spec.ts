@@ -1023,6 +1023,9 @@ async function appAndroid(browser: Browser) {
         w.__scan = "";
         return s;
       },
+      // ADR-0052 : version installée et mise à jour annoncée par l'application.
+      appInfo: () => JSON.stringify({ version: "0.3.0", code: 186, update: { version: "0.4.0", size: 74_000_000 } }),
+      about: () => void w.__appels.push("a-propos"),
     };
     sessionStorage.setItem("ragoria-intro", "1");
   });
@@ -1112,5 +1115,15 @@ test("application Android : scanner du téléphone, PDF déposé dans Mes docume
   expect(await page.evaluate(() => (window as unknown as { __appels: string[] }).__appels)).toContain("scanner");
   await expect(page.getByText(nom, { exact: true })).toBeVisible();
   await removeMine(page, nom);
+  await context.close();
+});
+
+test("application Android : version et mise à jour dans Mon compte, écran « À propos »", async ({ browser }) => {
+  const { context, page } = await appAndroid(browser);
+  await login(page, "alice");
+  await page.goto("/mon-compte");
+  await expect(page.getByText("Ragoria 0.4.0 est disponible.")).toBeVisible();
+  await page.getByRole("button", { name: "À propos et mises à jour" }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __appels: string[] }).__appels)).toContain("a-propos");
   await context.close();
 });

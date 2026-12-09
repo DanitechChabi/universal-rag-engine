@@ -77,7 +77,8 @@ import java.util.concurrent.Executors;
  * Ragoria pour Android (ADR-0050) : l'interface du serveur Ragoria de l'organisation, dans un
  * affichage web restreint à ce seul serveur, avec ce que le téléphone apporte : appareil photo,
  * fichiers, téléchargements, micro, « Partager vers Ragoria ». ADR-0051 : conversation vocale et
- * scanner sur le téléphone (Voix, ScanActivity).
+ * scanner sur le téléphone (Voix, ScanActivity). ADR-0052 : mise à jour dans l'application et
+ * notification des nouvelles versions (PanneauMaj, MiseAJour, VerifJob).
  */
 public final class MainActivity extends Activity {
     private static final String PREFS = "ragoria";
@@ -113,6 +114,10 @@ public final class MainActivity extends Activity {
     private Voix voix;
     /** PDF scanné en attente d'être repris par « Mes documents » (JSON), ou null. */
     private String scanEnAttente;
+    private PanneauMaj maj;
+    /** Notification « nouvelle version » touchée alors que l'application était fermée. */
+    private boolean majDemandee;
+    private boolean premiereVerification = true;
 
     // ------------------------------------------------------------------ cycle de vie
 
@@ -128,8 +133,14 @@ public final class MainActivity extends Activity {
         registrerTelechargements();
         voix = new Voix(this, this::emettre);
         voix.preparerLecture();
+        maj = new PanneauMaj(this, racine, new HoteMaj());
+        maj.demarrer();
         serveur = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CLE_SERVEUR, null);
         Intent i = getIntent();
+        if (MiseAJour.ACTION_OUVRIR.equals(i.getAction())) {
+            majDemandee = true;
+            MiseAJour.effacerNotification(this);
+        }
         if (Partage.estPartage(i)) recevoirPartage(i);
         else if (serveur == null) montrerAccueil(false);
         else ouvrir("/");
@@ -139,6 +150,12 @@ public final class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (MiseAJour.ACTION_OUVRIR.equals(intent.getAction()) && !pageChargee) {
+            majDemandee = true;
+            MiseAJour.effacerNotification(this);
+            return;
+        }
+        if (maj.surIntent(intent)) return;
         if (Partage.estPartage(intent)) recevoirPartage(intent);
     }
 
@@ -156,6 +173,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        maj.surReprise();
     }
 
     @Override
@@ -167,6 +185,7 @@ public final class MainActivity extends Activity {
         }
         fond.shutdownNow();
         voix.liberer();
+        maj.liberer();
         if (web != null) web.destroy();
         super.onDestroy();
     }
@@ -180,6 +199,7 @@ public final class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (maj.retour()) return;
         if (accueil != null && serveur != null && web != null) {
             fermer(accueil);
             accueil = null;
@@ -551,6 +571,7 @@ public final class MainActivity extends Activity {
             Uri u = r.getUrl();
             if ("ragoria".equals(u.getScheme())) {
                 if ("serveur".equals(u.getHost())) montrerAccueil(true);
+                else if ("a-propos".equals(u.getHost())) maj.ouvrirAPropos();
                 return true;
             }
             if (memeOrigine(u)) return false;
@@ -576,6 +597,17 @@ public final class MainActivity extends Activity {
             if (!pageChargee) {
                 pageChargee = true;
                 cacherDemarrage();
+                // Mise à jour (ADR-0052) : une fois par lancement, quand l'interface est affichée.
+                if (majDemandee) {
+                    majDemandee = false;
+                    premiereVerification = false;
+                    maj.surIntent(new Intent(MiseAJour.ACTION_OUVRIR));
+                } else if (premiereVerification) {
+                    premiereVerification = false;
+                    maj.apresChargement();
+                } else {
+                    maj.siPretMontrer();
+                }
             }
         }
 
@@ -708,12 +740,47 @@ public final class MainActivity extends Activity {
             return true;
         }
 
+        /** Version de l'application et mise à jour disponible (ADR-0052) : {version, code, update?}. */
+        @JavascriptInterface
+        public String appInfo() {
+            return maj.info();
+        }
+
+        /** Ouvre l'écran « À propos » (version, mises à jour, notifications, licences). */
+        @JavascriptInterface
+        public void about() {
+            ui.post(() -> maj.ouvrirAPropos());
+        }
+
         /** PDF scanné à reprendre (une seule fois) : {id, name, size, pages, text} ou chaîne vide. */
         @JavascriptInterface
         public String pendingScan() {
             String s = scanEnAttente;
             scanEnAttente = null;
             return s == null ? "" : s;
+        }
+    }
+
+    /** Ce que le panneau de mise à jour peut demander à l'activité. */
+    private final class HoteMaj implements PanneauMaj.Hote {
+        @Override
+        public boolean libre() {
+            return accueil == null && erreur == null && demarrage == null && web != null && pageChargee;
+        }
+
+        @Override
+        public void barresArdoise(boolean ardoise) {
+            appliquerBarres(ardoise || accueil != null || erreur != null ? ARDOISE : couleurBarres);
+        }
+
+        @Override
+        public void changerServeur() {
+            montrerAccueil(true);
+        }
+
+        @Override
+        public String serveur() {
+            return serveur;
         }
     }
 
@@ -834,6 +901,10 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == PanneauMaj.REQ_NOTIFS) {
+            maj.permissionNotifications(res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED);
+            return;
+        }
         if (req == REQ_MICRO_NATIF) {
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) voix.ecouter();
             else {

@@ -5,7 +5,7 @@ import { api, API, ApiError, del } from "../api";
 import { GoogleMark } from "../components/BrandIcons";
 import { formatDate } from "../components/ui";
 import { useAuth } from "../auth";
-import { androidBridge, CHANGE_SERVER_URL } from "../android";
+import { androidAppInfo, androidBridge, CHANGE_SERVER_URL } from "../android";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
@@ -78,11 +78,22 @@ function AndroidServer() {
       return window.location.host;
     }
   })();
+  const info = androidAppInfo();
   return (
-    <p className="small muted android-server">
-      {m.androidServer(host)}{" "}
-      <a href={CHANGE_SERVER_URL}>{m.androidChange}</a>
-    </p>
+    <>
+      <p className="small muted android-server">
+        {m.androidServer(host)}{" "}
+        <a href={CHANGE_SERVER_URL}>{m.androidChange}</a>
+      </p>
+      {info && (
+        <p className="small muted android-server">
+          {info.update ? <strong className="android-update">{m.androidUpdate(info.update.version)}</strong> : m.androidVersion(info.version)}{" "}
+          <button type="button" className="link-btn" onClick={() => bridge.about?.()}>
+            {m.androidAbout}
+          </button>
+        </p>
+      )}
+    </>
   );
 }
 

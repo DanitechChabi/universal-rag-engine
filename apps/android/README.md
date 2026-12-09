@@ -50,22 +50,31 @@ versions doivent être signées par la même clé. Empreinte SHA-256 du certific
 
 ## Publier une nouvelle version sur le site
 
-1. Si besoin, augmenter `version.txt`.
+À partir de la 0.3.0, l'application propose elle-même les nouvelles versions (ADR-0052), à partir
+de `site/android/version.json`.
+
+1. Augmenter `version.txt` et écrire les nouveautés dans `nouveautes.txt`, une par ligne, 8 au
+   plus, en phrases courtes destinées aux utilisateurs.
 2. Construire et signer l'APK, ou récupérer l'artefact `ragoria-android` du workflow.
 3. Vérifier la signature : `apksigner verify --print-certs` doit afficher l'empreinte ci-dessus.
-4. Remplacer `site/android/ragoria-android.apk`, puis mettre à jour la ligne « Préversion … » de
-   `site/index.html` et la version par défaut de `site/api/telechargement.js`.
-5. Committer, puis redéployer le site.
+   Une autre clé ferait refuser la mise à jour sur tous les téléphones.
+4. Remplacer `site/android/ragoria-android.apk`, puis
+   `ANDROID_HOME=… ./apps/android/annonce.sh site/android/ragoria-android.apk`, qui écrit
+   `site/android/version.json` (version, code, taille, SHA-256, nouveautés).
+5. Mettre à jour la ligne « Préversion … » de `site/index.html` et la version par défaut de
+   `site/api/telechargement.js`.
+6. Committer l'APK et `version.json` **ensemble**, puis redéployer le site. Les téléphones
+   préviennent dans la journée, ou tout de suite à l'ouverture de l'application.
 
 Chaque version ajoute environ 73 Mo à l'historique Git. Pour l'éviter, on peut téléverser l'APK
-dans l'espace public Vercel Blob et régler `RAGORIA_ANDROID_URL` et `RAGORIA_ANDROID_VERSION`
-dans le projet Vercel. Le fichier du dépôt n'est alors plus servi.
+dans l'espace public Vercel Blob, puis passer son adresse en second argument de `annonce.sh` et
+régler `RAGORIA_ANDROID_URL` / `RAGORIA_ANDROID_VERSION` du projet Vercel.
 
 ## Essais
 
 Aucun émulateur n'est disponible dans l'environnement de développement. Les vérifications sont :
 
-- tests JVM (`Serveur`, `Feuille`) ;
+- tests JVM (`Serveur`, `Feuille`, `Annonce`) ;
 - reconnaissance vocale : le même modèle Vosk, essayé sur une phrase lue par synthèse, en tranches
   de 100 ms comme sur le téléphone ;
 - scanner : la chaîne Java (détection, redressement, rendu) sur une photo de synthèse, puis
@@ -77,4 +86,6 @@ Aucun émulateur n'est disponible dans l'environnement de développement. Les v�
 
 L'essai réel se fait sur un téléphone : premier écran, démonstration, connexion, scanner,
 « Partager vers Ragoria » depuis WhatsApp, conversation vocale (y compris en mode avion), scanner
-(bords, coins, rendus, texte du PDF), export d'une réponse.
+(bords, coins, rendus, texte du PDF), export d'une réponse, et mise à jour : depuis la 0.3.0, une
+version supérieure annoncée doit être proposée, téléchargée, vérifiée puis installée, et son
+panneau « Ragoria est à jour » doit s'afficher.
