@@ -52,6 +52,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Scanner intelligent (ADR-0051) : interne, jamais ouvert par une autre application. -->
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density" />
+
         <!-- Photos prises pour le scanner : dossier privé de l'application, jamais la galerie. -->
         <provider
             android:name=".FichiersProvider"

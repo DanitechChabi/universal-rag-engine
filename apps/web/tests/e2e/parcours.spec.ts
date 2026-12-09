@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 
 type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string; to_rename: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
@@ -655,13 +655,13 @@ test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2
 
   const input = alice.locator("#upload-input");
   await input.setInputFiles({ name: "programme.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") });
-  await expect(alice.getByRole("status")).toContainText("Format non accepté");
+  await expect(alice.getByRole("status").filter({ hasText: "Format non accepté" })).toBeVisible();
   await input.setInputFiles({
     name: "Note Kapokier.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Note personnelle : le budget du projet Kapokier est de 3 275 000 FCFA, voté en janvier."),
   });
-  await expect(alice.getByRole("status")).toContainText("« Note Kapokier.txt » déposé");
+  await expect(alice.getByRole("status").filter({ hasText: "« Note Kapokier.txt » déposé" })).toBeVisible();
   // L'indexation se voit depuis la colonne latérale, puis son bilan.
   const ix = alice.locator(".ix-card");
   await expect(ix).toBeVisible();
@@ -692,7 +692,7 @@ test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2
   await alice.goto("/mes-documents");
   alice.once("dialog", (d) => void d.accept());
   await alice.getByRole("button", { name: "Supprimer rappel.md" }).click();
-  await expect(alice.getByRole("status")).toContainText("« rappel.md » supprimé");
+  await expect(alice.getByRole("status").filter({ hasText: "« rappel.md » supprimé" })).toBeVisible();
   await expect(alice.getByText("1 sur 2 documents")).toBeVisible();
   await expect(alice.getByRole("button", { name: "Déposer un document" })).toBeVisible();
 });
@@ -965,5 +965,152 @@ test("application Android : connexion, barre d'état, partage reçu, serveur dan
   await page.goto("/mon-compte");
   await expect(page.getByText(/Application Android reliée au serveur 127\.0\.0\.1/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Changer de serveur" })).toHaveAttribute("href", "ragoria://serveur");
+  await context.close();
+});
+
+/** Application Android 0.2 (ADR-0051) : pont simulé, événements envoyés comme le fait l'application. */
+async function appAndroid(browser: Browser) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 RagoriaAndroid/0.2.0",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    type W = { __appels: string[]; __lu: string[]; __scan: string; RagoriaAndroid: unknown };
+    const w = window as unknown as W;
+    w.__appels = [];
+    w.__lu = [];
+    w.__scan = "";
+    const envoyer = (detail: unknown, apres: number) =>
+      setTimeout(() => window.dispatchEvent(new CustomEvent("ragoria-android", { detail })), apres);
+    let ecoutes = 0;
+    w.RagoriaAndroid = {
+      barColor: () => undefined,
+      share: () => true,
+      server: () => location.origin,
+      voiceStart: () => {
+        ecoutes += 1;
+        w.__appels.push("ecoute");
+        if (ecoutes === 1) {
+          // Première écoute : copie du modèle, texte partiel, puis phrase reconnue.
+          envoyer({ type: "voice", event: "preparing" }, 50);
+          envoyer({ type: "voice", event: "listening" }, 1200);
+          envoyer({ type: "voice", event: "level", level: 0.6 }, 1300);
+          envoyer({ type: "voice", event: "partial", text: "quel est le loyer" }, 1400);
+          envoyer({ type: "voice", event: "result", text: "Quel est le loyer mensuel du bail ?" }, 3000);
+        } else {
+          envoyer({ type: "voice", event: "listening" }, 50);
+          envoyer({ type: "voice", event: "nothing" }, 600);
+        }
+        return "ok";
+      },
+      voiceFinish: () => void w.__appels.push("fini"),
+      voiceCancel: () => void w.__appels.push("annule"),
+      speak: (t: string) => {
+        w.__lu.push(t);
+        envoyer({ type: "speech", event: "done" }, 200);
+        return true;
+      },
+      speakStop: () => void w.__appels.push("silence"),
+      scan: () => {
+        w.__appels.push("scanner");
+        w.__scan = JSON.stringify({ id: "/__android/scan/0", name: (window as unknown as { __nomScan: string }).__nomScan, size: 900, pages: 2, text: true });
+        envoyer({ type: "scan", event: "done" }, 300);
+        return true;
+      },
+      pendingScan: () => {
+        const s = w.__scan;
+        w.__scan = "";
+        return s;
+      },
+    };
+    sessionStorage.setItem("ragoria-intro", "1");
+  });
+  return { context, page };
+}
+
+/** PDF minimal d'une page de texte (comme celui du scanner, sans l'image). */
+function pdfTexte(texte: string): Buffer {
+  const objets = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+  ];
+  const flux = `BT /F1 14 Tf 72 760 Td (${texte}) Tj ET`;
+  objets.push(`<< /Length ${flux.length} >>\nstream\n${flux}\nendstream`);
+  let pdf = "%PDF-1.4\n";
+  const pos: number[] = [];
+  objets.forEach((o, i) => {
+    pos.push(Buffer.byteLength(pdf, "latin1"));
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(pdf, "latin1");
+  pdf += `xref\n0 ${objets.length + 1}\n0000000000 65535 f \n${pos.map((p) => `${String(p).padStart(10, "0")} 00000 n \n`).join("")}`;
+  pdf += `trailer\n<< /Size ${objets.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, "latin1");
+}
+
+test("application Android : conversation vocale reconnue sur le téléphone, réponse lue par Android", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { context, page } = await appAndroid(browser);
+  let transcriptions = 0;
+  await page.route("**/api/v1/transcribe**", (route) => {
+    transcriptions += 1;
+    return route.fulfill({ json: { available: false, engine: null, reason: "désactivée" } });
+  });
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(info().alice);
+  await page.getByLabel("Mot de passe").fill(info().password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+
+  // Le micro est disponible même si la transcription en ligne ne l'est pas : la voix reste sur le téléphone.
+  const micro = page.getByRole("button", { name: "Conversation vocale" });
+  await expect(micro).toBeEnabled();
+  await micro.click();
+  await expect(page.getByText("Votre voix est reconnue sur ce téléphone")).toBeVisible();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.getByText("Préparation de la reconnaissance vocale")).toBeVisible();
+  await expect(page.locator(".voice-partial")).toHaveText("« quel est le loyer »");
+
+  // La phrase reconnue part comme une question écrite ; la réponse est lue par Android, sans références.
+  await expect(page.locator(".msg-user").last()).toContainText("Quel est le loyer mensuel du bail ?", { timeout: 20_000 });
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __lu: string[] }).__lu.join(" ")), { timeout: 10_000 }).toMatch(/\S/);
+  const lu = await page.evaluate(() => (window as unknown as { __lu: string[] }).__lu.join(" "));
+  expect(lu).not.toMatch(/\[\d+\]|\*\*/);
+
+  // Réécoute après la lecture ; personne ne parle : arrêt propre, message.
+  await expect(page.getByText("Je n'ai rien entendu")).toBeVisible({ timeout: 10_000 });
+  const appels = await page.evaluate(() => (window as unknown as { __appels: string[] }).__appels);
+  expect(appels.filter((a) => a === "ecoute")).toHaveLength(2);
+  expect(transcriptions).toBe(0); // aucun son ni aucune requête vers la transcription du serveur
+  await context.close();
+});
+
+test("application Android : scanner du téléphone, PDF déposé dans Mes documents", async ({ browser }) => {
+  await openUploads(browser);
+  const { context, page } = await appAndroid(browser);
+  const nom = `Scan essai ${Date.now() % 100000}.pdf`;
+  await page.addInitScript((n) => void ((window as unknown as { __nomScan: string }).__nomScan = n), nom);
+  await page.route("**/__android/scan/**", (route) =>
+    route.fulfill({ body: pdfTexte("Contrat de maintenance : factures payables a trente jours."), contentType: "application/pdf" }),
+  );
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(info().alice);
+  await page.getByLabel("Mot de passe").fill(info().password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+
+  await page.goto("/mes-documents");
+  await page.getByRole("button", { name: "Scanner un document" }).click();
+  // Le scanner de l'application remplace celui de la page ; le PDF revient et part tel quel.
+  await expect(page.getByRole("main").getByRole("status").first()).toContainText(
+    `« ${nom} » déposé (2 pages, texte reconnu sur le téléphone)`,
+  );
+  await expect(page.locator(".scan-sheet")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __appels: string[] }).__appels)).toContain("scanner");
+  await expect(page.getByText(nom, { exact: true })).toBeVisible();
+  await removeMine(page, nom);
   await context.close();
 });

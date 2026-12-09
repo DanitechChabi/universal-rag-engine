@@ -54,5 +54,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0048](ADR-0048-application-mobile.md) | Application mobile : installable et pensée pour le téléphone | acceptée |
 | [ADR-0049](ADR-0049-revue-de-design.md) | Revue de design : thème, typographie, écrans sur téléphone | acceptée |
 | [ADR-0050](ADR-0050-application-android.md) | Application Android : client natif léger, signé, distribué par le site | acceptée |
+| [ADR-0051](ADR-0051-android-voix-scanner.md) | Android : conversation vocale hors ligne et scanner intelligent | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

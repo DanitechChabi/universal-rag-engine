@@ -1,7 +1,14 @@
 # Ragoria pour Android
 
-Client natif léger : une WebView restreinte au serveur Ragoria choisi. Décision et sécurité :
-`docs/DECISIONS/ADR-0050-application-android.md`.
+Une WebView restreinte au serveur Ragoria choisi (ADR-0050). Depuis la 0.2.0, deux fonctions tournent
+sur le téléphone (ADR-0051) :
+
+- **conversation vocale** : reconnaissance du français par Vosk (modèle `vosk-model-small-fr-0.22`),
+  réponse lue par la synthèse vocale d'Android ;
+- **scanner intelligent** : détection de la feuille, redressement, rendus, puis reconnaissance du
+  texte par Tesseract (`tessdata_best` fra et eng). Le résultat est un PDF au texte sélectionnable.
+
+L'APK pèse environ 73 Mo, pour des bibliothèques natives arm64-v8a et armeabi-v7a.
 
 ## Construire
 
@@ -19,6 +26,10 @@ ANDROID_HOME=/chemin/vers/sdk ./apps/android/build.sh
   (PKCS12, alias `ragoria`). Sans ces variables, l'APK n'est pas signé et Android refusera de
   l'installer.
 - `versionCode` = nombre de commits. La version affichée vient de `version.txt`.
+- Les bibliothèques et données de l'ADR-0051 sont listées dans `deps.txt` (adresse et SHA-256). Elles
+  sont téléchargées une seule fois dans `DEPS_DIR` (défaut : `~/.cache/ragoria-android`), puis
+  vérifiées. Elles ne vont **jamais** dans Git. Une empreinte fausse arrête la construction.
+- Les tests JVM couvrent `Serveur` et `Feuille`, c'est-à-dire la détection de la feuille et les rendus.
 
 ## Construction par GitHub Actions
 
@@ -39,22 +50,31 @@ versions doivent être signées par la même clé. Empreinte SHA-256 du certific
 
 ## Publier une nouvelle version sur le site
 
+L'APK (≈ 73 Mo) est trop lourd pour Git. Il est servi depuis l'espace **public** Vercel Blob du
+site.
+
 1. Si besoin, augmenter `version.txt`.
-2. Récupérer l'artefact `ragoria-android` du workflow.
+2. Construire et signer l'APK, ou récupérer l'artefact `ragoria-android` du workflow.
 3. Vérifier la signature : `apksigner verify --print-certs` doit afficher l'empreinte ci-dessus.
-4. Remplacer `site/android/ragoria-android.apk` et mettre à jour la ligne « Préversion … » de
-   `site/index.html`.
-5. Committer, puis redéployer le site.
+4. Le téléverser dans l'espace public Vercel Blob, sous `android/ragoria-android-<version>.apk`.
+5. Dans le projet Vercel du site, régler `RAGORIA_ANDROID_URL` (adresse du fichier) et
+   `RAGORIA_ANDROID_VERSION`. Mettre à jour la ligne « Préversion … » de `site/index.html`, puis
+   redéployer le site.
 
 ## Essais
 
 Aucun émulateur n'est disponible dans l'environnement de développement. Les vérifications sont :
 
-- tests JVM ;
+- tests JVM (`Serveur`, `Feuille`) ;
+- reconnaissance vocale : le même modèle Vosk, essayé sur une phrase lue par synthèse, en tranches
+  de 100 ms comme sur le téléphone ;
+- scanner : la chaîne Java (détection, redressement, rendu) sur une photo de synthèse, puis
+  Tesseract `best` sur le résultat ;
 - `lint` Android : 0 erreur attendue ;
 - `aapt2 dump badging build/ragoria.apk` ;
 - `apksigner verify` ;
 - le parcours Playwright « application Android », qui simule l'application côté web.
 
 L'essai réel se fait sur un téléphone : premier écran, démonstration, connexion, scanner,
-« Partager vers Ragoria » depuis WhatsApp, micro, export d'une réponse.
+« Partager vers Ragoria » depuis WhatsApp, conversation vocale (y compris en mode avion), scanner
+(bords, coins, rendus, texte du PDF), export d'une réponse.

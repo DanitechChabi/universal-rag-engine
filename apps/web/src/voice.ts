@@ -1,6 +1,9 @@
 // Conversation vocale mains libres (ADR-0036) : écoute au micro, fin de phrase détectée au silence,
 // transcription par l'API (/transcribe), lecture de la réponse par la synthèse vocale du système.
 // Le son n'est conservé nulle part : il part une seule fois vers l'API puis il est abandonné.
+// Dans l'application Android (ADR-0051), la voix est reconnue sur le téléphone et la réponse lue par
+// la synthèse d'Android : voir ecouterNatif et lire.
+import { androidBridge, nativeVoice, onAndroidEvent } from "./android";
 import { raw } from "./api";
 
 export const MAX_SECONDES = 60; // limite de l'API et de la passerelle (4 Mo)
@@ -167,6 +170,61 @@ export async function ecouter(niveau?: (n: number) => void): Promise<Ecoute> {
   };
 }
 
+/** Écoute en cours, quel que soit le moteur : « J'ai fini » ou abandon. */
+export type Arret = { terminer: () => void; annuler: () => void };
+
+export type EcouteTexte = Arret & {
+  /** Texte reconnu, ou null si personne n'a parlé / écoute annulée ; rejet : message d'erreur. */
+  resultat: Promise<string | null>;
+};
+
+/**
+ * Écoute par l'application Android (ADR-0051) : reconnaissance sur le téléphone, texte partiel
+ * pendant qu'on parle, fin de phrase au silence. Le son ne quitte pas le téléphone.
+ */
+export function ecouterNatif(cb: {
+  niveau?: (n: number) => void;
+  partiel?: (texte: string) => void;
+  preparation?: (enCours: boolean) => void;
+}): EcouteTexte {
+  const pont = androidBridge();
+  let fini = false;
+  let desabonner: () => void = () => {};
+  let resoudre: (t: string | null) => void = () => {};
+  let rejeter: (e: Error) => void = () => {};
+  const resultat = new Promise<string | null>((ok, ko) => {
+    resoudre = ok;
+    rejeter = ko;
+  });
+  const terminer = (t: string | null, erreur?: string) => {
+    if (fini) return;
+    fini = true;
+    desabonner();
+    if (erreur) rejeter(new Error(erreur));
+    else resoudre(t);
+  };
+  desabonner = onAndroidEvent((e) => {
+    if (e.type !== "voice") return;
+    if (e.event === "preparing") cb.preparation?.(true);
+    else if (e.event === "listening") cb.preparation?.(false);
+    else if (e.event === "level") cb.niveau?.(e.level);
+    else if (e.event === "partial") cb.partiel?.(e.text);
+    else if (e.event === "result") terminer(e.text.trim() || null);
+    else if (e.event === "nothing" || e.event === "cancel") terminer(null);
+    else if (e.event === "error") terminer(null, e.message);
+  });
+  const etat = pont?.voiceStart?.() ?? "";
+  if (etat !== "ok" && etat !== "permission") terminer(null, "La reconnaissance vocale n'est pas disponible.");
+  return {
+    resultat,
+    terminer: () => pont?.voiceFinish?.(),
+    annuler: () => {
+      pont?.voiceCancel?.();
+      terminer(null);
+    },
+  };
+}
+
 /** Envoie le son à l'API : texte reconnu. */
 export async function transcrire(son: Blob, langue = "fr"): Promise<string> {
   const r = await raw(`/transcribe?language=${langue}`, { method: "POST", body: son, headers: { "Content-Type": son.type || "audio/webm" } });
@@ -180,7 +238,7 @@ function voixFrancaise(): SpeechSynthesisVoice | undefined {
 }
 
 export function lecturePossible(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return nativeVoice() || (typeof window !== "undefined" && "speechSynthesis" in window);
 }
 
 let interrompre: (() => void) | null = null;
@@ -189,6 +247,7 @@ let interrompre: (() => void) | null = null;
 export function lire(md: string): Promise<void> {
   const liste = phrases(texteALire(md));
   if (!lecturePossible() || !liste.length) return Promise.resolve();
+  if (nativeVoice()) return lireNatif(liste.join("\n"));
   const synthese = window.speechSynthesis;
   synthese.cancel();
   const voix = voixFrancaise();
@@ -219,6 +278,28 @@ export function lire(md: string): Promise<void> {
 export function lireStop(): void {
   const fin = interrompre;
   interrompre = null;
-  if (lecturePossible()) window.speechSynthesis.cancel();
+  if (nativeVoice()) androidBridge()?.speakStop?.();
+  else if (lecturePossible()) window.speechSynthesis.cancel();
   fin?.();
+}
+
+/** Lecture par la synthèse vocale d'Android : fin signalée par l'événement « speech ». */
+function lireNatif(texte: string): Promise<void> {
+  const pont = androidBridge();
+  if (interrompre) lireStop();
+  return new Promise((resolve) => {
+    let desabonner: () => void = () => {};
+    const garde = window.setTimeout(() => lireStop(), 8000 + texte.length * 110);
+    const fini = () => {
+      window.clearTimeout(garde);
+      desabonner();
+      if (interrompre === fini) interrompre = null;
+      resolve();
+    };
+    interrompre = fini;
+    desabonner = onAndroidEvent((e) => {
+      if (e.type === "speech" && e.event === "done") fini();
+    });
+    if (!pont?.speak?.(texte)) fini(); // synthèse absente : la conversation continue sans lecture
+  });
 }

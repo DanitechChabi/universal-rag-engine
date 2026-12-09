@@ -1,0 +1,12 @@
+# Dépendances de l'application Android (ADR-0051), téléchargées et vérifiées par build.sh.
+# Rien de tout cela n'est dans Git. Format : nom  sha256  adresse
+# Licences : Apache 2.0 (Vosk, modèle français, Tesseract4Android, Tesseract et ses données) ;
+# JNA : Apache 2.0 (au choix avec LGPL 2.1) ; androidx.annotation : Apache 2.0 (compilation seulement).
+vosk.aar        ab2f8b91ac8051561aa325546b35fed9a68b36b8121bac5c6fb927525c4adfad  https://repo1.maven.org/maven2/com/alphacephei/vosk-android/0.3.75/vosk-android-0.3.75.aar
+jna.aar         7f053e3ec99e14dd71259c82c1c8a02738d64a13c31226b2acc170f3060951e0  https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.18.1/jna-5.18.1.aar
+tesseract.aar   5bcff63c12baf46bfad9776292c93df62421cec3fe52eb62f03202f49bda8c34  https://jitpack.io/com/github/adaptech-cz/Tesseract4Android/tesseract4android/4.8.0/tesseract4android-4.8.0.aar
+annotation.jar  97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553  https://dl.google.com/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar
+vosk-fr.zip     cabf6180e177eb9b3a9a9d43a437bd5e549f3a7d09525e5d69a3fed787be12ad  https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
+fra.traineddata 907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913  https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/fra.traineddata
+eng.traineddata 8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba  https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/eng.traineddata
+pdf.ttf         c7845420925a23d88ed830a63957b8af85a66a8daf8d9fc90e843673b2ef1a59  https://raw.githubusercontent.com/tesseract-ocr/tesseract/main/tessdata/pdf.ttf

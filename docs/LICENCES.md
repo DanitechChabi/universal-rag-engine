@@ -67,6 +67,22 @@ Les modèles ne sont pas intégrés au code : ils sont téléchargés à l'insta
 révisions figées et vérifiés par SHA-256 (`fetch-models.sh`), ou fournis dans le paquet hors
 ligne avec leurs licences.
 
+## 4 bis. Application Android 0.2.0 (ADR-0051)
+
+Bibliothèques intégrées à l'APK, épinglées par SHA-256 dans `apps/android/deps.txt` :
+
+| Composant | Licence | Rôle |
+|---|---|---|
+| Vosk Android 0.3.75 (Kaldi) | Apache-2.0 | reconnaissance vocale sur le téléphone |
+| `vosk-model-small-fr-0.22` | Apache-2.0 | modèle de reconnaissance du français |
+| JNA 5.18.1 | Apache-2.0 (au choix, avec LGPL-2.1) | appel de la bibliothèque native de Vosk ; retenue sous Apache-2.0 |
+| Tesseract4Android 4.8.0 (Tesseract, Leptonica, libjpeg-turbo, libpng) | Apache-2.0, BSD-2, IJG/BSD, libpng | reconnaissance du texte du scanner |
+| `tessdata_best` fra et eng, `pdf.ttf` | Apache-2.0 | données de lecture et police invisible du PDF |
+| `androidx.annotation` | Apache-2.0 | compilation seulement |
+
+Rien sous AGPL ni SSPL. Les mentions des licences sont à reprendre dans l'écran « À propos » de
+l'application (action restante).
+
 ## 5. Police et vidéos de l'interface
 
 | Ressource | Licence | Remarque |

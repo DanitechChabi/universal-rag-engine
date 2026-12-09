@@ -33,6 +33,8 @@ import java.util.Map;
  */
 final class Partage {
     static final String PREFIXE = "/__android/partage/";
+    /** PDF produits par le scanner (ADR-0051), remis à « Mes documents » par la même voie. */
+    static final String PREFIXE_SCAN = "/__android/scan/";
     private static final long MAX_FICHIER = 64L * 1024 * 1024;
 
     private static final class Element {
@@ -48,6 +50,13 @@ final class Partage {
     }
 
     private final List<Element> elements = new ArrayList<>();
+    private final List<Element> scans = new ArrayList<>();
+
+    /** Enregistre un PDF scanné ; renvoie son adresse interne. */
+    synchronized String ajouterScan(File fichier, String nom) {
+        scans.add(new Element(fichier, nom, "application/pdf"));
+        return PREFIXE_SCAN + (scans.size() - 1);
+    }
     private String titre = "";
     private String texte = "";
     private boolean present;
@@ -141,6 +150,17 @@ final class Partage {
 
     /** Réponses aux requêtes de la page /partager ; null si le chemin n'est pas le nôtre. */
     synchronized WebResourceResponse repondre(Context c, String chemin) {
+        if (chemin != null && chemin.startsWith(PREFIXE_SCAN)) {
+            try {
+                int k = Integer.parseInt(chemin.substring(PREFIXE_SCAN.length()));
+                if (k >= 0 && k < scans.size() && scans.get(k).fichier.isFile()) {
+                    return reponse(200, "application/pdf", new FileInputStream(scans.get(k).fichier));
+                }
+            } catch (NumberFormatException | FileNotFoundException ignore) {
+                // introuvable
+            }
+            return reponse(404, "text/plain", new ByteArrayInputStream(new byte[0]));
+        }
         if (chemin == null || !chemin.startsWith(PREFIXE)) return null;
         String reste = chemin.substring(PREFIXE.length());
         if ("meta".equals(reste)) {

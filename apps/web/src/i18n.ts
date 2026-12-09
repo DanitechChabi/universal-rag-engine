@@ -186,6 +186,10 @@ export const t = {
     limits: (formats: string, mb: number) => `${formats} · ${mb} Mo au plus`,
     sending: "Envoi en cours…",
     sent: (name: string) => `« ${name} » déposé : il sera interrogeable dans quelques instants.`,
+    scanSending: "Envoi du scan…",
+    scanSent: (name: string, pages: number, text: boolean) =>
+      `« ${name} » déposé (${pages} page${pages > 1 ? "s" : ""}${text ? ", texte reconnu sur le téléphone" : ""}) : il sera interrogeable dans quelques instants.`,
+    scanLost: "Le scan n'a pas pu être récupéré. Recommencez, s'il vous plaît.",
     removed: (name: string) => `« ${name} » supprimé.`,
     confirmDelete: (name: string) => `Supprimer « ${name} » ? Il ne sera plus utilisé dans vos réponses.`,
     delete: "Supprimer",
@@ -472,9 +476,12 @@ export const t = {
     button: "Conversation vocale",
     info:
       "Conversation vocale : parlez, Ragoria vous répond à voix haute puis vous réécoute. Votre voix est transcrite par l'IA en ligne d'Archivexa, par une connexion chiffrée, sans être conservée ; la réponse est lue par votre appareil. Le navigateur va vous demander l'accès au micro.",
+    infoNative:
+      "Conversation vocale : parlez, Ragoria vous répond à voix haute puis vous réécoute. Votre voix est reconnue sur ce téléphone : le son ne le quitte pas et n'est pas conservé. Seule la question, une fois écrite, part vers Ragoria. Le téléphone va vous demander l'accès au micro.",
     start: "Commencer",
     cancel: "Annuler",
     states: {
+      preparation: "Préparation de la reconnaissance vocale (une seule fois)…",
       ecoute: "Je vous écoute…",
       transcription: "Je transcris…",
       reponse: "Je cherche dans vos documents…",

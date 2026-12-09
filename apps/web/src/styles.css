@@ -856,6 +856,14 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .voice-actions { display: flex; gap: 6px; margin-left: auto; }
 .voice-actions .btn { padding: 5px 12px; font-size: 13px; }
 .voice-state { font-weight: 600; }
+/* Texte reconnu pendant qu'on parle (application Android, ADR-0051) : deux lignes au plus. */
+.voice-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.voice-partial {
+  color: var(--text-2); font-size: 13.5px; line-height: 1.4; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; animation: voix-partiel .2s ease-out;
+}
+@keyframes voix-partiel { from { opacity: .4; } }
+.voice-bar.preparation .voice-wave i { animation: voix-attente 1s ease-in-out infinite; height: 6px; }
 .voice-wave { display: inline-flex; align-items: center; gap: 3px; height: 22px; --niveau: 0; }
 .voice-wave i {
   width: 4px; border-radius: 2px; background: var(--gold); height: calc(5px + 17px * var(--niveau));

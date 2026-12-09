@@ -62,6 +62,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import org.json.JSONException;
+import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -74,7 +76,8 @@ import java.util.concurrent.Executors;
 /**
  * Ragoria pour Android (ADR-0050) : l'interface du serveur Ragoria de l'organisation, dans un
  * affichage web restreint à ce seul serveur, avec ce que le téléphone apporte : appareil photo,
- * fichiers, téléchargements, micro, « Partager vers Ragoria ». Aucune bibliothèque tierce.
+ * fichiers, téléchargements, micro, « Partager vers Ragoria ». ADR-0051 : conversation vocale et
+ * scanner sur le téléphone (Voix, ScanActivity).
  */
 public final class MainActivity extends Activity {
     private static final String PREFS = "ragoria";
@@ -82,6 +85,8 @@ public final class MainActivity extends Activity {
     static final String DEMO = "https://ragoria.go.altare.global";
     private static final int REQ_FICHIERS = 1;
     private static final int REQ_MICRO = 2;
+    private static final int REQ_SCAN = 3;
+    private static final int REQ_MICRO_NATIF = 4;
 
     private static final int ARDOISE = 0xFF131313;
     private static final int OR = 0xFFE9B949;
@@ -105,6 +110,9 @@ public final class MainActivity extends Activity {
     private PermissionRequest demandeMicro;
     private int couleurBarres;
     private boolean pageChargee;
+    private Voix voix;
+    /** PDF scanné en attente d'être repris par « Mes documents » (JSON), ou null. */
+    private String scanEnAttente;
 
     // ------------------------------------------------------------------ cycle de vie
 
@@ -116,7 +124,10 @@ public final class MainActivity extends Activity {
         appliquerBarres(nuit() ? 0xFF0A0A0A : 0xFFF3F2EE);
         installerMarges();
         nettoyerPhotos();
+        nettoyerScans();
         registrerTelechargements();
+        voix = new Voix(this, this::emettre);
+        voix.preparerLecture();
         serveur = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CLE_SERVEUR, null);
         Intent i = getIntent();
         if (Partage.estPartage(i)) recevoirPartage(i);
@@ -135,6 +146,9 @@ public final class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
+        // Le micro ne reste jamais ouvert, ni la lecture en cours, quand l'application passe derrière.
+        voix.annuler();
+        voix.arreterLecture();
         if (web != null) web.onPause();
     }
 
@@ -152,6 +166,7 @@ public final class MainActivity extends Activity {
             // pas enregistré
         }
         fond.shutdownNow();
+        voix.liberer();
         if (web != null) web.destroy();
         super.onDestroy();
     }
@@ -646,6 +661,95 @@ public final class MainActivity extends Activity {
         public String server() {
             return serveur == null ? "" : serveur;
         }
+
+        /** Écoute sur le téléphone (ADR-0051) : « ok », ou « permission » si le micro est demandé. */
+        @JavascriptInterface
+        public String voiceStart() {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                ui.post(() -> requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, REQ_MICRO_NATIF));
+                return "permission";
+            }
+            voix.ecouter();
+            return "ok";
+        }
+
+        @JavascriptInterface
+        public void voiceFinish() {
+            voix.terminer();
+        }
+
+        @JavascriptInterface
+        public void voiceCancel() {
+            voix.annuler();
+        }
+
+        /** Lecture à voix haute d'un texte déjà nettoyé par la page ; false si la synthèse manque. */
+        @JavascriptInterface
+        public boolean speak(String texte) {
+            if (texte == null || texte.length() > 200_000) return false;
+            return voix.lireTexte(texte);
+        }
+
+        @JavascriptInterface
+        public void speakStop() {
+            voix.arreterLecture();
+        }
+
+        /** Ouvre le scanner (ADR-0051) ; le PDF revient par l'événement « scan ». */
+        @JavascriptInterface
+        public boolean scan() {
+            ui.post(() -> {
+                try {
+                    startActivityForResult(new Intent(MainActivity.this, ScanActivity.class), REQ_SCAN);
+                } catch (ActivityNotFoundException ignore) {
+                    // impossible : activité interne
+                }
+            });
+            return true;
+        }
+
+        /** PDF scanné à reprendre (une seule fois) : {id, name, size, pages, text} ou chaîne vide. */
+        @JavascriptInterface
+        public String pendingScan() {
+            String s = scanEnAttente;
+            scanEnAttente = null;
+            return s == null ? "" : s;
+        }
+    }
+
+    /** Événement vers la page : window « ragoria-android », detail = o. */
+    private void emettre(JSONObject o) {
+        String js = "window.dispatchEvent(new CustomEvent('ragoria-android',{detail:" + o + "}))";
+        ui.post(() -> {
+            if (web != null && pageChargee) web.evaluateJavascript(js, null);
+        });
+    }
+
+    private void nettoyerScans() {
+        File[] l = new File(getCacheDir(), "scans").listFiles();
+        long limite = System.currentTimeMillis() - 24L * 3600 * 1000;
+        if (l != null) for (File f : l) if (f.lastModified() < limite) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+    }
+
+    private void recevoirScan(int res, Intent data) {
+        try {
+            if (res != RESULT_OK || data == null || data.getStringExtra(ScanActivity.EXTRA_CHEMIN) == null) {
+                emettre(new JSONObject().put("type", "scan").put("event", "cancel"));
+                return;
+            }
+            File f = new File(data.getStringExtra(ScanActivity.EXTRA_CHEMIN));
+            String nom = data.getStringExtra(ScanActivity.EXTRA_NOM);
+            String id = partage.ajouterScan(f, nom);
+            scanEnAttente = new JSONObject().put("id", id).put("name", nom).put("size", f.length())
+                    .put("pages", data.getIntExtra(ScanActivity.EXTRA_PAGES, 1))
+                    .put("text", data.getBooleanExtra(ScanActivity.EXTRA_TEXTE, false)).toString();
+            // L'application a pu être fermée pendant le scan : on rouvre « Mes documents ».
+            if (web == null || !pageChargee) ouvrir("/mes-documents");
+            else emettre(new JSONObject().put("type", "scan").put("event", "done"));
+        } catch (JSONException ignore) {
+            // valeurs simples : n'arrive pas
+        }
     }
 
     // ------------------------------------------------------------------ fichiers et appareil photo
@@ -701,6 +805,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_SCAN) {
+            recevoirScan(res, data);
+            return;
+        }
         if (req != REQ_FICHIERS || rappelFichiers == null) return;
         Uri[] choisis = null;
         if (res == RESULT_OK) {
@@ -726,6 +834,17 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_MICRO_NATIF) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) voix.ecouter();
+            else {
+                try {
+                    emettre(new JSONObject().put("type", "voice").put("event", "error").put("message", "L'accès au micro a été refusé."));
+                } catch (JSONException ignore) {
+                    // n'arrive pas
+                }
+            }
+            return;
+        }
         if (req != REQ_MICRO || demandeMicro == null) return;
         if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) demandeMicro.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
         else demandeMicro.deny();

@@ -26,10 +26,11 @@ pays, usage, accord). Les réponses sont enregistrées dans l'espace **privé** 
 de l'installateur est remise. Cette adresse n'est écrite nulle part dans le code : réglage
 `RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`).
 
-Le bouton **Android** ouvre le même formulaire (champ `plateforme: "android"`). Il remet
-`site/android/ragoria-android.apk`, servi avec le type MIME Android (`vercel.json`). On peut aussi
-définir `RAGORIA_ANDROID_URL` (et `RAGORIA_ANDROID_VERSION`) pour servir le fichier ailleurs. Mise à
-jour du fichier : voir `apps/android/README.md`.
+Le bouton **Android** ouvre le même formulaire (champ `plateforme: "android"`). Depuis la 0.2.0
+(≈ 73 Mo, ADR-0051), l'APK n'est plus dans Git : il est servi depuis l'espace **public** Vercel Blob,
+réglages `RAGORIA_ANDROID_URL` et `RAGORIA_ANDROID_VERSION` du projet. Sans ces réglages, le site
+remet l'ancien `site/android/ragoria-android.apk` (0.1.0, servi avec le type MIME Android par
+`vercel.json`). Mise à jour : voir `apps/android/README.md`.
 
 - **Voir les téléchargements** : vercel.com → Storage → `ragoria-prospects` → dossier `prospects/`
   (une fiche par personne) et `telechargements/` (chaque nouveau téléchargement d'un visiteur connu).

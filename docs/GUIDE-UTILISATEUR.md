@@ -201,6 +201,22 @@ Ragoria s'installe comme une application, sans boutique (ADR-0048) :
   avec son identifiant Ragoria, car Google n'autorise pas sa connexion dans une application de ce
   type.
 
+Dans l'application Android 0.2.0 (ADR-0051), la voix et le scanner fonctionnent **sur le
+téléphone** :
+
+- **Parler avec l'assistant** : touchez le micro. Au tout premier usage, l'application prépare la
+  reconnaissance du français (quelques secondes). Le texte s'affiche pendant que vous parlez ; une
+  courte pause termine la question. La réponse est lue par la voix d'Android, puis l'écoute reprend
+  pour la question suivante. Votre voix ne quitte pas le téléphone, même sans réseau. Touchez
+  « J'ai fini » pour envoyer tout de suite, ou « Arrêter » pour sortir.
+- **Scanner intelligent** (« Mes documents » → « Scanner ») : photographiez la page ; les bords de
+  la feuille sont détectés et la page est redressée. Ajustez les coins si besoin (une loupe aide à
+  viser), choisissez le rendu (Document, Couleur, Noir et blanc) et la langue du texte, ajoutez
+  d'autres pages, puis « Terminer ». Le texte est reconnu sur le téléphone : le PDF déposé dans
+  « Mes documents » est déjà lisible et cherchable.
+- L'application pèse environ 73 Mo (modèle de reconnaissance vocale et données de lecture du
+  texte) : téléchargez-la de préférence en Wi-Fi.
+
 Une fois installé :
 
 - **Scanner un document** (« Mes documents », ou appui long sur l'icône → « Scanner ») :

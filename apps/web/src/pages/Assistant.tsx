@@ -9,7 +9,7 @@ import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { useAuth } from "../auth";
 import { openHref, streamChat, type Citation, type ModelInfo } from "../chat";
 import { suggestions, type SuggestedDoc } from "../suggestions";
-import { ecouter, lire, lireStop, micPossible, transcrire, type Disponibilite, type Ecoute } from "../voice";
+import { ecouter, ecouterNatif, lire, lireStop, micPossible, transcrire, type Arret, type Disponibilite } from "../voice";
 import {
   IconAlert,
   IconAnchor,
@@ -40,7 +40,7 @@ import {
 } from "../components/icons";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
-import { isAndroidApp } from "../android";
+import { isAndroidApp, nativeVoice } from "../android";
 import { shareText } from "../pwa";
 
 // Feuille de partage du système : téléphones et tablettes (ADR-0048).
@@ -400,16 +400,19 @@ export function Assistant() {
 
   // Conversation vocale mains libres (ADR-0036) : écoute → transcription → question → lecture → écoute…
   const av = t.voice;
+  // Application Android (ADR-0051) : reconnaissance et lecture sur le téléphone, sans l'API.
+  const natif = nativeVoice();
   const dictee = useQuery({
     queryKey: ["transcribe"],
     queryFn: () => api<Disponibilite>("/transcribe"),
-    enabled: micPossible(),
+    enabled: micPossible() && !natif,
     staleTime: 60_000,
   });
-  const [vocal, setVocal] = useState<null | "info" | "ecoute" | "transcription" | "reponse" | "lecture">(null);
+  const [vocal, setVocal] = useState<null | "info" | "preparation" | "ecoute" | "transcription" | "reponse" | "lecture">(null);
   const [niveau, setNiveau] = useState(0);
+  const [partiel, setPartiel] = useState("");
   const [vocalErreur, setVocalErreur] = useState<string | null>(null);
-  const voix = useRef<{ actif: boolean; ecoute: Ecoute | null }>({ actif: false, ecoute: null });
+  const voix = useRef<{ actif: boolean; ecoute: Arret | null }>({ actif: false, ecoute: null });
 
   function arreterVocal() {
     voix.current.actif = false;
@@ -418,6 +421,7 @@ export function Assistant() {
     lireStop();
     setVocal(null);
     setNiveau(0);
+    setPartiel("");
   }
   useEffect(() => () => arreterVocal(), []);
 
@@ -448,29 +452,49 @@ export function Assistant() {
     abortRef.current?.abort();
     while (voix.current.actif) {
       setVocal("ecoute");
-      let ecoute: Ecoute;
-      try {
-        ecoute = await ecouter(setNiveau);
-      } catch {
-        setVocalErreur(av.micRefused);
-        break;
-      }
-      voix.current.ecoute = ecoute;
-      const son = await ecoute.resultat;
-      voix.current.ecoute = null;
-      setNiveau(0);
-      if (!voix.current.actif) break;
-      if (!son) {
-        setVocalErreur(av.nothingHeard);
-        break;
-      }
-      setVocal("transcription");
-      let texte: string;
-      try {
-        texte = await transcrire(son);
-      } catch (err) {
-        setVocalErreur(err instanceof ApiError ? err.message : av.failed);
-        break;
+      setPartiel("");
+      let texte: string | null;
+      if (natif) {
+        const e = ecouterNatif({ niveau: setNiveau, partiel: setPartiel, preparation: (p) => setVocal(p ? "preparation" : "ecoute") });
+        voix.current.ecoute = e;
+        try {
+          texte = await e.resultat;
+        } catch (err) {
+          voix.current.ecoute = null;
+          setVocalErreur(err instanceof Error && err.message ? err.message : av.micRefused);
+          break;
+        }
+        voix.current.ecoute = null;
+        setNiveau(0);
+        if (!voix.current.actif) break;
+        if (!texte) {
+          setVocalErreur(av.nothingHeard);
+          break;
+        }
+      } else {
+        let ecoute: Awaited<ReturnType<typeof ecouter>>;
+        try {
+          ecoute = await ecouter(setNiveau);
+        } catch {
+          setVocalErreur(av.micRefused);
+          break;
+        }
+        voix.current.ecoute = ecoute;
+        const son = await ecoute.resultat;
+        voix.current.ecoute = null;
+        setNiveau(0);
+        if (!voix.current.actif) break;
+        if (!son) {
+          setVocalErreur(av.nothingHeard);
+          break;
+        }
+        setVocal("transcription");
+        try {
+          texte = await transcrire(son);
+        } catch (err) {
+          setVocalErreur(err instanceof ApiError ? err.message : av.failed);
+          break;
+        }
       }
       if (!voix.current.actif) break;
       if (!texte) continue;
@@ -483,12 +507,13 @@ export function Assistant() {
     arreterVocal();
   }
 
-  const micDispo = micPossible() && dictee.data;
+  const micDispo = natif || (micPossible() && dictee.data);
+  const micActif = natif || !!dictee.data?.available;
   const vocalBar = vocal && (
     <div className={`voice-bar ${vocal}`} role="status" aria-live="polite">
       {vocal === "info" ? (
         <>
-          <p className="voice-info">{av.info}</p>
+          <p className="voice-info">{natif ? av.infoNative : av.info}</p>
           <div className="voice-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setVocal(null)}>
               {av.cancel}
@@ -507,7 +532,10 @@ export function Assistant() {
             <i />
             <i />
           </span>
-          <span className="voice-state">{av.states[vocal]}</span>
+          <span className="voice-text">
+            <span className="voice-state">{av.states[vocal]}</span>
+            {vocal === "ecoute" && partiel && <span className="voice-partial">« {partiel} »</span>}
+          </span>
           <div className="voice-actions">
             {vocal === "ecoute" && (
               <button type="button" className="btn btn-ghost" onClick={() => voix.current.ecoute?.terminer()}>
@@ -712,9 +740,9 @@ export function Assistant() {
               className="mic-btn"
               type="button"
               onClick={demarrerVocal}
-              disabled={!dictee.data!.available}
+              disabled={!micActif}
               aria-label={av.button}
-              title={dictee.data!.available ? av.button : (dictee.data!.reason ?? av.button)}
+              title={micActif ? av.button : (dictee.data?.reason ?? av.button)}
             >
               <IconMic />
             </button>

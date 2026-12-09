@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, del, raw } from "../api";
+import { androidBridge, nativeScanner, onAndroidEvent, takePendingScan } from "../android";
 import { useAuth, ORG_ADMIN } from "../auth";
 import { DesktopOnlyCard } from "../components/DesktopOnly";
 import { IconCamera, IconDrive, IconTrash, IconUpload } from "../components/icons";
@@ -71,10 +72,46 @@ export function MyDocuments() {
     else setNotice({ tone: "error", text: m.closed });
   }, [shared, d?.enabled]);
 
+  // Scanner : celui de l'application Android s'il existe (bords, redressement, texte reconnu sur le
+  // téléphone, ADR-0051), sinon celui de la page (ADR-0048).
+  const natifScan = nativeScanner();
+  function scanner() {
+    setNotice(null);
+    if (natifScan) androidBridge()?.scan?.();
+    else setScanning([]);
+  }
+
+  /** PDF rendu par le scanner de l'application : déposé tel quel. */
+  const repris = useRef(false);
+  async function reprendreScan() {
+    if (repris.current) return;
+    repris.current = true;
+    try {
+      const scan = await takePendingScan();
+      if (!scan) return;
+      setSending(true);
+      setProgress(m.scanSending);
+      if (await upload(scan.file)) setNotice({ tone: "ok", text: m.scanSent(scan.file.name, scan.info.pages, scan.info.text) });
+    } catch {
+      setNotice({ tone: "error", text: m.scanLost });
+    } finally {
+      setSending(false);
+      setProgress(null);
+      repris.current = false;
+    }
+  }
+  useEffect(() => {
+    if (!natifScan || !d?.enabled) return;
+    void reprendreScan(); // l'application a pu être fermée pendant le scan
+    return onAndroidEvent((e) => {
+      if (e.type === "scan" && e.event === "done") void reprendreScan();
+    });
+  }, [natifScan, d?.enabled]);
+
   // Raccourci « Scanner un document » de l'application installée (ADR-0048).
   useEffect(() => {
     if (params.get("scanner") && d?.enabled && !desktopOnly) {
-      setScanning([]);
+      scanner();
       params.delete("scanner");
       setParams(params, { replace: true });
     }
@@ -200,7 +237,7 @@ export function MyDocuments() {
                     />
                     <div className="upload-actions">
                       {!desktopOnly && (
-                        <button className="btn btn-primary" type="button" disabled={sending || scanning !== null} onClick={() => setScanning([])}>
+                        <button className="btn btn-primary" type="button" disabled={sending || scanning !== null} onClick={scanner}>
                           <IconCamera /> {m.scan}
                         </button>
                       )}
