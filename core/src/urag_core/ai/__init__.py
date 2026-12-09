@@ -74,6 +74,17 @@ class ModelSpec:
         return (tokens_in * (self.input_cost_per_mtok or 0) + tokens_out * (self.output_cost_per_mtok or 0)) / 1e6
 
 
+@dataclass(frozen=True)
+class Requester:
+    """Auteur d'une demande, pour les quotas par personne de la passerelle Archivexa (ADR-0059).
+
+    ``person`` est une empreinte (ni identifiant ni nom) ; rien n'est transmis aux autres fournisseurs.
+    """
+
+    person: str
+    admin: bool = False
+
+
 @dataclass
 class ChatResult:
     tokens_in: int = 0
@@ -81,6 +92,7 @@ class ChatResult:
     latency_ms: int = 0
     model: ModelSpec | None = None
     finish_reason: str | None = None  # ex. STOP, MAX_TOKENS, RECITATION, SAFETY (fournisseur)
+    requester: Requester | None = None
 
     @property
     def incomplete(self) -> bool:
@@ -250,15 +262,25 @@ class OpenAICompatibleAdapter:
         api_key: str | None = None,
         transport: httpx.BaseTransport | None = None,
         key_check_path: str = "/models",
+        identify: bool = False,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._key = api_key
+        # Passerelle Archivexa seulement : empreinte de la personne et rôle, pour ses quotas (ADR-0059).
+        self._identify = identify
         self._client = httpx.Client(transport=transport, timeout=300.0)
         # Chemin qui exige une clé valide (la liste des modèles d'OpenRouter est publique : « /key »).
         self._key_check = key_check_path
 
     def _headers(self) -> dict[str, str]:
         return {"authorization": f"Bearer {self._key}"} if self._key else {}
+
+    def _chat_headers(self, result: ChatResult) -> dict[str, str]:
+        h = self._headers()
+        if self._identify and result.requester is not None:
+            h["x-ragoria-personne"] = result.requester.person
+            h["x-ragoria-role"] = "admin" if result.requester.admin else "membre"
+        return h
 
     def health(self) -> bool:
         try:
@@ -286,7 +308,11 @@ class OpenAICompatibleAdapter:
         }
         try:
             with self._client.stream(
-                "POST", f"{self.base_url}/chat/completions", headers=self._headers(), json=body, timeout=model.timeout_s
+                "POST",
+                f"{self.base_url}/chat/completions",
+                headers=self._chat_headers(result),
+                json=body,
+                timeout=model.timeout_s,
             ) as r:
                 if r.status_code != 200:
                     r.read()
@@ -558,6 +584,7 @@ class ModelRouter:
         requested: str | None = None,
         queue_timeout_s: float = 120.0,
         allow_external: bool = True,
+        requester: Requester | None = None,
     ) -> tuple[ChatResult, Iterator[str]]:
         """Choisit le modèle autorisé et renvoie (résultat, flux de texte).
 
@@ -571,7 +598,7 @@ class ModelRouter:
         first_locality = models[0].locality
         if first_locality == "local" and not policy.allow_fallback_to_external:
             models = [m for m in models if m.locality == "local"]
-        result = ChatResult()
+        result = ChatResult(requester=requester)
 
         def stream() -> Iterator[str]:
             errors = []

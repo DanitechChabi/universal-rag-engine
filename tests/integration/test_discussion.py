@@ -34,6 +34,7 @@ class Interlocuteur:
 
     def chat(self, model, messages, result: ChatResult):
         self.last = messages
+        self.requester = result.requester
         result.tokens_in, result.tokens_out = 50, 20
         last = messages[-1].content
         if "QUESTION :" in last:  # mode « Question » : documents seulement, ici insuffisants
@@ -105,6 +106,9 @@ def test_discussion(env):
     assert "https://x.exemple" in d["done"]["answer"]  # dans un bloc de code : laissé intact
     assert d["citations"]["items"] == []
     conv = d["meta"]["conversation_id"]
+    # Quotas de la passerelle (ADR-0059) : empreinte de la personne (jamais son identifiant), rôle admin.
+    awa = model.requester
+    assert awa.admin is True and len(awa.person) == 32 and str(env["org"]) not in awa.person
 
     # 2. Conversation suivie : le modèle reçoit les échanges précédents.
     d = _say(env, "et en bleu plus clair ?", conversation=conv)
@@ -123,6 +127,7 @@ def test_discussion(env):
     d = _say(env, "rappelle-moi le loyer du bail commercial", headers=env["bob"])
     assert "EXTRAITS" not in model.last[-1].content
     assert d["citations"]["items"] == []
+    assert model.requester.admin is False and model.requester.person != awa.person
 
     # 5. Le mode « Question » reste strict : rien hors des documents.
     d = _say(env, "crée moi une page css", task=None)

@@ -65,7 +65,14 @@ def build_adapter(kind: str, endpoint: str | None, api_key: str | None) -> Provi
         base = endpoint or DEFAULT_ENDPOINTS.get(kind)
         if not base:
             raise ValueError("adresse de l'API requise")
-        return OpenAICompatibleAdapter(base, api_key, key_check_path="/key" if kind == "openrouter" else "/models")
+        from .online import gateway_url  # import local : online importe ce module
+
+        return OpenAICompatibleAdapter(
+            base,
+            api_key,
+            key_check_path="/key" if kind == "openrouter" else "/models",
+            identify=base.rstrip("/") == gateway_url(),
+        )
     raise ValueError(f"fournisseur non pris en charge : {kind}")
 
 

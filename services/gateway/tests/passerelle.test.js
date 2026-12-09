@@ -112,6 +112,53 @@ test("inscriptions d'essai limitées par adresse et par jour", async () => {
   assert.equal((await inscrireEssai(req("/v1/essai", { installation: "pas-un-uuid" }), { env: e, store, maintenant: T0 })).status, 400);
 });
 
+test("quotas par personne (ADR-0059) : administrateur plus large, plafond commun à l'installation", async () => {
+  const store = memoire();
+  const e = env({ ESSAI_QUESTIONS_ADMIN_PAR_JOUR: "5", ESSAI_QUESTIONS_INSTALLATION_PAR_JOUR: "10" });
+  const jeton = await jetonEssai(store, e);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const ctx = { env: e, store, fetchFn: f.fn, maintenant: T0 };
+  const poser = (personne, role) => completer(req("/v1/chat/completions", question, {
+    authorization: `Bearer ${jeton}`, ...(personne ? { "x-ragoria-personne": personne } : {}), ...(role ? { "x-ragoria-role": role } : {}),
+  }), ctx);
+  const alice = "a".repeat(32), bob = "b".repeat(32), chef = "c".repeat(32);
+
+  // Membre : 3 questions ; un autre membre a les siennes.
+  for (let i = 0; i < 3; i++) assert.equal((await poser(alice, "membre")).status, 200);
+  const refus = await poser(alice, "membre");
+  assert.equal(refus.status, 429);
+  assert.match((await refus.json()).error.message, /\(3 questions\)/);
+  assert.equal((await poser(bob, "membre")).status, 200);
+
+  // Administrateur : 5 questions, et l'en-tête « restant » en tient compte.
+  for (let i = 0; i < 4; i++) assert.equal((await poser(chef, "admin")).status, 200);
+  const cinquieme = await poser(chef, "admin");
+  assert.equal(cinquieme.status, 200);
+  assert.equal(cinquieme.headers.get("x-ragoria-restant"), "0");
+  const refusAdmin = await poser(chef, "admin");
+  assert.equal(refusAdmin.status, 429);
+  assert.match((await refusAdmin.json()).error.message, /5 questions pour un administrateur/);
+
+  // Plafond de l'installation : 10 questions pour tout le monde (3 + 2 + 5), quelles que soient les personnes déclarées.
+  assert.equal((await poser(bob, "membre")).status, 200);
+  const plein = await poser("d".repeat(32), "admin");
+  assert.equal(plein.status, 429);
+  assert.match((await plein.json()).error.message, /installation atteint \(10 questions/);
+
+  // Empreinte invalide : traitée comme un serveur ancien (compteur unique), jamais comme un administrateur.
+  const store2 = memoire();
+  const jeton2 = await jetonEssai(store2, e);
+  const ctx2 = { env: e, store: store2, fetchFn: f.fn, maintenant: T0 };
+  const brut = (personne) => completer(req("/v1/chat/completions", question, {
+    authorization: `Bearer ${jeton2}`, "x-ragoria-personne": personne, "x-ragoria-role": "admin" }), ctx2);
+  for (let i = 0; i < 3; i++) assert.equal((await brut(`pas une empreinte ${i}`)).status, 200);
+  assert.equal((await brut("encore autre chose")).status, 429, "quota de membre, partagé");
+
+  // Le lendemain, tout repart.
+  assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}`, "x-ragoria-personne": alice }),
+    { ...ctx, maintenant: T0 + 86400 })).status, 200);
+});
+
 test("tous les fournisseurs indisponibles : message clair, quota non décompté", async () => {
   const store = memoire();
   const jeton = await jetonEssai(store);

@@ -181,8 +181,10 @@ répond. Effet immédiat.
 Ragoria est livré avec l'**IA en ligne fournie par Archivexa** active par défaut (ADR-0035) : elle
 répond sans installation de modèle sur la machine. Les questions et extraits passent par la
 passerelle d'Archivexa par une connexion chiffrée, **sans y être conservés** ; l'utilisateur en est
-informé dans la zone de saisie et chaque appel est tracé. Quota d'essai : 10 questions par jour
-pendant 7 jours par installation ; ensuite, selon la licence.
+informé dans la zone de saisie et chaque appel est tracé. Quotas d'essai, pendant 7 jours
+(ADR-0059) : 10 questions par jour **pour chaque personne**, 50 pour un administrateur, et au plus
+100 pour toute l'installation ; ensuite, selon la licence. Seule une empreinte anonyme de la personne
+et son rôle sont transmis à la passerelle, pour ce décompte.
 
 **La désactiver** : passer la politique en « IA locale uniquement », ou installer le serveur avec
 `--ia-locale`, ou définir `URAG_ONLINE_AI=0`.

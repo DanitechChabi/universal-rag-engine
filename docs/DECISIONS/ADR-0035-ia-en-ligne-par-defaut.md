@@ -87,7 +87,7 @@ Pour un client sensible, l'administrateur passe en IA locale.
 
 | Paramètre | Valeur |
 |---|---|
-| Essai | **10 questions par jour pendant 7 jours** par installation |
+| Essai | **10 questions par jour pendant 7 jours** par installation (remplacé par ADR-0059 : par personne, 50 pour un administrateur, plafond de 100 par installation) |
 | Plafond global | **0 $** : offres gratuites uniquement (décision du 2 décembre 2026) ; quand toutes les offres du jour sont épuisées, refus poli jusqu'au lendemain |
 | Éditions | Windows et Serveur : IA en ligne par défaut ; locale par configuration |
 | Fournisseurs | offres gratuites de plusieurs fournisseurs en relais (un compte Archivexa gratuit chacun : OpenRouter, Groq, Mistral, Cerebras…), retenus seulement s'ils déclarent ne pas entraîner sur les données ; OpenRouter : réglage excluant les fournisseurs qui conservent ou entraînent |

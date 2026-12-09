@@ -45,7 +45,7 @@ service en cause dans `services`.
 | « Le modèle de réponse est indisponible » | Ollama arrêté, modèle non téléchargé, fournisseur externe en panne ou clé refusée | Administration → Intelligence artificielle → **Tester** chaque modèle ; serveur : `sudo docker compose logs ollama` et `sudo docker compose exec ollama ollama list` |
 | Windows : la recherche marche mais aucune réponse n'est rédigée | ni Ollama sur le poste, ni fournisseur externe actif | installer Ollama (ollama.com), ou activer un fournisseur externe |
 | « Plafond de consommation externe atteint » | plafond jour/mois atteint | attendre la période suivante, ou relever le plafond (Administration → Intelligence artificielle → Plafonds) |
-| IA en ligne Archivexa : quota atteint | quota d'essai (10 questions par jour pendant 7 jours) ou de licence | attendre le lendemain ; activer une licence ; ajouter un modèle local |
+| IA en ligne Archivexa : quota atteint | quota de la personne (essai : 10 questions par jour, 50 pour un administrateur, pendant 7 jours), plafond de l'installation (100) ou quota de la licence | attendre le lendemain ; activer une licence ; ajouter un modèle local |
 | « Le serveur traite déjà beaucoup de questions » | file de questions pleine | réessayer dans un instant ; si fréquent : dimensionnement (DEPLOYMENT §2.4, GPU) |
 | Réponses très lentes | modèle local sur processeur, mémoire insuffisante, trop d'extraits par question | GPU ; modèle plus petit ; réduire les extraits (Paramètres, 2 à 12) ; fermer d'autres applications |
 | « La réponse a été interrompue avant la fin » | coupure réseau ou redémarrage du service pendant la rédaction | reposer la question |

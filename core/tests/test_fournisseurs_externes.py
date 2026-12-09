@@ -176,3 +176,39 @@ def test_raison_de_la_passerelle_transmise_a_l_utilisateur():
         assert e.value.public == attendu
         event = unavailable(e.value)
         assert event["code"] == "ai.unavailable" and event.get("message") == attendu
+
+
+def test_personne_et_role_envoyes_a_la_seule_passerelle_archivexa(monkeypatch):
+    """ADR-0059 : la passerelle Archivexa reçoit une empreinte de la personne et son rôle (quotas par
+    personne) ; un autre service compatible OpenAI ne reçoit rien de tel, même pour la même demande."""
+    import httpx
+    from urag_core.ai import DataKind, ModelRouter, Policy, Requester
+    from urag_core.ai.catalog import build_adapter
+
+    monkeypatch.setenv("URAG_ONLINE_AI_URL", "https://passerelle.exemple/v1")
+    vus: list[httpx.Headers] = []
+
+    def service(request: httpx.Request) -> httpx.Response:
+        vus.append(request.headers)
+        chunk = '{"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}'
+        return httpx.Response(200, text=f"data: {chunk}\n\ndata: [DONE]\n\n")
+
+    policy = Policy(mode="cloud_allowed", allow_external_questions=True, allow_external_documents=True)
+    qui = Requester(person="ab" * 16, admin=True)
+    for adresse in ("https://passerelle.exemple/v1/", "https://autre.exemple/v1"):
+        adapter = build_adapter("openai_compatible", adresse, "jeton")
+        adapter._client = httpx.Client(transport=httpx.MockTransport(service))
+        router = ModelRouter({"p": adapter}, [ModelSpec("a", "IA", "p", "external")])
+        _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")], requester=qui)
+        assert "".join(stream) == "ok"
+    passerelle, autre = vus
+    assert passerelle["x-ragoria-personne"] == "ab" * 16 and passerelle["x-ragoria-role"] == "admin"
+    assert "x-ragoria-personne" not in autre and "x-ragoria-role" not in autre
+
+    # Sans auteur connu (tâches de fond) : aucun en-tête, la passerelle compte pour l'installation.
+    adapter = build_adapter("openai_compatible", "https://passerelle.exemple/v1", "jeton")
+    adapter._client = httpx.Client(transport=httpx.MockTransport(service))
+    router = ModelRouter({"p": adapter}, [ModelSpec("a", "IA", "p", "external")])
+    _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")])
+    "".join(stream)
+    assert "x-ragoria-personne" not in vus[-1]

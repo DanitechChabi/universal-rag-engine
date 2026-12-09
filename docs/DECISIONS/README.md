@@ -38,7 +38,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0032](ADR-0032-connecteur-google-drive.md) | Connecteur Google Drive (Workspace et personnel), identifiants chiffrés des sources, synchronisation planifiée | acceptée |
 | [ADR-0033](ADR-0033-application-desktop.md) | Application Desktop Windows : Tauri, lanceur Python des services embarqués, session locale | acceptée |
 | [ADR-0034](ADR-0034-identite-ardoise.md) | Identité « ardoise et craie », logo animé, chargements | acceptée |
-| [ADR-0035](ADR-0035-ia-en-ligne-par-defaut.md) | IA en ligne fournie par Archivexa, par défaut (passerelle, quotas, plafond, fournisseurs en relais) | acceptée |
+| [ADR-0035](ADR-0035-ia-en-ligne-par-defaut.md) | IA en ligne fournie par Archivexa, par défaut (passerelle, quotas, plafond, fournisseurs en relais) | acceptée (quotas : voir ADR-0059) |
 | [ADR-0036](ADR-0036-conversation-vocale.md) | Conversation vocale (mains libres) | acceptée |
 | [ADR-0037](ADR-0037-demo-publique.md) | Démonstration publique : comptes créés depuis le site vitrine | acceptée |
 | [ADR-0038](ADR-0038-mes-documents.md) | « Mes documents » : dépôt par l'utilisateur, espace privé, plafond par personne | acceptée |
@@ -62,5 +62,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0056](ADR-0056-recherche-web.md) | Recherche web de l'assistant, en option (passerelle Archivexa, Tavily) | acceptée |
 | [ADR-0057](ADR-0057-reglages-ranges-et-recherche.md) | Réglages rangés en familles et « Trouver un réglage » | acceptée |
 | [ADR-0058](ADR-0058-mode-discussion.md) | Mode « Discussion » : une IA conversationnelle | acceptée |
+| [ADR-0059](ADR-0059-quotas-par-personne.md) | IA en ligne : quotas par personne, plus larges pour l'administrateur | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

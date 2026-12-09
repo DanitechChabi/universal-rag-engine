@@ -8,6 +8,7 @@ atteignent le modèle. Les évènements produits correspondent au flux SSE de
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import re
 import uuid
 from collections.abc import Callable, Iterator
@@ -16,7 +17,7 @@ from typing import Any
 
 from sqlalchemy import text
 
-from ..ai import ChatMessage, DataKind, ModelRouter, Policy, PolicyError, ProviderError
+from ..ai import ChatMessage, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
 from ..audit import record
 from ..citations import INSUFFICIENT, Citation, build_context, pages_label, sanitize, validate
 from ..extraction import detect_language
@@ -736,6 +737,17 @@ def log_question_text(conn, org_id: uuid.UUID) -> bool:
     return True if value is None else bool(value)
 
 
+class _ForPerson:
+    """Routeur qui joint l'auteur de la demande à chaque appel (quotas par personne, ADR-0059)."""
+
+    def __init__(self, router: ModelRouter, requester: Requester) -> None:
+        self._inner = router
+        self._requester = requester
+
+    def chat(self, *args: Any, **kwargs: Any):
+        return self._inner.chat(*args, requester=self._requester, **kwargs)
+
+
 class RagOrchestrator:
     def __init__(
         self,
@@ -775,6 +787,23 @@ class RagOrchestrator:
     def _router(self, org_id: uuid.UUID) -> ModelRouter:
         return (self.router_for(org_id) if self.router_for else None) or self.router
 
+    def _router_for(self, org_id: uuid.UUID, user_id: uuid.UUID) -> _ForPerson:
+        """Routeur de l'organisation, avec l'auteur de la demande joint à chaque appel."""
+        return _ForPerson(self._router(org_id), self._requester(org_id, user_id))
+
+    def _requester(self, org_id: uuid.UUID, user_id: uuid.UUID) -> Requester:
+        """Empreinte de la personne et rôle, pour les quotas de la passerelle Archivexa (ADR-0059)."""
+        with self.db.org(org_id) as conn:
+            admin = bool(
+                conn.execute(
+                    text("""SELECT EXISTS (SELECT 1 FROM user_roles
+                            WHERE user_id = :u AND role IN ('super_admin', 'org_admin'))"""),
+                    {"u": user_id},
+                ).scalar()
+            )
+        person = hashlib.sha256(f"ragoria-personne|{org_id}|{user_id}".encode()).hexdigest()[:32]
+        return Requester(person=person, admin=admin)
+
     def standalone_question(
         self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID | None, question: str
     ) -> str | None:
@@ -806,7 +835,7 @@ class RagOrchestrator:
             ChatMessage("user", f"CONVERSATION :\n{transcript}\n\nDERNIÈRE QUESTION : {question}"),
         ]
         try:
-            _, stream = self._router(org_id).chat(
+            _, stream = self._router_for(org_id, user_id).chat(
                 policy, {DataKind.QUESTION, DataKind.DOCUMENTS}, messages, allow_external=allow_external
             )
             rewritten = "".join(stream).strip().strip("«»\"' ").splitlines()[0].strip()
@@ -991,7 +1020,7 @@ class RagOrchestrator:
         if self.trace is not None:
             self.trace(question, passages, messages)
         try:
-            result, stream = self._router(org_id).chat(
+            result, stream = self._router_for(org_id, user_id).chat(
                 policy,
                 {DataKind.QUESTION, DataKind.DOCUMENTS},
                 messages,
@@ -1247,7 +1276,7 @@ class RagOrchestrator:
             self.trace(question, passages, messages)
         try:
             # Seule la question part hors de l'installation (les résultats sont publics) : aucun document.
-            result, stream = self._router(org_id).chat(
+            result, stream = self._router_for(org_id, user_id).chat(
                 policy, {DataKind.QUESTION}, messages, requested=model_id, allow_external=True
             )
         except PolicyError as e:
@@ -1433,7 +1462,7 @@ class RagOrchestrator:
                 out.append(ChatMessage("user", message))
             return out
 
-        router = self._router(org_id)
+        router = self._router_for(org_id, user_id)
         used = list(passages)
         try:
             result, stream = router.chat(
@@ -1603,7 +1632,7 @@ class RagOrchestrator:
         # Réponse diffusée au fil de l'eau ; le texte final (vérifié) est celui de l'évènement « done ».
         result, chunks = None, []
         try:
-            result, stream = self._router(org_id).chat(
+            result, stream = self._router_for(org_id, user_id).chat(
                 policy,
                 {DataKind.QUESTION, DataKind.DOCUMENTS} if titles else {DataKind.QUESTION},
                 messages,

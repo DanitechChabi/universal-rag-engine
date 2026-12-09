@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { cleRecherche, fournisseurs } from "./config.js";
 import { signerEssai, verifierJeton } from "./jetons.js";
 
+const PERSONNE = /^[0-9a-f]{16,64}$/; // empreinte envoyée par Ragoria (ADR-0059), jamais un identifiant
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function reglages(env) {
@@ -13,6 +14,11 @@ export function reglages(env) {
     essaiJours: Number(env.ESSAI_JOURS || 7),
     essaiParJour: Number(env.ESSAI_QUESTIONS_PAR_JOUR || 10),
     licenceParJour: Number(env.LICENCE_QUESTIONS_PAR_JOUR || 10),
+    // ADR-0059 : quotas par personne ; administrateurs plus larges ; plafond commun à l'installation.
+    essaiAdminParJour: Number(env.ESSAI_QUESTIONS_ADMIN_PAR_JOUR || 50),
+    licenceAdminParJour: Number(env.LICENCE_QUESTIONS_ADMIN_PAR_JOUR || 200),
+    essaiInstallationParJour: Number(env.ESSAI_QUESTIONS_INSTALLATION_PAR_JOUR || 100),
+    licenceInstallationParJour: Number(env.LICENCE_QUESTIONS_INSTALLATION_PAR_JOUR || 1000),
     essaiAudioParJour: Number(env.ESSAI_AUDIO_PAR_JOUR || 60),
     licenceAudioParJour: Number(env.LICENCE_AUDIO_PAR_JOUR || 60),
     essaiPagesParJour: Number(env.ESSAI_PAGES_MANUSCRITES_PAR_JOUR || 20),
@@ -75,10 +81,21 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const taille = JSON.stringify(corps.messages).length;
   if (taille > r.maxCaracteres) return erreurOpenAI(413, "Demande trop longue.");
 
-  const quota = qui.type === "essai" ? r.essaiParJour : r.licenceParJour;
-  const cleQuota = `quota/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
+  // Quotas (ADR-0059) : par personne si Ragoria l'indique (empreinte + rôle), sinon un seul compteur pour
+  // l'installation (serveurs plus anciens) ; dans tous les cas, un plafond commun à l'installation, car
+  // le rôle est déclaré par le serveur Ragoria lui-même.
+  const essai = qui.type === "essai";
+  const brute = (request.headers.get("x-ragoria-personne") || "").toLowerCase();
+  const personne = PERSONNE.test(brute) ? brute : "";
+  const admin = Boolean(personne) && request.headers.get("x-ragoria-role") === "admin";
+  const quota = admin ? (essai ? r.essaiAdminParJour : r.licenceAdminParJour) : (essai ? r.essaiParJour : r.licenceParJour);
+  const plafond = essai ? r.essaiInstallationParJour : r.licenceInstallationParJour;
+  const cleQuota = `quota/${jour(maintenant)}/${empreinte(r.secret, personne ? `${qui.sujet}|${personne}` : qui.sujet)}`;
+  const clePlafond = `quota-installation/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
   const utilise = (await store.lire(cleQuota)) || 0;
-  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions). L'IA en ligne revient demain.`, "quota");
+  const utiliseTous = (await store.lire(clePlafond)) || 0;
+  if (utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota");
+  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota");
 
   const demande = {
     messages: corps.messages,
@@ -104,10 +121,12 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
     }
     if (rep.ok) {
       await store.ecrire(cleQuota, utilise + 1);
+      await store.ecrire(clePlafond, utiliseTous + 1);
       return new Response(rep.body, {
         status: 200,
         headers: { "content-type": rep.headers.get("content-type") || "application/json", "cache-control": "no-store",
-                   "x-ragoria-fournisseur": f.nom, "x-ragoria-restant": String(quota - utilise - 1) },
+                   "x-ragoria-fournisseur": f.nom,
+                   "x-ragoria-restant": String(Math.min(quota - utilise, plafond - utiliseTous) - 1) },
       });
     }
     if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
@@ -331,6 +350,7 @@ export async function etat(env, store) {
     manuscrit: liste.some((f) => f.modeleVision),
     recherche: Boolean(await cleRecherche(env, store)),
     licences: Boolean(r.clePubliqueEditeur),
-    essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour },
+    essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour,
+             questions_par_jour_admin: r.essaiAdminParJour, questions_par_jour_installation: r.essaiInstallationParJour },
   }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
