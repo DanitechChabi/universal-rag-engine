@@ -62,8 +62,14 @@ class ValidatedAnswer:
     insufficient: bool
 
 
-def sanitize(answer: str) -> str:
-    """Rendu sûr : pas d'image, pas de lien externe, pas de HTML actif dans la réponse générée."""
+def sanitize(answer: str, keep_code: bool = False) -> str:
+    """Rendu sûr : pas d'image, pas de lien externe, pas de HTML actif dans la réponse générée.
+
+    ``keep_code`` (discussion, ADR-0058) : le contenu des blocs de code ``` est laissé intact ; l'interface
+    l'affiche comme du texte brut, jamais interprété (une page HTML/CSS demandée reste lisible)."""
+    if keep_code:
+        parts = re.split(r"(```[\s\S]*?```)", answer)
+        return "".join(p if p.startswith("```") else sanitize(p) for p in parts)
     answer = _IMAGE.sub("", answer)
     answer = _LINK.sub(r"\1", answer)
     answer = _HTML.sub("", answer)

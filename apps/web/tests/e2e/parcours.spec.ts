@@ -1320,3 +1320,43 @@ test("recherche web : réglage d'organisation, désactivé par défaut, impossib
   await expect(box).toBeDisabled();
   await expect(card).toContainText("jamais vos documents");
 });
+
+test("discussion : mode au choix, conversation libre, code affiché tel quel et copiable, note honnête (ADR-0058)", async ({ page }) => {
+  // Le moteur (historique, droits, renvois vérifiés) est vérifié par tests/integration/test_discussion.py ;
+  // ici, l'interface : choix du mode, envoi de la tâche « discussion », rendu du code, note sous la réponse.
+  const bodies: Record<string, unknown>[] = [];
+  await page.route("**/api/v1/chat", async (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    bodies.push(body);
+    const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+    const answer = "Voici une page :\n```css\nbody { color: navy; }\n<style>.x{}</style>\n```\nDites-moi si vous voulez l'adapter.";
+    const parts = [
+      sse("meta", { message_id: "10000000-0000-4000-8000-000000000058", conversation_id: "00000000-0000-4000-8000-000000000058", model: { id: "m", name: "IA en ligne Archivexa", locality: "external" }, discussion: true }),
+      sse("sources", { candidates: 0 }),
+      sse("token", { text: answer }),
+      sse("citations", { items: [] }),
+      sse("done", { insufficient: false, answer, discussion: true }),
+    ];
+    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: parts.join("") });
+  });
+  await page.route("**/api/v1/conversations/00000000-0000-4000-8000-000000000058", (route) =>
+    route.fulfill({ json: { id: "00000000-0000-4000-8000-000000000058", title: "CSS", messages: [] } }),
+  );
+  await login(page, "alice");
+  await page.getByRole("button", { name: /^Type d'analyse/ }).click();
+  await page.getByRole("menuitemradio", { name: /Discussion/ }).click();
+  await expect(page.getByRole("button", { name: "Type d'analyse : Discussion" })).toBeVisible();
+  const box = page.getByLabel("Posez votre question…");
+  await box.fill("crée moi une page css");
+  await box.press("Enter");
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.locator(".md-code code")).toContainText("<style>.x{}</style>");
+  await expect(answer.locator(".md-code figcaption")).toContainText("css");
+  await expect(answer.getByRole("note")).toContainText("réponse générale");
+  expect(bodies.at(-1)?.task).toBe("discussion");
+  expect(bodies.at(-1)?.web).toBeUndefined();
+  await expect(page.locator(".composer-note")).toContainText("Discussion libre");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await answer.getByRole("button", { name: "Copier" }).first().click();
+  await expect(answer.getByRole("button", { name: "Copié" })).toBeVisible();
+});

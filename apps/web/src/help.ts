@@ -78,6 +78,17 @@ export const HELP: HelpEntry[] = [
     keywords: ["micro", "voix", "vocal", "parler", "dicter", "dictee", "oral", "audio", "lire a voix haute"],
   },
   {
+    id: "discussion",
+    title: "Discuter librement avec Ragoria",
+    steps: [
+      "Choisissez le mode « Discussion » sous la zone de saisie (à côté de « Question »).",
+      "Échangez comme avec un collègue : idées, rédaction d'un courriel, explication, code… Ragoria suit toute la conversation.",
+      "Si vos documents parlent du sujet, il les cite avec un renvoi [n] ; le reste vient de ses connaissances générales : vérifiez les faits importants.",
+      "Pour une réponse prouvée par vos documents uniquement, revenez au mode « Question ». La conversation vocale (micro) se fait en mode Discussion.",
+    ],
+    keywords: ["discuter", "discussion", "parler", "conversation", "conversationnelle", "bavarder", "echanger", "rediger", "code", "css", "idee", "chat"],
+  },
+  {
     id: "recherche-web",
     title: "Chercher aussi sur internet",
     steps: [

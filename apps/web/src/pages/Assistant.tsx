@@ -26,6 +26,7 @@ import {
   IconModel,
   IconOpen,
   IconQuestion,
+  IconChat,
   IconEdit,
   IconClip,
   IconGlobe,
@@ -72,6 +73,8 @@ type Turn = {
   // Recherche web (ADR-0056) : phase en cours, réponse tirée du web, ou recherche sans résultat utile.
   webPhase?: "searching" | "answer";
   web?: boolean;
+  // Discussion libre (ADR-0058) : réponse générale, documents cités seulement s'ils en parlent.
+  discussion?: boolean;
   webIssue?: "indisponible" | "aucun_resultat";
 };
 
@@ -107,10 +110,11 @@ type ConversationDetail = {
 };
 
 const a = t.assistant;
-const MODES = ["question", "synthese", "comparaison", "chronologie", "extraction"] as const;
+const MODES = ["question", "discussion", "synthese", "comparaison", "chronologie", "extraction"] as const;
 type Mode = (typeof MODES)[number];
 const MODE_ICONS: Record<Mode, ReactNode> = {
   question: <IconQuestion />,
+  discussion: <IconChat />,
   synthese: <IconLayers />,
   comparaison: <IconCompare />,
   chronologie: <IconClock />,
@@ -326,6 +330,7 @@ export function Assistant() {
                 periods: ev.data.periodes ?? [],
                 reworked: ev.data.reprise ?? false,
                 ...(ev.data.web ? { web: true, webPhase: "answer" as const } : {}),
+                ...(ev.data.discussion ? { discussion: true } : {}),
               });
               if (!conversation) {
                 createdHere.current = ev.data.conversation_id;
@@ -558,7 +563,8 @@ export function Assistant() {
       if (!voix.current.actif) break;
       if (!texte) continue;
       setVocal("reponse");
-      const reponse = await ask(undefined, texte);
+      // La conversation vocale est une discussion (ADR-0058) : on parle avec Ragoria, pas seulement à ses documents.
+      const reponse = await ask(undefined, texte, "discussion");
       if (!voix.current.actif || !reponse) break;
       setVocal("lecture");
       await lire(reponse);
@@ -844,7 +850,11 @@ export function Assistant() {
         </div>
       )}
       {usable.data?.external_blocked_by_limit && <div className="alert alert-warn small composer-warning">{a.limitReached}</div>}
-      {!empty && <p className="composer-note">{webAvailable && webOn && mode === "question" ? a.noteWeb : a.note}</p>}
+      {!empty && (
+        <p className="composer-note">
+          {mode === "discussion" ? a.noteDiscussion : webAvailable && webOn && mode === "question" ? a.noteWeb : a.note}
+        </p>
+      )}
     </form>
   );
 
@@ -1012,8 +1022,23 @@ function readUnderstood(): string[] {
 
 function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   const [open, setOpen] = useState(false);
+  // Le menu s'ouvre du côté où il tient (vers le bas sur l'accueil, vers le haut sous une conversation),
+  // et défile s'il reste trop haut pour l'écran : jamais coupé par le bas de la fenêtre.
+  const [place, setPlace] = useState<{ up: boolean; max: number } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  function toggle() {
+    const r = wrap.current?.getBoundingClientRect();
+    if (r && !open) {
+      const below = window.innerHeight - r.bottom - 16;
+      const above = r.top - 16;
+      const prefersDown = !!wrap.current?.closest(".welcome");
+      const up = prefersDown ? below < 260 && above > below : !(above < 260 && below > above);
+      setPlace({ up, max: Math.max(180, up ? above : below) });
+    }
+    setOpen(!open);
+  }
   return (
-    <div className="menu-wrap" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+    <div ref={wrap} className="menu-wrap" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <button
         type="button"
         className="mode-chip"
@@ -1021,14 +1046,25 @@ function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
         aria-expanded={open}
         aria-pressed={mode !== "question"}
         aria-label={`${a.modeLabel} : ${a.modes[mode].label}`}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
       >
         {MODE_ICONS[mode]}
         <span>{a.modes[mode].label}</span>
         <IconChevron />
       </button>
       {open && (
-        <div className="menu menu-modes" role="menu" aria-label={a.modeLabel}>
+        <div
+          className="menu menu-modes"
+          role="menu"
+          aria-label={a.modeLabel}
+          style={
+            place
+              ? place.up
+                ? { bottom: "calc(100% + 8px)", top: "auto", maxHeight: place.max, overflowY: "auto" }
+                : { top: "calc(100% + 8px)", bottom: "auto", maxHeight: place.max, overflowY: "auto" }
+              : undefined
+          }
+        >
           {MODES.map((m) => (
             <button
               key={m}
@@ -1219,6 +1255,11 @@ function Answer({
         {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
         {turn.periods && turn.periods.length > 1 && <div className="msg-note">{a.periods(turn.periods)}</div>}
         {turn.reworked && <div className="msg-note">{a.reworked}</div>}
+        {done && turn.discussion && turn.content && (
+          <div className="msg-note discussion-note" role="note">
+            <IconChat /> {turn.citations.length ? a.discussionNoteDocs : a.discussionNote}
+          </div>
+        )}
         {done && turn.web && !turn.insufficient && (
           <div className="msg-note web-note" role="note">
             <IconGlobe /> {a.webNote}

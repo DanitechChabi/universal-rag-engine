@@ -43,4 +43,14 @@ describe("mise en forme des réponses", () => {
     expect(container.querySelector(".illegible")!.textContent).toBe("illisible");
     expect(container.textContent).not.toContain("⟦");
   });
+  it("affiche un bloc de code tel quel, sans l'interpréter ni y voir de renvois", () => {
+    const text = "Voici :\n```html\n<script>alert(1)</script>\nliste[0] = **x**\n```\nFin [1].";
+    expect(parseBlocks(text).map((b) => b.kind)).toEqual(["p", "code", "p"]);
+    const { container } = render(<Markdown text={text} cite={cite} />);
+    expect(container.querySelector("script")).toBeNull();
+    expect(container.querySelector(".md-code code")?.textContent).toBe("<script>alert(1)</script>\nliste[0] = **x**");
+    expect(container.querySelectorAll(".cite")).toHaveLength(1);
+    // Bloc inachevé (génération en cours) : déjà affiché comme du code.
+    expect(parseBlocks("```css\nbody {")).toEqual([{ kind: "code", lang: "css", text: "body {" }]);
+  });
 });

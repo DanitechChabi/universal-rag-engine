@@ -1379,3 +1379,15 @@ dialog.permission h2 { margin-top: 0; }
 #web-title svg { width: 18px; height: 18px; color: var(--amber); }
 /* Écran tactile : pas d'aperçu au survol (il débordait au bord de l'écran) ; toucher [n] ouvre les sources. */
 @media (hover: none) { .cite-pop { display: none; } }
+
+/* Blocs de code des réponses (mode Discussion, ADR-0058) : texte brut, défilement horizontal, copie. */
+.md-code { margin: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface-2); min-width: 0; }
+.md-code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--border); font: 600 12px var(--font); color: var(--text-3); text-transform: lowercase; }
+.md-code-copy { border: 0; background: transparent; color: var(--text-2); font: 600 12.5px var(--font); padding: 4px 10px; border-radius: 7px; cursor: pointer; transition: background .15s var(--ease), color .15s var(--ease); }
+.md-code-copy:hover, .md-code-copy:focus-visible { background: var(--surface); color: var(--text); }
+.md-code pre { margin: 0; padding: 12px 14px; overflow-x: auto; max-height: 480px; }
+.md-code code { background: none; padding: 0; font: 13px/1.55 var(--mono); white-space: pre; color: var(--text); }
+
+/* Discussion : la réponse générale est signalée sobrement. */
+.discussion-note { display: flex; align-items: center; gap: 6px; }
+.discussion-note svg { width: 14px; height: 14px; flex: none; }

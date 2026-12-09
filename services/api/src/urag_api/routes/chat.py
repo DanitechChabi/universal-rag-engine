@@ -82,7 +82,7 @@ class ChatIn(BaseModel):
     model_id: str | None = None
     filters: Filters = Field(default_factory=Filters)
     # Analyse multi-documents (§8.5) : forme de la réponse et passages plus nombreux.
-    task: Literal["synthese", "comparaison", "chronologie", "extraction"] | None = None
+    task: Literal["synthese", "comparaison", "chronologie", "extraction", "discussion"] | None = None
     # Recherche web si les documents ne suffisent pas (ADR-0056) : appliquée seulement si l'organisation l'autorise.
     web: bool = False
 

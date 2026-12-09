@@ -1,7 +1,7 @@
 // Mise en forme des réponses : sous-ensemble sûr de Markdown (paragraphes, titres, listes, tableaux,
 // citations de bloc, gras, italique, code) rendu en éléments React. Aucun HTML n'est interprété, aucun
 // lien ni image n'est produit (le serveur les retire déjà) ; les renvois [n] deviennent des citations.
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
 export type Block =
   | { kind: "p"; text: string }
@@ -9,6 +9,7 @@ export type Block =
   | { kind: "ul" | "ol"; items: string[]; start?: number }
   | { kind: "table"; head: string[]; rows: string[][] }
   | { kind: "quote"; text: string }
+  | { kind: "code"; lang: string; text: string }
   | { kind: "hr" };
 
 const BULLET = /^\s*[-*•]\s+(.*)$/;
@@ -37,7 +38,15 @@ export function parseBlocks(text: string): Block[] {
       continue;
     }
     let m: RegExpMatchArray | null;
-    if (/^\s*(---|\*\*\*|___)\s*$/.test(line)) {
+    if ((m = line.match(/^\s*```\s*([\w+#.-]*)\s*$/))) {
+      // Bloc de code (mode Discussion, ADR-0058) : affiché tel quel, jamais interprété. Toléré inachevé
+      // pendant la génération.
+      flush();
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i++]);
+      blocks.push({ kind: "code", lang: m[1] ?? "", text: code.join("\n") });
+    } else if (/^\s*(---|\*\*\*|___)\s*$/.test(line)) {
       flush();
       blocks.push({ kind: "hr" });
     } else if ((m = line.match(HEADING))) {
@@ -142,6 +151,13 @@ export function Markdown({ text, cite, after }: { text: string; cite: (rank: num
             return <blockquote key={key}>{line(b.text, key)}{tail}</blockquote>;
           case "hr":
             return <hr key={key} />;
+          case "code":
+            return (
+              <Fragment key={key}>
+                <CodeBlock lang={b.lang} text={b.text} />
+                {tail}
+              </Fragment>
+            );
           case "ul":
           case "ol": {
             const Tag = b.kind;
@@ -178,6 +194,33 @@ export function Markdown({ text, cite, after }: { text: string; cite: (rank: num
       })}
       {blocks.length === 0 && after}
     </div>
+  );
+}
+
+/** Bloc de code : texte brut (React échappe tout), langue affichée, copie en un geste. */
+function CodeBlock({ lang, text }: { lang: string; text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <figure className="md-code">
+      <figcaption>
+        <span>{lang || "code"}</span>
+        <button
+          type="button"
+          className="md-code-copy"
+          onClick={() => {
+            void navigator.clipboard?.writeText(text).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1600);
+            });
+          }}
+        >
+          {copied ? "Copié" : "Copier"}
+        </button>
+      </figcaption>
+      <pre>
+        <code>{text}</code>
+      </pre>
+    </figure>
   );
 }
 

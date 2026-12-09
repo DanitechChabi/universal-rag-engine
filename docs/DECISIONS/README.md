@@ -61,5 +61,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0055](ADR-0055-aide-integree.md) | Aide sur Ragoria intégrée à l'assistant (fiches rédigées, filtrées par rôle) | acceptée |
 | [ADR-0056](ADR-0056-recherche-web.md) | Recherche web de l'assistant, en option (passerelle Archivexa, Tavily) | acceptée |
 | [ADR-0057](ADR-0057-reglages-ranges-et-recherche.md) | Réglages rangés en familles et « Trouver un réglage » | acceptée |
+| [ADR-0058](ADR-0058-mode-discussion.md) | Mode « Discussion » : une IA conversationnelle | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

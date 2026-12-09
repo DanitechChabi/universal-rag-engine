@@ -29,7 +29,7 @@ export function openHref(base: string, documentId: string, pages: string | null 
 export type ModelInfo = { id: string; name: string; locality: "local" | "external" } | null;
 
 export type ChatEvent =
-  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean; periodes?: string[]; web?: boolean } }
+  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean; periodes?: string[]; web?: boolean; discussion?: boolean } }
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }

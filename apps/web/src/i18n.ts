@@ -378,7 +378,8 @@ export const t = {
     trust: ["Réponses sourcées", "Droits d'accès respectés", "Rien d'inventé en silence"],
     groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
     modes: {
-      question: { label: "Question", hint: "Une réponse précise et citée", placeholder: "Posez votre question…" },
+      question: { label: "Question", hint: "Une réponse précise, tirée uniquement de vos documents et citée", placeholder: "Posez votre question…" },
+      discussion: { label: "Discussion", hint: "Échangez librement : idées, rédaction, code… vos documents sont cités s'ils en parlent", placeholder: "Écrivez votre message…" },
       synthese: { label: "Synthèse", hint: "Les points essentiels d'un ou plusieurs documents", placeholder: "Posez votre question…" },
       comparaison: { label: "Comparer", hint: "Tableau des différences entre documents", placeholder: "Posez votre question…" },
       chronologie: { label: "Chronologie", hint: "Les dates et évènements dans l'ordre", placeholder: "Posez votre question…" },
@@ -386,6 +387,7 @@ export const t = {
     } as Record<string, { label: string; hint: string; placeholder: string }>,
     examples: {
       question: "Quel est le délai de préavis prévu par le contrat ?",
+      discussion: "Aide-moi à rédiger un courriel de relance",
       synthese: "Fais la synthèse du rapport annuel",
       comparaison: "Compare les contrats de bail",
       chronologie: "Retrace la chronologie du dossier",
@@ -404,6 +406,8 @@ export const t = {
     webOn: "Recherche web activée : si vos documents ne suffisent pas, l'assistant cherchera en ligne. Cliquez pour la couper.",
     webOff: "Recherche web coupée : réponses tirées de vos documents seulement. Cliquez pour l'activer.",
     webSearching: "Vos documents ne suffisent pas : recherche sur le web",
+    discussionNote: "Discussion : réponse générale, elle ne vient pas de vos documents.",
+    discussionNoteDocs: "Discussion : seuls les passages suivis d'un renvoi viennent de vos documents ; le reste est une réponse générale.",
     webNote: "Réponse tirée du web : vos documents ne contenaient pas la réponse. Vérifiez les sources, elles ne viennent pas de votre organisation.",
     webUnavailable: "La recherche web n'a pas pu être faite (service momentanément indisponible).",
     webNothing: "La recherche web n'a rien trouvé d'utile.",
@@ -509,6 +513,7 @@ export const t = {
     rewritten: (q: string) => `Recherche effectuée pour : « ${q} »`,
     periods: (p: string[]) => `Recherche menée pour chaque période : ${p.join(" · ")}`,
     note: "Ragoria répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.",
+    noteDiscussion: "Discussion libre : Ragoria répond aussi avec ses connaissances générales. Seul ce qui porte un renvoi [n] vient de vos documents.",
     noteWeb: "Ragoria répond à partir de vos documents ; s'ils ne suffisent pas, il cherche sur le web. Vérifiez les points importants dans les sources citées.",
   },
   voice: {
@@ -523,7 +528,7 @@ export const t = {
       preparation: "Préparation de la reconnaissance vocale (une seule fois)…",
       ecoute: "Je vous écoute…",
       transcription: "Je transcris…",
-      reponse: "Je cherche dans vos documents…",
+      reponse: "Je réfléchis…",
       lecture: "Je vous réponds…",
     } as Record<string, string>,
     done: "J'ai fini",

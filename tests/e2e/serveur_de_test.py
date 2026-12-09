@@ -70,7 +70,7 @@ class DemoAdapter:
         else:
             # Phrase la plus proche de la question, parmi tous les extraits (citée avec son numéro) ;
             # un intertitre court (« Article 3 - Durée. ») est rattaché à la phrase qui le suit.
-            asked = re.search(r"QUESTION : (.*)", content)
+            asked = re.search(r"(?:QUESTION|MESSAGE) : (.*)", content)
             wanted = set(re.findall(r"\w{4,}", (asked.group(1) if asked else "").lower()))
             best, rank, score = "", 1, -1
             for n, block in enumerate(blocks, start=1):

@@ -88,11 +88,21 @@ Le bouton **Question** sous la zone de saisie permet de choisir :
 
 | Type | Pour |
 |---|---|
-| Question | une réponse précise et citée |
+| Question | une réponse précise, tirée **uniquement** de vos documents et citée |
+| Discussion | échanger librement : idées, rédaction, explication, code… (voir ci-dessous) |
 | Synthèse | les points essentiels d'un ou plusieurs documents |
 | Comparer | un tableau des différences entre documents |
 | Chronologie | les dates et évènements dans l'ordre |
 | Extraire | dates, montants, parties, références… |
+
+### Discussion
+
+En mode **Discussion**, Ragoria est un interlocuteur : il suit toute la conversation et répond
+aussi avec ses connaissances générales (rédiger un courriel, expliquer une notion, écrire une page
+HTML/CSS…). Si vos documents parlent du sujet, il les cite avec un renvoi [n] comme d'habitude ;
+tout le reste est une **réponse générale**, signalée sous la réponse : vérifiez les faits importants.
+Le code s'affiche dans un cadre, avec un bouton **Copier**. Pour une réponse prouvée par vos
+documents uniquement, revenez au mode **Question**.
 
 ### Pour aller plus loin
 
@@ -163,7 +173,8 @@ Si le bouton **micro** apparaît à côté du bouton d'envoi, vous pouvez parler
 1. Touchez le micro. La première fois, une information s'affiche (votre voix est transcrite par
    l'IA en ligne d'Archivexa, sans être conservée) : « Commencer ». Le navigateur demande
    l'autorisation d'utiliser le micro.
-2. Parlez. Quand vous vous taisez un peu plus d'une seconde, Ragoria envoie la question, cherche,
+2. Parlez. Quand vous vous taisez un peu plus d'une seconde, Ragoria envoie votre message, répond
+   en mode **Discussion** (il converse librement et cite vos documents quand ils parlent du sujet),
    puis **lit la réponse à voix haute** et vous **réécoute**.
 3. Boutons : **J'ai fini** (envoyer tout de suite), **Interrompre** (couper la lecture et
    reprendre l'écoute), **Terminer** (tout arrêter).
