@@ -1,0 +1,212 @@
+// Aide sur Ragoria lui-même (ADR-0055) : rédigée ici, jamais générée. Montrée sous une réponse
+// quand la question porte sur l'utilisation de Ragoria, avec un bouton vers le bon écran.
+// Chaque fiche est filtrée par rôle : on ne montre pas un écran que la personne ne peut pas ouvrir.
+
+export type HelpEntry = {
+  id: string;
+  title: string;
+  steps: string[];
+  keywords: string[];
+  roles?: string[]; // au moins un de ces rôles ; absent = tout le monde
+  link?: { to: string; label: string };
+};
+
+const ORG_ADMIN = ["org_admin"];
+const DOC_ADMIN = ["doc_admin", "org_admin"];
+
+export const HELP: HelpEntry[] = [
+  {
+    id: "premiers-pas",
+    title: "Utiliser Ragoria en 4 gestes",
+    steps: [
+      "Écrivez votre question comme à un collègue, puis touchez la flèche (ou Entrée).",
+      "Ragoria répond uniquement à partir de vos documents : touchez un numéro [1], [2]… pour lire l'extrait exact.",
+      "Pour une synthèse, une comparaison, une chronologie ou un tableau, choisissez le mode sous la zone de saisie.",
+      "Retrouvez vos échanges dans « Conversations », dans le menu.",
+    ],
+    keywords: ["utiliser", "fonctionne", "marche", "commencer", "debuter", "aide", "tutoriel", "guide", "prise en main", "c'est quoi", "a quoi sert", "comment ca"],
+  },
+  {
+    id: "citations",
+    title: "Lire une réponse et vérifier ses sources",
+    steps: [
+      "Chaque affirmation renvoie à un extrait numéroté [1], [2]… Touchez-le pour lire le passage exact.",
+      "« Ouvrir le document » affiche le document d'origine, si vous avez le droit de le lire.",
+      "Si les documents ne suffisent pas, Ragoria le dit au lieu d'inventer.",
+    ],
+    keywords: ["source", "citation", "extrait", "verifier", "numero", "preuve", "invente", "fiable"],
+  },
+  {
+    id: "modes",
+    title: "Synthèse, comparaison, chronologie, extraction",
+    steps: [
+      "Touchez le bouton du mode (« Question ») sous la zone de saisie.",
+      "Choisissez Synthèse, Comparer, Chronologie ou Extraire, puis posez votre demande.",
+      "Le trombone joint un document précis : la réponse ne portera que sur lui.",
+    ],
+    keywords: ["synthese", "resume", "resumer", "comparer", "comparaison", "chronologie", "extraire", "tableau", "mode", "joindre", "piece jointe", "trombone"],
+  },
+  {
+    id: "mes-documents",
+    title: "Ajouter vos propres documents",
+    steps: [
+      "Ouvrez « Mes documents » dans le menu.",
+      "Ajoutez un PDF, un fichier Word ou une photo ; sur téléphone, « Scanner » photographie un courrier et en fait un PDF.",
+      "Ces documents ne sont visibles que de vous. Attendez la fin de la lecture, puis posez vos questions.",
+    ],
+    keywords: ["importer", "televerser", "deposer", "mes documents", "ajouter un document", "ajouter des documents", "ajouter un fichier", "scanner", "photo", "pdf"],
+    link: { to: "/mes-documents", label: "Ouvrir Mes documents" },
+  },
+  {
+    id: "voix",
+    title: "Parler à Ragoria",
+    steps: [
+      "Touchez le micro à droite de la zone de saisie, puis parlez.",
+      "Ragoria transcrit, répond, et peut lire la réponse à voix haute.",
+      "Si le micro est refusé, autorisez-le dans les réglages du navigateur ou du téléphone.",
+    ],
+    keywords: ["micro", "voix", "vocal", "parler", "dicter", "dictee", "oral", "audio", "lire a voix haute"],
+  },
+  {
+    id: "conversations",
+    title: "Retrouver, renommer ou supprimer une conversation",
+    steps: [
+      "Ouvrez le menu : la liste « Conversations » garde vos échanges.",
+      "La loupe cherche dans l'historique ; le crayon renomme ; la corbeille supprime.",
+      "« Nouvelle conversation » repart d'une page blanche.",
+    ],
+    keywords: ["conversation", "historique", "retrouver", "renommer", "supprimer", "effacer", "nouvelle conversation"],
+  },
+  {
+    id: "exporter",
+    title: "Copier, exporter ou partager une réponse",
+    steps: [
+      "Sous chaque réponse : copier, régénérer, télécharger (PDF, Word ou Markdown).",
+      "Sur téléphone, le bouton de partage envoie la réponse et ses sources vers une autre application.",
+      "Les pouces 👍/👎 aident l'administrateur à améliorer les réponses.",
+    ],
+    keywords: ["exporter", "telecharger", "copier", "partager", "imprimer", "word", "pdf", "envoyer la reponse"],
+  },
+  {
+    id: "mot-de-passe",
+    title: "Changer ou retrouver son mot de passe",
+    steps: [
+      "Pour le changer : « Mon compte » (votre nom, en bas du menu) → Mot de passe.",
+      "Oublié : sur l'écran de connexion, « Mot de passe oublié ? », avec le code de récupération donné par votre administrateur.",
+    ],
+    keywords: ["mot de passe", "password", "oublie", "changer", "connexion", "se connecter", "compte", "mon compte"],
+    link: { to: "/mon-compte", label: "Ouvrir Mon compte" },
+  },
+  {
+    id: "telephone",
+    title: "Ragoria sur le téléphone",
+    steps: [
+      "L'application Android se télécharge sur le site de Ragoria.",
+      "Elle se met à jour toute seule : « Mon compte » → « À propos et mises à jour » pour vérifier.",
+      "Dans le navigateur, « Ajouter à l'écran d'accueil » installe aussi Ragoria comme une application.",
+    ],
+    keywords: ["telephone", "mobile", "android", "application", "appli", "installer", "mise a jour", "iphone"],
+  },
+  {
+    id: "utilisateur",
+    title: "Créer le compte d'un collègue",
+    steps: [
+      "Administration → Utilisateurs → « Nouvel utilisateur ».",
+      "Indiquez un identifiant, un nom et un mot de passe initial (12 caractères au moins), puis son rôle.",
+      "Il ne verra que les documents auxquels il a droit : réglez-le dans « Accès aux documents ».",
+    ],
+    keywords: ["utilisateur", "collegue", "inviter", "creer un compte", "nouveau compte", "ajouter quelqu'un", "ajouter un utilisateur", "role", "employe"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=utilisateurs", label: "Ouvrir Utilisateurs" },
+  },
+  {
+    id: "acces",
+    title: "Choisir qui voit quels documents",
+    steps: [
+      "Administration → Groupes : rassemblez les collègues d'une même équipe.",
+      "Administration → Accès aux documents : ouvrez chaque ensemble de sources aux bons groupes ou personnes.",
+      "Fermé par défaut : sans autorisation, personne ne voit rien. L'effet est immédiat.",
+    ],
+    keywords: ["droit", "droits", "acces", "autorisation", "permission", "groupe", "voir les documents", "confidentiel", "espace"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=espaces", label: "Ouvrir Accès aux documents" },
+  },
+  {
+    id: "code-recuperation",
+    title: "Un collègue a oublié son mot de passe",
+    steps: [
+      "Administration → Utilisateurs → « Code de récupération » sur sa ligne.",
+      "Transmettez-lui le code : il le saisit dans « Mot de passe oublié ? » et choisit un nouveau mot de passe.",
+    ],
+    keywords: ["oublie", "recuperation", "debloquer", "bloque", "reinitialiser", "mot de passe d'un"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=utilisateurs", label: "Ouvrir Utilisateurs" },
+  },
+  {
+    id: "sources",
+    title: "Brancher vos documents (dossier, Google Drive, GED)",
+    steps: [
+      "Ouvrez « Sources » → « Ajouter une source » et choisissez le type.",
+      "Ragoria lit alors les documents ; suivez l'avancement dans « Documents ».",
+      "Un document en erreur n'est pas consultable : ouvrez-le dans « Documents » pour savoir pourquoi.",
+    ],
+    keywords: ["source", "dossier", "drive", "google drive", "ged", "m-files", "synchroniser", "indexer", "brancher", "connecter", "importer"],
+    roles: DOC_ADMIN,
+    link: { to: "/sources", label: "Ouvrir Sources" },
+  },
+  {
+    id: "ia",
+    title: "Choisir l'intelligence artificielle",
+    steps: [
+      "Administration → Intelligence artificielle.",
+      "IA sur votre serveur : rien ne sort. IA en ligne : plus rapide, la question et les extraits utiles sont transmis chiffrés.",
+      "Vous pouvez couper l'IA en ligne à tout moment.",
+    ],
+    keywords: ["ia", "intelligence artificielle", "modele", "llm", "en ligne", "local", "archivexa", "ollama"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=ia", label: "Ouvrir Intelligence artificielle" },
+  },
+];
+
+/** Minuscules sans accents ni ponctuation superflue, pour comparer. */
+export function plain(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[’`]/g, "'")
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// La question parle-t-elle de Ragoria lui-même ? Le nom suffit ; sinon une tournure d'aide
+// (« comment… ») portant sur un objet de l'application.
+const HOW = /\b(comment|ou (est|se trouve|trouver)|ou puis je|je n'arrive pas|je ne trouve pas|aide|a quoi sert|c'est quoi)\b/;
+const OBJECTS =
+  /\b(compte|mot de passe|utilisateur|collegue|groupe|droit|acces|source|mes documents|micro|conversation|historique|application|telephone|scanner|mise a jour|exporter|telecharger|ia|mode|synthese)\b/;
+
+export function isAboutRagoria(question: string): boolean {
+  const q = plain(question);
+  if (/\bragoria\b/.test(q)) return true;
+  return HOW.test(q) && OBJECTS.test(q);
+}
+
+/** Fiches les plus proches de la question (3 au plus), parmi celles que les rôles permettent. */
+export function helpFor(question: string, roles: string[]): HelpEntry[] {
+  if (!isAboutRagoria(question)) return [];
+  const q = ` ${plain(question)} `;
+  const allowed = HELP.filter((e) => !e.roles || e.roles.some((r) => roles.includes(r)));
+  const scored = allowed
+    .map((e) => {
+      const raw = e.keywords.reduce((s, k) => (q.includes(` ${plain(k)}`) ? s + (k.includes(" ") ? 2 : 1) : s), 0);
+      // « utiliser », « aide »… : vrais pour presque tout ; un sujet précis l'emporte.
+      return { e, score: e.id === "premiers-pas" ? raw / 2 : raw };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  if (scored.length === 0) return allowed.filter((e) => e.id === "premiers-pas");
+  // Seulement les fiches presque aussi pertinentes que la meilleure : pas de bruit.
+  const best = scored[0]!.score;
+  return scored.filter((x) => x.score >= best / 2).slice(0, 3).map((x) => x.e);
+}

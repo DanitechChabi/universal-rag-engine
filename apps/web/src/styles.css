@@ -1260,3 +1260,13 @@ dialog.permission h2 { margin-top: 0; }
 /* Le menu des modes s'ouvre vers le bas sur l'accueil : la saisie passe au-dessus de ce qui suit
    (avertissement IA en ligne, « Bien démarrer »), sinon le menu glisse dessous et les textes se mêlent. */
 .welcome .composer { position: relative; z-index: 6; }
+
+/* Aide Ragoria sous une réponse (ADR-0055) : fiches rédigées, boutons vers les écrans. */
+.help-card { margin: 6px 0 14px 44px; padding: 14px 16px; border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: var(--radius); background: var(--surface); display: grid; gap: 14px; animation: rise .3s var(--ease) both; }
+.help-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--text-3); }
+.help-entry { display: grid; gap: 6px; justify-items: start; }
+.help-entry + .help-entry { border-top: 1px solid var(--border); padding-top: 12px; }
+.help-entry h3 { font-size: 15px; margin: 0; }
+.help-entry ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+@media (max-width: 640px) { .help-card { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .help-card { animation: none; } }

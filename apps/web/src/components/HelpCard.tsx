@@ -1,0 +1,31 @@
+// Aide sur Ragoria (ADR-0055) : fiches rédigées à l'avance, montrées sous la réponse quand la
+// question porte sur l'utilisation de Ragoria. Rien n'est généré ni envoyé : tout est ici.
+import { Link } from "react-router";
+import { useAuth } from "../auth";
+import { helpFor } from "../help";
+
+export function HelpCard({ question }: { question: string }) {
+  const { me } = useAuth();
+  const entries = helpFor(question, me?.roles ?? []);
+  if (entries.length === 0) return null;
+  return (
+    <section className="help-card" aria-label="Aide sur Ragoria">
+      <p className="help-kicker">Aide Ragoria · rédigée par l'équipe, pas par l'IA</p>
+      {entries.map((e) => (
+        <div className="help-entry" key={e.id}>
+          <h3>{e.title}</h3>
+          <ol>
+            {e.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+          {e.link && (
+            <Link className="btn btn-ghost small" to={e.link.to}>
+              {e.link.label}
+            </Link>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}

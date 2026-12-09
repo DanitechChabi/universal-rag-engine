@@ -1177,3 +1177,17 @@ test("prise en main : « Bien démarrer » suit l'état réel ; administration e
   await page.goto("/administration?onglet=sauvegardes");
   await expect(tabs.getByRole("tab", { name: "Sauvegardes" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("aide Ragoria : une question sur l'application montre les fiches rédigées et le bon écran", async ({ page }) => {
+  await login(page, "alice");
+  await ask(page, "Comment utiliser Ragoria ?");
+  const help = page.getByRole("region", { name: "Aide sur Ragoria" });
+  await expect(help).toBeVisible();
+  await expect(help).toContainText("Utiliser Ragoria en 4 gestes");
+  // Une simple utilisatrice ne voit pas les fiches d'administration.
+  await ask(page, "Comment ajouter un utilisateur ?");
+  await expect(page.getByRole("region", { name: "Aide sur Ragoria" }).last()).not.toContainText("Créer le compte d'un collègue");
+  // Une question sur les documents n'affiche aucune aide.
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  await expect(page.getByRole("region", { name: "Aide sur Ragoria" })).toHaveCount(2);
+});

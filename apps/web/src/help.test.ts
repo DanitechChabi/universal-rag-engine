@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { helpFor, isAboutRagoria } from "./help";
+
+describe("aide Ragoria", () => {
+  it("reconnaît une question sur Ragoria, pas une question sur les documents", () => {
+    expect(isAboutRagoria("Comment utiliser ragoria")).toBe(true);
+    expect(isAboutRagoria("Comment ajouter un utilisateur ?")).toBe(true);
+    expect(isAboutRagoria("Quel est le loyer mensuel du bail ?")).toBe(false);
+    expect(isAboutRagoria("Comment est calculée la pénalité de retard ?")).toBe(false);
+  });
+  it("donne les premiers pas pour une question générale", () => {
+    expect(helpFor("Comment utiliser Ragoria", ["user"]).map((e) => e.id)).toContain("premiers-pas");
+  });
+  it("ne montre les fiches d'administration qu'aux administrateurs", () => {
+    expect(helpFor("Comment ajouter un utilisateur ?", ["user"]).map((e) => e.id)).not.toContain("utilisateur");
+    expect(helpFor("Comment ajouter un utilisateur ?", ["org_admin"])[0]!.id).toBe("utilisateur");
+  });
+  it("trouve le mot de passe et le micro", () => {
+    expect(helpFor("j'ai oublié mon mot de passe ragoria", ["user"])[0]!.id).toBe("mot-de-passe");
+    expect(helpFor("Comment utiliser le micro ?", ["user"])[0]!.id).toBe("voix");
+  });
+});
+
+describe("aide Ragoria : pas de bruit", () => {
+  it("ajouter un utilisateur ne propose pas l'ajout de documents", () => {
+    expect(helpFor("Comment ajouter un utilisateur dans Ragoria ?", ["org_admin"]).map((e) => e.id)).toEqual(["utilisateur"]);
+  });
+});

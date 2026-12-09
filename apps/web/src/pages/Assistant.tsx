@@ -2,7 +2,7 @@ import { ChalkWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { api, ApiError, API, raw } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
@@ -39,6 +39,7 @@ import {
   IconX,
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
+import { HelpCard } from "../components/HelpCard";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
 import { isAndroidApp, nativeVoice } from "../android";
@@ -845,8 +846,8 @@ export function Assistant() {
                       )}
                     </div>
                   ) : (
+                    <Fragment key={turn.key}>
                     <Answer
-                      key={turn.key}
                       turn={turn}
                       conversationId={conversationId}
                       active={selected?.turn === turn.key}
@@ -855,6 +856,8 @@ export function Assistant() {
                       onFeedback={(value) => patch(turn.key, { feedback: value })}
                       onRetry={i === turns.length - 1 && i > lastUser && lastUser >= 0 && !streaming ? () => void rewind(false) : undefined}
                     />
+                    {turn.status === "done" && turns[i - 1]?.role === "user" && <HelpCard question={turns[i - 1]!.content} />}
+                    </Fragment>
                   ),
                 )}
                 {!streaming && turns.length > 0 && turns[turns.length - 1]!.role === "assistant" && (
