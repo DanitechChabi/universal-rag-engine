@@ -92,7 +92,12 @@ class PolicyError(Exception):
 
 
 class ProviderError(Exception):
-    pass
+    """Échec d'un fournisseur. ``public`` : message destiné à l'utilisateur, fourni par la
+    passerelle Archivexa (ex. « Quota du jour atteint… ») ; jamais un détail technique."""
+
+    def __init__(self, message: str = "", public: str | None = None) -> None:
+        super().__init__(message)
+        self.public = public
 
 
 class ProviderAdapter(Protocol):
@@ -285,7 +290,7 @@ class OpenAICompatibleAdapter:
             ) as r:
                 if r.status_code != 200:
                     r.read()
-                    raise ProviderError(f"{model.name} : {_error_message(r)}")
+                    raise ProviderError(f"{model.name} : {_error_message(r)}", public=_gateway_notice(r))
                 for line in r.iter_lines():
                     if not line.startswith("data: ") or line == "data: [DONE]":
                         continue
@@ -399,6 +404,19 @@ class BedrockAdapter(OpenAICompatibleAdapter):
         if r.status_code in (401, 403):
             return False, f"clé refusée ou accès au modèle non autorisé : {_error_message(r)}"
         return False, f"modèle refusé par Bedrock : {_error_message(r)}"
+
+
+def _gateway_notice(r: httpx.Response) -> str | None:
+    """Message rédigé pour l'utilisateur par la passerelle Archivexa (type ``ragoria_passerelle``)."""
+    try:
+        error = r.json().get("error")
+        if isinstance(error, dict) and error.get("type") == "ragoria_passerelle":
+            message = error.get("message")
+            if isinstance(message, str) and message.strip():
+                return message.strip()[:300]
+    except (ValueError, AttributeError):
+        pass
+    return None
 
 
 def _error_message(r: httpx.Response) -> str:
@@ -557,6 +575,7 @@ class ModelRouter:
 
         def stream() -> Iterator[str]:
             errors = []
+            public = None
             for model in models:
                 sem = self._semaphores[model.id]
                 if not sem.acquire(timeout=queue_timeout_s):
@@ -575,8 +594,9 @@ class ModelRouter:
                     if produced:
                         raise
                     errors.append(f"{model.name} : {e}")
+                    public = public or e.public
                 finally:
                     sem.release()
-            raise ProviderError("; ".join(errors) or "aucun modèle disponible")
+            raise ProviderError("; ".join(errors) or "aucun modèle disponible", public=public)
 
         return result, stream()

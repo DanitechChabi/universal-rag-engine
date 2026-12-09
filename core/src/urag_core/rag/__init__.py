@@ -50,6 +50,18 @@ Le préavis est de trois mois [2]. Le contrat a été signé le 4 mars 2023 [1].
 
 # Recherche web (ADR-0056) : réglage de l'organisation, désactivé par défaut ; demandée par question.
 WEB_SEARCH_KEY = "web_search.enabled"
+
+
+def unavailable(e: Exception) -> dict:
+    """Événement d'erreur « modèle indisponible » : la raison lisible donnée par la passerelle
+    Archivexa (quota du jour, essai terminé…) est transmise telle quelle à l'interface."""
+    event = {"code": "ai.unavailable", "detail": str(e) or "réponse vide"}
+    public = getattr(e, "public", None)
+    if public:
+        event["message"] = public
+    return event
+
+
 WEB_INSUFFICIENT = (
     "Les documents disponibles et la recherche en ligne ne permettent pas de répondre avec suffisamment de certitude."
 )
@@ -893,7 +905,7 @@ class RagOrchestrator:
                 chunks.append(piece)
                 yield Event("token", {"text": piece})
         except (ProviderError, StopIteration) as e:
-            yield Event("error", {"code": "ai.unavailable", "detail": str(e) or "réponse vide"})
+            yield Event("error", unavailable(e))
             return
         generated = "".join(chunks)
         generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
@@ -1138,7 +1150,7 @@ class RagOrchestrator:
                 chunks.append(piece)
                 yield Event("token", {"text": piece})
         except (ProviderError, StopIteration) as e:
-            yield Event("error", {"code": "ai.unavailable", "detail": str(e) or "réponse vide"})
+            yield Event("error", unavailable(e))
             return
         validated = validate(strip_reconstructions("".join(chunks)), passages)
         answer_text = validated.text

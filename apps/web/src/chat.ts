@@ -34,7 +34,7 @@ export type ChatEvent =
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
   | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string } }
-  | { name: "error"; data: { code: string; detail: string } }
+  | { name: "error"; data: { code: string; detail: string; message?: string } }
   // Recherche web (ADR-0056) : « recherche » remplace la réponse sur les documents, insuffisante.
   | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string } };
 

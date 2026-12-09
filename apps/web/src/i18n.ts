@@ -486,6 +486,7 @@ export const t = {
     stopped: "Génération interrompue.",
     interrupted: "La réponse a été interrompue avant la fin.",
     unavailable: "Le modèle de réponse est indisponible. Réessayez dans un instant.",
+    unavailableHint: "Un administrateur peut choisir l'IA locale dans Administration → Intelligence artificielle.",
     busy: "Le serveur traite déjà beaucoup de questions. Réessayez dans un instant.",
     warning: (detail: string) => `Attention : ${detail}.`,
     reworked: "Réponse précédente retravaillée, à partir des mêmes sources.",

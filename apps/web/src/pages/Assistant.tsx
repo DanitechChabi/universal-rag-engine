@@ -369,7 +369,17 @@ export function Assistant() {
             case "error":
               patch(key, {
                 status: "error",
-                error: ev.data.code === "ai.policy" ? a.noModel : ev.data.code === "search.busy" ? a.busy : isDesktop() ? t.desktop.noModel : a.unavailable,
+                // La passerelle Archivexa donne la raison en clair (quota du jour, essai terminé…) : on l'affiche.
+                error:
+                  ev.data.code === "ai.policy"
+                    ? a.noModel
+                    : ev.data.code === "search.busy"
+                      ? a.busy
+                      : ev.data.message
+                        ? `${ev.data.message} ${a.unavailableHint}`
+                        : isDesktop()
+                          ? t.desktop.noModel
+                          : a.unavailable,
               });
               break;
           }

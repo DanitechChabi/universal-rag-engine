@@ -148,3 +148,31 @@ def test_services_compatibles_openai_adresses_officielles_et_cle_verifiee():
     groq._client = httpx.Client(transport=httpx.MockTransport(handler))
     assert groq.health() is False and seen[-1] == "/openai/v1/models"
     assert groq.available_models() is None
+
+
+def test_raison_de_la_passerelle_transmise_a_l_utilisateur():
+    """Quota du jour, essai terminé : la raison rédigée par la passerelle Archivexa arrive jusqu'à
+    l'interface ; une erreur brute d'un autre service, elle, n'est jamais montrée."""
+    import httpx
+    from urag_core.ai import DataKind, ModelRouter, OpenAICompatibleAdapter, Policy
+    from urag_core.rag import unavailable
+
+    quota = "Quota du jour atteint (10 questions). L'IA en ligne revient demain."
+
+    def passerelle(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"error": {"message": quota, "type": "ragoria_passerelle", "code": "quota"}})
+
+    def autre(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={"error": {"message": "trace interne", "type": "server_error"}})
+
+    for handler, attendu in ((passerelle, quota), (autre, None)):
+        adapter = OpenAICompatibleAdapter("http://passerelle/v1", "jeton")
+        adapter._client = httpx.Client(transport=httpx.MockTransport(handler))
+        router = ModelRouter({"archivexa": adapter}, [ModelSpec("a", "IA en ligne Archivexa", "archivexa", "external")])
+        policy = Policy(mode="cloud_allowed", allow_external_questions=True, allow_external_documents=True)
+        _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")])
+        with pytest.raises(ProviderError) as e:
+            list(stream)
+        assert e.value.public == attendu
+        event = unavailable(e.value)
+        assert event["code"] == "ai.unavailable" and event.get("message") == attendu
