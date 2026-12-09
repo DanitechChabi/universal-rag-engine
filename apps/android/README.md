@@ -50,16 +50,16 @@ versions doivent être signées par la même clé. Empreinte SHA-256 du certific
 
 ## Publier une nouvelle version sur le site
 
-L'APK (≈ 73 Mo) est trop lourd pour Git. Il est servi depuis l'espace **public** Vercel Blob du
-site.
-
 1. Si besoin, augmenter `version.txt`.
 2. Construire et signer l'APK, ou récupérer l'artefact `ragoria-android` du workflow.
 3. Vérifier la signature : `apksigner verify --print-certs` doit afficher l'empreinte ci-dessus.
-4. Le téléverser dans l'espace public Vercel Blob, sous `android/ragoria-android-<version>.apk`.
-5. Dans le projet Vercel du site, régler `RAGORIA_ANDROID_URL` (adresse du fichier) et
-   `RAGORIA_ANDROID_VERSION`. Mettre à jour la ligne « Préversion … » de `site/index.html`, puis
-   redéployer le site.
+4. Remplacer `site/android/ragoria-android.apk`, puis mettre à jour la ligne « Préversion … » de
+   `site/index.html` et la version par défaut de `site/api/telechargement.js`.
+5. Committer, puis redéployer le site.
+
+Chaque version ajoute environ 73 Mo à l'historique Git. Pour l'éviter, on peut téléverser l'APK
+dans l'espace public Vercel Blob et régler `RAGORIA_ANDROID_URL` et `RAGORIA_ANDROID_VERSION`
+dans le projet Vercel. Le fichier du dépôt n'est alors plus servi.
 
 ## Essais
 
