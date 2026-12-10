@@ -501,6 +501,10 @@ ALTER TABLE messages ADD COLUMN attached_documents uuid[] NOT NULL DEFAULT '{}'
 -- Sources web d'une réponse (ADR-0056, migration 0021) : copie figée des pages citées.
 ALTER TABLE messages ADD COLUMN web_sources jsonb NOT NULL DEFAULT '[]'::jsonb
     CHECK (jsonb_typeof(web_sources) = 'array' AND jsonb_array_length(web_sources) <= 5);
+-- Démarche d'une analyse avancée (ADR-0061, migration 0023) : sous-questions de la recherche
+-- approfondie, versions comparées. Copie figée, rejouée à l'ouverture de la conversation.
+ALTER TABLE messages ADD COLUMN analysis jsonb
+    CHECK (analysis IS NULL OR (jsonb_typeof(analysis) = 'object' AND pg_column_size(analysis) <= 16384));
 
 -- Une citation garde une copie de l'extrait : la conversation reste lisible si le
 -- document change, mais l'accès au document est revérifié à chaque consultation.
@@ -596,8 +600,10 @@ CREATE TABLE agents (
     color         text NOT NULL DEFAULT 'or' CHECK (color ~ '^[a-z]{2,12}$'),
     instructions  text NOT NULL DEFAULT '' CHECK (length(instructions) <= 4000),
     default_task  text NOT NULL DEFAULT 'question'
+                  CONSTRAINT agents_default_task_check
                   CHECK (default_task IN ('question', 'discussion', 'synthese', 'comparaison',
-                                          'chronologie', 'extraction')),
+                                          'chronologie', 'extraction',
+                                          'approfondie', 'contradictions', 'versions')),  -- 0023
     starters      text[] NOT NULL DEFAULT '{}'
                   CHECK (cardinality(starters) <= 4 AND array_position(starters, NULL) IS NULL),
     web           boolean NOT NULL DEFAULT false,  -- proposé à l'ouverture ; politique toujours appliquée

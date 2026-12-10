@@ -20,13 +20,14 @@ from sqlalchemy import text
 
 from ..ai import ChatMessage, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
 from ..audit import record
-from ..citations import INSUFFICIENT, Citation, build_context, pages_label, sanitize, validate
+from ..citations import INSUFFICIENT, Citation, build_context, neutralize, pages_label, sanitize, validate
 from ..extraction import detect_language
 from ..permissions import AccessScope, late_check
 from ..retrieval import Passage, Retriever, SearchBusy, SearchFilters
 from ..retrieval.periodes import periods_in, sub_queries
 from ..storage import Database
 from ..usage import external_allowed, record_usage
+from ..versions import Comparison, compare, important, version_counts
 
 PROMPT_VERSION = "2026-12-p8"  # p8 : reconstitution signalée du texte mal reconnu (ADR-0046)
 
@@ -623,8 +624,110 @@ TASKS: dict[str, str] = {
     "chaque ligne citée. Signale les dates incertaines ou contradictoires.",
     "extraction": "Extrais les informations demandées sous forme de tableau Markdown (une ligne par élément : "
     "champ, valeur exacte, source citée). N'ajoute aucune valeur absente des extraits.",
+    # Analyses avancées (ADR-0061).
+    "approfondie": "Rédige un rapport de recherche : un court paragraphe qui répond à la question, puis une "
+    "section par sous-question de recherche (titre ### reprenant la sous-question, quelques phrases ou puces "
+    "citées), puis « ### À retenir » en deux ou trois puces. Signale ce que les extraits ne permettent pas "
+    "d'établir, sans rien supposer.",
+    "contradictions": "Cherche les contradictions ENTRE les extraits : chiffres, montants, dates, durées, "
+    "obligations ou faits qui ne concordent pas d'un document à l'autre (ou d'un passage à l'autre). S'il y en "
+    "a, présente un tableau Markdown « Point | Une source | L'autre source | Nature de l'écart », chaque cellule "
+    "citée, puis une phrase sur l'écart le plus important. Des informations différentes mais compatibles ne "
+    "sont pas des contradictions : n'en invente aucune. S'il n'y en a aucune, écris « Aucune contradiction "
+    "relevée entre les extraits consultés. », puis la liste des documents consultés, chacun cité.",
+    "versions": "Explique ce qui a changé entre la VERSION ANTÉRIEURE et la VERSION ACTUELLE du document : une "
+    "phrase d'ensemble, puis les changements importants en liste à puces, au format « avant → maintenant », en "
+    "citant l'extrait de chaque version. Ne mentionne aucun changement absent du RELEVÉ.",
 }
 MULTI_DOCUMENT_PASSAGES = 10
+CONTRADICTION_PASSAGES = 14
+DEEP_PER_QUERY = 6  # recherche approfondie : passages nouveaux gardés par recherche
+DEEP_PASSAGES = 18
+DEEP_SUBQUESTIONS = 4  # en plus de la question elle-même
+
+PLAN_PROMPT = """Tu prépares une recherche dans des documents. Décompose la QUESTION en 2 à 4 sous-questions \
+de recherche précises et complémentaires, qui couvrent ensemble ce qu'il faut trouver pour y répondre. \
+Écris une sous-question par ligne, sans numéro ni commentaire, dans la langue de la question. N'y réponds pas."""
+
+_PLAN_BULLET = re.compile(r"^\s*(?:[-*•·]|\d+\s*[.)-]|#+)\s*")
+# Phrases d'accompagnement ou de refus, jamais des sous-questions (« Voici le plan : », « Je ne peux pas »).
+_PLAN_CHATTER = re.compile(r"^(je |j'|desole|voici|sous-questions?\b|plan\b|i |i'|sorry|here )|:$")
+
+
+def parse_plan(reply: str, question: str) -> list[str]:
+    """Sous-questions lues dans la réponse du modèle, contrôlées par le serveur (ADR-0061).
+
+    Une ligne par sous-question ; puces et numéros retirés ; 8 à 200 caractères ; doublons (sans accents
+    ni casse) et reprises de la question écartés ; lignes contenant des consignes adressées à une IA
+    écartées. Liste vide : la recherche se fait sur la question seule.
+    """
+    from ..injection import _fold, suspicious_reason
+
+    seen = {_fold(question).strip(" ?.!")}
+    out: list[str] = []
+    for line in reply.splitlines():
+        line = _PLAN_BULLET.sub("", line).strip().strip("«»\"'` ").strip()
+        key = _fold(line).strip(" ?.!")
+        if not 8 <= len(line) <= 200 or key in seen or _PLAN_CHATTER.search(key) or suspicious_reason(line):
+            continue
+        seen.add(key)
+        out.append(line)
+        if len(out) == DEEP_SUBQUESTIONS:
+            break
+    return out
+
+
+NO_OTHER_VERSION = (
+    "Ce document n'a qu'une version indexée : il n'y a rien à comparer pour l'instant. Dès qu'une nouvelle "
+    "version sera synchronisée, vous pourrez voir ce qui a changé."
+)
+SAME_TEXT = (
+    "Le texte des deux versions est identique : seuls des éléments sans texte (mise en page, images, "
+    "propriétés du fichier) ont pu changer."
+)
+
+
+def deep_outline(analysis: dict | None) -> str:
+    """Sous-questions de la recherche approfondie, rappelées au modèle pour structurer le rapport."""
+    questions = [q["question"] for q in (analysis or {}).get("questions", [])[1:]]
+    return "\n".join(f"- {neutralize(q)}" for q in questions) or "- (question seule)"
+
+
+def changes_outline(comparison: Comparison) -> str:
+    """Relevé transmis au modèle : chaque changement avec les extraits [n] des deux versions."""
+    lines = []
+    shown = sorted(important(comparison.changes), key=comparison.changes.index)
+    for c, (old, new) in zip(shown, comparison.refs, strict=True):
+        refs_old = "".join(f"[{n}]" for n in old)
+        refs_new = "".join(f"[{n}]" for n in new)
+        before = f"avant « {neutralize(c.before[:300])} » {refs_old}".rstrip() if c.before else ""
+        after = f"maintenant « {neutralize(c.after[:300])} » {refs_new}".rstrip() if c.after else ""
+        lines.append(f"- {c.kind} : " + " ; ".join(x for x in (before, after) if x))
+    hidden = len(comparison.changes) - len(shown)
+    if hidden > 0:
+        lines.append(f"- et {hidden} autre(s) changement(s) mineur(s), non détaillé(s)")
+    return "\n".join(lines)
+
+
+def version_tag(comparison: Comparison, version_id: uuid.UUID) -> str:
+    return "ancienne" if comparison.old is not None and version_id == comparison.old.id else "actuelle"
+
+
+def diversify(passages: list[Passage]) -> list[Passage]:
+    """Alterne les documents : le meilleur passage de chacun, puis le deuxième de chacun… (ordre stable).
+
+    Pour chercher des contradictions, il faut confronter des documents différents, pas lire dix passages
+    du même."""
+    by_doc: dict[uuid.UUID, list[Passage]] = {}
+    for p in passages:
+        by_doc.setdefault(p.document_id, []).append(p)
+    out: list[Passage] = []
+    depth = 0
+    while len(out) < len(passages):
+        out += [ps[depth] for ps in by_doc.values() if depth < len(ps)]
+        depth += 1
+    return out
+
 
 # Préférences de réponse de l'utilisateur (ADR-0042) : listes fermées, jamais de texte libre envoyé au
 # modèle. Elles portent sur la forme seulement ; les règles du SYSTEM_PROMPT restent prioritaires.
@@ -841,6 +944,41 @@ class RagOrchestrator:
         person = hashlib.sha256(f"ragoria-personne|{org_id}|{user_id}".encode()).hexdigest()[:32]
         return Requester(person=person, admin=admin)
 
+    def _plan(self, org_id: uuid.UUID, user_id: uuid.UUID, question: str, model_id: str | None) -> list[str]:
+        """Plan de la recherche approfondie (ADR-0061) : seule la question part au modèle, jamais d'extrait.
+
+        Liste vide si le modèle n'est pas disponible ou si son plan est inutilisable : la recherche se fait
+        alors sur la question seule, la réponse reste possible."""
+        with self.db.org(org_id) as conn:
+            policy = load_policy(conn, org_id)
+            allow_external = external_allowed(conn, org_id, user_id)
+        messages = [ChatMessage("system", PLAN_PROMPT), ChatMessage("user", f"QUESTION : {question}")]
+        try:
+            result, stream = self._router_for(org_id, user_id).chat(
+                policy, {DataKind.QUESTION}, messages, requested=model_id, allow_external=allow_external
+            )
+            reply = "".join(stream)
+        except (PolicyError, ProviderError):
+            return []
+        with self.db.org(org_id) as conn:
+            if result.model is not None:
+                record_usage(conn, org_id, user_id, result)
+                if result.model.locality == "external":
+                    record(
+                        conn,
+                        org_id,
+                        "ai.external_call",
+                        actor=user_id,
+                        details={
+                            "model": result.model.name,
+                            "tokens_in": result.tokens_in,
+                            "tokens_out": result.tokens_out,
+                            "etape": "plan",
+                            **self._agent_details(),
+                        },
+                    )
+        return parse_plan(reply, question)
+
     def standalone_question(
         self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID | None, question: str
     ) -> str | None:
@@ -893,12 +1031,15 @@ class RagOrchestrator:
         task: str | None = None,
         web: bool = False,
         agent: AgentProfile | None = None,
+        base_version_id: uuid.UUID | None = None,
     ) -> Iterator[Event]:
         if agent is not None:
             # Copie légère, propre à cette question : l'agent n'est jamais partagé entre deux requêtes.
             view = copy.copy(self)
             view._agent = agent
-            yield from view.answer(org_id, user_id, question, conversation_id, filters, model_id, task, web)
+            yield from view.answer(
+                org_id, user_id, question, conversation_id, filters, model_id, task, web, None, base_version_id
+            )
             return
         question = question.strip()[:4000]
         if task == "discussion":
@@ -912,11 +1053,22 @@ class RagOrchestrator:
             yield from self._converse(org_id, user_id, conversation_id, question, intent, model_id)
             return
         rework = task is None and conversation_id is not None and rework_request(question)
-        rewritten = None if rework else self.standalone_question(org_id, user_id, conversation_id, question)
+        # Comparaison de versions : le document est désigné, la question n'est pas cherchée.
+        rewritten = (
+            None
+            if rework or task == "versions"
+            else self.standalone_question(org_id, user_id, conversation_id, question)
+        )
         asked = rewritten or question  # question utilisée pour la recherche et transmise au modèle
         # Périodes recherchées séparément (ADR-0044), montrées à l'utilisateur.
         periods = [m.group(0) for m in periods_in(asked)] if sub_queries(asked) else []
         previous: str | None = None  # réponse précédente à retravailler (§8.4)
+        # Recherche approfondie (ADR-0061) : plan établi par le modèle à partir de la question seule.
+        plan = self._plan(org_id, user_id, asked, model_id) if task == "approfondie" else []
+        if task == "approfondie":
+            yield Event("etape", {"phase": "plan", "questions": plan})
+        analysis: dict | None = None  # démarche gardée avec la réponse (messages.analysis)
+        comparison: Comparison | None = None
         try:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
@@ -924,6 +1076,15 @@ class RagOrchestrator:
                 reconstruct = bool(org_setting(conn, org_id, RECONSTRUCTION_KEY, True))
                 if task or attached:
                     n_passages = max(n_passages, MULTI_DOCUMENT_PASSAGES)
+                if task == "versions":
+                    found_versions = compare(
+                        conn, scope, filters, base_version_id, check_source=getattr(self.retriever, "late_check", False)
+                    )
+                    if isinstance(found_versions, str):
+                        yield Event("error", {"code": "versions.unavailable", "detail": found_versions})
+                        return
+                    comparison = found_versions
+                    analysis = comparison.summary()
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
                 conn.execute(
                     text("""INSERT INTO messages (org_id, conversation_id, role, content, attached_documents)
@@ -939,6 +1100,48 @@ class RagOrchestrator:
                 if found:
                     previous = found[0]
                     found = found[1]
+                elif comparison is not None:
+                    found = comparison.passages
+                    n_passages = len(found)
+                elif task == "approfondie":
+                    found = []
+                    searches = [asked, *plan]
+                    analysis = {"type": "approfondie", "questions": []}
+                    for index, query in enumerate(searches, start=1):
+                        hits = self.retriever.search(
+                            conn, scope, query, limit=DEEP_PER_QUERY * 2, candidates=self.candidates, filters=filters
+                        )
+                        seen = {p.chunk_id for p in found}
+                        room = DEEP_PASSAGES - sum(not p.suspicious for p in found)
+                        kept = [p for p in hits if p.chunk_id not in seen and not p.suspicious][
+                            : min(DEEP_PER_QUERY, room)
+                        ]
+                        found += [p for p in hits if p.suspicious and p.chunk_id not in seen] + kept
+                        analysis["questions"].append({"question": query, "trouves": len(kept)})
+                        yield Event(
+                            "etape",
+                            {
+                                "phase": "recherche",
+                                "index": index,
+                                "total": len(searches),
+                                "question": query,
+                                "trouves": len(kept),
+                            },
+                        )
+                    n_passages = DEEP_PASSAGES
+                elif task == "contradictions":
+                    # Confronter des documents différents : on alterne les documents avant de couper.
+                    found = diversify(
+                        self.retriever.search(
+                            conn,
+                            scope,
+                            asked,
+                            limit=CONTRADICTION_PASSAGES * 2,
+                            candidates=self.candidates,
+                            filters=filters,
+                        )
+                    )
+                    n_passages = CONTRADICTION_PASSAGES
                 else:
                     found = self.retriever.search(
                         conn, scope, asked, limit=n_passages * 2, candidates=self.candidates, filters=filters
@@ -946,6 +1149,7 @@ class RagOrchestrator:
                 # Passages contenant des consignes adressées à une IA : jamais envoyés au modèle.
                 suspicious = [p for p in found if p.suspicious]
                 passages = [p for p in found if not p.suspicious][:n_passages]
+                excluded_ids = [p.chunk_id for p in suspicious] + (comparison.excluded if comparison else [])
                 policy = load_policy(conn, org_id)
                 allow_external = external_allowed(conn, org_id, user_id)  # plafond de consommation dépassé : non
                 # Recherche web (ADR-0056) : demandée, autorisée par l'organisation et par sa politique d'IA
@@ -982,10 +1186,20 @@ class RagOrchestrator:
                         ),
                         **({"reprise": True} if previous is not None else {}),
                         **({"tache": task} if task else {}),
+                        **(
+                            {"sous_questions": plan if log_question_text(conn, org_id) else len(plan)}
+                            if task == "approfondie"
+                            else {}
+                        ),
+                        **(
+                            {"versions": [str(comparison.old.id) if comparison.old else None, str(comparison.new.id)]}
+                            if comparison is not None
+                            else {}
+                        ),
                         **self._agent_details(),
                     },
                 )
-                if suspicious:
+                if excluded_ids:
                     record(
                         conn,
                         org_id,
@@ -993,7 +1207,7 @@ class RagOrchestrator:
                         actor=user_id,
                         target_type="conversation",
                         target_id=str(conversation_id),
-                        details={"chunks": [str(p.chunk_id) for p in suspicious]},
+                        details={"chunks": [str(c) for c in excluded_ids]},
                     )
 
         except SearchBusy:
@@ -1001,6 +1215,31 @@ class RagOrchestrator:
             return
 
         message_id = uuid.uuid4()
+        if comparison is not None:
+            yield Event("versions", analysis)
+            if comparison.old is None or not comparison.changes:
+                # Rien à expliquer : réponse établie par le serveur, sans appel au modèle.
+                said = NO_OTHER_VERSION if comparison.old is None else SAME_TEXT
+                yield Event(
+                    "meta",
+                    {"message_id": str(message_id), "conversation_id": str(conversation_id), "model": None},
+                )
+                yield Event("sources", {"candidates": 0})
+                yield Event("token", {"text": said})
+                yield from self._finish(
+                    org_id,
+                    user_id,
+                    conversation_id,
+                    message_id,
+                    said,
+                    [],
+                    None,
+                    0,
+                    False,
+                    len(excluded_ids),
+                    analysis=analysis,
+                )
+                return
         if not passages and web_ok:
             meta = {
                 "message_id": str(message_id),
@@ -1009,7 +1248,7 @@ class RagOrchestrator:
                 **({"periodes": periods} if periods else {}),
             }
             yield from self._web_answer(
-                org_id, user_id, conversation_id, message_id, question, asked, policy, model_id, meta, len(suspicious)
+                org_id, user_id, conversation_id, message_id, question, asked, policy, model_id, meta, len(excluded_ids)
             )
             return
         if not passages:
@@ -1035,7 +1274,7 @@ class RagOrchestrator:
                 None,
                 0,
                 True,
-                len(suspicious),
+                len(excluded_ids),
                 extra={"documents_non_lus": self._unread(org_id, user_id)},
             )
             return
@@ -1056,6 +1295,12 @@ class RagOrchestrator:
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
+                    + (f"SOUS-QUESTIONS DE RECHERCHE :\n{deep_outline(analysis)}\n\n" if task == "approfondie" else "")
+                    + (
+                        f"RELEVÉ DES CHANGEMENTS (établi automatiquement) :\n{changes_outline(comparison)}\n\n"
+                        if comparison is not None
+                        else ""
+                    )
                     + (f"FORME DE LA RÉPONSE : {TASKS[task]}\n\n" if task else "")
                     + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else "")
                     + (f"{hint}\n\n" if (hint := period_rule(asked)) else "")
@@ -1064,6 +1309,8 @@ class RagOrchestrator:
             ]
         if self.trace is not None:
             self.trace(question, passages, messages)
+        if task == "approfondie":
+            yield Event("etape", {"phase": "redaction"})
         try:
             result, stream = self._router_for(org_id, user_id).chat(
                 policy,
@@ -1111,10 +1358,12 @@ class RagOrchestrator:
         if validated.insufficient and web_ok:
             # Documents insuffisants : la réponse affichée est remplacée par celle tirée du web.
             yield from self._web_answer(
-                org_id, user_id, conversation_id, message_id, question, asked, policy, model_id, None, len(suspicious)
+                org_id, user_id, conversation_id, message_id, question, asked, policy, model_id, None, len(excluded_ids)
             )
             return
         answer = with_warnings(validated.text, validated.citations, validated.insufficient)
+        with self.db.org(org_id) as conn:
+            counts = version_counts(conn, [c.passage.document_id for c in validated.citations])
         yield Event(
             "citations",
             {
@@ -1131,6 +1380,12 @@ class RagOrchestrator:
                         "inferred": c.inferred,
                         "warning": c.passage.warning,
                         "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
+                        "versions": counts.get(c.passage.document_id, 1),
+                        **(
+                            {"version_tag": version_tag(comparison, c.passage.version_id)}
+                            if comparison is not None
+                            else {}
+                        ),
                     }
                     for c in validated.citations
                 ]
@@ -1146,8 +1401,9 @@ class RagOrchestrator:
             result,
             validated.removed,
             validated.insufficient,
-            len(suspicious),
+            len(excluded_ids),
             extra={"documents_non_lus": self._unread(org_id, user_id)} if validated.insufficient else None,
+            analysis=analysis,
         )
 
     def _finish(
@@ -1164,6 +1420,7 @@ class RagOrchestrator:
         excluded=0,
         extra: dict | None = None,
         web_sources: list[dict] | None = None,
+        analysis: dict | None = None,
     ) -> Iterator[Event]:
         import json
 
@@ -1188,11 +1445,12 @@ class RagOrchestrator:
             conn.execute(
                 text("""
                 INSERT INTO messages (id, org_id, conversation_id, role, content, locality, model_id, tokens_in,
-                                      tokens_out, latency_ms, insufficient, web_sources)
+                                      tokens_out, latency_ms, insufficient, web_sources, analysis)
                 VALUES (:id, :o, :c, 'assistant', :t, CAST(:loc AS model_locality), :mid, :ti, :to, :lat, :ins,
-                        CAST(:web AS jsonb))"""),
+                        CAST(:web AS jsonb), CAST(:analysis AS jsonb))"""),
                 {
                     "web": json.dumps(web_sources or [], ensure_ascii=False),
+                    "analysis": json.dumps(analysis, ensure_ascii=False) if analysis else None,
                     "mid": result.model.db_id if result and result.model else None,
                     "id": message_id,
                     "o": org_id,

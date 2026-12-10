@@ -32,6 +32,8 @@ describe("aide : recherche web (ADR-0056)", () => {
     expect(helpFor("Comment chercher sur internet avec Ragoria ?", ["user"]).map((h) => h.id)).toContain("recherche-web");
     expect(helpFor("Comment créer un agent dans Ragoria ?", ["user"]).map((h) => h.id)).toContain("agents");
     expect(helpFor("Comment limiter ma question à un espace dans Ragoria ?", ["user"]).map((h) => h.id)).toContain("espaces");
+    expect(helpFor("Comment voir ce qui a changé entre deux versions dans Ragoria ?", ["user"]).map((h) => h.id)).toContain("analyses-avancees");
+    expect(helpFor("Comment faire une recherche approfondie avec Ragoria ?", ["user"]).map((h) => h.id)).toContain("analyses-avancees");
   });
 });
 

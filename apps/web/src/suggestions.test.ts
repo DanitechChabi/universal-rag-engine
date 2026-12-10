@@ -55,3 +55,24 @@ describe("suggestions : pages web (ADR-0056)", () => {
     expect(suggestions([web])).toEqual([]);
   });
 });
+
+describe("suggestions : analyses avancées (ADR-0061)", () => {
+  it("un document qui a plusieurs versions : « Ce qui a changé » d'abord", () => {
+    const s = suggestions([{ ...cite(1, "a", "Politique télétravail"), versions: 2 }]);
+    expect(s[0]!.task).toBe("versions");
+    expect(s[0]!.label).toBe("Ce qui a changé dans « Politique télétravail »");
+    expect(s[0]!.docs).toEqual([{ id: "a", name: "Politique télétravail" }]);
+    // Pas de nouvelle proposition de la même analyse juste après l'avoir faite.
+    expect(suggestions([{ ...cite(1, "a", "P"), versions: 2 }], "versions").map((x) => x.task)).not.toContain("versions");
+  });
+
+  it("une seule version : rien à comparer", () => {
+    expect(suggestions([{ ...cite(1, "a", "Bail"), versions: 1 }]).map((x) => x.task)).not.toContain("versions");
+  });
+
+  it("plusieurs documents : comparer, puis chercher les contradictions", () => {
+    const s = suggestions([cite(1, "a", "Contrat"), cite(2, "b", "Avenant")]);
+    expect(s.map((x) => x.task)).toEqual(["comparaison", "contradictions", "synthese"]);
+    expect(s[1]!.question).toBe("Y a-t-il des contradictions entre « Contrat » et « Avenant » ?");
+  });
+});

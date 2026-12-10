@@ -26,6 +26,7 @@ from urag_core.extraction import passage_warning
 from urag_core.permissions import AccessScope
 from urag_core.rag import AgentProfile, web_citation
 from urag_core.retrieval import SearchBusy, SearchFilters
+from urag_core.versions import version_counts
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
@@ -119,7 +120,22 @@ class ChatIn(BaseModel):
     model_id: str | None = None
     filters: Filters = Field(default_factory=Filters)
     # Analyse multi-documents (§8.5) : forme de la réponse et passages plus nombreux.
-    task: Literal["synthese", "comparaison", "chronologie", "extraction", "discussion"] | None = None
+    # Analyses avancées (ADR-0061) : recherche approfondie, contradictions, versions d'un document.
+    task: (
+        Literal[
+            "synthese",
+            "comparaison",
+            "chronologie",
+            "extraction",
+            "discussion",
+            "approfondie",
+            "contradictions",
+            "versions",
+        ]
+        | None
+    ) = None
+    # Comparaison de versions : version antérieure choisie (par défaut, la précédente).
+    base_version_id: uuid.UUID | None = None
     # Agent (ADR-0060) : pour une conversation existante, c'est l'agent de la conversation qui compte.
     agent_id: uuid.UUID | None = None
     # Recherche web si les documents ne suffisent pas (ADR-0056) : appliquée seulement si l'organisation l'autorise.
@@ -187,6 +203,7 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
         task=body.task,
         web=body.web,
         agent=agent,
+        base_version_id=body.base_version_id,
     )
 
     def stream():
@@ -403,7 +420,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
             text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
-                           feedback, attached_documents, web_sources FROM messages WHERE conversation_id = :c
+                           feedback, attached_documents, web_sources, analysis FROM messages WHERE conversation_id = :c
                     ORDER BY created_at, id"""),
             {"c": conversation_id},
         ).all()
@@ -420,7 +437,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         }
         cites = conn.execute(
             text("""
-            SELECT c.message_id, c.rank, c.document_id, c.page_start, c.page_end, c.excerpt, d.title,
+            SELECT c.message_id, c.rank, c.document_id, c.version_id, c.page_start, c.page_end, c.excerpt, d.title,
                    d.source_modified_at, s.name AS source_name, v.warnings,
                    (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) AND d.acl_status = 'complete'
                     AND d.deleted_at IS NULL) AS accessible
@@ -429,6 +446,23 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
             WHERE c.message_id = ANY(CAST(:ids AS uuid[])) ORDER BY c.rank"""),
             {"keys": list(scope.keys), "ids": [str(m.id) for m in messages]},
         ).all()
+        counts = version_counts(conn, [c.document_id for c in cites if c.accessible])
+        # Relevé d'une comparaison de versions : montré seulement si le document est encore accessible.
+        compared = {
+            m.id: m.analysis["document"]["id"]
+            for m in messages
+            if m.analysis and m.analysis.get("type") == "versions" and m.analysis.get("document")
+        }
+        visible = {
+            str(r.id)
+            for r in conn.execute(
+                text("""SELECT d.id FROM documents d WHERE d.id = ANY(CAST(:ids AS uuid[]))
+                        AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))
+                        AND d.acl_status = 'complete' AND d.deleted_at IS NULL AND NOT d.excluded"""),
+                {"keys": list(scope.keys), "ids": sorted(set(compared.values()))},
+            )
+        }
+    older = {m.id: (m.analysis.get("ancienne") or {}).get("id") for m in messages if m.id in compared}
     by_message: dict = {}
     for c in cites:
         # Droits revérifiés : un document devenu inaccessible n'affiche plus son extrait.
@@ -443,6 +477,12 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "modified": c.source_modified_at.date().isoformat() if c.accessible and c.source_modified_at else None,
                 "warning": passage_warning(c.warnings, c.page_start, c.page_end) if c.accessible else None,
                 "accessible": c.accessible,
+                "versions": counts.get(c.document_id, 1) if c.accessible else 1,
+                **(
+                    {"version_tag": "ancienne" if str(c.version_id) == older[c.message_id] else "actuelle"}
+                    if c.message_id in older
+                    else {}
+                ),
             }
         )
     # §8.4 : une réponse qui cite un document devenu inaccessible n'est plus affichée (son texte peut
@@ -470,6 +510,9 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "created_at": m.created_at,
                 "citations": by_message.get(m.id, []) or [web_citation(x) for x in m.web_sources or []],
                 "web": bool(m.web_sources),
+                "analysis": None
+                if m.id in masked or (m.id in compared and compared[m.id] not in visible)
+                else m.analysis,
                 "attachments": [
                     {
                         "document_id": str(d),

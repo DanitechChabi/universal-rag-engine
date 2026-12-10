@@ -28,7 +28,17 @@ from ..state import AppState
 
 router = APIRouter(tags=["agents"])
 
-Task = Literal["question", "discussion", "synthese", "comparaison", "chronologie", "extraction"]
+Task = Literal[
+    "question",
+    "discussion",
+    "synthese",
+    "comparaison",
+    "chronologie",
+    "extraction",
+    "approfondie",
+    "contradictions",
+    "versions",
+]
 
 
 class Grant(BaseModel):

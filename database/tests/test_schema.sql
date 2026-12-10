@@ -405,4 +405,13 @@ DELETE FROM users WHERE id = 'b1000000-0000-0000-0000-000000000009';
 SELECT pg_temp.check((SELECT owner_id IS NULL FROM agents WHERE id = 'ba000000-0000-0000-0000-000000000001'),
     'créateur parti : agent partagé conservé, sans propriétaire');
 
+-- 22. Analyses avancées (ADR-0061) : nouveaux modes d'agent, démarche d'une réponse bornée.
+UPDATE agents SET default_task = 'approfondie' WHERE id = 'ba000000-0000-0000-0000-000000000001';
+UPDATE agents SET default_task = 'versions' WHERE id = 'ba000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM messages WHERE analysis IS NOT NULL) = 0,
+    'démarche : aucune par défaut');
+UPDATE messages SET analysis = '{"plan": ["a", "b"]}';
+SELECT pg_temp.expect_error($$UPDATE messages SET analysis = '["a"]'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE messages SET analysis = jsonb_build_object('x', repeat(md5(random()::text), 1000))$$, '23514');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

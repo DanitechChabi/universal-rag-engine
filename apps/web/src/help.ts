@@ -57,6 +57,16 @@ export const HELP: HelpEntry[] = [
     keywords: ["synthese", "resume", "resumer", "comparer", "comparaison", "chronologie", "extraire", "tableau", "mode", "joindre", "piece jointe", "trombone"],
   },
   {
+    id: "analyses-avancees",
+    title: "Recherche approfondie, contradictions, ce qui a changé",
+    steps: [
+      "Recherche approfondie : choisissez ce mode sous la zone de saisie pour un sujet large ; Ragoria cherche sous plusieurs angles, coche chaque recherche, puis rédige un rapport cité.",
+      "Contradictions : ce mode confronte vos documents et liste, sources à l'appui, les chiffres, dates ou règles qui ne concordent pas.",
+      "Ce qui a changé : dans les sources d'une réponse, « Comparer avec la version précédente » montre l'ancien texte barré et le nouveau souligné, puis l'explique.",
+    ],
+    keywords: ["approfondie", "deep research", "rapport", "explorer", "contradiction", "contradictions", "incoherence", "ne concorde", "version", "versions", "ce qui a change", "modifie", "difference entre versions", "avant apres"],
+  },
+  {
     id: "mes-documents",
     title: "Ajouter vos propres documents",
     steps: [

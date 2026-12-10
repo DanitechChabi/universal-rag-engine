@@ -8,6 +8,7 @@ import {
   Square, Table, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Upload, X,
   Archive, BookOpen, Bot, Briefcase, Building2, ChartColumn, Folder, FolderKanban, Heart, Landmark, Lightbulb,
   PenLine, Scale, Sparkles, Stamp, Users, UsersRound, UserRound,
+  History, Split, Telescope,
 } from "lucide";
 
 type Node = readonly (readonly [string, Record<string, string | number | undefined>])[];
@@ -55,6 +56,10 @@ export const IconQuestion = icon(CircleHelp);
 export const IconLayers = icon(Layers);
 export const IconCompare = icon(Columns2);
 export const IconClock = icon(Clock);
+// Analyses avancées (ADR-0061)
+export const IconDeep = icon(Telescope);
+export const IconSplit = icon(Split);
+export const IconHistory = icon(History);
 export const IconTable = icon(Table);
 export const IconShield = icon(ShieldCheck);
 export const IconAnchor = icon(Anchor);

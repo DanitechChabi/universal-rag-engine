@@ -15,7 +15,33 @@ export type Citation = {
   modified?: string | null;
   web?: boolean; // source web (ADR-0056) : page publique, pas de document à ouvrir
   url?: string;
+  // Versions de contenu du document (ADR-0061) : plus d'une → « Comparer avec la version précédente ».
+  versions?: number;
+  // Comparaison de versions : extrait tiré de la version antérieure ou de la version actuelle.
+  version_tag?: "ancienne" | "actuelle";
 };
+
+/** Recherche approfondie (ADR-0061) : plan, puis une recherche par angle. */
+export type DeepStep =
+  | { phase: "plan"; questions: string[] }
+  | { phase: "recherche"; index: number; total: number; question: string; trouves: number }
+  | { phase: "redaction" };
+
+export type VersionRef = { id: string; label: string; date: string };
+/** Relevé des changements entre deux versions d'un document, établi par le serveur (ADR-0061). */
+export type VersionsSummary = {
+  type: "versions";
+  document: { id: string; title: string };
+  ancienne: VersionRef | null;
+  actuelle: VersionRef;
+  ajouts: number;
+  retraits: number;
+  modifications: number;
+  changements: { type: "ajout" | "retrait" | "modification"; avant: string; apres: string }[];
+  tronque?: boolean;
+};
+export type DeepSummary = { type: "approfondie"; questions: { question: string; trouves: number }[] };
+export type Analysis = VersionsSummary | DeepSummary;
 
 /**
  * Lien d'ouverture d'un document cité, à la page de l'extrait quand elle est connue : le fragment
@@ -38,7 +64,10 @@ export type ChatEvent =
   // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
   | { name: "notice"; data: { code: string; message: string } }
   // Recherche web (ADR-0056) : « recherche » remplace la réponse sur les documents, insuffisante.
-  | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string } };
+  | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string } }
+  // Analyses avancées (ADR-0061)
+  | { name: "etape"; data: DeepStep }
+  | { name: "versions"; data: VersionsSummary };
 
 export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {
   const events: ChatEvent[] = [];

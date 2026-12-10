@@ -90,10 +90,39 @@ Le bouton **Question** sous la zone de saisie permet de choisir :
 |---|---|
 | Question | une réponse précise, tirée **uniquement** de vos documents et citée |
 | Discussion | échanger librement : idées, rédaction, explication, code… (voir ci-dessous) |
+| Recherche approfondie | un sujet large : plusieurs recherches ciblées, puis un rapport structuré et cité (voir ci-dessous) |
 | Synthèse | les points essentiels d'un ou plusieurs documents |
 | Comparer | un tableau des différences entre documents |
+| Contradictions | repérer les chiffres, dates ou règles qui ne concordent pas d'un document à l'autre |
 | Chronologie | les dates et évènements dans l'ordre |
 | Extraire | dates, montants, parties, références… |
+
+### Recherche approfondie
+
+Pour une question large (« Que disent nos documents sur la sous-traitance ? »), choisissez
+**Recherche approfondie**. Ragoria prépare un plan de 2 à 4 angles de recherche, cherche votre
+question puis chaque angle — vous voyez chaque recherche se cocher, avec le nombre de passages
+qu'elle apporte — et rédige un rapport : une réponse courte, une section par angle, puis
+« À retenir ». Une fois le rapport écrit, la démarche se replie en une ligne (« Démarche :
+3 recherches · 8 passages retenus ») : cliquez dessus pour la revoir. Chaque recherche respecte vos
+droits, comme une question ordinaire. Cette analyse fait deux appels à l'IA.
+
+### Contradictions
+
+**Contradictions** confronte des documents différents sur votre sujet et présente un tableau :
+le point, ce que dit une source, ce que dit l'autre, la nature de l'écart — chaque cellule avec sa
+source. S'il n'y a aucune contradiction, Ragoria le dit et cite les documents consultés.
+
+### Ce qui a changé entre deux versions
+
+Quand un document a été modifié dans sa source, Ragoria garde le texte de la version précédente.
+Dans les sources d'une réponse, le bouton **Comparer avec la version précédente** (ou la suggestion
+**Ce qui a changé dans…** sous la réponse) affiche le relevé exact des changements : les deux
+versions avec leur date, le nombre d'ajouts, de retraits et de modifications, puis chaque
+changement, l'ancien texte barré et le nouveau souligné. Ce relevé est calculé, pas rédigé par
+l'IA : il ne peut rien inventer. L'IA l'explique ensuite en citant les deux versions ; dans les
+sources, chaque extrait indique s'il vient de la **version antérieure** ou de la **version
+actuelle**. Un document qui n'a qu'une version : Ragoria vous le dit simplement.
 
 ### Discussion
 
@@ -107,8 +136,9 @@ documents uniquement, revenez au mode **Question**.
 ### Pour aller plus loin
 
 Sous la dernière réponse, Ragoria propose deux ou trois analyses des documents qu'elle vient de
-citer : **comparer** ces documents (s'il y en a plusieurs), en faire la **synthèse**, en extraire les
-**dates, montants et parties**, ou retracer leur **chronologie**. Un clic pose la question : elle
+citer : voir **ce qui a changé** depuis sa version précédente (un seul document, déjà modifié),
+**comparer** ces documents et chercher leurs **contradictions** (s'il y en a plusieurs), en faire la
+**synthèse**, en extraire les **dates, montants et parties**, ou retracer leur **chronologie**. Un clic pose la question : elle
 porte sur ces documents seulement, qui s'affichent dans votre bulle. L'analyse que vous venez de
 faire n'est pas reproposée.
 

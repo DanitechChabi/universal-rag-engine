@@ -118,13 +118,14 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | DELETE | `/documents/{id}/index` | DA, OA, SA | retire de l'index ; le document original n'est jamais supprimé |
 | GET | `/indexing` | U et + | indicateur d'indexation de l'interface : `{active, scanning, running[{name, progress}] (3 au plus), running_count, queued, done, failed}` ; `done`/`failed` : traitements finis depuis 10 min ; portée : toute l'organisation pour DA/OA, sinon les seuls dépôts « Mes documents » de l'utilisateur (ADR-0038) ; noms de fichiers seulement, jamais de contenu |
 | GET | `/documents/{id}/open` | Tous | **revérifie les droits** puis redirige vers la source (lien fourni par le connecteur) ou sert le fichier relu dans la source, sous CSP `sandbox` ; types actifs (HTML…) en téléchargement ; 404 identique pour absent, supprimé ou interdit ; audit `document.open` / `document.open_denied` |
+| GET | `/documents/{id}/versions` | U et + | versions de contenu du document, la version actuelle en tête : `{document_id, title, items: [{id, label, date, current}]}` ; droits de la recherche (document actuel visible), 404 sinon ; une réindexation n'est pas une version (ADR-0061) |
 
 ### Recherche et conversations
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
-| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?, web?}` ⇒ flux SSE (§3) ; `web` : recherche web si les documents ne suffisent pas (ADR-0056), appliquée seulement si l'organisation l'a autorisée ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins, ou `discussion` (ADR-0058) : conversation libre (historique transmis, connaissances générales, extraits visibles proposés s'ils partagent des mots avec le message, renvois vérifiés ; `meta` et `done` portent `discussion: true`, sans recherche web) ; `filters` : `{source_ids?, doc_classes?, document_ids?, space_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), `space_ids` (10 au plus) aux sources de ces espaces (membres seulement, sinon 404 `space.not_found` ; ADR-0060), sans jamais élargir les droits ; `agent_id` (ADR-0060) : agent d'une nouvelle conversation, ignoré pour une conversation existante, qui garde le sien |
+| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?, web?}` ⇒ flux SSE (§3) ; `web` : recherche web si les documents ne suffisent pas (ADR-0056), appliquée seulement si l'organisation l'a autorisée ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins ; `approfondie` (plan de 2 à 4 sous-questions, une recherche par angle, 18 passages au plus, rapport), `contradictions` (14 passages, documents alternés) et `versions` (un seul `document_ids`, `base_version_id?` ; relevé calculé par le serveur, puis explication citée ; erreur `versions.unavailable` sinon) — ADR-0061, `docs/ANALYSES.md` ; ou `discussion` (ADR-0058) : conversation libre (historique transmis, connaissances générales, extraits visibles proposés s'ils partagent des mots avec le message, renvois vérifiés ; `meta` et `done` portent `discussion: true`, sans recherche web) ; `filters` : `{source_ids?, doc_classes?, document_ids?, space_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), `space_ids` (10 au plus) aux sources de ces espaces (membres seulement, sinon 404 `space.not_found` ; ADR-0060), sans jamais élargir les droits ; `agent_id` (ADR-0060) : agent d'une nouvelle conversation, ignoré pour une conversation existante, qui garde le sien |
 | GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
 | POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) ; `agent` : `{id, name, icon, color}` si la conversation a un agent encore visible, sinon `null` |
@@ -259,6 +260,13 @@ renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
 
 - Si la politique impose de prévenir avant un appel externe, un évènement
   `external_notice` est envoyé avant tout `token`.
+- Analyses avancées (ADR-0061) : `etape` `{phase: "plan", questions}`, puis `{phase: "recherche", index,
+  total, question, trouves}` pour chaque recherche, puis `{phase: "redaction"}` (recherche approfondie,
+  avant `meta`) ; `versions` `{document, ancienne, actuelle, ajouts, retraits, modifications,
+  changements: [{type, avant, apres}], tronque?}` (comparaison de versions, avant `meta`). Les
+  citations portent `versions` (nombre de versions de contenu du document) et, pour une comparaison,
+  `version_tag` (`ancienne` ou `actuelle`). La conversation relue renvoie `analysis` pour chaque
+  réponse (démarche ou relevé ; `null` si le document comparé n'est plus accessible).
 - Agents et espaces (ADR-0060) : des évènements `notice` `{code, message}` peuvent précéder `meta` :
   `agent.unavailable` (l'agent de la conversation n'est plus visible : l'assistant général répond)
   et `scope.empty` (le périmètre demandé, croisé avec celui de l'agent, ne contient aucune source).

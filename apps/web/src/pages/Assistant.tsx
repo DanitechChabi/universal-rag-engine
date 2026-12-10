@@ -9,7 +9,7 @@ import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
 import { AgentAvatar } from "../components/AgentAvatar";
-import { openHref, streamChat, type Citation, type ModelInfo } from "../chat";
+import { openHref, streamChat, type Analysis, type Citation, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lire, lireStop, micPossible, transcrire, type Arret, type Disponibilite } from "../voice";
 import {
@@ -40,9 +40,11 @@ import {
   IconThumbDown,
   IconThumbUp,
   IconX,
+  IconDeep,
+  IconHistory,
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
-import { MODES, MODE_ICONS, isMode, type Mode } from "../components/modes";
+import { MODES, MODE_ICONS, isMode, type Mode, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
@@ -80,7 +82,21 @@ type Turn = {
   webIssue?: "indisponible" | "aucun_resultat";
   // Avis du serveur avant la réponse (ADR-0060) : agent indisponible, périmètre vide.
   notices?: { code: string; message: string }[];
+  // Recherche approfondie (ADR-0061) : plan (null tant qu'il se prépare), recherches, rédaction.
+  deep?: DeepState;
+  // Comparaison de versions (ADR-0061) : relevé établi par le serveur.
+  versions?: VersionsSummary;
 };
+
+type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
+
+/** Démarche gardée avec une réponse (messages.analysis) → état affiché à la réouverture. */
+function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
+  if (!analysis) return {};
+  if (analysis.type === "versions") return { task: "versions", versions: analysis };
+  const searches = analysis.questions.map((q) => ({ ...q, done: true }));
+  return { task: "approfondie", deep: { plan: searches.slice(1).map((q) => q.question), searches, writing: true } };
+}
 
 const WEB_KEY = "ragoria.recherche-web";
 function readWeb(): boolean {
@@ -111,6 +127,7 @@ type ConversationDetail = {
     citations: Citation[];
     web?: boolean;
     attachments?: { document_id: string; title: string | null; accessible: boolean }[];
+    analysis?: Analysis | null;
   }>;
 };
 
@@ -266,6 +283,7 @@ export function Assistant() {
             web: m.web ?? false,
             files: (m.attachments ?? []).map((x) => x.title ?? a.attachRestricted),
             status: "done",
+            ...(m.role === "assistant" ? fromAnalysis(m.analysis) : {}),
           })),
         );
         setSelected(null);
@@ -349,7 +367,16 @@ export function Assistant() {
     setTurns((all) => [
       ...all,
       { key: `q-${key}`, role: "user", content: text, citations: [], status: "done", task, files: joined.map((x) => x.name) },
-      { key, role: "assistant", content: "", citations: [], status: "streaming", candidates: null, task },
+      {
+        key,
+        role: "assistant",
+        content: "",
+        citations: [],
+        status: "streaming",
+        candidates: null,
+        task,
+        ...(task === "approfondie" ? { deep: { plan: null, searches: [] } } : {}),
+      },
     ]);
     setSelected(null);
     const controller = new AbortController();
@@ -392,6 +419,30 @@ export function Assistant() {
             case "citations":
               patch(key, { citations: ev.data.items });
               break;
+            case "etape": {
+              const step = ev.data;
+              patch(key, (x) => {
+                const deep: DeepState = x.deep ?? { plan: null, searches: [] };
+                if (step.phase === "plan")
+                  return {
+                    deep: {
+                      plan: step.questions,
+                      searches: [text, ...step.questions].map((q) => ({ question: q, trouves: 0, done: false })),
+                    },
+                  };
+                if (step.phase === "recherche") {
+                  const searches = [...deep.searches];
+                  while (searches.length < step.total) searches.push({ question: "", trouves: 0, done: false });
+                  searches[step.index - 1] = { question: step.question, trouves: step.trouves, done: true };
+                  return { deep: { ...deep, searches } };
+                }
+                return { deep: { ...deep, writing: true } };
+              });
+              break;
+            }
+            case "versions":
+              patch(key, { versions: ev.data });
+              break;
             case "web":
               // La réponse sur les documents (insuffisante) laisse la place à celle tirée du web.
               if (ev.data.etape === "recherche") patch(key, { content: "", citations: [], webPhase: "searching" });
@@ -421,7 +472,9 @@ export function Assistant() {
                 status: "error",
                 // La passerelle Archivexa donne la raison en clair (quota du jour, essai terminé…) : on l'affiche.
                 error:
-                  ev.data.code === "ai.policy"
+                  ev.data.code === "versions.unavailable"
+                    ? ev.data.detail
+                    : ev.data.code === "ai.policy"
                     ? a.noModel
                     : ev.data.code === "search.busy"
                       ? a.busy
@@ -1019,7 +1072,11 @@ export function Assistant() {
                   turn.role === "user" ? (
                     <div key={turn.key} className="msg-user-row">
                       <div className="msg msg-user">
-                        {turn.task && <div className="msg-note">{MODE_ICONS[turn.task as Mode]} {a.modes[turn.task].label}</div>}
+                        {turn.task && a.modes[turn.task] && (
+                          <div className="msg-note">
+                            {MODE_ICONS[turn.task as Task]} {a.modes[turn.task]!.label}
+                          </div>
+                        )}
                         {turn.files && turn.files.length > 0 && (
                           <div className="msg-files">
                             {turn.files.map((f) => (
@@ -1072,7 +1129,18 @@ export function Assistant() {
         )}
       </section>
 
-      {current && <Evidence turn={current} rank={selected?.rank ?? null} onClose={() => setSelected(null)} />}
+      {current && (
+        <Evidence
+          turn={current}
+          rank={selected?.rank ?? null}
+          onClose={() => setSelected(null)}
+          onCompare={
+            streaming
+              ? undefined
+              : (c) => void ask(undefined, a.versionsUi.compareQuestion(c.title ?? ""), "versions", [{ id: c.document_id, name: c.title ?? "" }])
+          }
+        />
+      )}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
     </div>
   );
@@ -1088,7 +1156,7 @@ function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof
       <span className="follow-ups-title">{a.followUps}</span>
       {items.map((s) => (
         <button key={s.task} type="button" className="follow-up" onClick={() => onPick(s)} title={s.question}>
-          {MODE_ICONS[s.task as Mode]}
+          {MODE_ICONS[s.task as Task]}
           <span>{s.label}</span>
         </button>
       ))}
@@ -1343,7 +1411,25 @@ function extension(title: string | null): string | null {
   return m ? m[1].toLowerCase() : null;
 }
 
-function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; onClose: () => void }) {
+function Evidence({
+  turn,
+  rank,
+  onClose,
+  onCompare,
+}: {
+  turn: Turn;
+  rank: number | null;
+  onClose: () => void;
+  onCompare?: (c: Citation) => void;
+}) {
+  // Un seul bouton « Comparer » par document, sur sa première citation.
+  const firstOfDoc = new Set<number>();
+  const seenDocs = new Set<string>();
+  for (const c of [...turn.citations].sort((x, y) => x.rank - y.rank))
+    if (!seenDocs.has(c.document_id)) {
+      seenDocs.add(c.document_id);
+      firstOfDoc.add(c.rank);
+    }
   useEffect(() => {
     if (rank != null) document.getElementById(`source-${rank}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [rank]);
@@ -1365,6 +1451,11 @@ function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; on
             <span className="cite cite-static">{c.rank}</span>
             <strong>{c.title ?? a.restricted}</strong>
           </div>
+          {c.version_tag && (
+            <span className={`source-kind version-tag version-tag-${c.version_tag}`}>
+              <IconHistory /> {c.version_tag === "ancienne" ? a.versionsUi.tagOld : a.versionsUi.tagNew}
+            </span>
+          )}
           {c.web && (
             <span className="source-kind">
               <IconGlobe /> {a.webSource}
@@ -1388,17 +1479,24 @@ function Evidence({ turn, rank, onClose }: { turn: Turn; rank: number | null; on
             </p>
           )}
           {c.excerpt && <blockquote className="excerpt">{c.excerpt}</blockquote>}
-          {c.web && c.url ? (
-            <a className="btn btn-ghost small" href={c.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
-              <IconOpen /> {a.openPage}
-            </a>
-          ) : (
-            c.title && (
-              <a className="btn btn-ghost small" href={openHref(API, c.document_id, c.pages)} target="_blank" rel="noopener noreferrer">
-                <IconOpen /> {a.open}
+          <div className="source-actions">
+            {c.web && c.url ? (
+              <a className="btn btn-ghost small" href={c.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
+                <IconOpen /> {a.openPage}
               </a>
-            )
-          )}
+            ) : (
+              c.title && (
+                <a className="btn btn-ghost small" href={openHref(API, c.document_id, c.pages)} target="_blank" rel="noopener noreferrer">
+                  <IconOpen /> {a.open}
+                </a>
+              )
+            )}
+            {onCompare && !c.web && c.title && (c.versions ?? 1) > 1 && turn.task !== "versions" && firstOfDoc.has(c.rank) && (
+              <button type="button" className="btn btn-ghost small" onClick={() => onCompare(c)}>
+                <IconHistory /> {a.versionsUi.compare}
+              </button>
+            )}
+          </div>
         </article>
       ))}
     </aside>
@@ -1513,7 +1611,9 @@ function Answer({
             <IconGlobe /> {a.webNote}
           </div>
         )}
-        {turn.status === "streaming" && (
+        {turn.deep && <DeepProgress deep={turn.deep} streaming={turn.status === "streaming"} writing={!!turn.content} />}
+        {turn.versions && <VersionsCard summary={turn.versions} />}
+        {turn.status === "streaming" && !turn.deep && (
           <div className="steps" aria-label={a.searching}>
             <span className={`step ${turn.candidates != null || turn.webPhase ? "done" : "active"}`}>
               {turn.candidates != null || turn.webPhase ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
@@ -1535,7 +1635,7 @@ function Answer({
           </div>
         )}
         {searching && <span className="visually-hidden">{a.searching}</span>}
-        {searching && <AnswerSkeleton />}
+        {searching && (!turn.deep || turn.deep.writing) && <AnswerSkeleton />}
         {done && turn.insufficient && !turn.citations.length ? (
           <div className="insufficient-card">
             <IconAlert />
@@ -1670,5 +1770,146 @@ function Answer({
         )}
       </div>
     </div>
+  );
+}
+
+function StepMark({ state }: { state: "done" | "active" | "pending" }) {
+  return (
+    <span className={`deep-mark deep-mark-${state}`} aria-hidden>
+      {state === "done" ? <IconCheck /> : state === "active" ? <span className="spinner" /> : null}
+    </span>
+  );
+}
+
+/**
+ * Recherche approfondie (ADR-0061) : la démarche se déroule sous les yeux de l'utilisateur (plan, puis
+ * chaque recherche cochée avec ce qu'elle a apporté, puis la rédaction), puis se replie en une ligne
+ * « Démarche : n recherches » une fois le rapport écrit.
+ */
+function DeepProgress({ deep, streaming, writing }: { deep: DeepState; streaming: boolean; writing: boolean }) {
+  const d = a.deep;
+  const total = deep.searches.length;
+  const done = deep.searches.filter((s) => s.done).length;
+  const passages = deep.searches.reduce((n, s) => n + (s.done ? s.trouves : 0), 0);
+  const redaction = writing || !!deep.writing || (total > 0 && done === total);
+  const progress = deep.plan === null ? 6 : 14 + (total ? (72 * done) / total : 0) + (writing ? 14 : 0);
+  const steps = (
+    <ol className="deep-steps">
+      <li className="deep-step">
+        <StepMark state={deep.plan === null ? "active" : "done"} />
+        <span className="deep-label">{deep.plan === null ? d.planning : d.planned(deep.plan.length + 1)}</span>
+      </li>
+      {deep.searches.map((s, i) => (
+        <li key={i} className={`deep-step deep-search ${s.done ? "is-done" : ""}`} style={{ "--i": i } as CSSProperties}>
+          <StepMark state={s.done ? "done" : i === done && streaming ? "active" : "pending"} />
+          <span className="deep-label">
+            {i === 0 && <span className="deep-tag">{d.question}</span>}
+            {s.question}
+          </span>
+          {s.done && <span className={`deep-found ${s.trouves ? "" : "is-empty"}`}>{d.found(s.trouves)}</span>}
+        </li>
+      ))}
+      {redaction && (
+        <li className="deep-step deep-writing">
+          <StepMark state={streaming ? "active" : "done"} />
+          <span className="deep-label">{d.writing}</span>
+        </li>
+      )}
+    </ol>
+  );
+  if (streaming)
+    return (
+      <section className="deep-card is-live" aria-label={d.title} aria-busy="true">
+        <header className="deep-head">
+          <IconDeep /> <strong>{d.title}</strong>
+          {total > 0 && <span className="deep-count">{`${done}/${total}`}</span>}
+        </header>
+        <div className="deep-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+          <span style={{ transform: `scaleX(${progress / 100})` }} />
+        </div>
+        {steps}
+      </section>
+    );
+  return (
+    <details className="deep-card is-done">
+      <summary className="deep-head">
+        <IconDeep /> <span>{d.summary(total, passages)}</span>
+        <IconChevron />
+      </summary>
+      {steps}
+    </details>
+  );
+}
+
+function versionWhen(v: VersionRef): string {
+  const when = new Date(v.date);
+  const date = when.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+  const time = when.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  // Numéro lisible donné par la source (« version 3 ») ; sinon la date et l'heure d'indexation.
+  return v.label.startsWith("du ") ? `${date}, ${time}` : `${v.label[0]!.toUpperCase()}${v.label.slice(1)} · ${date}`;
+}
+
+/** Relevé des changements entre deux versions (ADR-0061) : ancien texte barré, nouveau souligné. */
+function VersionsCard({ summary }: { summary: VersionsSummary }) {
+  const v = a.versionsUi;
+  if (!summary.ancienne) return null; // une seule version : la réponse le dit
+  const total = summary.ajouts + summary.retraits + summary.modifications;
+  const hidden = total - summary.changements.length;
+  return (
+    <section className="versions-card" aria-label={`${v.title} : ${summary.document.title}`}>
+      <header className="versions-head">
+        <IconHistory /> <strong>{v.title}</strong>
+        <span className="versions-doc" title={summary.document.title}>
+          {summary.document.title}
+        </span>
+      </header>
+      <div className="versions-span">
+        <span className="version-pill version-pill-old">
+          <small>{v.from}</small>
+          {versionWhen(summary.ancienne)}
+        </span>
+        <span className="versions-arrow" aria-hidden>
+          →
+        </span>
+        <span className="version-pill version-pill-new">
+          <small>{v.to}</small>
+          {versionWhen(summary.actuelle)}
+        </span>
+      </div>
+      {total > 0 && (
+        <div className="versions-stats">
+          {summary.ajouts > 0 && <span className="vstat vstat-ajout">{v.added(summary.ajouts)}</span>}
+          {summary.retraits > 0 && <span className="vstat vstat-retrait">{v.removed(summary.retraits)}</span>}
+          {summary.modifications > 0 && <span className="vstat vstat-modification">{v.changed(summary.modifications)}</span>}
+        </div>
+      )}
+      {summary.changements.length === 0 ? (
+        <p className="small muted">{v.none}</p>
+      ) : (
+        <ol className="versions-list">
+          {summary.changements.map((c, i) => (
+            <li key={i} className={`vchange vchange-${c.type}`} style={{ "--i": i } as CSSProperties}>
+              <span className="vchange-kind">{v.kinds[c.type]}</span>
+              <div className="vchange-text">
+                {c.avant && (
+                  <del>
+                    <span className="visually-hidden">{`${v.before} : `}</span>
+                    {c.avant}
+                  </del>
+                )}
+                {c.apres && (
+                  <ins>
+                    <span className="visually-hidden">{`${v.after} : `}</span>
+                    {c.apres}
+                  </ins>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {hidden > 0 && <p className="small muted versions-more">{v.more(hidden)}</p>}
+      {summary.tronque && <p className="small muted">{v.truncated}</p>}
+    </section>
   );
 }

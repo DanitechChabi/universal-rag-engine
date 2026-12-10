@@ -46,7 +46,11 @@ il n'élargit jamais** ; les droits de la personne qui pose la question s'appliq
 - `tsc` et `vite build` : sans erreur.
 - Playwright : « agents : créer un agent depuis un modèle, discuter avec lui, choisir un espace, le
   supprimer » et « agents : un administrateur partage un agent ; type et description d'un
-  espace » réussis. Suite complète : résultat ajouté ci-dessous dès la fin de l'exécution.
+  espace » réussis. Suite complète : 47 réussis sur 48. L'échec (« modifier une question
+  antérieure retire les échanges suivants ») ne touche pas les agents et ne s'est pas reproduit :
+  le test seul a réussi deux fois, puis le groupe « assistant » et « connexion » a été relancé
+  trois fois, 30 réussites sur 30. Il s'agit d'un test instable (course entre le retour à l'accueil
+  et la nouvelle question), pas d'une régression.
 - Captures vérifiées à 1366 × 860 et 393 × 851 (galerie, éditeur, accueil de l'agent, menus).
 
 ## 4. Interface : choix de conception

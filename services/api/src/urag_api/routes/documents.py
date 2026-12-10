@@ -22,6 +22,7 @@ from urag_core.audit import record
 from urag_core.jobs import enqueue
 from urag_core.permissions import AccessScope, late_check
 from urag_core.sources import open_connector
+from urag_core.versions import list_versions, visible_document
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
@@ -31,6 +32,28 @@ router = APIRouter(tags=["documents"])
 # Types affichés dans le navigateur ; tout le reste est proposé au téléchargement.
 INLINE = {"application/pdf", "image/png", "image/jpeg", "text/plain"}
 SANDBOX_CSP = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'"
+
+
+@router.get("/documents/{document_id}/versions")
+def document_versions(
+    document_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+):
+    """Versions de contenu d'un document (ADR-0061), pour « Comparer avec la version précédente ».
+
+    Mêmes droits que la recherche : document actuel visible ; une réindexation n'est pas une version."""
+    with state.db.org(user.org_id) as conn:
+        scope = AccessScope.for_user(conn, user.org_id, user.user_id)
+        doc = visible_document(conn, scope, document_id, None)
+        if doc is not None and state.settings.late_access_check and not late_check(conn, scope, [doc.id]):
+            doc = None
+        if doc is None:
+            raise problem(404, "document.not_found", "Document introuvable")
+        versions = list_versions(conn, doc.id, doc.current_version_id)
+    return {
+        "document_id": str(doc.id),
+        "title": doc.title,
+        "items": [{"id": str(v.id), "label": v.label, "date": v.date, "current": v.current} for v in versions],
+    }
 
 
 @router.get("/documents/{document_id}/open")

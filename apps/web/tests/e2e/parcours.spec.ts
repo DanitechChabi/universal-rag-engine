@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; base_url: string; to_rename: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
-async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin", intro = false) {
+async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
   // L'ouverture animée (≈ 4 s, une fois par session) est vérifiée par son propre test.
   if (!intro) await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
   await page.goto("/connexion");
@@ -1468,4 +1468,70 @@ test("agents : un administrateur partage un agent ; type et description d'un esp
   page.once("dialog", (d) => void d.accept());
   await page.getByRole("dialog", { name: "Modifier l'agent" }).getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByRole("status")).toContainText("Agent supprimé.");
+});
+
+test("analyses avancées : recherche approfondie, contradictions, ce qui a changé entre deux versions (ADR-0061)", async ({ page }) => {
+  await login(page, "esi");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+
+  // 1. Recherche approfondie : plan, recherches cochées une à une, puis démarche repliée.
+  await page.getByRole("button", { name: /^Type d'analyse/ }).click();
+  await page.getByRole("menuitemradio", { name: /Recherche approfondie/ }).click();
+  await expect(page.getByRole("button", { name: "Type d'analyse : Recherche approfondie" })).toBeVisible();
+  const box = page.getByLabel("Posez votre question…");
+  await box.fill("Combien de jours de télétravail sont autorisés ?");
+  await box.press("Enter");
+  const live = page.getByRole("region", { name: "Recherche approfondie" });
+  await expect(live).toBeVisible();
+  const deep = page.locator(".msg-answer").last();
+  await expect(deep.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(live).toHaveCount(0); // repliée une fois le rapport écrit
+  const summary = deep.locator("details.deep-card summary");
+  await expect(summary).toContainText(/Démarche : 3 recherches · \d+ passages? retenus?/);
+  await summary.click();
+  await expect(deep.locator(".deep-search")).toHaveCount(3);
+  await expect(deep.locator(".deep-search").first()).toContainText("Votre question");
+  await expect(deep.locator(".deep-search").nth(1)).toContainText("Quelles règles encadrent");
+  await expect(deep.locator(".deep-mark-done")).toHaveCount(5); // plan, 3 recherches, rédaction
+  await expect(deep.locator(".cite").first()).toBeVisible();
+
+  // 2. Contradictions : le règlement et la politique sont confrontés.
+  await page.getByRole("button", { name: /^Type d'analyse/ }).click();
+  await page.getByRole("menuitemradio", { name: /Contradictions/ }).click();
+  const contra = await ask(page, "Combien de jours de télétravail par semaine ?");
+  await expect(page.locator(".msg-user").last()).toContainText("Contradictions");
+  await expect(contra.locator(".cite").first()).toBeVisible();
+
+  // 3. Depuis les sources : comparer la politique avec sa version précédente.
+  await page.getByRole("button", { name: /^Type d'analyse/ }).click();
+  await page.getByRole("menuitemradio", { name: /^Question/ }).click();
+  const answer = await ask(page, "Combien de jours de télétravail autorise la politique de télétravail ?");
+  await answer.getByRole("button", { name: /sources?$/ }).click();
+  const policy = page.locator(".source").filter({ hasText: "politique_teletravail" }).first();
+  await expect(policy).toBeVisible();
+  await policy.getByRole("button", { name: "Comparer avec la version précédente" }).click();
+  const asked = page.locator(".msg-user").last();
+  await expect(asked).toContainText("Ce qui a changé");
+  await expect(asked.locator(".doc-chip")).toContainText("politique_teletravail");
+  const changed = page.locator(".msg-answer").last();
+  await expect(changed.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  const card = changed.getByRole("region", { name: /^Ce qui a changé : politique_teletravail/ });
+  await expect(card).toBeVisible();
+  await expect(card.locator(".vstat")).toHaveText(["1 ajout", "1 retrait", "1 modification"]);
+  await expect(card.locator(".vchange-modification del")).toContainText("deux jours par semaine");
+  await expect(card.locator(".vchange-modification ins")).toContainText("trois jours par semaine");
+  await expect(card.locator(".vchange-retrait del")).toContainText("20 euros");
+  await expect(card.locator(".vchange-ajout ins")).toContainText("charte d'usage");
+  await expect(card.getByText("Version antérieure")).toBeVisible();
+  // Sources de l'explication : extraits des deux versions, étiquetés ; pas de nouvelle comparaison proposée.
+  await changed.getByRole("button", { name: /sources?$/ }).click();
+  await expect(page.locator(".sources .version-tag").first()).toBeVisible();
+  await expect(page.locator(".sources").getByRole("button", { name: "Comparer avec la version précédente" })).toHaveCount(0);
+  const next = page.getByRole("navigation", { name: "Pour aller plus loin" });
+  await expect(next.getByRole("button", { name: /^Ce qui a changé/ })).toHaveCount(0);
+
+  // 4. Réouverture : démarche et relevé gardés avec les réponses.
+  await page.reload();
+  await expect(page.locator("details.deep-card summary").first()).toContainText("Démarche : 3 recherches");
+  await expect(page.locator(".versions-card .vchange")).toHaveCount(3);
 });

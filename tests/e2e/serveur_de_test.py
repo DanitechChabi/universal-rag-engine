@@ -45,13 +45,18 @@ class DemoAdapter:
         return True
 
     def chat(self, model, messages, result):
-        from urag_core.rag import REWRITE_PROMPT
+        from urag_core.rag import PLAN_PROMPT, REWRITE_PROMPT
         from urag_core.renommage import SYSTEM_PROMPT as NAMING_PROMPT
 
         content = messages[-1].content
         if messages[0].content == NAMING_PROMPT:  # renommage (ADR-0040) : champs relevés dans le texte
             result.finish_reason = "STOP"
             yield json.dumps(naming_fields(content), ensure_ascii=False)
+            return
+        if messages[0].content == PLAN_PROMPT:  # recherche approfondie (ADR-0061) : deux angles fixes
+            topic = content.split("QUESTION : ", 1)[-1].strip().rstrip(" ?")
+            result.finish_reason = "STOP"
+            yield f"Quelles règles encadrent : {topic} ?\nQuelles conditions s'appliquent : {topic} ?"
             return
         if messages[0].content == REWRITE_PROMPT:  # reformulation : la question, plus le sujet précédent
             previous = re.findall(r"Utilisateur : (.*)", content)
@@ -225,6 +230,7 @@ def main() -> int:
         (f"alice.{sfx}", "Alice Mensah", ["user"]),
         (f"chloe.{sfx}", "Chloé Adjovi", ["user"]),
         (f"doc.{sfx}", "Koffi Agbo", ["doc_admin"]),
+        (f"esi.{sfx}", "Esi Houngbo", ["user"]),
     ):
         r = client.post(
             "/api/v1/users",
@@ -302,7 +308,51 @@ def main() -> int:
         json={"kind": "simulator", "name": "GED (simulée)", "space_id": ged_space, "config": {"path": str(vault)}},
     ).json()["id"]
     client.post(f"/api/v1/sources/{ged}/sync", headers=h).raise_for_status()
+    # Analyses avancées (ADR-0061) : espace propre à Esi, une politique en deux versions et un règlement.
+    rh_dir = work / "rh"
+    rh_dir.mkdir()
+    policy = rh_dir / "politique_teletravail.txt"
+    policy.write_text(
+        "Politique de télétravail.\nLe télétravail est autorisé deux jours par semaine.\n"
+        "Le matériel informatique est fourni par l'entreprise.\n"
+        "Les frais de connexion sont remboursés à hauteur de 20 euros par mois.\n"
+        "Les demandes de télétravail sont validées par le responsable d'équipe.\n",
+        encoding="utf-8",
+    )
+    (rh_dir / "reglement_interieur.txt").write_text(
+        "Règlement intérieur.\nLe télétravail est limité à deux jours par semaine pour tous les salariés.\n"
+        "Les horaires de présence sont de 8 heures à 17 heures.\n",
+        encoding="utf-8",
+    )
+    rh_space = client.post("/api/v1/spaces", headers=h, json={"name": "Ressources humaines", "kind": "equipe"}).json()
+    client.put(
+        f"/api/v1/spaces/{rh_space['id']}/grants",
+        headers=h,
+        json=[{"principal_type": "user", "principal_id": users["esi"]["id"]}],
+    ).raise_for_status()
+    rh = client.post(
+        "/api/v1/sources",
+        headers=h,
+        json={
+            "kind": "local_files",
+            "name": "Dossier RH",
+            "space_id": rh_space["id"],
+            "config": {"roots": [str(rh_dir)]},
+            "inherit_space_access": True,
+        },
+    ).json()["id"]
+    client.post(f"/api/v1/sources/{rh}/sync", headers=h).raise_for_status()
     worker = Worker(state.db, state.ingestion)
+    worker.run_until_idle()
+    time.sleep(1.1)  # nouvelle version du fichier : date de modification différente
+    policy.write_text(
+        "Politique de télétravail.\nLe télétravail est autorisé trois jours par semaine.\n"
+        "Le matériel informatique est fourni par l'entreprise.\n"
+        "Les demandes de télétravail sont validées par le responsable d'équipe.\n"
+        "Une charte d'usage doit être signée avant le premier jour de télétravail.\n",
+        encoding="utf-8",
+    )
+    client.post(f"/api/v1/sources/{rh}/sync", headers=h).raise_for_status()
     worker.run_until_idle()
 
     stop = threading.Event()
@@ -322,6 +372,7 @@ def main() -> int:
                 "alice": users["alice"]["login"],
                 "chloe": users["chloe"]["login"],
                 "doc_admin": users["doc"]["login"],
+                "esi": users["esi"]["login"],
                 "organization": "Cabinet Démo",
                 "corpus": str(corpus),
                 "to_rename": str(to_rename),

@@ -39,8 +39,24 @@ export function suggestions(citations: Citation[], task?: string | null, max = 3
   const one = docs.length === 1;
   const target = one ? `« ${short(names[0]!)} »` : `ces ${docs.length} documents`;
   const all: Suggestion[] = [];
+  // Un seul document, qui a déjà changé (ADR-0061) : voir ce qui a changé depuis la version précédente.
+  if (one && citations.some((c) => c.document_id === docs[0]!.id && (c.versions ?? 1) > 1))
+    all.push({
+      task: "versions",
+      label: `Ce qui a changé dans ${target}`,
+      question: `Qu'est-ce qui a changé dans « ${names[0]} » depuis la version précédente ?`,
+      docs,
+    });
   if (!one)
-    all.push({ task: "comparaison", label: `Comparer ${target}`, question: `Compare ${list(names)}`, docs });
+    all.push(
+      { task: "comparaison", label: `Comparer ${target}`, question: `Compare ${list(names)}`, docs },
+      {
+        task: "contradictions",
+        label: `Contradictions entre ${target}`,
+        question: `Y a-t-il des contradictions entre ${list(names)} ?`,
+        docs,
+      },
+    );
   all.push(
     { task: "synthese", label: `Synthèse de ${target}`, question: `Fais la synthèse de ${list(names)}`, docs },
     {
