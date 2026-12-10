@@ -744,6 +744,50 @@ CREATE INDEX task_events_workflow_idx ON task_events (workflow_id, id);
 ALTER TABLE messages ADD COLUMN actions jsonb
     CHECK (actions IS NULL OR (jsonb_typeof(actions) = 'array' AND pg_column_size(actions) <= 8192));
 
+-- -----------------------------------------------------------------------------
+-- Entreprise (ADR-0064, migration 0025)
+-- -----------------------------------------------------------------------------
+
+-- Identités de l'annuaire rattachées à un compte : la paire (émetteur, sub) désigne une personne.
+CREATE TABLE user_identities (
+    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id         uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+    user_id        uuid NOT NULL,
+    issuer         text NOT NULL CHECK (issuer ~ '^https://' AND length(issuer) <= 500),
+    subject        text NOT NULL CHECK (length(subject) BETWEEN 1 AND 255),
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    last_login_at  timestamptz,
+    UNIQUE (org_id, issuer, subject),
+    FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE
+);
+CREATE INDEX user_identities_user_idx ON user_identities (user_id);
+
+-- Jetons SCIM : seul le hachage SHA-256 est gardé ; un seul jeton actif par organisation.
+CREATE TABLE scim_tokens (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id        uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+    token_hash    bytea NOT NULL UNIQUE CHECK (length(token_hash) = 32),
+    prefix        text NOT NULL CHECK (prefix ~ '^[A-Za-z0-9_-]{4,16}$'),
+    created_by    uuid,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    last_used_at  timestamptz,
+    revoked_at    timestamptz,
+    FOREIGN KEY (org_id, created_by) REFERENCES users(org_id, id) ON DELETE SET NULL (created_by)
+);
+CREATE UNIQUE INDEX scim_tokens_active_uq ON scim_tokens (org_id) WHERE revoked_at IS NULL;
+
+-- Comptes et groupes tenus par l'annuaire.
+ALTER TABLE users ADD COLUMN external_id text CHECK (length(external_id) BETWEEN 1 AND 255);
+ALTER TABLE users ADD COLUMN managed_by text CHECK (managed_by IN ('scim'));
+ALTER TABLE users ADD COLUMN deprovisioned_at timestamptz;
+ALTER TABLE users ADD CONSTRAINT users_deprovisioned_disabled
+    CHECK (deprovisioned_at IS NULL OR status = 'disabled');
+CREATE UNIQUE INDEX users_external_id_uq ON users (org_id, external_id) WHERE external_id IS NOT NULL;
+ALTER TABLE groups ADD COLUMN external_id text CHECK (length(external_id) BETWEEN 1 AND 255);
+ALTER TABLE groups ADD COLUMN managed_by text CHECK (managed_by IN ('scim'));
+CREATE UNIQUE INDEX groups_external_id_uq ON groups (org_id, external_id) WHERE external_id IS NOT NULL;
+
+
 CREATE TABLE usage_records (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     org_id         uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -999,6 +1043,12 @@ CREATE FUNCTION urag_login_page() RETURNS TABLE (org_id uuid, organization text,
     FROM organizations o WHERE (SELECT count(*) FROM organizations) = 1
 $$;
 
+-- Organisation d'un jeton SCIM présenté (ADR-0064) : identifiants seulement.
+CREATE FUNCTION urag_scim_org(p_hash bytea) RETURNS TABLE (org_id uuid, token_id uuid)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT t.org_id, t.id FROM scim_tokens t WHERE t.token_hash = p_hash AND t.revoked_at IS NULL
+$$;
+
 CREATE FUNCTION urag_login_failures_from(client_ip inet, window_seconds integer) RETURNS integer
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT count(*)::integer FROM audit_log
@@ -1038,7 +1088,7 @@ BEGIN
         'messages', 'citations', 'ai_providers', 'ai_models', 'ai_policies', 'usage_records',
         'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
-        'workflows', 'tasks', 'task_events'
+        'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
@@ -1065,6 +1115,10 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO urag_app;
 
 GRANT SELECT ON users TO urag_auth;
 ALTER FUNCTION urag_auth_lookup(text) OWNER TO urag_auth;
+GRANT SELECT ON scim_tokens TO urag_auth;
+ALTER FUNCTION urag_scim_org(bytea) OWNER TO urag_auth;
+REVOKE EXECUTE ON FUNCTION urag_scim_org(bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION urag_scim_org(bytea) TO urag_app;
 
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO urag_maintenance;
 GRANT INSERT ON organizations TO urag_maintenance;

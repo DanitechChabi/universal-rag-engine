@@ -475,4 +475,43 @@ SELECT pg_temp.check((SELECT count(*) FROM tasks WHERE workflow_id IS NOT NULL A
     AND (SELECT count(*) FROM task_events WHERE org_id = 'a0000000-0000-0000-0000-000000000001') = 0,
     'circuit supprimé : étapes et fil d''activité retirés');
 
+-- 24. Entreprise (ADR-0064) : identités de l'annuaire, jetons SCIM hachés, comptes retirés désactivés.
+INSERT INTO user_identities (org_id, user_id, issuer, subject) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'https://idp.exemple', 'sub-a'),
+  ('b0000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'https://idp.exemple', 'sub-b');
+SELECT pg_temp.expect_error($$INSERT INTO user_identities (org_id, user_id, issuer, subject) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'http://idp.exemple', 'x')$$, '23514');
+SELECT pg_temp.expect_error($$INSERT INTO user_identities (org_id, user_id, issuer, subject) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'https://idp.exemple', 'sub-a')$$, '23505');
+SELECT pg_temp.expect_error($$INSERT INTO user_identities (org_id, user_id, issuer, subject) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'https://idp.exemple', 'y')$$, '23503');
+INSERT INTO scim_tokens (org_id, token_hash, prefix) VALUES
+  ('a0000000-0000-0000-0000-000000000001', sha256('jeton-a'::bytea), 'scim_aaaa'),
+  ('b0000000-0000-0000-0000-000000000001', sha256('jeton-b'::bytea), 'scim_bbbb');
+SELECT pg_temp.expect_error($$INSERT INTO scim_tokens (org_id, token_hash, prefix) VALUES
+    ('a0000000-0000-0000-0000-000000000001', sha256('autre'::bytea), 'scim_cccc')$$, '23505');
+SELECT pg_temp.expect_error($$INSERT INTO scim_tokens (org_id, token_hash, prefix) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'court'::bytea, 'scim_dddd')$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE users SET deprovisioned_at = now()
+    WHERE id = 'a1000000-0000-0000-0000-000000000001'$$, '23514');
+UPDATE users SET external_id = 'ext-1', managed_by = 'scim' WHERE id = 'a1000000-0000-0000-0000-000000000001';
+SELECT pg_temp.expect_error($$UPDATE users SET managed_by = 'ldap'
+    WHERE id = 'a1000000-0000-0000-0000-000000000001'$$, '23514');
+UPDATE groups SET external_id = 'grp-1', managed_by = 'scim'
+    WHERE org_id = 'a0000000-0000-0000-0000-000000000001' AND id = (SELECT id FROM groups
+    WHERE org_id = 'a0000000-0000-0000-0000-000000000001' LIMIT 1);
+SET ROLE urag_app;
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM user_identities) = 1 AND (SELECT count(*) FROM scim_tokens) = 1,
+    'identités et jetons SCIM : seulement ceux de l''organisation A');
+SELECT pg_temp.check((SELECT org_id FROM urag_scim_org(sha256('jeton-b'::bytea))) = 'b0000000-0000-0000-0000-000000000001',
+    'jeton SCIM : son organisation retrouvée avant toute session');
+SELECT pg_temp.expect_error($$INSERT INTO scim_tokens (org_id, token_hash, prefix) VALUES
+    ('b0000000-0000-0000-0000-000000000001', sha256('intrus'::bytea), 'scim_eeee')$$, '42501');
+RESET ROLE;
+UPDATE scim_tokens SET revoked_at = now() WHERE prefix = 'scim_bbbb';
+SELECT pg_temp.check((SELECT count(*) FROM urag_scim_org(sha256('jeton-b'::bytea))) = 0, 'jeton SCIM révoqué : refusé');
+DELETE FROM users WHERE id = 'b1000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM user_identities WHERE subject = 'sub-b') = 0, 'compte supprimé : identité retirée');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'
