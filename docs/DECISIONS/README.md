@@ -66,5 +66,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0060](ADR-0060-agents-et-espaces.md) | Agents IA personnalisés et partagés ; espaces par équipe, client et projet | acceptée |
 | [ADR-0061](ADR-0061-analyses-avancees.md) | Analyses avancées : recherche approfondie, contradictions, comparaison de versions | acceptée |
 | [ADR-0062](ADR-0062-workflows.md) | Workflows : tâches, affectation, validation humaine, circuits, actions suggérées | acceptée |
+| [ADR-0063](ADR-0063-recherche-web-demandee.md) | Recherche web : demande explicite, requête nettoyée, pages trouvées montrées | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

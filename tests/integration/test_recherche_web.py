@@ -162,7 +162,8 @@ def test_recherche_web(env, gateway):
     # 4. Aucun document pertinent : recherche web, réponse sourcée, résultats suspects écartés.
     events = _ask(env, "Quel est le taux normal de TVA ?")
     d = dict(events)
-    assert gateway.searches[-1]["question"] == "Quel est le taux normal de TVA ?"
+    # Requête nettoyée : le moteur reçoit le sujet (ADR-0063).
+    assert gateway.searches[-1]["question"] == "Quel est le taux normal de TVA"
     assert gateway.searches[-1]["auth"] == f"Bearer {TOKEN}"
     assert d["meta"]["web"] is True
     assert d["web"]["etape"] == "reponse"
@@ -206,15 +207,43 @@ def test_recherche_web(env, gateway):
     names = [e for e, _ in events]
     assert names.index("web") > names.index("token"), names  # réponse sur les documents, puis remplacement
     assert dict(events)["sources"]["candidates"] >= 1
-    assert [x for e, x in events if e == "web"][0] == {"etape": "recherche"}
+    assert [x for e, x in events if e == "web"][0] == {
+        "etape": "recherche",
+        "requete": "Quel est le taux normal de TVA",
+        "demandee": False,
+    }
     assert dict(events)["done"]["answer"].startswith("Le taux normal de TVA est de 18 % [1]")
     assert len(gateway.searches) == n + 1
 
-    # 6. Résultats insuffisants pour le modèle : phrase dédiée, aucune source affichée.
+    # 6. Résultats jugés insuffisants par le modèle : les pages trouvées restent montrées, citées et
+    #    ouvrables (ADR-0063), sans lien ni balisage venu des pages dans le texte.
     gateway.web_answer = WEB_INSUFFICIENT
     d = dict(_ask(env, "Quel est le taux réduit de TVA ?"))
-    assert d["done"]["insufficient"] is True and d["done"]["answer"] == WEB_INSUFFICIENT
-    assert d["citations"]["items"] == []
+    assert d["done"]["insufficient"] is True
+    answer = d["done"]["answer"]
+    assert answer.startswith("Aucune page trouvée ne répond clairement à la question.")
+    assert "« Quel est le taux réduit de TVA »" in answer
+    assert "- **Taux de TVA en vigueur** (impots.exemple) : Le taux normal de TVA est de 18 %. [1]" in answer
+    assert [x["url"] for x in d["citations"]["items"]] == ["https://impots.exemple/tva"]
+
+    # 6 bis. « Sur le net » demandé : le web est consulté même si un document parle du sujet ; la requête
+    #        envoyée au moteur ne garde que le sujet.
+    gateway.web_answer = "Baobab négocie ses remises en janvier [1]."
+    n = len(gateway.searches)
+    events = _ask(env, "Recherche le taux de remise Baobab sur le net et fais-moi sortir les occurrences")
+    d = dict(events)
+    assert len(gateway.searches) == n + 1
+    assert gateway.searches[-1]["question"] == "le taux de remise Baobab"
+    assert d["web"]["etape"] == "reponse" and d["done"]["web"] == "reponse"
+    assert [x for e, x in events if e == "web"][0]["demandee"] is True
+    assert not any("RÉSULTATS WEB" not in p and "Baobab est négocié" in p for p in gateway.prompts[-1:])
+
+    # 6 ter. « Sur le net » demandé, bouton Web coupé : réponse des documents et avis clair, aucun appel.
+    n = len(gateway.searches)
+    events = _ask(env, "Cherche sur internet le taux de remise Baobab", web=False)
+    notice = dict(events)["notice"]
+    assert notice["code"] == "web.off" and "bouton Web" in notice["message"]
+    assert len(gateway.searches) == n
 
     # 7. Moteur indisponible (quota, crédits) : réponse « documents insuffisants », erreur tracée.
     gateway.search_reply = (503, {"error": {"message": "La recherche web est momentanément indisponible."}})

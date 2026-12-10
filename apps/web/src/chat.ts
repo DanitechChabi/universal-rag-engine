@@ -64,7 +64,7 @@ export type ChatEvent =
   // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
   | { name: "notice"; data: { code: string; message: string } }
   // Recherche web (ADR-0056) : « recherche » remplace la réponse sur les documents, insuffisante.
-  | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string } }
+  | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string; requete?: string; demandee?: boolean } }
   // Analyses avancées (ADR-0061)
   | { name: "etape"; data: DeepStep }
   | { name: "versions"; data: VersionsSummary };

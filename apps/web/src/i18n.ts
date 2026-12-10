@@ -676,7 +676,8 @@ export const t = {
     web: "Web",
     webOn: "Recherche web activée : si vos documents ne suffisent pas, l'assistant cherchera en ligne. Cliquez pour la couper.",
     webOff: "Recherche web coupée : réponses tirées de vos documents seulement. Cliquez pour l'activer.",
-    webSearching: "Vos documents ne suffisent pas : recherche sur le web",
+    webSearching: (query: string | null, asked: boolean) =>
+      `${asked ? "Recherche sur le web" : "Vos documents ne suffisent pas : recherche sur le web"}${query ? ` : « ${query} »` : ""}`,
     discussionNote: "Discussion : réponse générale, elle ne vient pas de vos documents.",
     discussionNoteDocs: "Discussion : seuls les passages suivis d'un renvoi viennent de vos documents ; le reste est une réponse générale.",
     webNote: "Réponse tirée du web : vos documents ne contenaient pas la réponse. Vérifiez les sources, elles ne viennent pas de votre organisation.",

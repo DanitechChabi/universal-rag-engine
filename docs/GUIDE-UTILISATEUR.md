@@ -147,7 +147,13 @@ faire n'est pas reproposée.
 Le bouton **Web**, à côté du choix du mode, active la recherche sur internet ; il s'allume quand elle
 est active et Ragoria retient votre choix. Ragoria cherche **d'abord dans vos documents** : il ne va
 sur le web que s'ils ne contiennent pas la réponse. Vous voyez alors l'étape « Vos documents ne
-suffisent pas : recherche sur le web ».
+suffisent pas : recherche sur le web », avec les mots réellement cherchés.
+
+Si vous écrivez vous-même **« sur le net »**, **« sur internet »** ou **« cherche en ligne »**,
+Ragoria va directement sur le web, même si vos documents parlent du sujet. Les mots de commande
+(« recherche », « fais-moi sortir les occurrences »…) sont retirés : seul le sujet est cherché. Si
+le bouton Web est coupé, un avis vous le dit. Quand aucune page ne répond clairement, Ragoria liste
+quand même les pages trouvées, à ouvrir et à vérifier.
 
 Une réponse tirée du web porte la mention **« Réponse tirée du web »** ; ses sources sont marquées
 « Source web », avec le site, la date de publication et le lien **Ouvrir la page**. Vérifiez-les :

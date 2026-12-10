@@ -78,6 +78,7 @@ type Turn = {
   files?: string[];
   // Recherche web (ADR-0056) : phase en cours, réponse tirée du web, ou recherche sans résultat utile.
   webPhase?: "searching" | "answer";
+  webQuery?: { text: string; asked: boolean };
   web?: boolean;
   // Discussion libre (ADR-0058) : réponse générale, documents cités seulement s'ils en parlent.
   discussion?: boolean;
@@ -451,7 +452,13 @@ export function Assistant() {
               break;
             case "web":
               // La réponse sur les documents (insuffisante) laisse la place à celle tirée du web.
-              if (ev.data.etape === "recherche") patch(key, { content: "", citations: [], webPhase: "searching" });
+              if (ev.data.etape === "recherche")
+                patch(key, {
+                  content: "",
+                  citations: [],
+                  webPhase: "searching",
+                  webQuery: ev.data.requete ? { text: String(ev.data.requete), asked: !!ev.data.demandee } : undefined,
+                });
               else if (ev.data.etape === "reponse")
                 patch(key, (x) => ({
                   content: "",
@@ -1628,7 +1635,7 @@ function Answer({
             </span>
             {turn.webPhase ? (
               <span className={`step step-web ${turn.content ? "done" : "active"}`}>
-                {turn.content ? <IconCheck /> : <span className="spinner" />} <IconGlobe /> {a.webSearching}
+                {turn.content ? <IconCheck /> : <span className="spinner" />} <IconGlobe /> {a.webSearching(turn.webQuery?.text ?? null, turn.webQuery?.asked ?? false)}
               </span>
             ) : turn.candidates != null && (
               <span className={`step ${turn.content ? "done" : "active"}`}>
