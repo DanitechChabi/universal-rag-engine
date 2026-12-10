@@ -70,5 +70,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0064](ADR-0064-entreprise-sso-scim.md) | Entreprise : connexion unique OpenID Connect et provisionnement SCIM 2.0 | acceptée |
 | [ADR-0065](ADR-0065-ouverture-sobre.md) | Ouverture animée sobre : le mot s'écrit, le point d'or se pose | acceptée |
 | [ADR-0066](ADR-0066-connecteur-microsoft-365.md) | Connecteur Microsoft 365 : SharePoint et OneDrive (Microsoft Graph), lecture seule | acceptée |
+| [ADR-0067](ADR-0067-radiographie-des-droits.md) | Radiographie des droits d'une source : qui voit réellement quoi, pourquoi, et le geste qui corrige | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

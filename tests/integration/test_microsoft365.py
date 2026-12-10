@@ -64,6 +64,11 @@ def test_microsoft365_de_bout_en_bout(env, database, monkeypatch):
         "Document partagé par lien SharePoint : le code de la salle SharePoint est 5151.",
         perms=[{"id": "3", "roles": ["read"], "link": {"scope": "anonymous", "type": "view"}}],
     )
+    fake.add_file(
+        "compte_rendu_sharepoint.txt",
+        "Compte rendu SharePoint : la prochaine audience SharePoint est fixée au 14 mars.",
+        perms=[{"id": "4", "roles": ["read"], "grantedToV2": {"siteGroup": {"displayName": "Membres de Juridique"}}}],
+    )
     c = env["client"]
     space = c.post("/api/v1/spaces", headers=env["admin_a"], json={"name": f"SharePoint {suffix}"}).json()["id"]
     config = {
@@ -109,12 +114,40 @@ def test_microsoft365_de_bout_en_bout(env, database, monkeypatch):
     alice, bob = _user(env, f"alice@{domain}"), _user(env, f"bob@{domain}")
     assert c.post(f"/api/v1/sources/{source}/sync", headers=env["admin_a"]).status_code == 202
     env["worker"].run_until_idle()
+    # Radiographie (ADR-0067) avant toute correspondance confirmée : personne ne voit rien, et
+    # Ragoria dit pourquoi (titulaires non reliés, lien anonyme, groupe SharePoint non relié).
+    xray = c.get(f"/api/v1/sources/{source}/xray", headers=env["admin_a"]).json()
+    assert xray["documents"] == 4 and xray["audience"]["nobody"] == 4
+    causes = {k["kind"]: k["documents"] for k in xray["causes"]}
+    assert causes == {"unlinked": 2, "uncertain": 2}  # droits non retenus : fermé par défaut
+    assert {h["kind"] for h in xray["holders"]} >= {"user", "group"}
+    sp = next(i for i in xray["ignored"] if i["kind"] == "sharepoint_group")
+    assert sp["group"] == "Membres de Juridique" and sp["documents"] == 1
+    assert sp["suggestion"]["id"] == "g-juridique"  # « Juridique » figure dans « Membres de Juridique »
+    assert any(i["label"].startswith("Lien anonyme") for i in xray["ignored"])
+    assert c.get(f"/api/v1/sources/{source}/xray", headers=alice).status_code == 403
     identities = c.get(f"/api/v1/sources/{source}/identities", headers=env["admin_a"]).json()["items"]
     for item in identities:
         if item["kind"] == "user" and item["link"] and not item["link"]["verified"]:
             assert c.post(f"/api/v1/principal-links/{item['id']}/confirm", headers=env["admin_a"]).status_code == 204
     assert {i["external_id"] for i in identities if i["kind"] == "group"} >= {"g-juridique"}
     env["worker"].run_until_idle()
+    xray = c.get(f"/api/v1/sources/{source}/xray", headers=env["admin_a"]).json()
+    assert xray["audience"]["nobody"] == 2 and xray["audience"]["one"] == 1  # bail : Alice seule
+
+    # Relier le groupe SharePoint au groupe Entra suggéré : droits recalculés, Bob lit le compte rendu.
+    link = f"/api/v1/sources/{source}/site-groups"
+    bad = c.post(
+        link, headers=env["admin_a"], json={"sharepoint_group": "Membres de Juridique", "entra_group_id": "g-inconnu"}
+    )
+    assert bad.status_code == 422
+    ok = c.post(
+        link, headers=env["admin_a"], json={"sharepoint_group": "Membres de Juridique", "entra_group_id": "g-juridique"}
+    )
+    assert ok.status_code == 200 and ok.json()["resync"] is True
+    env["worker"].run_until_idle()
+    xray = c.get(f"/api/v1/sources/{source}/xray", headers=env["admin_a"]).json()
+    assert xray["audience"]["nobody"] == 1 and not any(i["kind"] == "sharepoint_group" for i in xray["ignored"])
 
     def sources(events):
         return {i["title"] for i in (events.get("citations") or {}).get("items", [])}
@@ -127,6 +160,8 @@ def test_microsoft365_de_bout_en_bout(env, database, monkeypatch):
     assert "888 000" in context()
     _ask(env, bob, "Quel est le délai de recours SharePoint ?")  # par le groupe Entra « Juridique »
     assert "deux mois" in context()
+    _ask(env, bob, "Quand est fixée la prochaine audience SharePoint ?")  # groupe SharePoint relié
+    assert "14 mars" in context()
     assert "bail_sharepoint" not in sources(_ask(env, bob, "Quel est le loyer mensuel du local SharePoint ?"))
     assert "888 000" not in context()
     for who in (alice, bob):  # lien « tout le monde » : jamais un droit

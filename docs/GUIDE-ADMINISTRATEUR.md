@@ -130,6 +130,12 @@ case cochée. Avant l'expiration du secret, créez-en un nouveau dans Entra et s
 **Modifier** (l'ancien reste utilisé tant que le champ est vide). « Tester la connexion » affiche
 les bibliothèques trouvées.
 
+**Radiographie** (bouton sur chaque source) : combien de documents sont visibles par personne,
+une personne, 2 à 10, plus de 10 ; pourquoi les autres restent invisibles (comptes non reliés →
+« Relier les comptes », droits non retenus) ; partages écartés (liens anonymes, groupes SharePoint
+non reliés…). Pour un groupe SharePoint, Ragoria propose le groupe Entra au nom voisin : vérifiez,
+puis **Relier** ; les droits sont recalculés. La radiographie n'ouvre jamais rien d'elle-même.
+
 Actions sur une source :
 
 | Action | Effet |

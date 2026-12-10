@@ -2193,3 +2193,42 @@ button.task-check:disabled { cursor: default; opacity: .55; }
 @keyframes m365-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .m365-more[open] > .field { animation: none; } }
 .source-form .field > span.muted { font-weight: 400; line-height: 1.45; }
+
+/* Radiographie des droits (ADR-0067) : une plaque sombre « négatoscope », une seule ligne d'or
+   balaie la plaque à l'ouverture et révèle les bandes ; rien ne bouge ensuite. */
+.xray { display: grid; gap: 14px; outline: none; animation: xray-in .28s ease-out both; }
+.xray-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.xray-head h2 { margin: 0 0 4px; font-size: 18px; }
+.xray-verdict { margin: 0; font-size: 15px; font-weight: 600; }
+.xray-film { position: relative; display: flex; gap: 2px; height: 30px; padding: 5px; border-radius: 10px; background: #101010; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%); }
+.xray-film.is-loading { background: linear-gradient(90deg, #101010 0%, #1d1d1d 50%, #101010 100%); background-size: 200% 100%; animation: xray-wait 1.2s linear infinite; }
+.xray-seg { flex-basis: 0; min-width: 6px; border-radius: 4px; transform-origin: left; transition: flex-grow .6s cubic-bezier(.2, .7, .2, 1); animation: xray-reveal .5s cubic-bezier(.2, .7, .2, 1) both; }
+.xray-nobody { background: repeating-linear-gradient(135deg, #3a3a3a 0 4px, #262626 4px 8px); }
+.xray-one { background: #8a6a1c; }
+.xray-few { background: #c99a32; }
+.xray-many { background: var(--gold); }
+.xray-scan { position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--gold); box-shadow: 0 0 12px 3px rgb(233 185 73 / 55%); opacity: 0; animation: xray-sweep 1s cubic-bezier(.45, 0, .2, 1) .1s both; pointer-events: none; }
+.xray-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; color: var(--text-2); }
+.xray-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.xray-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.xray-block h3 { margin: 4px 0 6px; font-size: 15px; }
+.xray-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.xray-list > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.xray-list p { margin: 2px 0 8px; }
+.xray-count { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; text-align: right; line-height: 1.2; }
+.xray-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+.xray-chips .chip { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; background: var(--accent-soft); overflow-wrap: anywhere; }
+.xray-suggest { margin: 0 0 6px; color: var(--amber); }
+.xray-link-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.xray-link-row .input { flex: 1 1 200px; min-width: 0; }
+.xray-done { margin: 4px 0 0; color: var(--ok); animation: xray-in .25s ease-out both; }
+.xray-foot { margin: 0; }
+@keyframes xray-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes xray-sweep { 0% { left: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { left: calc(100% - 2px); opacity: 0; } }
+@keyframes xray-reveal { from { opacity: 0; transform: scaleX(.6); } to { opacity: 1; transform: none; } }
+@keyframes xray-wait { to { background-position: -200% 0; } }
+@media (max-width: 560px) { .xray-list > li { grid-template-columns: 1fr; gap: 2px; } .xray-count { text-align: left; } }
+@media (prefers-reduced-motion: reduce) {
+  .xray, .xray-seg, .xray-done, .xray-film.is-loading { animation: none; }
+  .xray-scan { display: none; }
+}

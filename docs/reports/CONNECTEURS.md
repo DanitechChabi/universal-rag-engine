@@ -21,18 +21,20 @@ pas traduire avec certitude **n'ouvre rien**.
 | Annuaire : utilisateurs actifs, groupes, membres transitifs | tests du connecteur, test d'intégration (identités confirmées) |
 | Secret client chiffré, jamais renvoyé ni écrit dans l'audit ; refusé s'il figure dans la configuration ; rotation par « Modifier » | test d'intégration, Playwright (champ vide et facultatif en modification) |
 | Interface : bouton « Ajouter SharePoint / OneDrive », étapes Entra rappelées, aide sous chaque champ, réglages avancés repliés (bibliothèques, groupes SharePoint → Entra), erreurs claires avant tout envoi ; « Tester la connexion » liste les bibliothèques | Playwright, capture à 390 px |
+| **Radiographie des droits** (ADR-0067, touche propre à Ragoria) : audience réelle de chaque document (personne, 1, 2 à 10, plus de 10) avec la règle de la recherche ; causes des invisibilités ; titulaires sans compte relié ; partages écartés ; groupe SharePoint relié depuis la radiographie, groupe Entra suggéré par le nom et choisi dans l'annuaire lu (jamais un identifiant tapé) | test d'intégration (avant et après correspondances, suggestion, groupe inconnu refusé, Bob lit le compte rendu une fois le groupe relié, 403 pour un utilisateur), Playwright, captures à 390 px |
 | Suite de conformité commune des connecteurs | `ConformanceSuite` dans les tests du connecteur |
 
 ## 2. Fichiers
 
-- Décision : `docs/DECISIONS/ADR-0066-connecteur-microsoft-365.md`.
+- Décisions : `docs/DECISIONS/ADR-0066-connecteur-microsoft-365.md`, `ADR-0067-radiographie-des-droits.md`.
 - Connecteur : `connectors/microsoft365/` (paquet `urag-connector-microsoft365`, faux Graph
   `fake_graph.py`, tests).
 - Base : `database/migrations/sql/0026_source_microsoft365.sql`,
   `database/migrations/versions/0026_source_microsoft365.py`, `database/schemas/schema.sql`,
   `database/tests/test_schema.sql` (section 23).
-- API : `services/api/src/urag_api/routes/admin.py` (type `microsoft365`, secret `client_secret`).
-- Web : `src/pages/SourceForm.tsx`, `src/pages/Sources.tsx`, `src/i18n.ts`, `src/help.ts`,
+- API : `services/api/src/urag_api/routes/admin.py` (type `microsoft365`, secret `client_secret`,
+  `GET /sources/{id}/xray`, `POST /sources/{id}/site-groups`).
+- Web : `src/components/RightsXray.tsx` (nouveau), `src/pages/SourceForm.tsx`, `src/pages/Sources.tsx`, `src/i18n.ts`, `src/help.ts`,
   `src/styles.css`.
 - Tests : `tests/integration/test_microsoft365.py`, `apps/web/tests/e2e/parcours.spec.ts`,
   `tests/e2e/serveur_de_test.py` (faux Graph local, rien ne sort vers Microsoft).
@@ -43,11 +45,11 @@ pas traduire avec certitude **n'ouvre rien**.
 
 | Suite | Résultat |
 |---|---|
-| `pytest` (toute la suite) | 411 réussis, 8 ignorés (Ollama absent, initdb en root, deux capacités optionnelles de la source simulée) |
+| `pytest` (toute la suite, avec la radiographie) | 411 réussis, 8 ignorés (Ollama absent, initdb en root, deux capacités optionnelles de la source simulée) |
 | `pytest connectors/microsoft365` | 21 réussis, 1 ignoré (Graph n'a pas de refus explicite) |
 | `database/tests/test_schema.sh` | tous les tests passés, dont les 3 nouveaux |
 | vitest | 67 réussis |
-| Playwright (toute la suite) | 53 réussis, dont « Microsoft 365 : source SharePoint, secret chiffré, connexion testée » |
+| Playwright (toute la suite) | 53 réussis, dont « Microsoft 365 : source SharePoint, secret chiffré, connexion testée » et sa radiographie (voir l'anomalie ci-dessous) |
 | ruff check / format, tsc, construction Vite | sans erreur |
 
 ## 4. Anomalies et limites
@@ -57,11 +59,14 @@ pas traduire avec certitude **n'ouvre rien**.
   documentation décrit.
 - Si un locataire restreint l'application, les documents dont elle ne lit pas les permissions
   restent invisibles (fermé par défaut, jamais ouverts à tort).
+- Test Playwright « application Android : scanner » intermittent sur la suite complète (1 échec sur
+  la dernière exécution, 3 réussites sur 3 relancé seul) ; sans lien avec cette phase, à surveiller.
 - Les autorisations `Sites.Selected` (accès site par site) ne sont pas encore proposées.
 
 ## 5. Décisions
 
-ADR-0066 : périmètre nommé, autorisations d'application en lecture seule, groupes SharePoint
+ADR-0067 : radiographie des droits, en lecture seule, un seul geste d'écriture (relier un groupe
+SharePoint choisi dans l'annuaire lu). ADR-0066 : périmètre nommé, autorisations d'application en lecture seule, groupes SharePoint
 reliés à la main, liens anonymes jamais retenus, liens « organisation » sur option.
 
 ## 6. Suite

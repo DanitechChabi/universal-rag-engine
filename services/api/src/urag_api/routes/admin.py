@@ -500,6 +500,203 @@ def source_detail(
     }
 
 
+# ---------------------------------------------------------------------------------------------
+# Radiographie des droits (ADR-0067) : qui, dans Ragoria, voit réellement chaque document d'une
+# source, pourquoi les autres restent invisibles, et quoi faire. Lecture seule, calculée avec la
+# même règle que la recherche (urag_doc_visible) sur les droits enregistrés à la synchronisation.
+# ---------------------------------------------------------------------------------------------
+
+XRAY_MAX_GROUPS = 20_000  # combinaisons de droits distinctes examinées au plus
+SP_UNMAPPED = "groupe SharePoint non associé : "
+IGNORED_LABELS = {
+    "permission expirée": "Partage expiré",
+    "lien « tout le monde »": "Lien anonyme « tout le monde »",
+    "lien « organisation »": "Lien « toute l'organisation »",
+    "lien public": "Lien public",
+    "identité non reconnue": "Identité non reconnue",
+}
+
+
+def _suggest_group(sp_name: str, groups: list[dict]) -> dict | None:
+    """Groupe Entra dont le nom figure dans celui du groupe SharePoint (« Membres de Juridique » →
+    « Juridique ») ; le plus long l'emporte. Une suggestion, jamais appliquée sans l'administrateur."""
+    name = sp_name.casefold()
+    hits = [g for g in groups if g["name"] and g["name"].casefold() in name]
+    return max(hits, key=lambda g: len(g["name"]), default=None)
+
+
+@router.get("/sources/{source_id}/xray")
+def source_xray(
+    source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
+):
+    with state.db.org(user.org_id) as conn:
+        src = conn.execute(
+            text("SELECT kind::text AS kind, config, last_sync_at FROM sources WHERE id = :s"), {"s": source_id}
+        ).first()
+        if src is None:
+            raise problem(404, "source.not_found", "Source introuvable")
+        combos = conn.execute(
+            text("""
+            SELECT access_keys, deny_keys, acl_status::text AS acl, acl_snapshot->>'reason' AS reason, count(*) AS n
+            FROM documents WHERE source_id = :s AND deleted_at IS NULL AND NOT excluded
+            GROUP BY 1, 2, 3, 4 LIMIT :lim"""),
+            {"s": source_id, "lim": XRAY_MAX_GROUPS + 1},
+        ).all()
+        people = [
+            set(r.keys)
+            for r in conn.execute(text("SELECT urag_user_access_keys(id) AS keys FROM users WHERE status = 'active'"))
+        ]
+        ignored_rows = conn.execute(
+            text("""
+            SELECT CASE WHEN e = ANY(:known) OR e LIKE :sp THEN e ELSE '' END AS label,
+                   count(DISTINCT d.id) AS n
+            FROM documents d,
+                 jsonb_array_elements_text(CASE WHEN jsonb_typeof(d.acl_snapshot->'ignorees') = 'array'
+                                                THEN d.acl_snapshot->'ignorees' ELSE '[]'::jsonb END) AS e
+            WHERE d.source_id = :s AND d.deleted_at IS NULL AND NOT d.excluded
+            GROUP BY 1 ORDER BY 2 DESC"""),
+            {"s": source_id, "known": list(IGNORED_LABELS), "sp": SP_UNMAPPED + "%"},
+        ).all()
+        groups = [
+            {"id": r.external_id, "name": r.display_name or r.external_id}
+            for r in conn.execute(
+                text("""SELECT external_id, display_name FROM external_principals
+                        WHERE source_id = :s AND kind = 'group' ORDER BY display_name NULLS LAST LIMIT 500"""),
+                {"s": source_id},
+            )
+        ]
+        partial = len(combos) > XRAY_MAX_GROUPS
+        combos = combos[:XRAY_MAX_GROUPS]
+
+        audience = {"nobody": 0, "one": 0, "few": 0, "many": 0}
+        causes: dict[tuple[str, str], int] = {}
+        holder_docs: dict[str, int] = {}
+        total = 0
+        for c in combos:
+            keys, deny = set(c.access_keys), set(c.deny_keys)
+            viewers = sum(1 for uk in people if keys & uk and not deny & uk)
+            total += c.n
+            bucket = "nobody" if viewers == 0 else "one" if viewers == 1 else "few" if viewers <= 10 else "many"
+            audience[bucket] += c.n
+            if viewers:
+                continue
+            if c.acl == "uncertain":
+                cause = ("uncertain", c.reason or "Droits non fournis par la source")
+            elif not keys:
+                cause = ("closed", c.reason or "Aucun droit retenu")
+            else:
+                cause = ("unlinked", "Les personnes autorisées n'ont pas de compte relié dans Ragoria")
+                for k in keys - deny:
+                    holder_docs[k] = holder_docs.get(k, 0) + c.n
+            causes[cause] = causes.get(cause, 0) + c.n
+
+        holders = _xray_holders(conn, holder_docs)
+
+    ignored = []
+    for r in ignored_rows:
+        if r.label.startswith(SP_UNMAPPED):
+            name = r.label[len(SP_UNMAPPED) :]
+            ignored.append(
+                {"kind": "sharepoint_group", "label": f"Groupe SharePoint « {name} » non relié", "group": name,
+                 "documents": r.n, "suggestion": _suggest_group(name, groups)}
+            )  # fmt: skip
+        elif r.label:
+            ignored.append({"kind": "link", "label": IGNORED_LABELS[r.label], "documents": r.n})
+        else:
+            ignored.append({"kind": "unknown", "label": "Identité absente de l'annuaire lu", "documents": r.n})
+    return {
+        "kind": src.kind,
+        "last_sync_at": src.last_sync_at,
+        "documents": total,
+        "people": len(people),
+        "audience": audience,
+        "causes": [
+            {"kind": k, "label": label, "documents": n} for (k, label), n in sorted(causes.items(), key=lambda x: -x[1])
+        ],
+        "holders": holders,
+        "ignored": ignored,
+        "entra_groups": groups if src.kind == "microsoft365" else [],
+        "partial": partial,
+    }
+
+
+def _xray_holders(conn, holder_docs: dict[str, int]) -> list[dict]:
+    """Titulaires de droits que personne dans Ragoria n'incarne : identités externes sans compte
+    confirmé, groupes sans membre relié, espaces sans personne autorisée."""
+    ids: dict[str, list[uuid.UUID]] = {"x": [], "sp": []}
+    for k in holder_docs:
+        prefix, _, value = k.partition(":")
+        if prefix in ("xu", "xg"):
+            ids["x"].append(uuid.UUID(value))
+        elif prefix == "sp":
+            ids["sp"].append(uuid.UUID(value))
+    out = []
+    if ids["x"]:
+        for r in conn.execute(
+            text("""SELECT id, kind::text AS kind, coalesce(display_name, email, login, external_id) AS name
+                    FROM external_principals WHERE id = ANY(:ids)"""),
+            {"ids": ids["x"]},
+        ):
+            key = ("xu:" if r.kind == "user" else "xg:") + str(r.id)
+            out.append({"kind": r.kind, "name": r.name, "documents": holder_docs.get(key, 0)})
+    if ids["sp"]:
+        for r in conn.execute(text("SELECT id, name FROM spaces WHERE id = ANY(:ids)"), {"ids": ids["sp"]}):
+            out.append({"kind": "space", "name": r.name, "documents": holder_docs.get(f"sp:{r.id}", 0)})
+    out.sort(key=lambda h: -h["documents"])
+    return out[:12]
+
+
+class SiteGroupLink(BaseModel):
+    sharepoint_group: str = Field(min_length=1, max_length=255)
+    entra_group_id: str = Field(min_length=1, max_length=255)
+
+
+@router.post("/sources/{source_id}/site-groups", dependencies=[Depends(desktop_only)])
+def link_site_group(
+    source_id: uuid.UUID,
+    body: SiteGroupLink,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Relie un groupe SharePoint à un groupe Entra lu dans l'annuaire de la source (ADR-0066,
+    ADR-0067) ; une synchronisation complète recalcule alors les droits."""
+    with state.db.org(user.org_id) as conn:
+        row = _source_row(conn, source_id)
+        if row.kind != "microsoft365":
+            raise problem(422, "source.bad_kind", "Réservé aux sources Microsoft 365")
+        group = conn.execute(
+            text("""SELECT display_name FROM external_principals
+                    WHERE source_id = :s AND kind = 'group' AND external_id = :g"""),
+            {"s": source_id, "g": body.entra_group_id},
+        ).first()
+        if group is None:
+            raise problem(422, "source.unknown_group", "Groupe absent de l'annuaire lu pour cette source")
+        name = body.sharepoint_group.strip()
+        conn.execute(
+            text("""UPDATE sources SET config = jsonb_set(config, '{site_groups}',
+                        coalesce(config->'site_groups', '{}'::jsonb)
+                        || jsonb_build_object(CAST(:n AS text), CAST(:g AS text)))
+                    WHERE id = :s"""),
+            {"n": name, "g": body.entra_group_id, "s": source_id},
+        )
+        job_id = None
+        if conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one():
+            job_id = enqueue(
+                conn, user.org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
+                dedup_key=f"sync:{source_id}", priority=20,
+            )  # fmt: skip
+        record(
+            conn,
+            user.org_id,
+            "source.site_group_link",
+            actor=user.user_id,
+            target_type="source",
+            target_id=str(source_id),
+            details={"groupe_sharepoint": name, "groupe_entra": group.display_name or body.entra_group_id},
+        )
+    return {"resync": job_id is not None, "job_id": job_id}
+
+
 @router.post("/sources/{source_id}/disable", status_code=204, dependencies=[Depends(desktop_only)])
 def disable_source(
     source_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)

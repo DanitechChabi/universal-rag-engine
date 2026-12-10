@@ -92,6 +92,8 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service ; Microsoft 365 : `{client_secret}`, 8 à 1024 caractères) ; jamais renvoyés (`credentials_configured`) |
+| GET | `/sources/{id}/xray` | DA, OA | radiographie des droits (ADR-0067) : `{documents, people, audience: {nobody, one, few, many}, causes, holders, ignored, entra_groups, partial, last_sync_at}` ; noms et nombres seulement |
+| POST | `/sources/{id}/site-groups` | DA, OA | `{sharepoint_group, entra_group_id}` : relie un groupe SharePoint à un groupe Entra lu dans l'annuaire de la source (422 sinon) ; synchronisation complète ; audit `source.site_group_link` |
 | GET | `/me/documents` | U et + | « Mes documents » (ADR-0038) : `{enabled, max_documents, max_size_mb, formats, used, items[{name, size_bytes, status, detail}], source_id, naming_rule}` ; `naming_rule` : règle de nommage par défaut de l'organisation (renommage assisté de ses dépôts, ADR-0040), ou `null` |
 | POST | `/me/documents?name=<fichier>` | U et + | contenu brut du fichier dans le corps ; 201 `{name, size_bytes, status}` ; 403 fermé, 409 plafond ou nom déjà pris, 413 trop gros, 422 format |
 | DELETE | `/me/documents/{nom}` | U et + | supprime le fichier et le retire de l'index (synchronisation demandée) |

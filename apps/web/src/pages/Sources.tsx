@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { api, del, post } from "../api";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
+import { RightsXray } from "../components/RightsXray";
 import { SourceForm } from "./SourceForm";
 
 type Source = {
@@ -25,6 +26,7 @@ export function Sources() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const [form, setForm] = useState<"new" | "new-drive" | "new-m365" | string | null>(null); // nouvelle source ou identifiant modifié
+  const [xray, setXray] = useState<Source | null>(null); // radiographie des droits ouverte (ADR-0067)
   const sources = useQuery({
     queryKey: ["sources"],
     queryFn: () => api<{ items: Source[]; local_roots: string[] }>("/sources"),
@@ -146,6 +148,16 @@ export function Sources() {
                     <button className="btn btn-ghost small" type="button" onClick={() => setForm(src.id)}>
                       {s.edit}
                     </button>
+                    {src.kind !== "user_upload" && (
+                      <button
+                        className="btn btn-ghost small"
+                        type="button"
+                        aria-pressed={xray?.id === src.id}
+                        onClick={() => setXray(xray?.id === src.id ? null : src)}
+                      >
+                        {t.xray.open}
+                      </button>
+                    )}
                     <button className="btn btn-ghost small" type="button" disabled={action.isPending} onClick={() => action.mutate({ src, kind: "test" })}>
                       {s.test}
                     </button>
@@ -167,6 +179,7 @@ export function Sources() {
           </tbody>
         </table>
       </div>
+      {xray && <RightsXray key={xray.id} sourceId={xray.id} name={xray.name} onClose={() => setXray(null)} />}
     </div>
   );
 }

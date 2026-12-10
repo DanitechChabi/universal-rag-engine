@@ -642,13 +642,28 @@ test("Microsoft 365 : source SharePoint, secret chiffré, connexion testée (ADR
   await form.getByLabel("Groupes SharePoint → groupes Entra").fill("sans signe égal");
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
   await expect(form.getByRole("alert")).toContainText("Ligne illisible");
-  await form.getByLabel("Groupes SharePoint → groupes Entra").fill("Membres de Juridique = g-juridique");
+  await form.getByLabel("Groupes SharePoint → groupes Entra").fill("Visiteurs de Juridique = g-juridique");
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
   await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
   const row = page.getByRole("row", { name: /SharePoint Juridique/ });
   await expect(row.getByText("Microsoft 365")).toBeVisible();
   await row.getByRole("button", { name: "Tester la connexion" }).click();
   await expect(page.getByText(/Juridique · Documents/)).toBeVisible();
+  // Radiographie des droits (ADR-0067) : personne ne voit rien, Ragoria dit pourquoi et propose le geste.
+  await row.getByRole("button", { name: "Radiographie" }).click();
+  const xray = page.getByRole("region", { name: /Radiographie des droits\s: SharePoint Juridique/ });
+  await expect(xray.getByText(/2 documents\s: 2 ne sont visibles par personne\./)).toBeVisible({ timeout: 20_000 });
+  await expect(xray.getByText("Les personnes autorisées n'ont pas de compte relié dans Ragoria")).toBeVisible();
+  await expect(xray.getByRole("link", { name: "Relier les comptes" })).toHaveAttribute("href", "/administration?onglet=correspondances");
+  await expect(xray.getByText("Groupe SharePoint « Membres de Juridique » non relié")).toBeVisible();
+  await expect(xray.getByText("Suggestion : le groupe Entra « Juridique »")).toBeVisible();
+  const choice = xray.getByLabel("Groupe Entra à relier à « Membres de Juridique »");
+  await expect(choice).toHaveValue("g-juridique"); // suggestion déjà choisie, jamais appliquée seule
+  await xray.getByRole("button", { name: "Relier" }).click();
+  await expect(xray.getByRole("status")).toContainText("« Membres de Juridique » relié à « Juridique »");
+  await expect(xray.getByText("Groupe SharePoint « Membres de Juridique » non relié")).toHaveCount(0, { timeout: 20_000 });
+  await xray.getByRole("button", { name: "Fermer" }).click();
+  await expect(xray).toHaveCount(0);
   // Modification : le secret n'est jamais réaffiché, il reste enregistré.
   await row.getByRole("button", { name: "Modifier" }).click();
   const edit = page.getByRole("form", { name: /Modifier la source/ });
@@ -657,7 +672,7 @@ test("Microsoft 365 : source SharePoint, secret chiffré, connexion testée (ADR
   await expect(edit.getByText(/Secret enregistré \(chiffré\)/)).toBeVisible();
   await expect(edit.getByLabel("Sites SharePoint (un par ligne)")).toHaveValue("contoso.sharepoint.com/sites/Juridique");
   await edit.getByText("Réglages avancés").click();
-  await expect(edit.getByLabel("Groupes SharePoint → groupes Entra")).toHaveValue(/Membres de Juridique = g-juridique/i);
+  await expect(edit.getByLabel("Groupes SharePoint → groupes Entra")).toHaveValue(/Visiteurs de Juridique = g-juridique/i);
   await edit.getByRole("button", { name: "Annuler" }).click();
 });
 

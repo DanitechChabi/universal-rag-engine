@@ -290,7 +290,14 @@ Configuration (`config`) : `tenant_id`, `client_id`, `sites`, `onedrive_users`, 
 Statut : **développé et testé contre un faux Microsoft Graph ; non déclaré opérationnel avant un
 essai sur un vrai locataire Microsoft 365.**
 
-## 7. Connecteurs futurs
+## 7. Radiographie des droits (ADR-0067)
+
+Pour toute source, `GET /sources/{id}/xray` montre qui, dans Ragoria, voit réellement chaque
+document (même règle que la recherche), la cause de chaque invisibilité et les partages écartés
+par prudence. Un groupe SharePoint non relié se relie depuis la radiographie, en choisissant un
+groupe de l'annuaire lu (suggestion par le nom), sans jamais taper d'identifiant.
+
+## 8. Connecteurs futurs
 
 Notion et Slack (prochains, d'après leur documentation officielle), Alfresco, Nextcloud, SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la

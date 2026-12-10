@@ -261,6 +261,11 @@ def main() -> int:
 
     graph = FakeGraph()
     graph.add_file("Bail commercial.txt", "Bail commercial : loyer annuel de 24 000 euros.")
+    graph.add_file(
+        "Compte rendu.txt",
+        "Compte rendu : prochaine audience le 14 mars.",
+        perms=[{"id": "9", "roles": ["read"], "grantedToV2": {"siteGroup": {"displayName": "Membres de Juridique"}}}],
+    )
     m365.TRANSPORT = graph.transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »

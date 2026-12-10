@@ -19,6 +19,9 @@ impératives). Résumé à appliquer à chaque session :
   sur la documentation officielle et un coffre de test.
 - **Secrets** : jamais dans le code ni dans Git ; `.env.example` sans valeur
   sensible ; vérifier les fichiers avant chaque commit.
+- **Originalité** (demande du porteur du projet, décembre 2026) : chaque fonctionnalité apporte
+  au moins une touche utile qui n'existe pas déjà ailleurs, sobre et pensée jusqu'au bout
+  (exemple : la radiographie des droits, ADR-0067).
 - **Décisions** : toute décision structurante = une fiche dans `docs/DECISIONS/`.
 - **Licences** : aucune dépendance AGPL/SSPL dans le produit (ex. PyMuPDF, Redis ≥ 7.4).
 - **Schéma** : toute modification de `database/schemas/schema.sql` doit garder
