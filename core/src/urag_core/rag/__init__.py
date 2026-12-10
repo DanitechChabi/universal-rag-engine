@@ -10,10 +10,12 @@ from __future__ import annotations
 import copy
 import dataclasses
 import hashlib
+import json
 import re
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import text
@@ -978,6 +980,82 @@ class RagOrchestrator:
                         },
                     )
         return parse_plan(reply, question)
+
+    def suggest_actions(
+        self, org_id: uuid.UUID, user_id: uuid.UUID, message_id: uuid.UUID, today: date | None = None
+    ) -> dict | None:
+        """Actions suggérées sous une réponse (ADR-0062) : propositions, jamais exécutées.
+
+        ``None`` : réponse introuvable ou conversation d'une autre personne. Les suggestions sont gardées
+        sur le message ; un second appel les relit sans solliciter le modèle. ``available`` faux : aucun
+        modèle autorisé n'a répondu (rien n'est gardé, on pourra réessayer)."""
+        from ..workflows import SUGGEST_PROMPT, parse_suggestions
+
+        with self.db.org(org_id) as conn:
+            row = conn.execute(
+                text("""SELECT m.id, m.content, m.actions, m.created_at, m.conversation_id
+                        FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                        WHERE m.id = :m AND m.role = 'assistant' AND c.user_id = :u AND c.deleted_at IS NULL"""),
+                {"m": message_id, "u": user_id},
+            ).first()
+            if row is None:
+                return None
+            if row.actions is not None:
+                return {"items": row.actions, "available": True, "cached": True}
+            question = conn.execute(
+                text("""SELECT content FROM messages WHERE conversation_id = :c AND role = 'user'
+                        AND (created_at, id) < (:t, :m) ORDER BY created_at DESC, id DESC LIMIT 1"""),
+                {"c": row.conversation_id, "t": row.created_at, "m": row.id},
+            ).scalar_one_or_none()
+            policy = load_policy(conn, org_id)
+            allow_external = external_allowed(conn, org_id, user_id)
+        answer = _REFS.sub("", row.content)[:6000]
+        today = today or date.today()
+        messages = [
+            ChatMessage("system", SUGGEST_PROMPT),
+            ChatMessage(
+                "user",
+                f"DATE DU JOUR : {today.isoformat()}\n\nQUESTION : {(question or '')[:1000]}\n\nRÉPONSE :\n{answer}",
+            ),
+        ]
+        try:
+            result, stream = self._router_for(org_id, user_id).chat(
+                policy, {DataKind.QUESTION, DataKind.DOCUMENTS}, messages, allow_external=allow_external
+            )
+            reply = "".join(stream)
+        except (PolicyError, ProviderError):
+            return {"items": [], "available": False, "cached": False}
+        items = parse_suggestions(reply, row.content, today)
+        with self.db.org(org_id) as conn:
+            if result.model is not None:
+                record_usage(conn, org_id, user_id, result)
+                if result.model.locality == "external":
+                    record(
+                        conn,
+                        org_id,
+                        "ai.external_call",
+                        actor=user_id,
+                        details={
+                            "model": result.model.name,
+                            "tokens_in": result.tokens_in,
+                            "tokens_out": result.tokens_out,
+                            "etape": "actions",
+                        },
+                    )
+            conn.execute(
+                text("UPDATE messages SET actions = CAST(:a AS jsonb) WHERE id = :m"),
+                {"a": json.dumps(items, ensure_ascii=False), "m": message_id},
+            )
+            record(
+                conn,
+                org_id,
+                "actions.suggest",
+                actor=user_id,
+                target_type="message",
+                target_id=str(message_id),
+                details={"suggestions": len(items)},
+            )
+        return {"items": items, "available": True, "cached": False}
 
     def standalone_question(
         self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID | None, question: str

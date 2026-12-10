@@ -414,4 +414,65 @@ UPDATE messages SET analysis = '{"plan": ["a", "b"]}';
 SELECT pg_temp.expect_error($$UPDATE messages SET analysis = '["a"]'$$, '23514');
 SELECT pg_temp.expect_error($$UPDATE messages SET analysis = jsonb_build_object('x', repeat(md5(random()::text), 1000))$$, '23514');
 
+-- 23. Workflows (ADR-0062) : tâches, circuits, fil d'activité ; isolation et cohérence des états.
+INSERT INTO workflows (id, org_id, title, created_by) VALUES
+  ('ab000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Relecture du bail',
+   'a1000000-0000-0000-0000-000000000001'),
+  ('bb000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Circuit B',
+   'b1000000-0000-0000-0000-000000000001');
+INSERT INTO tasks (id, org_id, workflow_id, position, kind, title, status, created_by, assignee_id, document_id) VALUES
+  ('ac000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'ab000000-0000-0000-0000-000000000001',
+   1, 'tache', 'Relire le bail', 'a_faire', 'a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002',
+   'a6000000-0000-0000-0000-000000000001'),
+  ('ac000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'ab000000-0000-0000-0000-000000000001',
+   2, 'validation', 'Approuver le bail', 'bloquee', 'a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001',
+   NULL);
+INSERT INTO tasks (id, org_id, title, created_by, assignee_id, message_id) VALUES
+  ('ac000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'Renouveler le contrat',
+   'a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002', 'a9100000-0000-0000-0000-000000000001'),
+  ('bc000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Tâche B',
+   'b1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', NULL);
+INSERT INTO task_events (org_id, task_id, actor_id, kind, body) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001',
+   'commentaire', 'Merci de vérifier la clause 4');
+SELECT pg_temp.expect_error($$INSERT INTO tasks (org_id, title, status) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Hors circuit', 'bloquee')$$, '23514');
+SELECT pg_temp.expect_error($$INSERT INTO tasks (org_id, title) VALUES ('a0000000-0000-0000-0000-000000000001', 'x')$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE tasks SET status = 'terminee' WHERE id = 'ac000000-0000-0000-0000-000000000003'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE tasks SET status = 'terminee', completed_at = now()
+    WHERE id = 'ac000000-0000-0000-0000-000000000002'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE tasks SET decision = 'approuve', decided_at = now()
+    WHERE id = 'ac000000-0000-0000-0000-000000000001'$$, '23514');
+SELECT pg_temp.expect_error($$INSERT INTO tasks (org_id, workflow_id, position, title) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'ab000000-0000-0000-0000-000000000001', 1, 'Doublon')$$, '23505');
+SELECT pg_temp.expect_error($$INSERT INTO tasks (org_id, title, assignee_id) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'Personne d''une autre organisation', 'b1000000-0000-0000-0000-000000000001')$$, '23503');
+SELECT pg_temp.expect_error($$INSERT INTO task_events (org_id, task_id, kind, body) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 'commentaire', '  ')$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE workflows SET status = 'termine' WHERE id = 'ab000000-0000-0000-0000-000000000001'$$, '23514');
+UPDATE tasks SET status = 'terminee', completed_at = now(), decision = 'approuve', decided_at = now()
+    WHERE id = 'ac000000-0000-0000-0000-000000000002';
+UPDATE messages SET actions = '[{"kind": "tache", "title": "Renouveler"}]'
+    WHERE id = 'a9100000-0000-0000-0000-000000000001';
+SELECT pg_temp.expect_error($$UPDATE messages SET actions = '{"kind": "tache"}'$$, '23514');
+SET ROLE urag_app;
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM tasks) = 3 AND (SELECT count(*) FROM workflows) = 1
+    AND (SELECT count(*) FROM task_events) = 1, 'tâches et circuits : seulement ceux de l''organisation A');
+SELECT pg_temp.expect_error($$INSERT INTO tasks (org_id, title) VALUES
+    ('b0000000-0000-0000-0000-000000000001', 'Intrus')$$, '42501');
+SELECT pg_temp.expect_error($$INSERT INTO task_events (org_id, task_id, kind, body) VALUES
+    ('b0000000-0000-0000-0000-000000000001', 'bc000000-0000-0000-0000-000000000001', 'commentaire', 'x')$$, '42501');
+SELECT pg_temp.check((SELECT count(*) FROM tasks WHERE id = 'bc000000-0000-0000-0000-000000000001') = 0,
+    'tâche d''une autre organisation invisible');
+RESET ROLE;
+-- Départ de la personne affectée et suppression du document : la tâche reste, à réaffecter.
+DELETE FROM users WHERE id = 'a1000000-0000-0000-0000-000000000002';
+SELECT pg_temp.check((SELECT assignee_id IS NULL AND document_id IS NOT NULL FROM tasks
+    WHERE id = 'ac000000-0000-0000-0000-000000000001'), 'personne partie : tâche conservée, non affectée');
+DELETE FROM workflows WHERE id = 'ab000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM tasks WHERE workflow_id IS NOT NULL AND org_id = 'a0000000-0000-0000-0000-000000000001') = 0
+    AND (SELECT count(*) FROM task_events WHERE org_id = 'a0000000-0000-0000-0000-000000000001') = 0,
+    'circuit supprimé : étapes et fil d''activité retirés');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'
