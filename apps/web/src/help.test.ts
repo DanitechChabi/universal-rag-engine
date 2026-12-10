@@ -30,6 +30,8 @@ describe("aide Ragoria : pas de bruit", () => {
 describe("aide : recherche web (ADR-0056)", () => {
   it("une question sur la recherche internet montre la fiche dédiée", () => {
     expect(helpFor("Comment chercher sur internet avec Ragoria ?", ["user"]).map((h) => h.id)).toContain("recherche-web");
+    expect(helpFor("Comment créer un agent dans Ragoria ?", ["user"]).map((h) => h.id)).toContain("agents");
+    expect(helpFor("Comment limiter ma question à un espace dans Ragoria ?", ["user"]).map((h) => h.id)).toContain("espaces");
   });
 });
 

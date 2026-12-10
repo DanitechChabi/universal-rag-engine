@@ -1360,3 +1360,112 @@ test("discussion : mode au choix, conversation libre, code affiché tel quel et 
   await answer.getByRole("button", { name: "Copier" }).first().click();
   await expect(answer.getByRole("button", { name: "Copié" })).toBeVisible();
 });
+
+test("agents : créer un agent depuis un modèle, discuter avec lui, choisir un espace, le supprimer (ADR-0060)", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("link", { name: "Agents" }).click();
+  await expect(page.getByRole("heading", { name: "Agents", level: 1 })).toBeVisible();
+  await expect(page.getByText("Vous n'avez pas encore d'agent")).toBeVisible();
+
+  // Modèle « Juriste » : l'éditeur s'ouvre prérempli, l'aperçu suit la saisie.
+  const template = page.locator(".agent-card-template").filter({ has: page.getByRole("heading", { name: "Juriste" }) });
+  await template.getByRole("button", { name: "Utiliser ce modèle" }).click();
+  const editor = page.getByRole("dialog", { name: "Nouvel agent" });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByText("D'après le modèle « Juriste »")).toBeVisible();
+  const name = `Juriste baux ${Date.now() % 100000}`;
+  await editor.getByLabel("Nom", { exact: true }).fill(name);
+  await expect(editor.locator(".agent-preview")).toContainText(name);
+  await expect(editor.getByLabel("Consignes")).not.toHaveValue("");
+  await editor.getByRole("radio", { name: "Vert" }).check();
+  await expect(editor.locator(".agent-preview")).toHaveClass(/tint-vert/);
+  await editor.locator(".agent-space-choice").filter({ hasText: "Juridique" }).locator("input").check();
+  await expect(editor.locator(".agent-preview")).toContainText("Juridique");
+  // Le partage est réservé aux administrateurs : absent pour Alice.
+  await expect(editor.getByText("Partage", { exact: true })).toHaveCount(0);
+  await editor.getByRole("button", { name: "Créer l'agent" }).click();
+  await expect(page.getByRole("status")).toContainText(`Agent « ${name} » créé.`);
+  const card = page.locator(".agent-card").filter({ has: page.getByRole("heading", { name }) });
+  await expect(card).toContainText("Juridique");
+  await expect(card).toContainText("Privé");
+
+  // Discuter : accueil propre à l'agent, questions d'amorce, puis réponse limitée à son périmètre.
+  await card.getByRole("link", { name: "Discuter" }).click();
+  await expect(page).toHaveURL(/\/\?agent=/);
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Choisir un agent : ${name}` })).toBeVisible();
+  const starter = page.locator(".agent-starter").first();
+  const starterText = (await starter.textContent())!;
+  await starter.click();
+  await expect(page.getByLabel("Posez votre question…")).toHaveValue(starterText);
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  await expect(answer).toContainText("450 000 FCFA");
+  await expect(page.locator(".thread-agent")).toContainText(name);
+  await expect(page.locator(".history-item").filter({ hasText: "loyer" }).first().locator(".agent-avatar")).toBeVisible();
+
+  // « Nouvelle conversation » repart de l'assistant général ; le menu de l'accueil change d'agent.
+  await page.getByRole("button", { name: "Nouvelle conversation" }).first().click();
+  const general = page.getByRole("button", { name: "Choisir un agent : Assistant général" });
+  await expect(general).toBeVisible();
+  await general.click();
+  await page.getByRole("menuitemradio", { name: new RegExp(name) }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: `Choisir un agent : ${name}` }).click();
+  await page.getByRole("menuitemradio", { name: /Assistant général/ }).click();
+  await expect(general).toBeVisible();
+  await page.getByRole("button", { name: /^Dans : / }).click();
+  await page.getByRole("menuitemradio", { name: /Juridique/ }).click();
+  await expect(page.getByRole("button", { name: "Dans : Juridique" })).toBeVisible();
+  await expect(await ask(page, "Quel est le loyer mensuel du bail ?")).toContainText("450 000 FCFA");
+  await expect(page.locator(".thread-agent")).toHaveCount(0);
+
+  // Suppression : la conversation de l'agent reste, avec l'assistant général.
+  await page.goto("/agents");
+  await card.getByRole("button", { name: `Modifier : ${name}` }).click();
+  const edit = page.getByRole("dialog", { name: "Modifier l'agent" });
+  page.once("dialog", (d) => void d.accept());
+  await edit.getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("status")).toContainText("Agent supprimé.");
+  await expect(card).toHaveCount(0);
+  await page.locator(".history-item").filter({ hasText: "loyer" }).last().click();
+  await expect(page.locator(".msg-answer").first()).toContainText("450 000");
+  await expect(page.locator(".history-item .agent-avatar")).toHaveCount(0);
+});
+
+test("agents : un administrateur partage un agent ; type et description d'un espace (ADR-0060)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=espaces");
+  const juridique = page.locator("main section").filter({ has: page.getByRole("heading", { name: "Juridique" }) });
+  await juridique.getByRole("button", { name: "Modifier : Juridique" }).click();
+  await juridique.getByLabel("Type d'espace").selectOption("client");
+  await juridique.getByLabel("Description").fill("Baux et contrats");
+  await juridique.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Espace enregistré.")).toBeVisible();
+  await expect(juridique).toContainText("Client · Baux et contrats");
+
+  const name = `Conformité ${Date.now() % 100000}`;
+  await page.goto("/agents");
+  await page.getByRole("button", { name: "Créer un agent" }).click();
+  const editor = page.getByRole("dialog", { name: "Nouvel agent" });
+  await editor.getByLabel("Nom", { exact: true }).fill(name);
+  await editor.getByLabel("Consignes").fill("Réponds en trois points au plus.");
+  await editor.getByRole("radio", { name: /Toute l'organisation/ }).check();
+  await editor.getByRole("button", { name: "Créer l'agent" }).click();
+  await expect(page.locator(".agent-card").filter({ has: page.getByRole("heading", { name }) })).toContainText("Toute l'organisation");
+
+  // Chloé le voit dans « Partagés avec moi », sans pouvoir le modifier.
+  const chloe = await browser.newPage();
+  await login(chloe, "chloe");
+  await chloe.goto("/agents");
+  const shared = chloe.locator("section").filter({ has: chloe.getByRole("heading", { name: "Partagés avec moi" }) });
+  const card = shared.locator(".agent-card").filter({ has: chloe.getByRole("heading", { name }) });
+  await expect(card).toContainText("Par Awa Diallo");
+  await expect(card.getByRole("button", { name: /Modifier/ })).toHaveCount(0);
+  await chloe.close();
+
+  // Nettoyage : supprimé par l'administrateur.
+  await page.locator(".agent-card").filter({ has: page.getByRole("heading", { name }) }).getByRole("button", { name: `Modifier : ${name}` }).click();
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("dialog", { name: "Modifier l'agent" }).getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("status")).toContainText("Agent supprimé.");
+});

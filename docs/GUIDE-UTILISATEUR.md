@@ -124,6 +124,38 @@ Une réponse tirée du web porte la mention **« Réponse tirée du web »** ; s
 elles ne viennent pas de votre organisation. Seule votre question est envoyée au moteur de
 recherche, jamais vos documents. Pas de recherche web pour une analyse ni avec un document joint.
 
+### Agents : des assistants spécialisés
+
+Un **agent** est un assistant préparé pour un usage : ses **consignes** (rôle, ton, points
+d'attention), ses **documents** (certains espaces seulement), son **mode** par défaut et quelques
+**questions d'amorce**. Un agent ne voit jamais plus que vous : vos droits d'accès s'appliquent
+toujours, et les règles de Ragoria (citer ses sources, ne rien inventer) restent les plus fortes.
+
+- **Agents** (menu de gauche) : vos agents, ceux que l'organisation partage avec vous, et des
+  **modèles** prêts à l'emploi (juriste, ressources humaines, conformité, marchés publics,
+  archiviste, banque et finance, rédacteur, analyste).
+- **Créer un agent** ou **Utiliser ce modèle** : un panneau s'ouvre, avec un aperçu de la carte
+  qui suit votre saisie. Choisissez le nom, l'icône, la couleur, les consignes (4 000 caractères au
+  plus), le mode par défaut, jusqu'à 4 questions d'amorce et, si vous le souhaitez, les espaces
+  auxquels l'agent se limite.
+- **Discuter** : l'accueil devient celui de l'agent (son icône, sa description, ses questions
+  d'amorce). Sur l'accueil, la pastille au-dessus du titre permet aussi de changer d'agent ou de
+  revenir à l'**Assistant général**.
+- Une conversation **garde son agent** : sa pastille s'affiche en haut de la conversation et devant
+  son titre dans l'historique ; le bouton **+** à côté ouvre une nouvelle conversation avec le même
+  agent. « Nouvelle conversation » repart de l'assistant général.
+- Un agent **partagé avec vous** se consulte sans se modifier. S'il cesse de l'être, la
+  conversation continue avec l'assistant général, et Ragoria vous le signale.
+- Seul un administrateur peut partager un agent. Supprimer un agent ne supprime pas ses
+  conversations.
+
+### Limiter la question à un espace
+
+La puce **Dans** (icône de dossier, à côté du mode) limite la question à un espace dont vous êtes
+membre : une équipe, un client, un projet, ou « Mes documents ». Avec un agent limité à certains
+espaces, seuls ceux-là sont proposés. Si le choix ne contient aucune source, Ragoria le dit
+plutôt que de chercher ailleurs. Les documents joints à la question l'emportent sur ce choix.
+
 ### Modèle de réponse
 
 Le nom du modèle s'affiche à droite de la zone de saisie ; s'il y en a plusieurs, vous pouvez le
@@ -191,6 +223,7 @@ La colonne de gauche liste vos conversations par période (aujourd'hui, hier, 7 
 - **Nouvelle conversation** : bouton en haut de la colonne, ou **Ctrl + Maj + O**.
 - **Rechercher** dans l'historique : champ au-dessus de la liste.
 - **Renommer** ou **supprimer** une conversation : icônes au survol de son titre.
+- L'icône colorée devant un titre indique l'**agent** de la conversation.
 
 Les conversations sans activité sont effacées automatiquement après la durée fixée par
 l'organisation (12 mois par défaut).

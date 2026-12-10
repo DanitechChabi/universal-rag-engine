@@ -101,8 +101,10 @@ adapte. Ce sont des textes livrés avec le produit, sans aucun lien avec un serv
 
 - Une conversation retient son agent (`conversations.agent_id`). Les questions suivantes
   utilisent cet agent, quoi que demande l'interface.
-- Si l'agent est supprimé ou n'est plus visible par la personne, la conversation reprend avec
-  l'assistant général, et la réponse le signale.
+- Si l'agent est supprimé, la conversation perd son agent (`agent_id` remis à NULL) et
+  reprend avec l'assistant général.
+- S'il existe encore mais n'est plus visible par la personne (partage retiré), l'assistant
+  général répond et la réponse le signale (avis `agent.unavailable`).
 - Le journal d'audit enregistre `agent.create`, `agent.update`, `agent.delete` et `agent.share`,
   sans le texte des consignes. Chaque appel à l'IA (`ai.answer`, `ai.discussion`, etc.) porte
   l'identifiant de l'agent.

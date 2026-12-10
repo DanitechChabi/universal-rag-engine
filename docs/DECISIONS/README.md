@@ -63,5 +63,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0057](ADR-0057-reglages-ranges-et-recherche.md) | Réglages rangés en familles et « Trouver un réglage » | acceptée |
 | [ADR-0058](ADR-0058-mode-discussion.md) | Mode « Discussion » : une IA conversationnelle | acceptée |
 | [ADR-0059](ADR-0059-quotas-par-personne.md) | IA en ligne : quotas par personne, plus larges pour l'administrateur | acceptée |
+| [ADR-0060](ADR-0060-agents-et-espaces.md) | Agents IA personnalisés et partagés ; espaces par équipe, client et projet | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -12,9 +12,12 @@ import { myDocumentsQuery } from "../pages/MyDocuments";
 import { applyTheme, nextTheme, readTheme, type Theme } from "../theme";
 import { BrandWordmark } from "./ThemedLogo";
 import { watchTables } from "../tableLabels";
+import type { AgentChip } from "../agents";
+import { AgentAvatar } from "./AgentAvatar";
 import {
   IconAdmin,
   IconAudit,
+  IconBot,
   IconDashboard,
   IconDocuments,
   IconEdit,
@@ -32,7 +35,7 @@ import {
 const a = t.assistant;
 const COLLAPSE_KEY = "urag.sidebar";
 
-type ConversationSummary = { id: string; title: string | null; updated_at: string };
+type ConversationSummary = { id: string; title: string | null; updated_at: string; agent?: AgentChip | null };
 
 /** Rejoue l'animation de l'icône cliquée (retracé à la craie + mouvement propre, voir .clic dans styles.css). */
 export function animer(e: { currentTarget: Element }) {
@@ -85,6 +88,7 @@ export function Layout() {
   // Démonstration publique (ADR-0047) : réservé à l'administrateur, montré grisé aux autres.
   const desktopOnly = !!me?.demo && !can(...ORG_ADMIN);
   const links = [
+    { to: "/agents", label: t.nav.agents, icon: <IconBot />, show: asks },
     {
       to: "/mes-documents",
       label: t.nav.myDocuments,
@@ -327,7 +331,8 @@ function History() {
                     title={c.title || a.untitled}
                     onClick={() => navigate(`/?c=${c.id}`)}
                   >
-                    {c.title || a.untitled}
+                    {c.agent && <AgentAvatar icon={c.agent.icon} color={c.agent.color} size="xs" title={t.agents.agentOf(c.agent.name)} />}
+                    <span className="history-text">{c.title || a.untitled}</span>
                   </button>
                   <div className="history-actions">
                     <button type="button" title={a.rename} aria-label={`${a.rename} : ${c.title || a.untitled}`} onClick={() => setRenaming(c.id)}>

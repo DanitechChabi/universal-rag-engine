@@ -2,30 +2,32 @@ import { ChalkWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { useLocation, useSearchParams } from "react-router";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { api, ApiError, API, raw } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { useAuth } from "../auth";
+import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
+import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Citation, type ModelInfo } from "../chat";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lire, lireStop, micPossible, transcrire, type Arret, type Disponibilite } from "../voice";
 import {
   IconAlert,
+  IconBot,
+  IconFolder,
+  IconPlus,
+  SPACE_ICONS,
   IconAnchor,
   IconCheck,
   IconChevron,
-  IconClock,
-  IconCompare,
   IconCopy,
   IconShare,
   IconDownload,
   IconFile,
-  IconLayers,
   IconLock,
   IconModel,
   IconOpen,
-  IconQuestion,
   IconChat,
   IconEdit,
   IconClip,
@@ -35,12 +37,12 @@ import {
   IconSend,
   IconShield,
   IconStop,
-  IconTable,
   IconThumbDown,
   IconThumbUp,
   IconX,
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
+import { MODES, MODE_ICONS, isMode, type Mode } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
@@ -76,6 +78,8 @@ type Turn = {
   // Discussion libre (ADR-0058) : réponse générale, documents cités seulement s'ils en parlent.
   discussion?: boolean;
   webIssue?: "indisponible" | "aucun_resultat";
+  // Avis du serveur avant la réponse (ADR-0060) : agent indisponible, périmètre vide.
+  notices?: { code: string; message: string }[];
 };
 
 const WEB_KEY = "ragoria.recherche-web";
@@ -95,6 +99,7 @@ const INDEXED = new Set(["indexed", "indexed_with_warning"]);
 type ConversationDetail = {
   id: string;
   title: string | null;
+  agent?: AgentChip | null;
   messages: Array<{
     id: string;
     role: "user" | "assistant";
@@ -110,16 +115,7 @@ type ConversationDetail = {
 };
 
 const a = t.assistant;
-const MODES = ["question", "discussion", "synthese", "comparaison", "chronologie", "extraction"] as const;
-type Mode = (typeof MODES)[number];
-const MODE_ICONS: Record<Mode, ReactNode> = {
-  question: <IconQuestion />,
-  discussion: <IconChat />,
-  synthese: <IconLayers />,
-  comparaison: <IconCompare />,
-  chronologie: <IconClock />,
-  extraction: <IconTable />,
-};
+const g = t.agents;
 
 export function Assistant() {
   const { me } = useAuth();
@@ -146,6 +142,20 @@ export function Assistant() {
   // Conversation courante lue par la boucle vocale, qui enchaîne les questions sans nouveau rendu.
   const convRef = useRef(conversationId);
   convRef.current = conversationId;
+
+  // Agent (ADR-0060) : choisi pour une nouvelle conversation (« ?agent= »), puis retenu par la conversation.
+  const agentsList = useQuery({ ...agentsQuery, staleTime: 30_000 });
+  const agentParam = conversationId ? null : params.get("agent");
+  const pickedAgent: Agent | null = (agentParam && agentsList.data?.items.find((x) => x.id === agentParam)) || null;
+  const [convAgent, setConvAgent] = useState<AgentChip | null>(null);
+  const agentChip: AgentChip | null = conversationId ? convAgent : pickedAgent;
+  const activeAgent: Agent | null = (agentChip && agentsList.data?.items.find((x) => x.id === agentChip.id)) || null;
+  // Espace (« Dans : ») : restreint la question ; le serveur le croise avec le périmètre de l'agent.
+  const spacesList = useQuery({ ...mySpacesQuery, enabled: !!me });
+  const spaces = pickableSpaces(spacesList.data?.items ?? [], activeAgent?.scope ?? null);
+  const [spaceId, setSpaceId] = useState<string | null>(null);
+  const space = spaces.find((x) => x.id === spaceId) ?? null;
+  const agentScoped = !!activeAgent && activeAgent.scope.spaces.length + activeAgent.scope.sources.length > 0;
 
   const usable = useQuery({
     queryKey: ["models"],
@@ -201,9 +211,36 @@ export function Assistant() {
     setSelected(null);
     setMode("question");
     setAttachments([]);
+    setConvAgent(null);
+    setSpaceId(null);
     if (draft) setQuestion(draft);
     inputRef.current?.focus();
   }, [fresh]);
+
+  // Agent choisi : son mode, son modèle et sa recherche web s'appliquent à la nouvelle conversation ;
+  // revenir à l'assistant général rend les préférences de l'utilisateur.
+  const pickedId = pickedAgent?.id ?? null;
+  useEffect(() => {
+    if (!pickedAgent) {
+      if (!convRef.current) setWebOn(readWeb());
+      return;
+    }
+    setMode(isMode(pickedAgent.default_task) ? pickedAgent.default_task : "question");
+    setModelId(pickedAgent.model_id && models.some((x) => x.id === pickedAgent.model_id) ? pickedAgent.model_id : "");
+    setWebOn(pickedAgent.web);
+    setSpaceId(null);
+    if (!question) inputRef.current?.focus();
+  }, [pickedId, fresh]);
+
+  function chooseAgent(id: string | null) {
+    if (streaming) return;
+    if (id) setParams({ agent: id });
+    else {
+      setParams({});
+      setMode("question");
+      setModelId("");
+    }
+  }
 
   useEffect(() => {
     if (!conversationId) return;
@@ -214,6 +251,8 @@ export function Assistant() {
       .then((detail) => {
         if (cancelled) return;
         setTitle(detail.title);
+        setConvAgent(detail.agent ?? null);
+        setSpaceId(null);
         setTurns(
           detail.messages.map((m) => ({
             key: m.id,
@@ -298,6 +337,7 @@ export function Assistant() {
     const task = forcedTask !== undefined ? forcedTask : mode === "question" ? null : mode;
     let final: string | null = null;
     const conversation = convRef.current;
+    const askedAgent = conversation ? null : pickedAgent;
     // Suggestion « Pour aller plus loin » : ses documents remplacent les pièces jointes, sans les effacer.
     const joined = forcedDocs
       ? forcedDocs.map((d) => ({ name: d.name, documentId: d.id }))
@@ -333,10 +373,15 @@ export function Assistant() {
                 ...(ev.data.discussion ? { discussion: true } : {}),
               });
               if (!conversation) {
+                if (askedAgent) setConvAgent({ id: askedAgent.id, name: askedAgent.name, icon: askedAgent.icon, color: askedAgent.color });
                 createdHere.current = ev.data.conversation_id;
                 convRef.current = ev.data.conversation_id;
                 setParams({ c: ev.data.conversation_id }, { replace: true });
               }
+              break;
+            case "notice":
+              patch(key, (x) => ({ notices: [...(x.notices ?? []), ev.data] }));
+              if (ev.data.code === "agent.unavailable") setConvAgent(null);
               break;
             case "sources":
               patch(key, { candidates: ev.data.candidates });
@@ -393,6 +438,8 @@ export function Assistant() {
         task,
         joined.map((x) => x.documentId!),
         web,
+        // Les documents joints l'emportent sur l'espace choisi : la question porte sur eux.
+        { agentId: askedAgent?.id ?? null, spaceIds: space && joined.length === 0 ? [space.id] : [] },
       );
       patch(key, (x) => (x.status === "streaming" ? { status: "error", error: a.interrupted } : {}));
     } catch (err) {
@@ -448,7 +495,7 @@ export function Assistant() {
     setSelected(null);
     if (edit) {
       setQuestion(asked.content);
-      setMode(asked.task && (MODES as readonly string[]).includes(asked.task) ? (asked.task as Mode) : "question");
+      setMode(isMode(asked.task) ? asked.task : "question");
       requestAnimationFrame(() => {
         const el = inputRef.current;
         if (el) {
@@ -780,6 +827,19 @@ export function Assistant() {
             </>
           )}
           <ModePicker mode={mode} onChange={(m) => chooseMode(m)} />
+          {/* Un agent limité à un seul espace n'a rien à proposer de plus : la puce disparaît. */}
+          {spaces.length > (agentScoped ? 1 : 0) && (
+            <SpacePicker
+              spaces={spaces}
+              value={space}
+              onChange={(id) => {
+                setSpaceId(id);
+                inputRef.current?.focus();
+              }}
+              agentScoped={agentScoped}
+              disabled={attachments.length > 0}
+            />
+          )}
           {webAvailable && mode === "question" && (
             <button
               type="button"
@@ -863,14 +923,49 @@ export function Assistant() {
       <section className="thread" aria-label={a.conversation}>
         {empty ? (
           <div className="welcome">
-            <div className="welcome-head">
-              {/* « Ragoria » écrit à la craie en boucle tant qu'aucune question n'est partie : l'accueil disparaît ensuite. */}
-              <ChalkWordmark className="welcome-wordmark" />
-              <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
-              <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
-            </div>
+            {(agentsList.data?.items.length ?? 0) > 0 && (
+              <div className="welcome-agent">
+                <AgentPicker agents={agentsList.data!.items} value={pickedAgent} onChange={chooseAgent} />
+              </div>
+            )}
+            {pickedAgent ? (
+              // Accueil propre à l'agent ; la clé rejoue l'apparition (fondu) à chaque changement d'agent.
+              <div key={pickedAgent.id} className={`welcome-head agent-welcome tint-${pickedAgent.color}`}>
+                <AgentAvatar icon={pickedAgent.icon} color={pickedAgent.color} size="xl" />
+                <h1 className="welcome-title">{pickedAgent.name}</h1>
+                <p className="welcome-sub">{pickedAgent.description || a.welcomeSub(me?.organization ?? "")}</p>
+                <p className="agent-welcome-scope">
+                  <IconFolder /> {scopeLabel(pickedAgent.scope)}
+                </p>
+              </div>
+            ) : (
+              <div key="general" className="welcome-head">
+                {/* « Ragoria » écrit à la craie en boucle tant qu'aucune question n'est partie : l'accueil disparaît ensuite. */}
+                <ChalkWordmark className="welcome-wordmark" />
+                <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
+                <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
+              </div>
+            )}
             {composer}
-            <GettingStarted onAsk={() => inputRef.current?.focus()} />
+            {pickedAgent && pickedAgent.starters.length > 0 && (
+              <div key={`s-${pickedAgent.id}`} className="agent-starter-list">
+                {pickedAgent.starters.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="agent-starter"
+                    onClick={() => {
+                      setQuestion(q);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!pickedAgent && <GettingStarted onAsk={() => inputRef.current?.focus()} />}
+            {!pickedAgent?.starters.length && (
             <div className="starters">
               {MODES.slice(1).map((m) => (
                 <button key={m} type="button" className="starter" aria-pressed={mode === m} title={a.modes[m].hint} onClick={() => chooseMode(m, true)}>
@@ -879,6 +974,7 @@ export function Assistant() {
                 </button>
               ))}
             </div>
+            )}
             <div className="trust">
               {[IconAnchor, IconLock, IconShield].map((Icon, i) => (
                 <span key={i}>
@@ -890,7 +986,24 @@ export function Assistant() {
         ) : (
           <>
             <div className="thread-head">
+              {agentChip && (
+                <span className={`thread-agent tint-${agentChip.color}`} title={g.agentOf(agentChip.name)}>
+                  <AgentAvatar icon={agentChip.icon} color={agentChip.color} size="xs" />
+                  <span>{agentChip.name}</span>
+                </span>
+              )}
               <span className="thread-title">{title ?? turns[0]?.content}</span>
+              {agentChip && activeAgent && (
+                <Link
+                  className="icon-btn thread-new"
+                  to={`/?agent=${agentChip.id}`}
+                  state={{ fresh: Date.now() }}
+                  title={g.newWith(agentChip.name)}
+                  aria-label={g.newWith(agentChip.name)}
+                >
+                  <IconPlus />
+                </Link>
+              )}
             </div>
             <div
               className="messages"
@@ -926,6 +1039,11 @@ export function Assistant() {
                     </div>
                   ) : (
                     <Fragment key={turn.key}>
+                    {turn.notices?.map((n) => (
+                      <p key={n.code} className="turn-notice" role="note">
+                        <IconAlert /> {n.message}
+                      </p>
+                    ))}
                     <Answer
                       turn={turn}
                       conversationId={conversationId}
@@ -1020,10 +1138,12 @@ function readUnderstood(): string[] {
   }
 }
 
-function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+/**
+ * Menu déroulant de la barre de saisie : s'ouvre du côté où il tient (vers le bas sur l'accueil, vers le
+ * haut sous une conversation) et défile s'il reste trop haut pour l'écran ; jamais coupé par la fenêtre.
+ */
+function useMenu(minHeight = 260) {
   const [open, setOpen] = useState(false);
-  // Le menu s'ouvre du côté où il tient (vers le bas sur l'accueil, vers le haut sous une conversation),
-  // et défile s'il reste trop haut pour l'écran : jamais coupé par le bas de la fenêtre.
   const [place, setPlace] = useState<{ up: boolean; max: number } | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   function toggle() {
@@ -1032,39 +1152,50 @@ function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
       const below = window.innerHeight - r.bottom - 16;
       const above = r.top - 16;
       const prefersDown = !!wrap.current?.closest(".welcome");
-      const up = prefersDown ? below < 260 && above > below : !(above < 260 && below > above);
+      const up = prefersDown ? below < minHeight && above > below : !(above < minHeight && below > above);
       setPlace({ up, max: Math.max(180, up ? above : below) });
     }
     setOpen(!open);
   }
+  const style: CSSProperties | undefined = place
+    ? place.up
+      ? { bottom: "calc(100% + 8px)", top: "auto", maxHeight: place.max, overflowY: "auto" }
+      : { top: "calc(100% + 8px)", bottom: "auto", maxHeight: place.max, overflowY: "auto" }
+    : undefined;
+  const wrapProps = {
+    ref: wrap,
+    className: "menu-wrap",
+    onBlur: (e: FocusEvent<HTMLDivElement>) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false),
+    onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === "Escape" && open) {
+        e.stopPropagation();
+        setOpen(false);
+        (e.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus();
+      }
+    },
+  };
+  return { open, setOpen, toggle, style, wrapProps };
+}
+
+function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  const menu = useMenu();
   return (
-    <div ref={wrap} className="menu-wrap" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+    <div {...menu.wrapProps}>
       <button
         type="button"
         className="mode-chip"
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={menu.open}
         aria-pressed={mode !== "question"}
         aria-label={`${a.modeLabel} : ${a.modes[mode].label}`}
-        onClick={toggle}
+        onClick={menu.toggle}
       >
         {MODE_ICONS[mode]}
         <span>{a.modes[mode].label}</span>
         <IconChevron />
       </button>
-      {open && (
-        <div
-          className="menu menu-modes"
-          role="menu"
-          aria-label={a.modeLabel}
-          style={
-            place
-              ? place.up
-                ? { bottom: "calc(100% + 8px)", top: "auto", maxHeight: place.max, overflowY: "auto" }
-                : { top: "calc(100% + 8px)", bottom: "auto", maxHeight: place.max, overflowY: "auto" }
-              : undefined
-          }
-        >
+      {menu.open && (
+        <div className="menu menu-modes" role="menu" aria-label={a.modeLabel} style={menu.style}>
           {MODES.map((m) => (
             <button
               key={m}
@@ -1073,7 +1204,7 @@ function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
               aria-checked={mode === m}
               onClick={() => {
                 onChange(m);
-                setOpen(false);
+                menu.setOpen(false);
               }}
             >
               {MODE_ICONS[m]}
@@ -1084,6 +1215,123 @@ function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
               {mode === m && <IconCheck />}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** « Dans : » — limiter la question à un espace (ADR-0060). Désactivé quand des documents sont joints. */
+function SpacePicker({
+  spaces,
+  value,
+  onChange,
+  agentScoped,
+  disabled,
+}: {
+  spaces: MySpace[];
+  value: MySpace | null;
+  onChange: (id: string | null) => void;
+  agentScoped: boolean;
+  disabled: boolean;
+}) {
+  const menu = useMenu();
+  const all = agentScoped ? g.agentScope : g.allDocuments;
+  const Icon = value ? (SPACE_ICONS[value.kind] ?? IconFolder) : IconFolder;
+  return (
+    <div {...menu.wrapProps}>
+      <button
+        type="button"
+        className="mode-chip space-chip"
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        aria-pressed={!!value}
+        aria-label={g.inLabel(value?.name ?? all)}
+        title={disabled ? g.inDisabled : g.inLabel(value?.name ?? all)}
+        disabled={disabled}
+        onClick={menu.toggle}
+      >
+        <Icon />
+        <span className="space-chip-name">{value?.name ?? g.in}</span>
+        <IconChevron />
+      </button>
+      {menu.open && (
+        <div className="menu menu-modes menu-spaces" role="menu" aria-label={g.inHint} style={menu.style}>
+          <p className="menu-title">{g.inHint}</p>
+          {[null, ...spaces].map((sp) => {
+            const SpIcon = sp ? (SPACE_ICONS[sp.kind] ?? IconFolder) : IconFolder;
+            const on = (value?.id ?? null) === (sp?.id ?? null);
+            return (
+              <button
+                key={sp?.id ?? "all"}
+                type="button"
+                role="menuitemradio"
+                aria-checked={on}
+                onClick={() => {
+                  onChange(sp?.id ?? null);
+                  menu.setOpen(false);
+                }}
+              >
+                <SpIcon />
+                <span className="menu-text">
+                  <strong>{sp?.name ?? all}</strong>
+                  <span>{sp ? sp.description || g.spaceKinds[sp.kind] : agentScoped ? g.agentScopeHint : g.allHint}</span>
+                </span>
+                {on && <IconCheck />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Choix de l'agent sur l'accueil (ADR-0060) : l'assistant général, puis les agents visibles. */
+function AgentPicker({ agents, value, onChange }: { agents: Agent[]; value: Agent | null; onChange: (id: string | null) => void }) {
+  const menu = useMenu(320);
+  return (
+    <div {...menu.wrapProps}>
+      <button
+        type="button"
+        className={`agent-pill ${value ? `tint-${value.color} is-agent` : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={menu.open}
+        aria-label={`${g.choose} : ${value?.name ?? g.general}`}
+        onClick={menu.toggle}
+      >
+        {value ? <AgentAvatar icon={value.icon} color={value.color} size="xs" /> : <span className="agent-pill-general"><IconBot /></span>}
+        <span>{value?.name ?? g.general}</span>
+        <IconChevron />
+      </button>
+      {menu.open && (
+        <div className="menu menu-modes menu-agents" role="menu" aria-label={g.choose} style={menu.style}>
+          {[null, ...agents].map((ag) => {
+            const on = (value?.id ?? null) === (ag?.id ?? null);
+            return (
+              <button
+                key={ag?.id ?? "general"}
+                type="button"
+                role="menuitemradio"
+                aria-checked={on}
+                onClick={() => {
+                  onChange(ag?.id ?? null);
+                  menu.setOpen(false);
+                }}
+              >
+                {ag ? <AgentAvatar icon={ag.icon} color={ag.color} size="sm" /> : <span className="agent-avatar agent-avatar-sm agent-avatar-general"><IconBot /></span>}
+                <span className="menu-text">
+                  <strong>{ag?.name ?? g.general}</strong>
+                  <span>{ag ? ag.description || scopeLabel(ag.scope) : g.generalHint}</span>
+                </span>
+                {on && <IconCheck />}
+              </button>
+            );
+          })}
+          <Link className="menu-foot" to="/agents" onClick={() => menu.setOpen(false)}>
+            <IconPlus />
+            {g.manage}
+          </Link>
         </div>
       )}
     </div>

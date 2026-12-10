@@ -6,6 +6,7 @@ import { Layout } from "./components/Layout";
 import { t } from "./i18n";
 import { Account } from "./pages/Account";
 import { Admin } from "./pages/Admin";
+import { Agents } from "./pages/Agents";
 import { Assistant } from "./pages/Assistant";
 import { Audit } from "./pages/Audit";
 import { Dashboard } from "./pages/Dashboard";
@@ -73,6 +74,7 @@ export function App() {
           }
         >
           <Route index element={<Home />} />
+          <Route path="agents" element={<RequireRole roles={CAN_ASK}><Agents /></RequireRole>} />
           <Route path="journal" element={<RequireRole roles={AUDIT}><Audit /></RequireRole>} />
           <Route path="tableau-de-bord" element={<RequireRole roles={DOC_ADMIN}><Dashboard /></RequireRole>} />
           <Route path="administration" element={<RequireRole roles={ORG_ADMIN}><Admin /></RequireRole>} />

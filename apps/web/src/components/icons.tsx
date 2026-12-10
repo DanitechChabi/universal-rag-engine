@@ -6,6 +6,8 @@ import {
   ExternalLink, File, FileText, Globe, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageSquare, Mic,
   Moon, PanelLeft, Paperclip, Pencil, Plus, RefreshCw, ScrollText, Search, Settings, ShieldCheck,
   Square, Table, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Upload, X,
+  Archive, BookOpen, Bot, Briefcase, Building2, ChartColumn, Folder, FolderKanban, Heart, Landmark, Lightbulb,
+  PenLine, Scale, Sparkles, Stamp, Users, UsersRound, UserRound,
 } from "lucide";
 
 type Node = readonly (readonly [string, Record<string, string | number | undefined>])[];
@@ -72,3 +74,35 @@ export const IconPhone = icon(Smartphone);
 export const IconDrive = icon(HardDrive);
 export const IconLeft = icon(ArrowLeft);
 export const IconRight = icon(ArrowRight);
+export const IconBot = icon(Bot);
+export const IconSparkle = icon(Sparkles);
+export const IconFolder = icon(Folder);
+
+/** Icônes proposées pour un agent (ADR-0060) : mêmes clés que urag_core.agents.ICONS. */
+export const AGENT_ICONS: Record<string, ReturnType<typeof icon>> = {
+  sparkle: IconSparkle,
+  balance: icon(Scale),
+  people: icon(Users),
+  shield: IconShield,
+  stamp: icon(Stamp),
+  archive: icon(Archive),
+  bank: icon(Landmark),
+  pen: icon(PenLine),
+  chart: icon(ChartColumn),
+  book: icon(BookOpen),
+  briefcase: icon(Briefcase),
+  chat: IconChat,
+  lightbulb: icon(Lightbulb),
+  globe: IconGlobe,
+  heart: icon(Heart),
+  gear: IconAdmin,
+};
+
+/** Icône du type d'espace : général, équipe, client, projet, personnel (Mes documents). */
+export const SPACE_ICONS: Record<string, ReturnType<typeof icon>> = {
+  general: IconFolder,
+  equipe: icon(UsersRound),
+  client: icon(Building2),
+  projet: icon(FolderKanban),
+  personnel: icon(UserRound),
+};

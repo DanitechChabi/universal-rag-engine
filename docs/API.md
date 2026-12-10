@@ -74,7 +74,9 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | GET/POST | `/spaces` | DA, OA, SA (lecture : Tous pour les espaces accessibles) | — |
+| PUT | `/spaces/{id}` | DA, OA, SA | `{name, kind, description?}` ; `kind` ∈ `general`, `equipe`, `client`, `projet` (ADR-0060) ; 409 `space.personal` pour un espace « Mes documents », 409 `space.name_taken` ; audit `space.update` |
 | PUT | `/spaces/{id}/grants` | OA, SA | utilisateurs et groupes autorisés |
+| GET | `/me/spaces` | U et + | espaces dont on est membre (le sien s'appelle « Mes documents », `kind: personnel`) ; un administrateur des documents voit aussi les autres espaces partagés (`member: false`), jamais l'espace personnel d'autrui |
 | GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur |
 | POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
@@ -122,10 +124,10 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/search` | U et + | `{query, filters?, limit?}` ⇒ passages autorisés avec score, document, pages (sans génération) |
-| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?, web?}` ⇒ flux SSE (§3) ; `web` : recherche web si les documents ne suffisent pas (ADR-0056), appliquée seulement si l'organisation l'a autorisée ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins, ou `discussion` (ADR-0058) : conversation libre (historique transmis, connaissances générales, extraits visibles proposés s'ils partagent des mots avec le message, renvois vérifiés ; `meta` et `done` portent `discussion: true`, sans recherche web) ; `filters` : `{source_ids?, doc_classes?, document_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), sans jamais élargir les droits |
+| POST | `/chat` | U et + | `{conversation_id?, question, filters?, model_id?, task?, web?}` ⇒ flux SSE (§3) ; `web` : recherche web si les documents ne suffisent pas (ADR-0056), appliquée seulement si l'organisation l'a autorisée ; `task` ∈ `synthese`, `comparaison`, `chronologie`, `extraction` (§8.5, ADR-0030) : consigne de forme et 10 passages au moins, ou `discussion` (ADR-0058) : conversation libre (historique transmis, connaissances générales, extraits visibles proposés s'ils partagent des mots avec le message, renvois vérifiés ; `meta` et `done` portent `discussion: true`, sans recherche web) ; `filters` : `{source_ids?, doc_classes?, document_ids?, space_ids?}`, `document_ids` (5 au plus) limite la recherche aux documents joints (ADR-0041), `space_ids` (10 au plus) aux sources de ces espaces (membres seulement, sinon 404 `space.not_found` ; ADR-0060), sans jamais élargir les droits ; `agent_id` (ADR-0060) : agent d'une nouvelle conversation, ignoré pour une conversation existante, qui garde le sien |
 | GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
 | POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
-| GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) |
+| GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) ; `agent` : `{id, name, icon, color}` si la conversation a un agent encore visible, sinon `null` |
 | GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) ; `attachments[{document_id, title, accessible}]` des questions (ADR-0041 ; titre `null` si le document n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
 | POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
@@ -135,6 +137,20 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | GET | `/conversations/{id}/export?format=pdf\|docx\|md[&message_id=]` | auteur | export de la conversation, ou d'une réponse avec sa question ; sources citées (document, pages, source, date) ; mêmes règles de droits que la lecture ; audit `conversation.export` |
 
 `/chat/{id}` du cahier des charges est couvert par `/conversations/{id}`.
+
+### Agents (ADR-0060)
+
+Un agent restreint, il n'élargit jamais : son périmètre devient un filtre, appliqué après les droits
+de la personne qui pose la question. Détails : `docs/AGENTS.md`.
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/agents/templates` | U et + | modèles prêts à l'emploi : `{key, name, icon, color, description, default_task, instructions, starters}` |
+| GET | `/agents` | U et + | agents visibles (privés à soi, partagés avec soi ou un de ses groupes, toute l'organisation) ; `can_share` : la personne peut partager ; `instructions` et `grants` seulement si elle peut modifier |
+| GET | `/agents/{id}` | U et + | détail, consignes comprises (lecture seule pour qui ne peut pas modifier) ; 404 `agent.not_found` s'il n'est pas visible |
+| POST | `/agents` | U et + | `{name, description, icon, color, instructions, default_task, starters, web, model_id, visibility, template, scope: {space_ids, source_ids}, grants}` ; partage réservé à l'administrateur (403 `agent.share_forbidden`) ; périmètre limité à ses espaces (422 `agent.bad_scope`) ; audit `agent.create` sans les consignes |
+| PUT | `/agents/{id}` | auteur, OA, SA | mêmes champs ; 403 `agent.forbidden` ; audit `agent.update` ou `agent.share` |
+| DELETE | `/agents/{id}` | auteur, OA, SA | les conversations restent, sans agent ; audit `agent.delete` |
 
 ### Modèles IA (phase 5)
 
@@ -243,6 +259,9 @@ renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
 
 - Si la politique impose de prévenir avant un appel externe, un évènement
   `external_notice` est envoyé avant tout `token`.
+- Agents et espaces (ADR-0060) : des évènements `notice` `{code, message}` peuvent précéder `meta` :
+  `agent.unavailable` (l'agent de la conversation n'est plus visible : l'assistant général répond)
+  et `scope.empty` (le périmètre demandé, croisé avec celui de l'agent, ne contient aucune source).
 - `error` (problem+json) peut survenir à tout moment ; la génération est alors
   arrêtée proprement.
 - Les citations ne sont envoyées qu'**après** validation : seules les références

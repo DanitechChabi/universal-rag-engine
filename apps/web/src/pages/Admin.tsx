@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, Status } from "../components/ui";
+import { IconFolder, SPACE_ICONS } from "../components/icons";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AdminAI } from "./AdminAI";
@@ -14,7 +15,15 @@ const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
 
 type User = { id: string; login: string; display_name: string; status: string; roles: string[] };
-type Space = { id: string; name: string; sources: number; grants: { principal_type: string; principal_id: string; name: string }[] };
+type Space = {
+  id: string;
+  name: string;
+  kind: string;
+  description: string | null;
+  sources: number;
+  grants: { principal_type: string; principal_id: string; name: string }[];
+};
+const SPACE_KINDS = ["general", "equipe", "client", "projet"] as const;
 type Identity = {
   id: string;
   kind: "user" | "group";
@@ -937,21 +946,109 @@ function Spaces() {
     onError: notice.error,
   });
   const create = useMutation({
-    mutationFn: (name: string) => post("/spaces", { name }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["spaces"] }),
+    mutationFn: (body: { name: string; kind: string }) => post("/spaces", body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["spaces"] });
+      void qc.invalidateQueries({ queryKey: ["my-spaces"] });
+    },
     onError: notice.error,
   });
+  // Nom, type et description (ADR-0060) : modifiés en place, sans toucher aux autorisations.
+  const [details, setDetails] = useState<{ id: string; name: string; kind: string; description: string } | null>(null);
+  const saveDetails = useMutation({
+    mutationFn: (d: NonNullable<typeof details>) =>
+      put(`/spaces/${d.id}`, { name: d.name.trim(), kind: d.kind, description: d.description.trim() || null }),
+    onSuccess: () => {
+      setDetails(null);
+      notice.ok(m.spaceSaved);
+      void qc.invalidateQueries({ queryKey: ["spaces"] });
+      void qc.invalidateQueries({ queryKey: ["my-spaces"] });
+      void qc.invalidateQueries({ queryKey: ["agents"] });
+    },
+    onError: notice.error,
+  });
+  // Les espaces « Mes documents » de chacun ne s'administrent pas ici.
+  const shared = (spaces.data?.items ?? []).filter((s) => s.kind !== "personnel");
 
   return (
     <>
       <p id="reglage-espaces" className="muted small reglage-anchor">{m.spacesIntro}</p>
       {notice.view}
-      {spaces.data?.items.map((s) => (
+      {shared.map((s) => {
+        const KindIcon = SPACE_ICONS[s.kind] ?? IconFolder;
+        return (
         <section key={s.id} className="card card-pad stack">
           <div className="page-head">
-            <h2>{s.name}</h2>
-            <span className="small muted">{m.sourcesCount(s.sources)}</span>
+            <div className="space-title">
+              <span className="agent-space-icon">
+                <KindIcon />
+              </span>
+              <div>
+                <h2>{s.name}</h2>
+                <span className="small muted">
+                  {t.agents.spaceKinds[s.kind] ?? s.kind}
+                  {s.description ? ` · ${s.description}` : ""}
+                </span>
+              </div>
+            </div>
+            <span className="row-actions">
+              <span className="small muted">{m.sourcesCount(s.sources)}</span>
+              {details?.id !== s.id && (
+              <button
+                className="btn btn-ghost small"
+                type="button"
+                onClick={() => setDetails({ id: s.id, name: s.name, kind: s.kind, description: s.description ?? "" })}
+                aria-label={`${m.editSpace} : ${s.name}`}
+              >
+                {m.editSpace}
+              </button>
+              )}
+            </span>
           </div>
+          {details?.id === s.id && (
+          <form
+            className="stack space-details"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (details.name.trim()) saveDetails.mutate(details);
+            }}
+          >
+            <div className="space-details-row">
+              <label className="field">
+                <span>{m.spaceName}</span>
+                <input className="input" value={details.name} maxLength={200} required onChange={(e) => setDetails({ ...details, name: e.target.value })} autoFocus />
+              </label>
+              <label className="field">
+                <span>{m.spaceKind}</span>
+                <select className="input" value={details.kind} onChange={(e) => setDetails({ ...details, kind: e.target.value })}>
+                  {SPACE_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t.agents.spaceKinds[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="field">
+              <span>{m.spaceDescription}</span>
+              <input
+                className="input"
+                value={details.description}
+                maxLength={500}
+                placeholder={m.spaceDescriptionHint}
+                onChange={(e) => setDetails({ ...details, description: e.target.value })}
+              />
+            </label>
+            <div className="row-actions start">
+              <button className="btn btn-primary small" type="submit" disabled={saveDetails.isPending}>
+                {m.save}
+              </button>
+              <button className="btn btn-ghost small" type="button" onClick={() => setDetails(null)}>
+                {m.cancel}
+              </button>
+            </div>
+          </form>
+          )}
           {editing === s.id ? (
             <>
               {(groups.data?.items.length ?? 0) > 0 && (
@@ -1002,17 +1099,26 @@ function Spaces() {
             </div>
           )}
         </section>
-      ))}
+        );
+      })}
       <form
         className="inline-form"
         onSubmit={(e) => {
           e.preventDefault();
           const input = e.currentTarget.elements.namedItem("space") as HTMLInputElement;
-          if (input.value.trim()) create.mutate(input.value.trim());
+          const kind = (e.currentTarget.elements.namedItem("kind") as HTMLSelectElement).value;
+          if (input.value.trim()) create.mutate({ name: input.value.trim(), kind });
           input.value = "";
         }}
       >
         <input className="input" name="space" placeholder={m.newSpace} aria-label={m.newSpace} />
+        <select className="input space-kind-select" name="kind" aria-label={m.spaceKind} defaultValue="general">
+          {SPACE_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {t.agents.spaceKinds[k]}
+            </option>
+          ))}
+        </select>
         <button className="btn" type="submit">
           {m.create}
         </button>

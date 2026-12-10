@@ -35,6 +35,8 @@ export type ChatEvent =
   | { name: "citations"; data: { items: Citation[] } }
   | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string } }
   | { name: "error"; data: { code: string; detail: string; message?: string } }
+  // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
+  | { name: "notice"; data: { code: string; message: string } }
   // Recherche web (ADR-0056) : « recherche » remplace la réponse sur les documents, insuffisante.
   | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string } };
 
@@ -63,6 +65,7 @@ export async function streamChat(
   task: string | null = null,
   documentIds: string[] = [],
   web = false,
+  scope: { agentId?: string | null; spaceIds?: string[] } = {},
 ): Promise<void> {
   const response = await raw("/chat", {
     method: "POST",
@@ -72,7 +75,15 @@ export async function streamChat(
       model_id: modelId,
       ...(task ? { task } : {}),
       ...(web ? { web: true } : {}),
-      ...(documentIds.length ? { filters: { document_ids: documentIds } } : {}),
+      ...(scope.agentId ? { agent_id: scope.agentId } : {}),
+      ...(documentIds.length || scope.spaceIds?.length
+        ? {
+            filters: {
+              ...(documentIds.length ? { document_ids: documentIds } : {}),
+              ...(scope.spaceIds?.length ? { space_ids: scope.spaceIds } : {}),
+            },
+          }
+        : {}),
     }),
     signal,
   });
