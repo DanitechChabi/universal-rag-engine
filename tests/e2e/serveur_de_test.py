@@ -160,6 +160,33 @@ def fake_openai_app(adapter: DemoAdapter):
     return fake
 
 
+FAKE_ISSUER = "https://annuaire.exemple.test"
+
+
+def fake_directory_transport():
+    """Annuaire d'entreprise fictif (ADR-0064) : seul son document de découverte répond, rien ne sort."""
+    import httpx
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == f"{FAKE_ISSUER}/.well-known/openid-configuration":
+            return httpx.Response(
+                200,
+                json={
+                    "issuer": FAKE_ISSUER,
+                    "authorization_endpoint": f"{FAKE_ISSUER}/authorize",
+                    "token_endpoint": f"{FAKE_ISSUER}/token",
+                    "userinfo_endpoint": f"{FAKE_ISSUER}/userinfo",
+                    "jwks_uri": f"{FAKE_ISSUER}/keys",
+                    "response_types_supported": ["code"],
+                    "subject_types_supported": ["public"],
+                    "id_token_signing_alg_values_supported": ["RS256"],
+                },
+            )
+        return httpx.Response(404)
+
+    return httpx.MockTransport(handle)
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8000)
@@ -226,6 +253,7 @@ def main() -> int:
         router_override=ModelRouter({"demo": DemoAdapter(args.delay)}, [model]),
         secrets=SecretBox(secrets.token_bytes(32)),  # clé maîtresse jetable (démonstration)
     )
+    state.oauth_transport = fake_directory_transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 

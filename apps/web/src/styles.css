@@ -662,6 +662,8 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .oauth { display: grid; gap: 10px; }
 .oauth-btn { padding: 10px 14px; text-decoration: none; font-weight: 600; background: var(--surface); }
 .oauth-btn svg { width: 18px; height: 18px; }
+.oauth-btn.btn-primary { background: var(--accent); color: var(--accent-text); }
+.oauth-btn.btn-primary:hover { background: var(--accent-hover); }
 .oauth-sep { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 12.5px; margin-top: 4px; }
 .oauth-sep::before, .oauth-sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .login-main { display: grid; place-items: center; padding: 32px 20px; }
@@ -2142,3 +2144,42 @@ button.task-check:disabled { cursor: default; opacity: .55; }
   .task-check.is-done svg, .task-check.is-done svg path, .wf-mark, .wf-mark svg path, .actions-icon svg, .suggest-done svg path, .wf-bar span { animation: none !important; }
   .task-row, .workflow-card, .decision-option, .wf-template, .linked-chip { transition: none; transform: none !important; }
 }
+
+/* Entreprise (ADR-0064) : annuaire et provisionnement, onglet « Connexion ». */
+.enterprise-card { border-left: 3px solid var(--gold); }
+.enterprise-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.enterprise-steps li { counter-increment: step; position: relative; padding-left: 34px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.enterprise-steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--amber-soft); color: var(--amber);
+}
+.copy-field { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.copy-field code {
+  flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2);
+  border: 1px solid var(--border); overflow-wrap: anywhere; user-select: all; font-size: 13px;
+}
+.copy-field .btn { flex: none; min-width: 76px; transition: background .2s var(--ease), color .2s var(--ease); }
+.copy-field .btn.is-copied { background: var(--ok-soft); color: var(--ok); }
+.input-with-action { display: flex; gap: 8px; }
+.input-with-action .input { flex: 1; min-width: 0; }
+.check-result { animation: rise .25s var(--ease); }
+.check-result.ok { color: var(--ok); }
+.check-result.error { color: var(--danger); }
+.enterprise-options { display: grid; gap: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.check-block { display: grid; gap: 2px; cursor: pointer; }
+.check-block .small { padding-left: 26px; }
+.check-block.is-disabled { opacity: .55; cursor: not-allowed; }
+.secret-reveal {
+  display: grid; gap: 10px; padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--amber);
+  background: var(--amber-soft); animation: rise .3s var(--ease);
+}
+.secret-reveal-title { margin: 0; font-weight: 600; color: var(--amber); }
+.secret-reveal .copy-field code { background: var(--surface); }
+.scim-token-info { display: grid; gap: 2px; }
+.user-name-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.title-badge { margin-left: 8px; vertical-align: middle; font-size: 11px; }
+@media (max-width: 600px) {
+  .copy-field, .input-with-action { flex-direction: column; }
+  .copy-field .btn, .input-with-action .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .check-result, .secret-reveal { animation: none; } }

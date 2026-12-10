@@ -36,7 +36,7 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
-| POST | `/auth/login` | public | `{login, password}` ⇒ cookies de session + `{user, roles, org}` ; 401 `auth.invalid` (même message pour compte inconnu) ; 423 `auth.locked` |
+| POST | `/auth/login` | public | `{login, password}` ⇒ cookies de session + `{user, roles, org}` ; 401 `auth.invalid` (même message pour compte inconnu) ; 423 `auth.locked` ; 403 `auth.sso_required` si l'organisation impose son annuaire et que le compte n'est pas administrateur (après vérification du mot de passe, ADR-0064) |
 | POST | `/auth/refresh` | public (jeton de rafraîchissement) | rotation ; réutilisation d'un ancien jeton ⇒ famille révoquée, 401 |
 | POST | `/auth/logout` | Tous | révoque la session courante |
 | GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) ; `demo` : démonstration publique (ADR-0047) |
@@ -48,9 +48,9 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
-| GET | `/auth/login-page` | public | `{organization, recovery, oauth: ["google" \| "github"]}` (fournisseurs activés) |
-| GET | `/auth/oauth/{google\|github}/start` | public | 302 vers le fournisseur (PKCE S256, état signé) ; 404 si non activé |
-| GET | `/auth/oauth/{provider}/callback` | public | session ouverte pour le compte actif à l'adresse vérifiée, puis 303 vers `/` ; sinon 303 vers `/connexion?oauth=<motif>` (`expired`, `refused`, `unverified`, `domain`, `no_account`, `locked`, `disabled`, `error`) |
+| GET | `/auth/login-page` | public | `{organization, recovery, oauth: ["google" \| "github"], sso: {label, required} \| null}` (fournisseurs activés ; `sso` : annuaire d'entreprise, ADR-0064) |
+| GET | `/auth/oauth/{google\|github\|oidc}/start` | public | 302 vers le fournisseur (PKCE S256, état signé) ; 404 si non activé |
+| GET | `/auth/oauth/{provider}/callback` | public | session ouverte pour le compte actif à l'adresse vérifiée, puis 303 vers `/` ; sinon 303 vers `/connexion?oauth=<motif>` (`expired`, `refused`, `unverified`, `domain`, `no_account`, `locked`, `disabled`, `error` ; annuaire : aussi `bad_token`, `conflict`, `no_email`, `license`) |
 | GET | `/admin/auth/providers` | OA | réglages et adresse de redirection à déclarer ; secret jamais renvoyé (`has_secret`) |
 | PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[]}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret |
 
@@ -58,14 +58,14 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
-| GET | `/users` | OA, SA | liste paginée, filtre `status`, `q` |
+| GET | `/users` | OA, SA | liste paginée, filtre `status`, `q` ; chaque compte porte `managed_by` (`scim` ou `null`) et `sso` (rattaché à l'annuaire, ADR-0064) |
 | POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password_temporaire}` ; `super_admin` attribuable seulement par SA |
 | PATCH | `/users/{id}` | OA | `{display_name?, roles?, status?}` ; désactivation ⇒ sessions révoquées ; réactivation soumise à la licence (403 `license.limit`) ; super-administrateur protégé (403 `user.protected`). Pas de suppression : un compte se désactive (l'historique d'audit le référence) |
 | POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
 | GET/PUT | `/admin/settings/uploads` | OA | `{enabled, max_documents (1-100), max_size_mb (1-50)}` ; GET ajoute `available` (dossier de dépôt de l'installation) ; fermé par défaut (ADR-0038) |
 | GET/PUT | `/admin/settings/retention` | OA | `{conversations_days, audit_days}` (30 à 3650 jours, 365 par défaut) : purge quotidienne par le worker (Q3, Q4) |
 | GET/PUT | `/admin/settings/recovery` | OA | `{enabled, help}` : option « Mot de passe oublié ? » et consigne affichée |
-| GET/POST | `/groups` | OA, SA | — |
+| GET/POST | `/groups` | OA, SA | GET : `managed_by` (`scim` ou `null`) pour chaque groupe |
 | PUT/DELETE | `/groups/{id}` | OA, SA | — |
 | PUT | `/groups/{id}/members` | OA, SA | remplace la liste des membres |
 
@@ -177,6 +177,34 @@ Tâches, validations humaines et circuits. Détails : `docs/WORKFLOWS.md`. Erreu
 | GET | `/workflows/{id}` | participant, OA | circuit, étapes, fil d'activité |
 | POST | `/workflows/{id}/cancel` | auteur, OA | `{comment?}` ; étapes ouvertes annulées ; audit `workflow.cancel` |
 | POST | `/messages/{id}/actions` | auteur de la conversation | actions suggérées `{items: [{type, title, due_date, priority, detail, template?}], available, cached}` (4 au plus, échéance gardée seulement si la date figure dans la réponse) ; calculées une fois puis gardées ; 409 `message.masked` si la réponse est masquée ; audit `actions.suggest` |
+
+### Entreprise : annuaire et provisionnement (ADR-0064)
+
+Détails : `docs/ENTREPRISE.md`. Annuaire OpenID Connect = fournisseur `oidc` des routes
+`/auth/oauth/{provider}/…` et `/admin/auth/providers/{provider}` ci-dessus.
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/admin/auth/providers` | OA | l'élément `oidc` ajoute `{label, issuer, jit, enforce, discovered}` |
+| PUT | `/admin/auth/providers/oidc` | OA | `{enabled, label?, issuer, client_id, client_secret?, allowed_domains[], jit, enforce}` ; émetteur vérifié par découverte ; 422 `sso.bad_issuer`, `sso.jit_domains` (création à la première connexion sans domaine), `sso.issuer_mismatch`, `sso.bad_discovery`, `sso.unreachable` ; audit `auth.provider_update` |
+| POST | `/admin/auth/providers/oidc/discover` | OA | `{issuer}` ⇒ `{issuer, endpoints: {authorization, token, userinfo?}}` sans rien enregistrer (« Vérifier ») ; mêmes erreurs 422 |
+| GET | `/admin/scim` | OA | `{enabled, base_url, token: {prefix, created_at, last_used_at, created_by} \| null, managed: {users, groups}}` |
+| POST | `/admin/scim/token` | OA | 201 `{token, prefix, base_url}` : jeton montré **une seule fois** (seul son hachage est gardé) ; l'ancien est révoqué ; audit `scim.token.create` |
+| DELETE | `/admin/scim/token` | OA | 204 ; provisionnement arrêté ; audit `scim.token.revoke` |
+
+SCIM 2.0 (RFC 7643, 7644), base `/api/v1/scim/v2`, en-tête `Authorization: Bearer scim_…`, type
+`application/scim+json`, erreurs `urn:ietf:params:scim:api:messages:2.0:Error` (401 jeton absent
+ou révoqué) :
+
+| Méthode | Route | Contrat |
+|---|---|---|
+| GET | `/Users` | filtres `userName eq`, `externalId eq`, `emails.value eq`, `id eq` ; `startIndex`, `count` (≤ 100) |
+| GET, PUT, PATCH, DELETE | `/Users/{id}` | PATCH : formes Entra ID et Okta (`active`, `userName`, `displayName`, `name.*`, `emails`, `externalId`) ; DELETE désactive et retire le compte, sessions révoquées ; 409 sur le dernier administrateur actif |
+| POST | `/Users` | crée (rôle « utilisateur », sans mot de passe) ou réactive un compte retiré ; 409 `uniqueness` ; 403 limite de licence |
+| GET | `/Groups` | filtres `displayName eq`, `externalId eq` ; `excludedAttributes=members` |
+| GET, PUT, PATCH, DELETE | `/Groups/{id}` | groupes tenus par SCIM seulement ; PATCH `members` (`add`, `remove`, `replace`, `members[value eq "…"]`) ; DELETE retire aussi les accès du groupe |
+| POST | `/Groups` | crée, ou réclame un groupe Ragoria du même nom |
+| GET | `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | capacités annoncées (PATCH oui ; bulk, tri, mot de passe, ETag non) |
 
 ### Modèles IA (phase 5)
 

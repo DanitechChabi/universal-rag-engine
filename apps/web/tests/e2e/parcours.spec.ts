@@ -1635,3 +1635,97 @@ test("workflows : actions suggérées, tâche confiée, circuit avec corrections
   await expect(wf.locator(".activity-text")).toContainText(["Citer l'article exact."]);
   await expect(wf.getByRole("button", { name: "Annuler le circuit" })).toHaveCount(0);
 });
+
+test("entreprise : annuaire OpenID Connect et jeton SCIM affiché une seule fois (ADR-0064)", async ({ page, browser }) => {
+  const shots = process.env.URAG_SHOTS;
+  page.on("dialog", (d) => void d.accept());
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const sso = page.getByRole("region", { name: /Annuaire de l'entreprise/ });
+  await expect(sso.getByTestId("sso-redirect")).toContainText("/api/v1/auth/oauth/oidc/callback");
+  // Émetteur inconnu : l'erreur est dite sur place, rien n'est enregistré.
+  await sso.getByLabel("Émetteur (issuer)").fill("https://inconnu.exemple.test");
+  await sso.getByRole("button", { name: "Vérifier" }).click();
+  await expect(sso.getByTestId("sso-check")).toContainText(/injoignable|illisible/);
+  await sso.getByLabel("Émetteur (issuer)").fill("https://annuaire.exemple.test/");
+  await sso.getByRole("button", { name: "Vérifier" }).click();
+  await expect(sso.getByTestId("sso-check")).toContainText("Annuaire trouvé");
+  await expect(sso.getByLabel("Émetteur (issuer)")).toHaveValue("https://annuaire.exemple.test");
+  await sso.getByLabel("Nom du bouton").fill("Annuaire Essai");
+  await sso.getByLabel(/client ID/).fill("ragoria-essai");
+  await sso.getByLabel("Secret de l'application").fill("secret-annuaire-456");
+  await sso.getByLabel(/Domaines autorisés/).fill("exemple.test");
+  await sso.getByLabel("Afficher le bouton sur l'écran de connexion").check();
+  await sso.getByLabel(/Connexion par l'annuaire obligatoire/).check();
+  await sso.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Annuaire enregistré.")).toBeVisible();
+  await expect(page.getByRole("region", { name: /Annuaire de l'entreprise/ }).getByText("activé", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("secret-annuaire-456");
+
+  // Provisionnement : le jeton n'apparaît qu'une fois, puis seul son début reste visible.
+  const scim = page.getByRole("region", { name: /Provisionnement automatique/ });
+  await expect(scim.getByText("Aucun jeton")).toBeVisible();
+  await expect(scim.getByTestId("scim-base")).toContainText("/api/v1/scim/v2");
+  await scim.getByRole("button", { name: "Générer un jeton" }).click();
+  const reveal = scim.getByTestId("scim-token");
+  await expect(reveal).toContainText(/scim_[A-Za-z0-9_-]{20,}/);
+  const token = (await reveal.locator("code").textContent())!.trim();
+  if (shots) {
+    await page.waitForTimeout(500);
+    await reveal.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shots}/entreprise-ordinateur.png` });
+  }
+  await scim.getByRole("button", { name: "J'ai copié le jeton" }).click();
+  await expect(reveal).toHaveCount(0);
+  await expect(scim.getByText(new RegExp(`Jeton ${token.slice(0, 8)}`))).toBeVisible();
+  const users = await page.request.get("/api/v1/scim/v2/Users", { headers: { Authorization: `Bearer ${token}` } });
+  expect(users.status()).toBe(200);
+  expect((await users.json()).schemas).toContain("urn:ietf:params:scim:api:messages:2.0:ListResponse");
+
+  // Écran de connexion : bouton de l'annuaire en premier, mot de passe replié (accès de secours).
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.setViewportSize({ width: 390, height: 844 });
+  await visitor.goto("/connexion");
+  const button = visitor.getByRole("link", { name: "Continuer avec Annuaire Essai" });
+  await expect(button).toHaveAttribute("href", "/api/v1/auth/oauth/oidc/start");
+  await expect(visitor.getByLabel("Mot de passe")).toHaveCount(0);
+  if (shots) {
+    await visitor.waitForTimeout(800); // fin de l'apparition animée
+    await visitor.screenshot({ path: `${shots}/entreprise-connexion-telephone.png` });
+  }
+  await visitor.getByRole("button", { name: /identifiant et un mot de passe/ }).click();
+  await visitor.getByLabel("Identifiant").fill(info().alice);
+  await visitor.getByLabel("Mot de passe").fill(info().password);
+  await visitor.getByRole("button", { name: "Se connecter" }).click();
+  await expect(visitor.getByRole("alert")).toContainText("se connecter avec son annuaire");
+  await visitor.goto("/connexion?oauth=conflict");
+  await expect(visitor.getByRole("alert")).toContainText("déjà rattachée");
+
+  // Retour à l'état initial : jeton révoqué, annuaire désactivé.
+  await scim.getByRole("button", { name: "Révoquer" }).click();
+  await expect(page.getByText("Jeton révoqué")).toBeVisible();
+  expect((await page.request.get("/api/v1/scim/v2/Users", { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(401);
+  const sso2 = page.getByRole("region", { name: /Annuaire de l'entreprise/ });
+  await sso2.getByLabel("Afficher le bouton sur l'écran de connexion").uncheck();
+  await sso2.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("region", { name: /Annuaire de l'entreprise/ }).getByText("désactivé", { exact: true })).toBeVisible();
+  await visitor.goto("/connexion");
+  await expect(visitor.getByLabel("Mot de passe")).toBeVisible();
+  await expect(visitor.getByRole("link", { name: /Annuaire Essai/ })).toHaveCount(0);
+});
+
+test("entreprise : réglages de l'annuaire au téléphone (ADR-0064)", async ({ page }) => {
+  await asPhone(page);
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion&reglage=scim");
+  const scim = page.getByRole("region", { name: /Provisionnement automatique/ });
+  await expect(scim).toBeInViewport();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+  if (process.env.URAG_SHOTS) {
+    await page.goto("/administration?onglet=connexion");
+    await expect(page.getByRole("region", { name: /Annuaire de l'entreprise/ })).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${process.env.URAG_SHOTS}/entreprise-telephone.png`, fullPage: true });
+  }
+});

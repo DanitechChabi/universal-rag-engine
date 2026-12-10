@@ -230,6 +230,18 @@ export const HELP: HelpEntry[] = [
     link: { to: "/sources", label: "Ouvrir Sources" },
   },
   {
+    id: "annuaire",
+    title: "Connexion par l'annuaire de l'entreprise (SSO, SCIM)",
+    steps: [
+      "Administration → Connexion → carte « Annuaire de l'entreprise » : copiez l'adresse de retour dans votre annuaire (Entra ID, Okta, Keycloak…), puis saisissez l'émetteur et « Vérifier ».",
+      "Ajoutez l'identifiant et le secret de l'application, cochez « Afficher le bouton » et enregistrez : vos collègues cliquent « Continuer avec … ».",
+      "Pour que l'annuaire crée et désactive les comptes tout seul : carte « Provisionnement automatique (SCIM) », générez un jeton (montré une seule fois) et donnez-le à l'annuaire avec l'adresse SCIM.",
+    ],
+    keywords: ["sso", "scim", "annuaire", "entra", "azure", "okta", "keycloak", "openid", "authentification unique", "provisionnement"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=connexion&reglage=sso", label: "Ouvrir Connexion" },
+  },
+  {
     id: "ia",
     title: "Choisir l'intelligence artificielle",
     steps: [

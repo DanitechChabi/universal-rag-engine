@@ -50,3 +50,11 @@ describe("aide : tâches et circuits (ADR-0062)", () => {
     expect(helpFor("Comment est calculée la pénalité de retard ?", ["user"])).toEqual([]);
   });
 });
+
+describe("aide : annuaire d'entreprise (ADR-0064)", () => {
+  it("SSO et SCIM mènent à la fiche, pour les administrateurs seulement", () => {
+    expect(helpFor("Comment brancher Ragoria sur notre annuaire Entra ID ?", ["org_admin"])[0]!.id).toBe("annuaire");
+    expect(helpFor("Comment activer le SCIM dans Ragoria ?", ["org_admin"]).map((h) => h.id)).toContain("annuaire");
+    expect(helpFor("Comment activer le SSO dans Ragoria ?", ["user"]).map((h) => h.id)).not.toContain("annuaire");
+  });
+});

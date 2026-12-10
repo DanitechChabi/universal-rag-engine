@@ -297,6 +297,63 @@ limites (utilisateurs actifs, sources).
 
 ## 11. Connexion (Administration → Connexion)
 
+### 11.1 Annuaire de l'entreprise : connexion unique (ADR-0064)
+
+Vos collègues se connectent avec le compte de leur annuaire (Microsoft Entra ID, Okta, Google
+Workspace, Keycloak… : tout annuaire **OpenID Connect**). Carte « Annuaire de l'entreprise » :
+
+1. **Dans l'annuaire**, créez une application de type « Web » et déclarez comme adresse de
+   redirection l'**adresse de retour** affichée sur la carte (bouton « Copier »). Notez
+   l'identifiant de l'application (client ID) et créez un secret.
+   - *Microsoft Entra ID* (libellés de la console en anglais) : « App registrations » →
+     « New registration », plateforme « Web », « Redirect URI » = adresse de retour ; secret dans
+     « Certificates & secrets ». Émetteur : `https://login.microsoftonline.com/<ID du locataire>/v2.0`.
+   - *Okta* : « Applications » → « Create App Integration » → « OIDC - OpenID Connect » →
+     « Web Application », « Sign-in redirect URIs » = adresse de retour. Émetteur :
+     `https://<votre domaine Okta>` (ou celui du serveur d'autorisation que vous utilisez).
+   - Autre annuaire : l'émetteur est l'adresse dont `/.well-known/openid-configuration` décrit
+     l'annuaire (voir sa documentation).
+2. **Dans Ragoria**, saisissez le nom du bouton (« Microsoft », « Okta »…), l'émetteur, puis
+   **« Vérifier »** : Ragoria lit le document de découverte et confirme (ou dit ce qui ne va pas).
+   Recopiez l'identifiant et le secret (chiffré, jamais réaffiché), les domaines autorisés.
+3. Cochez **« Afficher le bouton sur l'écran de connexion »** et enregistrez.
+
+Options :
+
+- **Créer le compte à la première connexion** : sinon, seuls les comptes existants (même adresse)
+  peuvent se connecter. Exige des domaines autorisés ; le compte créé a le rôle « utilisateur » et
+  compte dans la licence.
+- **Connexion par l'annuaire obligatoire** : le mot de passe est refusé aux utilisateurs. **Les
+  administrateurs gardent le leur** : c'est l'accès de secours si l'annuaire est indisponible ou
+  mal réglé (lien « Se connecter avec un identifiant et un mot de passe » sous le bouton).
+
+Le badge **SSO** dans la liste des utilisateurs signale les comptes déjà rattachés à l'annuaire.
+
+### 11.2 Provisionnement automatique : SCIM
+
+L'annuaire crée les comptes, les tient à jour et les **désactive au départ** d'une personne ; ses
+groupes deviennent des groupes Ragoria (les accès aux espaces donnés à ces groupes suivent donc
+l'annuaire). Carte « Provisionnement automatique (SCIM) » :
+
+1. **« Générer un jeton »** : le jeton est montré **une seule fois** ; copiez-le aussitôt.
+2. Dans l'annuaire, configurez le provisionnement avec l'**adresse SCIM** de la carte et ce jeton :
+   - *Microsoft Entra ID* : « Enterprise applications » → votre application → « Provisioning »,
+     mode « Automatic », « Tenant URL » = adresse SCIM, « Secret Token » = jeton, puis
+     « Test Connection ».
+   - *Okta* : dans l'application, activez SCIM ; « SCIM connector base URL » = adresse SCIM,
+     « Unique identifier field for users » = `userName`, authentification « HTTP Header » avec le
+     jeton.
+3. Assignez les personnes et les groupes à l'application dans l'annuaire.
+
+À savoir : l'annuaire **ne donne aucun rôle** (les rôles se décident ici) et ne touche jamais aux
+mots de passe ; il ne peut pas désactiver le dernier administrateur actif ; un groupe créé à la main
+dans Ragoria n'est pas modifié, sauf si l'annuaire envoie un groupe du même nom. Le badge
+**Annuaire** marque les comptes et groupes tenus par l'annuaire : faites-y vos changements (ceux
+faits ici seraient remplacés au prochain passage). **Remplacer** le jeton arrête aussitôt l'ancien ;
+**Révoquer** arrête le provisionnement sans toucher aux comptes existants.
+
+### 11.3 Google, GitHub et mot de passe oublié
+
 Connexion par **Google** ou **GitHub** : identifiant et secret client de l'application créée chez
 le fournisseur, adresse de redirection affichée à déclarer chez lui, domaines autorisés
 (facultatif). **Aucun compte n'est créé** : la connexion n'aboutit que si un compte actif existe

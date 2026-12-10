@@ -8,13 +8,22 @@ import { IconFolder, SPACE_ICONS } from "../components/icons";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AdminAI } from "./AdminAI";
+import { EnterpriseSso, ScimCard, type OidcProvider } from "../components/Enterprise";
 import { SettingsSearch, useSpotlight } from "../components/SettingsSearch";
 import { ADMIN_TABS, FAMILIES } from "../settingsIndex";
 
 const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
 
-type User = { id: string; login: string; display_name: string; status: string; roles: string[] };
+type User = {
+  id: string;
+  login: string;
+  display_name: string;
+  status: string;
+  roles: string[];
+  managed_by?: "scim" | null;
+  sso?: boolean;
+};
 type Space = {
   id: string;
   name: string;
@@ -104,6 +113,7 @@ export function Admin() {
       {tab === "connexion" && (
         <>
           <SignInProviders />
+          {!isDesktop() && <ScimCard />}
           <RecoverySettings />
         </>
       )}
@@ -192,7 +202,21 @@ function Users() {
             {users.data?.items.map((u) => (
               <tr key={u.id}>
                 <td className="mono">{u.login}</td>
-                <td>{u.display_name}</td>
+                <td>
+                  <span className="user-name-cell">
+                    {u.display_name}
+                    {u.managed_by === "scim" && (
+                      <span className="badge badge-accent" title={t.enterprise.badgeScimHint}>
+                        {t.enterprise.badgeScim}
+                      </span>
+                    )}
+                    {u.sso && (
+                      <span className="badge" title={t.enterprise.badgeSsoHint}>
+                        {t.enterprise.badgeSso}
+                      </span>
+                    )}
+                  </span>
+                </td>
                 <td>
                   <div className="checks">
                     {ROLES.map((r) => (
@@ -334,11 +358,18 @@ type OAuthProvider = {
 };
 
 function SignInProviders() {
-  const list = useQuery({ queryKey: ["oauth-providers"], queryFn: () => api<{ items: OAuthProvider[] }>("/admin/auth/providers") });
+  const list = useQuery({
+    queryKey: ["oauth-providers"],
+    queryFn: () => api<{ items: (OAuthProvider | OidcProvider)[] }>("/admin/auth/providers"),
+  });
+  // L'annuaire d'entreprise (ADR-0064) passe en premier : c'est la connexion des organisations.
+  const oidc = list.data?.items.find((p): p is OidcProvider => p.provider === "oidc");
   return (
     <>
+      {oidc && !isDesktop() && <EnterpriseSso provider={oidc} />}
       <p className="small muted">{isDesktop() ? m.oauthIntroDesktop : m.oauthIntro}</p>
       {list.data?.items
+        .filter((p): p is OAuthProvider => p.provider !== "oidc")
         .filter((p) => !isDesktop() || p.provider === "google")
         .map((p) => <ProviderCard key={p.provider} provider={p} />)}
     </>
@@ -787,7 +818,7 @@ function UploadSettings() {
   );
 }
 
-type Group = { id: string; name: string; members: string[] };
+type Group = { id: string; name: string; members: string[]; managed_by?: "scim" | null };
 
 function Groups() {
   const qc = useQueryClient();
@@ -826,7 +857,14 @@ function Groups() {
       {groups.data?.items.map((g) => (
         <section key={g.id} className="card card-pad stack">
           <div className="page-head">
-            <h2>{g.name}</h2>
+            <h2>
+              {g.name}
+              {g.managed_by === "scim" && (
+                <span className="badge badge-accent title-badge" title={t.enterprise.badgeScimHint}>
+                  {t.enterprise.badgeScim}
+                </span>
+              )}
+            </h2>
             <div className="row-actions">
               <button
                 className="btn btn-ghost small"

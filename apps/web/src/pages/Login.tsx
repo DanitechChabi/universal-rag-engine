@@ -25,6 +25,7 @@ export function Login() {
         organization: string | null;
         recovery: { enabled: boolean; help: string | null };
         oauth?: string[];
+        sso?: { label: string; required: boolean } | null;
       }>("/auth/login-page"),
     retry: false,
   });
@@ -38,6 +39,11 @@ export function Login() {
     return () => overrideStatusBar(null);
   }, []);
   const oauthError = new URLSearchParams(location.search).get("oauth");
+  // Annuaire de l'organisation (ADR-0064) : proposé partout, y compris dans l'application Android,
+  // car les annuaires d'entreprise acceptent l'affichage web intégré.
+  const sso = page.data?.sso ?? null;
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordHidden = !!sso?.required && !showPassword;
 
   if (me)
     return (
@@ -63,6 +69,7 @@ export function Login() {
         setError(t.login.unavailable);
       else if (err.status === 423) setError(t.login.locked);
       else if (err.status === 429) setError(t.login.tooMany);
+      else if (err.code === "auth.sso_required") setError(t.login.ssoRequired);
       else setError(t.login.invalid);
     } finally {
       setPending(false);
@@ -242,19 +249,37 @@ export function Login() {
             {error ?? t.login.oauthErrors[oauthError!]}
           </div>
         )}
-        {providers.length > 0 && (
+        {(sso || providers.length > 0) && (
           <div className="oauth">
+            {sso && (
+              <a
+                className={`btn oauth-btn${sso.required ? " btn-primary" : ""}`}
+                href="/api/v1/auth/oauth/oidc/start"
+                data-testid="sso-login"
+              >
+                <SsoMark />
+                {t.login.continueWith(sso.label)}
+              </a>
+            )}
             {providers.map((p) => (
               <a key={p} className="btn oauth-btn" href={`/api/v1/auth/oauth/${p}/start`}>
                 {p === "google" ? <GoogleMark /> : <GitHubMark />}
                 {t.login.continueWith(p === "google" ? "Google" : "GitHub")}
               </a>
             ))}
-            <div className="oauth-sep">
-              <span>{t.login.or}</span>
-            </div>
+            {!passwordHidden && (
+              <div className="oauth-sep">
+                <span>{t.login.or}</span>
+              </div>
+            )}
           </div>
         )}
+        {passwordHidden ? (
+          <button className="btn btn-ghost small" type="button" onClick={() => setShowPassword(true)}>
+            {t.login.otherMethod}
+          </button>
+        ) : (
+          <>
         <div className="field">
           <label htmlFor="login">{t.login.login}</label>
           <input
@@ -280,7 +305,9 @@ export function Login() {
         <button className="btn btn-primary" type="submit" disabled={pending}>
           {pending ? t.login.pending : t.login.submit}
         </button>
-        {recovery?.enabled && (
+          </>
+        )}
+        {recovery?.enabled && !passwordHidden && (
           <button
             className="btn btn-ghost small"
             type="button"
@@ -296,6 +323,17 @@ export function Login() {
       </form>
       </div>
     </main>
+  );
+}
+
+/** Pictogramme neutre de l'annuaire d'entreprise : aucune marque n'est reproduite. */
+function SsoMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <circle cx="9" cy="11" r="2.4" />
+      <path d="M5.8 17c.6-1.8 1.8-2.7 3.2-2.7s2.6.9 3.2 2.7M14.5 10h4M14.5 13.5h3" strokeLinecap="round" />
+    </svg>
   );
 }
 

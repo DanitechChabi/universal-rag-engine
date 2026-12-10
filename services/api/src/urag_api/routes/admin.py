@@ -81,7 +81,8 @@ def create_user(body: UserIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), 
 def list_users(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
         rows = conn.execute(
-            text("""SELECT u.id, u.login, u.display_name, u.status::text AS status,
+            text("""SELECT u.id, u.login, u.display_name, u.status::text AS status, u.managed_by,
+                           EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = u.id) AS sso,
                            coalesce(array_agg(r.role::text) FILTER (WHERE r.role IS NOT NULL), '{}') AS roles
                     FROM users u LEFT JOIN user_roles r ON r.user_id = u.id
                     GROUP BY u.id ORDER BY u.login""")
@@ -94,6 +95,9 @@ def list_users(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState
                 "display_name": r.display_name,
                 "status": r.status,
                 "roles": sorted(r.roles),
+                # Entreprise (ADR-0064) : compte tenu par l'annuaire (SCIM), connexion par l'annuaire (SSO).
+                "managed_by": r.managed_by,
+                "sso": r.sso,
             }
             for r in rows
         ]
@@ -675,12 +679,17 @@ def _group_exists(conn, group_id: uuid.UUID) -> None:
 def list_groups(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
         rows = conn.execute(
-            text("""SELECT g.id, g.name,
+            text("""SELECT g.id, g.name, g.managed_by,
                            coalesce(array_agg(gm.user_id) FILTER (WHERE gm.user_id IS NOT NULL), '{}') AS members
                     FROM groups g LEFT JOIN group_members gm ON gm.group_id = g.id
-                    GROUP BY g.id, g.name ORDER BY g.name""")
+                    GROUP BY g.id, g.name, g.managed_by ORDER BY g.name""")
         ).all()
-    return {"items": [{"id": str(r.id), "name": r.name, "members": [str(m) for m in r.members]} for r in rows]}
+    return {
+        "items": [
+            {"id": str(r.id), "name": r.name, "members": [str(m) for m in r.members], "managed_by": r.managed_by}
+            for r in rows
+        ]
+    }
 
 
 @router.post("/groups", status_code=201)

@@ -155,6 +155,9 @@ def test_connexion_unique_openid_connect(env, database):
         assert profile["roles"] == ["user"] and profile["display_name"] == "Nouvelle Recrue"
         r = c.post("/api/v1/auth/login", json={"login": newcomer, "password": PASSWORD})
         assert r.status_code == 401  # aucun mot de passe
+        listed = {u["login"]: u for u in c.get("/api/v1/users", headers=admin).json()["items"]}
+        assert listed[newcomer]["sso"] is True and listed[newcomer]["managed_by"] is None  # badge « SSO »
+        assert listed[me["login"]]["sso"] is False
         # userinfo d'une autre personne : refus.
         idp.userinfo = {"sub": "quelqu-un-d-autre", "email": newcomer}
         assert attempt({"sub": f"sub-other-{suffix}"})[1] == "/connexion?oauth=bad_token"
@@ -229,6 +232,8 @@ def test_provisionnement_scim(env, database):
     with create_engine(database["admin_url"]).connect() as conn:
         roles = conn.execute(text("SELECT role::text FROM user_roles WHERE user_id = :u"), {"u": fatou["id"]}).scalars()
         assert list(roles) == ["user"]
+    listed = {u["id"]: u for u in c.get("/api/v1/users", headers=admin).json()["items"]}
+    assert listed[fatou["id"]]["managed_by"] == "scim"  # badge « Annuaire »
 
     # Filtres pris en charge ; les autres refusés.
     found = _scim(c, token, "GET", "/Users", filter=f'userName eq "{user["userName"].upper()}"').json()
@@ -282,6 +287,8 @@ def test_provisionnement_scim(env, database):
     assert _scim(c, token, "GET", f"/Groups/{local}").status_code == 404
     r = _scim(c, token, "POST", "/Groups", {"displayName": f"Juridique {suffix}"})
     assert r.status_code == 201 and r.json()["id"] == local
+    managed = {g["id"]: g["managed_by"] for g in c.get("/api/v1/groups", headers=admin).json()["items"]}
+    assert managed[local] == "scim"
     # Suppression : le groupe et les accès qu'il donnait disparaissent.
     grants = [{"principal_type": "group", "principal_id": group["id"]}]
     assert c.put(f"/api/v1/spaces/{env['space']}/grants", headers=admin, json=grants).status_code == 200
