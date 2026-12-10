@@ -627,7 +627,7 @@ test("identité : ouverture animée une fois par session, mot-symbole, réponse 
   await page.getByLabel("Identifiant").fill(info().admin);
   await page.getByLabel("Mot de passe").fill(info().password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  const loader = page.getByRole("status").filter({ has: page.locator('img[src="/logo-intro.svg"]') });
+  const loader = page.getByRole("status").filter({ has: page.locator('img[src^="/logo-intro.svg"]') });
   await expect(loader).toBeVisible();
   await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.sidebar img.brand-wordmark[alt="Ragoria"]:visible')).toBeVisible();

@@ -6,7 +6,7 @@ import { t } from "../i18n";
 export function PageLoader({ label = t.loading }: { label?: string }) {
   return (
     <div className="page-loader" role="status" aria-live="polite">
-      <img src="/logo-intro.svg" alt="" width={380} height={160} />
+      <img src="/logo-intro.svg?v=0065" alt="" width={380} height={160} />
       <span className="page-loader-label">{label}</span>
     </div>
   );
