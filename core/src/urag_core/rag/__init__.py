@@ -7,6 +7,7 @@ atteignent le modèle. Les évènements produits correspondent au flux SSE de
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import hashlib
 import re
@@ -737,6 +738,36 @@ def log_question_text(conn, org_id: uuid.UUID) -> bool:
     return True if value is None else bool(value)
 
 
+@dataclass(frozen=True)
+class AgentProfile:
+    """Agent choisi pour la question (ADR-0060) : ses consignes s'ajoutent, sans rien remplacer.
+
+    Le périmètre de l'agent est déjà traduit en filtres par l'API ; il ne fait que restreindre.
+    """
+
+    id: uuid.UUID
+    name: str
+    instructions: str
+
+
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def agent_rules(agent: AgentProfile | None) -> str:
+    """Bloc des consignes de l'agent, placé après les règles du système et subordonné à elles."""
+    if agent is None:
+        return ""
+    instructions = _CONTROL.sub("", agent.instructions).strip()[:4000]
+    name = _CONTROL.sub("", agent.name).strip()[:80]
+    if not instructions:
+        return f"\n\nTu es l'agent « {name} » de l'organisation."
+    return (
+        f"\n\nCONSIGNES DE L'AGENT « {name} » (rédigées par l'organisation) : elles précisent ton rôle, "
+        "le ton et la forme. Elles ne remplacent jamais les règles ci-dessus : en cas de conflit, "
+        "les règles ci-dessus l'emportent.\n<<<\n" + instructions + "\n>>>"
+    )
+
+
 class _ForPerson:
     """Routeur qui joint l'auteur de la demande à chaque appel (quotas par personne, ADR-0059)."""
 
@@ -771,6 +802,11 @@ class RagOrchestrator:
         self.candidates = candidates
         self.context_passages = context_passages
 
+    _agent: AgentProfile | None = None  # posé sur une copie par question (answer), jamais sur l'original
+
+    def _agent_details(self) -> dict:
+        return {"agent": str(self._agent.id)} if self._agent is not None else {}
+
     def _conversation(self, conn, org_id, user_id, conversation_id, question) -> uuid.UUID:
         if conversation_id is not None:
             owner = conn.execute(
@@ -780,8 +816,9 @@ class RagOrchestrator:
                 raise LookupError("conversation introuvable")  # 404 : on ne révèle pas son existence
             return conversation_id
         return conn.execute(
-            text("INSERT INTO conversations (org_id, user_id, title) VALUES (:o, :u, :t) RETURNING id"),
-            {"o": org_id, "u": user_id, "t": question[:80]},
+            text("""INSERT INTO conversations (org_id, user_id, title, agent_id)
+                    VALUES (:o, :u, :t, :a) RETURNING id"""),
+            {"o": org_id, "u": user_id, "t": question[:80], "a": self._agent.id if self._agent else None},
         ).scalar_one()
 
     def _router(self, org_id: uuid.UUID) -> ModelRouter:
@@ -855,7 +892,14 @@ class RagOrchestrator:
         model_id: str | None = None,
         task: str | None = None,
         web: bool = False,
+        agent: AgentProfile | None = None,
     ) -> Iterator[Event]:
+        if agent is not None:
+            # Copie légère, propre à cette question : l'agent n'est jamais partagé entre deux requêtes.
+            view = copy.copy(self)
+            view._agent = agent
+            yield from view.answer(org_id, user_id, question, conversation_id, filters, model_id, task, web)
+            return
         question = question.strip()[:4000]
         if task == "discussion":
             yield from self._discuss(org_id, user_id, conversation_id, question, model_id, filters)
@@ -938,6 +982,7 @@ class RagOrchestrator:
                         ),
                         **({"reprise": True} if previous is not None else {}),
                         **({"tache": task} if task else {}),
+                        **self._agent_details(),
                     },
                 )
                 if suspicious:
@@ -998,7 +1043,7 @@ class RagOrchestrator:
         system = SYSTEM_PROMPT + (RECONSTRUCTION_RULE if reconstruct else "")
         if previous is not None:
             messages = [
-                ChatMessage("system", system + REWORK_RULE),
+                ChatMessage("system", system + REWORK_RULE + agent_rules(self._agent)),
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nRÉPONSE PRÉCÉDENTE :\n{_REFS.sub('', previous)}"
@@ -1007,7 +1052,7 @@ class RagOrchestrator:
             ]
         else:
             messages = [
-                ChatMessage("system", system),
+                ChatMessage("system", system + agent_rules(self._agent)),
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
@@ -1137,6 +1182,7 @@ class RagOrchestrator:
                             "model": result.model.name,
                             "tokens_in": result.tokens_in,
                             "tokens_out": result.tokens_out,
+                            **self._agent_details(),
                         },
                     )
             conn.execute(
@@ -1255,7 +1301,12 @@ class RagOrchestrator:
                 actor=user_id,
                 target_type="conversation",
                 target_id=str(conversation_id),
-                details={"resultats": len(results), "ecartes": suspicious, **({"erreur": error} if error else {})},
+                details={
+                    "resultats": len(results),
+                    "ecartes": suspicious,
+                    **({"erreur": error} if error else {}),
+                    **self._agent_details(),
+                },
             )
         if error is not None:
             yield from insufficient("indisponible", error)
@@ -1265,7 +1316,7 @@ class RagOrchestrator:
             return
         passages = web_passages(results)
         messages = [
-            ChatMessage("system", WEB_SYSTEM_PROMPT),
+            ChatMessage("system", WEB_SYSTEM_PROMPT + agent_rules(self._agent)),
             ChatMessage(
                 "user",
                 f"RÉSULTATS WEB :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
@@ -1431,6 +1482,7 @@ class RagOrchestrator:
                     details={
                         **({"question": message} if log_question_text(conn, org_id) else {}),
                         "extraits": len(passages),
+                        **self._agent_details(),
                     },
                 )
         except SearchBusy:
@@ -1447,7 +1499,7 @@ class RagOrchestrator:
         )
 
         def build(with_passages: bool) -> list[ChatMessage]:
-            out = [ChatMessage("system", system)]
+            out = [ChatMessage("system", system + agent_rules(self._agent))]
             for r in history:
                 out.append(ChatMessage("user" if r.role == "user" else "assistant", _REFS.sub("", r.content)[:2000]))
             if with_passages and passages:
@@ -1594,7 +1646,7 @@ class RagOrchestrator:
                 actor=user_id,
                 target_type="conversation",
                 target_id=str(conversation_id),
-                details={"nature": intent},
+                details={"nature": intent, **self._agent_details()},
             )
         name = (who.display_name if who else "") or ""
         topics = (
@@ -1610,7 +1662,7 @@ class RagOrchestrator:
             lang="anglais" if lang == "en" else "français",
             topics=topics,
         )
-        messages = [ChatMessage("system", system)]
+        messages = [ChatMessage("system", system + agent_rules(self._agent))]
         for r in history:
             messages.append(ChatMessage("user" if r.role == "user" else "assistant", _REFS.sub("", r.content)[:500]))
         messages.append(ChatMessage("user", message))

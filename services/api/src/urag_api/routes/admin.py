@@ -105,7 +105,9 @@ def list_users(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState
 
 class SpaceIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=500)
+    # Type (ADR-0060) ; « personnel » est réservé aux espaces de Mes documents.
+    kind: Literal["general", "equipe", "client", "projet"] = "general"
 
 
 class Grant(BaseModel):
@@ -117,11 +119,48 @@ class Grant(BaseModel):
 def create_space(body: SpaceIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
         sid = conn.execute(
-            text("INSERT INTO spaces (org_id, name, description) VALUES (:o, :n, :d) RETURNING id"),
-            {"o": user.org_id, "n": body.name, "d": body.description},
+            text("""INSERT INTO spaces (org_id, name, description, kind)
+                    VALUES (:o, :n, :d, CAST(:k AS space_kind)) RETURNING id"""),
+            {"o": user.org_id, "n": body.name.strip(), "d": body.description, "k": body.kind},
         ).scalar_one()
         record(conn, user.org_id, "space.create", actor=user.user_id, target_type="space", target_id=str(sid))
     return {"id": str(sid)}
+
+
+@router.put("/spaces/{space_id}")
+def update_space(
+    space_id: uuid.UUID,
+    body: SpaceIn,
+    user: CurrentUser = Depends(require(*DOC_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Nom, type et description d'un espace (ADR-0060). Les espaces personnels ne se modifient pas."""
+    with state.db.org(user.org_id) as conn:
+        kind = conn.execute(text("SELECT kind::text FROM spaces WHERE id = :s"), {"s": space_id}).scalar()
+        if kind is None:
+            raise problem(404, "space.not_found", "Espace introuvable")
+        if kind == "personnel":
+            raise problem(409, "space.personal", "L'espace « Mes documents » d'une personne ne se modifie pas")
+        clash = conn.execute(
+            text("SELECT 1 FROM spaces WHERE lower(name) = lower(:n) AND id <> :s"),
+            {"n": body.name.strip(), "s": space_id},
+        ).first()
+        if clash:
+            raise problem(409, "space.name_taken", "Un autre espace porte déjà ce nom")
+        conn.execute(
+            text("""UPDATE spaces SET name = :n, description = :d, kind = CAST(:k AS space_kind) WHERE id = :s"""),
+            {"n": body.name.strip(), "d": body.description, "k": body.kind, "s": space_id},
+        )
+        record(
+            conn,
+            user.org_id,
+            "space.update",
+            actor=user.user_id,
+            target_type="space",
+            target_id=str(space_id),
+            details={"type": body.kind},
+        )
+    return {"id": str(space_id)}
 
 
 @router.put("/spaces/{space_id}/grants")

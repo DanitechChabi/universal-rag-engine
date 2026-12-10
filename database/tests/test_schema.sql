@@ -351,4 +351,58 @@ SELECT pg_temp.check((SELECT web_sources = '[]'::jsonb FROM messages WHERE id = 
 SELECT pg_temp.expect_error($$UPDATE messages SET web_sources = '{"url": "x"}'$$, '23514');
 SELECT pg_temp.expect_error($$UPDATE messages SET web_sources = '[1,2,3,4,5,6]'$$, '23514');
 
+-- 21. Agents (ADR-0060) : isolés par organisation, limites, périmètre exclusif ; un agent supprimé
+--     laisse ses conversations en place ; un agent privé a toujours un propriétaire.
+SELECT pg_temp.check((SELECT kind = 'general' FROM spaces WHERE id = 'a3000000-0000-0000-0000-000000000001'),
+    'espaces : type « général » par défaut');
+INSERT INTO agents (id, org_id, owner_id, name, instructions, starters, visibility) VALUES
+  ('aa000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001',
+   'a1000000-0000-0000-0000-000000000001', 'Juriste', 'Réponds en juriste.', ARRAY['Quelles clauses ?'], 'private'),
+  ('ba000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001',
+   'b1000000-0000-0000-0000-000000000001', 'Sinistres', '', '{}', 'organization');
+INSERT INTO agent_scopes (org_id, agent_id, space_id) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001');
+SELECT pg_temp.expect_error($$INSERT INTO agent_scopes (org_id, agent_id, space_id, source_id) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-000000000001',
+     'a3000000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001')$$, '23514');
+SELECT pg_temp.expect_error($$INSERT INTO agent_scopes (org_id, agent_id) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-000000000001')$$, '23514');
+SELECT pg_temp.expect_error($$INSERT INTO agent_scopes (org_id, agent_id, space_id) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-000000000001',
+     'a3000000-0000-0000-0000-000000000001')$$, '23505');
+SELECT pg_temp.expect_error($$INSERT INTO agent_scopes (org_id, agent_id, space_id) VALUES
+    ('a0000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-000000000001',
+     'b3000000-0000-0000-0000-000000000001')$$, '23503');
+SELECT pg_temp.expect_error($$UPDATE agents SET instructions = repeat('x', 4001)
+    WHERE id = 'aa000000-0000-0000-0000-000000000001'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE agents SET starters = ARRAY['a', 'b', 'c', 'd', 'e']
+    WHERE id = 'aa000000-0000-0000-0000-000000000001'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE agents SET default_task = 'pirater'
+    WHERE id = 'aa000000-0000-0000-0000-000000000001'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE agents SET owner_id = NULL
+    WHERE id = 'aa000000-0000-0000-0000-000000000001'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE agents SET owner_id = 'b1000000-0000-0000-0000-000000000001'
+    WHERE id = 'aa000000-0000-0000-0000-000000000001'$$, '23503');
+UPDATE conversations SET agent_id = 'aa000000-0000-0000-0000-000000000001'
+    WHERE id = 'a9000000-0000-0000-0000-000000000002';
+SET ROLE urag_app;
+SET urag.org_id = 'a0000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT count(*) FROM agents) = 1 AND (SELECT count(*) FROM agent_scopes) = 1,
+    'agents : seulement ceux de l''organisation A');
+SELECT pg_temp.expect_error($$INSERT INTO agents (org_id, owner_id, name) VALUES
+    ('b0000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'Intrus')$$, '42501');
+SELECT pg_temp.expect_error($$INSERT INTO agent_grants VALUES ('b0000000-0000-0000-0000-000000000001',
+    'ba000000-0000-0000-0000-000000000001', 'user', 'a1000000-0000-0000-0000-000000000001')$$, '42501');
+DELETE FROM agents WHERE id = 'aa000000-0000-0000-0000-000000000001';
+SELECT pg_temp.check((SELECT agent_id IS NULL FROM conversations WHERE id = 'a9000000-0000-0000-0000-000000000002')
+    AND (SELECT count(*) FROM agent_scopes) = 0, 'agent supprimé : conversation conservée, périmètre retiré');
+RESET ROLE;
+-- Départ du créateur : un agent partagé reste, géré par les administrateurs.
+INSERT INTO users (id, org_id, login, display_name, password_hash) VALUES
+  ('b1000000-0000-0000-0000-000000000009', 'b0000000-0000-0000-0000-000000000001', 'temp', 'Temp', 'argon2id$test');
+UPDATE agents SET owner_id = 'b1000000-0000-0000-0000-000000000009' WHERE id = 'ba000000-0000-0000-0000-000000000001';
+DELETE FROM users WHERE id = 'b1000000-0000-0000-0000-000000000009';
+SELECT pg_temp.check((SELECT owner_id IS NULL FROM agents WHERE id = 'ba000000-0000-0000-0000-000000000001'),
+    'créateur parti : agent partagé conservé, sans propriétaire');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

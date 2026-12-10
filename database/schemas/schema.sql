@@ -67,6 +67,8 @@ CREATE TYPE ai_policy_mode  AS ENUM ('local_only', 'hybrid', 'cloud_allowed');
 CREATE TYPE embedding_state AS ENUM ('building', 'active', 'retired');
 CREATE TYPE rename_status   AS ENUM ('pending', 'proposed', 'incomplete', 'unchanged', 'applied', 'refused',
                                      'failed', 'stale', 'reverted');  -- migration 0018 (ADR-0040)
+CREATE TYPE space_kind      AS ENUM ('general', 'equipe', 'client', 'projet', 'personnel');  -- 0022 (ADR-0060)
+CREATE TYPE agent_visibility AS ENUM ('private', 'shared', 'organization');               -- 0022 (ADR-0060)
 
 -- -----------------------------------------------------------------------------
 -- Organisations, utilisateurs, groupes, rôles
@@ -183,6 +185,8 @@ CREATE TABLE spaces (
     UNIQUE (org_id, id),
     UNIQUE (org_id, name)
 );
+-- Type d'espace (ADR-0060, migration 0022) : équipe, client, projet ; « personnel » = Mes documents.
+ALTER TABLE spaces ADD COLUMN kind space_kind NOT NULL DEFAULT 'general';
 
 -- Qui peut interroger un espace (en plus des droits propres à chaque document).
 CREATE TABLE space_grants (
@@ -578,6 +582,67 @@ CREATE TABLE ai_policies (
     CHECK (mode = 'cloud_allowed' OR NOT allow_external_documents OR mode = 'hybrid')
 );
 
+-- -----------------------------------------------------------------------------
+-- Agents IA personnalisés (ADR-0060, migration 0022). Un agent restreint, il n'élargit jamais :
+-- les passages restent filtrés par les clés d'accès de la personne qui pose la question.
+-- -----------------------------------------------------------------------------
+CREATE TABLE agents (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id        uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+    owner_id      uuid,                       -- NULL : créateur parti, agent géré par les administrateurs
+    name          text NOT NULL CHECK (length(btrim(name)) BETWEEN 2 AND 80),
+    description   text NOT NULL DEFAULT '' CHECK (length(description) <= 300),
+    icon          text NOT NULL DEFAULT 'sparkle' CHECK (icon ~ '^[a-z][a-z-]{1,23}$'),
+    color         text NOT NULL DEFAULT 'or' CHECK (color ~ '^[a-z]{2,12}$'),
+    instructions  text NOT NULL DEFAULT '' CHECK (length(instructions) <= 4000),
+    default_task  text NOT NULL DEFAULT 'question'
+                  CHECK (default_task IN ('question', 'discussion', 'synthese', 'comparaison',
+                                          'chronologie', 'extraction')),
+    starters      text[] NOT NULL DEFAULT '{}'
+                  CHECK (cardinality(starters) <= 4 AND array_position(starters, NULL) IS NULL),
+    web           boolean NOT NULL DEFAULT false,  -- proposé à l'ouverture ; politique toujours appliquée
+    model_id      uuid,
+    visibility    agent_visibility NOT NULL DEFAULT 'private',
+    template      text CHECK (template ~ '^[a-z][a-z-]{1,31}$'),
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (org_id, id),
+    FOREIGN KEY (org_id, owner_id) REFERENCES users(org_id, id) ON DELETE SET NULL (owner_id),
+    FOREIGN KEY (org_id, model_id) REFERENCES ai_models(org_id, id) ON DELETE SET NULL (model_id),
+    CHECK (owner_id IS NOT NULL OR visibility <> 'private')
+);
+CREATE INDEX agents_owner_idx ON agents (owner_id);
+
+-- Périmètre : des espaces ou des sources, jamais les deux sur une même ligne.
+CREATE TABLE agent_scopes (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id     uuid NOT NULL,
+    agent_id   uuid NOT NULL,
+    space_id   uuid,
+    source_id  uuid,
+    FOREIGN KEY (org_id, agent_id)  REFERENCES agents(org_id, id)  ON DELETE CASCADE,
+    FOREIGN KEY (org_id, space_id)  REFERENCES spaces(org_id, id)  ON DELETE CASCADE,
+    FOREIGN KEY (org_id, source_id) REFERENCES sources(org_id, id) ON DELETE CASCADE,
+    CHECK (num_nonnulls(space_id, source_id) = 1)
+);
+CREATE UNIQUE INDEX agent_scopes_uq ON agent_scopes (agent_id, coalesce(space_id, source_id));
+
+-- Partage d'un agent « shared » : personnes et groupes (vérifiés par l'application).
+CREATE TABLE agent_grants (
+    org_id          uuid NOT NULL,
+    agent_id        uuid NOT NULL,
+    principal_type  principal_kind NOT NULL,
+    principal_id    uuid NOT NULL,
+    PRIMARY KEY (agent_id, principal_type, principal_id),
+    FOREIGN KEY (org_id, agent_id) REFERENCES agents(org_id, id) ON DELETE CASCADE
+);
+
+-- Une conversation retient son agent ; si l'agent est supprimé, la conversation reste.
+ALTER TABLE conversations ADD COLUMN agent_id uuid;
+ALTER TABLE conversations
+    ADD CONSTRAINT conversations_agent_fk FOREIGN KEY (org_id, agent_id)
+    REFERENCES agents(org_id, id) ON DELETE SET NULL (agent_id);
+
 CREATE TABLE usage_records (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     org_id         uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -871,7 +936,7 @@ BEGIN
         'principal_links', 'documents', 'document_versions', 'chunks', 'conversations',
         'messages', 'citations', 'ai_providers', 'ai_models', 'ai_policies', 'usage_records',
         'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
-        'naming_rules', 'rename_batches', 'rename_proposals'
+        'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

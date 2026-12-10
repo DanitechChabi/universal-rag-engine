@@ -11,14 +11,23 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from urag_core.agents import (
+    NO_SOURCE,
+    VISIBLE,
+    agent_sources,
+    effective_sources,
+    member_space_ids,
+    sources_of_spaces,
+    visible_agent,
+)
 from urag_core.audit import record
 from urag_core.citations import pages_label
 from urag_core.extraction import passage_warning
 from urag_core.permissions import AccessScope
-from urag_core.rag import web_citation
+from urag_core.rag import AgentProfile, web_citation
 from urag_core.retrieval import SearchBusy, SearchFilters
 
-from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
+from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 
 router = APIRouter(tags=["recherche"])
@@ -29,9 +38,37 @@ class Filters(BaseModel):
     doc_classes: list[str] = Field(default_factory=list)
     # Pièces jointes de la question (ADR-0041) ; les droits de l'utilisateur s'appliquent toujours.
     document_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5)
+    # Espaces (ADR-0060) : réservés à leurs membres ; restreignent, n'élargissent jamais.
+    space_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
 
     def to_core(self) -> SearchFilters:
         return SearchFilters(tuple(self.source_ids), tuple(self.doc_classes), tuple(self.document_ids))
+
+
+def scoped_filters(conn, user: CurrentUser, filters: Filters, agent_scope: set[uuid.UUID] | None) -> SearchFilters:
+    """Filtres effectifs : sources demandées, sources des espaces demandés et périmètre de l'agent,
+    croisés (ADR-0060 §1.2). Un espace dont on n'est pas membre est refusé comme s'il n'existait pas."""
+    requested: set[uuid.UUID] | None = set(filters.source_ids) or None
+    if filters.space_ids:
+        spaces = set(filters.space_ids)
+        if user.has(*DOC_ADMIN):
+            known = set(
+                conn.execute(
+                    text("""SELECT id FROM spaces WHERE id = ANY(CAST(:s AS uuid[]))
+                            AND (kind <> 'personnel' OR id = ANY(CAST(:m AS uuid[])))"""),
+                    {"s": [str(x) for x in spaces], "m": [str(x) for x in member_space_ids(conn, user.user_id)]},
+                ).scalars()
+            )
+        else:
+            known = spaces & member_space_ids(conn, user.user_id)
+        if spaces - known:
+            raise problem(404, "space.not_found", "Espace introuvable")
+        in_spaces = sources_of_spaces(conn, spaces)
+        requested = in_spaces if requested is None else requested & in_spaces
+    sources = effective_sources(agent_scope, requested)
+    return SearchFilters(
+        sources if sources is not None else (), tuple(filters.doc_classes), tuple(filters.document_ids)
+    )
 
 
 class SearchIn(BaseModel):
@@ -51,7 +88,7 @@ def search(body: SearchIn, user: CurrentUser = Depends(require(*CAN_ASK)), state
                 body.query,
                 limit=body.limit,
                 candidates=state.settings.retrieval_candidates,
-                filters=body.filters.to_core(),
+                filters=scoped_filters(conn, user, body.filters, None),
             )
             record(conn, user.org_id, "search.query", actor=user.user_id, details={"results": len(passages)})
     except SearchBusy:
@@ -83,6 +120,8 @@ class ChatIn(BaseModel):
     filters: Filters = Field(default_factory=Filters)
     # Analyse multi-documents (§8.5) : forme de la réponse et passages plus nombreux.
     task: Literal["synthese", "comparaison", "chronologie", "extraction", "discussion"] | None = None
+    # Agent (ADR-0060) : pour une conversation existante, c'est l'agent de la conversation qui compte.
+    agent_id: uuid.UUID | None = None
     # Recherche web si les documents ne suffisent pas (ADR-0056) : appliquée seulement si l'organisation l'autorise.
     web: bool = False
 
@@ -102,26 +141,62 @@ def _sse(name: str, data: dict) -> str:
 
 @router.post("/chat")
 def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
-    if body.conversation_id is not None:
-        with state.db.org(user.org_id) as conn:
-            owner = conn.execute(
-                text("SELECT user_id FROM conversations WHERE id = :c AND deleted_at IS NULL"),
+    notices: list[dict] = []
+    agent: AgentProfile | None = None
+    model_id = body.model_id
+    with state.db.org(user.org_id) as conn:
+        agent_id = body.agent_id
+        if body.conversation_id is not None:
+            conv = conn.execute(
+                text("SELECT user_id, agent_id FROM conversations WHERE id = :c AND deleted_at IS NULL"),
                 {"c": body.conversation_id},
-            ).scalar_one_or_none()
-        if owner != user.user_id:
-            raise problem(404, "conversation.not_found", "Conversation introuvable")
+            ).first()
+            if conv is None or conv.user_id != user.user_id:
+                raise problem(404, "conversation.not_found", "Conversation introuvable")
+            agent_id = conv.agent_id  # la conversation garde son agent, quoi que demande l'interface
+        scope: set[uuid.UUID] | None = None
+        if agent_id is not None:
+            row = visible_agent(conn, user.user_id, agent_id)
+            if row is None:
+                notices.append(
+                    {
+                        "code": "agent.unavailable",
+                        "message": "Cet agent n'est plus disponible : l'assistant général répond.",
+                    }
+                )
+            else:
+                agent = AgentProfile(row.id, row.name, row.instructions)
+                scope = agent_sources(conn, row.id)
+                model_id = model_id or (str(row.model_id) if row.model_id else None)
+        filters = scoped_filters(conn, user, body.filters, scope)
+        if filters.source_ids == (NO_SOURCE,):
+            notices.append(
+                {
+                    "code": "scope.empty",
+                    "message": "Rien à chercher : le périmètre choisi ne contient aucune source"
+                    + (f" de l'agent « {agent.name} »." if agent else "."),
+                }
+            )
     events = state.rag.answer(
         user.org_id,
         user.user_id,
         body.question,
         body.conversation_id,
-        body.filters.to_core(),
-        body.model_id,
+        filters,
+        model_id,
         task=body.task,
         web=body.web,
+        agent=agent,
     )
+
+    def stream():
+        for n in notices:
+            yield _sse("notice", n)
+        for e in events:
+            yield _sse(e.name, e.data)
+
     return StreamingResponse(
-        (_sse(e.name, e.data) for e in events),
+        stream(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
@@ -138,7 +213,10 @@ def conversations(
     like = "%" + (q or "").replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     with state.db.org(user.org_id) as conn:
         rows = conn.execute(
-            text("""SELECT c.id, c.title, c.updated_at FROM conversations c
+            text(f"""SELECT c.id, c.title, c.updated_at, a.id AS agent_id, a.name AS agent_name,
+                           a.icon AS agent_icon, a.color AS agent_color
+                    FROM conversations c
+                    LEFT JOIN agents a ON a.id = c.agent_id AND {VISIBLE}
                     WHERE c.user_id = :u AND c.deleted_at IS NULL
                       AND (CAST(:q AS text) IS NULL
                            OR c.title ILIKE :like ESCAPE '\\'
@@ -147,7 +225,21 @@ def conversations(
                     ORDER BY c.updated_at DESC LIMIT 200"""),
             {"u": user.user_id, "q": q.strip() if q and q.strip() else None, "like": like},
         ).all()
-    return {"items": [{"id": str(r.id), "title": r.title, "updated_at": r.updated_at} for r in rows]}
+    return {
+        "items": [
+            {
+                "id": str(r.id),
+                "title": r.title,
+                "updated_at": r.updated_at,
+                "agent": _agent_chip(r.agent_id, r.agent_name, r.agent_icon, r.agent_color),
+            }
+            for r in rows
+        ]
+    }
+
+
+def _agent_chip(agent_id, name, icon, color) -> dict | None:
+    return {"id": str(agent_id), "name": name, "icon": icon, "color": color} if agent_id else None
 
 
 class ConversationPatch(BaseModel):
@@ -356,9 +448,16 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
     # §8.4 : une réponse qui cite un document devenu inaccessible n'est plus affichée (son texte peut
     # reprendre le contenu du document) ; la question de l'utilisateur reste visible.
     masked = {mid for mid, items in by_message.items() if any(not c["accessible"] for c in items)}
+    with state.db.org(user.org_id) as conn:
+        chip = conn.execute(
+            text(f"""SELECT a.id, a.name, a.icon, a.color FROM conversations c
+                     JOIN agents a ON a.id = c.agent_id AND {VISIBLE} WHERE c.id = :c"""),
+            {"c": conversation_id, "u": user.user_id},
+        ).first()
     return {
         "id": str(conv.id),
         "title": conv.title,
+        "agent": _agent_chip(*chip) if chip else None,
         "messages": [
             {
                 "id": str(m.id),

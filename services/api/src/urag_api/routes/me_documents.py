@@ -123,8 +123,8 @@ def _ensure_source(conn, user: CurrentUser) -> uuid.UUID:
         return mine.id
     name = conn.execute(text("SELECT display_name FROM users WHERE id = :u"), {"u": user.user_id}).scalar_one()
     space = conn.execute(
-        text("""INSERT INTO spaces (org_id, name) VALUES (:o, :n)
-                ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id"""),
+        text("""INSERT INTO spaces (org_id, name, kind) VALUES (:o, :n, 'personnel')
+                ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name, kind = 'personnel' RETURNING id"""),
         {"o": user.org_id, "n": f"Mes documents · {name} · {str(user.user_id)[:8]}"},
     ).scalar_one()
     # Espace réservé à la personne : aucune autre autorisation.

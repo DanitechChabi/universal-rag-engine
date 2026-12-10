@@ -152,7 +152,7 @@ def update_user(
 def list_spaces(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
         spaces = conn.execute(
-            text("""SELECT s.id, s.name, s.description,
+            text("""SELECT s.id, s.name, s.description, s.kind::text AS kind,
                            (SELECT count(*) FROM sources x WHERE x.space_id = s.id) AS sources
                     FROM spaces s ORDER BY s.name""")
         ).all()
@@ -174,6 +174,7 @@ def list_spaces(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppStat
                 "id": str(s.id),
                 "name": s.name,
                 "description": s.description,
+                "kind": s.kind,
                 "sources": s.sources,
                 "grants": by_space.get(s.id, []),
             }

@@ -16,6 +16,7 @@ from urag_core.config import get_settings
 from . import metrics
 from .routes import (
     admin,
+    agents,
     ai_admin,
     audit,
     auth,
@@ -130,6 +131,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         voice.router,
         renaming.router,
         indexing.router,
+        agents.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:
