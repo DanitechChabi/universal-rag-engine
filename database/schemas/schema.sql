@@ -52,7 +52,7 @@ CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys
 CREATE TYPE user_role       AS ENUM ('super_admin', 'org_admin', 'doc_admin', 'user', 'auditor');
 CREATE TYPE account_status  AS ENUM ('active', 'disabled');
 CREATE TYPE principal_kind  AS ENUM ('user', 'group');
-CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload');  -- user_upload : migration 0016 (ADR-0038)
+CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload', 'microsoft365');  -- user_upload : migration 0016 (ADR-0038) ; microsoft365 : 0026 (ADR-0066)
 CREATE TYPE source_status   AS ENUM ('active', 'disabled', 'error');
 CREATE TYPE index_status    AS ENUM ('pending', 'processing', 'indexed', 'indexed_with_warning',
                                      'failed', 'excluded', 'deleted');
@@ -1017,16 +1017,18 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
 $$;
 
 -- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
--- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive ; contrôle complet
--- une fois par jour (migration 0015, ADR-0032).
+-- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive et Microsoft 365 ;
+-- contrôle complet une fois par jour (migrations 0015 et 0026, ADR-0032 et ADR-0066).
 CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, full_sync boolean)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT s.org_id, s.id, (s.last_full_sync_at IS NULL OR s.last_full_sync_at < now() - interval '24 hours')
     FROM sources s
     WHERE s.enabled AND s.status <> 'error'
-      AND coalesce((s.config->>'sync_minutes')::integer, CASE WHEN s.kind::text = 'google_drive' THEN 15 END) > 0
+      AND coalesce((s.config->>'sync_minutes')::integer,
+                   CASE WHEN s.kind::text IN ('google_drive', 'microsoft365') THEN 15 END) > 0
       AND (s.last_sync_at IS NULL OR s.last_sync_at < now() - make_interval(
-            mins => coalesce((s.config->>'sync_minutes')::integer, CASE WHEN s.kind::text = 'google_drive' THEN 15 END)))
+            mins => coalesce((s.config->>'sync_minutes')::integer,
+                             CASE WHEN s.kind::text IN ('google_drive', 'microsoft365') THEN 15 END)))
 $$;
 
 -- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite

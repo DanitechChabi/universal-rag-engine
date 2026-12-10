@@ -514,4 +514,18 @@ SELECT pg_temp.check((SELECT count(*) FROM urag_scim_org(sha256('jeton-b'::bytea
 DELETE FROM users WHERE id = 'b1000000-0000-0000-0000-000000000001';
 SELECT pg_temp.check((SELECT count(*) FROM user_identities WHERE subject = 'sub-b') = 0, 'compte supprimé : identité retirée');
 
+-- §23 Connecteur Microsoft 365 (ADR-0066)
+INSERT INTO sources (org_id, space_id, name, kind, config) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'SharePoint Juridique', 'microsoft365',
+   '{"tenant_id": "contoso.onmicrosoft.com"}');
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'microsoft365' AND d.full_sync) = 1,
+    'Microsoft 365 : synchronisée par défaut, contrôle complet attendu');
+UPDATE sources SET last_sync_at = now(), last_full_sync_at = now() WHERE kind = 'microsoft365';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'microsoft365') = 0, 'Microsoft 365 : pas avant 15 minutes');
+UPDATE sources SET last_sync_at = now() - interval '16 minutes' WHERE kind = 'microsoft365';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'microsoft365' AND NOT d.full_sync) = 1, 'Microsoft 365 : 15 minutes après, changements seuls');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

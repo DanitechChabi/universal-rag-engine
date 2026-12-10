@@ -31,7 +31,7 @@ from ..state import AppState
 from .license import check_limit
 
 router = APIRouter(tags=["administration"])
-SECRET_FIELDS = {"password", "api_key", "token", "secret", "credentials"}
+SECRET_FIELDS = {"password", "api_key", "token", "secret", "credentials", "client_secret"}
 
 # ------------------------------------------------------------------ utilisateurs
 
@@ -204,7 +204,7 @@ def set_grants(
 
 
 class SourceIn(BaseModel):
-    kind: Literal["local_files", "mfiles", "simulator", "google_drive"]
+    kind: Literal["local_files", "mfiles", "simulator", "google_drive", "microsoft365"]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
     config: dict = Field(default_factory=dict)
@@ -232,6 +232,11 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
                 if k in sa
             }
         }
+    if kind == "microsoft365":
+        secret = credentials.get("client_secret")
+        if not isinstance(secret, str) or not 8 <= len(secret.strip()) <= 1024:
+            raise problem(422, "source.credentials", "Secret client Microsoft Entra ID invalide")
+        return {"client_secret": secret.strip()}
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
@@ -242,7 +247,7 @@ def create_source(
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
     credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
-    if body.kind in ("local_files", "google_drive"):
+    if body.kind in ("local_files", "google_drive", "microsoft365"):
         # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))

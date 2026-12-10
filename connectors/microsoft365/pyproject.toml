@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-microsoft365"
+version = "0.1.0"
+description = "Connecteur Microsoft 365 (SharePoint et OneDrive, Microsoft Graph), lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "httpx>=0.28"]
+
+[project.entry-points."urag.connectors"]
+microsoft365 = "urag_connector_microsoft365:Microsoft365Connector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

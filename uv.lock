@@ -12,6 +12,7 @@ members = [
     "urag-api",
     "urag-connector-google-drive",
     "urag-connector-local-files",
+    "urag-connector-microsoft365",
     "urag-connector-simulator",
     "urag-connectors-base",
     "urag-core",
@@ -1639,6 +1640,7 @@ dependencies = [
     { name = "urag-api" },
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
+    { name = "urag-connector-microsoft365" },
     { name = "urag-connectors-base" },
     { name = "urag-core" },
     { name = "urag-desktop" },
@@ -1660,6 +1662,7 @@ requires-dist = [
     { name = "urag-api", editable = "services/api" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
+    { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connectors-base", editable = "connectors/base" },
     { name = "urag-core", editable = "core" },
     { name = "urag-desktop", editable = "services/desktop" },
@@ -1687,6 +1690,7 @@ dependencies = [
     { name = "reportlab" },
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
+    { name = "urag-connector-microsoft365" },
     { name = "urag-core" },
     { name = "uvicorn" },
 ]
@@ -1699,6 +1703,7 @@ requires-dist = [
     { name = "reportlab", specifier = ">=4.2" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
+    { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
@@ -1730,6 +1735,21 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "urag-connectors-base", editable = "connectors/base" }]
+
+[[package]]
+name = "urag-connector-microsoft365"
+version = "0.1.0"
+source = { editable = "connectors/microsoft365" }
+dependencies = [
+    { name = "httpx" },
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "urag-connectors-base", editable = "connectors/base" },
+]
 
 [[package]]
 name = "urag-connector-simulator"
@@ -1824,6 +1844,7 @@ source = { editable = "services/worker" }
 dependencies = [
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
+    { name = "urag-connector-microsoft365" },
     { name = "urag-core" },
 ]
 
@@ -1831,6 +1852,7 @@ dependencies = [
 requires-dist = [
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
+    { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-core", editable = "core" },
 ]
 
