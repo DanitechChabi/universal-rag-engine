@@ -16,6 +16,7 @@ import { MyDocuments } from "./pages/MyDocuments";
 import { Share } from "./pages/Share";
 import { Renaming } from "./pages/Renaming";
 import { Sources } from "./pages/Sources";
+import { Tasks } from "./pages/Tasks";
 
 /** Ouverture animée jouée en entier une fois par session du navigateur, puis plus jamais attendue. */
 function useIntro(): boolean {
@@ -63,7 +64,9 @@ function RequireRole({ roles, children }: { roles: string[]; children: ReactNode
 
 export function App() {
   return (
-    <BrowserRouter>
+    // Navigations appliquées tout de suite : en transition, « Nouvelle conversation » pouvait
+    // passer après une question tapée aussitôt et l'effacer (aucun Suspense ici à ménager).
+    <BrowserRouter useTransitions={false}>
       <Routes>
         <Route path="/connexion" element={<Login />} />
         <Route
@@ -75,6 +78,7 @@ export function App() {
         >
           <Route index element={<Home />} />
           <Route path="agents" element={<RequireRole roles={CAN_ASK}><Agents /></RequireRole>} />
+          <Route path="taches" element={<RequireRole roles={CAN_ASK}><Tasks /></RequireRole>} />
           <Route path="journal" element={<RequireRole roles={AUDIT}><Audit /></RequireRole>} />
           <Route path="tableau-de-bord" element={<RequireRole roles={DOC_ADMIN}><Dashboard /></RequireRole>} />
           <Route path="administration" element={<RequireRole roles={ORG_ADMIN}><Admin /></RequireRole>} />

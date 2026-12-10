@@ -67,6 +67,17 @@ export const HELP: HelpEntry[] = [
     keywords: ["approfondie", "deep research", "rapport", "explorer", "contradiction", "contradictions", "incoherence", "ne concorde", "version", "versions", "ce qui a change", "modifie", "difference entre versions", "avant apres"],
   },
   {
+    id: "taches",
+    title: "Tâches, validations et circuits",
+    steps: [
+      "Sous une réponse, « Actions » propose quoi faire : vérifiez la suggestion, choisissez la personne et l'échéance, puis créez. Rien n'est créé sans vous.",
+      "« Tâches » dans le menu : ce qui vous attend (la pastille en donne le nombre), ce que vous avez confié, les circuits en cours.",
+      "Un circuit enchaîne des étapes (relecture, puis approbation). La personne qui valide approuve, demande des corrections ou refuse, avec un mot d'explication.",
+    ],
+    keywords: ["tache", "taches", "a faire", "affecter", "confier", "assigner", "echeance", "validation", "valider", "approuver", "circuit", "workflow", "relecture", "action", "actions"],
+    link: { to: "/taches", label: "Ouvrir les tâches" },
+  },
+  {
     id: "mes-documents",
     title: "Ajouter vos propres documents",
     steps: [
@@ -248,7 +259,7 @@ export function plain(text: string): string {
 // (« comment… ») portant sur un objet de l'application.
 const HOW = /\b(comment|ou (est|se trouve|trouver)|ou puis je|je n'arrive pas|je ne trouve pas|aide|a quoi sert|c'est quoi)\b/;
 const OBJECTS =
-  /\b(compte|mot de passe|utilisateur|collegue|groupe|droit|acces|source|mes documents|micro|conversation|historique|application|telephone|scanner|mise a jour|exporter|telecharger|ia|mode|synthese)\b/;
+  /\b(compte|mot de passe|utilisateur|collegue|groupe|droit|acces|source|mes documents|micro|conversation|historique|application|telephone|scanner|mise a jour|exporter|telecharger|ia|mode|synthese|taches?|circuit)\b/;
 
 export function isAboutRagoria(question: string): boolean {
   const q = plain(question);

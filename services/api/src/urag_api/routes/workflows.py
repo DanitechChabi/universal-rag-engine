@@ -36,6 +36,7 @@ from urag_core.workflows import (
 
 from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
 from ..state import AppState
+from .chat import conversation_view
 
 router = APIRouter(tags=["workflows"])
 
@@ -359,7 +360,9 @@ def list_tasks(
             "toutes": "true" if ctx.admin else "false",
         }[view]
         if message_id is not None:
-            where = "t.message_id = :m"
+            # Tâches nées de cette réponse, et chaque circuit né d'elle (par sa première étape).
+            where = """(t.message_id = :m OR (t.position = 1 AND EXISTS (
+                SELECT 1 FROM workflows w WHERE w.id = t.workflow_id AND w.message_id = :m)))"""
         status = {
             "ouvertes": "t.status IN ('a_faire', 'en_cours', 'bloquee')",
             "closes": "t.status IN ('terminee', 'annulee')",
@@ -721,7 +724,20 @@ def cancel(
 def suggest(
     message_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
 ):
-    """Actions suggérées sous une réponse : propositions à valider, jamais exécutées."""
+    """Actions suggérées sous une réponse : propositions à valider, jamais exécutées.
+
+    Une réponse masquée (document cité devenu inaccessible) ne sert pas de base à des suggestions."""
+    with state.db.org(user.org_id) as conn:
+        conversation = conn.execute(
+            text("""SELECT c.id FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                    WHERE m.id = :m AND m.role = 'assistant' AND c.user_id = :u AND c.deleted_at IS NULL"""),
+            {"m": message_id, "u": user.user_id},
+        ).scalar_one_or_none()
+    if conversation is None:
+        raise problem(404, "message.not_found", "Réponse introuvable")
+    view = conversation_view(state, user, conversation)
+    if any(m["id"] == str(message_id) and m["masked"] for m in view["messages"]):
+        raise problem(409, "message.masked", "Cette réponse cite un document qui ne vous est plus accessible")
     result = state.rag.suggest_actions(user.org_id, user.user_id, message_id)
     if result is None:
         raise problem(404, "message.not_found", "Réponse introuvable")

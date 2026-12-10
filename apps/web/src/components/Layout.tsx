@@ -3,7 +3,7 @@ import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
 import { InstallBanner } from "./InstallBanner";
 import { TopProgress } from "./Loaders";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import { api, del } from "../api";
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
@@ -12,6 +12,7 @@ import { myDocumentsQuery } from "../pages/MyDocuments";
 import { applyTheme, nextTheme, readTheme, type Theme } from "../theme";
 import { BrandWordmark } from "./ThemedLogo";
 import { watchTables } from "../tableLabels";
+import { summaryQuery } from "../tasks";
 import type { AgentChip } from "../agents";
 import { AgentAvatar } from "./AgentAvatar";
 import {
@@ -27,6 +28,7 @@ import {
   IconSearch,
   IconSidebar,
   IconSources,
+  IconTasks,
   IconTheme,
   IconTrash,
   IconUpload,
@@ -87,7 +89,17 @@ export function Layout() {
   const uploads = useQuery({ ...myDocumentsQuery, enabled: asks, staleTime: 60_000 });
   // Démonstration publique (ADR-0047) : réservé à l'administrateur, montré grisé aux autres.
   const desktopOnly = !!me?.demo && !can(...ORG_ADMIN);
-  const links = [
+  // Tâches (ADR-0062) : pastille du nombre de tâches qui m'attendent, point si certaines sont nouvelles.
+  const taskSummary = useQuery({ ...summaryQuery, enabled: asks });
+  const links: { to: string; label: string; icon: ReactNode; show: boolean; badge?: number; fresh?: boolean }[] = [
+    {
+      to: "/taches",
+      label: t.nav.tasks,
+      icon: <IconTasks />,
+      show: asks,
+      badge: taskSummary.data?.open,
+      fresh: !!taskSummary.data?.unseen,
+    },
     { to: "/agents", label: t.nav.agents, icon: <IconBot />, show: asks },
     {
       to: "/mes-documents",
@@ -197,6 +209,11 @@ export function Layout() {
                   {/* Enveloppe animée : la classe du lien est réécrite par le routeur à chaque navigation. */}
                   <i className="ico" data-icon={l.to.slice(1)}>{l.icon}</i>
                   <span>{l.label}</span>
+                  {!!l.badge && (
+                    <b className={`nav-badge ${l.fresh ? "is-fresh" : ""}`} aria-label={t.nav.tasksBadge(l.badge, !!l.fresh)}>
+                      {l.badge > 99 ? "99+" : l.badge}
+                    </b>
+                  )}
                 </NavLink>
               ))}
             </nav>

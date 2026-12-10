@@ -22,6 +22,7 @@ import {
   IconCheck,
   IconChevron,
   IconCopy,
+  IconSuggest,
   IconShare,
   IconDownload,
   IconFile,
@@ -46,6 +47,7 @@ import {
 import { GettingStarted } from "../components/GettingStarted";
 import { MODES, MODE_ICONS, isMode, type Mode, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
+import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
 import { Markdown, plainText } from "../markdown";
 import { isAndroidApp, nativeVoice } from "../android";
@@ -86,6 +88,8 @@ type Turn = {
   deep?: DeepState;
   // Comparaison de versions (ADR-0061) : relevé établi par le serveur.
   versions?: VersionsSummary;
+  // Actions suggérées déjà gardées avec la réponse (ADR-0062).
+  actionsCount?: number;
 };
 
 type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
@@ -128,6 +132,7 @@ type ConversationDetail = {
     web?: boolean;
     attachments?: { document_id: string; title: string | null; accessible: boolean }[];
     analysis?: Analysis | null;
+    actions?: unknown[] | null;
   }>;
 };
 
@@ -283,6 +288,7 @@ export function Assistant() {
             web: m.web ?? false,
             files: (m.attachments ?? []).map((x) => x.title ?? a.attachRestricted),
             status: "done",
+            actionsCount: m.actions?.length ?? 0,
             ...(m.role === "assistant" ? fromAnalysis(m.analysis) : {}),
           })),
         );
@@ -1534,6 +1540,8 @@ function Answer({
   const [toast, setToast] = useState<string | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
+  // Actions suggérées (ADR-0062) : ouvertes à la demande, jamais créées sans validation.
+  const [actions, setActions] = useState(false);
   const byRank = new Map(turn.citations.map((c) => [c.rank, c]));
   const local = (turn.model?.locality ?? turn.locality) !== "external";
   const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.web ? c.url : c.document_id, c])).values()];
@@ -1706,6 +1714,19 @@ function Answer({
                 <IconRefresh />
               </button>
             )}
+            {turn.messageId && !turn.insufficient && (
+              <button
+                type="button"
+                className={`btn btn-ghost small actions-btn ${actions ? "is-open" : ""}`}
+                aria-expanded={actions}
+                onClick={() => setActions(!actions)}
+                title={t.actions.buttonTitle}
+              >
+                <IconSuggest />
+                {t.actions.button}
+                {!!turn.actionsCount && !actions && <span className="tab-count">{turn.actionsCount}</span>}
+              </button>
+            )}
             {turn.messageId && conversationId && (
               <div className="menu-wrap">
                 <button
@@ -1763,6 +1784,7 @@ function Answer({
             )}
           </div>
         )}
+        {actions && turn.messageId && <ActionsCard messageId={turn.messageId} onClose={() => setActions(false)} />}
         {toast && (
           <div className="toast" role="status">
             {toast}

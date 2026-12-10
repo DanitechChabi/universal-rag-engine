@@ -9,6 +9,8 @@ import {
   Archive, BookOpen, Bot, Briefcase, Building2, ChartColumn, Folder, FolderKanban, Heart, Landmark, Lightbulb,
   PenLine, Scale, Sparkles, Stamp, Users, UsersRound, UserRound,
   History, Split, Telescope,
+  ArrowDown, Ban, CalendarDays, Circle, CircleCheck, ClipboardCheck, Flag, Hourglass, ListTodo, MessageCircle,
+  Undo2, WandSparkles, Workflow,
 } from "lucide";
 
 type Node = readonly (readonly [string, Record<string, string | number | undefined>])[];
@@ -60,6 +62,21 @@ export const IconClock = icon(Clock);
 export const IconDeep = icon(Telescope);
 export const IconSplit = icon(Split);
 export const IconHistory = icon(History);
+// Workflows (ADR-0062)
+export const IconTasks = icon(ListTodo);
+export const IconCircle = icon(Circle);
+export const IconCircleCheck = icon(CircleCheck);
+export const IconValidation = icon(ClipboardCheck);
+export const IconWorkflow = icon(Workflow);
+export const IconCalendar = icon(CalendarDays);
+export const IconFlag = icon(Flag);
+export const IconWaiting = icon(Hourglass);
+export const IconComment = icon(MessageCircle);
+export const IconUndo = icon(Undo2);
+export const IconBan = icon(Ban);
+export const IconSuggest = icon(WandSparkles);
+export const IconDown = icon(ArrowDown);
+export const IconUp = icon(ArrowUp);
 export const IconTable = icon(Table);
 export const IconShield = icon(ShieldCheck);
 export const IconAnchor = icon(Anchor);

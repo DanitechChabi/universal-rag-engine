@@ -47,6 +47,7 @@ class DemoAdapter:
     def chat(self, model, messages, result):
         from urag_core.rag import PLAN_PROMPT, REWRITE_PROMPT
         from urag_core.renommage import SYSTEM_PROMPT as NAMING_PROMPT
+        from urag_core.workflows import SUGGEST_PROMPT
 
         content = messages[-1].content
         if messages[0].content == NAMING_PROMPT:  # renommage (ADR-0040) : champs relevés dans le texte
@@ -57,6 +58,15 @@ class DemoAdapter:
             topic = content.split("QUESTION : ", 1)[-1].strip().rstrip(" ?")
             result.finish_reason = "STOP"
             yield f"Quelles règles encadrent : {topic} ?\nQuelles conditions s'appliquent : {topic} ?"
+            return
+        if messages[0].content == SUGGEST_PROMPT:  # actions suggérées (ADR-0062) : trois propositions fixes
+            said = content.split("RÉPONSE :", 1)[-1].strip().split(".")[0][:180]
+            result.finish_reason = "STOP"
+            yield (
+                f"TACHE | Informer l'équipe de cette règle | - | haute | {said}.\n"
+                f"VALIDATION | Faire valider l'application de la règle | - | normale | {said}.\n"
+                "CIRCUIT-RELECTURE | Relire le document cité | - | normale | Relecture puis approbation."
+            )
             return
         if messages[0].content == REWRITE_PROMPT:  # reformulation : la question, plus le sujet précédent
             previous = re.findall(r"Utilisateur : (.*)", content)

@@ -1535,3 +1535,103 @@ test("analyses avancées : recherche approfondie, contradictions, ce qui a chang
   await expect(page.locator("details.deep-card summary").first()).toContainText("Démarche : 3 recherches");
   await expect(page.locator(".versions-card .vchange")).toHaveCount(3);
 });
+
+test("workflows : actions suggérées, tâche confiée, circuit avec corrections puis approbation (ADR-0062)", async ({ page, browser }) => {
+  await login(page, "esi");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  const answer = await ask(page, "Combien de jours de télétravail autorise la politique de télétravail ?");
+
+  // 1. Actions suggérées : proposées, jamais créées sans validation.
+  await answer.getByRole("button", { name: /^Actions/ }).click();
+  const card = answer.getByRole("region", { name: "Actions suggérées" });
+  await expect(card.locator(".suggest-item")).toHaveCount(3, { timeout: 15_000 });
+  await expect(card.getByText("Rien n'est créé sans votre validation")).toBeVisible();
+  await card.locator(".suggest-item").nth(1).getByRole("button", { name: "Ignorer cette suggestion" }).click();
+  await expect(card.locator(".suggest-item")).toHaveCount(2);
+
+  // Tâche : formulaire prérempli, confiée à Alice.
+  await card.locator(".suggest-item").first().getByRole("button", { name: "Vérifier et créer" }).click();
+  let editor = page.getByRole("dialog", { name: "Nouvelle tâche" });
+  await expect(editor.getByLabel("Titre")).toHaveValue("Informer l'équipe de cette règle");
+  await expect(editor.getByRole("radio", { name: "Haute" })).toHaveAttribute("aria-checked", "true");
+  await editor.getByLabel("Confiée à").selectOption({ label: "Alice Mensah" });
+  await expect(editor.getByText("La personne affectée lira ce titre")).toBeVisible();
+  await editor.getByRole("button", { name: "Créer la tâche" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(card.locator(".suggest-item").first()).toContainText("Créée");
+  await expect(card.locator(".linked-chip")).toContainText("Informer l'équipe de cette règle");
+
+  // Circuit : modèle « Relecture puis approbation » ; Alice relit, Esi approuve.
+  await card.locator(".suggest-item").nth(1).getByRole("button", { name: "Vérifier et créer" }).click();
+  editor = page.getByRole("dialog", { name: "Nouveau circuit" });
+  await expect(editor.getByLabel("Nom du circuit")).toHaveValue("Relire le document cité");
+  await expect(editor.getByRole("radio", { name: /Relecture puis approbation/ })).toHaveAttribute("aria-checked", "true");
+  await expect(editor.getByLabel("Titre de l'étape 1")).toHaveValue("Relire et corriger");
+  await editor.locator(".wf-edit-step").first().locator("select").selectOption({ label: "Alice Mensah" });
+  await editor.getByRole("button", { name: "Lancer le circuit" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(card.locator(".linked-chip")).toHaveCount(2);
+
+  // 2. Alice : pastille du menu, tâches à faire, étape du circuit terminée d'un clic.
+  const alice = await (await browser.newContext()).newPage();
+  await login(alice, "alice");
+  const nav = alice.getByRole("link", { name: /^Tâches/ });
+  await expect(nav.locator(".nav-badge")).toHaveText("2");
+  await expect(nav.locator(".nav-badge")).toHaveClass(/is-fresh/);
+  await nav.click();
+  await expect(alice.locator(".task-row")).toHaveCount(2);
+  await expect(alice.locator(".task-row.is-unseen")).toHaveCount(2);
+  const step = alice.locator(".task-row").filter({ hasText: "Relire et corriger" });
+  await expect(step).toContainText("Étape 1 · Relire le document cité");
+  await step.getByRole("button", { name: "Marquer comme terminée" }).click();
+  await expect(alice.getByRole("status")).toContainText("la suivante est ouverte");
+  // Détail de la tâche : vue, commentée.
+  await alice.locator(".task-row").filter({ hasText: "Informer l'équipe" }).locator(".task-row-main").click();
+  const panel = alice.getByRole("dialog", { name: "Informer l'équipe de cette règle" });
+  await expect(panel.locator(".task-facts")).toContainText("Alice Mensah");
+  await panel.getByLabel("Commentaire").fill("Je préviens l'équipe lundi.");
+  await panel.getByRole("button", { name: "Envoyer" }).click();
+  await expect(panel.locator(".activity-text")).toContainText("Je préviens l'équipe lundi.");
+  await panel.getByRole("radio", { name: "En cours" }).click();
+  await expect(panel.locator(".status-pill")).toHaveText("En cours");
+  await panel.getByRole("button", { name: "Fermer" }).click();
+  await expect(nav.locator(".nav-badge")).not.toHaveClass(/is-fresh/);
+
+  // 3. Esi : la validation l'attend ; corrections demandées (commentaire obligatoire).
+  await page.goto("/taches");
+  const validation = page.locator(".task-row").filter({ hasText: "Approuver" });
+  await expect(validation).toContainText("À valider");
+  await validation.locator(".task-row-main").click();
+  let decision = page.getByRole("region", { name: "Votre décision est attendue" });
+  await decision.getByRole("radio", { name: "Demander des corrections" }).click();
+  await expect(decision.getByRole("button", { name: "Renvoyer pour corrections" })).toBeDisabled();
+  await decision.getByLabel("Pourquoi ? (obligatoire)").fill("Citer l'article exact.");
+  await decision.getByRole("button", { name: "Renvoyer pour corrections" }).click();
+  await expect(page.getByRole("status")).toContainText("l'étape précédente est rouverte");
+  await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();
+
+  // Alice reprend l'étape, la termine ; Esi approuve : circuit terminé.
+  await alice.reload();
+  const again = alice.locator(".task-row").filter({ hasText: "Relire et corriger" });
+  await again.locator(".task-row-main").click();
+  await expect(alice.getByRole("dialog").locator(".activity-text").first()).toContainText("Citer l'article exact.");
+  await alice.getByRole("dialog").getByRole("radio", { name: "Terminée" }).click();
+  await expect(alice.getByRole("status")).toContainText("la suivante est ouverte");
+
+  await page.reload();
+  await page.locator(".task-row").filter({ hasText: "Approuver" }).locator(".task-row-main").click();
+  decision = page.getByRole("region", { name: "Votre décision est attendue" });
+  await decision.getByRole("radio", { name: "Approuver" }).click();
+  await decision.getByRole("button", { name: "Confirmer l'approbation" }).click();
+  await expect(page.getByRole("status")).toContainText("Approuvé");
+  await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();
+  await page.getByRole("tab", { name: "Circuits" }).click();
+  await page.getByRole("button", { name: "Terminées" }).click();
+  const done = page.locator(".workflow-card").filter({ hasText: "Relire le document cité" });
+  await expect(done.locator(".wf-status")).toHaveText("Terminé");
+  await done.locator(".workflow-card-main").click();
+  const wf = page.getByRole("dialog", { name: "Relire le document cité" });
+  await expect(wf.locator(".wf-detail-step")).toHaveCount(2);
+  await expect(wf.locator(".activity-text")).toContainText(["Citer l'article exact."]);
+  await expect(wf.getByRole("button", { name: "Annuler le circuit" })).toHaveCount(0);
+});

@@ -42,3 +42,11 @@ describe("aide : à propos", () => {
     expect(helpFor("ragoria a ete crée par qui ?", ["user"]).map((h) => h.id)).toEqual(["a-propos"]);
   });
 });
+
+describe("aide : tâches et circuits (ADR-0062)", () => {
+  it("trouve la fiche des tâches", () => {
+    expect(helpFor("Comment confier une tâche à un collègue dans Ragoria ?", ["user"])[0]!.id).toBe("taches");
+    expect(helpFor("Comment lancer un circuit de validation ?", ["user"]).map((e) => e.id)).toContain("taches");
+    expect(helpFor("Comment est calculée la pénalité de retard ?", ["user"])).toEqual([]);
+  });
+});

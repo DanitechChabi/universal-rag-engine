@@ -420,7 +420,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
             text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
-                           feedback, attached_documents, web_sources, analysis FROM messages WHERE conversation_id = :c
+                           feedback, attached_documents, web_sources, analysis, actions
+                    FROM messages WHERE conversation_id = :c
                     ORDER BY created_at, id"""),
             {"c": conversation_id},
         ).all()
@@ -513,6 +514,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "analysis": None
                 if m.id in masked or (m.id in compared and compared[m.id] not in visible)
                 else m.analysis,
+                # Actions suggérées (ADR-0062) : copie gardée, masquée avec la réponse.
+                "actions": None if m.id in masked else m.actions,
                 "attachments": [
                     {
                         "document_id": str(d),

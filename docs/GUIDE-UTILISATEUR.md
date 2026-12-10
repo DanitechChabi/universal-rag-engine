@@ -228,7 +228,36 @@ et sa réponse sont retirées de la conversation, puis la question corrigée est
 Pour une question plus ancienne, les échanges qui la suivent sont retirés aussi ; Ragoria vous
 demande de confirmer.
 
-## 5. Conversation vocale
+### Transformer une réponse en actions
+
+Le bouton **Actions** sous une réponse propose jusqu'à quatre suites possibles : une tâche, une
+validation à demander, ou un circuit (relecture, demande, procédure). Rien n'est créé seul :
+**Vérifier et créer** ouvre un formulaire prérempli où vous choisissez la personne et l'échéance,
+corrigez puis créez ; **Ignorer** retire la suggestion. Une échéance n'est proposée que si cette
+date figure dans la réponse. Vous pouvez aussi créer une tâche ou lancer un circuit vous-même.
+
+## 5. Tâches et circuits de validation
+
+Le menu **Tâches** porte le nombre de tâches qui vous attendent ; un anneau doré signale celles que
+vous n'avez pas encore ouvertes.
+
+- **À faire** : ce qui vous est affecté, rangé par échéance (en retard, cette semaine, plus tard).
+  Touchez le rond pour marquer une tâche terminée ; touchez la ligne pour le détail.
+- **Confiées** : ce que vous avez demandé à d'autres, avec leur état.
+- **Circuits** : les validations en plusieurs étapes auxquelles vous participez, avec leur avancement.
+- **Créer** : une tâche (titre, personne, échéance, priorité, document lié) ou un circuit à partir
+  d'un modèle — **Relecture** (relire puis valider), **Demande** (vérifier puis approuver),
+  **Procédure** (rédiger, relire, approuver) — ou de 2 à 8 étapes de votre choix.
+
+**Décider d'une validation** : seule la personne à qui elle est confiée peut décider.
+**Approuver** passe à l'étape suivante ; **Demander des corrections** renvoie à l'étape précédente ;
+**Refuser** arrête le circuit. Un commentaire est obligatoire pour les corrections et le refus.
+
+Chacun peut commenter une tâche qu'il voit ; l'historique garde qui a fait quoi et quand. Un document
+lié n'apparaît qu'aux personnes qui ont le droit de le lire ; la conversation d'origine reste privée.
+Ragoria n'envoie pas de courriel : pensez à consulter le menu Tâches.
+
+## 6. Conversation vocale
 
 Si le bouton **micro** apparaît à côté du bouton d'envoi, vous pouvez parler à Ragoria :
 
@@ -246,7 +275,7 @@ personne ne parle pendant 8 secondes, rien n'est envoyé et l'écoute s'arrête.
 par prise de parole. Un micro grisé indique pourquoi la dictée est indisponible (par exemple : la
 politique de l'organisation n'autorise pas l'envoi des questions à un service externe).
 
-## 6. Historique des conversations
+## 7. Historique des conversations
 
 La colonne de gauche liste vos conversations par période (aujourd'hui, hier, 7 jours…).
 
@@ -258,7 +287,7 @@ La colonne de gauche liste vos conversations par période (aujourd'hui, hier, 7 
 Les conversations sans activité sont effacées automatiquement après la durée fixée par
 l'organisation (12 mois par défaut).
 
-## 7. Mon Google Drive (si l'administrateur l'a autorisé)
+## 8. Mon Google Drive (si l'administrateur l'a autorisé)
 
 **Mon compte** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
 **lecture seule**. Vos fichiers sont ensuite indexés et **visibles de vous seul** dans les réponses
@@ -280,12 +309,12 @@ documents (par exemple `2026-11-14_PV_Cooperative-Sika_Conseil.pdf`), à partir 
 Chaque valeur est justifiée par le passage du document qui la porte. Rien n'est renommé avant que
 vous ayez cliqué sur **Autoriser**, et un lot peut être annulé.
 
-## 8. Affichage
+## 9. Affichage
 
 - **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne.
 - La colonne peut être **réduite** (icône en haut) ; sur téléphone, elle s'ouvre par le menu.
 
-## 9. Sur le téléphone
+## 10. Sur le téléphone
 
 Ragoria s'installe comme une application, sans boutique (ADR-0048) :
 
@@ -338,7 +367,7 @@ Une fois installé :
   autorisé (voir la section 7).
 - Sans connexion, Ragoria l'indique : vos documents et conversations restent sur le serveur.
 
-## 10. Confidentialité, en bref
+## 11. Confidentialité, en bref
 
 - Vous ne voyez que les documents auxquels vous avez droit ; vos questions ne donnent jamais accès à
   d'autres documents.

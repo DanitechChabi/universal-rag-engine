@@ -129,7 +129,7 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | GET | `/transcribe` | U et + | dictée possible maintenant ? `{available, engine, reason}` (ADR-0036) |
 | POST | `/transcribe?language=fr` | U et + | corps : le son brut (`Content-Type: audio/webm`, `ogg`, `wav`, `mp4`…, 4 Mo au plus) ⇒ `{text, engine}` ; IA en ligne Archivexa seulement si la politique autorise l'envoi externe des questions et que le plafond n'est pas atteint (sinon `503 voice.unavailable`) ; refus du service : `502 voice.provider` ; audit `ai.external_transcription` sans contenu |
 | GET | `/conversations` | auteur | ses conversations ; `q` : recherche littérale dans les titres et ses propres questions (jamais dans les réponses) ; `agent` : `{id, name, icon, color}` si la conversation a un agent encore visible, sinon `null` |
-| GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) ; `attachments[{document_id, title, accessible}]` des questions (ADR-0041 ; titre `null` si le document n'est plus accessible) |
+| GET | `/conversations/{id}` | auteur | messages + citations (droits revérifiés : extrait retiré et réponse masquée, `masked`, si un document cité n'est plus accessible) ; `actions` : actions suggérées gardées sous la réponse (ADR-0062), `null` si aucune ou si la réponse est masquée ; `attachments[{document_id, title, accessible}]` des questions (ADR-0041 ; titre `null` si le document n'est plus accessible) |
 | PATCH | `/conversations/{id}` | auteur | renommer (`{title}`) |
 | POST | `/messages/{id}/feedback` | auteur | `{value: 1 \| -1 \| 0}` : réponse utile, à revoir, avis retiré ; audit `message.feedback` ; compté au tableau de bord (`feedback_30d`) |
 | GET/PUT | `/me/preferences` | U et + | préférences de réponse (ADR-0042) : `{longueur: courte\|detaillee\|null, presentation: listes\|paragraphes\|null}` ; toute autre valeur refusée (422) ; audit `user.preferences` |
@@ -152,6 +152,31 @@ de la personne qui pose la question. Détails : `docs/AGENTS.md`.
 | POST | `/agents` | U et + | `{name, description, icon, color, instructions, default_task, starters, web, model_id, visibility, template, scope: {space_ids, source_ids}, grants}` ; partage réservé à l'administrateur (403 `agent.share_forbidden`) ; périmètre limité à ses espaces (422 `agent.bad_scope`) ; audit `agent.create` sans les consignes |
 | PUT | `/agents/{id}` | auteur, OA, SA | mêmes champs ; 403 `agent.forbidden` ; audit `agent.update` ou `agent.share` |
 | DELETE | `/agents/{id}` | auteur, OA, SA | les conversations restent, sans agent ; audit `agent.delete` |
+
+### Workflows (ADR-0062)
+
+Tâches, validations humaines et circuits. Détails : `docs/WORKFLOWS.md`. Erreurs : `{code, title}`
+(`task.not_found` 404, `task.forbidden` 403, `task.not_validator` 403, `task.blocked`,
+`task.decided`, `task.comment_required`, `workflow.closed` 409, `task.bad_assignee`,
+`task.bad_document` 422…). L'audit ne contient jamais le texte des tâches ni des commentaires.
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/tasks/people` | U et + | personnes à qui confier une tâche : `{id, name, me}` (comptes actifs, ni auditeurs ni désactivés) |
+| GET | `/tasks/templates` | U et + | modèles de circuit : `{key, name, description, steps: [{kind, title}]}` |
+| GET | `/tasks/summary` | U et + | `{open, unseen, overdue}` pour la personne |
+| GET | `/tasks?view=moi\|confiees\|circuits\|toutes&etat=ouvertes\|closes\|toutes&message_id=` | U et + | tâches visibles (`toutes` : administrateur) ; `message_id` : ce qui a été créé depuis cette réponse (auteur de la conversation) ; chaque tâche porte `can: {edit, status, decide, delete, comment}` ; circuits pour `view=circuits` |
+| GET | `/tasks/{id}` | visible | détail, fil d'activité, étapes du circuit ; marque la tâche vue pour la personne affectée ; document lié montré seulement s'il est lisible |
+| POST | `/tasks` | U et + | `{title, description?, kind: tache\|validation, priority?, due_date?, assignee_id?, document_id?, message_id?, origin?}` ; audit `task.create` |
+| PATCH | `/tasks/{id}` | auteur, OA | titre, description, priorité, échéance (`clear_due_date`), personne affectée ; audit `task.update` / `task.assign` |
+| POST | `/tasks/{id}/status` | affectée, auteur, OA | `{status}` ; une étape terminée ouvre la suivante ; audit `task.status` |
+| POST | `/tasks/{id}/decision` | personne affectée | `{decision: approuve\|corrections\|refuse, comment?}` (commentaire obligatoire sauf approbation) ; audit `task.decision` |
+| POST | `/tasks/{id}/comments` | visible | `{body}` (2 000 caractères) ; audit `task.comment` |
+| DELETE | `/tasks/{id}` | auteur, OA | hors circuit seulement ; audit `task.delete` |
+| POST | `/workflows` | U et + | `{title, description?, template?, document_id?, message_id?, steps: [{kind, title, description?, assignee_id, due_date?}]}` (2 à 8 étapes) ; audit `workflow.create` |
+| GET | `/workflows/{id}` | participant, OA | circuit, étapes, fil d'activité |
+| POST | `/workflows/{id}/cancel` | auteur, OA | `{comment?}` ; étapes ouvertes annulées ; audit `workflow.cancel` |
+| POST | `/messages/{id}/actions` | auteur de la conversation | actions suggérées `{items: [{type, title, due_date, priority, detail, template?}], available, cached}` (4 au plus, échéance gardée seulement si la date figure dans la réponse) ; calculées une fois puis gardées ; 409 `message.masked` si la réponse est masquée ; audit `actions.suggest` |
 
 ### Modèles IA (phase 5)
 
