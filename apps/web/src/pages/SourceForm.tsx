@@ -17,13 +17,44 @@ type Detail = {
     delegated_user?: string;
     shared_drive_ids?: string[];
     public_links?: string;
+    tenant_id?: string;
+    client_id?: string;
+    sites?: string[];
+    drive_ids?: string[];
+    onedrive_users?: string[];
+    site_groups?: Record<string, string>;
+    organization_links?: string;
   };
   inherit_space_access: boolean;
   space: { id: string; name: string };
   handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
-/** Création ou modification d'une source « fichiers locaux » ou « Google Drive » (§10.5, ADR-0032). */
+type Kind = "local_files" | "google_drive" | "microsoft365";
+
+const toLines = (v: FormDataEntryValue | null) =>
+  String(v ?? "")
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** « Nom du groupe = identifiant » par ligne → correspondances des groupes SharePoint (ADR-0066). */
+function parseGroups(v: FormDataEntryValue | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of toLines(v)) {
+    const i = line.lastIndexOf("=");
+    const name = i > 0 ? line.slice(0, i).trim() : "";
+    const id = i > 0 ? line.slice(i + 1).trim() : "";
+    if (!name || !id) throw new Error(s.m365GroupsInvalid(line));
+    out[name] = id;
+  }
+  return out;
+}
+
+/**
+ * Création ou modification d'une source « fichiers locaux », « Google Drive »
+ * ou « Microsoft 365 » (§10.5, ADR-0032, ADR-0066).
+ */
 export function SourceForm({
   sourceId,
   kind: newKind = "local_files",
@@ -32,7 +63,7 @@ export function SourceForm({
   onCancel,
 }: {
   sourceId: string | null;
-  kind?: "local_files" | "google_drive";
+  kind?: Kind;
   allowedRoots: string[];
   onDone: (message: string) => void;
   onCancel: () => void;
@@ -60,9 +91,14 @@ export function SourceForm({
   }
   const kind = detail.data?.kind ?? newKind;
   const drive = kind === "google_drive";
+  const m365 = kind === "microsoft365";
   const save = useMutation({
     mutationFn: async (f: FormData) => {
-      const message = drive ? await saveDrive(f) : await saveLocal(f);
+      const message = m365
+        ? await saveM365(f)
+        : drive
+          ? await saveDrive(f)
+          : await saveLocal(f);
       const before = detail.data?.handwriting?.enabled ?? false;
       const wanted = Boolean(f.get("handwriting"));
       if (sourceId && detail.data?.handwriting && wanted !== before) {
@@ -144,8 +180,55 @@ export function SourceForm({
     return s.created;
   }
 
+  async function saveM365(f: FormData): Promise<string> {
+    const config = {
+      tenant_id: String(f.get("tenant") ?? "").trim(),
+      client_id: String(f.get("client") ?? "").trim(),
+      sites: toLines(f.get("sites")),
+      drive_ids: toLines(f.get("driveIds")),
+      onedrive_users: toLines(f.get("onedrive")),
+      site_groups: parseGroups(f.get("groups")),
+      organization_links: f.get("org") ? "space" : "ignore",
+    };
+    if (config.sites.length === 0 && config.onedrive_users.length === 0)
+      throw new Error(s.m365ScopeRequired);
+    const secret = String(f.get("secret") ?? "").trim();
+    const credentials = secret ? { client_secret: secret } : undefined;
+    const name = String(f.get("name") ?? "").trim();
+    const inherit = Boolean(f.get("inherit"));
+    if (sourceId) {
+      if (credentials)
+        await put(`/sources/${sourceId}/credentials`, { credentials });
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, {
+        name,
+        config,
+        inherit_space_access: inherit,
+      });
+      return r.resync ? s.updatedResync : s.updated;
+    }
+    if (!credentials) throw new Error(s.m365SecretRequired);
+    const created = await post<{ id: string }>("/sources", {
+      kind: "microsoft365",
+      name,
+      space_id: f.get("space"),
+      config,
+      credentials,
+      inherit_space_access: inherit,
+    });
+    await post(`/sources/${created.id}/sync`, { mode: "full" });
+    return s.created;
+  }
+
   if (sourceId && !detail.data) return null;
   const d = detail.data;
+
+  const title = d
+    ? s.formEdit(d.name)
+    : m365
+      ? s.formNewM365
+      : drive
+        ? s.formNewDrive
+        : s.formNew;
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -154,14 +237,13 @@ export function SourceForm({
 
   return (
     <form
-      className="card card-pad form-grid"
+      className="card card-pad form-grid source-form"
       onSubmit={submit}
-      aria-label={d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}
+      aria-label={title}
     >
-      <h2 className="span-all">
-        {d ? s.formEdit(d.name) : drive ? s.formNewDrive : s.formNew}
-      </h2>
+      <h2 className="span-all">{title}</h2>
       {drive && <p className="small muted span-all">{s.driveIntro}</p>}
+      {m365 && <p className="small muted span-all">{s.m365Intro}</p>}
       {save.error && (
         <div className="alert alert-error span-all" role="alert">
           {(save.error as Error).message}
@@ -199,7 +281,117 @@ export function SourceForm({
           </select>
         )}
       </div>
-      {drive ? (
+      {m365 ? (
+        <>
+          <div className="field">
+            <label htmlFor="sf-tenant">{s.m365Tenant}</label>
+            <input
+              className="input mono"
+              id="sf-tenant"
+              name="tenant"
+              required
+              maxLength={100}
+              defaultValue={d?.config.tenant_id ?? ""}
+              placeholder="contoso.onmicrosoft.com"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <span className="small muted">{s.m365TenantHelp}</span>
+          </div>
+          <div className="field">
+            <label htmlFor="sf-client">{s.m365Client}</label>
+            <input
+              className="input mono"
+              id="sf-client"
+              name="client"
+              required
+              maxLength={100}
+              defaultValue={d?.config.client_id ?? ""}
+              placeholder="00000000-0000-0000-0000-000000000000"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <span className="small muted">{s.m365ClientHelp}</span>
+          </div>
+          <div className="field span-all">
+            <label htmlFor="sf-secret">{s.m365Secret}</label>
+            <input
+              className="input mono"
+              id="sf-secret"
+              name="secret"
+              type="password"
+              required={!d}
+              minLength={8}
+              maxLength={1024}
+              autoComplete="new-password"
+              spellCheck={false}
+            />
+            <span className="small muted">
+              {d?.credentials_configured ? s.m365SecretKept : s.m365SecretHelp}
+            </span>
+          </div>
+          <div className="field span-all">
+            <label htmlFor="sf-sites">{s.m365Sites}</label>
+            <textarea
+              className="input mono"
+              id="sf-sites"
+              name="sites"
+              rows={2}
+              defaultValue={(d?.config.sites ?? []).join("\n")}
+              placeholder="contoso.sharepoint.com/sites/Juridique"
+            />
+            <span className="small muted">{s.m365SitesHelp}</span>
+          </div>
+          <div className="field span-all">
+            <label htmlFor="sf-onedrive">{s.m365OneDrive}</label>
+            <textarea
+              className="input mono"
+              id="sf-onedrive"
+              name="onedrive"
+              rows={2}
+              defaultValue={(d?.config.onedrive_users ?? []).join("\n")}
+              placeholder="alice@contoso.com"
+            />
+            <span className="small muted">{s.m365OneDriveHelp}</span>
+          </div>
+          <details className="span-all m365-more">
+            <summary>{s.m365Advanced}</summary>
+            <div className="field">
+              <label htmlFor="sf-driveids">{s.m365DriveIds}</label>
+              <textarea
+                className="input mono"
+                id="sf-driveids"
+                name="driveIds"
+                rows={2}
+                defaultValue={(d?.config.drive_ids ?? []).join("\n")}
+              />
+              <span className="small muted">{s.m365DriveIdsHelp}</span>
+            </div>
+            <div className="field">
+              <label htmlFor="sf-groups">{s.m365Groups}</label>
+              <textarea
+                className="input mono"
+                id="sf-groups"
+                name="groups"
+                rows={3}
+                defaultValue={Object.entries(d?.config.site_groups ?? {})
+                  .map(([k, v]) => `${k} = ${v}`)
+                  .join("\n")}
+                placeholder="Membres de Juridique = 00000000-0000-0000-0000-000000000000"
+              />
+              <span className="small muted">{s.m365GroupsHelp}</span>
+            </div>
+          </details>
+          <label className="check span-all">
+            <input
+              type="checkbox"
+              name="org"
+              defaultChecked={d?.config.organization_links === "space"}
+            />
+            {s.m365OrgLinks}
+          </label>
+        </>
+      ) : drive ? (
         <>
           <div className="field">
             <label htmlFor="sf-delegated">{s.driveDelegated}</label>

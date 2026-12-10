@@ -254,6 +254,14 @@ def main() -> int:
         secrets=SecretBox(secrets.token_bytes(32)),  # clé maîtresse jetable (démonstration)
     )
     state.oauth_transport = fake_directory_transport()
+    # Microsoft 365 (ADR-0066) : faux Microsoft Graph, rien ne sort vers Microsoft.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "microsoft365"))
+    import urag_connector_microsoft365 as m365
+    from fake_graph import FakeGraph
+
+    graph = FakeGraph()
+    graph.add_file("Bail commercial.txt", "Bail commercial : loyer annuel de 24 000 euros.")
+    m365.TRANSPORT = graph.transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 

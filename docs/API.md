@@ -78,7 +78,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | PUT | `/spaces/{id}/grants` | OA, SA | utilisateurs et groupes autorisés |
 | GET | `/me/spaces` | U et + | espaces dont on est membre (le sien s'appelle « Mes documents », `kind: personnel`) ; un administrateur des documents voit aussi les autres espaces partagés (`member: false`), jamais l'espace personnel d'autrui |
 | GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur |
-| POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `credentials` chiffrés, jamais renvoyés |
+| POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365` (ADR-0066 : `config` validée par le connecteur, 422 si un secret y figure) ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
 | DELETE | `/sources/{id}` | DA, OA, SA | retire de l'index (tâche) ; **ne touche jamais la source d'origine** |
@@ -91,7 +91,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
-| PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service) ; jamais renvoyés (`credentials_configured`) |
+| PUT | `/sources/{id}/credentials` | DA, OA | `{credentials}` : identifiants chiffrés (Google Drive : clé JSON du compte de service ; Microsoft 365 : `{client_secret}`, 8 à 1024 caractères) ; jamais renvoyés (`credentials_configured`) |
 | GET | `/me/documents` | U et + | « Mes documents » (ADR-0038) : `{enabled, max_documents, max_size_mb, formats, used, items[{name, size_bytes, status, detail}], source_id, naming_rule}` ; `naming_rule` : règle de nommage par défaut de l'organisation (renommage assisté de ses dépôts, ADR-0040), ou `null` |
 | POST | `/me/documents?name=<fichier>` | U et + | contenu brut du fichier dans le corps ; 201 `{name, size_bytes, status}` ; 403 fermé, 409 plafond ou nom déjà pris, 413 trop gros, 422 format |
 | DELETE | `/me/documents/{nom}` | U et + | supprime le fichier et le retire de l'index (synchronisation demandée) |

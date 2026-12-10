@@ -98,6 +98,7 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 |---|---|
 | **Dossier de documents** (fichiers locaux) | autorisations de l'espace, si la case est cochée ; sinon **personne** |
 | **Google Drive** (Google Workspace, Drive partagés) | partages de chaque fichier dans Google, via la correspondance des comptes |
+| **Microsoft 365** (sites SharePoint, OneDrive) | partages de chaque fichier dans Microsoft 365, via l'annuaire Entra |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Mon compte ») | visible de son propriétaire seul |
 
 **Ajouter un dossier** : nom, espace, dossiers à indexer (un par ligne). Seuls les dossiers
@@ -107,6 +108,27 @@ bouton **Parcourir…**). « Créer et synchroniser » lance la première indexa
 **Ajouter un Google Drive** (Workspace) : compte de service Google Cloud avec délégation au niveau
 du domaine, administrateur Google Workspace délégué, fichier de clé JSON (chiffré, jamais
 réaffiché), identifiants des Drive partagés (vide : tout ce que voit le compte délégué).
+
+**Ajouter SharePoint / OneDrive** (Microsoft 365) : à préparer une fois dans le centre
+d'administration Microsoft Entra, par un administrateur du locataire.
+
+1. **Inscriptions d'applications → Nouvelle inscription** : nom « Ragoria », comptes de cet
+   annuaire uniquement, sans adresse de redirection.
+2. **Autorisations d'API → Ajouter → Microsoft Graph → Autorisations d'application** :
+   `Sites.Read.All`, `Files.Read.All`, `User.Read.All`, `GroupMember.Read.All`, puis
+   **Accorder le consentement administrateur**.
+3. **Certificats et secrets → Nouveau secret client** : copiez la **valeur** (elle n'est affichée
+   qu'une fois) et notez sa date d'expiration.
+4. Dans Ragoria : locataire (identifiant ou domaine `….onmicrosoft.com`), identifiant de
+   l'application, secret, puis les **sites** (`contoso.sharepoint.com/sites/Juridique`) et/ou les
+   **OneDrive** (adresse de connexion de la personne). Ragoria ne lit que ce qui est nommé.
+
+Réglages avancés : limiter à certaines bibliothèques ; relier un groupe SharePoint à un groupe
+Entra (« Membres de Juridique = identifiant ») — un groupe SharePoint non relié n'ouvre aucun droit.
+Les liens anonymes sont toujours ignorés ; les liens « toute l'organisation » le sont aussi, sauf
+case cochée. Avant l'expiration du secret, créez-en un nouveau dans Entra et saisissez-le dans
+**Modifier** (l'ancien reste utilisé tant que le champ est vide). « Tester la connexion » affiche
+les bibliothèques trouvées.
 
 Actions sur une source :
 

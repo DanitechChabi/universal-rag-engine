@@ -268,8 +268,30 @@ Configuration (`config`) : `mode`, `delegated_user`, `shared_drive_ids`, `public
 (`credentials`), chiffrés. Statut : **développé et testé contre un faux Google ; essai sur un vrai
 Google Workspace à faire.**
 
-## 6. Connecteurs futurs
+## 6. Connecteur Microsoft 365 : SharePoint et OneDrive (ADR-0066)
 
-Alfresco, SharePoint, OneDrive, Nextcloud, SFTP, S3, bases SQL : même
+Tout passe par **Microsoft Graph v1.0**, d'après la documentation officielle Microsoft Learn ;
+aucun point d'accès n'est supposé.
+
+| Point | Comportement |
+|---|---|
+| Authentification | application inscrite dans Microsoft Entra, flux *client credentials* (`/oauth2/v2.0/token`, portée `https://graph.microsoft.com/.default`) ; secret client chiffré, jamais renvoyé |
+| Autorisations d'application | `Sites.Read.All`, `Files.Read.All`, `User.Read.All`, `GroupMember.Read.All`, avec consentement administrateur ; lecture seule |
+| Périmètre | **nommé explicitement** : sites (`sites`, « hôte/chemin ») et OneDrive d'utilisateurs (`onedrive_users`) ; option `drive_ids` pour limiter aux bibliothèques choisies. Sans site ni OneDrive, la configuration est refusée |
+| Identités | annuaire Entra : utilisateurs actifs, groupes, membres transitifs ; identifiant externe = identifiant d'objet Entra |
+| Droits | `permissions` de chaque élément : utilisateur et groupe Entra retenus ; groupe SharePoint seulement s'il est relié par l'administrateur (`site_groups`) ; lien anonyme **toujours ignoré** ; lien « organisation » ignoré par défaut (option : espace) ; permission expirée ignorée ; aucun droit retenu ⇒ document invisible |
+| Contenu | `/content` suit la redirection vers l'adresse préauthentifiée **sans** jeton ; taille plafonnée (`max_bytes`) ; jeton jamais envoyé hors de `graph.microsoft.com` |
+| Changements | requête `delta` par bibliothèque toutes les 15 min (lien `@odata.deltaLink` conservé) ; réponse 410 : énumération reprise ; contrôle complet quotidien |
+| Limitation | 429 : une nouvelle tentative si `Retry-After` ≤ 30 s, sinon erreur temporaire |
+
+Configuration (`config`) : `tenant_id`, `client_id`, `sites`, `onedrive_users`, `drive_ids`,
+`site_groups` (nom du groupe SharePoint → identifiant du groupe Entra), `organization_links`
+(`ignore` | `space`), `include_extensions`, `max_bytes`. Identifiants : `{"client_secret": "…"}`.
+Statut : **développé et testé contre un faux Microsoft Graph ; non déclaré opérationnel avant un
+essai sur un vrai locataire Microsoft 365.**
+
+## 7. Connecteurs futurs
+
+Notion et Slack (prochains, d'après leur documentation officielle), Alfresco, Nextcloud, SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la
 traduction des droits ; la règle « incertain ⇒ invisible » s'applique à tous.

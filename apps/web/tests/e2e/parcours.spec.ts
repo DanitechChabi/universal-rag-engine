@@ -622,6 +622,45 @@ test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async
   await expect(google.getByText("Connexion Google enregistrée.")).toBeVisible();
 });
 
+test("Microsoft 365 : source SharePoint, secret chiffré, connexion testée (ADR-0066)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Ajouter SharePoint / OneDrive" }).click();
+  const form = page.getByRole("form", { name: /Microsoft 365/ });
+  await expect(form.getByText(/Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All/)).toBeVisible();
+  await expect(form.getByLabel("Secret client")).toHaveAttribute("type", "password");
+  await form.getByLabel("Nom").fill("SharePoint Juridique");
+  await form.getByLabel("Locataire (tenant)").fill("contoso.onmicrosoft.com");
+  await form.getByLabel("Identifiant de l'application (client)").fill("app-ragoria");
+  await form.getByLabel("Secret client").fill("secret-de-test");
+  // Ni site ni OneDrive : refusé avant tout envoi.
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(form.getByRole("alert")).toContainText("au moins un site SharePoint ou un OneDrive");
+  // Correspondance de groupe illisible : refusée aussi.
+  await form.getByLabel("Sites SharePoint (un par ligne)").fill("contoso.sharepoint.com/sites/Juridique");
+  await form.getByText("Réglages avancés").click();
+  await form.getByLabel("Groupes SharePoint → groupes Entra").fill("sans signe égal");
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(form.getByRole("alert")).toContainText("Ligne illisible");
+  await form.getByLabel("Groupes SharePoint → groupes Entra").fill("Membres de Juridique = g-juridique");
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
+  const row = page.getByRole("row", { name: /SharePoint Juridique/ });
+  await expect(row.getByText("Microsoft 365")).toBeVisible();
+  await row.getByRole("button", { name: "Tester la connexion" }).click();
+  await expect(page.getByText(/Juridique · Documents/)).toBeVisible();
+  // Modification : le secret n'est jamais réaffiché, il reste enregistré.
+  await row.getByRole("button", { name: "Modifier" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await expect(edit.getByLabel("Secret client")).toHaveValue("");
+  await expect(edit.getByLabel("Secret client")).not.toHaveAttribute("required", "");
+  await expect(edit.getByText(/Secret enregistré \(chiffré\)/)).toBeVisible();
+  await expect(edit.getByLabel("Sites SharePoint (un par ligne)")).toHaveValue("contoso.sharepoint.com/sites/Juridique");
+  await edit.getByText("Réglages avancés").click();
+  await expect(edit.getByLabel("Groupes SharePoint → groupes Entra")).toHaveValue(/Membres de Juridique = g-juridique/i);
+  await edit.getByRole("button", { name: "Annuler" }).click();
+});
+
 test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {
   await page.goto("/connexion");
   await page.getByLabel("Identifiant").fill(info().admin);
