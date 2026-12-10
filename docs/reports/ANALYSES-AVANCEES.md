@@ -52,7 +52,7 @@ de la personne.
 - pytest (cœur, services, intégration) : **317 réussis**, 3 ignorés (Tika, initdb en root, Ollama
   absents de cet environnement) ; dont 5 unitaires et 4 d'intégration nouveaux.
 - vitest : **58 réussis** ; `tsc` et `vite build` : sans erreur.
-- Playwright : test « analyses avancées » réussi du premier coup ; suite complète : voir §6.
+- Playwright : test « analyses avancées » réussi du premier coup ; suite complète : **49 réussis sur 49** (4,2 min).
 - Captures vérifiées à 1366 × 860 (clair et sombre) et 393 × 851 : menu des analyses, démarche en
   direct et repliée, sources avec « Comparer », relevé des versions, éditeur d'agent.
 
@@ -84,7 +84,9 @@ de la personne.
 
 ## 6. Suite complète Playwright
 
-Résultat ajouté à la fin de l'exécution.
+49 tests réussis sur 49, sans relance : aucune régression sur les phases précédentes (assistant,
+agents, téléphone, Android, recherche web, discussion…). Le test instable signalé dans le compte
+rendu des agents a réussi cette fois aussi.
 
 ## 7. Suite proposée
 
