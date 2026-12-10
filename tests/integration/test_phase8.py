@@ -305,7 +305,7 @@ def test_14_ecran_de_connexion_public(env):
     dans cette base de test : aucun nom affiché (on ne révèle pas les organisations hébergées)."""
     r = env["client"].get("/api/v1/auth/login-page")
     assert r.status_code == 200
-    assert r.json() == {"organization": None, "recovery": {"enabled": True, "help": None}, "oauth": []}
+    assert r.json() == {"organization": None, "recovery": {"enabled": True, "help": None}, "oauth": [], "sso": None}
 
 
 def test_15_recuperation_de_compte_par_code(env, database):
@@ -963,7 +963,7 @@ def test_34_connexion_externe_google_github(env, database):
 
     # Fermé par défaut ; activation impossible sans identifiant et secret ; secret jamais renvoyé.
     providers = c.get("/api/v1/admin/auth/providers", headers=env["admin_a"]).json()["items"]
-    assert {p["provider"]: p["enabled"] for p in providers} == {"google": False, "github": False}
+    assert {p["provider"]: p["enabled"] for p in providers} == {"google": False, "github": False, "oidc": False}
     assert providers[0]["redirect_uri"].endswith("/api/v1/auth/oauth/google/callback")
     url = "/api/v1/admin/auth/providers/google"
     assert c.put(url, headers=env["admin_a"], json={"enabled": True, "client_id": "id"}).status_code == 422

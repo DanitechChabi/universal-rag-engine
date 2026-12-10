@@ -1,4 +1,5 @@
-"""Connexion par un fournisseur d'identité externe : Google, GitHub (ADR-0031).
+"""Connexion par un fournisseur d'identité externe : Google, GitHub (ADR-0031), annuaire d'entreprise OpenID
+Connect (ADR-0064, `urag_core.sso`).
 
 Fermé par défaut : un fournisseur n'apparaît sur l'écran de connexion qu'une fois configuré et activé
 par un administrateur (identifiant et secret de l'application déclarée chez le fournisseur, secret
@@ -22,20 +23,31 @@ from typing import Literal
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from urag_core.ai.catalog import read_secret
 from urag_core.audit import record
+from urag_core.sso import (
+    SsoError,
+    check_claims,
+    check_discovery,
+    discovery_url,
+    id_token_claims,
+    normalize_issuer,
+    person_from,
+    resolve_account,
+)
 
 from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 from .auth import _client_ip, _open_session, _set_cookies, check_ip_limit
+from .license import check_limit
 
 router = APIRouter(tags=["auth"])
 
-Provider = Literal["google", "github"]
+Provider = Literal["google", "github", "oidc"]
 PROVIDERS: dict[str, dict[str, str]] = {
     "google": {
         "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
@@ -50,6 +62,7 @@ PROVIDERS: dict[str, dict[str, str]] = {
         "scope": "user:email",
     },
 }
+OIDC_SCOPE = "openid email profile"
 STATE_COOKIE = "urag_oauth"
 STATE_PATH = "/api/v1/auth/oauth"
 STATE_TTL_S = 600
@@ -113,6 +126,9 @@ def start(provider: Provider, request: Request, state: AppState = Depends(get_st
         raise problem(404, "oauth.disabled", "Connexion par ce fournisseur non activée")
     with state.db.org(page.org_id) as conn:
         config = _config(conn, page.org_id, provider) or {}
+    authorize = (config.get("endpoints") or {}).get("authorization") if provider == "oidc" else None
+    if provider == "oidc" and not authorize:
+        raise problem(404, "oauth.disabled", "Connexion par l'annuaire non configurée")
     verifier = secrets.token_urlsafe(48)
     payload = {
         "p": provider,
@@ -127,17 +143,21 @@ def start(provider: Provider, request: Request, state: AppState = Depends(get_st
         "client_id": config.get("client_id", ""),
         "redirect_uri": redirect_uri(request, state, provider),
         "response_type": "code",
-        "scope": PROVIDERS[provider]["scope"],
+        "scope": OIDC_SCOPE if provider == "oidc" else PROVIDERS[provider]["scope"],
         "state": payload["s"],
         "code_challenge": challenge,
         "code_challenge_method": "S256",
     }
+    if provider == "oidc":
+        params["nonce"] = payload["n"]
     if provider == "google":
         params |= {"nonce": payload["n"], "prompt": "select_account"}
         domains = config.get("allowed_domains") or []
         if len(domains) == 1:
             params["hd"] = domains[0]  # simple préférence d'affichage ; le domaine est revérifié au retour
-    response = RedirectResponse(f"{PROVIDERS[provider]['authorize']}?{urlencode(params)}", status_code=302)
+    base = authorize or PROVIDERS[provider]["authorize"]
+    sep = "&" if "?" in base else "?"
+    response = RedirectResponse(f"{base}{sep}{urlencode(params)}", status_code=302)
     # SameSite=Lax : le cookie doit revenir avec la redirection du fournisseur (navigation entre sites).
     response.set_cookie(
         STATE_COOKIE,
@@ -193,6 +213,8 @@ def callback(
         if not config.get("enabled"):
             return _back("disabled")
         secret = read_secret(conn, state.secrets, org_id, config.get("secret_id"), _purpose(provider))
+    if provider == "oidc":
+        return _oidc_callback(request, state, org_id, config, secret or "", code, saved, ip)
     try:
         with httpx.Client(timeout=HTTP_TIMEOUT_S, transport=state.oauth_transport) as client:
             token = (
@@ -252,6 +274,73 @@ def callback(
     return response
 
 
+def _oidc_callback(request: Request, state: AppState, org_id: uuid.UUID, config: dict, secret: str, code: str,
+                   saved: dict, ip: str | None):  # fmt: skip
+    """Retour de l'annuaire d'entreprise (ADR-0064) : jeton d'identité reçu du point de jeton en TLS, contrôlé
+    (émetteur, destinataire, expiration, nonce), puis compte rattaché, retrouvé par adresse ou créé."""
+    issuer = config.get("issuer") or ""
+    endpoints = config.get("endpoints") or {}
+
+    def refuse(motif: str):
+        with state.db.org(org_id) as conn:
+            record(conn, org_id, "auth.login", outcome="failure", ip=ip, details={"methode": "sso", "motif": motif})
+        return _back(motif)
+
+    try:
+        with httpx.Client(timeout=HTTP_TIMEOUT_S, transport=state.oauth_transport) as client:
+            tokens = (
+                client.post(
+                    endpoints["token"],
+                    data={
+                        "client_id": config.get("client_id", ""),
+                        "client_secret": secret,
+                        "code": code,
+                        "redirect_uri": redirect_uri(request, state, "oidc"),
+                        "grant_type": "authorization_code",
+                        "code_verifier": saved["v"],
+                    },
+                    headers={"Accept": "application/json"},
+                )
+                .raise_for_status()
+                .json()
+            )
+            claims = id_token_claims(tokens.get("id_token") or "")
+            check_claims(claims, issuer, config.get("client_id", ""), str(saved.get("n", "")))
+            userinfo = None
+            if not claims.get("email") and endpoints.get("userinfo") and tokens.get("access_token"):
+                userinfo = (
+                    client.get(
+                        endpoints["userinfo"],
+                        headers={"Authorization": f"Bearer {tokens['access_token']}", "Accept": "application/json"},
+                    )
+                    .raise_for_status()
+                    .json()
+                )
+            person = person_from(claims, userinfo if isinstance(userinfo, dict) else None)
+    except SsoError as e:
+        return refuse(e.code)
+    except (httpx.HTTPError, ValueError, KeyError):
+        return _back("error")
+    try:
+        with state.db.org(org_id) as conn:
+            user_id, created = resolve_account(
+                conn, org_id, issuer, person, config, before_create=lambda c: check_limit(c, "users")
+            )
+            conn.execute(
+                text("UPDATE users SET failed_logins = 0, last_login_at = now() WHERE id = :u"), {"u": user_id}
+            )
+            access, refresh, _ = _open_session(conn, state, org_id, user_id, uuid.uuid4(), request)
+            record(conn, org_id, "auth.login", actor=user_id, ip=ip, details={"methode": "sso", "cree": created})
+    except SsoError as e:
+        return refuse(e.code)
+    except HTTPException:
+        return refuse("license")
+    response = RedirectResponse("/", status_code=303)
+    response.delete_cookie(STATE_COOKIE, path=STATE_PATH)
+    _set_cookies(response, state, access, refresh)
+    return response
+
+
 # — administration —
 
 
@@ -261,6 +350,11 @@ class ProviderIn(BaseModel):
     client_secret: str | None = Field(default=None, max_length=500)  # absent : secret inchangé
     allowed_domains: list[str] = Field(default_factory=list, max_length=20)
     drive_personal: bool = False  # Google : les utilisateurs peuvent connecter leur Drive personnel (ADR-0032)
+    # Annuaire d'entreprise (ADR-0064)
+    label: str = Field(default="", max_length=60)
+    issuer: str = Field(default="", max_length=500)
+    jit: bool = False  # création du compte à la première connexion
+    enforce: bool = False  # SSO obligatoire (sauf administrateurs)
 
     @field_validator("allowed_domains")
     @classmethod
@@ -278,7 +372,7 @@ def list_providers(
 ):
     with state.db.org(user.org_id) as conn:
         items = []
-        for provider in PROVIDERS:
+        for provider in (*PROVIDERS, "oidc"):
             config = _config(conn, user.org_id, provider) or {}
             items.append(
                 {
@@ -295,6 +389,17 @@ def list_providers(
                     )
                     if provider == "google"
                     else None,
+                    **(
+                        {
+                            "label": config.get("label") or "",
+                            "issuer": config.get("issuer") or "",
+                            "jit": bool(config.get("jit")),
+                            "enforce": bool(config.get("enforce")),
+                            "discovered": bool(config.get("endpoints")),
+                        }
+                        if provider == "oidc"
+                        else {}
+                    ),
                 }
             )
     return {"items": items}
@@ -330,12 +435,16 @@ def update_provider(
             secret_id = str(new_id)
         if body.enabled and (not body.client_id.strip() or not secret_id):
             raise problem(422, "oauth.incomplete", "Identifiant et secret de l'application requis pour activer")
+        extra: dict = {}
+        if provider == "oidc":
+            extra = _oidc_settings(state, body, current)
         value = {
             "enabled": body.enabled,
             "client_id": body.client_id.strip(),
             "secret_id": secret_id,
             "allowed_domains": body.allowed_domains,
             "drive_personal": body.drive_personal and provider == "google",
+            **extra,
         }
         conn.execute(
             text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
@@ -354,5 +463,64 @@ def update_provider(
                 "actif": body.enabled,
                 "domaines": body.allowed_domains,
                 "secret_change": bool(body.client_secret),
+                **({"creation": body.jit, "obligatoire": body.enforce} if provider == "oidc" else {}),
             },
         )
+
+
+def _discover(state: AppState, issuer: str) -> dict:
+    try:
+        with httpx.Client(timeout=HTTP_TIMEOUT_S, transport=state.oauth_transport) as client:
+            document = client.get(discovery_url(issuer), headers={"Accept": "application/json"}).raise_for_status()
+            return check_discovery(issuer, document.json())
+    except SsoError as e:
+        raise problem(422, f"sso.{e.code}", str(e)) from e
+    except (httpx.HTTPError, ValueError) as e:
+        raise problem(422, "sso.unreachable", "Document de découverte de l'annuaire illisible ou injoignable") from e
+
+
+def _oidc_settings(state: AppState, body: ProviderIn, current: dict) -> dict:
+    """Réglages propres à l'annuaire : émetteur vérifié par découverte avant toute activation."""
+    issuer = ""
+    if body.issuer.strip():
+        try:
+            issuer = normalize_issuer(body.issuer)
+        except SsoError as e:
+            raise problem(422, f"sso.{e.code}", str(e)) from e
+    if body.enabled and not issuer:
+        raise problem(422, "sso.bad_issuer", "Émetteur de l'annuaire requis pour activer")
+    if body.jit and not body.allowed_domains:
+        raise problem(422, "sso.jit_domains", "La création à la première connexion exige des domaines autorisés")
+    endpoints = current.get("endpoints") if issuer and issuer == current.get("issuer") else None
+    if issuer and (body.enabled or endpoints is None):
+        endpoints = _discover(state, issuer)
+    return {
+        "label": body.label.strip() or "Annuaire de l'entreprise",
+        "issuer": issuer,
+        "endpoints": endpoints,
+        "jit": body.jit,
+        "enforce": body.enforce and body.enabled,
+    }
+
+
+class DiscoverIn(BaseModel):
+    issuer: str = Field(min_length=8, max_length=500)
+
+
+@router.post("/admin/auth/providers/oidc/discover")
+def discover(body: DiscoverIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
+    """« Vérifier » : lit le document de découverte sans rien enregistrer."""
+    try:
+        issuer = normalize_issuer(body.issuer)
+    except SsoError as e:
+        raise problem(422, f"sso.{e.code}", str(e)) from e
+    endpoints = _discover(state, issuer)
+    return {"issuer": issuer, "endpoints": endpoints}
+
+
+def sso_settings(conn, org_id) -> dict:
+    """Annuaire d'entreprise activé : nom du bouton et SSO obligatoire (écran de connexion, mot de passe)."""
+    config = _config(conn, org_id, "oidc") or {}
+    if not config.get("enabled") or not config.get("endpoints"):
+        return {}
+    return {"label": config.get("label") or "Annuaire de l'entreprise", "required": bool(config.get("enforce"))}

@@ -51,11 +51,18 @@ def _recovery(value) -> dict:
 def login_page(state: AppState = Depends(get_state)):
     """Informations publiques de l'écran de connexion (§10.2)."""
     with state.db.anonymous() as conn:
-        row = conn.execute(text("SELECT organization, recovery, oauth FROM urag_login_page()")).first()
+        row = conn.execute(text("SELECT org_id, organization, recovery, oauth FROM urag_login_page()")).first()
+    sso: dict = {}
+    if row is not None and "oidc" in (row.oauth or []):
+        from .oauth import sso_settings
+
+        with state.db.org(row.org_id) as conn:
+            sso = sso_settings(conn, row.org_id)
     return {
         "organization": row.organization if row else None,
         "recovery": _recovery(row.recovery if row else None),
         "oauth": list(row.oauth or []) if row else [],  # fournisseurs d'identité externes activés (ADR-0031)
+        "sso": sso or None,  # annuaire d'entreprise (ADR-0064) : {label, required}
     }
 
 

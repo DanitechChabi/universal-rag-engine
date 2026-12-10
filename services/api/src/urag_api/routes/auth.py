@@ -108,6 +108,21 @@ def _set_cookies(response: Response, state: AppState, access: str, refresh: str)
     return csrf
 
 
+def sso_blocks(conn, org_id, user_id) -> bool:
+    """Vrai si l'organisation impose la connexion par l'annuaire et que le compte n'est pas administrateur."""
+    required = conn.execute(
+        text("""SELECT coalesce((value->>'enabled')::boolean AND (value->>'enforce')::boolean, false)
+                FROM settings WHERE org_id = :o AND key = 'auth.oauth.oidc'"""),
+        {"o": org_id},
+    ).scalar()
+    if not required:
+        return False
+    admin = conn.execute(
+        text("SELECT 1 FROM user_roles WHERE user_id = :u AND role IN ('org_admin', 'super_admin')"), {"u": user_id}
+    ).first()
+    return admin is None
+
+
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, state: AppState = Depends(get_state)):
     ip = _client_ip(request)
@@ -125,6 +140,7 @@ def login(body: LoginIn, request: Request, response: Response, state: AppState =
             text("SELECT failed_logins, locked_until FROM users WHERE id = :u FOR UPDATE"), {"u": account.user_id}
         ).one()
         locked = current.locked_until is not None and current.locked_until > now
+        sso_required = False
         ok = not locked and state.hasher.verify(account.password_hash, body.password) and account.status == "active"
         if locked:
             pass  # aucune vérification du mot de passe pendant le blocage
@@ -147,6 +163,18 @@ def login(body: LoginIn, request: Request, response: Response, state: AppState =
                 ip=_client_ip(request),
                 details={"failures": failures},
             )
+        elif sso_blocks(conn, account.org_id, account.user_id):
+            # SSO obligatoire (ADR-0064) : le mot de passe reste l'accès de secours des seuls administrateurs.
+            sso_required = True
+            record(
+                conn,
+                account.org_id,
+                "auth.login",
+                actor=account.user_id,
+                outcome="failure",
+                ip=_client_ip(request),
+                details={"motif": "sso_required"},
+            )
         else:
             conn.execute(
                 text("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = :u"),
@@ -154,6 +182,8 @@ def login(body: LoginIn, request: Request, response: Response, state: AppState =
             )
             access, refresh, roles = _open_session(conn, state, account.org_id, account.user_id, uuid.uuid4(), request)
             record(conn, account.org_id, "auth.login", actor=account.user_id, ip=_client_ip(request))
+    if sso_required:
+        raise problem(403, "auth.sso_required", "Connectez-vous avec l'annuaire de votre entreprise")
     if locked:
         raise problem(423, "auth.locked", "Compte temporairement verrouillé, réessayez plus tard")
     if not ok:

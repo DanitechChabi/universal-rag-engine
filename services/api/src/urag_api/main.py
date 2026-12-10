@@ -32,6 +32,7 @@ from .routes import (
     oauth,
     recovery,
     renaming,
+    scim,
     voice,
     workflows,
 )
@@ -84,6 +85,10 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
             headers=getattr(exc, "headers", None),  # ex. Retry-After
         )
 
+    @app.exception_handler(scim.ScimError)
+    async def scim_handler(request: Request, exc: scim.ScimError):  # RFC 7644 §3.12
+        return scim.scim_error_response(exc)
+
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
@@ -134,6 +139,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         indexing.router,
         agents.router,
         workflows.router,
+        scim.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:
