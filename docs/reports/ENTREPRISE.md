@@ -50,7 +50,8 @@ jamais être enfermé dehors.
 | vitest | 67 passés |
 | `tsc --noEmit`, `vite build` | sans erreur |
 | Playwright « entreprise » (2 parcours) et « connexion externe » | passés |
-| pytest complet, Playwright complet | en cours (résultats ajoutés au commit suivant) |
+| pytest complet (`core/tests services tests`) | 334 passés, 3 ignorés (Tika, initdb en root, Ollama absents de l'environnement) ; dont `test_entreprise.py` 2 et `test_sso.py` 4 |
+| Playwright complet | 52/52 passés (3,5 min) |
 
 ## 4. Anomalies rencontrées et corrigées
 
