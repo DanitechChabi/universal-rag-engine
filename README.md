@@ -58,3 +58,7 @@ database/        schéma de référence, migrations, tests
 infrastructure/  Docker, déploiement, supervision
 docs/            documentation et décisions
 ```
+
+## Licence
+
+Logiciel propriétaire © 2026 Archivexa, tous droits réservés. Voir [`LICENSE`](LICENSE).
