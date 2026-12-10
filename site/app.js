@@ -8,10 +8,10 @@
   // — Intro : courte, une seule fois par visite —
   var seen = false;
   try { seen = sessionStorage.getItem("ragoria.intro") === "1"; sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
-  // L'ouverture animée du logo (≈ 4 s) se joue en entier à la première visite ; « Passer » l'abrège.
+  // L'ouverture animée du logo (≈ 3,5 s) se joue en entier à la première visite ; « Passer » l'abrège.
   var opened = false;
   function open() { if (opened) return; opened = true; document.body.classList.remove("loading"); start(); }
-  setTimeout(open, reduce || seen ? 0 : 3900);
+  setTimeout(open, reduce || seen ? 0 : 3500);
   var skip = document.querySelector(".intro-skip");
   if (skip) skip.addEventListener("click", open);
 

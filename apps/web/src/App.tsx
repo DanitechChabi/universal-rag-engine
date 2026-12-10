@@ -36,7 +36,7 @@ function useIntro(): boolean {
         /* stockage indisponible : l'ouverture rejouera, sans conséquence */
       }
       setDone(true);
-    }, 3900);
+    }, 3500);
     return () => window.clearTimeout(id);
   }, [done]);
   return done;

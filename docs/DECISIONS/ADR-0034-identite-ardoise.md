@@ -17,7 +17,7 @@ le R apparaît, une lampe, les autres lettres, puis le A revient écraser un doc
   déplacement), pour être net à toutes les tailles et animable trait par trait :
   `wordmark.svg` (mot-symbole), `logo.svg` (monogramme R et point de lumière),
   `logo-think.svg` (R qui se retrace : l'IA prépare sa réponse), `logo-intro.svg` (ouverture).
-- **Ouverture animée** (≈ 4 s, SVG autonome, sans script), traitée comme une petite scène
+- **Ouverture animée** (remplacée par l'ADR-0065, version sobre) (≈ 4 s, SVG autonome, sans script), traitée comme une petite scène
   réelle : lettres pleines (épaisseur, face éclairée par la lampe, ombre portée au sol). Le R
   surgit du sol, une lampe suspendue descend et s'allume au-dessus d'une feuille posée au sol,
   les lettres G-O-R-I-A tombent avec leur poids (impact écrasé, rebond, repos, ombre qui grandit),

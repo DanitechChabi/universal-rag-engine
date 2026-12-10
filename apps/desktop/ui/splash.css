@@ -8,7 +8,7 @@ body {
   display: grid; place-items: center; user-select: none; -webkit-user-select: none; cursor: default;
 }
 .splash { width: min(440px, 88vw); text-align: center; animation: rise .6s ease-out both; }
-.intro { width: 340px; max-width: 88vw; height: auto; border-radius: 14px; box-shadow: 0 30px 80px rgb(0 0 0 / 55%); margin-bottom: 30px; }
+.intro { width: 380px; max-width: 88vw; height: auto; border-radius: 14px; box-shadow: 0 30px 80px rgb(0 0 0 / 55%); margin-bottom: 30px; }
 h1 { font-size: 30px; font-weight: 650; letter-spacing: -.02em; margin: 18px 0 4px; }
 .tagline { color: var(--muted); margin: 0 0 36px; font-size: 14px; }
 .panel { min-height: 120px; }

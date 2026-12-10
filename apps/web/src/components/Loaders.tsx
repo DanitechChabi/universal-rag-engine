@@ -2,11 +2,11 @@ import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 
-/** Ouverture : le logo s'écrit à la craie, la lampe s'allume, le A écrase la feuille (ADR-0034). */
+/** Ouverture : le mot s'écrit à la craie, le point d'or se pose, un reflet passe (ADR-0065). */
 export function PageLoader({ label = t.loading }: { label?: string }) {
   return (
     <div className="page-loader" role="status" aria-live="polite">
-      <img src="/logo-intro.svg" alt="" width={340} height={214} />
+      <img src="/logo-intro.svg" alt="" width={380} height={160} />
       <span className="page-loader-label">{label}</span>
     </div>
   );
