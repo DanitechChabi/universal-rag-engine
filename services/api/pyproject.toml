@@ -12,6 +12,7 @@ dependencies = [
     "python-docx>=1.1",
     "urag-connector-google-drive",
     "urag-connector-microsoft365",
+    "urag-connector-notion",
     "urag-connector-local-files",
 ]
 

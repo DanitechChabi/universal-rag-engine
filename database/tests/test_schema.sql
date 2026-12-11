@@ -528,4 +528,17 @@ UPDATE sources SET last_sync_at = now() - interval '16 minutes' WHERE kind = 'mi
 SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
     WHERE s.kind = 'microsoft365' AND NOT d.full_sync) = 1, 'Microsoft 365 : 15 minutes après, changements seuls');
 
+-- §24 Connecteur Notion (ADR-0068)
+INSERT INTO sources (org_id, space_id, name, kind, config) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'Wiki Notion', 'notion',
+   '{"root_pages": ["d093f1d2-0046-4ce7-8b36-e58a3f0d8043"]}');
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'notion') = 1, 'Notion : synchronisée par défaut');
+UPDATE sources SET last_sync_at = now() - interval '30 minutes', last_full_sync_at = now() WHERE kind = 'notion';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'notion') = 0, 'Notion : pas avant 60 minutes');
+UPDATE sources SET last_sync_at = now() - interval '61 minutes' WHERE kind = 'notion';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'notion') = 1, 'Notion : de nouveau après 60 minutes');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

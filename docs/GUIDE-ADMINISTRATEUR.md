@@ -99,6 +99,7 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Dossier de documents** (fichiers locaux) | autorisations de l'espace, si la case est cochée ; sinon **personne** |
 | **Google Drive** (Google Workspace, Drive partagés) | partages de chaque fichier dans Google, via la correspondance des comptes |
 | **Microsoft 365** (sites SharePoint, OneDrive) | partages de chaque fichier dans Microsoft 365, via l'annuaire Entra |
+| **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Mon compte ») | visible de son propriétaire seul |
 
 **Ajouter un dossier** : nom, espace, dossiers à indexer (un par ligne). Seuls les dossiers
@@ -130,9 +131,24 @@ case cochée. Avant l'expiration du secret, créez-en un nouveau dans Entra et s
 **Modifier** (l'ancien reste utilisé tant que le champ est vide). « Tester la connexion » affiche
 les bibliothèques trouvées.
 
+**Ajouter Notion** : à préparer une fois dans Notion, par un propriétaire de l'espace de travail.
+
+1. Dans le tableau de bord des intégrations de Notion (voir « Authorization » sur
+   developers.notion.com), créez une intégration **interne** ; capacités : **Lire le contenu**
+   seulement.
+2. Copiez le **jeton** de l'intégration (secret interne).
+3. Partagez chaque page racine à indexer avec l'intégration (menu de la page, connexions). Ses sous-pages
+   suivent ; une page non partagée reste invisible pour Ragoria.
+4. Dans Ragoria : nom, **espace réservé aux bonnes personnes**, jeton, liens des pages racines
+   (un par ligne). Cochez « Les personnes autorisées sur l'espace voient… » pour ouvrir les
+   documents : Notion ne dit pas qui peut lire chaque page, la case est donc décochée par défaut.
+
+Un bloc synchronisé répété dans plusieurs pages n'est indexé qu'une fois, dans sa page d'origine.
+Les bases de données ne sont pas encore lues. « Tester la connexion » affiche les pages racines.
+
 **Radiographie** (bouton sur chaque source) : combien de documents sont visibles par personne,
 une personne, 2 à 10, plus de 10 ; pourquoi les autres restent invisibles (comptes non reliés →
-« Relier les comptes », droits non retenus) ; partages écartés (liens anonymes, groupes SharePoint
+« Relier les comptes », droits non retenus, source non ouverte à l'espace, espace sans personne autorisée) ; partages écartés (liens anonymes, groupes SharePoint
 non reliés…). Pour un groupe SharePoint, Ragoria propose le groupe Entra au nom voisin : vérifiez,
 puis **Relier** ; les droits sont recalculés. La radiographie n'ouvre jamais rien d'elle-même.
 

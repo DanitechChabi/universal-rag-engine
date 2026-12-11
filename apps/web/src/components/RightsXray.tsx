@@ -18,7 +18,7 @@ type Xray = {
   documents: number;
   people: number;
   audience: Audience;
-  causes: { kind: "uncertain" | "closed" | "unlinked"; label: string; documents: number }[];
+  causes: { kind: "uncertain" | "closed" | "unlinked" | "empty_space"; label: string; documents: number }[];
   holders: { kind: "user" | "group" | "space"; name: string; documents: number }[];
   ignored: {
     kind: "sharepoint_group" | "link" | "unknown";
@@ -112,6 +112,11 @@ function Plate({ d, sourceId }: { d: Xray; sourceId: string }) {
                 <div>
                   <strong>{c.kind === "unlinked" ? x.unlinked : sentence(c.label)}</strong>
                   <p className="small muted">{x.causeHelp[c.kind]}</p>
+                  {c.kind === "empty_space" && (
+                    <Link className="btn small" to="/administration?onglet=espaces">
+                      {x.grantSpace}
+                    </Link>
+                  )}
                   {c.kind === "unlinked" && d.holders.length > 0 && (
                     <>
                       <ul className="xray-chips">

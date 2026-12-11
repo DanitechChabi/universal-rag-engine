@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-notion"
+version = "0.1.0"
+description = "Connecteur Notion (pages partagées avec une intégration interne), lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "httpx>=0.28"]
+
+[project.entry-points."urag.connectors"]
+notion = "urag_connector_notion:NotionConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

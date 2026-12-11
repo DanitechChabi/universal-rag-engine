@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -674,6 +674,43 @@ test("Microsoft 365 : source SharePoint, secret chiffré, connexion testée (ADR
   await edit.getByText("Réglages avancés").click();
   await expect(edit.getByLabel("Groupes SharePoint → groupes Entra")).toHaveValue(/Visiteurs de Juridique = g-juridique/i);
   await edit.getByRole("button", { name: "Annuler" }).click();
+});
+
+test("Notion : pages racines, jeton chiffré, fermé par défaut puis ouvert à l'espace (ADR-0068)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Ajouter Notion" }).click();
+  const form = page.getByRole("form", { name: /Notion/ });
+  await expect(form.getByText(/n'est indexé qu'une fois/)).toBeVisible();
+  await expect(form.getByRole("note")).toContainText("Notion ne dit pas qui peut lire chaque page");
+  await expect(form.getByLabel("Jeton de l'intégration interne")).toHaveAttribute("type", "password");
+  await expect(form.getByLabel(/Les personnes autorisées sur l'espace/)).not.toBeChecked(); // fermé par défaut
+  await form.getByLabel("Nom").fill("Wiki Notion");
+  await form.getByLabel("Espace", { exact: true }).selectOption({ label: "Juridique" });
+  await form.getByLabel("Jeton de l'intégration interne").fill(info().notion_token);
+  await form.getByLabel(/Pages racines/).fill(info().notion_root);
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
+  const row = page.getByRole("row", { name: /Wiki Notion/ });
+  await expect(row.getByText("Notion", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Tester la connexion" }).click();
+  await expect(page.getByText(/Connexion à Notion réussie : 1 page racine \(Wiki interne\)/)).toBeVisible();
+  // La radiographie dit pourquoi personne ne voit rien : la source n'est pas ouverte à l'espace.
+  await row.getByRole("button", { name: "Radiographie" }).click();
+  const xray = page.getByRole("region", { name: /Radiographie des droits\s: Wiki Notion/ });
+  await expect(xray.getByText(/(\d+) documents\s: \1 ne sont visibles par personne\./)).toBeVisible({ timeout: 20_000 });
+  await expect(xray.getByText("Source non ouverte aux personnes autorisées sur l'espace")).toBeVisible();
+  await xray.getByRole("button", { name: "Fermer" }).click();
+  // Modification : le jeton n'est jamais réaffiché ; on ouvre la source à l'espace.
+  await row.getByRole("button", { name: "Modifier" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await expect(edit.getByLabel("Jeton de l'intégration interne")).toHaveValue("");
+  await expect(edit.getByText(/Jeton enregistré \(chiffré\)/)).toBeVisible();
+  await expect(edit.getByLabel(/Pages racines/)).toHaveValue(info().notion_root);
+  await edit.getByLabel(/Les personnes autorisées sur l'espace/).check();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await row.getByRole("button", { name: "Radiographie" }).click();
+  await expect(xray.getByText(/documents, tous visibles par au moins une personne\./)).toBeVisible({ timeout: 30_000 });
 });
 
 test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {

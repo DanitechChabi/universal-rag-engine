@@ -20,12 +20,12 @@ type Source = {
 
 const s = t.sources;
 
-const NEW_FORMS = new Set(["new", "new-drive", "new-m365"]);
+const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion"]);
 
 export function Sources() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
-  const [form, setForm] = useState<"new" | "new-drive" | "new-m365" | string | null>(null); // nouvelle source ou identifiant modifié
+  const [form, setForm] = useState<"new" | "new-drive" | "new-m365" | "new-notion" | string | null>(null); // nouvelle source ou identifiant modifié
   const [xray, setXray] = useState<Source | null>(null); // radiographie des droits ouverte (ADR-0067)
   const sources = useQuery({
     queryKey: ["sources"],
@@ -71,6 +71,9 @@ export function Sources() {
         </div>
         {form === null && (
           <div className="row-actions">
+            <button className="btn" type="button" onClick={() => setForm("new-notion")}>
+              {s.addNotion}
+            </button>
             <button className="btn" type="button" onClick={() => setForm("new-m365")}>
               {s.addM365}
             </button>
@@ -87,7 +90,15 @@ export function Sources() {
         <SourceForm
           key={form}
           sourceId={NEW_FORMS.has(form) ? null : form}
-          kind={form === "new-m365" ? "microsoft365" : form === "new-drive" ? "google_drive" : "local_files"}
+          kind={
+            form === "new-notion"
+              ? "notion"
+              : form === "new-m365"
+                ? "microsoft365"
+                : form === "new-drive"
+                  ? "google_drive"
+                  : "local_files"
+          }
           allowedRoots={sources.data?.local_roots ?? []}
           onCancel={() => setForm(null)}
           onDone={(text) => {

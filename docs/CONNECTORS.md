@@ -290,15 +290,34 @@ Configuration (`config`) : `tenant_id`, `client_id`, `sites`, `onedrive_users`, 
 Statut : **développé et testé contre un faux Microsoft Graph ; non déclaré opérationnel avant un
 essai sur un vrai locataire Microsoft 365.**
 
-## 7. Radiographie des droits (ADR-0067)
+## 7. Connecteur Notion (ADR-0068)
+
+D'après la documentation officielle de l'API Notion (version `2026-12-01`).
+
+| Point | Comportement |
+|---|---|
+| Authentification | jeton d'intégration interne (`Bearer`), en-tête `Notion-Version` ; jeton chiffré, jamais renvoyé, jamais envoyé hors de `api.notion.com` |
+| Périmètre | pages racines **nommées** (`root_pages`, lien ou identifiant), partagées avec l'intégration ; sous-pages parcourues par les blocs enfants (jamais par la recherche) ; plafonds `max_pages` (5 000) et `max_depth` (25) |
+| Contenu | une page = un document Markdown (titres, listes, citations, code, cases) ; sous-pages et bases citées par leur titre |
+| Bloc synchronisé | indexé **une seule fois**, dans sa page d'origine ; les copies y renvoient |
+| Droits | aucune API de droits : document porté par l'espace seulement, ouvert si la case « personnes autorisées sur l'espace » est cochée (décochée par défaut) |
+| Changements | synchronisation complète toutes les 60 min ; version = empreinte du texte rendu |
+| Limitation | 429/529 : jusqu'à 4 tentatives si `Retry-After` ≤ 30 s ; 5xx : une nouvelle tentative pour une lecture |
+
+Configuration (`config`) : `root_pages`, `max_pages`, `max_depth`. Identifiants : `{"token": "…"}`.
+Limites : bases de données et tableaux non lus. Statut : **développé et testé contre un faux
+Notion ; non déclaré opérationnel avant un essai sur un vrai espace de travail.**
+
+## 8. Radiographie des droits (ADR-0067)
 
 Pour toute source, `GET /sources/{id}/xray` montre qui, dans Ragoria, voit réellement chaque
 document (même règle que la recherche), la cause de chaque invisibilité et les partages écartés
 par prudence. Un groupe SharePoint non relié se relie depuis la radiographie, en choisissant un
-groupe de l'annuaire lu (suggestion par le nom), sans jamais taper d'identifiant.
+groupe de l'annuaire lu (suggestion par le nom), sans jamais taper d'identifiant. Un espace
+sans personne autorisée est signalé comme tel, avec le lien vers les accès aux espaces.
 
-## 8. Connecteurs futurs
+## 9. Connecteurs futurs
 
-Notion et Slack (prochains, d'après leur documentation officielle), Alfresco, Nextcloud, SFTP, S3, bases SQL : même
+Slack (prochain, d'après leur documentation officielle), Alfresco, Nextcloud, SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la
 traduction des droits ; la règle « incertain ⇒ invisible » s'applique à tous.

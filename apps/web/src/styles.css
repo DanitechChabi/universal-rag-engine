@@ -2232,3 +2232,4 @@ button.task-check:disabled { cursor: default; opacity: .55; }
   .xray, .xray-seg, .xray-done, .xray-film.is-loading { animation: none; }
   .xray-scan { display: none; }
 }
+.notion-rights { margin: 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: var(--amber-soft); border-radius: var(--radius-sm); color: var(--text); }

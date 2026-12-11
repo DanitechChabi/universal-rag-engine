@@ -71,5 +71,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0065](ADR-0065-ouverture-sobre.md) | Ouverture animée sobre : le mot s'écrit, le point d'or se pose | acceptée |
 | [ADR-0066](ADR-0066-connecteur-microsoft-365.md) | Connecteur Microsoft 365 : SharePoint et OneDrive (Microsoft Graph), lecture seule | acceptée |
 | [ADR-0067](ADR-0067-radiographie-des-droits.md) | Radiographie des droits d'une source : qui voit réellement quoi, pourquoi, et le geste qui corrige | acceptée |
+| [ADR-0068](ADR-0068-connecteur-notion.md) | Connecteur Notion : pages nommées, lecture seule, droits de l'espace, bloc synchronisé indexé une fois | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

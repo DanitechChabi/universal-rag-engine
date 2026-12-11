@@ -219,14 +219,14 @@ export const HELP: HelpEntry[] = [
   },
   {
     id: "sources",
-    title: "Brancher vos documents (dossier, Google Drive, SharePoint, GED)",
+    title: "Brancher vos documents (dossier, Google Drive, SharePoint, Notion, GED)",
     steps: [
-      "Ouvrez « Sources » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive » ou « Ajouter SharePoint / OneDrive ».",
+      "Ouvrez « Sources » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive » ou « Ajouter Notion ».",
       "Ragoria lit alors les documents ; suivez l'avancement dans « Documents ».",
       "Un document en erreur n'est pas consultable : ouvrez-le dans « Documents » pour savoir pourquoi.",
       "Des documents introuvables pour vos collègues ? « Radiographie » montre qui voit quoi, pourquoi, et comment corriger.",
     ],
-    keywords: ["source", "dossier", "drive", "google drive", "sharepoint", "onedrive", "microsoft 365", "office 365", "radiographie", "droits", "invisible", "ged", "m-files", "synchroniser", "indexer", "brancher", "connecter", "importer"],
+    keywords: ["source", "dossier", "drive", "google drive", "sharepoint", "onedrive", "microsoft 365", "office 365", "notion", "wiki", "radiographie", "droits", "invisible", "ged", "m-files", "synchroniser", "indexer", "brancher", "connecter", "importer"],
     roles: DOC_ADMIN,
     link: { to: "/sources", label: "Ouvrir Sources" },
   },

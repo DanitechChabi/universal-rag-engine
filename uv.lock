@@ -13,6 +13,7 @@ members = [
     "urag-connector-google-drive",
     "urag-connector-local-files",
     "urag-connector-microsoft365",
+    "urag-connector-notion",
     "urag-connector-simulator",
     "urag-connectors-base",
     "urag-core",
@@ -1641,6 +1642,7 @@ dependencies = [
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
     { name = "urag-connector-microsoft365" },
+    { name = "urag-connector-notion" },
     { name = "urag-connectors-base" },
     { name = "urag-core" },
     { name = "urag-desktop" },
@@ -1663,6 +1665,7 @@ requires-dist = [
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
+    { name = "urag-connector-notion", editable = "connectors/notion" },
     { name = "urag-connectors-base", editable = "connectors/base" },
     { name = "urag-core", editable = "core" },
     { name = "urag-desktop", editable = "services/desktop" },
@@ -1691,6 +1694,7 @@ dependencies = [
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
     { name = "urag-connector-microsoft365" },
+    { name = "urag-connector-notion" },
     { name = "urag-core" },
     { name = "uvicorn" },
 ]
@@ -1704,6 +1708,7 @@ requires-dist = [
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
+    { name = "urag-connector-notion", editable = "connectors/notion" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
@@ -1740,6 +1745,21 @@ requires-dist = [{ name = "urag-connectors-base", editable = "connectors/base" }
 name = "urag-connector-microsoft365"
 version = "0.1.0"
 source = { editable = "connectors/microsoft365" }
+dependencies = [
+    { name = "httpx" },
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "urag-connectors-base", editable = "connectors/base" },
+]
+
+[[package]]
+name = "urag-connector-notion"
+version = "0.1.0"
+source = { editable = "connectors/notion" }
 dependencies = [
     { name = "httpx" },
     { name = "urag-connectors-base" },
@@ -1845,6 +1865,7 @@ dependencies = [
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-local-files" },
     { name = "urag-connector-microsoft365" },
+    { name = "urag-connector-notion" },
     { name = "urag-core" },
 ]
 
@@ -1853,6 +1874,7 @@ requires-dist = [
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
+    { name = "urag-connector-notion", editable = "connectors/notion" },
     { name = "urag-core", editable = "core" },
 ]
 

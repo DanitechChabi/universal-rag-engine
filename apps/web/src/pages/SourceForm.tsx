@@ -24,13 +24,14 @@ type Detail = {
     onedrive_users?: string[];
     site_groups?: Record<string, string>;
     organization_links?: string;
+    root_pages?: string[];
   };
   inherit_space_access: boolean;
   space: { id: string; name: string };
   handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
-type Kind = "local_files" | "google_drive" | "microsoft365";
+type Kind = "local_files" | "google_drive" | "microsoft365" | "notion";
 
 const toLines = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -92,9 +93,12 @@ export function SourceForm({
   const kind = detail.data?.kind ?? newKind;
   const drive = kind === "google_drive";
   const m365 = kind === "microsoft365";
+  const notion = kind === "notion";
   const save = useMutation({
     mutationFn: async (f: FormData) => {
-      const message = m365
+      const message = notion
+        ? await saveNotion(f)
+        : m365
         ? await saveM365(f)
         : drive
           ? await saveDrive(f)
@@ -219,12 +223,39 @@ export function SourceForm({
     return s.created;
   }
 
+  async function saveNotion(f: FormData): Promise<string> {
+    const config = { root_pages: toLines(f.get("roots")) };
+    if (config.root_pages.length === 0) throw new Error(s.notionRootsRequired);
+    const token = String(f.get("token") ?? "").trim();
+    const credentials = token ? { token } : undefined;
+    const name = String(f.get("name") ?? "").trim();
+    const inherit = Boolean(f.get("inherit"));
+    if (sourceId) {
+      if (credentials) await put(`/sources/${sourceId}/credentials`, { credentials });
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, { name, config, inherit_space_access: inherit });
+      return r.resync ? s.updatedResync : s.updated;
+    }
+    if (!credentials) throw new Error(s.notionTokenRequired);
+    const created = await post<{ id: string }>("/sources", {
+      kind: "notion",
+      name,
+      space_id: f.get("space"),
+      config,
+      credentials,
+      inherit_space_access: inherit,
+    });
+    await post(`/sources/${created.id}/sync`, { mode: "full" });
+    return s.created;
+  }
+
   if (sourceId && !detail.data) return null;
   const d = detail.data;
 
   const title = d
     ? s.formEdit(d.name)
-    : m365
+    : notion
+      ? s.formNewNotion
+      : m365
       ? s.formNewM365
       : drive
         ? s.formNewDrive
@@ -244,6 +275,7 @@ export function SourceForm({
       <h2 className="span-all">{title}</h2>
       {drive && <p className="small muted span-all">{s.driveIntro}</p>}
       {m365 && <p className="small muted span-all">{s.m365Intro}</p>}
+      {notion && <p className="small muted span-all">{s.notionIntro}</p>}
       {save.error && (
         <div className="alert alert-error span-all" role="alert">
           {(save.error as Error).message}
@@ -281,7 +313,42 @@ export function SourceForm({
           </select>
         )}
       </div>
-      {m365 ? (
+      {notion ? (
+        <>
+          <div className="field span-all">
+            <label htmlFor="sf-token">{s.notionToken}</label>
+            <input
+              className="input mono"
+              id="sf-token"
+              name="token"
+              type="password"
+              required={!d}
+              minLength={20}
+              maxLength={512}
+              autoComplete="new-password"
+              spellCheck={false}
+            />
+            <span className="small muted">{d?.credentials_configured ? s.notionTokenKept : s.notionTokenHelp}</span>
+          </div>
+          <div className="field span-all">
+            <label htmlFor="sf-roots">{s.notionRoots}</label>
+            <textarea
+              className="input mono"
+              id="sf-roots"
+              name="roots"
+              rows={3}
+              required
+              defaultValue={(d?.config.root_pages ?? []).join("\n")}
+              placeholder="https://www.notion.so/Wiki-interne-…"
+              spellCheck={false}
+            />
+            <span className="small muted">{s.notionRootsHelp}</span>
+          </div>
+          <p className="small span-all notion-rights" role="note">
+            {s.notionRights}
+          </p>
+        </>
+      ) : m365 ? (
         <>
           <div className="field">
             <label htmlFor="sf-tenant">{s.m365Tenant}</label>

@@ -9,6 +9,7 @@ dependencies = [
     "urag-connector-local-files",
     "urag-connector-google-drive",
     "urag-connector-microsoft365",
+    "urag-connector-notion",
     "urag-api",
     "urag-worker",
     "urag-desktop",
@@ -25,7 +26,7 @@ dev = [
 ]
 
 [tool.uv.workspace]
-members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "connectors/microsoft365", "services/api", "services/worker", "services/desktop"]
+members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "connectors/microsoft365", "connectors/notion", "services/api", "services/worker", "services/desktop"]
 
 [tool.uv.sources]
 urag-core = { workspace = true }
@@ -34,6 +35,7 @@ urag-connector-local-files = { workspace = true }
 urag-connector-simulator = { workspace = true }
 urag-connector-google-drive = { workspace = true }
 urag-connector-microsoft365 = { workspace = true }
+urag-connector-notion = { workspace = true }
 urag-api = { workspace = true }
 urag-worker = { workspace = true }
 urag-desktop = { workspace = true }

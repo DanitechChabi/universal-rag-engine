@@ -204,7 +204,7 @@ def set_grants(
 
 
 class SourceIn(BaseModel):
-    kind: Literal["local_files", "mfiles", "simulator", "google_drive", "microsoft365"]
+    kind: Literal["local_files", "mfiles", "simulator", "google_drive", "microsoft365", "notion"]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
     config: dict = Field(default_factory=dict)
@@ -237,6 +237,11 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
         if not isinstance(secret, str) or not 8 <= len(secret.strip()) <= 1024:
             raise problem(422, "source.credentials", "Secret client Microsoft Entra ID invalide")
         return {"client_secret": secret.strip()}
+    if kind == "notion":
+        token = credentials.get("token")
+        if not isinstance(token, str) or not 20 <= len(token.strip()) <= 512 or any(c.isspace() for c in token.strip()):
+            raise problem(422, "source.credentials", "Jeton d'intégration Notion invalide")
+        return {"token": token.strip()}
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
@@ -247,7 +252,7 @@ def create_source(
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
     credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
-    if body.kind in ("local_files", "google_drive", "microsoft365"):
+    if body.kind in ("local_files", "google_drive", "microsoft365", "notion"):
         # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))
@@ -583,7 +588,11 @@ def source_xray(
             if c.acl == "uncertain":
                 cause = ("uncertain", c.reason or "Droits non fournis par la source")
             elif not keys:
-                cause = ("closed", c.reason or "Aucun droit retenu")
+                # Droits complets mais aucune clé : la source ne s'ouvre qu'à l'espace, et l'espace est fermé.
+                cause = ("closed", c.reason or "Source non ouverte aux personnes autorisées sur l'espace")
+            elif all(k.startswith("sp:") for k in keys - deny):
+                # Ouvert à l'espace, mais personne n'y est autorisé : le geste est d'y donner accès.
+                cause = ("empty_space", "L'espace de la source n'a encore aucune personne autorisée")
             else:
                 cause = ("unlinked", "Les personnes autorisées n'ont pas de compte relié dans Ragoria")
                 for k in keys - deny:

@@ -3,7 +3,7 @@ name = "urag-worker"
 version = "0.1.0"
 description = "Service d'exécution des tâches Universal RAG"
 requires-python = ">=3.12"
-dependencies = ["urag-core", "urag-connector-local-files", "urag-connector-google-drive", "urag-connector-microsoft365"]
+dependencies = ["urag-core", "urag-connector-local-files", "urag-connector-google-drive", "urag-connector-microsoft365", "urag-connector-notion"]
 
 [project.scripts]
 urag-worker = "urag_worker.main:run"

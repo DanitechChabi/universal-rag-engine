@@ -267,6 +267,19 @@ def main() -> int:
         perms=[{"id": "9", "roles": ["read"], "grantedToV2": {"siteGroup": {"displayName": "Membres de Juridique"}}}],
     )
     m365.TRANSPORT = graph.transport()
+    # Notion (ADR-0068) : faux Notion, un bloc synchronisé répété dans deux pages.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "notion"))
+    import urag_connector_notion as notion
+    from fake_notion import FakeNotion
+
+    fake_notion = FakeNotion()
+    wiki = fake_notion.add_root("Wiki interne")
+    charte = fake_notion.sub_page(wiki, "Charte informatique")
+    rule = fake_notion.synced_original(charte)
+    fake_notion.text(rule, "Le mot de passe se change tous les 90 jours.")
+    for team in ("Équipe juridique", "Équipe comptable"):
+        fake_notion.synced_copy(fake_notion.sub_page(wiki, team), rule)
+    notion.TRANSPORT = fake_notion.transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 
@@ -427,6 +440,8 @@ def main() -> int:
                 "organization": "Cabinet Démo",
                 "corpus": str(corpus),
                 "to_rename": str(to_rename),
+                "notion_root": fake_notion.pages[wiki]["url"],
+                "notion_token": fake_notion.token,
             }
         ),
         encoding="utf-8",
