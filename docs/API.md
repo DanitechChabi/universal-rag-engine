@@ -81,6 +81,9 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion` (ADR-0066, ADR-0068 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}`) ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
+| GET | `/sources/connect` | DA, OA, SA | connexion par lien (ADR-0071) : `{items: [{kind, available}], possible}` ; `kind` ∈ `notion`, `microsoft365`, `google_drive` ; `available` : une application est déclarée ; `possible` : faux dans l'application de bureau |
+| GET | `/sources/connect/{kind}` | DA, OA, SA | 302 vers le service (Notion : `oauth/authorize` ; Microsoft : `adminconsent` ; Google : OAuth hors ligne + PKCE) ; cookie signé `urag_connect` (10 min, `HttpOnly`) ; 404 `connect.unavailable` sans application |
+| GET | `/sources/connect/{kind}/callback` | (cookie) | retour du service : crée ou met à jour la source (`config.connect_key`), lance la synchronisation, puis 303 vers `/connecteurs?connexion=…&service=…&source=…` ; `connexion` ∈ `ok`, `updated`, `expired`, `refused`, `pending`, `scope`, `unverified`, `empty`, `error` ; audit `source.connect` |
 | DELETE | `/sources/{id}` | DA, OA, SA | retire de l'index (tâche) ; **ne touche jamais la source d'origine** |
 | POST | `/sources/{id}/test` | DA, OA, SA | `ConnectionReport` (sans secret) |
 | POST | `/sources/{id}/sync` | DA, OA, SA | `{mode: "incremental" \| "full"}` ⇒ 202 + tâche |
@@ -229,6 +232,9 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
+| GET | `/admin/connect/apps` | OA | applications des connecteurs en un clic : `{items: [{kind, configured, origin, client_id, redirect_uri}]}` ; `origin` ∈ `organisation`, `connexion`, `installation` ; secret jamais renvoyé |
+| PUT | `/admin/connect/apps/{kind}` | OA | `{client_id, client_secret?}` (secret chiffré ; vide = garder l'ancien ; 422 `connect.incomplete` sans secret) ; audit `connect.app_update` |
+| DELETE | `/admin/connect/apps/{kind}` | OA | efface l'application et son secret ; les sources créées restent ; audit `connect.app_delete` |
 | GET | `/admin/health` | public restreint (réseau local) : `{status}` ; OA, SA : détail par service | état de PostgreSQL, Qdrant, Ollama, connecteurs, worker |
 | GET | `/metrics` | réseau interne seulement (non publiée par le relais) | indicateurs Prometheus (section 15) |
 | GET | `/admin/dashboard` | OA, SA, DA | chiffres de la section 10.3 |

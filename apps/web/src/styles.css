@@ -2309,6 +2309,7 @@ a.connector-card[data-leaving]::before { /* départ vers le service : un trait d
 }
 .connector-manual:hover, .connector-manual:focus-visible { color: var(--text); text-decoration-color: var(--gold); }
 /* Retour du service : bandeau d'accueil, puis la source arrivée s'illumine une fois dans la liste. */
+.connect-setup { margin: 14px 0 0; }
 .connect-back { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .connect-back > p { margin: 0; flex: 1 1 260px; }
 .connect-back .row-actions { margin: 0; }

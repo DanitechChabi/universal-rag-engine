@@ -7,6 +7,7 @@ import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
 import { CATALOG, ConnectorCard, ConnectorRibbon, FreshLogo, ribbonLive } from "../components/Connectors";
 import { SourceForm } from "./SourceForm";
+import { ORG_ADMIN, useAuth } from "../auth";
 
 type Source = {
   id: string;
@@ -68,10 +69,13 @@ export function Sources() {
   }, [reason, params, setParams]);
   const links = useQuery({
     queryKey: ["sources-connect"],
-    queryFn: () => api<{ items: { kind: string; available: boolean }[] }>("/sources/connect"),
+    queryFn: () => api<{ items: { kind: string; available: boolean }[]; possible?: boolean }>("/sources/connect"),
     staleTime: 60_000,
   });
   const linkable = new Set(links.data?.items.filter((i) => i.available).map((i) => i.kind));
+  const { can } = useAuth();
+  // Aucune application déclarée pour un service : l'administrateur de l'organisation sait où le faire.
+  const setup = !!links.data?.possible && can(...ORG_ADMIN) && links.data.items.some((i) => !i.available);
   useEffect(() => {
     const entry = CATALOG.find((e) => e.kind === wanted && e.form);
     if (entry) {
@@ -143,6 +147,12 @@ export function Sources() {
               />
             ))}
           </div>
+          {setup && (
+            <p className="small muted connect-setup">
+              {t.connectors.setupHint}{" "}
+              <Link to="/administration?onglet=connexion&reglage=connecteurs-lien">{t.connectors.setupLink}</Link>
+            </p>
+          )}
         </section>
       )}
       {form !== null && (

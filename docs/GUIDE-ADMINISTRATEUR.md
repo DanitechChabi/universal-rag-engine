@@ -116,6 +116,25 @@ Juste en dessous, le **catalogue** : une carte par service, avec son logo et son
 autour de chaque logo se vide à mesure que les données vieillissent (doré : à jour ; ambre :
 mise à jour imminente ; rouge : en retard ou en erreur) ; le survol dit l'âge exact.
 
+**En un clic** (Notion, Microsoft 365, Google Drive ; ADR-0071) : quand l'application du service est
+déclarée (§11.4), sa carte porte « En un clic ». Cliquez : le service vous demande votre accord,
+puis vous ramène ici. Ragoria crée la source, trouve seul ce qu'il peut lire et lance la première
+synchronisation ; un bandeau dit ce qui s'est passé et la nouvelle ligne est mise en évidence.
+
+- **Notion** : dans la fenêtre de Notion, cochez les pages à partager. Leurs sous-pages suivent.
+  Notion ne dit pas qui peut lire chaque page : la source n'ouvre ses documents à **personne**
+  tant que vous n'avez pas choisi l'espace et coché la case (bouton « Choisir qui voit ces pages »
+  dans le bandeau).
+- **Microsoft 365** : un administrateur du locataire accepte les autorisations. Ragoria lit alors
+  tous les sites SharePoint (pas les OneDrive personnels). Si le bandeau dit que l'autorisation
+  n'est pas encore active, réessayez une minute plus tard : Microsoft la propage.
+- **Google Drive** : connectez-vous avec un compte **administrateur** Google Workspace. Ragoria lit
+  tout ce que voit ce compte et applique les partages de chaque fichier.
+
+Recliquer sur une carte déjà reliée met à jour la même source (nouveaux identifiants, contenus
+retrouvés) au lieu d'en créer une seconde. Sous chaque carte, **Ajouter manuellement** ouvre le
+formulaire décrit ci-dessous. Dans l'application de bureau, seuls les formulaires sont proposés.
+
 **Ajouter un dossier** : nom, espace, dossiers à indexer (un par ligne). Seuls les dossiers
 autorisés par l'installation sont acceptés (serveur : sous `/documents` ; application Windows :
 bouton **Parcourir…**). « Créer et synchroniser » lance la première indexation.
@@ -424,6 +443,30 @@ Même écran : **autoriser chaque utilisateur à connecter son Google Drive pers
 cet accès comme « restreint » : sans validation de l'application par Google, seuls les comptes de
 test déclarés (100 au plus) peuvent l'utiliser. Application Windows : ID client de type
 « Application de bureau » (procédure dans [DESKTOP.md](DESKTOP.md)).
+
+### 11.4 Connecteurs en un clic (ADR-0071)
+
+Carte « Connexion des connecteurs en un clic » : une ligne par service (Notion, Microsoft 365,
+Google Drive). À faire une fois, chez le service, puis ici.
+
+- **Adresse de retour** : affichée sur chaque ligne ; déclarez-la chez le service. Elle suppose
+  que Ragoria est joignable à son adresse publique (`URAG_PUBLIC_URL`).
+- **Notion** : dans le tableau de bord des intégrations de Notion, créez une intégration
+  **publique**, capacité « Lire le contenu » seulement, avec cette adresse de retour. Recopiez
+  ici son identifiant client (OAuth client ID) et son secret.
+- **Microsoft 365** : dans Microsoft Entra, inscrivez une application **multilocataire**
+  (« comptes dans un annuaire organisationnel »), plateforme « Web » avec cette adresse de retour,
+  autorisations d'application `Sites.Read.All`, `Files.Read.All`, `User.Read.All` et
+  `GroupMember.Read.All`, puis un secret client. Recopiez ici l'identifiant et le secret.
+- **Google Drive** : dans Google Cloud, activez Drive API et Admin SDK API, puis créez un
+  identifiant client OAuth « Application Web » avec cette adresse de retour. Pour votre seule
+  organisation, choisissez un écran de consentement « Interne ». Sans déclaration ici, Ragoria
+  réutilise l'application Google de la connexion (§11.3), si elle existe.
+
+Le secret est chiffré et jamais réaffiché : laissez le champ vide pour garder l'ancien.
+**Retirer** efface l'application et son secret ; les sources déjà créées ne bougent pas. Une
+application déclarée pour toute l'installation (variables `URAG_CONNECT_*`, voir DEPLOYMENT) sert
+quand l'organisation n'en déclare pas ; la ligne indique d'où vient celle utilisée.
 
 ## 12. Tableau de bord (administrateurs documentaires)
 

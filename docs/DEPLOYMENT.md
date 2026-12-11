@@ -304,6 +304,23 @@ Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.
 Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle
 complet quotidien).
 
+### 6.2 Connecteurs en un clic (ADR-0071)
+
+Chaque organisation peut déclarer ses applications dans Administration → Connexion. Pour fournir une
+application à toutes les organisations de l'installation, renseignez dans `urag.env` (jamais dans le
+dépôt) :
+
+| Variable | Service |
+|---|---|
+| `URAG_CONNECT_NOTION_CLIENT_ID`, `URAG_CONNECT_NOTION_CLIENT_SECRET` | intégration publique Notion |
+| `URAG_CONNECT_MICROSOFT365_CLIENT_ID`, `URAG_CONNECT_MICROSOFT365_CLIENT_SECRET` | application Entra multilocataire |
+| `URAG_CONNECT_GOOGLE_DRIVE_CLIENT_ID`, `URAG_CONNECT_GOOGLE_DRIVE_CLIENT_SECRET` | client OAuth Google « Application Web » |
+
+Adresse de retour à déclarer chez chaque service : `<URAG_PUBLIC_URL>/api/v1/sources/connect/<service>/callback`
+(`notion`, `microsoft365`, `google_drive`). Le serveur doit joindre `api.notion.com`,
+`login.microsoftonline.com`, `graph.microsoft.com`, `oauth2.googleapis.com` et
+`openidconnect.googleapis.com` selon les services utilisés. Non proposé dans l'application de bureau.
+
 ---
 
 ## 7. Supervision

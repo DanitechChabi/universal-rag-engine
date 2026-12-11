@@ -961,6 +961,8 @@ export const t = {
     connectLink: (name: string) => `Connecter ${name} en un clic`,
     manual: "Ajouter manuellement",
     manualLabel: (add: string) => `${add} manuellement`,
+    setupHint: "Pour relier Notion, Microsoft 365 ou Google Drive en un clic, déclarez une fois l'application du service.",
+    setupLink: "Administration → Connexion",
     linkHint: "Vous serez conduit chez le service pour donner votre accord, puis ramené ici : Ragoria trouve seul ce qu'il peut lire.",
     back: {
       ok: (svc: string) => `${svc} est relié. La première synchronisation a commencé : les documents arrivent dans quelques instants.`,
@@ -992,7 +994,7 @@ export const t = {
       removed: (name: string) => `Application ${name} retirée.`,
       help: {
         notion: "Créez une intégration publique dans les réglages des intégrations de Notion.",
-        microsoft365: "Inscrivez une application dans Microsoft Entra avec les autorisations d'application Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All.",
+        microsoft365: "Inscrivez une application multilocataire dans Microsoft Entra avec les autorisations d'application Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All.",
         google_drive: "Créez un client OAuth « Application Web » dans Google Cloud ; l'application de connexion Google peut servir.",
       } as Record<string, string>,
     },

@@ -329,6 +329,9 @@ vous ayez cliqué sur **Autoriser**, et un lot peut être annulé.
 - **Heure dorée** : la lumière dorée en haut des pages suit votre journée (de la gauche le matin, d'en
   haut à midi, de la droite le soir, adoucie la nuit).
 - Sur ordinateur, une lueur dorée suit le pointeur sur la carte survolée.
+- **Champs sur mesure** : les cases se cochent d'un trait doré, les choix uniques se marquent d'un
+  point d'or, et une option seule sur sa ligne devient un interrupteur. Tout s'utilise aussi au
+  clavier (Tab, puis Espace).
 - Si votre appareil demande **moins d'animations** (réglage d'accessibilité du système), Ragoria
   s'immobilise : plus de défilement ni de lueur.
 - La colonne peut être **réduite** (icône en haut) ; sur téléphone, elle s'ouvre par le menu.
