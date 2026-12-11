@@ -73,5 +73,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0067](ADR-0067-radiographie-des-droits.md) | Radiographie des droits d'une source : qui voit réellement quoi, pourquoi, et le geste qui corrige | acceptée |
 | [ADR-0068](ADR-0068-connecteur-notion.md) | Connecteur Notion : pages nommées, lecture seule, droits de l'espace, bloc synchronisé indexé une fois | acceptée |
 | [ADR-0069](ADR-0069-parametres-et-connecteurs.md) | Paramètres en sections, catalogue de connecteurs à logos, aperçu vivant de la personnalisation, anneau de fraîcheur | acceptée |
+| [ADR-0070](ADR-0070-theme-encre-et-or.md) | Thème « Encre et or » : grain de papier, heure dorée, projecteur sur les cartes, ruban vivant des connecteurs | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

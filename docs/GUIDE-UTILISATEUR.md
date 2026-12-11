@@ -324,7 +324,13 @@ vous ayez cliqué sur **Autoriser**, et un lot peut être annulé.
 
 ## 9. Affichage
 
-- **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne.
+- **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne. Le thème
+  « Encre et or » habille les deux : papier ivoire ou encre profonde, filets d'or.
+- **Heure dorée** : la lumière dorée en haut des pages suit votre journée (de la gauche le matin, d'en
+  haut à midi, de la droite le soir, adoucie la nuit).
+- Sur ordinateur, une lueur dorée suit le pointeur sur la carte survolée.
+- Si votre appareil demande **moins d'animations** (réglage d'accessibilité du système), Ragoria
+  s'immobilise : plus de défilement ni de lueur.
 - La colonne peut être **réduite** (icône en haut) ; sur téléphone, elle s'ouvre par le menu.
 
 ## 10. Sur le téléphone

@@ -1,4 +1,4 @@
-/* Identité Ragoria (ADR-0034) : ardoise et craie — noir, blanc, gris chauds ; la lumière de la lampe pour seul accent.
+/* Identité Ragoria (ADR-0034), thème « Encre et or » (ADR-0070) : papier ivoire et encre chaude, l'or en filets et en lumière.
    Modes clair et sombre (§10.1). Les écrans de gestion gardent leurs classes ; seuls les jetons changent. */
 :root {
   --font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -11,125 +11,136 @@
   --sidebar: 276px;
   --ease: cubic-bezier(.2, .7, .2, 1);
 
-  --bg: #fafaf8;
-  --sidebar-bg: #f3f2ee;
-  --surface: #ffffff;
-  --surface-2: #f4f3f0;
-  --surface-3: #eceae6;
-  --border: #e8e6e1;
-  --border-strong: #d6d3cc;
-  --text: #141414;
-  --text-2: #57554f;
-  --text-3: #8d8a83;
-  --accent: #141414;
-  --accent-hover: #2e2e2e;
+  --bg: #f8f6f1;
+  --sidebar-bg: #f1eee7;
+  --surface: #fffefb;
+  --surface-2: #f5f2ec;
+  --surface-3: #ece8df;
+  --border: #e7e2d8;
+  --border-strong: #d4cdbf;
+  --text: #17150f;
+  --text-2: #59544a;
+  --text-3: #8c867a;
+  --accent: #17150f;
+  --accent-hover: #2f2a20;
   --accent-text: #ffffff;
-  --accent-soft: #f1efeb;
-  --accent-ink: #141414;
+  --accent-soft: #f2eee5;
+  --accent-ink: #17150f;
   --amber: #8a6a1c;
-  --amber-soft: #f8f1df;
+  --amber-soft: #f8efda;
   --gold: #e9b949;
-  --focus: #141414;
+  --focus: #17150f;
   --ok: #1f7a3a;
   --ok-soft: #e7f3ea;
   --warn: #8a6100;
   --warn-soft: #fbf1d9;
   --danger: #b42318;
   --danger-soft: #fdeceb;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
-  --shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 8px 24px rgb(0 0 0 / 6%);
-  --shadow-lg: 0 24px 60px rgb(0 0 0 / 16%);
-  --hero: radial-gradient(900px 420px at 50% -14%, rgb(233 185 73 / 9%), transparent 70%);
-  --sb-text: #45433e;
-  --sb-strong: #141414;
-  --sb-muted: #8a877f;
+  --shadow-sm: 0 1px 2px rgb(48 36 12 / 6%);
+  --shadow: 0 1px 2px rgb(48 36 12 / 5%), 0 10px 30px -6px rgb(48 36 12 / 10%);
+  --shadow-lg: 0 28px 70px -12px rgb(48 36 12 / 24%);
+  --hero: radial-gradient(1000px 460px at var(--sun-x, 50%) -16%, rgb(233 185 73 / calc(var(--sun-a, 1) * 13%)), transparent 70%);
+  --sb-text: #47423a;
+  --sb-strong: #17150f;
+  --sb-muted: #8a8478;
   --sb-hover: rgb(20 20 20 / 5%);
-  --sb-active: #ffffff;
+  --sb-active: #fffefb;
   --sb-active-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 0 0 1px rgb(20 20 20 / 6%);
   --sb-line: rgb(20 20 20 / 8%);
   --sb-accent: #8a6a1c;
+  --gold-grad: linear-gradient(135deg, #f4d784, #e9b949 48%, #b9882a);
+  --gold-hair: linear-gradient(90deg, transparent, rgb(233 185 73 / 60%), transparent);
+  --glass: rgb(255 254 251 / 74%);
+  --spot: rgb(233 185 73 / 9%);
+  --spot-edge: rgb(185 136 42 / 55%);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0f0f;
-    --sidebar-bg: #0a0a0a;
-    --surface: #181818;
-    --surface-2: #202020;
-    --surface-3: #292929;
-    --border: #2a2a2a;
-    --border-strong: #3b3b3b;
-    --text: #f2f1ee;
-    --text-2: #b4b1aa;
-    --text-3: #7d7a74;
-    --accent: #f2f1ee;
+    --bg: #0d0c0a;
+    --sidebar-bg: #090807;
+    --surface: #161511;
+    --surface-2: #1d1b17;
+    --surface-3: #27241e;
+    --border: #2a2721;
+    --border-strong: #3c372e;
+    --text: #f4f0e6;
+    --text-2: #b9b2a4;
+    --text-3: #7f796d;
+    --accent: #f4f0e6;
     --accent-hover: #ffffff;
-    --accent-text: #121212;
-    --accent-soft: #262522;
-    --accent-ink: #f2f1ee;
-    --amber: #e9c46a;
-    --amber-soft: #2a2517;
+    --accent-text: #14120e;
+    --accent-soft: #25221c;
+    --accent-ink: #f4f0e6;
+    --amber: #ebc56b;
+    --amber-soft: #2b2416;
     --gold: #e9b949;
-    --focus: #f2f1ee;
+    --focus: #f4f0e6;
     --ok: #5cc27e;
     --ok-soft: #14261a;
     --warn: #e3b341;
     --warn-soft: #2b2310;
     --danger: #f2716b;
     --danger-soft: #321615;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
-    --shadow-lg: 0 24px 60px rgb(0 0 0 / 55%);
-    --hero: radial-gradient(900px 420px at 50% -14%, rgb(233 185 73 / 7%), transparent 70%);
-    --sb-text: #bdbab4;
-    --sb-strong: #ffffff;
-    --sb-muted: #75726c;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 45%);
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 32px -8px rgb(0 0 0 / 55%);
+    --shadow-lg: 0 28px 70px -10px rgb(0 0 0 / 70%);
+    --hero: radial-gradient(1000px 460px at var(--sun-x, 50%) -16%, rgb(233 185 73 / calc(var(--sun-a, 1) * 10%)), transparent 70%);
+    --sb-text: #bfb8aa;
+    --sb-strong: #fbf8f1;
+    --sb-muted: #7a7468;
     --sb-hover: rgb(255 255 255 / 5%);
     --sb-active: rgb(255 255 255 / 9%);
     --sb-line: rgb(255 255 255 / 7%);
     --sb-active-shadow: none;
     --sb-accent: #e9b949;
+    --glass: rgb(22 21 17 / 72%);
+    --spot: rgb(233 185 73 / 8%);
+    --spot-edge: rgb(233 185 73 / 50%);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-    --bg: #0f0f0f;
-    --sidebar-bg: #0a0a0a;
-    --surface: #181818;
-    --surface-2: #202020;
-    --surface-3: #292929;
-    --border: #2a2a2a;
-    --border-strong: #3b3b3b;
-    --text: #f2f1ee;
-    --text-2: #b4b1aa;
-    --text-3: #7d7a74;
-    --accent: #f2f1ee;
+    --bg: #0d0c0a;
+    --sidebar-bg: #090807;
+    --surface: #161511;
+    --surface-2: #1d1b17;
+    --surface-3: #27241e;
+    --border: #2a2721;
+    --border-strong: #3c372e;
+    --text: #f4f0e6;
+    --text-2: #b9b2a4;
+    --text-3: #7f796d;
+    --accent: #f4f0e6;
     --accent-hover: #ffffff;
-    --accent-text: #121212;
-    --accent-soft: #262522;
-    --accent-ink: #f2f1ee;
-    --amber: #e9c46a;
-    --amber-soft: #2a2517;
+    --accent-text: #14120e;
+    --accent-soft: #25221c;
+    --accent-ink: #f4f0e6;
+    --amber: #ebc56b;
+    --amber-soft: #2b2416;
     --gold: #e9b949;
-    --focus: #f2f1ee;
+    --focus: #f4f0e6;
     --ok: #5cc27e;
     --ok-soft: #14261a;
     --warn: #e3b341;
     --warn-soft: #2b2310;
     --danger: #f2716b;
     --danger-soft: #321615;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
-    --shadow-lg: 0 24px 60px rgb(0 0 0 / 55%);
-    --hero: radial-gradient(900px 420px at 50% -14%, rgb(233 185 73 / 7%), transparent 70%);
-    --sb-text: #bdbab4;
-    --sb-strong: #ffffff;
-    --sb-muted: #75726c;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 45%);
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 32px -8px rgb(0 0 0 / 55%);
+    --shadow-lg: 0 28px 70px -10px rgb(0 0 0 / 70%);
+    --hero: radial-gradient(1000px 460px at var(--sun-x, 50%) -16%, rgb(233 185 73 / calc(var(--sun-a, 1) * 10%)), transparent 70%);
+    --sb-text: #bfb8aa;
+    --sb-strong: #fbf8f1;
+    --sb-muted: #7a7468;
     --sb-hover: rgb(255 255 255 / 5%);
     --sb-active: rgb(255 255 255 / 9%);
     --sb-line: rgb(255 255 255 / 7%);
     --sb-active-shadow: none;
     --sb-accent: #e9b949;
+    --glass: rgb(22 21 17 / 72%);
+    --spot: rgb(233 185 73 / 8%);
+    --spot-edge: rgb(233 185 73 / 50%);
     color-scheme: dark;
 }
 
@@ -2466,3 +2477,134 @@ button.connector-card:hover .connector-add, button.connector-card:focus-visible 
 @media (max-width: 760px) { .source-actions { min-width: 0; } }
 .source-name strong { display: block; }
 @media (max-width: 760px) { .sync-date { grid-column: 2; margin-top: -8px; } }
+
+/* ===========================================================================================
+   Thème « Encre et or » (ADR-0070) : grain de papier, lumière dorée qui suit la journée,
+   filets d'or, projecteur sur les cartes, ruban des connecteurs. Tout ce qui bouge n'anime
+   que transform ou opacity (travail du compositeur) et s'arrête si le système le demande.
+   =========================================================================================== */
+::selection { background: rgb(233 185 73 / 32%); color: inherit; }
+html { scrollbar-color: var(--border-strong) transparent; }
+
+/* Grain de papier : bruit gris centré sur 50 %, fondu en « lumière douce » dans la couleur du fond.
+   Sa moyenne reste exactement le fond ; il est peint une fois, sans calque. */
+body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' fill='%23808080'/%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E"), var(--bg); background-blend-mode: soft-light, normal; }
+
+/* Lumière dorée en tête de chaque page : sa position et son intensité suivent l'heure (daylight.ts). */
+/* Peinte une fois en fond de page, sans calque ni animation : rien à recalculer au défilement. */
+.page {
+  background:
+    radial-gradient(560px 280px at var(--sun-x, 50%) 0, rgb(233 185 73 / calc(var(--sun-a, 1) * 12%)), transparent 70%) no-repeat,
+    radial-gradient(420px 220px at calc(100% - var(--sun-x, 50%)) 0, rgb(185 136 42 / calc(var(--sun-a, 1) * 6%)), transparent 70%) no-repeat;
+  background-size: 100% 480px;
+}
+.page-head h1 { position: relative; }
+.page-head h1::after { /* filet d'or sous le titre, tracé à l'arrivée sur la page */
+  content: ""; display: block; width: 44px; height: 2px; margin-top: 8px; border-radius: 2px; background: var(--gold-grad);
+  transform-origin: left; animation: hairline .7s var(--ease) .15s both;
+}
+@keyframes hairline { from { transform: scaleX(0); opacity: 0; } }
+
+/* Colonne latérale : la page active porte une barre d'or. */
+.sidebar .nav a[aria-current="page"]::before {
+  content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 18px; margin-top: -9px; border-radius: 0 3px 3px 0;
+  background: var(--gold-grad); animation: nav-mark .35s var(--ease) both;
+}
+.shell.collapsed .sidebar .nav a[aria-current="page"]::before { left: -6px; }
+@keyframes nav-mark { from { transform: scaleY(0); } }
+.sidebar .sb-new { position: relative; overflow: hidden; }
+.sidebar .sb-new::after { /* reflet qui traverse le bouton au survol */
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(105deg, transparent 30%, rgb(233 185 73 / 18%) 50%, transparent 70%);
+}
+.sidebar .sb-new:hover::after { transform: translateX(110%); transition: transform .8s var(--ease); }
+
+/* Boutons principaux : même reflet, discret. */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-110%);
+  background: linear-gradient(105deg, transparent 30%, rgb(233 185 73 / 30%) 50%, transparent 70%);
+}
+.btn-primary:hover:not(:disabled)::after { transform: translateX(110%); transition: transform .75s var(--ease); }
+.btn:active:not(:disabled) { transform: scale(.98); }
+
+/* Cartes : profondeur chaude ; projecteur doré qui suit le pointeur (spotlight.ts, ordinateur seulement). */
+.card, .settings-card { transition: box-shadow .25s var(--ease), border-color .25s var(--ease); }
+.card[data-spot], .settings-card[data-spot], .connector-card[data-spot] {
+  border-color: transparent;
+  background:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--spot), transparent 45%) padding-box,
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--spot-edge), var(--border) 70%) border-box;
+}
+
+/* Tableaux : la ligne survolée prend un filet d'or. */
+.table tbody tr:hover td:first-child { box-shadow: inset 2px 0 0 var(--gold); }
+.table th { background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+
+/* Ruban des connecteurs */
+.ribbon-wrap { position: relative; margin: -4px 0 6px; }
+.ribbon {
+  position: relative; display: grid; gap: 10px; padding: 6px 0; overflow: hidden;
+}
+.ribbon-row { /* fondu des bords par un masque : vraie transparence, quel que soit le fond */
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade, 72px), #000 calc(100% - var(--fade, 72px)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade, 72px), #000 calc(100% - var(--fade, 72px)), transparent);
+}
+.ribbon-track {
+  display: flex; gap: 10px; width: max-content; will-change: transform;
+  animation: ribbon var(--dur, 40s) linear infinite;
+}
+.ribbon-row.is-reverse .ribbon-track { animation-direction: reverse; animation-duration: calc(var(--dur, 40s) * 1.15); }
+.ribbon:hover .ribbon-track, .ribbon[data-paused] .ribbon-track { animation-play-state: paused; }
+@keyframes ribbon { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc(-50% - 5px), 0, 0); } }
+.ribbon-chip {
+  display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  transition: border-color .25s var(--ease), box-shadow .25s var(--ease);
+}
+.ribbon-chip:hover { border-color: var(--spot-edge); box-shadow: var(--shadow), 0 0 0 3px rgb(233 185 73 / 10%); }
+.ribbon-chip .connector-logo { width: 28px; height: 28px; }
+.ribbon-name { font-weight: 620; font-size: .9rem; }
+.ribbon-state { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--text-3); padding-left: 10px; border-left: 1px solid var(--border); }
+.ribbon-chip.is-planned { background: transparent; border-style: dashed; box-shadow: none; }
+.ribbon-chip.is-planned .connector-logo { opacity: .7; }
+.ribbon-chip.is-planned .ribbon-name { color: var(--text-2); font-weight: 560; }
+.ribbon-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.ribbon-chip.is-fresh .ribbon-dot { background: var(--gold); animation: ribbon-breathe 2.6s ease-in-out infinite; }
+.ribbon-chip.is-error .ribbon-dot { background: var(--danger); }
+.ribbon-chip.is-fresh .ribbon-state, .ribbon-chip.is-on .ribbon-state { color: var(--text-2); }
+@keyframes ribbon-breathe { 50% { transform: scale(.6); opacity: .55; } }
+.ribbon-toggle {
+  position: absolute; right: 6px; top: 50%; z-index: 2; width: 30px; height: 30px; margin-top: -15px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid var(--border); background: var(--glass); color: var(--text-2); cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: .0; transition: opacity .2s var(--ease), color .2s, border-color .2s;
+}
+.ribbon-wrap:hover .ribbon-toggle, .ribbon-toggle:focus-visible, .ribbon-toggle[aria-pressed="true"] { opacity: 1; }
+.ribbon-toggle:hover { color: var(--text); border-color: var(--spot-edge); }
+.ribbon-toggle svg { width: 14px; height: 14px; }
+@media (hover: none) { .ribbon-toggle { opacity: .85; } }
+
+/* Catalogue : la carte survolée prend un filet d'or à son sommet. */
+.connector-card::before {
+  content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--gold-hair);
+  opacity: 0; transform: scaleX(.3); transition: opacity .3s var(--ease), transform .45s var(--ease);
+}
+button.connector-card:hover::before, button.connector-card:focus-visible::before { opacity: 1; transform: none; }
+
+@media (max-width: 640px) {
+  .page { background-size: 100% 340px; }
+  .ribbon-row { --fade: 32px; }
+  .ribbon-chip { padding: 5px 12px 5px 6px; gap: 8px; }
+  .ribbon-chip .connector-logo { width: 24px; height: 24px; }
+  .ribbon-name { font-size: .84rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-head h1::after, .sidebar .nav a[aria-current="page"]::before, .ribbon-chip.is-fresh .ribbon-dot { animation: none; }
+  .ribbon-track { animation: none; flex-wrap: wrap; width: auto; padding: 0 12px; }
+  .ribbon-track > :nth-child(n + 7) { display: none; }
+  .ribbon-row { -webkit-mask-image: none; mask-image: none; }
+  .ribbon-toggle { display: none; }
+  .btn-primary::after, .sidebar .sb-new::after { display: none; }
+}

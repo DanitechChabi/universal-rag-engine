@@ -1,6 +1,6 @@
 // Connecteurs (ADR-0069) : logos, catalogue et anneau de fraîcheur, partagés par la page
 // « Connecteurs » et par Paramètres. Logos simplifiés, utilisés pour désigner le service relié.
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { t } from "../i18n";
 
 const c = t.connectors;
@@ -64,7 +64,7 @@ function Monogram({ letter, color }: { letter: string; color: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden>
       <rect x="5" y="5" width="38" height="38" rx="10" fill={color} />
-      <text x="24" y="31.5" textAnchor="middle" fontSize="21" fontWeight="700" fill="#fff" fontFamily="inherit">
+      <text x="24" y="31.5" textAnchor="middle" fontSize={letter.length > 1 ? 15 : 21} fontWeight="700" fill="#fff" fontFamily="inherit">
         {letter}
       </text>
     </svg>
@@ -80,6 +80,12 @@ const LOGOS: Record<string, () => ReactNode> = {
   mfiles: () => <Monogram letter="M" color="#2F5D8C" />,
   simulator: () => <Monogram letter="S" color="#5B6470" />,
   user_upload: () => <Monogram letter="D" color="#8A6A1A" />,
+  // Feuille de route (CONNECTORS §9) : simples initiales sur un fond neutre, jamais présentées comme disponibles.
+  alfresco: () => <Monogram letter="A" color="#4A4F57" />,
+  nextcloud: () => <Monogram letter="N" color="#4A4F57" />,
+  sftp: () => <Monogram letter="S" color="#4A4F57" />,
+  s3: () => <Monogram letter="S3" color="#4A4F57" />,
+  sql: () => <Monogram letter="DB" color="#4A4F57" />,
 };
 
 /** Logo d'un type de source, dans une tuile neutre (clair comme sombre). */
@@ -198,5 +204,113 @@ export function ConnectorCard({
         +
       </span>
     </button>
+  );
+}
+
+/** Connecteurs annoncés dans la feuille de route (CONNECTORS §9), affichés « Prévu » dans le ruban. */
+export const ROADMAP = ["alfresco", "nextcloud", "sftp", "s3", "sql"];
+
+export type RibbonLive = "fresh" | "on" | "error";
+
+/** État vivant d'un type de connecteur, d'après les sources reliées : erreur > à jour > relié. */
+export function ribbonLive(
+  sources: { kind: string; status: string; enabled: boolean; last_sync_at: string | null }[],
+  now = Date.now(),
+): Record<string, RibbonLive> {
+  const out: Record<string, RibbonLive> = {};
+  for (const src of sources) {
+    if (!src.enabled) continue;
+    const level = src.status === "error" ? "error" : freshness(src.kind, src.last_sync_at, src.status, now).level === "fresh" ? "fresh" : "on";
+    const prev = out[src.kind];
+    if (level === "error" || prev === undefined || (level === "fresh" && prev === "on")) out[src.kind] = level;
+  }
+  return out;
+}
+
+const RIBBON_KEY = "ragoria.ruban.pause";
+
+function readPaused(): boolean {
+  try {
+    return localStorage.getItem(RIBBON_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function RibbonChip({ kind, state, live }: { kind: string; state: string; live?: RibbonLive }) {
+  const name = c.catalog[kind]?.name ?? c.roadmap[kind] ?? kind;
+  return (
+    <span className={`ribbon-chip${live ? ` is-${live}` : ""}${c.catalog[kind] ? "" : " is-planned"}`}>
+      <ConnectorLogo kind={kind} size="sm" />
+      <span className="ribbon-name">{name}</span>
+      <span className="ribbon-state">
+        {live && <i className="ribbon-dot" />}
+        {state}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Ruban des connecteurs (ADR-0070) : deux rangées qui défilent en sens contraire, en pur CSS
+ * (transformation seule, calculée par le compositeur). Le ruban est vivant : chaque connecteur relié
+ * y montre l'état réel de ses sources (à jour, relié, en erreur). Décoratif pour les lecteurs d'écran
+ * (le catalogue en dessous porte les actions) ; en pause au survol, hors de l'écran, sur demande
+ * (choix retenu) et immobile si le système demande moins d'animations.
+ */
+export function ConnectorRibbon({ counts, live }: { counts: Record<string, number>; live: Record<string, RibbonLive> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(readPaused);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const toggle = () => {
+    setPaused((p) => {
+      try {
+        localStorage.setItem(RIBBON_KEY, p ? "0" : "1");
+      } catch {
+        // préférence non retenue
+      }
+      return !p;
+    });
+  };
+  const stateOf = (kind: string) => {
+    const entry = CATALOG.find((e) => e.kind === kind);
+    if (!entry) return c.planned;
+    if (counts[kind]) return c.connected(counts[kind]);
+    return entry.form ? c.available : c.soon;
+  };
+  const rows = [CATALOG.map((e) => e.kind), ROADMAP];
+  return (
+    <div className="ribbon-wrap">
+      <div ref={ref} className="ribbon" data-paused={paused || !visible || undefined} aria-hidden>
+        {rows.map((kinds, r) => {
+          // Chaque moitié de la piste compte au moins dix pastilles : la boucle reste sans couture sur grand écran.
+          const copies = Math.max(1, Math.ceil(10 / kinds.length));
+          const half = Array.from({ length: copies }, () => kinds).flat();
+          const style = { "--dur": `${half.length * 3.6}s` } as CSSProperties;
+          return (
+            <div key={r} className={`ribbon-row${r % 2 ? " is-reverse" : ""}`} style={style}>
+              <div className="ribbon-track">
+                {[...half, ...half].map((kind, i) => (
+                  <RibbonChip key={i} kind={kind} state={stateOf(kind)} live={live[kind]} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="ribbon-toggle" aria-pressed={paused} onClick={toggle} title={paused ? c.ribbonPlay : c.ribbonPause}>
+        <svg viewBox="0 0 24 24" aria-hidden>
+          {paused ? <path d="M8 5.5v13l11-6.5z" fill="currentColor" /> : <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />}
+        </svg>
+        <span className="visually-hidden">{c.ribbonPause}</span>
+      </button>
+    </div>
   );
 }

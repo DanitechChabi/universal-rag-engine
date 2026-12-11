@@ -237,6 +237,42 @@ test("connecteurs : catalogue à logos, ancienne adresse, ajout depuis Paramètr
   await expect(page.getByRole("form", { name: /Notion/ })).toBeVisible();
 });
 
+test("thème Encre et or : ruban vivant, pause retenue, heure dorée, mouvement réduit (ADR-0070)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  const ribbon = page.locator(".ribbon");
+  await expect(ribbon).toHaveAttribute("aria-hidden", "true"); // décoratif : le catalogue porte les actions
+  // Vivant : le dossier relié montre l'état réel de ses sources ; la feuille de route est « Prévu », jamais disponible.
+  await expect(ribbon.locator(".ribbon-chip.is-on, .ribbon-chip.is-fresh").filter({ hasText: "Dossier de documents" }).first()).toBeVisible();
+  await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Nextcloud" }).first()).toContainText("Prévu");
+  await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Disponible" })).toHaveCount(0);
+  const track = ribbon.locator(".ribbon-track").first();
+  await expect.poll(() => track.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
+  // Pause au clavier, retenue d'une visite à l'autre.
+  const toggle = page.getByRole("button", { name: "Mettre le défilement en pause" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => track.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("paused");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Mettre le défilement en pause" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Mettre le défilement en pause" }).click();
+  await expect(page.getByRole("button", { name: "Mettre le défilement en pause" })).toHaveAttribute("aria-pressed", "false");
+  // Heure dorée : la lumière de la page suit l'heure locale.
+  const sun = await page.evaluate(() => ({
+    x: document.documentElement.style.getPropertyValue("--sun-x"),
+    phase: document.documentElement.dataset.daylight,
+  }));
+  expect(sun.x).toMatch(/^\d+%$/);
+  expect(["aube", "jour", "soir", "nuit"]).toContain(sun.phase);
+  // Mouvement réduit : le ruban s'immobilise en une rangée sage, sans bouton de pause.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => track.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  await expect(page.getByRole("button", { name: "Mettre le défilement en pause" })).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+});
+
 test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni écrans d'administration", async ({ page }) => {
   await login(page, "chloe");
   const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
@@ -1113,7 +1149,7 @@ test("application Android : connexion, barre d'état, partage reçu, serveur dan
   await page.getByLabel("Mot de passe").fill(info().password);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page.getByLabel("Posez votre question…")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __barres: string[] }).__barres.at(-1))).toBe("#f3f2ee");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __barres: string[] }).__barres.at(-1))).toBe("#f1eee7");
   await expect(page.locator(".install-banner")).toHaveCount(0); // déjà installée : pas d'invitation
 
   // Partage reçu d'une autre application : même page qu'au navigateur, puis vidé.

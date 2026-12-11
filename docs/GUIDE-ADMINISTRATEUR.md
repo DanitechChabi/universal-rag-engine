@@ -102,7 +102,16 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Paramètres ») | visible de son propriétaire seul |
 
-Le haut de la page présente le **catalogue** : une carte par service, avec son logo et son état
+Tout en haut, le **ruban** fait défiler les connecteurs :
+- le pouls de chaque connecteur relié, par un point coloré :
+  - d'or : à jour ;
+  - vert : relié ;
+  - rouge : en erreur ;
+- ceux de la feuille de route, marqués « Prévu ».
+
+Le bouton à droite (au survol sur ordinateur) le met en pause, et ce choix est retenu.
+
+Juste en dessous, le **catalogue** : une carte par service, avec son logo et son état
 (« 3 reliés », « Disponible », « Bientôt »). Dans la liste des sources, l'**anneau de fraîcheur**
 autour de chaque logo se vide à mesure que les données vieillissent (doré : à jour ; ambre :
 mise à jour imminente ; rouge : en retard ou en erreur) ; le survol dit l'âge exact.

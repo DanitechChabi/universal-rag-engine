@@ -5,7 +5,7 @@ import { api, del, post } from "../api";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
-import { CATALOG, ConnectorCard, FreshLogo } from "../components/Connectors";
+import { CATALOG, ConnectorCard, ConnectorRibbon, FreshLogo, ribbonLive } from "../components/Connectors";
 import { SourceForm } from "./SourceForm";
 
 type Source = {
@@ -83,6 +83,7 @@ export function Sources() {
           <p className="muted small">{s.intro}</p>
         </div>
       </div>
+      {form === null && <ConnectorRibbon counts={counts} live={ribbonLive(sources.data?.items ?? [])} />}
       {form === null && (
         <section className="connector-catalog" aria-labelledby="catalog-title">
           <div className="connector-catalog-head">

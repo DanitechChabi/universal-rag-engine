@@ -33,7 +33,7 @@ let override: string | null = null;
 export function syncStatusBar(): void {
   const forced = document.documentElement.getAttribute("data-theme");
   const dark = forced ? forced === "dark" : window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const color = override ?? (dark ? "#0a0a0a" : "#f3f2ee");
+  const color = override ?? (dark ? "#090807" : "#f1eee7");
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
   androidBridge()?.barColor(color);
 }

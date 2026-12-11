@@ -952,6 +952,10 @@ export const t = {
       if (level === "fresh") return `À jour : synchronisée ${ago} · prochaine dans ${left} min`;
       return level === "aging" ? `Synchronisée ${ago} · mise à jour imminente` : `En retard : synchronisée ${ago}`;
     },
+    roadmap: { alfresco: "Alfresco", nextcloud: "Nextcloud", sftp: "SFTP", s3: "Stockage S3", sql: "Bases SQL" } as Record<string, string>,
+    planned: "Prévu",
+    ribbonPause: "Mettre le défilement en pause",
+    ribbonPlay: "Reprendre le défilement",
     freshLegend: "L'anneau autour du logo se vide à mesure que les données vieillissent, puis se remplit à chaque synchronisation.",
   },
   sources: {
