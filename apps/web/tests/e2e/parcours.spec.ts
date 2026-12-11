@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -1921,4 +1921,77 @@ test("entreprise : réglages de l'annuaire au téléphone (ADR-0064)", async ({ 
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${process.env.URAG_SHOTS}/entreprise-telephone.png`, fullPage: true });
   }
+});
+
+test("connecteurs en un clic : application déclarée, accord chez Notion, retour guidé, pages fermées puis ouvertes (ADR-0071)", async ({ browser }) => {
+  // Sans service worker : le départ vers Notion doit passer par l'interception du test.
+  const page = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  // Sans application déclarée : la carte ouvre le formulaire manuel, comme avant.
+  await expect(page.getByRole("button", { name: "Ajouter Notion", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connecter Notion en un clic" })).toHaveCount(0);
+
+  // L'administrateur déclare l'application une fois (Administration → Connexion).
+  await page.goto("/administration?onglet=connexion");
+  const apps = page.getByRole("region", { name: "Applications des connecteurs" });
+  const app = apps.getByRole("group", { name: "Notion" });
+  await expect(app.getByText("À déclarer", { exact: true })).toBeVisible();
+  await expect(app.getByText("/api/v1/sources/connect/notion/callback")).toBeVisible();
+  await app.getByLabel("Identifiant de l'application Notion").fill(info().notion_app.client_id);
+  await app.getByLabel("Secret de l'application").fill(info().notion_app.client_secret);
+  await app.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(app.getByText("Application Notion enregistrée.")).toBeVisible();
+  await expect(app.getByText("Prête", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(info().notion_app.client_secret); // jamais réaffiché
+  await expect(app.getByLabel("Secret de l'application")).toHaveAttribute("placeholder", /enregistré/);
+
+  // Chez Notion, la personne choisit ses pages puis accepte : simulé ici par le retour avec un code.
+  // (Playwright n'intercepte pas la cible d'une redirection : on prend la réponse de Ragoria et l'on suit soi-même.)
+  let asked: URL | null = null;
+  await page.route("**/api/v1/sources/connect/notion", async (route) => {
+    const answer = await route.fetch({ maxRedirects: 0 });
+    asked = new URL(answer.headers()["location"]!);
+    expect(asked.origin + asked.pathname).toBe("https://api.notion.com/v1/oauth/authorize");
+    const back = new URL(asked.searchParams.get("redirect_uri")!);
+    back.searchParams.set("code", info().notion_code);
+    back.searchParams.set("state", asked.searchParams.get("state")!);
+    await route.fulfill({ status: 302, headers: { location: back.toString(), "set-cookie": answer.headers()["set-cookie"]! } });
+  });
+  await page.goto("/connecteurs");
+  const card = page.getByRole("link", { name: "Connecter Notion en un clic" });
+  await expect(card).toHaveAttribute("href", "/api/v1/sources/connect/notion");
+  await expect(card.getByText("En un clic")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter Notion manuellement" })).toBeVisible(); // saisie manuelle toujours possible
+  await card.click();
+  await expect(page).toHaveURL(/\/connecteurs$/); // l'adresse redevient propre
+  expect(asked!.searchParams.get("owner")).toBe("user");
+  expect(asked!.searchParams.get("client_id")).toBe(info().notion_app.client_id);
+  const banner = page.getByRole("status").filter({ hasText: "Notion est relié" });
+  await expect(banner).toContainText("restent fermées tant que vous n'avez pas choisi qui les voit");
+  const row = page.getByRole("row", { name: /Notion · Cabinet Démo/ });
+  await expect(row).toHaveClass(/is-arrived/);
+
+  // Un retour refusé ou expiré s'explique simplement, sans rien enregistrer.
+  await page.goto("/connecteurs?connexion=expired&service=notion");
+  await expect(page.getByRole("status").filter({ hasText: "Le lien a expiré" })).toBeVisible();
+  await page.goto("/connecteurs?connexion=refused&service=microsoft365");
+  await expect(page.getByRole("status").filter({ hasText: "L'accès à SharePoint / OneDrive n'a pas été accordé" })).toBeVisible();
+
+  // « Choisir qui voit ces pages » ouvre la source : on l'ouvre aux personnes autorisées sur l'espace.
+  const id = (await row.getByRole("link").first().getAttribute("href"))!.split("source=")[1]!;
+  await page.goto(`/connecteurs?connexion=ok&service=notion&source=${id}`);
+  await page.getByRole("button", { name: "Choisir qui voit ces pages" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await expect(edit.getByLabel(/Les personnes autorisées sur l'espace/)).not.toBeChecked(); // fermé par défaut
+  await edit.getByLabel(/Les personnes autorisées sur l'espace/).check();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("row", { name: /Notion · Cabinet Démo/ })).toBeVisible();
+
+  // Retirer l'application referme la connexion par lien.
+  await page.goto("/administration?onglet=connexion");
+  await app.getByRole("button", { name: "Retirer" }).click();
+  await expect(app.getByText("À déclarer", { exact: true })).toBeVisible();
+  await page.goto("/connecteurs");
+  await expect(page.getByRole("link", { name: "Connecter Notion en un clic" })).toHaveCount(0);
 });

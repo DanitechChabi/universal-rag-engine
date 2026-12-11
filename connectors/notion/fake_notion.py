@@ -23,9 +23,17 @@ def new_id() -> str:
     return str(uuid.uuid4())
 
 
+ANY_REDIRECT = object()  # code valable quel que soit le retour (tests de bout en bout)
+
+
 class FakeNotion:
     def __init__(self, page_size: int = 2) -> None:
         self.token = "ntn_faux_jeton_de_test"  # noqa: S105 - faux jeton de test
+        # Intégration publique (ADR-0071) : échange du code contre le jeton, comme l'API officielle.
+        self.client_id = "app-notion-ragoria"
+        self.client_secret = "secret-notion-de-test"  # noqa: S105 - faux secret de test
+        self.codes: dict[str, str] = {}  # code d'autorisation → adresse de retour attendue
+        self.workspace = {"workspace_id": "a1b2c3d4-0000-4000-8000-00000000cafe", "workspace_name": "Cabinet Démo"}
         self.page_size = page_size
         self.pages: dict[str, dict[str, Any]] = {}  # pages racines (objet page)
         self.children: dict[str, list[dict[str, Any]]] = {}  # bloc → enfants
@@ -142,10 +150,52 @@ class FakeNotion:
         cursor_next = str(start + size) if more else None
         return {"object": "list", "results": chunk, "has_more": more, "next_cursor": cursor_next}
 
+    def authorize(self, redirect_uri: str) -> str:
+        """La personne a choisi ses pages dans la fenêtre de Notion : un code est émis pour ce retour."""
+        code = new_id()
+        self.codes[code] = redirect_uri
+        return code
+
+    def authorize_any(self) -> str:
+        """Code émis d'avance, valable pour n'importe quel retour (parcours de bout en bout)."""
+        code = new_id()
+        self.codes[code] = ANY_REDIRECT
+        return code
+
+    def _oauth_token(self, request: httpx.Request) -> httpx.Response:
+        import base64
+
+        expected = base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
+        if request.headers.get("Authorization") != f"Basic {expected}":
+            return self._error(401, "unauthorized")
+        if not request.headers.get("Notion-Version"):
+            return self._error(400, "missing_version")
+        body = json.loads(request.content or b"{}")
+        expected = self.codes.pop(body.get("code"), None)
+        if body.get("grant_type") != "authorization_code" or (
+            expected is not ANY_REDIRECT and expected != body.get("redirect_uri")
+        ):
+            return httpx.Response(400, json={"error": "invalid_grant"})
+        return httpx.Response(
+            200,
+            json={
+                "access_token": self.token,
+                "token_type": "bearer",
+                "refresh_token": "nrt_faux_rafraichissement",
+                "bot_id": "b0b0b0b0-0000-4000-8000-000000000001",
+                "workspace_icon": None,
+                "owner": {"type": "user", "user": {"object": "user", "id": "u-1"}},
+                "duplicated_template_id": None,
+                **self.workspace,
+            },
+        )
+
     def handle(self, request: httpx.Request) -> httpx.Response:
         url = urlsplit(str(request.url))
         self.calls.append(f"{request.method} {url.path}")
         assert url.scheme == "https" and url.netloc == "api.notion.com", "requête hors de l'API Notion"
+        if request.method == "POST" and url.path == "/v1/oauth/token":
+            return self._oauth_token(request)
         if request.headers.get("Authorization") != f"Bearer {self.token}":
             return self._error(401, "unauthorized")
         if not request.headers.get("Notion-Version"):

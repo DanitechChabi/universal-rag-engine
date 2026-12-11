@@ -442,6 +442,8 @@ def main() -> int:
                 "to_rename": str(to_rename),
                 "notion_root": fake_notion.pages[wiki]["url"],
                 "notion_token": fake_notion.token,
+                "notion_app": {"client_id": fake_notion.client_id, "client_secret": fake_notion.client_secret},
+                "notion_code": fake_notion.authorize_any(),
             }
         ),
         encoding="utf-8",

@@ -76,6 +76,16 @@ class Settings(BaseSettings):
 
     extra_ollama_options: dict[str, float] = Field(default_factory=dict)
 
+    # Connexion des connecteurs par un lien (ADR-0071) : applications déclarées une fois pour toute
+    # l'installation chez Notion, Microsoft et Google. Absentes : l'administrateur de chaque
+    # organisation peut les déclarer dans l'administration ; sinon le formulaire manuel reste proposé.
+    connect_notion_client_id: str | None = None
+    connect_notion_client_secret: SecretStr | None = None
+    connect_microsoft365_client_id: str | None = None
+    connect_microsoft365_client_secret: SecretStr | None = None
+    connect_google_drive_client_id: str | None = None
+    connect_google_drive_client_secret: SecretStr | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

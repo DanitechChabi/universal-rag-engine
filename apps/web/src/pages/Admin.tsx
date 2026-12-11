@@ -11,6 +11,7 @@ import { AdminAI } from "./AdminAI";
 import { EnterpriseSso, ScimCard, type OidcProvider } from "../components/Enterprise";
 import { SettingsSearch, useSpotlight } from "../components/SettingsSearch";
 import { ADMIN_TABS, FAMILIES } from "../settingsIndex";
+import { ConnectorLogo } from "../components/Connectors";
 
 const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
@@ -113,6 +114,7 @@ export function Admin() {
       {tab === "connexion" && (
         <>
           <SignInProviders />
+          {!isDesktop() && <ConnectorApps />}
           {!isDesktop() && <ScimCard />}
           <RecoverySettings />
         </>
@@ -463,6 +465,99 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         </div>
       </form>
     </section>
+  );
+}
+
+type ConnectApp = { kind: string; configured: boolean; origin: string | null; client_id: string | null; redirect_uri: string };
+
+/** Applications des connecteurs (ADR-0071) : déclarées une fois, elles ouvrent la connexion par lien. */
+function ConnectorApps() {
+  const list = useQuery({ queryKey: ["connect-apps"], queryFn: () => api<{ items: ConnectApp[] }>("/admin/connect/apps") });
+  const a = t.connectors.apps;
+  return (
+    <section id="reglage-connecteurs-lien" className="card card-pad stack connect-apps" aria-label={a.title}>
+      <div>
+        <h2>{a.title}</h2>
+        <p className="small muted">{a.intro}</p>
+      </div>
+      {list.data?.items.map((app) => <ConnectorAppRow key={app.kind} app={app} />)}
+    </section>
+  );
+}
+
+function ConnectorAppRow({ app }: { app: ConnectApp }) {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const a = t.connectors.apps;
+  const name = t.connectors.catalog[app.kind]?.name ?? app.kind;
+  const done = (text: string) => {
+    notice.ok(text);
+    void qc.invalidateQueries({ queryKey: ["connect-apps"] });
+    void qc.invalidateQueries({ queryKey: ["sources-connect"] });
+  };
+  const save = useMutation({
+    mutationFn: (body: object) => put(`/admin/connect/apps/${app.kind}`, body),
+    onSuccess: () => done(a.saved(name)),
+    onError: notice.error,
+  });
+  const remove = useMutation({
+    mutationFn: () => del(`/admin/connect/apps/${app.kind}`),
+    onSuccess: () => done(a.removed(name)),
+    onError: notice.error,
+  });
+  const mine = Boolean(app.client_id);
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const secret = String(f.get("client_secret") ?? "").trim();
+    save.mutate({ client_id: String(f.get("client_id") ?? "").trim(), ...(secret ? { client_secret: secret } : {}) });
+    e.currentTarget.reset();
+  }
+  return (
+    <div className="connect-app stack" role="group" aria-label={name}>
+      <div className="connect-app-head">
+        <ConnectorLogo kind={app.kind} size="sm" />
+        <h3>{name}</h3>
+        <span className={`badge ${app.configured ? "badge-ok" : ""}`}>{app.configured ? a.configured : a.missing}</span>
+      </div>
+      <p className="small muted">
+        {a.help[app.kind]}
+        {app.origin && !mine && <> · {a.origin[app.origin]}</>}
+      </p>
+      {notice.view}
+      <div className="field">
+        <span>{a.redirect}</span>
+        <code className="mono code-inline">{app.redirect_uri}</code>
+      </div>
+      <form className="form-grid" onSubmit={submit} key={app.client_id ?? ""}>
+        <label className="field">
+          <span>{a.clientId(name)}</span>
+          <input className="input" name="client_id" required defaultValue={app.client_id ?? ""} maxLength={300} autoComplete="off" />
+        </label>
+        <label className="field">
+          <span>{a.secret}</span>
+          <input
+            className="input"
+            name="client_secret"
+            type="password"
+            autoComplete="new-password"
+            maxLength={1024}
+            required={!mine}
+            placeholder={mine ? a.secretKept : ""}
+          />
+        </label>
+        <div className="row-actions start span-all">
+          <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+            {a.save}
+          </button>
+          {mine && (
+            <button className="btn btn-ghost btn-danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              {a.remove}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
   );
 }
 

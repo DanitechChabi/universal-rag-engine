@@ -7,6 +7,9 @@ Deux modes :
   **Drive partagés** choisis (``shared_drive_ids``) — ou tout ce que voit l'utilisateur délégué. Les
   droits sont ceux de Drive (utilisateurs, groupes, domaine) ; utilisateurs, groupes et appartenances
   viennent de l'annuaire Google (Admin SDK Directory, lecture seule).
+  Variante « connexion par lien » (ADR-0071, ``auth: oauth``) : un administrateur Google Workspace
+  autorise Ragoria en un clic (OAuth, lecture seule de Drive et de l'annuaire) ; le jeton de
+  rafraîchissement remplace la clé du compte de service, et tout ce que voit ce compte est lu.
 - ``personal`` : un Drive personnel, avec le jeton de rafraîchissement obtenu quand l'utilisateur a
   autorisé l'accès en lecture. Les documents ne sont visibles que de ce seul compte.
 
@@ -18,6 +21,7 @@ dans le journal des changements de Drive, une synchronisation complète périodi
 
 Identifiants (chiffrés, jamais dans la configuration) :
   workspace : ``{"service_account": {…fichier JSON de la clé…}}``
+              ou, connexion par lien : ``{"client_id": …, "client_secret": …, "refresh_token": …}``
   personal  : ``{"client_id": …, "client_secret": …, "refresh_token": …, "account_email": …}``
 """
 
@@ -117,7 +121,13 @@ class GoogleDriveConnector(BaseConnector):
         self.public_links = str(config.get("public_links") or "ignore")  # ignore | space
         self.extensions = tuple(e.lower() for e in config.get("include_extensions") or DEFAULT_EXTENSIONS)
         self.max_bytes = int(config.get("max_bytes") or 100 * 1024 * 1024)
-        if self.mode == "workspace" and not self.delegated_user and config.get("_require_delegation", True):
+        self.oauth = self.mode == "personal" or str(config.get("auth") or "") == "oauth"
+        if (
+            self.mode == "workspace"
+            and not self.oauth
+            and not self.delegated_user
+            and config.get("_require_delegation", True)
+        ):
             raise UnsupportedError("compte délégué (administrateur Google Workspace) requis pour lire l'annuaire")
         self._client: httpx.Client | None = None
         self._token: tuple[str, float] | None = None
@@ -177,13 +187,13 @@ class GoogleDriveConnector(BaseConnector):
     def _access_token(self) -> str:
         if self._token and self._token[1] > time.time() + 60:
             return self._token[0]
-        if self.mode == "workspace":
+        if not self.oauth:
             data = {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": self._assertion(
                 self._service_account())}  # fmt: skip
         else:
             needed = ("client_id", "refresh_token")
             if any(not self.secrets.get(k) for k in needed):
-                raise AuthenticationError("autorisation Google absente : reconnectez le Drive")
+                raise AuthenticationError("autorisation Google absente : reconnectez Google Drive")
             data = {
                 "grant_type": "refresh_token",
                 "client_id": self.secrets["client_id"],
