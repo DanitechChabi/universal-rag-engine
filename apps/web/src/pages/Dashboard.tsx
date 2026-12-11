@@ -27,7 +27,7 @@ export function Dashboard() {
   const indexed = (d.documents.by_status.indexed ?? 0) + (d.documents.by_status.indexed_with_warning ?? 0);
   const errors = d.documents.failed + d.sources.error + d.jobs.failed_24h;
   const tiles = [
-    { label: b.sources, value: n(d.sources.active), to: "/sources" },
+    { label: b.sources, value: n(d.sources.active), to: "/connecteurs" },
     { label: b.documents, value: n(indexed), hint: b.ofTotal(d.documents.total), to: "/documents" },
     { label: b.fragments, value: n(d.fragments) },
     { label: b.jobs, value: n(d.jobs.queued + d.jobs.running), hint: b.jobsHint(d.jobs.running, d.jobs.queued) },

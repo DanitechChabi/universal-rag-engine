@@ -206,6 +206,66 @@ export const t = {
     privacy:
       "Ne déposez pas de document confidentiel si votre organisation ne l'autorise pas. Les questions peuvent être traitées par l'IA en ligne choisie par votre organisation.",
   },
+  settings: {
+    title: "Paramètres",
+    kicker: "Votre Ragoria",
+    greeting: (first: string) => {
+      const h = new Date().getHours();
+      const hello = h < 5 ? "Bonsoir" : h < 18 ? "Bonjour" : "Bonsoir";
+      return `${hello}${first ? ` ${first}` : ""} : tout ce qui ne regarde que vous, au même endroit.`;
+    },
+    sections: { profil: "Profil", personnalisation: "Personnalisation", connecteurs: "Connecteurs", apparence: "Apparence", securite: "Sécurité" } as Record<string, string>,
+    roles: "Rôles",
+    styles: {
+      longueur: { label: "Longueur", options: { "": "Normale", courte: "Courte", detaillee: "Détaillée" } as Record<string, string> },
+      presentation: { label: "Présentation", options: { "": "Au choix", listes: "Listes", paragraphes: "Paragraphes" } as Record<string, string> },
+      ton: { label: "Ton", options: { "": "Neutre", chaleureux: "Chaleureux", direct: "Direct" } as Record<string, string> },
+      niveau: { label: "Niveau de langage", options: { "": "Courant", simple: "Simple", expert: "Expert" } as Record<string, string> },
+    },
+    portrait: {
+      plain: "Ragoria vous répond avec ses réglages par défaut.",
+      styled: (bits: string[]) => `Ragoria vous répond ${bits.length > 1 ? `${bits.slice(0, -1).join(", ")} et ${bits[bits.length - 1]}` : bits[0]}.`,
+      agent: (name: string) => `Chaque nouvelle conversation s'ouvre avec l'agent « ${name} ».`,
+      longueur: { courte: "en allant à l'essentiel", detaillee: "en détaillant chaque point" } as Record<string, string>,
+      presentation: { listes: "en listes à puces", paragraphes: "en paragraphes" } as Record<string, string>,
+      ton: { chaleureux: "sur un ton chaleureux", direct: "sur un ton direct" } as Record<string, string>,
+      niveau: { simple: "sans jargon", expert: "avec le vocabulaire du métier" } as Record<string, string>,
+    },
+    preview: {
+      label: "Aperçu vivant",
+      question: "Quel préavis pour quitter nos locaux ?",
+      introNeutral: "D'après le bail commercial :",
+      introWarm: "Bonne question : votre bail le prévoit clairement.",
+      outroWarm: "Je peux aussi calculer la date limite si vous le souhaitez.",
+      source: "Bail commercial — exemple",
+    },
+    agentTitle: "Agent par défaut",
+    agentIntro: "L'agent qui vous accueille à chaque nouvelle conversation. Vous pouvez toujours en changer, ou n'en prendre aucun, au cas par cas.",
+    agentDefault: "Assistant documentaire",
+    agentDefaultHint: "Tous vos documents, sans consigne particulière",
+    agentNone: "Aucun agent n'est encore disponible pour vous.",
+    agentCreate: "Créer un agent",
+    personalConnectors: "Mes connecteurs",
+    personalConnectorsIntro: "Vos propres services, visibles de vous seul.",
+    personalConnectorsOff: "Aucun connecteur personnel n'est activé par votre organisation pour l'instant.",
+    orgConnectors: "Connecteurs de l'organisation",
+    orgConnectorsAdmin: "Les services partagés que Ragoria lit pour tous, selon les droits de chacun.",
+    orgConnectorsUser: "Les services que votre organisation peut relier à Ragoria. Seul un administrateur documentaire les ajoute.",
+    manage: "Gérer les connecteurs",
+    connect: "Connecter",
+    addAnother: "Ajouter",
+    connectorStat: (n: number, docs: number) => `${n > 1 ? `${n} sources` : "1 source"} · ${docs} document${docs > 1 ? "s" : ""}`,
+    themeTitle: "Thème",
+    themeIntro: "Retenu sur cet appareil. « Système » suit le réglage clair ou sombre de votre téléphone ou ordinateur.",
+    themes: { system: "Système", light: "Clair", dark: "Sombre" },
+    shortcuts: "Vos réglages en un coup d'œil",
+    shortcutDrive: (email: string) => `Google Drive relié (${email}).`,
+    shortcutConnectors: "Vos services et ceux de l'organisation, avec leur logo.",
+    shortcutTheme: (name: string) => `Thème : ${name.toLowerCase()}.`,
+    shortcutSecurity: "Mot de passe et session.",
+    sessionTitle: "Session",
+    sessionIntro: "Fermez votre session sur cet appareil, par exemple sur un poste partagé.",
+  },
   account: {
     title: "Mon compte",
     androidServer: (host: string) => `Application Android reliée au serveur ${host}.`,
@@ -258,7 +318,7 @@ export const t = {
   nav: {
     assistant: "Assistant",
     dashboard: "Tableau de bord",
-    sources: "Sources",
+    sources: "Connecteurs",
     documents: "Documents",
     admin: "Administration",
     audit: "Journal d'audit",
@@ -271,7 +331,7 @@ export const t = {
     expand: "Déployer le panneau",
     menu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
-    account: "Mon compte",
+    account: "Paramètres",
     myDocuments: "Mes documents",
     renaming: "Renommage",
     agents: "Agents",
@@ -867,9 +927,36 @@ export const t = {
     footNever: "Aucune synchronisation terminée.",
     partial: "Source très hétérogène : seules les 20 000 premières combinaisons de droits sont examinées.",
   },
+  connectors: {
+    catalogTitle: "Ajouter un connecteur",
+    catalogIntro: "Branchez un service : Ragoria ne lit que ce que vous nommez, en lecture seule, et applique ses droits.",
+    connectedTitle: "Connectés",
+    connected: (n: number) => (n > 1 ? `${n} reliés` : "Relié"),
+    available: "Disponible",
+    soon: "Bientôt",
+    categories: { fichiers: "Fichiers", cloud: "Stockage en ligne", wiki: "Wiki", messagerie: "Messagerie", ged: "GED" } as Record<string, string>,
+    catalog: {
+      local_files: { name: "Dossier de documents", desc: "Un dossier du serveur ou de l'ordinateur, partages réseau compris.", add: "Ajouter un dossier" },
+      google_drive: { name: "Google Drive", desc: "Drive partagés de Google Workspace, avec les partages de chaque fichier.", add: "Ajouter un Google Drive" },
+      microsoft365: { name: "SharePoint / OneDrive", desc: "Sites SharePoint et OneDrive de Microsoft 365, droits de l'annuaire Entra.", add: "Ajouter SharePoint / OneDrive" },
+      notion: { name: "Notion", desc: "Pages et sous-pages d'un wiki Notion ; blocs synchronisés lus une seule fois.", add: "Ajouter Notion" },
+      slack: { name: "Slack", desc: "Canaux publics choisis, fils compris. En préparation.", add: "Ajouter Slack" },
+      mfiles: { name: "M-Files", desc: "Coffres M-Files et leurs droits. Validation sur un coffre de test en cours.", add: "Ajouter M-Files" },
+    } as Record<string, { name: string; desc: string; add: string }>,
+    freshness: (level: string, minutes: number | null, cadence: number | null) => {
+      const ago = minutes === null ? "" : minutes < 1 ? "à l'instant" : minutes < 60 ? `il y a ${minutes} min` : minutes < 1440 ? `il y a ${Math.round(minutes / 60)} h` : `il y a ${Math.round(minutes / 1440)} j`;
+      if (level === "error") return "En erreur : données figées jusqu'à la prochaine synchronisation réussie";
+      if (level === "never") return "Jamais synchronisée";
+      if (level === "manual") return `Synchronisée ${ago} · à la demande`;
+      const left = cadence !== null && minutes !== null ? Math.max(0, cadence - minutes) : 0;
+      if (level === "fresh") return `À jour : synchronisée ${ago} · prochaine dans ${left} min`;
+      return level === "aging" ? `Synchronisée ${ago} · mise à jour imminente` : `En retard : synchronisée ${ago}`;
+    },
+    freshLegend: "L'anneau autour du logo se vide à mesure que les données vieillissent, puis se remplit à chaque synchronisation.",
+  },
   sources: {
-    title: "Sources",
-    intro: "Les dossiers et GED indexés. Supprimer une source la retire de l'index : la source d'origine n'est jamais modifiée (seul le renommage autorisé, dossier par dossier, change le nom des fichiers).",
+    title: "Connecteurs",
+    intro: "Les services et dossiers indexés. Supprimer une source la retire de l'index : la source d'origine n'est jamais modifiée (seul le renommage autorisé, dossier par dossier, change le nom des fichiers).",
     name: "Nom",
     kind: "Type",
     status: "Statut",
@@ -1156,9 +1243,9 @@ export const t = {
     oauthDomains: "Domaines autorisés (facultatif, séparés par des virgules)",
     oauthEnable: (n: string) => `Afficher « Continuer avec ${n} » sur l'écran de connexion`,
     oauthSave: "Enregistrer",
-    drivePersonal: "Autoriser chaque utilisateur à connecter son Google Drive personnel (dans « Mon compte »)",
+    drivePersonal: "Autoriser chaque utilisateur à connecter son Google Drive personnel (dans « Paramètres » → Connecteurs)",
     drivePersonalHelpDesktop:
-      "Activez aussi « Google Drive API » dans votre projet Google, et ajoutez votre adresse Gmail comme utilisateur test (écran de consentement → Audience). Chacun connecte ensuite son Drive dans « Mon compte ».",
+      "Activez aussi « Google Drive API » dans votre projet Google, et ajoutez votre adresse Gmail comme utilisateur test (écran de consentement → Audience). Chacun connecte ensuite son Drive dans « Paramètres » → Connecteurs.",
     drivePersonalHelp:
       "Utilise la même application Google, avec l'accès en lecture seule à Google Drive. Déclarez aussi cette adresse de redirection chez Google. Google classe cet accès comme « restreint » : sans validation de l'application par Google, seuls les comptes de test déclarés (100 au plus) peuvent l'utiliser.",
     oauthSaved: (n: string) => `Connexion ${n} enregistrée.`,

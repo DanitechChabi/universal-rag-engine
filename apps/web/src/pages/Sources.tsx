@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { api, del, post } from "../api";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
+import { CATALOG, ConnectorCard, FreshLogo } from "../components/Connectors";
 import { SourceForm } from "./SourceForm";
 
 type Source = {
@@ -27,11 +28,23 @@ export function Sources() {
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const [form, setForm] = useState<"new" | "new-drive" | "new-m365" | "new-notion" | string | null>(null); // nouvelle source ou identifiant modifié
   const [xray, setXray] = useState<Source | null>(null); // radiographie des droits ouverte (ADR-0067)
+  // « /connecteurs?ajouter=notion » (depuis Paramètres) : ouvre directement le formulaire de ce connecteur.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("ajouter");
+  useEffect(() => {
+    const entry = CATALOG.find((e) => e.kind === wanted && e.form);
+    if (entry) {
+      setForm(entry.form);
+      setParams({}, { replace: true });
+    }
+  }, [wanted, setParams]);
   const sources = useQuery({
     queryKey: ["sources"],
     queryFn: () => api<{ items: Source[]; local_roots: string[] }>("/sources"),
     refetchInterval: 5000, // l'avancement des synchronisations apparaît sans recharger
   });
+  const counts: Record<string, number> = {};
+  for (const src of sources.data?.items ?? []) counts[src.kind] = (counts[src.kind] ?? 0) + 1;
 
   const refresh = () =>
     Promise.all([
@@ -69,23 +82,26 @@ export function Sources() {
           <h1>{s.title}</h1>
           <p className="muted small">{s.intro}</p>
         </div>
-        {form === null && (
-          <div className="row-actions">
-            <button className="btn" type="button" onClick={() => setForm("new-notion")}>
-              {s.addNotion}
-            </button>
-            <button className="btn" type="button" onClick={() => setForm("new-m365")}>
-              {s.addM365}
-            </button>
-            <button className="btn" type="button" onClick={() => setForm("new-drive")}>
-              {s.addDrive}
-            </button>
-            <button className="btn btn-primary" type="button" onClick={() => setForm("new")}>
-              {s.add}
-            </button>
-          </div>
-        )}
       </div>
+      {form === null && (
+        <section className="connector-catalog" aria-labelledby="catalog-title">
+          <div className="connector-catalog-head">
+            <h2 id="catalog-title">{t.connectors.catalogTitle}</h2>
+            <p className="small muted">{t.connectors.catalogIntro}</p>
+          </div>
+          <div className="connector-grid">
+            {CATALOG.map((entry, i) => (
+              <ConnectorCard
+                key={entry.kind}
+                entry={entry}
+                index={i}
+                connected={counts[entry.kind] ?? 0}
+                onAdd={entry.form ? () => setForm(entry.form) : undefined}
+              />
+            ))}
+          </div>
+        </section>
+      )}
       {form !== null && (
         <SourceForm
           key={form}
@@ -113,14 +129,16 @@ export function Sources() {
           {notice.text}
         </div>
       )}
+      <div className="connected-head">
+        <h2>{t.connectors.connectedTitle}</h2>
+        <p className="small muted">{t.connectors.freshLegend}</p>
+      </div>
       <div className="card table-wrap">
         <table className="table">
           <thead>
             <tr>
               <th>{s.name}</th>
-              <th>{s.kind}</th>
               <th>{s.status}</th>
-              <th>{s.lastSync}</th>
               <th className="num">{s.documents}</th>
               <th className="num">{s.errors}</th>
               <th />
@@ -129,7 +147,7 @@ export function Sources() {
           <tbody>
             {sources.data?.items.length === 0 && (
               <tr>
-                <td colSpan={7} className="muted">
+                <td colSpan={5} className="muted">
                   {s.empty}
                 </td>
               </tr>
@@ -137,14 +155,21 @@ export function Sources() {
             {sources.data?.items.map((src) => (
               <tr key={src.id}>
                 <td>
-                  <strong>{src.name}</strong>
-                  {!src.enabled && <div className="small muted">{s.disabledNote}</div>}
+                  <div className="source-name">
+                    <FreshLogo kind={src.kind} lastSync={src.last_sync_at} status={src.enabled ? src.status : "disabled"} />
+                    <div>
+                      <strong>{src.name}</strong>
+                      <div className="small muted">{t.kinds[src.kind] ?? src.kind}</div>
+                      {!src.enabled && <div className="small muted">{s.disabledNote}</div>}
+                    </div>
+                  </div>
                 </td>
-                <td>{t.kinds[src.kind] ?? src.kind}</td>
                 <td>
                   <Status value={src.enabled ? src.status : "disabled"} />
+                  <div className="small muted sync-date" title={s.lastSync}>
+                    {src.last_sync_at ? formatDate(src.last_sync_at, true) : s.never}
+                  </div>
                 </td>
-                <td>{src.last_sync_at ? formatDate(src.last_sync_at, true) : s.never}</td>
                 <td className="num">
                   <Link to={`/documents?source=${src.id}`}>{src.documents}</Link>
                 </td>
@@ -152,7 +177,7 @@ export function Sources() {
                   {src.errors > 0 ? <Link to={`/documents?source=${src.id}&status=failed`}>{src.errors}</Link> : 0}
                 </td>
                 <td>
-                  <div className="row-actions">
+                  <div className="row-actions source-actions">
                     <button className="btn small" type="button" disabled={!src.enabled || action.isPending} onClick={() => action.mutate({ src, kind: "sync" })}>
                       {s.sync}
                     </button>

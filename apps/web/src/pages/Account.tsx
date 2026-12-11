@@ -1,75 +1,19 @@
+// Pièces de « Paramètres » propres au compte : application Android, Drive personnel, fenêtre Windows.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api, API, ApiError, del } from "../api";
+import { api, API, del } from "../api";
 import { GoogleMark } from "../components/BrandIcons";
+import { ConnectorLogo } from "../components/Connectors";
 import { formatDate } from "../components/ui";
-import { useAuth } from "../auth";
-import { useSpotlight } from "../components/SettingsSearch";
 import { androidAppInfo, androidBridge, CHANGE_SERVER_URL } from "../android";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
 const m = t.account;
 
-type Preferences = { longueur: string | null; presentation: string | null };
-
-/** Préférences de réponse (ADR-0042) : forme des réponses de l'assistant, pour soi seul. */
-function PreferencesCard() {
-  const qc = useQueryClient();
-  const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api<Preferences>("/me/preferences") });
-  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  if (!prefs.data) return null;
-
-  async function save(change: Partial<Preferences>) {
-    const next = { ...prefs.data!, ...change };
-    setNotice(null);
-    try {
-      await api("/me/preferences", {
-        method: "PUT",
-        body: JSON.stringify(Object.fromEntries(Object.entries(next).filter(([, v]) => v))),
-      });
-      qc.setQueryData(["preferences"], next);
-      setNotice({ tone: "ok", text: m.prefsSaved });
-    } catch (err) {
-      setNotice({ tone: "error", text: err instanceof ApiError ? err.message : t.errors.generic });
-    }
-  }
-
-  return (
-    <section id="reglage-preferences" className="card card-pad form-grid" aria-labelledby="prefs-title">
-      <h2 className="span-all" id="prefs-title">
-        {m.prefsTitle}
-      </h2>
-      <p className="small muted span-all">{m.prefsIntro}</p>
-      {notice && (
-        <div className={`alert alert-${notice.tone} span-all`} role="status">
-          {notice.text}
-        </div>
-      )}
-      {(["longueur", "presentation"] as const).map((key) => (
-        <div className="field" key={key}>
-          <label htmlFor={`pref-${key}`}>{m.prefs[key].label}</label>
-          <select
-            className="input"
-            id={`pref-${key}`}
-            value={prefs.data![key] ?? ""}
-            onChange={(e) => void save({ [key]: e.target.value || null })}
-          >
-            {Object.entries(m.prefs[key].options).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-      ))}
-    </section>
-  );
-}
-
 /** Application Android (ADR-0050) : le serveur auquel elle est reliée, et le moyen d'en changer. */
-function AndroidServer() {
+export function AndroidServer() {
   const bridge = androidBridge();
   if (!bridge) return null;
   const host = (() => {
@@ -98,98 +42,13 @@ function AndroidServer() {
   );
 }
 
-export function Account() {
-  const { me } = useAuth();
-  useSpotlight();
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
-    const next = String(f.get("new_password") ?? "");
-    if (next !== String(f.get("confirm") ?? "")) {
-      setMessage({ tone: "error", text: m.mismatch });
-      return;
-    }
-    setPending(true);
-    setMessage(null);
-    try {
-      await api("/auth/password", {
-        method: "POST",
-        body: JSON.stringify({ current_password: f.get("current_password"), new_password: next }),
-      });
-      form.reset();
-      setMessage({ tone: "ok", text: m.changed });
-    } catch (err) {
-      const text =
-        err instanceof ApiError && err.status === 400
-          ? m.wrongCurrent
-          : err instanceof ApiError && err.status === 422
-            ? err.message
-            : err instanceof ApiError && err.status === 429
-              ? t.login.tooMany
-              : t.login.unavailable;
-      setMessage({ tone: "error", text });
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <div className="page">
-      <h1>{m.title}</h1>
-      <div className="card card-pad">
-        <p>
-          <strong>{me?.display_name}</strong> <span className="muted">({me?.login})</span>
-        </p>
-        <p className="small muted">
-          {me?.organization} — {me?.roles.map((r) => t.roles[r] ?? r).join(", ")}
-        </p>
-        <AndroidServer />
-      </div>
-      <PreferencesCard />
-      {isDesktop() ? <DesktopCard /> : (
-      <form id="reglage-mot-de-passe" className="card card-pad form-grid" onSubmit={submit}>
-        <h2 className="span-all">{m.changeTitle}</h2>
-        <p className="small muted span-all">{m.changeIntro}</p>
-        {message && (
-          <div className={`alert alert-${message.tone} span-all`} role="status">
-            {message.text}
-          </div>
-        )}
-        <div className="field span-all">
-          <label htmlFor="pw-current">{m.current}</label>
-          <input className="input" id="pw-current" name="current_password" type="password" autoComplete="current-password" required />
-        </div>
-        <div className="field">
-          <label htmlFor="pw-new">{m.next}</label>
-          <input className="input" id="pw-new" name="new_password" type="password" autoComplete="new-password" required minLength={12} />
-        </div>
-        <div className="field">
-          <label htmlFor="pw-confirm">{m.confirm}</label>
-          <input className="input" id="pw-confirm" name="confirm" type="password" autoComplete="new-password" required minLength={12} />
-        </div>
-        <div>
-          <button className="btn btn-primary" type="submit" disabled={pending}>
-            {m.submit}
-          </button>
-        </div>
-      </form>
-      )}
-      <PersonalDrive />
-    </div>
-  );
-}
-
 type DriveStatus = {
   available: boolean;
   connected: { source_id: string; email: string; status: string; last_sync_at: string | null; documents: number } | null;
 };
 
 /** Drive personnel (ADR-0032) : chacun connecte son propre Google Drive, visible de lui seul. */
-function PersonalDrive() {
+export function PersonalDrive() {
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const result = params.get("drive");
@@ -236,7 +95,7 @@ function PersonalDrive() {
     <section className="card card-pad stack" id="drive" data-reglage="drive" aria-label={m.driveTitle}>
       <div className="page-head">
         <h2 className="drive-title">
-          <GoogleMark /> {m.driveTitle}
+          <ConnectorLogo kind="google_drive" size="md" /> {m.driveTitle}
         </h2>
         {d.connected && <span className="badge badge-ok">{m.driveConnected}</span>}
       </div>
@@ -299,7 +158,7 @@ function PersonalDrive() {
 }
 
 /** Fenêtre Ragoria pour Windows : emplacement des données, journal, version (ADR-0033). */
-function DesktopCard() {
+export function DesktopCard() {
   const d = t.desktop;
   const info = useQuery({ queryKey: ["desktop-info"], queryFn: desktop.info });
   return (

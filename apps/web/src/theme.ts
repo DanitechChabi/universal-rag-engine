@@ -17,6 +17,7 @@ export function applyTheme(theme: Theme): void {
   if (theme === "system") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", theme);
   syncStatusBar();
+  window.dispatchEvent(new CustomEvent("urag-theme", { detail: theme })); // bouton du menu et Paramètres restent d'accord
   try {
     localStorage.setItem(KEY, theme);
   } catch {

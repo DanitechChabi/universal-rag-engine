@@ -117,6 +117,6 @@ service en cause dans `services`.
 
 ## 8. Avant de contacter le support
 
-Notez : la version (Mon compte → Application de bureau, ou image du serveur), l'heure du problème,
+Notez : la version (Paramètres → Sécurité → Application de bureau, ou image du serveur), l'heure du problème,
 le message exact affiché, et joignez les journaux (§0). **Jamais** de mot de passe, de clé d'API,
 de fichier `.env` ni de clé maîtresse.

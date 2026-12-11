@@ -168,7 +168,10 @@ export function Assistant() {
 
   // Agent (ADR-0060) : choisi pour une nouvelle conversation (« ?agent= »), puis retenu par la conversation.
   const agentsList = useQuery({ ...agentsQuery, staleTime: 30_000 });
-  const agentParam = conversationId ? null : params.get("agent");
+  // Sans « ?agent= », l'agent par défaut choisi dans Paramètres → Personnalisation (ADR-0069) ;
+  // « ?agent=aucun » : l'utilisateur l'a retiré pour cette conversation.
+  const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api<{ agent: string | null }>("/me/preferences"), staleTime: 60_000 });
+  const agentParam = conversationId ? null : (params.get("agent") ?? prefs.data?.agent ?? null);
   const pickedAgent: Agent | null = (agentParam && agentsList.data?.items.find((x) => x.id === agentParam)) || null;
   const [convAgent, setConvAgent] = useState<AgentChip | null>(null);
   const agentChip: AgentChip | null = conversationId ? convAgent : pickedAgent;
@@ -259,7 +262,7 @@ export function Assistant() {
     if (streaming) return;
     if (id) setParams({ agent: id });
     else {
-      setParams({});
+      setParams(prefs.data?.agent ? { agent: "aucun" } : {});
       setMode("question");
       setModelId("");
     }

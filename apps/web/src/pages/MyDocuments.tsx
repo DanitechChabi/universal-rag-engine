@@ -301,7 +301,7 @@ export function MyDocuments() {
                   {drive.data.connected ? m.driveOn(drive.data.connected.documents) : m.driveOff}
                 </p>
               </div>
-              <Link className={`btn ${drive.data.connected ? "" : "btn-primary"}`} to="/mon-compte#drive">
+              <Link className={`btn ${drive.data.connected ? "" : "btn-primary"}`} to="/parametres?section=connecteurs#drive">
                 {drive.data.connected ? m.driveManage : m.driveConnect}
               </Link>
             </section>

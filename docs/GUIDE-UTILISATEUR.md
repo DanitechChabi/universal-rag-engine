@@ -35,14 +35,21 @@ qu'une fois et expire rapidement. Vos sessions ouvertes sont fermées.
 
 ### Préférences de réponse
 
-**Mon compte** → « Mes préférences de réponse » : longueur (courte, normale, détaillée) et
-présentation (listes à puces ou paragraphes). Elles s'appliquent à vos prochaines questions, pour
-vous seul. Les réponses restent tirées de vos documents et citées ; les analyses (synthèse,
-comparaison…) gardent leur propre présentation.
+**Paramètres** (votre nom, en bas du menu) → **Personnalisation** : longueur (courte, normale,
+détaillée), présentation (listes à puces ou paragraphes), ton (neutre, chaleureux, direct) et
+niveau de langage (courant, simple, expert). L'**aperçu vivant** montre aussitôt la même réponse
+d'exemple réécrite avec vos réglages, et une phrase les résume. Ils s'appliquent à vos prochaines
+questions, pour vous seul. Les réponses restent tirées de vos documents et citées ; les analyses
+(synthèse, comparaison…) gardent leur propre présentation.
+
+**Agent par défaut** (même section) : l'agent qui vous accueille à chaque nouvelle conversation.
+Vous pouvez toujours en changer ou n'en prendre aucun, conversation par conversation.
+
+**Apparence** : thème système, clair ou sombre, avec un aperçu de chacun.
 
 ### Changer son mot de passe
 
-**Mon compte** → « Changer mon mot de passe ». Vos autres sessions ouvertes sont fermées.
+**Paramètres** → **Sécurité** → « Changer mon mot de passe ». Vos autres sessions ouvertes sont fermées.
 
 ### Bien démarrer
 
@@ -295,7 +302,7 @@ l'organisation (12 mois par défaut).
 
 ## 8. Mon Google Drive (si l'administrateur l'a autorisé)
 
-**Mon compte** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
+**Paramètres** → **Connecteurs** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
 **lecture seule**. Vos fichiers sont ensuite indexés et **visibles de vous seul** dans les réponses
 (les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
 retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
@@ -331,7 +338,7 @@ Ragoria s'installe comme une application, sans boutique (ADR-0048) :
   « Android ». À l'ouverture du fichier, Android demande d'autoriser votre navigateur à installer des
   applications : acceptez, puis touchez « Installer ». Au premier lancement, saisissez l'adresse du
   serveur Ragoria de votre organisation, ou touchez « Essayer la démonstration ». Pour changer de
-  serveur, ouvrez **Mon compte**, puis « Changer de serveur ». Dans l'application, on se connecte
+  serveur, ouvrez **Paramètres**, puis « Changer de serveur ». Dans l'application, on se connecte
   avec son identifiant Ragoria, car Google n'autorise pas sa connexion dans une application de ce
   type.
 
@@ -354,7 +361,7 @@ téléphone** :
   Android vous demande de confirmer. La première fois, Android demande aussi d'autoriser Ragoria
   à installer ses mises à jour. Vos réglages et votre connexion sont conservés.
 - **Notifications** : Ragoria peut vous prévenir des nouvelles versions, et de rien d'autre. Pour
-  changer d'avis, ouvrez **Mon compte**, puis « À propos et mises à jour ». Cet écran affiche aussi
+  changer d'avis, ouvrez **Paramètres**, puis « À propos et mises à jour ». Cet écran affiche aussi
   la version installée, le serveur relié et les logiciels libres inclus.
 - L'application pèse environ 73 Mo (modèle de reconnaissance vocale et données de lecture du
   texte) : téléchargez-la de préférence en Wi-Fi.

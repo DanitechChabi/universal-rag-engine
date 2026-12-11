@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "./auth";
 import { Layout } from "./components/Layout";
 import { t } from "./i18n";
-import { Account } from "./pages/Account";
+import { Settings } from "./pages/Settings";
 import { Admin } from "./pages/Admin";
 import { Agents } from "./pages/Agents";
 import { Assistant } from "./pages/Assistant";
@@ -57,6 +57,12 @@ function Home() {
   return can(...CAN_ASK) ? <Assistant /> : can(...AUDIT) ? <Navigate to="/journal" replace /> : <Assistant />;
 }
 
+/** Ancienne adresse : redirige en gardant les paramètres et l'ancre (liens et favoris existants). */
+function KeepSearch({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
 function RequireRole({ roles, children }: { roles: string[]; children: ReactNode }) {
   const { can } = useAuth();
   return can(...roles) ? children : <div className="center">{t.errors.forbidden}</div>;
@@ -82,10 +88,12 @@ export function App() {
           <Route path="journal" element={<RequireRole roles={AUDIT}><Audit /></RequireRole>} />
           <Route path="tableau-de-bord" element={<RequireRole roles={DOC_ADMIN}><Dashboard /></RequireRole>} />
           <Route path="administration" element={<RequireRole roles={ORG_ADMIN}><Admin /></RequireRole>} />
-          <Route path="sources" element={<RequireRole roles={DOC_ADMIN}><Sources /></RequireRole>} />
+          <Route path="connecteurs" element={<RequireRole roles={DOC_ADMIN}><Sources /></RequireRole>} />
+          <Route path="sources" element={<KeepSearch to="/connecteurs" />} />
           <Route path="documents" element={<RequireRole roles={DOC_ADMIN}><Documents /></RequireRole>} />
           <Route path="renommage" element={<RequireRole roles={DOC_ADMIN}><Renaming /></RequireRole>} />
-          <Route path="mon-compte" element={<Account />} />
+          <Route path="parametres" element={<Settings />} />
+          <Route path="mon-compte" element={<KeepSearch to="/parametres" />} />
           <Route path="mes-documents" element={<RequireRole roles={CAN_ASK}><MyDocuments /></RequireRole>} />
           <Route path="partager" element={<RequireRole roles={CAN_ASK}><Share /></RequireRole>} />
           <Route path="*" element={<div className="center">{t.errors.notFound}</div>} />

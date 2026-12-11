@@ -71,7 +71,7 @@ export function GettingStarted({ onAsk }: { onAsk: () => void }) {
       title: g.addDocuments,
       hint: g.addDocumentsHint,
       done: d.documents.total > 0,
-      to: me?.demo ? undefined : "/sources",
+      to: me?.demo ? undefined : "/connecteurs",
       action: g.addDocumentsAction,
     });
     steps.push({

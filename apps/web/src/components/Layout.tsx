@@ -79,6 +79,11 @@ export function groupOf(date: string, now = new Date()): string {
 export function Layout() {
   const { me, logout, can } = useAuth();
   const [theme, setTheme] = useState<Theme>(readTheme);
+  useEffect(() => {
+    const sync = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
+    window.addEventListener("urag-theme", sync);
+    return () => window.removeEventListener("urag-theme", sync);
+  }, []);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawer, setDrawer] = useState(false);
   const location = useLocation();
@@ -108,7 +113,7 @@ export function Layout() {
       show: asks && !!uploads.data && (uploads.data.enabled || uploads.data.used > 0),
     },
     { to: "/tableau-de-bord", label: t.nav.dashboard, icon: <IconDashboard />, show: can(...DOC_ADMIN) },
-    { to: "/sources", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) && !desktopOnly },
+    { to: "/connecteurs", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) && !desktopOnly },
     { to: "/documents", label: t.nav.documents, icon: <IconDocuments />, show: can(...DOC_ADMIN) },
     { to: "/renommage", label: t.nav.renaming, icon: <IconEdit />, show: can(...DOC_ADMIN) && !desktopOnly },
     { to: "/journal", label: t.nav.audit, icon: <IconAudit />, show: can(...AUDIT) },
@@ -223,7 +228,7 @@ export function Layout() {
         </div>
         <IndexingCard state={indexing} to={indexingTo} />
         <div className="sb-foot">
-          <NavLink className="user-card" to="/mon-compte" title={t.nav.account}>
+          <NavLink className="user-card" to="/parametres" title={t.nav.account}>
             <span className="avatar" aria-hidden>
               {initials(me?.display_name)}
             </span>

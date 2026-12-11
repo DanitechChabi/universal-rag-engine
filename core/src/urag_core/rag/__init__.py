@@ -826,6 +826,14 @@ PREFERENCES: dict[str, dict[str, str]] = {
         "listes": "Présente la réponse en liste à puces dès que c'est possible.",
         "paragraphes": "Rédige la réponse en paragraphes, sans liste à puces.",
     },
+    "ton": {
+        "chaleureux": "Adopte un ton chaleureux et bienveillant, sans familiarité.",
+        "direct": "Adopte un ton direct et sobre : pas de formule d'introduction ni de conclusion.",
+    },
+    "niveau": {
+        "simple": "Explique simplement, sans jargon ; définis en quelques mots tout terme technique.",
+        "expert": "Emploie le vocabulaire du métier sans le définir : le lecteur est un spécialiste.",
+    },
 }
 
 

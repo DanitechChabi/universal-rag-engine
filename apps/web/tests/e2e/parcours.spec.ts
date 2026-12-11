@@ -161,16 +161,80 @@ test("assistant : raccourcis clavier (Échap arrête, ↑ reprend la question, ?
   await expect(help).toHaveCount(0);
 });
 
-test("mon compte : préférences de réponse enregistrées et conservées (ADR-0042)", async ({ page }) => {
+test("paramètres : personnalisation avec aperçu vivant, portrait, agent par défaut, thème (ADR-0042, ADR-0069)", async ({ page }) => {
   await login(page, "chloe");
-  await page.goto("/mon-compte");
-  const length = page.getByLabel("Longueur");
-  await length.selectOption({ label: "Courte : l'essentiel en 2 ou 3 phrases" });
+  await page.goto("/mon-compte"); // ancienne adresse : redirigée
+  await expect(page).toHaveURL(/\/parametres$/);
+  await expect(page.getByRole("heading", { name: "Paramètres", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: /^Personnalisation/ }).first().click();
+  const preview = page.getByRole("figure", { name: "Aperçu vivant" });
+  await expect(preview.getByRole("listitem")).toHaveCount(0); // réglages par défaut : deux phrases en paragraphe
+  const length = page.getByRole("radiogroup", { name: "Longueur" });
+  await length.getByRole("radio", { name: "Détaillée" }).check();
   await expect(page.getByRole("status").filter({ hasText: "Préférence enregistrée" })).toBeVisible();
+  await expect(preview.getByRole("listitem")).toHaveCount(3); // l'aperçu suit tout de suite
+  await page.getByRole("radiogroup", { name: "Ton" }).getByRole("radio", { name: "Direct" }).check();
+  await page.getByRole("radiogroup", { name: "Niveau de langage" }).getByRole("radio", { name: "Simple" }).check();
+  await expect(preview).toContainText("Vous devez prévenir le bailleur");
+  await expect(page.getByText("Ragoria vous répond en détaillant chaque point, sur un ton direct et sans jargon.")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Longueur")).toHaveValue("courte");
-  await page.getByLabel("Longueur").selectOption("");
-  await expect(page.getByRole("status").filter({ hasText: "Préférence enregistrée" })).toBeVisible();
+  await expect(length.getByRole("radio", { name: "Détaillée" })).toBeChecked();
+  for (const [group, value] of [["Longueur", "Normale"], ["Ton", "Neutre"], ["Niveau de langage", "Courant"]]) {
+    await page.getByRole("radiogroup", { name: group }).getByRole("radio", { name: value }).check();
+  }
+  await expect(page.getByText("Ragoria vous répond avec ses réglages par défaut.")).toBeVisible();
+  // Thème : les trois aperçus, le choix s'applique tout de suite.
+  await page.getByRole("button", { name: /^Apparence/ }).first().click();
+  await page.getByRole("radio", { name: "Sombre" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("radio", { name: "Système" }).click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /./);
+  // Connecteurs : catalogue avec logos ; un utilisateur ne fait que consulter.
+  await page.getByRole("button", { name: /^Connecteurs/ }).first().click();
+  await expect(page.getByText("Connecteurs de l'organisation")).toBeVisible();
+  await expect(page.locator('.connector-rows .connector-logo[data-kind="notion"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter Notion" })).toHaveCount(0);
+});
+
+test("paramètres : agent par défaut proposé à chaque nouvelle conversation, retirable au cas par cas (ADR-0069)", async ({ page }) => {
+  await login(page, "esi"); // compte réservé à ce test : son agent par défaut ne gêne aucun autre parcours
+  await page.goto("/agents");
+  await page.getByRole("button", { name: "Créer un agent" }).click();
+  const editor = page.getByRole("dialog", { name: "Nouvel agent" });
+  await editor.getByLabel("Nom", { exact: true }).fill("Agent du matin");
+  await editor.getByRole("button", { name: "Créer l'agent" }).click();
+  await expect(page.locator(".agent-card").filter({ has: page.getByRole("heading", { name: "Agent du matin" }) })).toBeVisible();
+  await page.goto("/parametres?section=personnalisation");
+  const choice = page.getByRole("radiogroup", { name: "Agent par défaut" });
+  await choice.getByRole("radio", { name: /Agent du matin/ }).click();
+  await expect(choice.getByRole("radio", { name: /Agent du matin/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(/s'ouvre avec l'agent « Agent du matin »/)).toBeVisible();
+  await page.goto("/");
+  await expect(page.locator(".agent-welcome")).toContainText("Agent du matin");
+  await page.goto("/parametres?section=personnalisation");
+  await choice.getByRole("radio", { name: /Assistant documentaire/ }).click();
+  await expect(choice.getByRole("radio", { name: /Assistant documentaire/ })).toHaveAttribute("aria-checked", "true");
+});
+
+test("connecteurs : catalogue à logos, ancienne adresse, ajout depuis Paramètres, anneau de fraîcheur (ADR-0069)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/sources"); // ancienne adresse
+  await expect(page).toHaveURL(/\/connecteurs$/);
+  await expect(page.getByRole("link", { name: "Connecteurs" }).first()).toHaveAttribute("aria-current", "page");
+  const catalog = page.getByRole("region", { name: "Ajouter un connecteur" });
+  for (const name of ["Ajouter un dossier", "Ajouter un Google Drive", "Ajouter SharePoint / OneDrive", "Ajouter Notion"]) {
+    await expect(catalog.getByRole("button", { name })).toBeVisible();
+  }
+  await expect(catalog.getByText("Slack")).toBeVisible();
+  await expect(catalog.getByRole("button", { name: "Ajouter Slack" })).toHaveCount(0); // bientôt : pas d'action
+  await expect(catalog.getByText(/reliés?$/).first()).toBeVisible();
+  // Anneau de fraîcheur : chaque source dit l'âge de ses données.
+  await expect(page.getByRole("img", { name: /Fichiers locaux — Synchronisée .* à la demande/ }).first()).toBeVisible();
+  // Depuis Paramètres → Connecteurs : « Connecter » ouvre directement le bon formulaire.
+  await page.goto("/parametres?section=connecteurs");
+  await page.getByRole("button", { name: "Ajouter Notion" }).click();
+  await expect(page).toHaveURL(/\/connecteurs$/);
+  await expect(page.getByRole("form", { name: /Notion/ })).toBeVisible();
 });
 
 test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni écrans d'administration", async ({ page }) => {
@@ -449,7 +513,8 @@ test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
   await page.getByLabel("Mot de passe").fill("mot de passe initial 2026");
   await page.getByRole("button", { name: "Se connecter" }).click();
   await page.getByRole("link", { name: /Essai Mot de passe/ }).click();
-  await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paramètres", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: /^Sécurité/ }).first().click();
   await page.getByLabel("Mot de passe actuel").fill("mot de passe initial 2026");
   await page.getByLabel("Nouveau mot de passe", { exact: true }).fill("mon nouveau mot de passe 2026");
   await page.getByLabel("Confirmez le nouveau mot de passe").fill("mon nouveau mot de passe 2026");
@@ -603,7 +668,8 @@ test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async
   // Drive personnel : fermé par défaut, ouvert par l'administrateur.
   const alice = await (await browser.newContext()).newPage();
   await login(alice, "alice");
-  await alice.goto("/mon-compte");
+  await alice.goto("/parametres?section=connecteurs");
+  await expect(alice.getByText("Aucun connecteur personnel n'est activé")).toBeVisible();
   await expect(alice.getByRole("region", { name: "Mon Google Drive" })).toHaveCount(0);
   await page.goto("/administration?onglet=connexion");
   const google = page.getByRole("region", { name: "Google" });

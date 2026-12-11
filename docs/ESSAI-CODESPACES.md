@@ -91,7 +91,7 @@ l'installation, et dans l'administration (Connexion externe → Google).
    `https://<codespace>-8443.app.github.dev/api/v1/me/google-drive/callback`.
 4. Dans Ragoria (administrateur) : Connexion externe → Google : coller l'ID client et le secret,
    activer, cocher « Autoriser le Drive personnel ».
-5. « Mon compte » → **Connecter mon Google Drive** → accepter. Les documents sont indexés
+5. « Paramètres » → **Connecter mon Google Drive** → accepter. Les documents sont indexés
    (lecture seule) et ne sont visibles que par vous.
 
 Le nom du codespace fait partie de l'adresse : un nouveau codespace = de nouvelles adresses à déclarer.

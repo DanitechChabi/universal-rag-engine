@@ -166,18 +166,18 @@ export const HELP: HelpEntry[] = [
     id: "mot-de-passe",
     title: "Changer ou retrouver son mot de passe",
     steps: [
-      "Pour le changer : « Mon compte » (votre nom, en bas du menu) → Mot de passe.",
+      "Pour le changer : « Paramètres » (votre nom, en bas du menu) → Sécurité.",
       "Oublié : sur l'écran de connexion, « Mot de passe oublié ? », avec le code de récupération donné par votre administrateur.",
     ],
     keywords: ["mot de passe", "password", "oublie", "changer", "connexion", "se connecter", "compte", "mon compte"],
-    link: { to: "/mon-compte", label: "Ouvrir Mon compte" },
+    link: { to: "/parametres", label: "Ouvrir Paramètres" },
   },
   {
     id: "telephone",
     title: "Ragoria sur le téléphone",
     steps: [
       "L'application Android se télécharge sur le site de Ragoria.",
-      "Elle se met à jour toute seule : « Mon compte » → « À propos et mises à jour » pour vérifier.",
+      "Elle se met à jour toute seule : « Paramètres » → Profil → « À propos et mises à jour » pour vérifier.",
       "Dans le navigateur, « Ajouter à l'écran d'accueil » installe aussi Ragoria comme une application.",
     ],
     keywords: ["telephone", "mobile", "android", "application", "appli", "installer", "mise a jour", "iphone"],
@@ -221,14 +221,14 @@ export const HELP: HelpEntry[] = [
     id: "sources",
     title: "Brancher vos documents (dossier, Google Drive, SharePoint, Notion, GED)",
     steps: [
-      "Ouvrez « Sources » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive » ou « Ajouter Notion ».",
+      "Ouvrez « Connecteurs » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive » ou « Ajouter Notion ».",
       "Ragoria lit alors les documents ; suivez l'avancement dans « Documents ».",
       "Un document en erreur n'est pas consultable : ouvrez-le dans « Documents » pour savoir pourquoi.",
       "Des documents introuvables pour vos collègues ? « Radiographie » montre qui voit quoi, pourquoi, et comment corriger.",
     ],
     keywords: ["source", "dossier", "drive", "google drive", "sharepoint", "onedrive", "microsoft 365", "office 365", "notion", "wiki", "radiographie", "droits", "invisible", "ged", "m-files", "synchroniser", "indexer", "brancher", "connecter", "importer"],
     roles: DOC_ADMIN,
-    link: { to: "/sources", label: "Ouvrir Sources" },
+    link: { to: "/connecteurs", label: "Ouvrir Connecteurs" },
   },
   {
     id: "annuaire",

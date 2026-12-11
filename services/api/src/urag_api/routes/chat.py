@@ -535,21 +535,38 @@ class PreferencesIn(BaseModel):
 
     longueur: Literal["courte", "detaillee"] | None = None
     presentation: Literal["listes", "paragraphes"] | None = None
+    ton: Literal["chaleureux", "direct"] | None = None
+    niveau: Literal["simple", "expert"] | None = None
+    agent: uuid.UUID | None = None  # agent proposé à chaque nouvelle conversation (jamais envoyé au modèle)
+
+
+def _visible_agent(conn, agent_id: uuid.UUID | None, user: CurrentUser) -> uuid.UUID | None:
+    """Agent encore visible de l'utilisateur ; sinon ``None`` (agent supprimé ou retiré entre-temps)."""
+    if agent_id is None:
+        return None
+    found = conn.execute(
+        text(f"SELECT a.id FROM agents a WHERE a.id = :a AND {VISIBLE}"), {"a": agent_id, "u": user.user_id}
+    ).scalar()
+    return found
 
 
 @router.get("/me/preferences")
 def get_preferences(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
         prefs = conn.execute(text("SELECT preferences FROM users WHERE id = :u"), {"u": user.user_id}).scalar()
-    return PreferencesIn.model_validate(prefs or {}).model_dump()
+        out = PreferencesIn.model_validate(prefs or {})
+        out.agent = _visible_agent(conn, out.agent, user)
+    return out.model_dump(mode="json")
 
 
 @router.put("/me/preferences", status_code=204)
 def set_preferences(
     body: PreferencesIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
 ):
-    prefs = body.model_dump(exclude_none=True)
+    prefs = body.model_dump(exclude_none=True, mode="json")
     with state.db.org(user.org_id) as conn:
+        if body.agent is not None and _visible_agent(conn, body.agent, user) is None:
+            raise problem(422, "preferences.agent", "Agent introuvable ou non partagé avec vous")
         conn.execute(
             text("UPDATE users SET preferences = CAST(:p AS jsonb), updated_at = now() WHERE id = :u"),
             {"p": json.dumps(prefs), "u": user.user_id},

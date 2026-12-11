@@ -37,7 +37,7 @@ Zone » → « Change visibility » → Public. Le dépôt de code reste privé.
      redéploiement ;
    - **Variables** : `URAG_ADMIN_PASSWORD` = un mot de passe de 12 caractères au moins, choisi par
      vous. C'est celui du compte `admin`. Il ne sert qu'au premier démarrage ; changez-le ensuite
-     dans « Mon compte » si vous le souhaitez ;
+     dans « Paramètres » si vous le souhaitez ;
    - **Health check path** (s'il est demandé) : `/api/v1/admin/health`.
 6. Déployer. Le premier démarrage prend quelques minutes (téléchargement des modèles) ; la console
    d'Altare affiche l'avancement.

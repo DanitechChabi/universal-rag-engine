@@ -23,7 +23,7 @@ est nécessaire ce jour-là seulement. Ensuite tout fonctionne hors ligne.
 | Indexer un dossier | Sources → Ajouter un dossier → **Parcourir…** (l'espace « Mes documents » est prêt) |
 | Continuer en arrière-plan | fermer la fenêtre : Ragoria reste dans la zone de notification |
 | Quitter, démarrer avec Windows, dossier des données, journal, mises à jour, redémarrer le service | menu de l'icône de la zone de notification |
-| Version, emplacement des données | Mon compte → Application de bureau |
+| Version, emplacement des données | Paramètres → Sécurité → Application de bureau |
 | Une seule fenêtre | relancer Ragoria ramène la fenêtre existante |
 
 **Modèle de réponse** : Ragoria utilise Ollama s'il est installé sur le poste (ollama.com,
@@ -37,7 +37,7 @@ dernières sont gardées dans `backups\`). Les secrets du profil sont chiffrés 
 une copie du dossier n'est lisible que par le même compte Windows. La désinstallation conserve
 les données, sauf si la case « supprimer les données de l'application » est cochée.
 
-**Google Drive personnel** : Mon compte → **Connecter mon Google Drive**. La page de Google s'ouvre
+**Google Drive personnel** : Paramètres → Connecteurs → **Connecter mon Google Drive**. La page de Google s'ouvre
 dans le navigateur habituel (Google refuse les fenêtres intégrées) ; après l'accord, le navigateur
 affiche « Google Drive connecté » et Ragoria se met à jour seul. Préalable, une fois, par
 l'administrateur du poste :

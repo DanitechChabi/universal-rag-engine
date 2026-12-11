@@ -29,7 +29,7 @@ conservation), **Assistant** (Intelligence artificielle) et **Système** (Activi
 Licence). Chaque réglage n'a qu'une place. En haut à droite (sous le titre sur téléphone), la
 saisie **« Trouver un réglage »** retrouve n'importe lequel par ses mots ou les vôtres (« mot de
 passe », « internet », « budget », « qui voit »…), sans souci d'accents et malgré une faute de
-frappe ; elle couvre aussi les réglages de **Mon compte**. La touche **/** y place le curseur,
+frappe ; elle couvre aussi les réglages de **Paramètres**. La touche **/** y place le curseur,
 ↑ ↓ choisissent, Entrée ouvre : le bon onglet s'affiche et la carte s'entoure brièvement d'un halo
 doré. Saisie vide : les familles sont proposées pour parcourir (ADR-0057).
 
@@ -37,7 +37,7 @@ Le premier administrateur est créé par l'installation (serveur : mot de passe 
 `/var/lib/urag/premier-administrateur.txt` ; application Windows : session ouverte
 automatiquement). Ordre conseillé :
 
-1. **Mon compte** → changer le mot de passe initial.
+1. **Paramètres** → **Sécurité** → changer le mot de passe initial.
 2. **Administration → Accès aux documents** : créer un espace (ex. « Juridique »).
 3. **Sources → Ajouter un dossier** (ou un Google Drive) dans cet espace.
 4. **Administration → Groupes** puis **Accès aux documents** : ouvrir l'espace aux bonnes
@@ -92,7 +92,7 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 - Le journal d'audit enregistre `agent.create`, `agent.update`, `agent.share` et `agent.delete`,
   sans le texte des consignes ; chaque réponse porte l'agent utilisé.
 
-### 5.2 Sources (menu Sources)
+### 5.2 Connecteurs (menu Connecteurs, anciennement Sources)
 
 | Type | Droits appliqués |
 |---|---|
@@ -100,7 +100,12 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Google Drive** (Google Workspace, Drive partagés) | partages de chaque fichier dans Google, via la correspondance des comptes |
 | **Microsoft 365** (sites SharePoint, OneDrive) | partages de chaque fichier dans Microsoft 365, via l'annuaire Entra |
 | **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
-| **Google Drive personnel** (connecté par chaque utilisateur dans « Mon compte ») | visible de son propriétaire seul |
+| **Google Drive personnel** (connecté par chaque utilisateur dans « Paramètres ») | visible de son propriétaire seul |
+
+Le haut de la page présente le **catalogue** : une carte par service, avec son logo et son état
+(« 3 reliés », « Disponible », « Bientôt »). Dans la liste des sources, l'**anneau de fraîcheur**
+autour de chaque logo se vide à mesure que les données vieillissent (doré : à jour ; ambre :
+mise à jour imminente ; rouge : en retard ou en erreur) ; le survol dit l'âge exact.
 
 **Ajouter un dossier** : nom, espace, dossiers à indexer (un par ligne). Seuls les dossiers
 autorisés par l'installation sont acceptés (serveur : sous `/documents` ; application Windows :

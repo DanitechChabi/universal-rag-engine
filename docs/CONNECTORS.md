@@ -255,7 +255,7 @@ connecteur M-Files est présenté comme « en développement, non validé ».
 
 | Point | Mode Google Workspace | Mode Drive personnel |
 |---|---|---|
-| Authentification | compte de service, délégation au niveau du domaine (`delegated_user`) | autorisation de l'utilisateur (« Mon compte »), jeton de rafraîchissement chiffré |
+| Authentification | compte de service, délégation au niveau du domaine (`delegated_user`) | autorisation de l'utilisateur (« Paramètres »), jeton de rafraîchissement chiffré |
 | Périmètre | Drive partagés choisis (`shared_drive_ids`) ou tout ce que voit le compte délégué | tout ce que voit l'utilisateur |
 | Identités | annuaire Google : utilisateurs, groupes, appartenances ; groupe implicite « tout le domaine » | le seul compte connecté, relié d'office à l'utilisateur |
 | Droits | permissions Drive : utilisateur, groupe, domaine ; lien public ignoré (option : espace) | lui seul |

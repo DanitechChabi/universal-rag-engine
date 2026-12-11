@@ -57,7 +57,7 @@ describe("index des réglages", () => {
     const web = SETTINGS.find((s) => s.id === "recherche-web")!;
     expect(settingHref(web)).toBe("/administration?onglet=ia&reglage=recherche-web");
     const pwd = SETTINGS.find((s) => s.id === "mot-de-passe")!;
-    expect(settingHref(pwd)).toBe("/mon-compte?reglage=mot-de-passe");
+    expect(settingHref(pwd)).toBe("/parametres?reglage=mot-de-passe");
   });
 
   it("marque les mots trouvés dans le titre", () => {

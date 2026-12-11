@@ -299,7 +299,7 @@ Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.
 2. Tant que Google n'a pas validé l'application (portée « restreinte »), déclarer les comptes autorisés
    comme comptes de test (100 au plus).
 3. Administration → Connexion → Google : cocher **Autoriser chaque utilisateur à connecter son
-   Google Drive personnel**. Chacun le connecte ensuite depuis « Mon compte ».
+   Google Drive personnel**. Chacun le connecte ensuite depuis « Paramètres ».
 
 Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle
 complet quotidien).
