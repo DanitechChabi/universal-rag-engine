@@ -3,9 +3,17 @@ naturelle, raisonnement des modèles retiré, réponse partielle non classée «
 
 import uuid
 
+import pytest
 from urag_core.ai import ChatMessage, DataKind, ModelRouter, ModelSpec, Policy, strip_reasoning
 from urag_core.citations import INSUFFICIENT, validate
-from urag_core.rag import SYSTEM_PROMPT
+from urag_core.rag import (
+    SYSTEM_PROMPT,
+    catalogue_block,
+    inventory_request,
+    looks_like_follow_up,
+    social_intent,
+    web_fallback_ok,
+)
 from urag_core.retrieval import Passage, lexical_query
 
 
@@ -15,7 +23,11 @@ def _passage(n: int, text: str) -> Passage:
     )
 
 
-BAIL = _passage(1, "Le préavis est de trois mois. Le bail a été signé le 4 mars 2023 pour un loyer de 250 000 FCFA.")
+BAIL = _passage(
+    1,
+    "Le préavis est de trois mois. Le contrat de location a été signé le 4 mars 2023 pour un loyer mensuel "
+    "de 250 000 FCFA.",
+)
 
 
 def test_listes_et_paragraphes_conserves():
@@ -27,16 +39,16 @@ def test_listes_et_paragraphes_conserves():
 
 
 def test_attribution_automatique_garde_les_sauts_de_ligne():
-    v = validate("Le préavis est de trois mois.\n\nLe bail a été signé le 4 mars 2023.", [BAIL])
-    assert v.text == "Le préavis est de trois mois.\n\nLe bail a été signé le 4 mars 2023 [1]."
+    v = validate("Le préavis est de trois mois.\n\nLe contrat de location a été signé le 4 mars 2023.", [BAIL])
+    assert v.text == "Le préavis est de trois mois.\n\nLe contrat de location a été signé le 4 mars 2023 [1]."
     assert [c.inferred for c in v.citations] == [True]
 
 
 def test_citation_corrigee_garde_la_mise_en_page():
     autre = _passage(2, "Le dossier est clos.")
-    v = validate("- Préavis : trois mois [1].\nLe loyer est de 250 000 FCFA [2].", [BAIL, autre])
+    v = validate("- Préavis : trois mois [1].\nLe loyer mensuel est de 250 000 FCFA [2].", [BAIL, autre])
     assert v.text.startswith("- Préavis : trois mois [1].\n")
-    assert "250 000 FCFA [1]" in v.text  # la citation [2] ne contenait pas le montant
+    assert v.text.endswith("Le loyer mensuel est de 250 000 FCFA [1].")  # la citation [2] ne contenait pas le montant
 
 
 def test_reponse_partielle_pas_insuffisante():
@@ -88,3 +100,77 @@ def test_routeur_retire_le_raisonnement():
 def test_consigne_numerotee_sans_trou():
     numeros = [int(line.split(".")[0]) for line in SYSTEM_PROMPT.splitlines() if line[:2].rstrip(".").isdigit()]
     assert numeros == list(range(1, len(numeros) + 1))
+
+
+# Exemples tirés de vraies conversations (décembre 2026), sans aucune donnée de client.
+@pytest.mark.parametrize(
+    ("message", "intent"),
+    [
+        ("Hello rago", "salutation"),
+        ("hzllo", "salutation"),
+        ("bonjoue", "salutation"),
+        ("Hello qui est tu ?", "salutation"),
+        ("Qui suis-je ?", "identite"),
+        ("Qui suis je", "identite"),
+        ("Who am I?", "identite"),
+        (".", "autre"),
+        ("comment tu veux", "autre"),
+        ("t'es nul", "critique"),
+        ("c'est n'importe quoi", "critique"),
+    ],
+)
+def test_echanges_reconnus(message, intent):
+    assert social_intent(message) == intent
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["Le marché ?", "Qui est Awa Kossou ?", "Quels sont mes dossiers ?", "Pourquoi ?", "drogues"],
+)
+def test_vraies_questions_gardees(message):
+    assert social_intent(message) is None
+
+
+def test_question_de_suite_reconnue():
+    assert looks_like_follow_up("Qui est le chargé de chacun des dossiers ?")
+    assert looks_like_follow_up("Je veux des informations sur chacuns des dossiers .")
+    assert looks_like_follow_up("Pourquoi le dernier a-t-il été refusé par le comité de crédit ?")
+
+
+@pytest.mark.parametrize(
+    ("question", "attendu"),
+    [
+        ("Quels sont mes dossiers ?", True),
+        ("Quels sont les archives dont je dispose ?", True),
+        ("Fais moi un résumé de tous les documents qui sont avec toi ?", True),
+        ("liste tous les documents", True),
+        ("Combien de documents ai-je ?", True),
+        ("Quel est le montant du loyer ?", False),
+        ("Quel est le délai prévu dans le dossier de la société Lumière ?", False),
+    ],
+)
+def test_question_d_inventaire(question, attendu):
+    assert inventory_request(question) is attendu
+
+
+@pytest.mark.parametrize(
+    ("question", "reformulee", "attendu"),
+    [
+        ("Lumière Industrie est spécialisée dans quoi ?", None, True),
+        ("Quel est le taux directeur de la BCEAO ?", None, True),
+        ("Pourquoi ?", None, False),
+        ("Et maintenant ?", None, False),
+        ("drogues", None, False),
+        ("Qui est le chargé de chacun des dossiers ?", "Qui est le chargé du dossier Lumière ?", False),
+        ("Quels sont mes dossiers ?", None, False),
+        ("Qui a signé le contrat de bail du document ?", None, False),
+    ],
+)
+def test_web_de_secours_seulement_pour_une_question_generale(question, reformulee, attendu):
+    assert web_fallback_ok(question, reformulee) is attendu
+
+
+def test_catalogue_presente_au_modele():
+    bloc = catalogue_block(3, ["Contrat de bail (Partage)", "Règlement intérieur (Partage)"])
+    assert bloc.startswith("CATALOGUE (3 documents accessibles")
+    assert "- Contrat de bail (Partage)" in bloc and "… et 1 autres" in bloc

@@ -83,6 +83,8 @@ def _pieces(answer: str) -> list[str]:
     """Phrases et séparateurs en alternance (phrase, blanc, phrase…) : les sauts de ligne, listes et
     paragraphes de la réponse sont rendus tels quels après la vérification des citations."""
     return _SENTENCE.split(answer)
+
+
 _NUMERIC = re.compile(r"\b[\w/.-]*\d[\w/.-]*\b")
 _WORD = re.compile(r"[a-zàâäéèêëîïôöùûüç]{6,}")
 
@@ -206,7 +208,7 @@ def verify_support(answer: str, passages: list[Passage]) -> tuple[str, int, set[
         numbers = _numbers(sentence)
         if cited and numbers and not any(set(numbers) <= tokens[n - 1] for n in cited):
             fixed += 1
-            bare = _CITE.sub("", sentence)
+            bare = re.sub(r"[ \t]+([.,!?])", r"\1", _CITE.sub("", sentence)).rstrip()
             replacement, used = attribute(bare, passages)
             out.append(replacement)
             inferred.update(used)

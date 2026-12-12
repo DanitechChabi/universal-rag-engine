@@ -75,6 +75,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0069](ADR-0069-parametres-et-connecteurs.md) | Paramètres en sections, catalogue de connecteurs à logos, aperçu vivant de la personnalisation, anneau de fraîcheur | acceptée |
 | [ADR-0070](ADR-0070-theme-encre-et-or.md) | Thème « Encre et or » : grain de papier, heure dorée, projecteur sur les cartes, ruban vivant des connecteurs | acceptée |
 | [ADR-0071](ADR-0071-champs-sur-mesure-et-connexion-par-lien.md) | Champs sur mesure, et connexion de Notion, Microsoft 365 et Google Drive par un lien | acceptée |
-| [ADR-0072](ADR-0072-qualite-des-reponses.md) | Qualité des réponses : mise en page conservée, canal plein texte en « ou », raisonnement des modèles retiré | acceptée |
+| [ADR-0072](ADR-0072-qualite-des-reponses.md) | Qualité des réponses : mise en page conservée, canal plein texte en « ou », raisonnement retiré, web de secours restreint, questions de suite, inventaire, « Qui suis-je ? » | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

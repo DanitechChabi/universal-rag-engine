@@ -19,6 +19,12 @@ du modèle ou du traitement de la réponse.
 | Consigne : règles 1, 2, 3, 5, 5 ; extraits hors sujet non mentionnés | réponses qui mélangent des extraits sans rapport | consigne `2026-12-p9` |
 | Raisonnement `<think>` de certains modèles | raisonnement affiché dans la réponse | retiré du flux par le routeur |
 | « ne permettent pas de répondre » écrit pour un seul point | réponse correcte affichée comme insuffisante | insuffisante seulement sans citation |
+| Bouton web resté allumé : toute réponse insuffisante part sur internet | « Hello rago », « Pourquoi ? », « chargé de chacun des dossiers » donnent des pages web sans rapport | web de secours réservé aux questions générales autonomes |
+| Salutations reconnues mot pour mot seulement | « hzllo », « Hello rago », « . » lancent une recherche | fautes de frappe, nom de l'assistant, message vide, mécontentement |
+| Reformulation limitée aux pronoms | question de suite cherchée hors contexte | « chacun », « dernier », « pourquoi »… reformulés |
+| Six extraits pour « Quels sont mes dossiers ? » | liste partielle, d'un seul dossier | catalogue des documents visibles joint |
+| « Qui suis-je ? » envoyé au modèle avec des extraits | identité d'une personne citée dans un document | réponse du serveur à partir du compte connecté |
+| Dates mal lues par l'OCR | date impossible présentée comme sûre | consigne 11 |
 
 ## Mesure du canal plein texte (avant / après)
 
@@ -41,6 +47,21 @@ procédures), 10 questions rédigées comme un utilisateur. Critère : bon passa
 
 La question en anglais sur un document français reste du ressort du canal dense (BGE-M3 multilingue).
 
+## Parcours complet (vraies conversations, données inventées)
+
+`RagOrchestrator.answer` exécuté sur le schéma réel (PostgreSQL 16 local), recherche et modèle simulés,
+recherche web activée par la personne et autorisée par l'organisation :
+
+| Message | Avant | Après |
+|---|---|---|
+| Qui suis-je ? | identité d'une personne citée dans un document | « Vous êtes connecté en tant que … », sans modèle |
+| Hello rago / . / t'es nul | recherche puis web | conversation, ni recherche ni web |
+| Quels sont mes dossiers ? | six extraits | catalogue (nombre et titres) transmis au modèle |
+| Qui est le chargé de chacun des dossiers ? | non reformulée, puis web | reformulée d'après la conversation, jamais de web |
+| Pourquoi ? | web | reformulée, jamais de web |
+| (Entreprise) est spécialisée dans quoi ? | web | web si les documents ne suffisent pas |
+| recherche (entreprise) sur le net | web | web (demande explicite) |
+
 ## Ce qui reste hors du code
 
 - **Modèle** : les mesures du dépôt (docs/reports/eval-*.json) donnent 55 % de réponses exactes et
@@ -56,4 +77,6 @@ La question en anglais sur un document français reste du ressort du canal dense
 
 `core/tests/test_qualite_reponses.py` : mise en page conservée (citations gardées, corrigées ou
 déduites), réponse partielle, requête plein texte, retrait du raisonnement (flux et routeur),
-numérotation de la consigne.
+numérotation de la consigne, échanges ordinaires, questions de suite, inventaire, web de secours.
+Suite complète hors intégration : 324 réussis ; un test d'OCR échoue ici faute de pouvoir télécharger
+son modèle (réseau), sans lien avec ces changements. Les tests d'intégration demandent Qdrant et Ollama.

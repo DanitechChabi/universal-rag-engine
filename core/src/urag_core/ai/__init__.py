@@ -557,7 +557,6 @@ def generation_slots(model: ModelSpec) -> threading.BoundedSemaphore:
         return _SLOTS[key]
 
 
-@dataclass
 _THINK_OPEN, _THINK_CLOSE = "<think>", "</think>"
 
 
@@ -598,6 +597,7 @@ def strip_reasoning(pieces: Iterator[str]) -> Iterator[str]:
             yield text
 
 
+@dataclass
 class ModelRouter:
     adapters: dict[str, ProviderAdapter]
     models: list[ModelSpec]

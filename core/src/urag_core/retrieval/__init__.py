@@ -83,8 +83,8 @@ def rrf(rankings: dict[str, list[uuid.UUID]], k: int = RRF_K) -> list[tuple[uuid
 # Mots outils des questions (français, anglais) : websearch_to_tsquery relie tous les mots par ET, si bien
 # qu'une question naturelle (« Quel est le montant… », « Combien de jours… ») exigeait « quel » ou
 # « combien » dans le passage et ne trouvait presque jamais rien par le canal plein texte.
-_QUERY_STOP = frozenset(
-    """quel quelle quels quelles qui que quoi qu combien comment pourquoi quand où ou est sont été etre être
+_QUERY_STOP_WORDS = """
+    quel quelle quels quelles qui que quoi qu combien comment pourquoi quand où ou est sont été etre être
     était avoir ai as avez ont il ils elle elles on je tu nous vous le la les un une des du de au aux et en
     dans pour par sur sous avec sans ce cet cette ces se sa son ses leur leurs mon ma mes ton ta tes notre
     nos votre vos lui eux ne pas plus peut peux peuvent pouvez faut doit dois doivent fait faire dit dire
@@ -92,8 +92,8 @@ _QUERY_STOP = frozenset(
     donne donner dis explique expliquer rappelle rappeler voudrais aimerais savoir connaître connaitre
     what which who whom whose when where why how is are was were be been the an of to in on for and or
     with does do did can could should would will there this that these those it its my your our their me
-    you we they about please tell give""".split()
-)
+    you we they about please tell give"""
+_QUERY_STOP = frozenset(_QUERY_STOP_WORDS.split())
 _QUERY_WORD = re.compile(r"[^\W_]+")
 
 
