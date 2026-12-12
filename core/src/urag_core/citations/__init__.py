@@ -76,7 +76,13 @@ def sanitize(answer: str, keep_code: bool = False) -> str:
     return _RAW_URL.sub("[lien retiré]", answer)
 
 
-_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÀÂÉÈÊÎÔÛÇ0-9«\"])")
+_SENTENCE = re.compile(r"(?<=[.!?])(\s+)(?=[A-ZÀÂÉÈÊÎÔÛÇ0-9«\"])")
+
+
+def _pieces(answer: str) -> list[str]:
+    """Phrases et séparateurs en alternance (phrase, blanc, phrase…) : les sauts de ligne, listes et
+    paragraphes de la réponse sont rendus tels quels après la vérification des citations."""
+    return _SENTENCE.split(answer)
 _NUMERIC = re.compile(r"\b[\w/.-]*\d[\w/.-]*\b")
 _WORD = re.compile(r"[a-zàâäéèêëîïôöùûüç]{6,}")
 
@@ -140,7 +146,10 @@ def attribute(answer: str, passages: list[Passage]) -> tuple[str, list[int]]:
     texts = [_norm(_supporting_text(p)) for p in passages]
     tokens = [_support_tokens(t) for t in texts]
     out, used = [], []
-    for sentence in _SENTENCE.split(answer):
+    for k, sentence in enumerate(_pieces(answer)):
+        if k % 2:
+            out.append(sentence)  # séparateur d'origine (espace, saut de ligne)
+            continue
         low = _norm(sentence)
         numbers = _numbers(sentence)
         words = set(_WORD.findall(low))
@@ -156,7 +165,7 @@ def attribute(answer: str, passages: list[Passage]) -> tuple[str, list[int]]:
             if best not in used:
                 used.append(best)
         out.append(sentence)
-    return " ".join(out), used
+    return "".join(out), used
 
 
 def _support_tokens(text: str) -> set[str]:
@@ -189,7 +198,10 @@ def verify_support(answer: str, passages: list[Passage]) -> tuple[str, int, set[
     """
     tokens = [_support_tokens(_norm(_supporting_text(p))) for p in passages]
     fixed, inferred, out = 0, set(), []
-    for sentence in _SENTENCE.split(answer):
+    for k, sentence in enumerate(_pieces(answer)):
+        if k % 2:
+            out.append(sentence)  # séparateur d'origine (espace, saut de ligne)
+            continue
         cited = [int(n) for group in _CITE.findall(sentence) for n in re.split(r"\s*[,;]\s*", group)]
         numbers = _numbers(sentence)
         if cited and numbers and not any(set(numbers) <= tokens[n - 1] for n in cited):
@@ -200,7 +212,7 @@ def verify_support(answer: str, passages: list[Passage]) -> tuple[str, int, set[
             inferred.update(used)
             continue
         out.append(sentence)
-    return " ".join(out), fixed, inferred
+    return "".join(out), fixed, inferred
 
 
 def validate(answer: str, passages: list[Passage]) -> ValidatedAnswer:
@@ -231,8 +243,11 @@ def validate(answer: str, passages: list[Passage]) -> ValidatedAnswer:
         if n not in corrected
     ]
     inferred: list[int] = sorted(corrected - set(used))
-    insufficient = "ne permettent pas de répondre" in cleaned.lower()
-    if not used and not inferred and not insufficient:
+    says_insufficient = "ne permettent pas de répondre" in cleaned.lower()
+    # Une réponse citée qui signale seulement un point manquant reste une réponse : elle n'est pas
+    # affichée comme « documents insuffisants » ni remplacée par la recherche web.
+    insufficient = says_insufficient and not used and not inferred
+    if not used and not inferred and not says_insufficient:
         cleaned, inferred = attribute(cleaned, passages)
     citations = [Citation(n, passages[n - 1]) for n in used] + [Citation(n, passages[n - 1], True) for n in inferred]
     return ValidatedAnswer(cleaned, citations, removed, insufficient)

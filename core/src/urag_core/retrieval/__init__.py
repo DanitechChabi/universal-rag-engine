@@ -80,6 +80,39 @@ def rrf(rankings: dict[str, list[uuid.UUID]], k: int = RRF_K) -> list[tuple[uuid
     return [(cid, score, tuple(channels[cid])) for cid, score in ordered]
 
 
+# Mots outils des questions (français, anglais) : websearch_to_tsquery relie tous les mots par ET, si bien
+# qu'une question naturelle (« Quel est le montant… », « Combien de jours… ») exigeait « quel » ou
+# « combien » dans le passage et ne trouvait presque jamais rien par le canal plein texte.
+_QUERY_STOP = frozenset(
+    """quel quelle quels quelles qui que quoi qu combien comment pourquoi quand où ou est sont été etre être
+    était avoir ai as avez ont il ils elle elles on je tu nous vous le la les un une des du de au aux et en
+    dans pour par sur sous avec sans ce cet cette ces se sa son ses leur leurs mon ma mes ton ta tes notre
+    nos votre vos lui eux ne pas plus peut peux peuvent pouvez faut doit dois doivent fait faire dit dire
+    donc alors aussi tout tous toute toutes très bien ici voici voilà moi toi svp plait plaît merci bonjour
+    donne donner dis explique expliquer rappelle rappeler voudrais aimerais savoir connaître connaitre
+    what which who whom whose when where why how is are was were be been the an of to in on for and or
+    with does do did can could should would will there this that these those it its my your our their me
+    you we they about please tell give""".split()
+)
+_QUERY_WORD = re.compile(r"[^\W_]+")
+
+
+def lexical_query(query: str) -> str:
+    """Requête du canal plein texte : les mots significatifs de la question reliés par « or ».
+
+    Les passages qui contiennent le plus de ces mots restent devant (``ts_rank_cd``) ; la fusion avec le
+    canal dense fait le reste. Une recherche entre guillemets garde la syntaxe d'origine (expression exacte).
+    """
+    if '"' in query:
+        return query
+    words = [
+        w
+        for w in dict.fromkeys(_QUERY_WORD.findall(query.lower()))
+        if w not in _QUERY_STOP and (len(w) >= 3 or w.isdigit())
+    ]
+    return " or ".join(words) if words else query
+
+
 def references_in(query: str) -> list[str]:
     """Références exactes probables : numéros de dossier, de contrat, montants."""
     return list(dict.fromkeys(m.group(0).strip() for m in _REFERENCE.finditer(query)))[:5]
@@ -168,7 +201,7 @@ class Retriever:
         config = "english" if detect_language(query) == "en" else "urag_fr"
         params = {
             "keys": list(scope.keys),
-            "q": query,
+            "q": lexical_query(query),
             "lim": limit,
             "src": [str(s) for s in filters.source_ids] or None,
             "cls": list(filters.doc_classes) or None,

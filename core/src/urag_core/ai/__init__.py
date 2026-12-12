@@ -558,6 +558,46 @@ def generation_slots(model: ModelSpec) -> threading.BoundedSemaphore:
 
 
 @dataclass
+_THINK_OPEN, _THINK_CLOSE = "<think>", "</think>"
+
+
+def strip_reasoning(pieces: Iterator[str]) -> Iterator[str]:
+    """Retire du flux le raisonnement que certains modèles écrivent entre <think> et </think> (Qwen3,
+    DeepSeek-R1… selon le fournisseur) : il s'affichait dans la réponse et passait pour du contenu à citer.
+    Les balises coupées entre deux morceaux du flux sont reconnues."""
+    buf, inside, started = "", False, False
+    for piece in pieces:
+        buf += piece
+        out: list[str] = []
+        while True:
+            if inside:
+                end = buf.find(_THINK_CLOSE)
+                if end < 0:
+                    buf = buf[-(len(_THINK_CLOSE) - 1) :]
+                    break
+                buf, inside = buf[end + len(_THINK_CLOSE) :], False
+                continue
+            start = buf.find(_THINK_OPEN)
+            if start >= 0:
+                out.append(buf[:start])
+                buf, inside = buf[start + len(_THINK_OPEN) :], True
+                continue
+            keep = next((k for k in range(len(_THINK_OPEN) - 1, 0, -1) if buf.endswith(_THINK_OPEN[:k])), 0)
+            out.append(buf[: len(buf) - keep])
+            buf = buf[len(buf) - keep :]
+            break
+        text = "".join(out)
+        if not started:
+            text = text.lstrip()
+        if text:
+            started = True
+            yield text
+    if buf and not inside:
+        text = buf if started else buf.lstrip()
+        if text:
+            yield text
+
+
 class ModelRouter:
     adapters: dict[str, ProviderAdapter]
     models: list[ModelSpec]
@@ -612,7 +652,7 @@ class ModelRouter:
                 produced = False
                 try:
                     result.model = model
-                    for piece in self.adapters[model.provider].chat(model, messages, result):
+                    for piece in strip_reasoning(self.adapters[model.provider].chat(model, messages, result)):
                         produced = True
                         yield piece
                     result.latency_ms = int((time.monotonic() - started) * 1000)
