@@ -81,7 +81,10 @@
   var MARKS = {
     underline: { vb: "0 0 200 20", d: ["M3 12 C 46 5, 120 3, 197 8", "M18 17 C 70 12, 132 12, 182 14"] },
     circle: { vb: "0 0 200 80", d: ["M34 10 C 90 0, 186 4, 196 36 C 204 70, 70 84, 16 62 C -6 46, 16 14, 78 7"] },
-    ring: { vb: "0 0 60 60", d: ["M33 6 C 50 7, 56 22, 54 34 C 52 48, 38 56, 26 54 C 12 52, 5 40, 7 27 C 9 14, 20 6, 36 8"] }
+    ring: { vb: "0 0 60 60", d: ["M33 6 C 50 7, 56 22, 54 34 C 52 48, 38 56, 26 54 C 12 52, 5 40, 7 27 C 9 14, 20 6, 36 8"] },
+    highlight: { vb: "0 0 200 30", d: ["M4 17 C 52 13, 132 12, 196 15", "M10 21 C 70 18, 130 18, 190 19"] },
+    scribble: { vb: "0 0 200 20", d: ["M2 11 C 10 3, 20 3, 28 10 S 46 17, 54 10 S 72 3, 80 10 S 98 17, 106 10 S 124 3, 132 10 S 150 17, 158 10 S 176 3, 184 10 S 196 14, 198 9"] },
+    box: { vb: "0 0 200 80", d: ["M10 9 C 70 5, 140 4, 193 7 C 196 30, 195 52, 192 73 C 130 76, 66 77, 9 74 C 5 52, 6 30, 7 12 C 30 8, 52 6, 70 6"] }
   };
   $$(".hand[data-mark]").forEach(function (el) {
     var m = MARKS[el.getAttribute("data-mark")];
@@ -124,7 +127,34 @@
   }
   function draw(el, delay) { setTimeout(function () { el.classList.add("drawn"); }, delay || 0); }
   var heroHand = heroTitle ? $(".hand", heroTitle) : null;
-  var heroDoodles = $$(".hero-doodles .doodle");
+  var heroDoodles = $$(".hero-doodles .doodle, .hero-copy .doodle");
+
+  /* Coches dessinées dans les listes */
+  $$(".ticks li").forEach(function (li) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "tick-draw");
+    svg.setAttribute("viewBox", "0 0 20 20");
+    svg.setAttribute("aria-hidden", "true");
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("d", "M3 10.5 C 5 12, 6.5 13.5, 8 15.5 C 10.5 11, 13.5 7, 17.5 3.5");
+    path.setAttribute("pathLength", "1");
+    svg.appendChild(path);
+    li.insertBefore(svg, li.firstChild);
+  });
+  var tickLists = $$(".ticks");
+  if (reduce || !("IntersectionObserver" in window)) {
+    tickLists.forEach(function (ul) { ul.classList.add("ticked"); });
+  } else {
+    var tio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        $$("li", e.target).forEach(function (li, i) { li.style.setProperty("--k", i); });
+        setTimeout(function () { e.target.classList.add("ticked"); }, 250);
+        tio.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.3 });
+    tickLists.forEach(function (ul) { tio.observe(ul); });
+  }
   if (reduce) {
     $$(".hand, .doodle").forEach(function (el) { el.classList.add("drawn"); });
   } else {
@@ -132,7 +162,7 @@
       if (heroTitle) heroTitle.classList.add("go");
       if (heroCopy) heroCopy.classList.add("go");
       if (heroHand) draw(heroHand, 900);
-      heroDoodles.forEach(function (d, i) { draw(d, 700 + i * 350); });
+      heroDoodles.forEach(function (d, i) { draw(d, d.classList.contains("hero-arrow") ? 1700 : 700 + i * 350); });
     });
     var others = $$(".hand, .doodle").filter(function (el) { return el !== heroHand && heroDoodles.indexOf(el) < 0; });
     if ("IntersectionObserver" in window) {
