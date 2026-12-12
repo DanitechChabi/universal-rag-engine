@@ -760,3 +760,39 @@ body.dlm-lock { overflow: hidden; }
   .mp-table, .answer-text table { font-size: 12px; }
   .mp-table th, .mp-table td, .answer-text th, .answer-text td { padding: 7px 6px; }
 }
+
+/* ——— Version sobre (12 déc.) : moins d'effets, plus de texte ——— */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hero::before, .cta-inner::before, .plan-main::before, .flow li::before { display: none; }
+.hero { padding-top: 76px; }
+.hero h1 { margin-top: 0; font-size: clamp(36px, 5vw, 64px); max-width: 14em; }
+.hero-note { margin-top: 22px; font-size: 14.5px; color: var(--muted); }
+.sectors { padding: 64px 0 24px; }
+.sectors-text { max-width: 760px; margin: 0 auto; text-align: center; font-size: 16.5px; line-height: 1.6; color: var(--text-2); text-wrap: balance; }
+.head { margin-bottom: 48px; }
+.pillars { gap: 40px; }
+.pillar { padding: 22px 0 0; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; background: none; box-shadow: none; }
+.pillar h3 { margin-top: 0; font-size: 18px; }
+.flow { border-top: 0; gap: 40px; }
+.flow li { padding: 22px 0 0; border-top: 1px solid var(--border-strong); }
+.flow-n { display: block; font-size: 14px; font-weight: 560; color: var(--muted); letter-spacing: 0; }
+.flow h3 { margin-top: 6px; font-size: 18px; }
+.ticks li { display: block; position: relative; padding-left: 18px; }
+.ticks li::before { content: ""; position: absolute; left: 0; top: .78em; width: 7px; height: 1.5px; background: var(--muted); }
+.secu-list { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 64px; margin: 0; }
+.secu-list > div { padding: 22px 0 24px; border-top: 1px solid var(--border-strong); }
+.secu-list dt { font-size: 17px; font-weight: 620; letter-spacing: -0.014em; }
+.secu-list dd { margin: 8px 0 0; font-size: 15px; line-height: 1.62; color: var(--text-2); max-width: 34em; }
+.plan-main { box-shadow: var(--shadow-sm); }
+.foot h2 { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--text); font-weight: 600; }
+.scenarios-label { letter-spacing: 0; text-transform: none; font-size: 14px; }
+@media (max-width: 900px) {
+  .pillars { gap: 28px; }
+  .flow { gap: 28px; }
+  .secu-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .hero { padding-top: 44px; }
+  .sectors-text { font-size: 15.5px; text-align: left; }
+  .hero h1 { font-size: clamp(30px, 8.6vw, 40px); }
+}
