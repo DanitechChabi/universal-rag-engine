@@ -181,6 +181,23 @@
     }
   }
 
+  /* Les traits se retracent quand on passe sur le titre */
+  if (!reduce) {
+    $$(".hand").forEach(function (el) {
+      var host = el.closest("h1, h2, li") || el;
+      host.addEventListener("mouseenter", function () {
+        if (!el.classList.contains("drawn") || el.dataset.busy) return;
+        el.dataset.busy = "1";
+        el.classList.remove("drawn");
+        void el.getBoundingClientRect();
+        requestAnimationFrame(function () {
+          el.classList.add("drawn");
+          setTimeout(function () { delete el.dataset.busy; }, 1300);
+        });
+      });
+    });
+  }
+
   /* ——— Onglets accessibles (flèches, Début, Fin) ——— */
   function tabs(list, onSelect) {
     var items = $$('[role="tab"]', list);

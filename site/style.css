@@ -978,6 +978,28 @@ html.js .reveal.in { filter: none; transform: none; }
 html.js .doc-page mark { background: linear-gradient(rgb(233 185 73 / .36), rgb(233 185 73 / .36)) no-repeat 0 0 / 0 100%; box-shadow: none; animation: mark-sweep 1.1s cubic-bezier(.65, 0, .35, 1) .45s forwards; }
 @keyframes mark-sweep { to { background-size: 100% 100%; } }
 
+/* Dessins vivants : le trait frémit comme un dessin animé, et chaque croquis bouge un peu */
+.fx-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.hand.drawn > .mark, .doodle.drawn, .ticks.ticked .tick-draw { filter: url(#boil); }
+.hand.drawn > .mark-ring { animation: live-wobble 3.2s ease-in-out 1.2s infinite; }
+.hand.drawn > .mark-circle, .hand.drawn > .mark-box { animation: live-breathe 4s ease-in-out 1.2s infinite; transform-origin: 50% 50%; }
+.hand.drawn > .mark-underline, .hand.drawn > .mark-scribble { animation: live-sway 3.6s ease-in-out 1.2s infinite; transform-origin: 0 50%; }
+.hand.drawn > .mark-highlight { animation: live-sway 4.4s ease-in-out 1.2s infinite; transform-origin: 0 50%; }
+.flow-arrow.drawn { animation: live-nudge 2.2s ease-in-out 1.4s infinite; }
+.hero-arrow.drawn { animation: live-point 2s ease-in-out 1.4s infinite; }
+.plan-star.drawn { animation: live-twinkle 2.6s ease-in-out 1.2s infinite; }
+.cta-spark.drawn { animation: live-twinkle 3s ease-in-out 1.2s infinite; }
+@keyframes live-wobble { 0%, 100% { rotate: 0deg; } 30% { rotate: -6deg; } 65% { rotate: 5deg; } }
+@keyframes live-breathe { 0%, 100% { scale: 1; rotate: 0deg; } 50% { scale: 1.035 1.06; rotate: -1.2deg; } }
+@keyframes live-sway { 0%, 100% { scale: 1 1; } 50% { scale: 1.02 1.25; } }
+@keyframes live-nudge { 0%, 100% { translate: 0 0; } 50% { translate: 6px -2px; } }
+@keyframes live-point { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 7px 5px; rotate: 4deg; } }
+@keyframes live-twinkle { 0%, 100% { scale: 1; rotate: 10deg; opacity: 1; } 40% { scale: 1.18; rotate: 22deg; opacity: .85; } 70% { scale: .92; rotate: 4deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hand > .mark, .doodle, .tick-draw { filter: none !important; animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tick-draw path { stroke-dashoffset: 0 !important; transition: none !important; }
   .plan-star { animation: none !important; }
