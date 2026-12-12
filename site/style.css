@@ -877,20 +877,20 @@ body.dlm-lock { overflow: hidden; }
 .marquee.reverse .marquee-track { animation-direction: reverse; }
 .marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
 .marquee-group { list-style: none; margin: 0; padding: 0 12px 0 0; display: flex; gap: 12px; flex: none; }
-.chip { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 22px 0 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px rgb(23 21 15 / .04), 0 6px 16px -12px rgb(23 21 15 / .25); white-space: nowrap; }
-.chip img { width: 30px; height: 30px; object-fit: contain; flex: none; }
-.chip .chip-wordmark { width: auto; height: 20px; }
-.chip-folder { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--text-2); stroke-width: 1.6; stroke-linejoin: round; }
-.chip-name { font-size: 16px; font-weight: 580; color: var(--text); letter-spacing: -0.01em; }
-.chip-soon { font-size: 12px; font-weight: 520; color: var(--muted); padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
+.lchip { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 22px 0 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px rgb(23 21 15 / .04), 0 6px 16px -12px rgb(23 21 15 / .25); white-space: nowrap; }
+.lchip img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.lchip .lchip-wordmark { width: auto; height: 20px; }
+.lchip-folder { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--text-2); stroke-width: 1.6; stroke-linejoin: round; }
+.lchip-name { font-size: 16px; font-weight: 580; color: var(--text); letter-spacing: -0.01em; }
+.lchip-soon { font-size: 12px; font-weight: 520; color: var(--muted); padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
 .strip .marquee { margin-top: 26px; }
 .conns .marquee + .marquee { margin-top: 10px; }
 @media (max-width: 640px) {
-  .chip { height: 52px; gap: 10px; padding: 0 16px 0 12px; border-radius: 14px; }
-  .chip img { width: 26px; height: 26px; }
-  .chip .chip-wordmark { height: 17px; }
-  .chip-folder { width: 24px; height: 24px; }
-  .chip-name { font-size: 14.5px; }
+  .lchip { height: 52px; gap: 10px; padding: 0 16px 0 12px; border-radius: 14px; }
+  .lchip img { width: 26px; height: 26px; }
+  .lchip .lchip-wordmark { height: 17px; }
+  .lchip-folder { width: 24px; height: 24px; }
+  .lchip-name { font-size: 14.5px; }
   .marquee { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
