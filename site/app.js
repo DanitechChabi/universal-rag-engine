@@ -21,8 +21,30 @@
   }
   if (!introReady) {
     var intro = $(".intro");
-    setTimeout(endIntro, 3300);
+    setTimeout(endIntro, 4300);
     if (intro) intro.addEventListener("click", endIntro);
+    // Quatre connecteurs tournent autour du mot, en ellipse : ceux de devant passent au premier plan.
+    var stage = $(".intro-stage"), sats = stage ? $$(".intro-orbit li", stage) : [];
+    if (sats.length) {
+      var t0 = performance.now();
+      var spin = function (now) {
+        if (introReady) return;
+        var w = stage.clientWidth, h = stage.clientHeight, cx = w / 2, cy = h / 2;
+        var rx = cx * 0.966, ry = cy * 0.908, t = (now - t0) / 1000;
+        var base = -Math.PI / 2 + t * (Math.PI * 2 / 4.6);
+        sats.forEach(function (li, i) {
+          var a = base + i * Math.PI / 2, depth = Math.sin(a);
+          var appear = Math.min(1, Math.max(0, (t - 0.95 - i * 0.14) / 0.4));
+          var ease = 1 - Math.pow(1 - appear, 3);
+          var s = (0.8 + 0.2 * (depth + 1) / 2) * (0.6 + 0.4 * ease);
+          li.style.transform = "translate(" + (cx + rx * Math.cos(a)).toFixed(1) + "px," + (cy + ry * depth).toFixed(1) + "px) scale(" + s.toFixed(3) + ")";
+          li.style.opacity = (ease * (depth < 0 ? 0.72 + 0.28 * (1 + depth) : 1)).toFixed(3);
+          li.style.zIndex = depth > 0 ? 3 : 1;
+        });
+        requestAnimationFrame(spin);
+      };
+      requestAnimationFrame(spin);
+    }
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
   }
 
