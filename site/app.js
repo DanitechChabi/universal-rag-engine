@@ -15,9 +15,45 @@
   function endIntro() {
     if (introReady) return;
     introReady = true;
+    flyLogo();
     body.classList.add("intro-done");
     try { sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
     introWaiters.splice(0).forEach(function (fn) { fn(); });
+  }
+  // Fin de l'ouverture : la carte noire s'efface, le mot reste à l'encre et vole jusqu'à sa place dans la barre du haut.
+  function flyLogo() {
+    var land = function () { body.classList.add("logo-landed"); };
+    var card = $(".intro-logo"), target = $(".brand img");
+    if (!card || !target || !card.animate) return land();
+    var from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
+    if (!from.width || !to.width) return land();
+    // Le mot occupe 340 × 100 dans la carte de 380 × 160 (marge de 20 à gauche, 30 en haut).
+    var fx = from.left + from.width * 20 / 380, fy = from.top + from.height * 30 / 160, fw = from.width * 340 / 380;
+    var fly = document.createElement("img");
+    fly.src = target.currentSrc || target.src; fly.alt = ""; fly.className = "intro-fly";
+    fly.style.cssText = "left:" + fx + "px;top:" + fy + "px;width:" + fw + "px";
+    body.appendChild(fly);
+    var k = to.width / fw, dx = to.left - fx, dy = to.top - fy;
+    // Les connecteurs se replient vers le centre, l'anneau s'éteint.
+    $$(".intro-orbit li").forEach(function (li, i) {
+      li.animate([{ transform: li.style.transform, opacity: li.style.opacity || 1 },
+        { transform: "translate(" + (card.parentNode.clientWidth / 2) + "px," + (card.parentNode.clientHeight / 2) + "px) scale(.2)", opacity: 0 }],
+        { duration: 380, delay: i * 30, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
+    });
+    var ring = $(".intro-ring");
+    if (ring) ring.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+    card.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.04)" }], { duration: 360, easing: "ease-out", fill: "forwards" });
+    fly.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+    var trip = fly.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + dx * 0.42 + "px," + (dy * 0.42 - 26) + "px) scale(" + (1 + (k - 1) * 0.5) + ")", offset: 0.45 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }
+    ], { duration: 900, delay: 320, easing: "cubic-bezier(.65,0,.2,1)", fill: "forwards" });
+    trip.onfinish = function () {
+      land();
+      target.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+      fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }).onfinish = function () { fly.remove(); };
+    };
   }
   if (!introReady) {
     var intro = $(".intro");

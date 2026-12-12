@@ -132,7 +132,9 @@ strong, b { font-weight: 620; }
 .intro-skip { position: absolute; right: 24px; bottom: 24px; font-size: 13px; color: var(--muted); padding: 6px 10px; border-radius: 6px; }
 .intro-skip:hover { color: var(--text); }
 body.intro-on .intro { display: grid; }
-body.intro-on.intro-done .intro { opacity: 0; visibility: hidden; pointer-events: none; }
+body.intro-on.intro-done .intro { opacity: 0; visibility: hidden; pointer-events: none; transition-delay: .25s; }
+.intro-fly { position: fixed; z-index: 310; height: auto; max-width: none; transform-origin: 0 0; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+body.intro-on:not(.logo-landed) .brand img { opacity: 0; }
 
 /* ——— Navigation ——— */
 .nav {
