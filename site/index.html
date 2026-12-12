@@ -2,311 +2,613 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ragoria — L'assistant documentaire de votre organisation</title>
-<meta name="description" content="Ragoria interroge les documents de votre organisation et répond en citant l'extrait exact, la page et le document. Installé chez vous, IA locale par défaut, droits d'accès respectés.">
-<meta name="theme-color" content="#0b1733">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ragoria · L'assistant documentaire qui cite ses sources</title>
+<meta name="description" content="Ragoria répond aux questions de vos équipes à partir des documents de votre organisation, en citant l'extrait, la page et le document. Installé chez vous, droits d'accès appliqués à chaque question.">
+<link rel="canonical" href="https://ragoria.vercel.app/">
+<meta name="theme-color" content="#f8f6f1">
+<meta name="color-scheme" content="light">
+<meta name="author" content="Archivexa">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ragoria — Vos documents ont la réponse">
-<meta property="og:description" content="L'assistant documentaire qui cite ses sources, respecte vos droits d'accès et s'installe chez vous.">
+<meta property="og:site_name" content="Ragoria">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://ragoria.vercel.app/">
+<meta property="og:title" content="Ragoria · La réponse est dans vos documents">
+<meta property="og:description" content="L'assistant documentaire qui cite l'extrait, la page et le document, respecte vos droits d'accès et s'installe chez vous.">
 <meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ragoria : une question, une réponse citée avec son document et sa page.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="twitter:title" content="Ragoria · La réponse est dans vos documents">
+<meta name="twitter:description" content="L'assistant documentaire qui cite ses sources et respecte vos droits d'accès.">
+<meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
+<script>document.documentElement.classList.add("js");</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Ragoria",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Windows 10, Windows 11, Android 8+",
+  "description": "Assistant documentaire qui répond à partir des documents d'une organisation en citant l'extrait, la page et le document, avec les droits d'accès appliqués à chaque question.",
+  "url": "https://ragoria.vercel.app/",
+  "inLanguage": "fr",
+  "publisher": { "@type": "Organization", "name": "Archivexa" }
+}
+</script>
 </head>
-<body class="loading">
-<!-- Adresse de contact des demandes de démonstration : à renseigner (ex. contact@votre-domaine). -->
-<script>window.RAGORIA_CONTACT = "read.archicorp@gmail.com";</script>
+<body>
+<script>
+window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
+(function () {
+  try {
+    if (!sessionStorage.getItem("ragoria.intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !/[#](telecharger-maintenant|essayer)$/.test(location.hash)) document.body.classList.add("intro-on");
+  } catch (e) {}
+})();
+</script>
+<a class="skip" href="#contenu">Aller au contenu</a>
 
-<div class="intro"><img src="logo-intro.svg?v=0065" alt="Ragoria"><button type="button" class="intro-skip">Passer</button></div>
-<div class="progress" aria-hidden="true"></div>
-<div class="spot" aria-hidden="true"></div>
+<!-- Pictogrammes (trait 1,6, grille 24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01M9.5 16h5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5v4M15 3.5v4M7 7.5h10v3a5 5 0 0 1-10 0zM12 15.5v5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+    <symbol id="i-like" viewBox="0 0 24 24"><path d="M7.5 10.5v9h-3v-9zM7.5 10.5 11 4a2 2 0 0 1 2.5 2.4L12.8 9.5h5.4a1.8 1.8 0 0 1 1.8 2.1l-1.1 6.3a1.8 1.8 0 0 1-1.8 1.6H7.5"/></symbol>
+    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2"/><path d="M12 7.5v13M8 11h8M4.5 13.5a7.5 7.5 0 0 0 15 0"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 8-8M15.5 7.5l2 2M13.5 9.5l1.5 1.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 20 8.5 12 13 4 8.5zM4 12.5l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="4" y="4.5" width="6.5" height="15" rx="1.2"/><rect x="13.5" y="4.5" width="6.5" height="15" rx="1.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 10h16M4 14.5h16M10 10v9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 4-4 2 2-4z"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 4v16M5 8l-2 4 2 4M19 8l2 4-2 4"/></symbol>
+    <symbol id="i-diff" viewBox="0 0 24 24"><path d="M7 3.5v9M2.5 8h9M13 16h8.5M17 4.5v15"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 16 16"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+  </defs>
+</svg>
 
-<nav class="nav" id="nav" aria-label="Navigation principale">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Ragoria"><img class="wordmark" src="wordmark.svg" alt="Ragoria"></a>
-    <div class="nav-links">
-      <a href="#demo">Démo</a>
-      <a href="#parcours">Fonctionnement</a>
-      <a href="#fonctions">Fonctions</a>
+<div class="intro" aria-hidden="true"><img src="logo-intro.svg?v=0065" alt=""><button type="button" class="intro-skip" tabindex="-1">Passer</button></div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="Ragoria, retour en haut de page"><img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36"></a>
+    <nav class="nav-links" aria-label="Navigation principale">
+      <a href="#produit">Produit</a>
+      <a href="#analyses">Analyses</a>
+      <a href="#fonctionnement">Fonctionnement</a>
       <a href="#securite">Sécurité</a>
       <a href="#offres">Offres</a>
-      <a href="#faq">FAQ</a>
-      <a href="#telecharger">Télécharger</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-quiet" href="#telecharger">Télécharger</a>
+      <a class="btn btn-ink" href="#essayer" data-demo>Essayer la démo</a>
     </div>
-    <a class="btn btn-gold magnetic demo-link" href="#contact" data-demo>Demander une démo</a>
-    <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span></button>
+    <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-mobile"><span></span><span></span></button>
   </div>
-</nav>
-
-<!-- ——— En-tête ——— -->
-<header class="hero" id="top">
-  <picture><source media="(min-width: 761px)" srcset="media/clavier.jpg"><img class="poster" src="media/clavier-m.jpg" alt="" fetchpriority="high"></picture>
-  <!-- Vidéos d'ambiance enchaînées en fondu : une entrée « vidéo|affiche|vidéo téléphone|affiche téléphone » par clip. -->
-  <div class="hero-reel" aria-hidden="true" data-clips="media/clavier.mp4|media/clavier.jpg|media/clavier-m.mp4|media/clavier-m.jpg,media/reunion.mp4|media/reunion.jpg|media/reunion-m.mp4|media/reunion-m.jpg"></div>
-  <div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <p class="pill"><span class="pulse"></span>Assistant documentaire, installé chez vous</p>
-      <h1 class="split">Économisez du temps en interrogeant vos documents. <em>Ragoria trouve la réponse, et la prouve.</em></h1>
-      <p class="hero-lead">Posez vos questions en langage naturel. Ragoria cherche dans vos fonds documentaires et répond en citant l'extrait exact, la page et le document — uniquement parmi ceux que vous avez le droit de lire.</p>
-      <div class="hero-ctas">
-        <a class="btn btn-gold magnetic demo-link" href="#contact" data-demo>Demander une démo <span aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" href="#telecharger" data-download><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg>Télécharger pour Windows</a>
-        <a class="btn btn-ghost" href="#telecharger" data-download-android><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></svg>Android</a>
-      </div>
-      <ul class="hero-trust">
-        <li>Installé sur votre serveur</li><li>IA locale par défaut</li><li>Droits d'accès respectés</li>
-      </ul>
-    </div>
-
-    <!-- Démonstration interactive -->
-    <div class="console" id="demo" aria-label="Démonstration interactive de Ragoria">
-      <div class="console-bar"><i></i><i></i><i></i><span>Ragoria — démonstration</span></div>
-      <div class="console-chips" role="tablist" aria-label="Choisir une question">
-        <button role="tab" data-scenario="0" aria-selected="true">Question précise</button>
-        <button role="tab" data-scenario="1">Comparer</button>
-        <button role="tab" data-scenario="2">Chronologie</button>
-        <button role="tab" data-scenario="3">Hors des documents</button>
-      </div>
-      <div class="console-body" aria-live="polite">
-        <div class="c-q" id="c-q"></div>
-        <div class="c-steps" id="c-steps">
-          <span><b></b>Recherche dans vos documents</span><span><b></b><em id="c-found">passages retenus</em></span><span><b></b>Rédaction et vérification</span>
-        </div>
-        <div class="c-a"><img src="logo-encre.svg" alt=""><div class="c-text" id="c-text"></div></div>
-        <div class="c-sources" id="c-sources"></div>
-      </div>
-      <p class="console-note">Exemples sur des documents fictifs.</p>
-    </div>
+  <div class="menu-mobile" id="menu-mobile" hidden>
+    <a href="#produit">Produit</a><a href="#analyses">Analyses</a><a href="#fonctionnement">Fonctionnement</a><a href="#securite">Sécurité</a><a href="#offres">Offres</a><a href="#telecharger">Applications</a><a href="#faq">Questions</a>
+    <a class="btn btn-ink" href="#essayer" data-demo>Essayer la démo en ligne</a>
   </div>
-  <a class="scroll-hint" href="#parcours" aria-label="Défiler"><span></span></a>
 </header>
 
-<!-- ——— Bandeau ——— -->
-<div class="band" aria-label="Secteurs">
-  <div class="band-track">
-    <span>Cabinets juridiques</span><span>Banques et microfinance</span><span>Assurances</span><span>Administrations</span><span>Directions juridiques</span><span>Ressources humaines</span><span>ONG et institutions</span><span>Conformité et audit</span>
-    <span aria-hidden="true">Cabinets juridiques</span><span aria-hidden="true">Banques et microfinance</span><span aria-hidden="true">Assurances</span><span aria-hidden="true">Administrations</span><span aria-hidden="true">Directions juridiques</span><span aria-hidden="true">Ressources humaines</span><span aria-hidden="true">ONG et institutions</span><span aria-hidden="true">Conformité et audit</span>
+<main id="contenu">
+<!-- ——— En-tête ——— -->
+<section class="hero" id="top">
+  <div class="wrap hero-copy">
+    <p class="eyebrow"><span class="dot"></span>Assistant documentaire pour les organisations</p>
+    <h1>La réponse est dans vos documents.<br><span class="soft">Ragoria la trouve, et cite sa source.</span></h1>
+    <p class="lead">Posez une question comme vous la poseriez à un collègue. Ragoria cherche dans vos contrats, procédures, rapports et archives numérisées, puis répond en citant l'extrait, la page et le document, uniquement parmi ceux que vous avez le droit de lire.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-ink btn-lg" href="#essayer" data-demo>Essayer la démo en ligne<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-line btn-lg" href="#telecharger" data-download><svg class="i fill" aria-hidden="true"><use href="#i-windows"/></svg>Télécharger pour Windows</a>
+      <a class="btn btn-line btn-lg" href="#telecharger" data-download-android><svg class="i fill" aria-hidden="true"><use href="#i-phone"/></svg>Android</a>
+    </div>
+    <ul class="hero-facts" aria-label="En bref">
+      <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Installé sur votre poste ou votre serveur</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Droits d'accès appliqués à chaque question</li>
+      <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Démonstration en ligne, 7 jours</li>
+    </ul>
   </div>
-</div>
 
-<!-- ——— Récit au défilement ——— -->
-<section class="story" id="parcours">
-  <div class="wrap">
-    <div class="head reveal"><p class="eyebrow">Fonctionnement</p><h2>Du document à la réponse prouvée.</h2><p class="lead">Quatre étapes, toutes sur votre infrastructure.</p></div>
-    <div class="story-grid">
-      <div class="story-steps">
-        <article class="story-step" data-step="0"><span class="num">01</span><h3>Connectez vos sources</h3><p>Dossiers partagés, archives numérisées, GED : Ragoria lit vos documents là où ils sont, sans les déplacer. PDF, Word, Excel, PowerPoint, scans.</p></article>
-        <article class="story-step" data-step="1"><span class="num">02</span><h3>Indexation et lecture des scans</h3><p>Chaque document est découpé en passages, lu par OCR s'il est numérisé, puis indexé. Les documents illisibles ou incomplets sont signalés, jamais ignorés en silence.</p></article>
-        <article class="story-step" data-step="2"><span class="num">03</span><h3>Vos droits, appliqués à chaque question</h3><p>Les permissions de vos sources sont recalculées à chaque question : un collaborateur ne voit jamais un passage qu'il n'a pas le droit de lire.</p></article>
-        <article class="story-step" data-step="3"><span class="num">04</span><h3>Une réponse, et sa preuve</h3><p>Chaque affirmation renvoie à l'extrait exact. Si les documents ne contiennent pas la réponse, Ragoria le dit plutôt que d'inventer.</p></article>
+  <div class="wrap stage-wrap">
+    <div class="scenarios" role="tablist" aria-label="Choisir un exemple de question">
+      <span class="scenarios-label">Exemples</span>
+      <button type="button" role="tab" id="sc-0" aria-selected="true" aria-controls="demo" data-scenario="0">Question précise</button>
+      <button type="button" role="tab" id="sc-1" aria-selected="false" aria-controls="demo" data-scenario="1">Comparer deux baux</button>
+      <button type="button" role="tab" id="sc-2" aria-selected="false" aria-controls="demo" data-scenario="2">Chronologie d'un dossier</button>
+      <button type="button" role="tab" id="sc-3" aria-selected="false" aria-controls="demo" data-scenario="3">Hors de vos droits</button>
+    </div>
+
+    <figure class="app" id="demo" role="tabpanel" aria-label="Démonstration de Ragoria sur des documents fictifs">
+      <div class="app-chrome" aria-hidden="true">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="app-title">Ragoria · Cabinet Démo</span>
+        <span class="app-chrome-end"></span>
       </div>
-      <div class="story-visual" id="story-visual" data-step="0" aria-hidden="true">
-        <div class="sv-docs">
-          <div class="sv-doc" title="CONTRAT-BAIL-SIEGE-012011-03535-DU 10 AU 16042026-ATT.pdf"><i class="fico pdf"><b>PDF</b></i><span>CONTRAT-BAIL-SIEGE-012011-03535-DU 10 AU 16042026-ATT.pdf</span></div>
-          <div class="sv-doc" title="RAPPORT DE NUMERISATION DU 06 AU 24 OCTOBRE 2026.docx"><i class="fico docx"><b>DOCX</b></i><span>RAPPORT DE NUMERISATION DU 06 AU 24 OCTOBRE 2026.docx</span></div>
-          <div class="sv-doc scan" title="ARCHIVE-DOSSIER-CREDIT-1998-SCAN-0042.tif"><i class="fico tif"><b>TIF</b></i><span>ARCHIVE-DOSSIER-CREDIT-1998-SCAN-0042.tif</span></div>
-          <div class="sv-doc locked" title="ETAT DES SALAIRES - PAIE NOVEMBRE 2026.xlsx"><i class="fico xlsx"><b>XLSX</b></i><span>ETAT DES SALAIRES - PAIE NOVEMBRE 2026.xlsx</span></div>
-          <div class="sv-doc" title="COMITE DE CREDIT DU 03 FEVRIER 2026.pptx"><i class="fico pptx"><b>PPTX</b></i><span>COMITE DE CREDIT DU 03 FEVRIER 2026.pptx</span></div>
-          <div class="sv-doc" title="POLITIQUE-CREDIT-012011-03540-VERSION 3-2026.pdf"><i class="fico pdf"><b>PDF</b></i><span>POLITIQUE-CREDIT-012011-03540-VERSION 3-2026.pdf</span></div>
+      <div class="app-body">
+        <aside class="app-side" aria-hidden="true">
+          <div class="side-brand"><img src="wordmark-encre.svg" alt="" width="104" height="31"><small>Cabinet Démo</small></div>
+          <span class="side-new"><svg class="i"><use href="#i-plus"/></svg>Nouvelle conversation</span>
+          <ul class="side-nav">
+            <li class="on"><svg class="i"><use href="#i-chat"/></svg>Assistant</li>
+            <li><svg class="i"><use href="#i-bot"/></svg>Agents</li>
+            <li><svg class="i"><use href="#i-folder"/></svg>Mes documents</li>
+            <li><svg class="i"><use href="#i-grid"/></svg>Tableau de bord</li>
+            <li><svg class="i"><use href="#i-plug"/></svg>Connecteurs</li>
+            <li><svg class="i"><use href="#i-file"/></svg>Documents</li>
+            <li><svg class="i"><use href="#i-list"/></svg>Journal d'audit</li>
+            <li><svg class="i"><use href="#i-gear"/></svg>Administration</li>
+          </ul>
+          <p class="side-label">Conversations</p>
+          <ul class="side-convs">
+            <li class="on" id="side-current">Loyer du bail du siège</li>
+            <li>Préavis de l'agence de Parakou</li>
+            <li>Pièces du dossier de crédit 2041</li>
+            <li>Note de synthèse, comité de février</li>
+          </ul>
+          <div class="side-user"><span class="avatar">AD</span><span><b>Awa Diallo</b><small>Administratrice documentaire</small></span></div>
+        </aside>
+
+        <div class="app-main">
+          <div class="thread">
+            <div class="q-bubble" id="c-q">Quel est le loyer mensuel prévu par le bail du siège ?</div>
+            <ol class="steps" id="c-steps" aria-label="Étapes">
+              <li class="on"><i></i>Recherche dans vos documents</li>
+              <li class="on"><i></i><span id="c-found">3 passages retenus</span></li>
+              <li class="on"><i></i>Rédaction et vérification des citations</li>
+            </ol>
+            <div class="answer">
+              <img class="answer-mark" src="logo-encre.svg" alt="" width="28" height="28">
+              <div class="answer-body">
+                <div class="answer-text" id="c-text" aria-live="polite"><p>D'après le contrat de bail du siège, le loyer mensuel est fixé à <strong>450 000 FCFA</strong><button type="button" class="cite" data-src="0">1</button>, payable le 5 de chaque mois<button type="button" class="cite" data-src="0">1</button>.</p></div>
+                <div class="answer-meta" id="c-meta">
+                  <span class="grounded"><svg class="i"><use href="#i-anchor"/></svg><span id="c-grounded">Ancrée dans 1 document</span></span>
+                  <span class="doc-chips" id="c-chips"><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>contrat_bail_siege.pdf</span></span>
+                </div>
+                <div class="answer-actions" aria-hidden="true">
+                  <span class="count" id="c-count">1 source</span>
+                  <span class="act"><svg class="i"><use href="#i-copy"/></svg></span>
+                  <span class="act"><svg class="i"><use href="#i-down"/></svg></span>
+                  <span class="sep"></span>
+                  <span class="act"><svg class="i"><use href="#i-like"/></svg></span>
+                  <span class="act flip"><svg class="i"><use href="#i-like"/></svg></span>
+                  <span class="model"><i></i>IA locale</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="composer" aria-hidden="true">
+            <span class="composer-input">Posez votre question…</span>
+            <span class="composer-row"><span class="mode-pill"><svg class="i"><use href="#i-chat"/></svg>Question</span><span class="send"><svg class="i"><use href="#i-up"/></svg></span></span>
+          </div>
+          <p class="composer-note" aria-hidden="true">Ragoria répond uniquement à partir de vos documents. Vérifiez les points importants dans les sources citées.</p>
         </div>
-        <div class="sv-scanline"></div>
-        <div class="sv-index"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="sv-answer"><p>Le préavis est de <strong>trois mois</strong><span class="cite">1</span>.</p><small>① contrat_bail.pdf — page 4</small></div>
-        <div class="sv-label" id="sv-label">Sources connectées</div>
+
+        <aside class="app-doc" id="c-doc" aria-label="Source citée">
+          <div class="doc-tabs" id="c-doctabs" role="tablist" aria-label="Sources citées"></div>
+          <div class="doc-view" id="c-docview"></div>
+        </aside>
       </div>
-    </div>
+      <figcaption class="app-caption">Démonstration sur des documents fictifs. Cliquez sur un renvoi numéroté pour afficher l'extrait cité.</figcaption>
+    </figure>
   </div>
 </section>
 
-<!-- ——— Schéma du parcours ——— -->
-<section class="pipeline">
+<!-- ——— Secteurs ——— -->
+<section class="sectors" aria-labelledby="sectors-title">
   <div class="wrap">
-    <div class="head reveal center"><p class="eyebrow">Sous le capot</p><h2>Un moteur pensé pour la preuve.</h2></div>
-    <div class="pipe reveal" aria-label="Parcours d'une question">
-      <svg viewBox="0 0 1100 220" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#e2c26c" stop-opacity=".1"/><stop offset=".5" stop-color="#e2c26c"/><stop offset="1" stop-color="#e2c26c" stop-opacity=".1"/></linearGradient></defs>
-        <path id="pipe-path" d="M70 110 C180 110 200 60 290 60 S420 110 510 110 S640 160 730 160 S860 110 950 110 L1040 110" fill="none" stroke="rgb(255 255 255 / 14%)" stroke-width="2"/>
-        <path d="M70 110 C180 110 200 60 290 60 S420 110 510 110 S640 160 730 160 S860 110 950 110 L1040 110" fill="none" stroke="url(#pg)" stroke-width="2" class="pipe-flow"/>
-        <circle r="5" fill="#e2c26c"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#pipe-path"/></animateMotion></circle>
-        <circle r="4" fill="#fff" opacity=".8"><animateMotion dur="5s" begin="1.6s" repeatCount="indefinite"><mpath href="#pipe-path"/></animateMotion></circle>
-        <circle r="3" fill="#e2c26c" opacity=".7"><animateMotion dur="5s" begin="3.2s" repeatCount="indefinite"><mpath href="#pipe-path"/></animateMotion></circle>
-      </svg>
-      <div class="pipe-nodes">
-        <div style="--x:6%;--y:50%"><b>Question</b><span>en langage naturel</span></div>
-        <div style="--x:26%;--y:27%"><b>Droits</b><span>recalculés à chaque fois</span></div>
-        <div style="--x:46%;--y:50%"><b>Recherche</b><span>hybride + reclassement</span></div>
-        <div style="--x:66%;--y:73%"><b>IA</b><span>locale par défaut</span></div>
-        <div style="--x:86%;--y:50%"><b>Vérification</b><span>citations contrôlées</span></div>
-      </div>
-    </div>
+    <h2 id="sectors-title" class="sectors-title">Pensé pour les organisations qui vivent de leurs documents</h2>
+    <ul class="sectors-list">
+      <li>Cabinets d'avocats et études notariales</li>
+      <li>Banques et microfinance</li>
+      <li>Assurances</li>
+      <li>Administrations publiques</li>
+      <li>Ressources humaines</li>
+      <li>ONG et institutions</li>
+      <li>Conformité et audit</li>
+    </ul>
   </div>
 </section>
 
-<!-- ——— Fonctions ——— -->
-<section id="fonctions">
+<!-- ——— Principes ——— -->
+<section class="section" id="produit" aria-labelledby="produit-title">
   <div class="wrap">
-    <div class="head reveal"><p class="eyebrow">Fonctions</p><h2>Tout ce qu'il faut pour faire confiance à une réponse.</h2></div>
-    <div class="bento">
-      <article class="card c-wide reveal">
-        <h3>Réponses sourcées</h3><p>Chaque affirmation porte son renvoi ; un survol affiche l'extrait, un clic ouvre le document. Les citations sont vérifiées par le serveur : jamais de référence ni de numéro de page inventés.</p>
-        <div class="mini-cite"><span>Le préavis de résiliation est de trois mois<span class="cite">1</span>.</span><div class="mini-pop"><strong>contrat_bail.pdf · p. 4</strong>« Article 7 – Préavis. Chaque partie peut résilier le bail moyennant un préavis de trois (3) mois. »</div></div>
+    <div class="head">
+      <p class="kicker">Produit</p>
+      <h2 id="produit-title">Une réponse que l'on peut vérifier en un clic.</h2>
+      <p class="sub">Un assistant n'est utile que si l'on peut lui faire confiance. Ragoria est construit autour de trois règles qu'il applique à chaque question.</p>
+    </div>
+    <div class="pillars">
+      <article class="pillar reveal">
+        <span class="pillar-ico"><svg class="i"><use href="#i-anchor"/></svg></span>
+        <h3>Chaque affirmation a sa source</h3>
+        <p>Un renvoi numéroté suit chaque phrase. Le survol affiche l'extrait, le clic ouvre le document à la bonne page. Le serveur vérifie les citations : aucune référence ni numéro de page inventé.</p>
       </article>
-      <article class="card reveal"><div class="ico lock"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6z"/><path class="shackle" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></div><h3>Droits d'accès</h3><p>Les permissions de vos sources s'appliquent à chaque question, groupes compris.</p></article>
-      <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 4h6v16H4zM14 4h6v16h-6zM10 9h4M10 15h4"/></svg></div><h3>Analyses multi-documents</h3><p>Synthèse, comparaison en tableau, chronologie, extraction.</p>
-        <div class="mini-table"><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-      <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5"/><path class="scan" d="M5 13h14"/></svg></div><h3>Scans et OCR</h3><p>Documents numérisés lus et indexés ; pages illisibles signalées dans les réponses.</p></article>
-      <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></div><h3>IA au choix</h3><p>IA locale par défaut. Claude d'Anthropic et d'autres modèles sur activation, avec plafonds de coût.</p></article>
-      <article class="card c-wide reveal">
-        <h3>Gouvernance complète</h3><p>Journal d'audit consultable et exportable, conservation réglable, exports PDF, Word et Markdown des réponses avec leurs sources, avis des utilisateurs sur la qualité des réponses.</p>
-        <div class="mini-log"><span><em>09:41</em> question posée · Juridique</span><span><em>09:41</em> document ouvert · bail_siege.pdf</span><span><em>09:42</em> export PDF · réponse et sources</span></div>
+      <article class="pillar reveal">
+        <span class="pillar-ico"><svg class="i"><use href="#i-warn"/></svg></span>
+        <h3>Rien d'inventé</h3>
+        <p>Si vos documents ne contiennent pas la réponse, Ragoria le dit au lieu de deviner. Les documents illisibles ou incomplets sont signalés, jamais ignorés en silence.</p>
       </article>
+      <article class="pillar reveal">
+        <span class="pillar-ico"><svg class="i"><use href="#i-lock"/></svg></span>
+        <h3>Vos droits, à chaque question</h3>
+        <p>Les permissions de vos sources sont recalculées à chaque question, groupes compris. Un collaborateur ne reçoit jamais un passage qu'il n'a pas le droit de lire.</p>
+      </article>
+    </div>
+
+    <!-- Anatomie d'une réponse -->
+    <div class="anatomy reveal" aria-labelledby="anatomy-title">
+      <div class="anatomy-copy">
+        <h3 id="anatomy-title">Anatomie d'une réponse</h3>
+        <ol class="anatomy-list">
+          <li><b>1</b><div><strong>Le renvoi</strong><span>Chaque phrase porte le numéro du passage qui la justifie.</span></div></li>
+          <li><b>2</b><div><strong>L'extrait exact</strong><span>Au survol, le texte cité, avec le document et la page.</span></div></li>
+          <li><b>3</b><div><strong>L'ancrage</strong><span>Le nombre de documents utilisés, et lesquels.</span></div></li>
+          <li><b>4</b><div><strong>Le modèle utilisé</strong><span>Toujours affiché : vous savez quelle IA a rédigé.</span></div></li>
+          <li><b>5</b><div><strong>L'export et l'avis</strong><span>PDF, Word ou Markdown avec les sources ; un avis pour améliorer la qualité.</span></div></li>
+        </ol>
+      </div>
+      <div class="anatomy-card" aria-hidden="true">
+        <div class="an-q">Quel est le préavis de résiliation du bail du siège ?</div>
+        <div class="an-answer">
+          <img src="logo-encre.svg" alt="" width="26" height="26">
+          <div>
+            <p>Chaque partie peut résilier le bail moyennant un préavis de <strong>trois mois</strong><span class="cite static">1<em class="mk">1</em></span>, notifié par lettre recommandée avec accusé de réception<span class="cite static">1</span>. Le bail de l'agence prévoit un préavis d'<strong>un mois</strong><span class="cite static">2</span>.</p>
+            <div class="an-pop"><em class="mk">2</em><strong>contrat_bail_siege.pdf · page 4</strong>« Article 7 – Préavis. Chaque partie peut résilier le présent bail moyennant un préavis de trois (3) mois, notifié par lettre recommandée avec accusé de réception. »</div>
+            <div class="answer-meta"><span class="grounded"><svg class="i"><use href="#i-anchor"/></svg>Ancrée dans 2 documents<em class="mk">3</em></span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>contrat_bail_siege.pdf</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>contrat_bail_agence.pdf</span></div>
+            <div class="answer-actions"><span class="count">2 sources</span><span class="act"><svg class="i"><use href="#i-copy"/></svg></span><span class="act"><svg class="i"><use href="#i-down"/></svg><em class="mk">5</em></span><span class="sep"></span><span class="act"><svg class="i"><use href="#i-like"/></svg></span><span class="act flip"><svg class="i"><use href="#i-like"/></svg></span><span class="model"><i></i>IA locale<em class="mk">4</em></span></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ——— Comparateur ——— -->
-<section class="dark" id="difference">
+<!-- ——— Analyses ——— -->
+<section class="section tint" id="analyses" aria-labelledby="analyses-title">
   <div class="wrap">
-    <div class="head reveal center"><p class="eyebrow">La différence</p><h2>Vos documents restent chez vous.</h2>
-      <div class="toggle" role="tablist" aria-label="Comparer">
-        <button role="tab" aria-selected="false" data-side="cloud">Assistant IA en ligne</button>
-        <button role="tab" aria-selected="true" data-side="ragoria">Ragoria</button>
-        <span class="toggle-thumb"></span>
+    <div class="head">
+      <p class="kicker">Analyses</p>
+      <h2 id="analyses-title">Au-delà de la question simple.</h2>
+      <p class="sub">Choisissez la forme de la réponse. Chaque mode cherche dans vos documents avec vos droits, et cite ses sources de la même façon.</p>
+    </div>
+    <div class="modes reveal">
+      <div class="modes-list" role="tablist" aria-label="Modes d'analyse" aria-orientation="vertical">
+        <button type="button" role="tab" id="m-0" aria-controls="mp-0" aria-selected="true"><svg class="i"><use href="#i-columns"/></svg><span><b>Comparer</b><small>Les différences, en tableau</small></span></button>
+        <button type="button" role="tab" id="m-1" aria-controls="mp-1" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-clock"/></svg><span><b>Chronologie</b><small>Les dates et évènements dans l'ordre</small></span></button>
+        <button type="button" role="tab" id="m-2" aria-controls="mp-2" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-table"/></svg><span><b>Extraire</b><small>Dates, montants, parties, références</small></span></button>
+        <button type="button" role="tab" id="m-3" aria-controls="mp-3" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-compass"/></svg><span><b>Recherche approfondie</b><small>Une question large, en plusieurs recherches</small></span></button>
+        <button type="button" role="tab" id="m-4" aria-controls="mp-4" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-split"/></svg><span><b>Contradictions</b><small>Ce qui diffère d'un document à l'autre</small></span></button>
+        <button type="button" role="tab" id="m-5" aria-controls="mp-5" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-diff"/></svg><span><b>Ce qui a changé</b><small>Entre deux versions d'un document</small></span></button>
+      </div>
+      <div class="modes-panels">
+        <div class="mpanel" role="tabpanel" id="mp-0" aria-labelledby="m-0" tabindex="0">
+          <p class="mp-q">Compare les deux contrats de bail.</p>
+          <div class="mp-card">
+            <p>Les deux baux diffèrent surtout par le loyer, la durée et le préavis.</p>
+            <table class="mp-table">
+              <thead><tr><th scope="col">Critère</th><th scope="col">Bail du siège</th><th scope="col">Bail de l'agence</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Loyer mensuel</th><td>450 000 FCFA<span class="cite static">1</span></td><td>280 000 FCFA<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Durée</th><td>3 ans<span class="cite static">1</span></td><td>2 ans<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Préavis</th><td>3 mois<span class="cite static">1</span></td><td>1 mois<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Révision</th><td>Annuelle, 3 %<span class="cite static">1</span></td><td>Non prévue<span class="cite static">2</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-1" aria-labelledby="m-1" tabindex="0" hidden>
+          <p class="mp-q">Retrace la chronologie du dossier de crédit n° 2041.</p>
+          <div class="mp-card">
+            <ol class="mp-timeline">
+              <li><time>12 janv.</time><div>Dépôt de la demande de crédit<span class="cite static">1</span></div></li>
+              <li><time>3 févr.</time><div>Avis favorable du comité de crédit<span class="cite static">2</span></div></li>
+              <li><time>10 févr.</time><div>Signature de la convention<span class="cite static">3</span></div></li>
+              <li><time>1er mars</time><div>Premier décaissement<span class="cite static">3</span></div></li>
+            </ol>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-2" aria-labelledby="m-2" tabindex="0" hidden>
+          <p class="mp-q">Extrais les parties, montants et dates de la convention 2041.</p>
+          <div class="mp-card">
+            <dl class="mp-fields">
+              <div><dt>Prêteur</dt><dd>Caisse Horizon Microfinance<span class="cite static">1</span></dd></div>
+              <div><dt>Emprunteur</dt><dd>Établissements Koffi &amp; Fils<span class="cite static">1</span></dd></div>
+              <div><dt>Montant</dt><dd>25 000 000 FCFA<span class="cite static">1</span></dd></div>
+              <div><dt>Taux</dt><dd>9,5 % l'an<span class="cite static">2</span></dd></div>
+              <div><dt>Durée</dt><dd>36 mois<span class="cite static">2</span></dd></div>
+              <div><dt>Signature</dt><dd>10 février 2026<span class="cite static">3</span></dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-3" aria-labelledby="m-3" tabindex="0" hidden>
+          <p class="mp-q">Quelles sont nos obligations envers nos fournisseurs ?</p>
+          <div class="mp-card">
+            <ol class="mp-plan">
+              <li class="done"><i></i><span>Délais de paiement prévus dans les contrats</span><em>6 passages</em></li>
+              <li class="done"><i></i><span>Pénalités de retard et intérêts moratoires</span><em>4 passages</em></li>
+              <li class="done"><i></i><span>Confidentialité et propriété des livrables</span><em>5 passages</em></li>
+              <li class="now"><i></i><span>Rédaction du rapport et vérification des citations</span></li>
+            </ol>
+            <p class="mp-note">Le rapport final comprend une synthèse, une partie par sous-question, et les points que vos documents ne couvrent pas.</p>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-4" aria-labelledby="m-4" tabindex="0" hidden>
+          <p class="mp-q">Les délais de paiement sont-ils les mêmes partout ?</p>
+          <div class="mp-card">
+            <p>Non. Deux documents fixent des délais différents pour les mêmes factures.</p>
+            <div class="mp-versus">
+              <blockquote><strong>Procédure achats, v2 · page 3</strong>« Les factures fournisseurs sont réglées à 30 jours fin de mois. »</blockquote>
+              <blockquote><strong>Contrat cadre Imprimerie du Golfe · page 7</strong>« Le paiement intervient à 45 jours à compter de la réception de la facture. »</blockquote>
+            </div>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-5" aria-labelledby="m-5" tabindex="0" hidden>
+          <p class="mp-q">Qu'est-ce qui a changé dans la politique de crédit ?</p>
+          <div class="mp-card">
+            <p class="mp-vers"><span>Version 2 · 2025</span><svg class="i"><use href="#i-arrow"/></svg><span>Version 3 · 2026</span></p>
+            <ul class="mp-diff">
+              <li class="del">Plafond sans garantie : 5 000 000 FCFA</li>
+              <li class="add">Plafond sans garantie : 3 000 000 FCFA<span class="cite static">1</span></li>
+              <li class="add">Visa du service conformité exigé au-delà de 10 000 000 FCFA<span class="cite static">1</span></li>
+              <li class="del">Délai d'instruction : 15 jours ouvrés</li>
+              <li class="add">Délai d'instruction : 10 jours ouvrés<span class="cite static">1</span></li>
+            </ul>
+          </div>
+        </div>
+        <p class="modes-foot">Aussi : Synthèse, Discussion libre, agents spécialisés par équipe et espaces par client ou par projet. Exemples sur des documents fictifs.</p>
       </div>
     </div>
-    <div class="versus reveal" data-side="ragoria">
-      <div class="vs-row"><span>Où vont vos documents ?</span><b data-cloud="Copiés chez un tiers" data-ragoria="Restent sur votre serveur"></b></div>
-      <div class="vs-row"><span>Les réponses sont-elles vérifiables ?</span><b data-cloud="Sources rares ou invérifiables" data-ragoria="Extrait, page et document cités"></b></div>
-      <div class="vs-row"><span>Qui voit quoi ?</span><b data-cloud="Aucun lien avec les droits de vos GED" data-ragoria="Droits appliqués à chaque question"></b></div>
-      <div class="vs-row"><span>Sans Internet ?</span><b data-cloud="Indisponible" data-ragoria="Fonctionne hors ligne (IA locale)"></b></div>
-      <div class="vs-row"><span>Traçabilité ?</span><b data-cloud="Limitée" data-ragoria="Journal d'audit complet"></b></div>
+  </div>
+</section>
+
+<!-- ——— Fonctionnement ——— -->
+<section class="section" id="fonctionnement" aria-labelledby="fonc-title">
+  <div class="wrap">
+    <div class="head">
+      <p class="kicker">Fonctionnement</p>
+      <h2 id="fonc-title">Du document à la réponse prouvée.</h2>
+      <p class="sub">Quatre étapes, toutes sur votre infrastructure. Vos documents restent là où ils sont.</p>
+    </div>
+    <ol class="flow">
+      <li class="reveal">
+        <span class="flow-n">01</span>
+        <h3>Connectez vos sources</h3>
+        <p>Dossiers locaux et partagés, Microsoft 365 (SharePoint, OneDrive), Google Drive, Notion. La connexion se fait par un lien : l'autorisation se donne chez le service, sans clé à copier.</p>
+      </li>
+      <li class="reveal">
+        <span class="flow-n">02</span>
+        <h3>Indexation et lecture des scans</h3>
+        <p>Chaque document est découpé en passages, lu par reconnaissance de caractères s'il est numérisé, puis indexé. PDF, Word, Excel, PowerPoint, texte et images.</p>
+      </li>
+      <li class="reveal">
+        <span class="flow-n">03</span>
+        <h3>Recherche filtrée par vos droits</h3>
+        <p>Recherche par le sens et par les mots à la fois, puis reclassement des meilleurs passages. Seuls ceux que la personne a le droit de lire sont retenus.</p>
+      </li>
+      <li class="reveal">
+        <span class="flow-n">04</span>
+        <h3>Réponse rédigée, citations vérifiées</h3>
+        <p>L'IA rédige à partir des seuls passages retenus. Le serveur contrôle ensuite chaque renvoi avant d'afficher la réponse.</p>
+      </li>
+    </ol>
+    <div class="formats reveal" aria-label="Formats et sources pris en charge">
+      <span class="fmt pdf">PDF</span><span class="fmt docx">DOCX</span><span class="fmt xlsx">XLSX</span><span class="fmt pptx">PPTX</span><span class="fmt txt">TXT</span><span class="fmt tif">TIFF</span><span class="fmt jpg">JPG</span>
+      <span class="fmt-sep" aria-hidden="true"></span>
+      <span class="src">Dossiers partagés</span><span class="src">SharePoint</span><span class="src">OneDrive</span><span class="src">Google Drive</span><span class="src">Notion</span>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Radiographie des droits ——— -->
+<section class="section tint" id="droits" aria-labelledby="droits-title">
+  <div class="wrap xray-grid">
+    <div class="xray-copy reveal">
+      <p class="kicker">Radiographie des droits</p>
+      <h2 id="droits-title">Qui voit quoi, enfin lisible.</h2>
+      <p class="sub">Ragoria est fermé par défaut : un partage qu'il ne sait pas traduire avec certitude n'ouvre rien. Pour que cette prudence ne reste pas muette, chaque source a sa radiographie.</p>
+      <ul class="ticks">
+        <li><svg class="i"><use href="#i-check"/></svg>La répartition des documents selon le nombre de personnes qui les voient réellement.</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Pour chaque document invisible, la raison.</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Les partages écartés par prudence, et le geste qui corrige.</li>
+      </ul>
+    </div>
+    <div class="xray reveal" aria-hidden="true">
+      <div class="xray-head">
+        <span class="xray-src"><svg class="i"><use href="#i-plug"/></svg><span><b>SharePoint · Juridique</b><small>Synchronisé il y a 12 min · 4 732 documents</small></span></span>
+        <span class="tag">Exemple</span>
+      </div>
+      <p class="xray-label">Qui voit ces documents</p>
+      <div class="xray-bar"><i style="--w:1%" class="b0"></i><i style="--w:6%" class="b1"></i><i style="--w:27%" class="b2"></i><i style="--w:66%" class="b3"></i></div>
+      <ul class="xray-legend">
+        <li><i class="b0"></i>Personne<b>48</b></li>
+        <li><i class="b1"></i>Une personne<b>291</b></li>
+        <li><i class="b2"></i>2 à 10<b>1 266</b></li>
+        <li><i class="b3"></i>Plus de 10<b>3 127</b></li>
+      </ul>
+      <p class="xray-label">Partages écartés par prudence</p>
+      <ul class="xray-rows">
+        <li><span><b>Lien anonyme</b><small>Jamais ouvert dans Ragoria</small></span><em>18 documents</em></li>
+        <li><span><b>Groupe « Membres de Juridique »</b><small>Non relié à l'annuaire · suggestion : Juridique</small></span><span class="mini-btn">Relier</span></li>
+      </ul>
     </div>
   </div>
 </section>
 
 <!-- ——— Sécurité ——— -->
-<section id="securite">
-  <div class="wrap security">
-    <div class="reveal"><p class="eyebrow">Sécurité</p><h2>Conçu fermé par défaut.</h2><p class="lead">Chaque organisation est isolée, chaque secret est chiffré, chaque action sensible est tracée. Connexions externes et IA en ligne restent désactivées tant que vous ne les ouvrez pas.</p></div>
-    <div class="shield reveal" aria-hidden="true">
-      <div class="ring r1"><span>Isolation des organisations</span></div>
-      <div class="ring r2"><span>Droits par document</span></div>
-      <div class="ring r3"><span>Secrets chiffrés</span></div>
-      <div class="core"><img src="logo-clair.svg" alt=""></div>
-    </div>
-    <ul class="checks">
-      <li class="reveal"><b>✓</b><div><strong>Isolation au niveau de la base</strong><span>Les données de chaque organisation sont cloisonnées.</span></div></li>
-      <li class="reveal"><b>✓</b><div><strong>Connexion maîtrisée</strong><span>Argon2id, verrouillage, Google ou GitHub sur activation.</span></div></li>
-      <li class="reveal"><b>✓</b><div><strong>Sauvegardes vérifiées</strong><span>Chaque sauvegarde est restaurée à l'essai avant d'être validée.</span></div></li>
-      <li class="reveal"><b>✓</b><div><strong>Contenu suspect écarté</strong><span>Les passages contenant des consignes adressées à une IA ne lui sont jamais transmis.</span></div></li>
-    </ul>
-  </div>
-</section>
-
-<!-- ——— Aperçu ——— -->
-<section class="preview">
+<section class="section ink" id="securite" aria-labelledby="secu-title">
   <div class="wrap">
-    <div class="head reveal center"><p class="eyebrow">L'application</p><h2>Claire, rapide, en clair comme en sombre.</h2></div>
-    <div class="frames reveal">
-      <div class="frame f-back"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-accueil-m.jpg" srcset="media/apercu-accueil-m.jpg 720w, media/apercu-accueil.png 1440w" sizes="(max-width: 760px) 92vw, 640px" width="1440" height="900" decoding="async" alt="Accueil de Ragoria en mode sombre" loading="lazy"></div>
-      <div class="frame f-front"><div class="frame-bar"><i></i><i></i><i></i></div><img src="media/apercu-reponse-m.jpg" srcset="media/apercu-reponse-m.jpg 720w, media/apercu-reponse.png 1440w" sizes="(max-width: 760px) 92vw, 640px" width="1440" height="900" decoding="async" alt="Une réponse citée de Ragoria" loading="lazy"></div>
+    <div class="head">
+      <p class="kicker">Sécurité et gouvernance</p>
+      <h2 id="secu-title">Conçu fermé par défaut.</h2>
+      <p class="sub">Chaque organisation est isolée, chaque secret est chiffré, chaque action sensible est tracée.</p>
+    </div>
+    <div class="secu">
+      <article class="reveal"><svg class="i"><use href="#i-layers"/></svg><h3>Organisations cloisonnées</h3><p>Isolation au niveau de la base de données : les données d'une organisation ne croisent jamais celles d'une autre.</p></article>
+      <article class="reveal"><svg class="i"><use href="#i-key"/></svg><h3>Connexion maîtrisée</h3><p>Mots de passe protégés par Argon2id, verrouillage après échecs, connexion unique par l'annuaire de l'entreprise et provisionnement SCIM.</p></article>
+      <article class="reveal"><svg class="i"><use href="#i-list"/></svg><h3>Journal d'audit</h3><p>Questions, documents ouverts, exports : tout est tracé, consultable et exportable, avec une durée de conservation réglable.</p></article>
+      <article class="reveal"><svg class="i"><use href="#i-shield"/></svg><h3>Contenu suspect écarté</h3><p>Un passage qui contient des consignes adressées à une IA n'est jamais transmis au modèle.</p></article>
+      <article class="reveal"><svg class="i"><use href="#i-down"/></svg><h3>Sauvegardes vérifiées</h3><p>Chaque sauvegarde est restaurée à l'essai avant d'être validée.</p></article>
+      <article class="reveal"><svg class="i"><use href="#i-gear"/></svg><h3>L'IA que vous choisissez</h3><p>Modèle local, hors ligne, ou IA en ligne fournie par Archivexa, dont la passerelle ne conserve aucun contenu. Vos propres fournisseurs sur activation, avec plafonds de coût. Le modèle utilisé est affiché sous chaque réponse.</p></article>
     </div>
   </div>
 </section>
 
 <!-- ——— Offres ——— -->
-<section id="offres">
+<section class="section" id="offres" aria-labelledby="offres-title">
   <div class="wrap">
-    <div class="head reveal center"><p class="eyebrow">Offres</p><h2>Une installation adaptée à votre taille.</h2></div>
-    <div class="tabs reveal" role="tablist" aria-label="Offres">
-      <button role="tab" aria-selected="false" data-plan="0">Desktop</button>
-      <button role="tab" aria-selected="true" data-plan="1">Server</button>
-      <button role="tab" aria-selected="false" data-plan="2">Entreprise</button>
+    <div class="head center">
+      <p class="kicker">Offres</p>
+      <h2 id="offres-title">Une installation adaptée à votre taille.</h2>
     </div>
-    <div class="plan-panels reveal">
-      <div class="plan-panel" data-plan="0" hidden><div><span class="tag">Préversion</span><h3>Desktop</h3><p>Pour un poste ou un petit cabinet, sans serveur : Ragoria s'installe sur un ordinateur Windows et interroge vos dossiers locaux avec une IA locale.</p></div><ul><li>Installation Windows</li><li>IA locale, hors ligne</li><li>Vos dossiers locaux</li></ul></div>
-      <div class="plan-panel" data-plan="1"><div><span class="tag">Disponible</span><h3>Server</h3><p>Pour une équipe ou une organisation : Ragoria s'installe sur votre serveur, en une commande, avec HTTPS, sauvegardes et supervision.</p><a class="btn btn-navy magnetic demo-link" href="#contact" data-demo>Demander une démo</a></div><ul><li>Utilisateurs, groupes et droits</li><li>Sources multiples, OCR</li><li>Audit, sauvegardes vérifiées, supervision</li><li>IA locale ou externe au choix</li><li>Licence activable hors ligne</li></ul></div>
-      <div class="plan-panel" data-plan="2" hidden><div><span class="tag">Sur mesure</span><h3>Entreprise</h3><p>Pour les grands fonds documentaires : accompagnement, dimensionnement et connecteurs adaptés à votre système d'information.</p></div><ul><li>Accompagnement à l'installation</li><li>Connecteurs GED</li><li>Dimensionnement GPU</li><li>Formation des administrateurs</li></ul></div>
+    <div class="plans">
+      <article class="plan reveal">
+        <header><h3>Desktop</h3><span class="tag">Préversion</span></header>
+        <p>Pour un poste ou un petit cabinet, sans serveur. Ragoria s'installe sur un ordinateur Windows et interroge vos dossiers locaux.</p>
+        <ul class="ticks">
+          <li><svg class="i"><use href="#i-check"/></svg>Installation Windows, sans droits d'administrateur</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Base, index et modèles d'analyse sur le poste</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Fonctionne hors ligne avec une IA locale</li>
+        </ul>
+        <a class="btn btn-line" href="#telecharger" data-download>Télécharger</a>
+      </article>
+      <article class="plan plan-main reveal">
+        <header><h3>Server</h3><span class="tag tag-gold">Disponible</span></header>
+        <p>Pour une équipe ou une organisation. Ragoria s'installe sur votre serveur en une commande, avec HTTPS, sauvegardes et supervision.</p>
+        <ul class="ticks">
+          <li><svg class="i"><use href="#i-check"/></svg>Utilisateurs, groupes et droits</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Sources multiples et lecture des scans</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Audit, sauvegardes vérifiées, supervision</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Licence activable hors ligne</li>
+        </ul>
+        <a class="btn btn-ink" href="#essayer" data-demo>Demander une démo</a>
+      </article>
+      <article class="plan reveal">
+        <header><h3>Entreprise</h3><span class="tag">Sur mesure</span></header>
+        <p>Pour les grands fonds documentaires : dimensionnement, connecteurs adaptés à votre système d'information et accompagnement.</p>
+        <ul class="ticks">
+          <li><svg class="i"><use href="#i-check"/></svg>Connexion unique et provisionnement SCIM</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Dimensionnement des serveurs et cartes graphiques</li>
+          <li><svg class="i"><use href="#i-check"/></svg>Formation des administrateurs</li>
+        </ul>
+        <a class="btn btn-line" href="#contact">Nous écrire</a>
+      </article>
     </div>
   </div>
 </section>
 
-<!-- ——— FAQ ——— -->
-<section id="telecharger" class="download">
+<!-- ——— Applications ——— -->
+<section class="section tint" id="telecharger" aria-labelledby="dl-title">
   <div class="wrap dl-grid">
     <div class="reveal">
-      <p class="eyebrow">Applications</p>
-      <h2>Ragoria sur votre PC et votre téléphone.</h2>
-      <p class="lead">Sur Windows, tout est inclus : base de données, index et modèles d'analyse tournent sur votre poste, et vos documents ne quittent jamais votre ordinateur. Sur Android, l'application se connecte au serveur Ragoria de votre organisation, ou à la démonstration.</p>
-      <ul class="dl-points">
-        <li>Windows 10 ou 11, 64 bits — 16 Go de mémoire recommandés, sans droits d'administrateur</li>
-        <li>Android 8 ou plus — scanner vos papiers, partager un fichier WhatsApp, poser vos questions à la voix</li>
-        <li>Mêmes réponses sourcées, mêmes droits d'accès, partout</li>
+      <p class="kicker">Applications</p>
+      <h2 id="dl-title">Sur votre ordinateur et votre téléphone.</h2>
+      <p class="sub">Sur Windows, tout est inclus : base de données, index et modèles d'analyse tournent sur votre poste. Sur Android, l'application se connecte au serveur Ragoria de votre organisation, ou à la démonstration.</p>
+      <ul class="ticks">
+        <li><svg class="i"><use href="#i-check"/></svg>Windows 10 ou 11, 64 bits, 16 Go de mémoire recommandés</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Android 8 ou plus : scanner un papier, partager un fichier, poser sa question à la voix</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Mêmes réponses citées et mêmes droits d'accès, partout</li>
       </ul>
     </div>
     <div class="dl-cards">
-    <div class="dl-card reveal">
-      <img src="logo-clair.svg" alt="" width="64" height="64">
-      <strong>Ragoria pour Windows</strong>
-      <span class="dl-meta" id="dl-meta">Préversion 0.1.0 · ≈ 185 Mo</span>
-      <a class="btn btn-gold dl-btn" id="dl-btn" href="#telecharger" data-download data-state="ready"><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></svg><span id="dl-label">Télécharger</span></a>
-      <details class="dl-help">
-        <summary>Windows affiche « Windows a protégé votre ordinateur » ?</summary>
-        <p>La préversion n'est pas encore signée. Cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>. Pour rédiger les réponses, installez aussi Ollama (gratuit, ollama.com) ou configurez un fournisseur dans Administration → IA.</p>
-      </details>
-    </div>
-    <div class="dl-card reveal">
-      <img src="logo-clair.svg" alt="" width="64" height="64">
-      <strong>Ragoria pour Android</strong>
-      <span class="dl-meta">Préversion 0.3.2 · 73 Mo · Android 8+ · 250 Mo libres · Wi-Fi conseillé</span>
-      <a class="btn btn-gold dl-btn" href="#telecharger" data-download-android><svg class="win" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></svg><span>Télécharger</span></a>
-      <details class="dl-help">
-        <summary>Android demande une autorisation ?</summary>
-        <p>L'application ne vient pas du Play Store. Ouvrez le fichier téléchargé, touchez <b>Paramètres</b>, autorisez votre navigateur à <b>installer des applications inconnues</b>, puis revenez et touchez <b>Installer</b>. À l'ouverture, saisissez l'adresse de votre serveur ou choisissez <b>Essayer la démonstration</b>.</p>
-      </details>
-    </div>
+      <div class="dl-card reveal">
+        <span class="dl-ico"><svg class="i fill"><use href="#i-windows"/></svg></span>
+        <div class="dl-info">
+          <strong>Ragoria pour Windows</strong>
+          <span class="dl-meta" id="dl-meta">Préversion 0.1.0 · environ 185 Mo</span>
+        </div>
+        <a class="btn btn-ink dl-btn" id="dl-btn" href="#telecharger" data-download data-state="ready"><span id="dl-label">Télécharger</span></a>
+        <details class="dl-help">
+          <summary>Windows affiche « Windows a protégé votre ordinateur » ?</summary>
+          <p>La préversion n'est pas encore signée. Cliquez sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>. Le premier lancement prépare la base et les modèles (environ 1,2 Go, une seule fois).</p>
+        </details>
+      </div>
+      <div class="dl-card reveal">
+        <span class="dl-ico"><svg class="i fill"><use href="#i-phone"/></svg></span>
+        <div class="dl-info">
+          <strong>Ragoria pour Android</strong>
+          <span class="dl-meta">Préversion 0.3.2 · 73 Mo · Android 8 ou plus</span>
+        </div>
+        <a class="btn btn-ink dl-btn" href="#telecharger" data-download-android><span>Télécharger</span></a>
+        <details class="dl-help">
+          <summary>Android demande une autorisation ?</summary>
+          <p>L'application ne vient pas du Play Store. Ouvrez le fichier téléchargé, touchez <b>Paramètres</b>, autorisez votre navigateur à <b>installer des applications inconnues</b>, puis touchez <b>Installer</b>. À l'ouverture, saisissez l'adresse de votre serveur ou choisissez <b>Essayer la démonstration</b>.</p>
+        </details>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="faq" class="faq-section">
+<!-- ——— Questions ——— -->
+<section class="section" id="faq" aria-labelledby="faq-title">
   <div class="wrap faq-grid">
-    <div class="reveal"><p class="eyebrow">Questions fréquentes</p><h2>Ce qu'on nous demande.</h2></div>
+    <div class="head">
+      <p class="kicker">Questions fréquentes</p>
+      <h2 id="faq-title">Ce qu'on nous demande.</h2>
+      <p class="sub">Une autre question ? <a class="link" href="#contact">Écrivez-nous</a>.</p>
+    </div>
     <div class="faq">
-      <details class="reveal"><summary>Nos documents quittent-ils notre organisation ?</summary><p>Non, par défaut. Ragoria s'installe sur votre serveur et utilise une IA locale. Un modèle externe, comme Claude d'Anthropic, ne peut être utilisé que si votre administrateur l'autorise explicitement.</p></details>
-      <details class="reveal"><summary>Que se passe-t-il si la réponse n'est pas dans nos documents ?</summary><p>Ragoria le dit. Il ne répond qu'à partir des extraits trouvés et signale les documents qu'il n'a pas pu lire.</p></details>
-      <details class="reveal"><summary>Un collaborateur peut-il voir un document confidentiel ?</summary><p>Non. Les droits de vos sources sont recalculés à chaque question ; un passage qu'il n'a pas le droit de lire n'est jamais utilisé dans sa réponse.</p></details>
-      <details class="reveal"><summary>Quels formats sont pris en charge ?</summary><p>PDF, Word, Excel, PowerPoint, texte et documents numérisés (OCR). Les formats anciens peuvent être ajoutés à l'installation.</p></details>
-      <details class="reveal"><summary>Faut-il une connexion Internet ?</summary><p>Non pour le fonctionnement courant avec l'IA locale ; la licence s'active elle aussi hors ligne.</p></details>
-      <details class="reveal"><summary>Quel matériel faut-il ?</summary><p>Un serveur standard suffit pour démarrer ; une carte graphique accélère les réponses et l'indexation des grands volumes. Nous dimensionnons avec vous.</p></details>
+      <details><summary>Nos documents quittent-ils notre organisation ?</summary><p>Vos documents restent sur votre poste ou votre serveur : ils y sont indexés et y restent. Pour rédiger une réponse, seuls la question et les extraits retenus sont transmis au modèle choisi par votre administrateur. Avec un modèle local, rien ne sort. Avec l'IA en ligne d'Archivexa, la passerelle ne conserve aucun contenu.</p></details>
+      <details><summary>Que se passe-t-il si la réponse n'est pas dans nos documents ?</summary><p>Ragoria le dit. Il ne répond qu'à partir des extraits trouvés et signale les documents qu'il n'a pas pu lire.</p></details>
+      <details><summary>Un collaborateur peut-il voir un document confidentiel ?</summary><p>Non. Les droits de vos sources sont recalculés à chaque question ; un passage qu'il n'a pas le droit de lire n'est jamais utilisé dans sa réponse. Un partage que Ragoria ne sait pas traduire avec certitude n'ouvre rien.</p></details>
+      <details><summary>Quels formats sont pris en charge ?</summary><p>PDF, Word, Excel, PowerPoint, texte et documents numérisés, lus par reconnaissance de caractères. Les pages illisibles sont signalées dans les réponses.</p></details>
+      <details><summary>Faut-il une connexion Internet ?</summary><p>Non avec un modèle local : Ragoria fonctionne hors ligne, et la licence s'active elle aussi hors ligne. L'IA en ligne demande une connexion.</p></details>
+      <details><summary>Quel matériel faut-il ?</summary><p>Un ordinateur Windows avec 16 Go de mémoire pour l'édition Desktop. Pour l'édition Server, un serveur standard suffit pour démarrer ; une carte graphique accélère les réponses et l'indexation des grands volumes. Nous dimensionnons avec vous.</p></details>
     </div>
   </div>
 </section>
 
 <!-- ——— Appel final ——— -->
-<section class="cta" id="contact">
-  <video class="lazy-video" muted loop playsinline preload="none" data-poster="media/poste.jpg" data-poster-m="media/poste-m.jpg" data-src="media/poste.mp4" data-src-m="media/poste-m.mp4" aria-hidden="true"></video>
-  <div class="wrap reveal">
-    <p class="eyebrow">Démonstration</p>
-    <h2>Voyez Ragoria répondre<br>sur vos propres documents.</h2>
-    <p>Essayez-la tout de suite en ligne sur des documents publics : un formulaire, et vos accès s'affichent. Pour vos propres documents, nous installons une démonstration chez vous, sans qu'ils quittent votre organisation.</p>
-    <a class="btn btn-gold magnetic" id="contact-btn" href="#contact" data-demo>Demander une démo <span aria-hidden="true">→</span></a>
+<section class="cta" id="contact" aria-labelledby="cta-title">
+  <div class="wrap cta-inner reveal">
+    <img src="logo-clair.svg" alt="" width="56" height="56">
+    <h2 id="cta-title">Voyez Ragoria répondre sur vos propres documents.</h2>
+    <p>Essayez-le tout de suite en ligne sur des documents d'exemple : un court formulaire, et vos accès s'affichent. Pour vos propres documents, nous installons une démonstration chez vous, sans qu'ils quittent votre organisation.</p>
+    <div class="cta-actions">
+      <a class="btn btn-light btn-lg" href="#essayer" data-demo>Essayer la démo en ligne<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-outline-light btn-lg" id="mail-btn" href="mailto:read.archicorp@gmail.com?subject=D%C3%A9monstration%20de%20Ragoria">Écrire à l'équipe</a>
+    </div>
   </div>
 </section>
+</main>
 
-<footer>
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Ragoria"><img class="wordmark" src="wordmark.svg" alt="Ragoria"></a>
-    <nav aria-label="Pied de page"><a href="#parcours">Fonctionnement</a><a href="#fonctions">Fonctions</a><a href="#securite">Sécurité</a><a href="#faq">FAQ</a></nav>
-    <span>© 2026 Archivexa — Ragoria · <a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a></span>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36">
+      <p>L'assistant documentaire qui cite ses sources. Édité par Archivexa.</p>
+    </div>
+    <nav aria-label="Produit"><h2>Produit</h2><a href="#produit">Réponses citées</a><a href="#analyses">Analyses</a><a href="#droits">Radiographie des droits</a><a href="#securite">Sécurité</a></nav>
+    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="#essayer" data-demo>Démonstration en ligne</a><a href="#telecharger" data-download>Windows</a><a href="#telecharger" data-download-android>Android</a><a href="#offres">Offres</a></nav>
+    <div><h2>Contact</h2><a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a></div>
   </div>
+  <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d'Archivexa.</span><a href="#top">Haut de page</a></div>
 </footer>
 
-<script src="app.js" defer></script>
+<script src="app.js?v=2" defer></script>
 
 <!-- ——— Formulaire de téléchargement ——— -->
 <div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
@@ -314,7 +616,7 @@
   <div class="dlm-card">
     <button class="dlm-close" type="button" data-close aria-label="Fermer">×</button>
     <div class="dlm-head">
-      <img src="logo-clair.svg" alt="" width="40" height="40">
+      <img src="logo-encre.svg" alt="" width="40" height="40">
       <div>
         <p class="eyebrow dlm-eyebrow">Ragoria pour Windows</p>
         <h2 id="dlm-title">Avant de télécharger</h2>
