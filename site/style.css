@@ -806,10 +806,8 @@ body.dlm-lock { overflow: hidden; }
 .conn-folder { fill: none; stroke: var(--text-2); stroke-width: 1.6; stroke-linejoin: round; }
 .conn-name { font-size: 14.5px; font-weight: 540; color: var(--text); line-height: 1.3; }
 .conn-soon { margin-left: auto; flex: none; font-size: 12px; font-weight: 520; color: var(--muted); padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; }
-.conn.is-soon .conn-logo { opacity: .55; filter: grayscale(.35); }
 .conn.is-soon .conn-name { color: var(--text-2); }
 @media (max-width: 640px) { .conn-grid { grid-template-columns: 1fr 1fr; } .conn { min-height: 52px; padding: 10px 12px; gap: 10px; } .conn-name { font-size: 13.5px; } }
 @media (max-width: 400px) { .conn-grid { grid-template-columns: 1fr; } }
 .conn-wordmark { height: 19px; width: auto; flex: none; }
-.conn.is-soon .conn-wordmark { opacity: .55; filter: grayscale(.35); }
 .xray-logo { width: 36px; height: 36px; padding: 6px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); flex: none; }
