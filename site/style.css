@@ -902,7 +902,7 @@ body.dlm-lock { overflow: hidden; }
 
 /* Traits dessinés à la main et mouvements (12 déc.) */
 .hand { position: relative; display: inline-block; white-space: nowrap; isolation: isolate; }
-.hand > .mark { position: absolute; z-index: -1; pointer-events: none; overflow: visible; }
+.hand > .mark { position: absolute; z-index: -1; pointer-events: none; overflow: visible; max-width: none; }
 .hand > .mark path { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .mark-underline { left: -3%; width: 106%; bottom: -.16em; height: .34em; }
 .mark-underline path { stroke-width: 7; }
@@ -929,7 +929,7 @@ body.dlm-lock { overflow: hidden; }
 @keyframes doodle-float { 50% { translate: 0 -10px; rotate: 1.5deg; } }
 @media (min-width: 1240px) { .hero-doodles { display: block; } }
 
-.flow-arrow { position: absolute; top: -30px; right: -50px; width: 62px; height: 34px; display: none; }
+.flow-arrow { position: absolute; top: -30px; right: -50px; width: 62px; height: 34px; max-width: none; display: none; }
 .flow-arrow path { stroke: var(--muted); stroke-width: 2; }
 @media (min-width: 1061px) { .flow li { position: relative; } .flow-arrow { display: block; } }
 
