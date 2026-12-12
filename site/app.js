@@ -342,6 +342,11 @@
     current = i; started = true;
     var sc = SCENARIOS[i];
     scTabs.forEach(function (t, k) { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    var row = scTabs[i].parentNode;
+    if (row.scrollWidth > row.clientWidth) {
+      var dx = scTabs[i].getBoundingClientRect().left - row.getBoundingClientRect().left - 20;
+      row.scrollTo({ left: row.scrollLeft + dx, behavior: reduce ? "auto" : "smooth" });
+    }
     qEl.textContent = sc.q;
     convEl.textContent = sc.conv;
     foundEl.textContent = sc.found ? sc.found + " passages retenus" : "Aucun passage consultable";
