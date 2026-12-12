@@ -76,6 +76,81 @@
     reveals.forEach(function (el) { ro.observe(el); });
   }
 
+  /* ——— Traits dessinés à la main ——— */
+  var NS = "http://www.w3.org/2000/svg";
+  var MARKS = {
+    underline: { vb: "0 0 200 20", d: ["M3 12 C 46 5, 120 3, 197 8", "M18 17 C 70 12, 132 12, 182 14"] },
+    circle: { vb: "0 0 200 80", d: ["M34 10 C 90 0, 186 4, 196 36 C 204 70, 70 84, 16 62 C -6 46, 16 14, 78 7"] },
+    ring: { vb: "0 0 60 60", d: ["M33 6 C 50 7, 56 22, 54 34 C 52 48, 38 56, 26 54 C 12 52, 5 40, 7 27 C 9 14, 20 6, 36 8"] }
+  };
+  $$(".hand[data-mark]").forEach(function (el) {
+    var m = MARKS[el.getAttribute("data-mark")];
+    if (!m) return;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "mark mark-" + el.getAttribute("data-mark"));
+    svg.setAttribute("viewBox", m.vb);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    m.d.forEach(function (d) {
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("pathLength", "1");
+      svg.appendChild(path);
+    });
+    el.appendChild(svg);
+  });
+
+  /* Les mots du titre d'en-tête montent un par un */
+  var heroTitle = $(".hero-title"), heroCopy = $(".hero-copy");
+  if (heroTitle && !reduce) {
+    var wi = 0;
+    Array.prototype.slice.call(heroTitle.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) {
+        var frag = document.createDocumentFragment();
+        node.textContent.split(/(\s+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          var w = document.createElement("span");
+          w.className = "w"; w.style.setProperty("--i", wi++); w.textContent = part;
+          frag.appendChild(w);
+        });
+        heroTitle.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var wrap = document.createElement("span");
+        wrap.className = "w"; wrap.style.setProperty("--i", wi++);
+        heroTitle.replaceChild(wrap, node); wrap.appendChild(node);
+      }
+    });
+  }
+  function draw(el, delay) { setTimeout(function () { el.classList.add("drawn"); }, delay || 0); }
+  var heroHand = heroTitle ? $(".hand", heroTitle) : null;
+  var heroDoodles = $$(".hero-doodles .doodle");
+  if (reduce) {
+    $$(".hand, .doodle").forEach(function (el) { el.classList.add("drawn"); });
+  } else {
+    whenIntroDone(function () {
+      if (heroTitle) heroTitle.classList.add("go");
+      if (heroCopy) heroCopy.classList.add("go");
+      if (heroHand) draw(heroHand, 900);
+      heroDoodles.forEach(function (d, i) { draw(d, 700 + i * 350); });
+    });
+    var others = $$(".hand, .doodle").filter(function (el) { return el !== heroHand && heroDoodles.indexOf(el) < 0; });
+    if ("IntersectionObserver" in window) {
+      var dro = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var el = e.target, li = el.closest(".flow li");
+          var step = li ? Array.prototype.indexOf.call(li.parentNode.children, li) : 0;
+          draw(el, 350 + step * 260 + (el.classList.contains("flow-arrow") ? 180 : 0));
+          dro.unobserve(el);
+        });
+      }, { rootMargin: "0px 0px -15% 0px", threshold: 0.4 });
+      others.forEach(function (el) { dro.observe(el); });
+    } else {
+      others.forEach(function (el) { el.classList.add("drawn"); });
+    }
+  }
+
   /* ——— Onglets accessibles (flèches, Début, Fin) ——— */
   function tabs(list, onSelect) {
     var items = $$('[role="tab"]', list);

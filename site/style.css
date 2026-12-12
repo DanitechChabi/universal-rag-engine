@@ -899,3 +899,58 @@ body.dlm-lock { overflow: hidden; }
   .marquee-group { flex-wrap: wrap; justify-content: center; padding: 0 16px; }
   .marquee-group[aria-hidden="true"] { display: none; }
 }
+
+/* Traits dessinés à la main et mouvements (12 déc.) */
+.hand { position: relative; display: inline-block; white-space: nowrap; isolation: isolate; }
+.hand > .mark { position: absolute; z-index: -1; pointer-events: none; overflow: visible; }
+.hand > .mark path { fill: none; stroke: var(--gold); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mark-underline { left: -3%; width: 106%; bottom: -.16em; height: .34em; }
+.mark-underline path { stroke-width: 7; }
+.mark-underline path + path { stroke-width: 4.5; opacity: .7; }
+.mark-circle { left: -7%; width: 114%; top: -18%; height: 136%; }
+.mark-circle path { stroke-width: 3.2; }
+.mark-ring { left: 50%; top: 50%; width: 2.3em; height: 2.3em; margin: -1.15em 0 0 -1.15em; }
+.mark-ring path { stroke-width: 6; }
+.hand.drawn > .mark path { transition: stroke-dashoffset 1s cubic-bezier(.65, 0, .35, 1); stroke-dashoffset: 0; }
+.hand.drawn > .mark path + path { transition-delay: .45s; transition-duration: .7s; }
+.flow-n.hand { display: inline-block; min-width: 1em; text-align: center; color: var(--text); font-weight: 620; }
+
+.doodle path { fill: none; stroke: var(--text-2); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.doodle path.gold { stroke: var(--gold); stroke-width: 3; }
+.doodle path.thick { stroke-width: 8; }
+.doodle.drawn path { transition: stroke-dashoffset 1.1s cubic-bezier(.65, 0, .35, 1); stroke-dashoffset: 0; }
+
+.hero-doodles { position: absolute; inset: 0; z-index: -1; pointer-events: none; display: none; }
+.doodle-doc, .doodle-lens { position: absolute; width: 170px; height: auto; opacity: .9; }
+.doodle-doc { top: 120px; left: calc(50% - 640px); transform: rotate(-8deg); }
+.doodle-lens { top: 150px; right: calc(50% - 640px); transform: rotate(6deg); }
+.hero-doodles .doodle.drawn { animation: doodle-float 7s ease-in-out 1.6s infinite; }
+.hero-doodles .doodle-lens.drawn { animation-delay: 2.4s; animation-duration: 8s; }
+@keyframes doodle-float { 50% { translate: 0 -10px; rotate: 1.5deg; } }
+@media (min-width: 1240px) { .hero-doodles { display: block; } }
+
+.flow-arrow { position: absolute; top: -30px; right: -50px; width: 62px; height: 34px; display: none; }
+.flow-arrow path { stroke: var(--muted); stroke-width: 2; }
+@media (min-width: 1061px) { .flow li { position: relative; } .flow-arrow { display: block; } }
+
+/* Titre d'en-tête : les mots montent un par un */
+html.js .hero-title .w { display: inline-block; opacity: 0; transform: translateY(.45em); filter: blur(8px); }
+html.js .hero-title.go .w { animation: word-in .85s var(--ease) forwards; animation-delay: calc(var(--i) * 55ms); }
+@keyframes word-in { to { opacity: 1; transform: none; filter: blur(0); } }
+html.js .hero-copy > .lead, html.js .hero-copy > .hero-ctas, html.js .hero-copy > .hero-note { opacity: 0; transform: translateY(14px); }
+html.js .hero-copy.go > .lead, html.js .hero-copy.go > .hero-ctas, html.js .hero-copy.go > .hero-note { animation: word-in .8s var(--ease) forwards; }
+html.js .hero-copy.go > .lead { animation-delay: .55s; }
+html.js .hero-copy.go > .hero-ctas { animation-delay: .7s; }
+html.js .hero-copy.go > .hero-note { animation-delay: .85s; }
+
+/* Apparition des blocs : légère mise au point en plus du glissement */
+html.js .reveal { filter: blur(6px); transform: translateY(22px) scale(.985); transition: opacity .8s var(--ease), transform .8s var(--ease), filter .8s var(--ease); }
+html.js .reveal.in { filter: none; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hand > .mark path, .doodle path { stroke-dashoffset: 0 !important; transition: none !important; }
+  .hero-doodles .doodle { animation: none !important; }
+  html.js .hero-title .w, html.js .hero-copy > * { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; }
+  html.js .reveal { filter: none !important; }
+}
+@media print { .hero-doodles, .flow-arrow, .hand > .mark { display: none !important; } }
