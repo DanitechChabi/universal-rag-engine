@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -213,10 +213,30 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 </section>
 
 <!-- ——— Secteurs ——— -->
-<section class="sectors" aria-labelledby="sectors-title">
+<!-- ——— Sources ——— -->
+<section class="strip" aria-labelledby="strip-title">
   <div class="wrap">
-    <h2 id="sectors-title" class="sr-only">Pour qui</h2>
-    <p class="sectors-text">Pour les cabinets d'avocats et études notariales, les banques et la microfinance, les assurances, les administrations, les services RH, les ONG et les équipes conformité.</p>
+    <h2 id="strip-title" class="strip-title">Se connecte aux outils où sont déjà vos documents</h2>
+    <ul class="strip-list">
+      <li><svg class="strip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span>Dossiers partagés</span></li>
+      <li><img src="/media/logos/sharepoint.png" alt="" width="40" height="40" decoding="async"><span>SharePoint</span></li>
+      <li><img src="/media/logos/onedrive.png" alt="" width="40" height="40" decoding="async"><span>OneDrive</span></li>
+      <li><img src="/media/logos/google-drive.png" alt="" width="40" height="40" decoding="async"><span>Google Drive</span></li>
+      <li><img src="/media/logos/notion.png" alt="" width="40" height="40" decoding="async"><span>Notion</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sectors" aria-labelledby="sectors-title">
+  <div class="wrap sectors-grid">
+    <div class="sectors-copy">
+      <h2 id="sectors-title">Pour qui</h2>
+      <p class="sectors-text">Pour les cabinets d'avocats et études notariales, les banques et la microfinance, les assurances, les administrations, les services RH, les ONG et les équipes conformité.</p>
+    </div>
+    <picture class="photo sectors-photo">
+      <source media="(min-width: 821px)" srcset="/media/reunion.jpg">
+      <img src="/media/reunion-m.jpg" alt="Une équipe en réunion autour d'une table" width="1280" height="720" loading="lazy" decoding="async">
+    </picture>
   </div>
 </section>
 
@@ -266,6 +286,28 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Captures ——— -->
+<section class="section shots-section" id="application" aria-labelledby="shots-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="shots-title">L'application, en vrai</h2>
+      <p class="sub">Deux écrans de la version web, tels qu'ils s'affichent aujourd'hui. Le thème clair et le thème sombre se choisissent dans les réglages.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot reveal">
+        <div class="shot-frame"><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="/media/apercu-reponse-m.jpg" srcset="/media/apercu-reponse-m.jpg 720w, /media/apercu-reponse.png 1440w" sizes="(max-width: 820px) 92vw, 560px" width="1440" height="900" alt="Ragoria affiche une réponse sur le loyer d'un bail, avec le renvoi vers le contrat cité" loading="lazy" decoding="async"></div>
+        <figcaption>Une réponse avec sa source, thème clair</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <div class="shot-frame"><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="/media/apercu-accueil-m.jpg" srcset="/media/apercu-accueil-m.jpg 720w, /media/apercu-accueil.png 1440w" sizes="(max-width: 820px) 92vw, 560px" width="1440" height="900" alt="Écran d'accueil de Ragoria avec le champ de question et les modes Synthèse, Comparer, Chronologie et Extraire" loading="lazy" decoding="async"></div>
+        <figcaption>L'accueil et les modes d'analyse, thème sombre</figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -571,7 +613,8 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 
 <!-- ——— Appel final ——— -->
 <section class="cta" id="contact" aria-labelledby="cta-title">
-  <div class="wrap cta-inner reveal">
+  <div class="wrap"><div class="cta-inner has-photo reveal">
+    <div class="cta-copy">
     <img src="logo-clair.svg" alt="" width="56" height="56">
     <h2 id="cta-title">Essayer Ragoria</h2>
     <p>La démonstration en ligne fonctionne sur des documents d'exemple. Après un court formulaire, vos accès s'affichent tout de suite. Pour tester sur vos propres documents, nous installons une démonstration chez vous.</p>
@@ -579,7 +622,12 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <a class="btn btn-light btn-lg" href="#essayer" data-demo>Essayer la démo en ligne<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <a class="btn btn-outline-light btn-lg" id="mail-btn" href="mailto:read.archicorp@gmail.com?subject=D%C3%A9monstration%20de%20Ragoria">Écrire à l'équipe</a>
     </div>
-  </div>
+    </div>
+    <picture class="cta-photo">
+      <source media="(min-width: 821px)" srcset="/media/poste.jpg">
+      <img src="/media/poste-m.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async">
+    </picture>
+  </div></div>
 </section>
 </main>
 
