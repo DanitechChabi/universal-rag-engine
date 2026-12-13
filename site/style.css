@@ -1117,3 +1117,6 @@ html.js .doc-page mark { background: linear-gradient(rgb(233 185 73 / .36), rgb(
   .scene * { animation: none !important; }
   .scene-fonctionnement .f1 { opacity: 1; transform: translateY(26px); }
 }
+
+/* Garde-fou : aucun élément ne doit faire défiler la page de côté */
+html, body { overflow-x: clip; }
