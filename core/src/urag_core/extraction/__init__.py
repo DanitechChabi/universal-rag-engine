@@ -87,19 +87,33 @@ def _ocr_blocks(page_text: str, page: int | None) -> list[Block]:
 
 
 def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
+    """Texte de chaque page ; les pages sans texte passent par l'OCR.
+
+    Les pages sont rendues une à une dans ce fil (pdfium n'accepte qu'un fil à la fois), puis
+    lues par l'OCR en parallèle (``ocr_threads``), au plus quelques images en mémoire à la fois.
+    Le résultat est identique à une lecture page par page : même texte, même ordre.
+    """
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+
     import pypdfium2 as pdfium
 
-    from ..ocr import LOW_CONFIDENCE, RENDER_DPI
+    from ..ocr import LOW_CONFIDENCE, RENDER_DPI, ocr_threads
 
     try:
         pdf = pdfium.PdfDocument(str(path))
     except pdfium.PdfiumError as e:
         raise ExtractionError(f"PDF illisible : {e}") from e
-    blocks: list[Block] = []
-    empty: list[int] = []
-    low: list[int] = []
-    online: list[int] = []  # pages lues par l'IA de vision en ligne (ADR-0046)
-    confidences: list[float] = []
+    page_blocks: dict[int, list[Block]] = {}
+    ocr_results: dict[int, object] = {}  # numéro de page -> OcrPage
+    threads = ocr_threads() if ocr is not None else 1
+    pool = ThreadPoolExecutor(threads, thread_name_prefix="ocr") if ocr is not None and threads > 1 else None
+    pending: deque = deque()  # (page, futur) ; au plus 2 × fils images rendues en attente
+
+    def collect_oldest() -> None:
+        number, future = pending.popleft()
+        ocr_results[number] = future.result()
+
     try:
         for index in range(len(pdf)):
             page = pdf[index]
@@ -108,25 +122,48 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
             textpage.close()
             cleaned = clean_text(raw)
             if len(cleaned) >= MIN_TEXT_CHARS_PER_PAGE:
-                blocks.extend(_paragraphs(cleaned, index + 1))
+                page_blocks[index + 1] = _paragraphs(cleaned, index + 1)
             elif ocr is not None:
-                result = ocr.recognize(page.render(scale=RENDER_DPI / 72).to_pil())
-                confidences.append(result.confidence)
-                if result.read_online:
-                    online.append(index + 1)
-                elif result.confidence < LOW_CONFIDENCE:
-                    low.append(index + 1)
-                if len(result.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE:
-                    blocks.extend(_ocr_blocks(result.text, index + 1))
+                image = page.render(scale=RENDER_DPI / 72).to_pil()
+                if pool is None:
+                    ocr_results[index + 1] = ocr.recognize(image)
                 else:
-                    empty.append(index + 1)
-            else:
-                empty.append(index + 1)
+                    pending.append((index + 1, pool.submit(ocr.recognize, image)))
+                    if len(pending) >= 2 * threads:
+                        collect_oldest()
             page.close()
+        while pending:
+            collect_oldest()
         count = len(pdf)
         meta_title = (pdf.get_metadata_dict() or {}).get("Title")
     finally:
+        if pool is not None:
+            for _, future in pending:
+                future.cancel()
+            pool.shutdown(wait=True)
         pdf.close()
+
+    blocks: list[Block] = []
+    empty: list[int] = []
+    low: list[int] = []
+    online: list[int] = []  # pages lues par l'IA de vision en ligne (ADR-0046)
+    confidences: list[float] = []
+    for number in range(1, count + 1):
+        if number in page_blocks:
+            blocks.extend(page_blocks[number])
+        elif number in ocr_results:
+            result = ocr_results[number]
+            confidences.append(result.confidence)
+            if result.read_online:
+                online.append(number)
+            elif result.confidence < LOW_CONFIDENCE:
+                low.append(number)
+            if len(result.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE:
+                blocks.extend(_ocr_blocks(result.text, number))
+            else:
+                empty.append(number)
+        else:
+            empty.append(number)
     warnings = []
     if empty:
         reason = "aucun texte reconnu" if ocr is not None else "OCR désactivé"

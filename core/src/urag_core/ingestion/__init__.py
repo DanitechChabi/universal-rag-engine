@@ -626,14 +626,18 @@ class IngestionService:
                     "pv": PIPELINE_VERSION,
                 },
             ).scalar_one()
-            chunk_ids = [
-                conn.execute(
-                    text("""
-                    INSERT INTO chunks (org_id, document_id, version_id, ordinal, text, page_start, page_end,
-                        section_path, kind, language, token_count, suspicious, suspicious_reason)
-                    VALUES (:o, :d, :v, :n, :t, :ps, :pe, CAST(:sp AS text[]), :k, :lang, :tc,
-                        CAST(:sus AS text) IS NOT NULL, CAST(:sus AS text)) RETURNING id"""),
+            # Identifiants choisis ici (comme gen_random_uuid) : tous les fragments partent en un
+            # seul envoi groupé au lieu d'un aller-retour par fragment.
+            chunk_ids = [uuid.uuid4() for _ in drafts]
+            conn.execute(
+                text("""
+                INSERT INTO chunks (id, org_id, document_id, version_id, ordinal, text, page_start, page_end,
+                    section_path, kind, language, token_count, suspicious, suspicious_reason)
+                VALUES (:id, :o, :d, :v, :n, :t, :ps, :pe, CAST(:sp AS text[]), :k, :lang, :tc,
+                    CAST(:sus AS text) IS NOT NULL, CAST(:sus AS text))"""),
+                [
                     {
+                        "id": cid,
                         "o": org_id,
                         "d": document_id,
                         "v": version_id,
@@ -646,10 +650,10 @@ class IngestionService:
                         "lang": language,
                         "tc": len(d.text) // 4,
                         "sus": suspicious_reason(d.text),
-                    },
-                ).scalar_one()
-                for d in drafts
-            ]
+                    }
+                    for cid, d in zip(chunk_ids, drafts, strict=True)
+                ],
+            )
 
         # 2. Vecteurs publiés (encore filtrés par la version courante côté PostgreSQL).
         payload_base = {

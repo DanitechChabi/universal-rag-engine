@@ -10,12 +10,44 @@ confiance entre 0 et 1, enregistré avec la version indexée.
 
 from __future__ import annotations
 
+import os
 import shutil
+import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 LOW_CONFIDENCE = 0.60  # en dessous : « indexé avec avertissement »
 RENDER_DPI = 300
+MAX_OCR_THREADS = 4
+
+
+def ocr_threads() -> int:
+    """Pages d'un même PDF lues en parallèle par l'OCR.
+
+    ``URAG_OCR_THREADS`` (1 = une page à la fois, comme avant) ; par défaut, le nombre de cœurs,
+    plafonné à 4 : au-delà, la mémoire des images en attente grossit sans gain mesurable.
+    """
+    value = os.environ.get("URAG_OCR_THREADS", "").strip()
+    if value.isdigit() and int(value) > 0:
+        return int(value)
+    return max(1, min(MAX_OCR_THREADS, available_cpus()))
+
+
+def available_cpus() -> int:
+    """Cœurs réellement utilisables : un hébergeur peut annoncer tous les cœurs de la machine
+    tout en limitant le conteneur (ex. 1,25 CPU, fichier cgroup ``cpu.max``)."""
+    import math
+
+    cpus = os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()
+    cpus = cpus or 1
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            cpus = min(cpus, max(1, math.ceil(int(quota) / int(period))))
+    except (OSError, ValueError):
+        pass
+    return cpus
 
 
 @dataclass(frozen=True)
@@ -41,6 +73,10 @@ class TesseractEngine:
 
         if shutil.which("tesseract") is None:
             raise OcrUnavailableError("la commande tesseract n'est pas installée")
+        # Pages lues en parallèle (ocr_threads) : un fil de calcul par Tesseract, sinon les
+        # processus se disputent les cœurs (recommandation de la documentation de Tesseract).
+        if ocr_threads() > 1:
+            os.environ.setdefault("OMP_THREAD_LIMIT", "1")
         self._tess = pytesseract
         self.languages = languages
         self.name = f"tesseract/{pytesseract.get_tesseract_version()}/{languages}"
@@ -99,6 +135,7 @@ class OnlineVisionEngine:
         self.name = f"{base.name}+vision"
         self.sent = 0
         self.failed = 0
+        self._lock = threading.Lock()  # pages lues en parallèle : compteurs protégés
 
     def recognize(self, image) -> OcrPage:
         import io
@@ -113,9 +150,11 @@ class OnlineVisionEngine:
         try:
             text = self.reader(buffer.getvalue())
         except Exception:  # noqa: BLE001 - quota, réseau, refus : repli sur le texte local
-            self.failed += 1
+            with self._lock:
+                self.failed += 1
             return local
-        self.sent += 1
+        with self._lock:
+            self.sent += 1
         if not text.strip():
             return local
         return OcrPage(text, local.confidence, read_online=True)
