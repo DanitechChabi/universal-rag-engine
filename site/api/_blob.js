@@ -15,10 +15,13 @@ function headers(extra = {}) {
 }
 
 /** Écrit un fichier privé. */
-export async function putPrivate(pathname, contenu, contentType = "application/json") {
+export async function putPrivate(pathname, contenu, contentType = "application/json", { remplacer = false } = {}) {
   const r = await fetch(`${API}/?pathname=${encodeURIComponent(pathname)}`, {
     method: "PUT",
-    headers: headers({ "x-vercel-blob-access": "private", "x-content-type": contentType, "x-add-random-suffix": "0" }),
+    headers: headers({
+      "x-vercel-blob-access": "private", "x-content-type": contentType, "x-add-random-suffix": "0",
+      ...(remplacer ? { "x-allow-overwrite": "1" } : {}),
+    }),
     body: contenu,
   });
   if (!r.ok) throw new Error(`écriture Blob refusée (${r.status}) : ${(await r.text()).slice(0, 200)}`);

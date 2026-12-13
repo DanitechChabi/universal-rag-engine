@@ -143,6 +143,12 @@ function finDuCompte(login, jours) {
   return new Date(d + jours * 86400000);
 }
 
+/** Trace d'une adresse déjà servie, ou null. */
+async function lireTrace(cle) {
+  const fiche = (await listPage(cle)).blobs?.find((b) => b.pathname === cle);
+  return fiche ? readPrivateJson(fiche.url) : null;
+}
+
 /** Compteur par jour dans le stockage privé ; renvoie false si la limite est atteinte. */
 async function compter(prefixe, limite) {
   const p = await listPage(prefixe);
@@ -162,17 +168,16 @@ async function renvoyer(corps, request, cfg) {
     return json({ message: "Trop de demandes depuis cette connexion aujourd'hui. Réessayez demain." }, 429);
   }
   const h = await empreinte(email);
-  const fiche = (await listPage(`demo/emails/${h}.json`)).blobs?.find((b) => b.pathname === `demo/emails/${h}.json`);
-  if (!fiche) return neutre;
+  const trace = await lireTrace(`demo/emails/${h}.json`);
+  if (!trace?.login) return neutre;
+  const url = await demoAllumee();
+  if (!url) return json(FERMEE, 503);
+  if (trace.serveur !== url || expire(trace.login, cfg.jours)) {
+    return json({ message: "Ce compte n'est plus actif. Remplissez à nouveau le formulaire pour en ouvrir un nouveau.", perime: true }, 410);
+  }
   if (!(await compter(`demo/renvoi/${jour}/${h}/`, 2))) {
     return json({ message: "Vos accès ont déjà été renvoyés deux fois aujourd'hui. Regardez aussi dans les courriers indésirables." }, 429);
   }
-  const trace = await readPrivateJson(fiche.url);
-  if (!trace?.login || expire(trace.login, cfg.jours)) {
-    return json({ message: "Votre compte de démonstration a expiré. Écrivez-nous pour le prolonger.", champ: "email" }, 410);
-  }
-  const url = await demoAllumee();
-  if (!url) return json(FERMEE, 503);
   const r = new Ragoria(url);
   const password = hasard(16);
   try {
@@ -218,16 +223,19 @@ export async function POST(request) {
   if ((parIp.blobs || []).length >= cfg.parIp) {
     return json({ message: "Trop de demandes depuis cette connexion aujourd'hui. Réessayez demain ou écrivez-nous." }, 429);
   }
+  const url = await demoAllumee();
+  if (!url) return json(FERMEE, 503);
+
+  // Une adresse = un compte par serveur de démonstration. Un compte ouvert sur un ancien serveur
+  // (trace sans « serveur » ou avec un autre) n'existe plus : on en ouvre un nouveau.
   const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}.json`;
-  if (await exists(cleEmail)) {
+  const ancienne = await lireTrace(cleEmail);
+  if (ancienne && ancienne.serveur === url && !expire(ancienne.login, cfg.jours)) {
     return json(
       { message: "Un compte de démonstration existe déjà pour cette adresse.", champ: "email", existe: true },
       409,
     );
   }
-
-  const url = await demoAllumee();
-  if (!url) return json(FERMEE, 503);
   const r = new Ragoria(url);
 
   let login;
@@ -260,7 +268,7 @@ export async function POST(request) {
   const id = crypto.randomUUID();
   const date = new Date().toISOString();
   await Promise.allSettled([
-    putPrivate(cleEmail, JSON.stringify({ login, id: cree, nom: v.valeur.nom, date })),
+    putPrivate(cleEmail, JSON.stringify({ login, id: cree, nom: v.valeur.nom, serveur: url, date }), "application/json", { remplacer: true }),
     putPrivate(`demo/ip/${jour}/${ip}/${id}.json`, "{}"),
     putPrivate(
       `prospects/${id}.json`,
