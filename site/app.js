@@ -87,11 +87,22 @@
   /* ——— Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible ——— */
   var scenes = $$(".scene");
   scenes.forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
+  function sceneClock(sc, run) {
+    if (!sc.pauseAnimations) return;
+    if (run) { sc.setCurrentTime(0); sc.unpauseAnimations(); } else { sc.pauseAnimations(); }
+  }
+  scenes.forEach(function (sc) { sceneClock(sc, false); });
   if (reduce || !("IntersectionObserver" in window)) {
-    scenes.forEach(function (sc) { sc.classList.add("on"); });
+    scenes.forEach(function (sc) {
+      sc.classList.add("on");
+      if (reduce && sc.setCurrentTime) { sc.setCurrentTime(3.1); } else { sceneClock(sc, true); }
+    });
   } else {
     var so = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { e.target.classList.toggle("on", e.isIntersecting); });
+      entries.forEach(function (e) {
+        e.target.classList.toggle("on", e.isIntersecting);
+        sceneClock(e.target, e.isIntersecting);
+      });
     }, { rootMargin: "0px 0px -10% 0px", threshold: 0.3 });
     scenes.forEach(function (sc) { so.observe(sc); });
   }
