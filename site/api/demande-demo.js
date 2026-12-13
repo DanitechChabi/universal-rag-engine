@@ -1,13 +1,16 @@
 // Demande de démonstration (ADR-0037) : le visiteur remplit le formulaire, un compte Ragoria lui est
-// créé dans l'instance de démonstration, et son identifiant et son mot de passe lui sont remis une fois.
+// créé dans l'instance de démonstration, et ses accès partent par e-mail (_mail.js). Sans messagerie
+// réglée, ou si l'envoi échoue, ils s'affichent une fois à l'écran. « Renvoyer mes accès » tire un
+// nouveau mot de passe (code de récupération émis par le compte de service) et l'envoie à la même adresse.
 //
 // Réglages du projet Vercel (jamais dans le code) :
-//   RAGORIA_DEMO_URL                adresse https de la démonstration (aussi utilisée par /demo)
+//   RAGORIA_DEMO_URL                adresse https de la démonstration (aussi utilisée par /demo ; à défaut, relais public)
 //   RAGORIA_DEMO_SERVICE_LOGIN      compte de service Ragoria (infrastructure/scripts/preparer-demo-publique.sh)
 //   RAGORIA_DEMO_SERVICE_PASSWORD   son mot de passe (réglage « Sensitive »)
 // Facultatifs : RAGORIA_DEMO_JOURS (7), RAGORIA_DEMO_PAR_IP (3 par jour), RAGORIA_DEMO_GROUPE (Démonstration).
-import { exists, listPage, putPrivate } from "./_blob.js";
-import { adresseDemo } from "./demo.js";
+import { exists, listPage, putPrivate, readPrivateJson } from "./_blob.js";
+import { demoAllumee } from "./demo.js";
+import { envoyerAcces, masquer } from "./_mail.js";
 import { json, valider } from "./_prospects.js";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // sans 0/O, 1/l/I
@@ -15,7 +18,6 @@ const PREFIXE = /^demo-(\d{2})(\d{2})(\d{2})-[a-z0-9]{4}$/;
 
 function reglages() {
   return {
-    url: adresseDemo(process.env.RAGORIA_DEMO_URL),
     login: process.env.RAGORIA_DEMO_SERVICE_LOGIN || "",
     password: process.env.RAGORIA_DEMO_SERVICE_PASSWORD || "",
     jours: Math.max(1, Number(process.env.RAGORIA_DEMO_JOURS) || 7),
@@ -102,6 +104,17 @@ class Ragoria {
     throw new Error("ajout au groupe non confirmé");
   }
 
+  /** Nouveau mot de passe pour un compte existant : code à usage unique, puis réinitialisation. */
+  async nouveauMotDePasse(userId, login, password) {
+    const c = await this.appel(`/users/${userId}/password-reset`, { method: "POST", corps: {} });
+    if (c.statut !== 201) throw new Error(`code de récupération refusé (${c.statut})`);
+    const r = await this.appel("/auth/reset-password", {
+      method: "POST",
+      corps: { login, code: c.donnees.code, new_password: password },
+    });
+    if (r.statut !== 204) throw new Error(`réinitialisation refusée (${r.statut})`);
+  }
+
   /** Désactive les comptes de démonstration expirés ; renvoie leur nombre. */
   async menage(jours) {
     const u = await this.appel("/users");
@@ -120,9 +133,72 @@ function ipDe(request) {
   return (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "inconnue";
 }
 
+const FERMEE = { message: "La démonstration est arrêtée pour le moment. Écrivez-nous : nous l'ouvrons pour vous.", ferme: true };
+const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[^\s@<>()[\]\\,;:"]+\.[A-Za-z]{2,24}$/;
+
+/** Date de fin du compte, à partir de la date portée par l'identifiant (demo-AAMMJJ-xxxx). */
+function finDuCompte(login, jours) {
+  const m = PREFIXE.exec(login);
+  const d = m ? Date.UTC(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3])) : Date.now();
+  return new Date(d + jours * 86400000);
+}
+
+/** Compteur par jour dans le stockage privé ; renvoie false si la limite est atteinte. */
+async function compter(prefixe, limite) {
+  const p = await listPage(prefixe);
+  if ((p.blobs || []).length >= limite) return false;
+  await putPrivate(`${prefixe}${crypto.randomUUID()}.json`, "{}");
+  return true;
+}
+
+/** Renvoi des accès : réponse identique que l'adresse soit connue ou non (rien n'est dévoilé). */
+async function renvoyer(corps, request, cfg) {
+  const email = typeof corps.email === "string" ? corps.email.trim().toLowerCase() : "";
+  if (!EMAIL.test(email)) return json({ message: "Adresse électronique invalide.", champ: "email" }, 400);
+  const neutre = json({ envoye: true, a: masquer(email), renvoi: true }, 200);
+  const jour = new Date().toISOString().slice(0, 10);
+  const ip = await empreinte(`${jour}|${ipDe(request)}`);
+  if (!(await compter(`demo/renvoi-ip/${jour}/${ip}/`, 5))) {
+    return json({ message: "Trop de demandes depuis cette connexion aujourd'hui. Réessayez demain." }, 429);
+  }
+  const h = await empreinte(email);
+  const fiche = (await listPage(`demo/emails/${h}.json`)).blobs?.find((b) => b.pathname === `demo/emails/${h}.json`);
+  if (!fiche) return neutre;
+  if (!(await compter(`demo/renvoi/${jour}/${h}/`, 2))) {
+    return json({ message: "Vos accès ont déjà été renvoyés deux fois aujourd'hui. Regardez aussi dans les courriers indésirables." }, 429);
+  }
+  const trace = await readPrivateJson(fiche.url);
+  if (!trace?.login || expire(trace.login, cfg.jours)) {
+    return json({ message: "Votre compte de démonstration a expiré. Écrivez-nous pour le prolonger.", champ: "email" }, 410);
+  }
+  const url = await demoAllumee();
+  if (!url) return json(FERMEE, 503);
+  const r = new Ragoria(url);
+  const password = hasard(16);
+  try {
+    await r.connexion(cfg.login, cfg.password);
+    let id = trace.id;
+    if (!id) {
+      const u = await r.appel("/users");
+      id = (u.donnees?.items || []).find((x) => x.login === trace.login)?.id;
+    }
+    if (!id) return neutre;
+    await r.nouveauMotDePasse(id, trace.login, password);
+  } catch (e) {
+    console.error("renvoi des accès :", e.message);
+    return json({ message: "Le renvoi a échoué. Réessayez dans un instant ou écrivez-nous." }, 502);
+  }
+  const ok = await envoyerAcces({
+    email, nom: trace.nom || "", login: trace.login, password, jours: cfg.jours,
+    expire: finDuCompte(trace.login, cfg.jours), renvoi: true,
+  });
+  if (!ok) return json({ message: "L'envoi du mail a échoué. Écrivez-nous : nous vous renvoyons vos accès." }, 502);
+  return neutre;
+}
+
 export async function POST(request) {
   const cfg = reglages();
-  if (!cfg.url || !cfg.login || !cfg.password) {
+  if (!cfg.login || !cfg.password) {
     return json({ message: "La démonstration en ligne n'est pas encore ouverte. Écrivez-nous pour une démonstration.", ferme: true }, 503);
   }
   let corps;
@@ -131,6 +207,8 @@ export async function POST(request) {
   } catch {
     return json({ message: "Requête invalide." }, 400);
   }
+  if (corps && corps.renvoyer === true) return renvoyer(corps, request, cfg);
+
   const v = valider(corps, "Votre accord est nécessaire pour ouvrir un compte de démonstration.");
   if (!v.ok) return json({ message: v.message, champ: v.champ }, 400);
 
@@ -143,22 +221,20 @@ export async function POST(request) {
   const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}.json`;
   if (await exists(cleEmail)) {
     return json(
-      { message: "Un compte de démonstration a déjà été ouvert pour cette adresse. Écrivez-nous si vous avez perdu vos accès.", champ: "email" },
+      { message: "Un compte de démonstration existe déjà pour cette adresse.", champ: "email", existe: true },
       409,
     );
   }
 
-  const r = new Ragoria(cfg.url);
-  const sante = await r.appel("/admin/health").catch(() => ({ statut: 0 }));
-  if (sante.statut !== 200) {
-    return json({ message: "La démonstration est arrêtée pour le moment. Écrivez-nous : nous l'ouvrons pour vous.", ferme: true }, 503);
-  }
+  const url = await demoAllumee();
+  if (!url) return json(FERMEE, 503);
+  const r = new Ragoria(url);
 
   let login;
   let password;
+  let cree = null;
   try {
     await r.connexion(cfg.login, cfg.password);
-    let cree = null;
     for (let essai = 0; essai < 3 && !cree; essai++) {
       login = nouvelIdentifiant();
       password = hasard(16);
@@ -176,11 +252,15 @@ export async function POST(request) {
     return json({ message: "La création du compte a échoué. Réessayez dans un instant ou écrivez-nous." }, 502);
   }
 
+  const envoye = await envoyerAcces({
+    email: v.valeur.email, nom: v.valeur.nom, login, password, jours: cfg.jours, expire: finDuCompte(login, cfg.jours),
+  });
+
   // Traces (sans mot de passe) : adresse déjà servie, compteur de l'adresse IP, fiche du visiteur.
   const id = crypto.randomUUID();
   const date = new Date().toISOString();
   await Promise.allSettled([
-    putPrivate(cleEmail, JSON.stringify({ login, date })),
+    putPrivate(cleEmail, JSON.stringify({ login, id: cree, nom: v.valeur.nom, date })),
     putPrivate(`demo/ip/${jour}/${ip}/${id}.json`, "{}"),
     putPrivate(
       `prospects/${id}.json`,
@@ -190,6 +270,7 @@ export async function POST(request) {
           ...v.valeur,
           demande: "demonstration",
           compte: login,
+          acces_envoyes_par_mail: envoye,
           date,
           pays_detecte: request.headers.get("x-vercel-ip-country") || "",
           ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
@@ -211,7 +292,9 @@ export async function POST(request) {
     console.error("demande-demo, ménage :", e.message);
   }
 
-  return json({ login, password, jours: cfg.jours, url: "/demo" }, 201);
+  const fin = finDuCompte(login, cfg.jours).toISOString().slice(0, 10);
+  if (envoye) return json({ envoye: true, a: masquer(v.valeur.email), login, jours: cfg.jours, fin, url: "/demo" }, 201);
+  return json({ envoye: false, login, password, jours: cfg.jours, fin, url: "/demo" }, 201);
 }
 
 export function GET() {

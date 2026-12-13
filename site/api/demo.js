@@ -1,6 +1,7 @@
-// Lien court https://ragoria.vercel.app/demo : renvoie vers la démonstration en ligne (essai Codespaces,
-// puis serveur), dont l'adresse n'est écrite nulle part dans le code : réglage RAGORIA_DEMO_URL du
-// projet Vercel. Si la démonstration est arrêtée, le visiteur voit une page claire au lieu d'une erreur.
+// Lien court https://ragoria.vercel.app/demo : renvoie vers la démonstration en ligne. On essaie d'abord
+// le réglage RAGORIA_DEMO_URL du projet Vercel, puis le relais public de la démonstration hébergée
+// (ADR-0053), pour que le bouton marche même si le réglage pointe vers un ancien serveur.
+// Si aucune n'est allumée, le visiteur voit une page claire au lieu d'une erreur.
 
 const CONTACT = "read.archicorp@gmail.com";
 
@@ -42,22 +43,31 @@ export function adresseDemo(valeur) {
   }
 }
 
-export async function GET() {
-  const cible = adresseDemo(process.env.RAGORIA_DEMO_URL);
-  if (!cible) {
-    return page("Démonstration bientôt en ligne", "La démonstration en ligne n'est pas encore ouverte.", 503);
-  }
-  // Démonstration allumée et publique ? (point de santé de l'API, sans compte)
-  try {
-    const r = await fetch(`${cible}/api/v1/admin/health`, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (r.status === 200) {
-      return new Response(null, { status: 302, headers: { location: `${cible}/`, "cache-control": "no-store" } });
+/** Relais public de la démonstration hébergée (ADR-0053) : adresse publique, pas un secret. */
+export const RELAIS = "https://ragoria-demo.vercel.app";
+
+/** Adresses candidates, sans doublon : le réglage du projet d'abord, puis le relais. */
+export function adressesDemo(valeur = process.env.RAGORIA_DEMO_URL) {
+  return [...new Set([adresseDemo(valeur), RELAIS].filter(Boolean))];
+}
+
+/** Première démonstration allumée (point de santé de l'API, sans compte), ou null. */
+export async function demoAllumee(delai = 6000) {
+  for (const cible of adressesDemo()) {
+    try {
+      const r = await fetch(`${cible}/api/v1/admin/health`, { redirect: "manual", signal: AbortSignal.timeout(delai) });
+      if (r.status === 200) return cible;
+    } catch {
+      // arrêtée, injoignable ou trop lente : adresse suivante
     }
-  } catch {
-    // arrêtée, injoignable ou trop lente : même réponse
+  }
+  return null;
+}
+
+export async function GET() {
+  const cible = await demoAllumee();
+  if (cible) {
+    return new Response(null, { status: 302, headers: { location: `${cible}/`, "cache-control": "no-store" } });
   }
   return page(
     "Démonstration arrêtée pour le moment",

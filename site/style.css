@@ -1120,3 +1120,38 @@ html.js .doc-page mark { background: linear-gradient(rgb(233 185 73 / .36), rgb(
 
 /* Garde-fou : aucun élément ne doit faire défiler la page de côté */
 html, body { overflow-x: clip; }
+
+/* Démonstration : création en direct, puis accès envoyés par mail */
+.dlm-progress { text-align: center; padding: 6px 0 2px; animation: dlm-rise .4s var(--ease); }
+.dlm-mail-art, .dlm-sent { display: block; width: 132px; max-width: none; height: auto; margin: 2px auto 16px; overflow: visible; }
+.dlm-mail-art path, .dlm-sent path { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dlm-mail-art .env, .dlm-mail-art .flap { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .8s var(--ease) forwards; }
+.dlm-mail-art .flap { animation-delay: .35s; }
+.dlm-mail-art .letter path { stroke: var(--gold); stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s .15s var(--ease) forwards; }
+.dlm-mail-art .letter { animation: dlm-float 1.8s ease-in-out infinite; transform-box: fill-box; }
+.dlm-progress.sent .dlm-mail-art .letter { animation: dlm-tuck .6s var(--ease) forwards; }
+.dlm-progress.sent .dlm-mail-art { animation: dlm-fly .55s .55s var(--ease) forwards; }
+@keyframes dlm-float { 50% { transform: translateY(-4px); } }
+@keyframes dlm-tuck { to { transform: translateY(26px); opacity: 0; } }
+@keyframes dlm-fly { to { transform: translate(60px, -26px) rotate(-8deg) scale(.6); opacity: 0; } }
+.dlm-sent .env, .dlm-sent .flap { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s var(--ease) forwards; }
+.dlm-sent .flap { animation-delay: .25s; }
+.dlm-sent .tick { stroke: var(--ok); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .4s .75s var(--ease) forwards; }
+.dlm-done-demo:not(.mailed) .dlm-sent .flap:first-of-type { display: none; }
+.dlm-run { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 10px; max-width: 340px; text-align: left; }
+.dlm-run li { display: flex; align-items: center; gap: 12px; font-size: 14.5px; color: var(--muted); transition: color .3s; }
+.dlm-run li i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-strong); position: relative; transition: border-color .3s, background .3s; }
+.dlm-run li.now { color: var(--text); }
+.dlm-run li.now i { border-color: var(--gold); border-right-color: transparent; animation: dlm-spin .8s linear infinite; }
+.dlm-run li.ok { color: var(--text); }
+.dlm-run li.ok i { border-color: var(--ok); background: var(--ok); }
+.dlm-run li.ok i::after { content: ""; position: absolute; left: 5px; top: 1.5px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+@keyframes dlm-spin { to { transform: rotate(360deg); } }
+.dlm-demo-lead b { color: var(--text); font-weight: 600; }
+.dlm-resend, .dlm-error-action { background: none; border: 0; padding: 0; font: inherit; color: var(--gold-deep); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dlm-resend:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.dlm-error-action { display: inline; margin-left: 2px; }
+.dlm-tips li.warn { color: var(--text); border-color: var(--gold-deep); }
+@media (prefers-reduced-motion: reduce) {
+  .dlm-mail-art *, .dlm-sent *, .dlm-mail-art, .dlm-run li i { animation: none !important; stroke-dashoffset: 0 !important; }
+}
