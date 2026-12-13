@@ -202,6 +202,18 @@ async function renvoyer(corps, request, cfg) {
 }
 
 export async function POST(request) {
+  // APERÇU SEULEMENT (branche claude/apercu-demo-ecrans, jamais en production) : réponse simulée.
+  const corps = await request.json().catch(() => ({}));
+  await new Promise((r) => setTimeout(r, 2600));
+  const ecran = String(corps.email || "").includes("+ecran");
+  const fin = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const json = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
+  if (corps.renvoyer) return json({ envoye: true, renvoi: true, a: "t••••••@gmail.com" });
+  if (ecran) return json({ envoye: false, login: "demo-261213-k7q2", password: "Vh3mQ8rT2xLp", jours: 7, fin, url: "/demo" });
+  return json({ envoye: true, a: "t••••••@gmail.com", login: "demo-261213-k7q2", jours: 7, fin, url: "/demo" });
+}
+
+export async function POST_REEL(request) {
   const cfg = reglages();
   if (!cfg.login || !cfg.password) {
     return json({ message: "La démonstration en ligne n'est pas encore ouverte. Écrivez-nous pour une démonstration.", ferme: true }, 503);
