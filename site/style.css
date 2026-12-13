@@ -1031,3 +1031,93 @@ html.js .doc-page mark { background: linear-gradient(rgb(233 185 73 / .36), rgb(
   html.js .reveal { filter: none !important; }
 }
 @media print { .hero-doodles, .flow-arrow, .hero-arrow, .plan-star, .cta-spark, .hand > .mark { display: none !important; } }
+
+/* Scènes animées au trait en tête des sections : elles se dessinent à l'arrivée, puis vivent en boucle */
+.scene { display: block; width: 132px; height: auto; max-width: none; margin: 0 0 12px -8px; overflow: visible; color: var(--text); }
+.head.center .scene, .cta-inner .scene { margin-left: auto; margin-right: auto; }
+.cta-inner .scene { color: var(--chalk); margin-bottom: -8px; }
+.scene .s { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .8s cubic-bezier(.65, 0, .35, 1); }
+.scene .gold { stroke: var(--gold-deep); }
+.cta-inner .scene .gold, .cta-inner .scene .dash { stroke: var(--gold); }
+.scene .gold-fill { fill: rgb(233 185 73 / .38); stroke: none; opacity: 0; }
+.scene .dash { stroke-dasharray: .035 .03; stroke-dashoffset: 0; opacity: 0; transition: opacity .6s ease .6s; stroke: var(--muted); }
+.scene .dot, .scene .td, .scene .pkt { fill: currentColor; opacity: 0; transition: opacity .4s ease .7s; }
+.scene .pkt { fill: var(--gold-deep); }
+.scene.on { filter: url(#boil); }
+.scene.on .s { stroke-dashoffset: 0; }
+.scene.on .dash, .scene.on .dot, .scene.on .td, .scene.on .pkt { opacity: 1; }
+.scene g, .scene circle { transform-box: fill-box; transform-origin: 50% 50%; }
+.scene * { animation-play-state: paused; animation-delay: 1.1s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.scene.on * { animation-play-state: running; }
+
+/* Vérifier */
+.scene-produit .lens { transform-box: view-box; transform-origin: 0 0; transform: translate(60px, 36px); animation-name: sc-lens; animation-duration: 4.2s; }
+.scene-produit .hl path { animation: sc-hl 4.2s ease-in-out 1.1s infinite paused; }
+.scene-produit .ok { opacity: 0; animation-name: sc-ok; animation-duration: 4.2s; }
+.scene-produit.on .hl path, .scene-produit.on .ok { animation-play-state: running; }
+@keyframes sc-lens { 0%, 100% { transform: translate(60px, 36px); } 25% { transform: translate(84px, 36px); } 45%, 80% { transform: translate(64px, 58px); } 60% { transform: translate(78px, 58px); } }
+@keyframes sc-hl { 0%, 40% { opacity: 0; } 55%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sc-ok { 0%, 50% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.15); } 68%, 88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+
+/* Comparer */
+.scene-analyses .pa { animation-name: sc-left; animation-duration: 2.6s; }
+.scene-analyses .pb { animation-name: sc-right; animation-duration: 2.6s; }
+.scene-analyses .cmp { animation-name: sc-pulse; animation-duration: 2.6s; }
+@keyframes sc-left { 50% { transform: translateX(-4px) rotate(-2deg); } }
+@keyframes sc-right { 50% { transform: translateX(4px) rotate(2deg); } }
+@keyframes sc-pulse { 50% { transform: scaleX(1.25); } }
+
+/* Indexer */
+.scene-fonctionnement .f { opacity: 0; animation-name: sc-fall; animation-duration: 3.3s; animation-timing-function: cubic-bezier(.5, 0, .7, 1); }
+.scene-fonctionnement .f2 { animation-delay: 2.2s; --r: -9deg; }
+.scene-fonctionnement .f3 { animation-delay: 3.3s; --r: 7deg; }
+@keyframes sc-fall { 0% { opacity: 0; transform: translateY(-8px) rotate(0); } 12% { opacity: 1; } 55% { opacity: 1; transform: translateY(40px) rotate(var(--r, 5deg)); } 66%, 100% { opacity: 0; transform: translateY(48px) rotate(var(--r, 5deg)); } }
+.scene-fonctionnement .tray { animation-name: sc-bump; animation-duration: 1.1s; }
+@keyframes sc-bump { 0%, 40%, 100% { transform: none; } 55% { transform: translateY(1.5px) scaleY(.97); } }
+
+/* Droits */
+.scene-droits .eye { animation-name: sc-blink; animation-duration: 3.6s; }
+.scene-droits .iris { animation-name: sc-look; animation-duration: 3.6s; }
+.scene-droits .key { transform-origin: 50% 0; animation-name: sc-swing; animation-duration: 2.4s; }
+@keyframes sc-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+@keyframes sc-look { 0%, 100% { transform: none; } 30%, 50% { transform: translateX(-6px); } 65%, 85% { transform: translateX(6px); } }
+@keyframes sc-swing { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-10deg); } }
+
+/* Sécurité */
+.scene-securite .shackle { animation-name: sc-lock; animation-duration: 3.2s; }
+.scene-securite .spark { opacity: 0; animation-name: sc-spark; animation-duration: 3.2s; }
+.scene-securite .body { animation-name: sc-thud; animation-duration: 3.2s; }
+@keyframes sc-lock { 0%, 8% { transform: translateY(-9px); } 26%, 82% { transform: translateY(0); } 100% { transform: translateY(-9px); } }
+@keyframes sc-spark { 0%, 24% { opacity: 0; transform: scale(.3) rotate(0); } 34% { opacity: 1; transform: scale(1.2) rotate(20deg); } 48%, 100% { opacity: 0; transform: scale(.8) rotate(35deg); } }
+@keyframes sc-thud { 0%, 24%, 34%, 100% { transform: none; } 28% { transform: translateY(1.5px); } }
+
+/* Applications */
+.scene-telecharger .pkt { transform-box: view-box; offset-path: path("M78 38q20-28 36-6"); offset-rotate: 0deg; animation-name: sc-travel; animation-duration: 2.4s; animation-direction: alternate; }
+.scene-telecharger .dash { animation: sc-march 1.2s linear 1.1s infinite paused; }
+.scene-telecharger.on .dash { animation-play-state: running; }
+.scene-telecharger .ph { animation-name: sc-glow; animation-duration: 4.8s; }
+@keyframes sc-travel { 0%, 8% { offset-distance: 0%; } 92%, 100% { offset-distance: 100%; } }
+@keyframes sc-march { to { stroke-dashoffset: -.13; } }
+@keyframes sc-glow { 0%, 40%, 60%, 100% { transform: none; } 48% { transform: translateY(-3px) rotate(3deg); } }
+
+/* Questions */
+.scene-faq .td { animation-name: sc-type; animation-duration: 1.2s; }
+.scene-faq .td2 { animation-delay: 1.25s; }
+.scene-faq .td3 { animation-delay: 1.4s; }
+.scene-faq .q { animation-name: sc-tilt; animation-duration: 2.8s; }
+@keyframes sc-type { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+@keyframes sc-tilt { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-2px); } }
+
+/* Essayer */
+.scene-cta .plane { transform-box: view-box; offset-path: path("M10 80q30-10 40-34t40-20q30 0 60-14"); offset-rotate: auto; opacity: 0; animation-name: sc-fly; animation-duration: 3.6s; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+@keyframes sc-fly { 0% { offset-distance: 0%; opacity: 0; } 10%, 85% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+
+@media (max-width: 560px) { .scene { width: 112px; } }
+@media (prefers-reduced-motion: reduce) {
+  .scene, .scene.on { filter: none; }
+  .scene .s { stroke-dashoffset: 0; transition: none; }
+  .scene .dash, .scene .dot, .scene .td, .scene .pkt, .scene-produit .ok { opacity: 1; transition: none; }
+  .scene * { animation: none !important; }
+  .scene-fonctionnement .f1 { opacity: 1; transform: translateY(26px); }
+  .scene-cta .plane { opacity: 1; offset-distance: 60%; }
+}

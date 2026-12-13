@@ -84,6 +84,18 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
   }
 
+  /* ——— Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible ——— */
+  var scenes = $$(".scene");
+  scenes.forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
+  if (reduce || !("IntersectionObserver" in window)) {
+    scenes.forEach(function (sc) { sc.classList.add("on"); });
+  } else {
+    var so = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { e.target.classList.toggle("on", e.isIntersecting); });
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.3 });
+    scenes.forEach(function (sc) { so.observe(sc); });
+  }
+
   /* ——— Navigation ——— */
   var nav = $("#nav");
   function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
