@@ -138,7 +138,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <div class="scenarios" role="tablist" aria-label="Choisir un exemple de question">
       <span class="scenarios-label">Exemples</span>
       <button type="button" role="tab" id="sc-0" aria-selected="true" aria-controls="demo" data-scenario="0">Question précise</button>
-      <button type="button" role="tab" id="sc-1" aria-selected="false" aria-controls="demo" data-scenario="1">Comparer deux baux</button>
+      <button type="button" role="tab" id="sc-1" aria-selected="false" aria-controls="demo" data-scenario="1">Comparer deux devis</button>
       <button type="button" role="tab" id="sc-2" aria-selected="false" aria-controls="demo" data-scenario="2">Chronologie d'un dossier</button>
       <button type="button" role="tab" id="sc-3" aria-selected="false" aria-controls="demo" data-scenario="3">Hors de vos droits</button>
     </div>
@@ -165,17 +165,17 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           </ul>
           <p class="side-label">Conversations</p>
           <ul class="side-convs">
-            <li class="on" id="side-current">Loyer du bail du siège</li>
-            <li>Préavis de l'agence de Parakou</li>
+            <li class="on" id="side-current">Originaux des titres fonciers</li>
+            <li>Congés après deux ans d'ancienneté</li>
             <li>Pièces du dossier de crédit 2041</li>
-            <li>Note de synthèse, comité de février</li>
+            <li>Devis des ordinateurs portables</li>
           </ul>
           <div class="side-user"><span class="avatar">AD</span><span><b>Awa Diallo</b><small>Administratrice documentaire</small></span></div>
         </aside>
 
         <div class="app-main">
           <div class="thread">
-            <div class="q-bubble" id="c-q">Quel est le loyer mensuel prévu par le bail du siège ?</div>
+            <div class="q-bubble" id="c-q">Où sont conservés les originaux des titres fonciers ?</div>
             <ol class="steps" id="c-steps" aria-label="Étapes">
               <li class="on"><i></i>Recherche dans vos documents</li>
               <li class="on"><i></i><span id="c-found">3 passages retenus</span></li>
@@ -184,10 +184,10 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
             <div class="answer">
               <img class="answer-mark" src="logo-encre.png" alt="" width="28" height="28">
               <div class="answer-body">
-                <div class="answer-text" id="c-text" aria-live="polite"><p>D'après le contrat de bail du siège, le loyer mensuel est fixé à <strong>450 000 FCFA</strong><button type="button" class="cite" data-src="0">1</button>, payable le 5 de chaque mois<button type="button" class="cite" data-src="0">1</button>.</p></div>
+                <div class="answer-text" id="c-text" aria-live="polite"><p>D'après le plan de classement, les originaux des titres fonciers sont conservés au <strong>local d'archives du rez-de-chaussée, armoire forte n° 2</strong><button type="button" class="cite" data-src="0">1</button>. Ils ne sortent pas du local : on les consulte sur place, sur demande écrite au service des archives<button type="button" class="cite" data-src="0">1</button>.</p></div>
                 <div class="answer-meta" id="c-meta">
                   <span class="grounded"><svg class="i"><use href="#i-anchor"/></svg><span id="c-grounded">Ancrée dans 1 document</span></span>
-                  <span class="doc-chips" id="c-chips"><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>contrat_bail_siege.pdf</span></span>
+                  <span class="doc-chips" id="c-chips"><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>plan_de_classement.pdf</span></span>
                 </div>
                 <div class="answer-actions" aria-hidden="true">
                   <span class="count" id="c-count">1 source</span>
@@ -279,13 +279,13 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
         </ol>
       </div>
       <div class="anatomy-card" aria-hidden="true">
-        <div class="an-q">Quel est le préavis de résiliation du bail du siège ?</div>
+        <div class="an-q">Combien de jours de congé après deux ans d'ancienneté ?</div>
         <div class="an-answer">
           <img src="logo-encre.svg" alt="" width="26" height="26">
           <div>
-            <p>Chaque partie peut résilier le bail moyennant un préavis de <strong>trois mois</strong><span class="cite static">1</span>, notifié par lettre recommandée avec accusé de réception<span class="cite static">1</span>. Le bail de l'agence prévoit un préavis d'<strong>un mois</strong><span class="cite static">2</span>.</p>
-            <div class="an-pop"><strong>contrat_bail_siege.pdf · page 4</strong>« Article 7 – Préavis. Chaque partie peut résilier le présent bail moyennant un préavis de trois (3) mois, notifié par lettre recommandée avec accusé de réception. »</div>
-            <div class="answer-meta"><span class="grounded"><svg class="i"><use href="#i-anchor"/></svg>Ancrée dans 2 documents</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>contrat_bail_siege.pdf</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>contrat_bail_agence.pdf</span></div>
+            <p>Le règlement intérieur prévoit <strong>24 jours ouvrables</strong> de congé par an<span class="cite static">1</span>, et <strong>un jour de plus</strong> après deux ans d'ancienneté<span class="cite static">1</span>. La note de service de janvier demande de poser les congés au moins <strong>quinze jours</strong> à l'avance<span class="cite static">2</span>.</p>
+            <div class="an-pop"><strong>reglement_interieur.pdf · page 9</strong>« Article 31 – Congés payés. Le salarié bénéficie de vingt-quatre (24) jours ouvrables de congé par an, majorés d'un (1) jour après deux (2) ans d'ancienneté. »</div>
+            <div class="answer-meta"><span class="grounded"><svg class="i"><use href="#i-anchor"/></svg>Ancrée dans 2 documents</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>reglement_interieur.pdf</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>note_service_conges.pdf</span></div>
             <div class="answer-actions"><span class="count">2 sources</span><span class="act"><svg class="i"><use href="#i-copy"/></svg></span><span class="act"><svg class="i"><use href="#i-down"/></svg></span><span class="sep"></span><span class="act"><svg class="i"><use href="#i-like"/></svg></span><span class="act flip"><svg class="i"><use href="#i-like"/></svg></span><span class="model"><i></i>IA locale</span></div>
           </div>
         </div>
@@ -304,7 +304,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <div class="shots">
       <figure class="shot reveal">
         <div class="shot-frame"><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="/media/apercu-reponse-m.jpg" srcset="/media/apercu-reponse-m.jpg 720w, /media/apercu-reponse.png 1440w" sizes="(max-width: 820px) 92vw, 560px" width="1440" height="900" alt="Ragoria affiche une réponse sur le loyer d'un bail, avec le renvoi vers le contrat cité" loading="lazy" decoding="async"></div>
+          <img src="/media/apercu-reponse-m.jpg?v=2" srcset="/media/apercu-reponse-m.jpg?v=2 720w, /media/apercu-reponse.png?v=2 1440w" sizes="(max-width: 820px) 92vw, 560px" width="1440" height="900" alt="Ragoria affiche une réponse sur le lieu de conservation des titres fonciers, avec le renvoi vers le plan de classement cité" loading="lazy" decoding="async"></div>
         <figcaption>Une réponse avec sa source, thème clair</figcaption>
       </figure>
       <figure class="shot reveal">
@@ -337,16 +337,16 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       </div>
       <div class="modes-panels">
         <div class="mpanel" role="tabpanel" id="mp-0" aria-labelledby="m-0" tabindex="0">
-          <p class="mp-q">Compare les deux contrats de bail.</p>
+          <p class="mp-q">Compare les deux devis pour les ordinateurs portables.</p>
           <div class="mp-card">
-            <p>Les deux baux diffèrent surtout par le loyer, la durée et le préavis.</p>
+            <p>Le premier devis est moins cher. Le second livre plus vite et garantit plus longtemps.</p>
             <table class="mp-table">
-              <thead><tr><th scope="col">Critère</th><th scope="col">Bail du siège</th><th scope="col">Bail de l'agence</th></tr></thead>
+              <thead><tr><th scope="col">Critère</th><th scope="col">Kora Informatique</th><th scope="col">Lagune Bureautique</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Loyer mensuel</th><td>450 000 FCFA<span class="cite static">1</span></td><td>280 000 FCFA<span class="cite static">2</span></td></tr>
-                <tr><th scope="row">Durée</th><td>3 ans<span class="cite static">1</span></td><td>2 ans<span class="cite static">2</span></td></tr>
-                <tr><th scope="row">Préavis</th><td>3 mois<span class="cite static">1</span></td><td>1 mois<span class="cite static">2</span></td></tr>
-                <tr><th scope="row">Révision</th><td>Annuelle, 3 %<span class="cite static">1</span></td><td>Non prévue<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Prix total (12 postes)</th><td>6 840 000 FCFA<span class="cite static">1</span></td><td>7 260 000 FCFA<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Livraison</th><td>3 semaines<span class="cite static">1</span></td><td>10 jours<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Garantie</th><td>1 an<span class="cite static">1</span></td><td>2 ans<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Paiement</th><td>50 % à la commande<span class="cite static">1</span></td><td>À la livraison<span class="cite static">2</span></td></tr>
               </tbody>
             </table>
           </div>
@@ -661,7 +661,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d'Archivexa.</span><a href="#top">Haut de page</a></div>
 </footer>
 
-<script src="app.js?v=11" defer></script>
+<script src="app.js?v=12" defer></script>
 
 <!-- ——— Formulaire de téléchargement ——— -->
 <div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>

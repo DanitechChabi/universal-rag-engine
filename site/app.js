@@ -313,54 +313,47 @@
   }
 
   /* ——— Démonstration : documents fictifs, mêmes règles que le produit ——— */
-  var BAIL_SIEGE = "contrat_bail_siege.pdf", BAIL_AGENCE = "contrat_bail_agence.pdf";
   var SCENARIOS = [
     {
-      conv: "Loyer du bail du siège",
-      q: "Quel est le loyer mensuel prévu par le bail du siège ?",
+      conv: "Originaux des titres fonciers",
+      q: "Où sont conservés les originaux des titres fonciers ?",
       found: 3,
-      a: { type: "p", text: "D'après le contrat de bail du siège, le loyer mensuel est fixé à **450 000 FCFA**[1], payable le 5 de chaque mois[1]." },
+      a: { type: "p", text: "D'après le plan de classement, les originaux des titres fonciers sont conservés au **local d'archives du rez-de-chaussée, armoire forte n° 2**[1]. Ils ne sortent pas du local : on les consulte sur place, sur demande écrite au service des archives[1]." },
       src: [{
-        file: BAIL_SIEGE, page: 2, pages: 6, date: "Signé le 14 mars 2024",
-        quote: "Article 2 – Loyer. Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois par virement sur le compte du Bailleur.",
+        file: "plan_de_classement.pdf", page: 5, pages: 12, date: "Version du 6 janvier 2026",
+        quote: "Série F – Patrimoine. Les originaux des titres fonciers sont conservés au local d'archives du rez-de-chaussée, armoire forte n° 2.",
         doc: [
-          ["h5", "Article 1 – Objet"],
-          ["p", "Le Bailleur donne à bail au Preneur, qui accepte, les locaux à usage de bureaux situés au deuxième étage de l'immeuble « Les Palmiers », d'une surface utile de 320 m², tels qu'ils sont décrits à l'annexe 1."],
-          ["h5", "Article 2 – Loyer"],
-          ["p", "**Le loyer mensuel est fixé à 450 000 FCFA (quatre cent cinquante mille francs CFA), payable le 5 de chaque mois** par virement sur le compte du Bailleur désigné à l'annexe 2."],
-          ["p", "Tout retard de paiement supérieur à quinze (15) jours entraîne, après mise en demeure restée sans effet, l'application d'un intérêt de retard au taux légal."],
-          ["h5", "Article 3 – Dépôt de garantie"],
-          ["p", "À la signature des présentes, le Preneur verse une somme équivalente à trois (3) mois de loyer à titre de dépôt de garantie, restituée en fin de bail déduction faite des sommes dues."]
+          ["h5", "Série E – Contrats"],
+          ["p", "Les contrats signés sont classés par année puis par cocontractant, dans les rayonnages R3 à R6 du local d'archives."],
+          ["h5", "Série F – Patrimoine"],
+          ["p", "**Les originaux des titres fonciers sont conservés au local d'archives du rez-de-chaussée, armoire forte n° 2.** Seules des copies certifiées circulent dans les services."],
+          ["p", "**Ils ne quittent pas le local : la consultation se fait sur place, sur demande écrite adressée au service des archives**, qui tient le registre des consultations."]
         ]
       }]
     },
     {
-      conv: "Comparaison des deux baux",
-      q: "Compare les deux contrats de bail.",
-      found: 8,
-      a: { type: "table", text: "Les deux baux diffèrent surtout par le loyer, la durée et le préavis.",
-        rows: [["Critère", "Bail du siège", "Bail de l'agence"], ["Loyer mensuel", "450 000 FCFA[1]", "280 000 FCFA[2]"], ["Durée", "3 ans[1]", "2 ans[2]"], ["Préavis", "3 mois[1]", "1 mois[2]"]] },
+      conv: "Devis des ordinateurs portables",
+      q: "Compare les deux devis pour les ordinateurs portables.",
+      found: 7,
+      a: { type: "table", text: "Le premier devis est moins cher. Le second livre plus vite et garantit plus longtemps.",
+        rows: [["Critère", "Kora Informatique", "Lagune Bureautique"], ["Prix total (12 postes)", "6 840 000 FCFA[1]", "7 260 000 FCFA[2]"], ["Livraison", "3 semaines[1]", "10 jours[2]"], ["Garantie", "1 an[1]", "2 ans[2]"]] },
       src: [{
-        file: BAIL_SIEGE, page: 4, pages: 6, date: "Signé le 14 mars 2024",
-        quote: "Article 7 – Préavis. Chaque partie peut résilier le présent bail moyennant un préavis de trois (3) mois, notifié par lettre recommandée.",
+        file: "devis_kora_informatique.pdf", page: 1, pages: 2, date: "Reçu le 18 novembre 2025",
+        quote: "12 ordinateurs portables, 570 000 FCFA l'unité, soit 6 840 000 FCFA TTC. Livraison sous trois semaines. Garantie constructeur d'un an.",
         doc: [
-          ["h5", "Article 6 – Durée"],
-          ["p", "**Le présent bail est consenti pour une durée de trois (3) ans** à compter du 1er avril 2024. Il se renouvelle par tacite reconduction pour des périodes d'un an."],
-          ["h5", "Article 7 – Préavis"],
-          ["p", "**Chaque partie peut résilier le présent bail moyennant un préavis de trois (3) mois**, notifié par lettre recommandée avec accusé de réception ou par acte d'huissier."],
-          ["h5", "Article 8 – Entretien et réparations"],
-          ["p", "Le Preneur assure l'entretien courant des locaux. Les grosses réparations au sens du droit applicable demeurent à la charge du Bailleur."]
+          ["h4", "Devis n° KI-2025-118"],
+          ["p", "Objet : fourniture de douze (12) ordinateurs portables pour le service administratif."],
+          ["p", "**Prix unitaire : 570 000 FCFA. Total : 6 840 000 FCFA TTC.**"],
+          ["p", "**Livraison sous trois (3) semaines** après réception du bon de commande. **Garantie constructeur d'un (1) an**, pièces et main-d'œuvre."]
         ]
       }, {
-        file: BAIL_AGENCE, page: 1, pages: 4, date: "Signé le 2 septembre 2025",
-        quote: "Le loyer est fixé à 280 000 FCFA par mois. Le bail est conclu pour deux (2) ans ; chaque partie peut y mettre fin avec un préavis d'un (1) mois.",
+        file: "devis_lagune_bureautique.pdf", page: 2, pages: 3, date: "Reçu le 21 novembre 2025",
+        quote: "Montant total : 7 260 000 FCFA TTC pour 12 postes. Livraison sous 10 jours ouvrés. Garantie de deux ans sur site.",
         doc: [
-          ["h4", "Bail à usage commercial · Agence de Parakou"],
-          ["p", "Entre les soussignés, il a été convenu ce qui suit, pour l'exploitation d'une agence ouverte au public."],
-          ["h5", "Article 2 – Loyer et durée"],
-          ["p", "**Le loyer est fixé à 280 000 FCFA par mois**, payable d'avance. **Le bail est conclu pour deux (2) ans** à compter de la remise des clés."],
-          ["h5", "Article 5 – Résiliation"],
-          ["p", "**Chaque partie peut y mettre fin avec un préavis d'un (1) mois**, par écrit remis contre décharge."]
+          ["h4", "Proposition commerciale · équipement informatique"],
+          ["p", "**Montant total : 7 260 000 FCFA TTC pour douze (12) postes**, sacoches et installation comprises."],
+          ["h5", "Conditions"],
+          ["p", "**Livraison sous dix (10) jours ouvrés. Garantie de deux (2) ans sur site**, avec un poste de remplacement pendant les réparations."]
         ]
       }]
     },
