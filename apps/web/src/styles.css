@@ -444,25 +444,51 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   background: conic-gradient(from 0deg, transparent 0 55%, var(--gold) 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); }
 @keyframes spin { to { transform: rotate(360deg); } }
-/* Réponse en préparation (ADR-0075) : monogramme dans un anneau d'or, pastille de l'étape en cours. */
+/* Réponse en préparation (ADR-0075) : le R de Ragoria se dessine à la craie ; le point d'or fait le
+   geste de l'étape en cours ; la pastille dit cette étape. */
 .thinking { justify-self: start; display: inline-flex; flex-direction: column; align-items: center; animation: rise .3s var(--ease) both; }
-.thinking-badge { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+.thinking-badge { position: relative; z-index: 1; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
   background: var(--surface); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
-.thinking-badge::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; animation: spin 1.15s linear infinite;
-  background: conic-gradient(from 0deg, transparent 0 58%, rgb(233 185 73 / 25%) 72%, var(--gold) 100%);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0); }
-.thinking-badge::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(rgb(233 185 73 / 22%), transparent 70%); animation: glow 2.4s ease-in-out infinite; }
-.thinking-logo { position: relative; z-index: 1; width: 22px; height: 22px; }
-.thinking-pill { margin-top: -7px; max-width: min(100%, 340px); display: grid; justify-items: center; gap: 1px; padding: 8px 14px 6px; border-radius: 999px;
+.thinking-r { width: 46px; height: 46px; overflow: visible; }
+.thinking-r-trait { fill: none; stroke: var(--text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.thinking-r .s { stroke-dasharray: 1; stroke-dashoffset: 1; animation: r-trace 2.6s cubic-bezier(.6, 0, .3, 1) infinite; }
+.thinking-r .s:nth-child(2) { animation-delay: .22s; }
+.thinking-r .s:nth-child(3) { animation-delay: .44s; }
+.thinking-r .ligne { stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.thinking-r .point { fill: var(--gold); transform-origin: 77px 24px; }
+.thinking-r .halo { fill: var(--gold); opacity: .22; transform-origin: 77px 24px; animation: r-halo 2.4s ease-in-out infinite; }
+.thinking-r .orbite { transform-origin: 77px 24px; }
+@keyframes r-trace { 0% { stroke-dashoffset: 1; } 45%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes r-halo { 50% { transform: scale(1.6); opacity: .08; } }
+@keyframes r-bat { 50% { transform: scale(.7); } }
+@keyframes r-saut { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-13px) scale(.9, 1.1); } 55% { transform: translateY(0) scale(1.15, .85); } 70% { transform: translateY(-4px); } }
+@keyframes r-tour { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes r-lit { 0% { transform: translate(-53px, 67px); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translate(3px, 67px); opacity: 0; } }
+@keyframes r-ligne { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Attente et réflexion : le point bat. */
+.thinking[data-stage="attente"] .point, .thinking[data-stage="reflexion"] .point, .thinking[data-stage="comparaison"] .point { animation: r-bat 1.2s ease-in-out infinite; }
+/* Reformulation : le point rebondit, la question repart dans l'autre sens. */
+.thinking[data-stage="reformulation"] .point { animation: r-saut 1s ease-in-out infinite; }
+/* Recherche (documents ou web) : le point tourne autour du R. */
+.thinking[data-stage="recherche"] .orbite, .thinking[data-stage="web"] .orbite { transform-origin: 46px 52px; animation: r-tour 1.6s linear infinite; }
+.thinking[data-stage="web"] .halo { opacity: .4; }
+/* Lecture : le point suit une ligne, comme un doigt sous le texte. */
+.thinking[data-stage="lecture"] .ligne, .thinking[data-stage="web-lecture"] .ligne { opacity: .35; stroke-dashoffset: 0; }
+.thinking[data-stage="lecture"] .orbite, .thinking[data-stage="web-lecture"] .orbite { animation: r-lit 1.5s ease-in-out infinite; }
+.thinking[data-stage="lecture"] .halo, .thinking[data-stage="web-lecture"] .halo { animation: none; }
+/* Rédaction : le R se trace plus vite et le point écrit la ligne. */
+.thinking[data-stage="redaction"] .s { animation-duration: 1.6s; }
+.thinking[data-stage="redaction"] .ligne { opacity: 1; animation: r-ligne 1.4s linear infinite; }
+.thinking[data-stage="redaction"] .orbite { animation: r-lit 1.4s linear infinite; }
+.thinking[data-stage="redaction"] .halo { animation: none; }
+.thinking-pill { margin-top: -8px; max-width: min(100%, 340px); display: grid; justify-items: center; gap: 1px; padding: 8px 14px 6px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13.5px; line-height: 1.35; }
 .thinking-label { color: var(--text); font-weight: 500; text-align: center; animation: stage-in .35s var(--ease) both; }
-.thinking[data-stage="redaction"] .thinking-badge::before { animation-duration: .8s; }
 .thinking-doc { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--amber); animation: stage-in .35s var(--ease) both; }
 @keyframes stage-in { from { opacity: 0; transform: translateY(3px); } }
-@keyframes glow { 50% { transform: scale(1.35); opacity: .35; } }
 @media (prefers-reduced-motion: reduce) {
-  .thinking, .thinking-badge::before, .thinking-badge::after, .thinking-label, .thinking-doc { animation: none !important; }
-  .thinking-badge::before { background: conic-gradient(var(--gold) 0 30%, transparent 0); }
+  .thinking, .thinking *, .thinking-r * { animation: none !important; }
+  .thinking-r .s { stroke-dashoffset: 0; }
 }
 .caret { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 4px; vertical-align: 1px; animation: pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
