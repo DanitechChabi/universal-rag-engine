@@ -1,0 +1,62 @@
+# Banc OCR (tools/banc-ocr) : Tesseract, RapidOCR et OCRia-nano (LiteParse) sur la même machine.
+# Ne s'exécute que sur la branche claude/banc-ocr. Aucun artefact n'est téléversé (stockage plein) :
+# les résultats sont dans le journal et le résumé de l'exécution.
+# Le téléchargement des poids d'OCRia-nano vaut acceptation de leur licence (accord du porteur du
+# projet le 14 décembre 2026, pour une évaluation).
+name: banc-ocr
+
+on:
+  push:
+    branches: [claude/banc-ocr]
+    paths: ["tools/banc-ocr/**", ".github/workflows/banc-ocr.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  banc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Machine
+        run: nproc; free -m; lscpu | grep -E "Model name|Flags" | cut -c1-200
+      - name: Tesseract et polices
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng fonts-liberation
+          tesseract --version | head -1
+      - name: Paquets Python
+        run: pip install -q liteparse==2.23.4 rapidocr onnxruntime pillow numpy psutil rapidfuzz pypdfium2
+      - name: Poids OCRia-nano
+        run: lit models pull ocria-nano@latest && lit models list
+      - name: Pages de test
+        run: |
+          python -c "import json;q=json.load(open('eval/corpus/questions.json'))['questions'];json.dump([{'id':x['id'],'p':x['passage_source'],'c':x['doit_contenir']} for x in q if x.get('passage_source')],open('/tmp/passages.json','w'),ensure_ascii=False)"
+          python tools/banc-ocr/gen_pages.py /tmp/pages /tmp/passages.json
+      - name: Vrais scans (lois du Bénin, corpus public)
+        continue-on-error: true
+        run: |
+          python eval/download_corpus.py --dest /tmp/corpus --only sgg-benin-004,sgg-benin-009,sgg-benin-001
+          python tools/banc-ocr/prep_reels.py /tmp/corpus eval/corpus/questions.json /tmp/pages
+      - name: Banc
+        run: |
+          python tools/banc-ocr/bench_ocr.py run --pages /tmp/pages --engines tesseract,rapidocr,ocria --cpus 1,2 --out /tmp/resultats.json --keep-texts /tmp/textes
+          python tools/banc-ocr/resume.py /tmp/resultats.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "RESULTATS_JSON_DEBUT"; cat /tmp/resultats.json; echo "RESULTATS_JSON_FIN"
+      - name: Extraits de texte (vieux scan, page 3)
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, glob
+          for f in sorted(glob.glob('/tmp/textes/*-1.json')):
+              d = json.load(open(f))
+              for lv in ('vieux', 'tres_abime', 'reels'):
+                  t = d['levels'].get(lv, {}).get('texts', {})
+                  k = sorted(t)[2] if len(t) > 2 else (sorted(t)[0] if t else None)
+                  if k:
+                      print(f"===== {d['engine']} / {lv} / {k}\n{t[k][:1200]}\n")
+          PY
