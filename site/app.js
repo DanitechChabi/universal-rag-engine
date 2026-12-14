@@ -7,6 +7,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var body = document.body;
+  var EN = document.documentElement.lang === "en";
 
   /* ——— Introduction : une fois par session, passable, jamais bloquante ——— */
   var introReady = !body.classList.contains("intro-on");
@@ -116,7 +117,7 @@
   var burger = $(".burger"), menu = $("#menu-mobile");
   function setMenu(open) {
     burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    burger.setAttribute("aria-label", open ? (EN ? "Close menu" : "Fermer le menu") : (EN ? "Open menu" : "Ouvrir le menu"));
     menu.hidden = !open;
   }
   burger.addEventListener("click", function () { setMenu(menu.hidden); });
@@ -402,6 +403,93 @@
   }
 
   /* ——— Démonstration : documents fictifs, mêmes règles que le produit ——— */
+  var SCENARIOS_EN = [
+    {
+      conv: "Original land titles",
+      q: "Where are the original land titles kept?",
+      found: 3,
+      a: { type: "p", text: "According to the filing plan, the original land titles are kept in the **ground-floor archive room, strongbox no. 2**[1]. They never leave the room: they are consulted on site, on written request to the archives department[1]." },
+      src: [{
+        file: "plan_de_classement.pdf", page: 5, pages: 12, date: "Version of 6 January 2026",
+        quote: "Series F – Property. The original land titles are kept in the ground-floor archive room, strongbox no. 2.",
+        doc: [
+          ["h5", "Series E – Contracts"],
+          ["p", "Signed contracts are filed by year, then by counterparty, on shelves R3 to R6 of the archive room."],
+          ["h5", "Series F – Property"],
+          ["p", "**The original land titles are kept in the ground-floor archive room, strongbox no. 2.** Only certified copies circulate in the departments."],
+          ["p", "**They never leave the room: they are consulted on site, on written request to the archives department**, which keeps the consultation register."]
+        ]
+      }]
+    },
+    {
+      conv: "Laptop quotes",
+      q: "Compare the two quotes for the laptops.",
+      found: 7,
+      a: { type: "table", text: "The first quote is cheaper. The second delivers faster and has a longer warranty.",
+        rows: [["Criterion", "Kora Informatique", "Lagune Bureautique"], ["Total price (12 units)", "6,840,000 FCFA[1]", "7,260,000 FCFA[2]"], ["Delivery", "3 weeks[1]", "10 days[2]"], ["Warranty", "1 year[1]", "2 years[2]"]] },
+      src: [{
+        file: "devis_kora_informatique.pdf", page: 1, pages: 2, date: "Received 18 November 2025",
+        quote: "12 laptops at 570,000 FCFA each, i.e. 6,840,000 FCFA including tax. Delivery within three weeks. One-year manufacturer warranty.",
+        doc: [
+          ["h4", "Quote no. KI-2025-118"],
+          ["p", "Subject: supply of twelve (12) laptops for the administrative department."],
+          ["p", "**Unit price: 570,000 FCFA. Total: 6,840,000 FCFA including tax.**"],
+          ["p", "**Delivery within three (3) weeks** of receipt of the purchase order. **One (1) year manufacturer warranty**, parts and labour."]
+        ]
+      }, {
+        file: "devis_lagune_bureautique.pdf", page: 2, pages: 3, date: "Received 21 November 2025",
+        quote: "Total amount: 7,260,000 FCFA including tax for 12 units. Delivery within 10 working days. Two-year on-site warranty.",
+        doc: [
+          ["h4", "Commercial proposal · IT equipment"],
+          ["p", "**Total amount: 7,260,000 FCFA including tax for twelve (12) units**, bags and installation included."],
+          ["h5", "Terms"],
+          ["p", "**Delivery within ten (10) working days. Two (2) year on-site warranty**, with a replacement unit during repairs."]
+        ]
+      }]
+    },
+    {
+      conv: "Timeline of file 2041",
+      q: "Trace the timeline of loan file no. 2041.",
+      found: 6,
+      a: { type: "tl", text: "Here is the file's timeline, based on the three documents that mention it.",
+        items: [["12 Jan", "Loan application filed[1]"], ["3 Feb", "Credit committee approval[2]"], ["10 Feb", "Agreement signed[3]"], ["1 Mar", "First disbursement[3]"]] },
+      src: [{
+        file: "demande_credit_2041.pdf", page: 1, pages: 3, date: "Received 12 January 2026",
+        quote: "Financing application filed on 12 January 2026 by Établissements Koffi & Fils, for an amount of 25,000,000 FCFA.",
+        doc: [
+          ["h4", "Financing application no. 2041"],
+          ["p", "**Application filed on 12 January 2026** at the main branch by Établissements Koffi & Fils, represented by their manager."],
+          ["p", "Purpose: purchase of printing equipment. Amount requested: 25,000,000 FCFA, over 36 months."],
+          ["p", "Attachments: articles of association, financial statements for the last two years, supplier quote."]
+        ]
+      }, {
+        file: "pv_comite_credit.docx", page: 3, pages: 5, date: "Meeting of 3 February 2026",
+        quote: "File no. 2041: after review, the committee gives a favourable opinion, subject to a guarantee on the financed equipment.",
+        doc: [
+          ["h4", "Minutes of the credit committee"],
+          ["p", "Present: the head of lending, the risk manager, two credit analysts."],
+          ["h5", "Item 4 – File no. 2041"],
+          ["p", "After review, **the committee gives a favourable opinion on 3 February 2026**, subject to a guarantee on the financed equipment."]
+        ]
+      }, {
+        file: "convention_2041.pdf", page: 6, pages: 6, date: "Signed 10 February 2026",
+        quote: "Done in two copies, on 10 February 2026. The first disbursement will take place on 1 March 2026, on presentation of the supplier's invoice.",
+        doc: [
+          ["h5", "Article 11 – Release of funds"],
+          ["p", "**The first disbursement will take place on 1 March 2026**, on presentation of the supplier's final invoice."],
+          ["h5", "Article 12 – Signatures"],
+          ["p", "**Done in two original copies, on 10 February 2026**, each party acknowledging receipt of one."]
+        ]
+      }]
+    },
+    {
+      conv: "Management pay",
+      q: "What is the managing director's salary?",
+      found: 0,
+      a: { type: "refuse", text: "The documents you have access to don't allow this question to be answered." },
+      src: []
+    }
+  ];
   var SCENARIOS = [
     {
       conv: "Originaux des titres fonciers",
@@ -489,6 +577,7 @@
       src: []
     }
   ];
+  if (EN) SCENARIOS = SCENARIOS_EN;
 
   var app = $("#demo");
   if (!app) return;
@@ -532,9 +621,9 @@
     var n = sc.src.length, files = [];
     sc.src.forEach(function (s) { if (files.indexOf(s.file) < 0) files.push(s.file); });
     groundedEl.parentNode.classList.toggle("none", !n);
-    groundedEl.textContent = n ? "Ancrée dans " + plural(files.length, "document", "documents") : "Aucun passage consultable";
+    groundedEl.textContent = n ? (EN ? "Grounded in " : "Ancrée dans ") + plural(files.length, "document", "documents") : (EN ? "No readable passage" : "Aucun passage consultable");
     chipsEl.innerHTML = files.map(function (f) { return '<span class="doc-chip"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>' + esc(f) + "</span>"; }).join("");
-    countEl.textContent = n ? plural(n, "source", "sources") : "Aucune source";
+    countEl.textContent = n ? plural(n, "source", "sources") : (EN ? "No source" : "Aucune source");
   }
 
   function renderDocTabs(sc) {
@@ -542,9 +631,9 @@
       return '<button type="button" class="doc-tab" role="tab" aria-selected="false" data-src="' + i + '"><b>' + (i + 1) + "</b><span>" + esc(s.file) + "</span></button>";
     }).join("");
     if (!sc.src.length) {
-      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Aucun document que vous pouvez lire ne traite de cette question.<br>Les documents qui vous sont fermés ne sont jamais utilisés pour vous répondre.</div></div>';
+      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' + (EN ? "None of the documents you can read covers this question.<br>Documents closed to you are never used to answer you." : "Aucun document que vous pouvez lire ne traite de cette question.<br>Les documents qui vous sont fermés ne sont jamais utilisés pour vous répondre.") + '</div></div>';
     } else {
-      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Les sources s\'affichent ici.</div></div>';
+      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>' + (EN ? "Sources appear here." : "Les sources s'affichent ici.") + '</div></div>';
     }
   }
 
@@ -557,9 +646,9 @@
       var inner = esc(b[1]).replace(/\*\*([^*]+)\*\*/g, "<mark>$1</mark>");
       return b[0] === "h4" ? "<h4>" + inner + "</h4>" : b[0] === "h5" ? "<h5>" + inner + "</h5>" : "<p>" + inner + "</p>";
     }).join("");
-    viewEl.innerHTML = '<article class="doc-page" aria-label="' + esc(s.file) + ", page " + s.page + '"><header><span>' + esc(s.file) + "</span><span>Page " + s.page + " sur " + s.pages + "</span></header>" + html +
+    viewEl.innerHTML = '<article class="doc-page" aria-label="' + esc(s.file) + ", page " + s.page + '"><header><span>' + esc(s.file) + "</span><span>Page " + s.page + (EN ? " of " : " sur ") + s.pages + "</span></header>" + html +
       "<footer>— " + s.page + " —</footer></article>" +
-      '<div class="doc-meta"><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>' + esc(s.date) + '</span><span><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Vous avez accès</span></div>';
+      '<div class="doc-meta"><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>' + esc(s.date) + '</span><span><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' + (EN ? "You have access" : "Vous avez accès") + '</span></div>';
     var mark = $("mark", viewEl);
     if (mark && scroll !== false) {
       var top = mark.offsetTop - viewEl.clientHeight * 0.3;
@@ -570,7 +659,7 @@
   function showPop(btn) {
     var s = SCENARIOS[current].src[+btn.dataset.src];
     if (!s) return;
-    pop.innerHTML = "<strong>" + esc(s.file) + " · page " + s.page + "</strong>« " + esc(s.quote) + " »";
+    pop.innerHTML = "<strong>" + esc(s.file) + " · page " + s.page + "</strong>" + (EN ? "“" + esc(s.quote) + "”" : "« " + esc(s.quote) + " »");
     var a = app.getBoundingClientRect(), b = btn.getBoundingClientRect();
     var w = Math.min(300, a.width - 24);
     var left = Math.min(Math.max(12, b.left - a.left - w / 2 + b.width / 2), a.width - w - 12);
@@ -634,7 +723,7 @@
     }
     qEl.textContent = sc.q;
     convEl.textContent = sc.conv;
-    foundEl.textContent = sc.found ? sc.found + " passages retenus" : "Aucun passage consultable";
+    foundEl.textContent = sc.found ? sc.found + (EN ? " passages selected" : " passages retenus") : (EN ? "No readable passage" : "Aucun passage consultable");
     renderDocTabs(sc);
     renderMeta(sc);
     if (reduce) { finish(sc); return; }
@@ -642,13 +731,13 @@
     answerEl.classList.add("writing");
     textEl.setAttribute("aria-busy", "true");
     textEl.innerHTML = '<p><span class="caret"></span></p>';
-    foundEl.textContent = "Passages pertinents";
+    foundEl.textContent = EN ? "Relevant passages" : "Passages pertinents";
     setSteps(["run", "", ""]);
     later(function () {
       setSteps(["on", "run", ""]);
     }, 650);
     later(function () {
-      foundEl.textContent = sc.found ? sc.found + " passages retenus" : "Aucun passage consultable";
+      foundEl.textContent = sc.found ? sc.found + (EN ? " passages selected" : " passages retenus") : (EN ? "No readable passage" : "Aucun passage consultable");
       setSteps(["on", "on", "run"]);
       var full = plain(sc.a.text), n = 0;
       (function type() {
@@ -685,5 +774,5 @@
 
   /* ——— Contact ——— */
   var mail = $("#mail-btn");
-  if (mail && window.RAGORIA_CONTACT) mail.href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent("Démonstration de Ragoria");
+  if (mail && window.RAGORIA_CONTACT) mail.href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent(EN ? "Ragoria demo" : "Démonstration de Ragoria");
 })();

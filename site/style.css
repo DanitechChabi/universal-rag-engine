@@ -155,6 +155,12 @@ body.intro-on:not(.logo-landed) .brand img { opacity: 0; }
 .nav-links a.active::after { content: ""; display: block; height: 1.5px; margin: 2px auto -3.5px; width: 14px; border-radius: 2px; background: var(--gold-grad); }
 .nav-cta { display: flex; gap: 6px; align-items: center; }
 .nav-cta .btn { height: 38px; font-size: 14.5px; }
+.lang-sw { display: inline-flex; align-items: center; flex: none; height: 34px; padding: 3px; gap: 2px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 640; letter-spacing: .04em; color: var(--text-3, var(--text-2)); transition: border-color .15s; }
+.lang-sw span { display: grid; place-items: center; min-width: 28px; height: 26px; padding: 0 6px; border-radius: 999px; transition: background-color .15s, color .15s; }
+.lang-sw .lang-on { background: var(--text); color: var(--bg, #f8f6f1); }
+.lang-sw:hover { border-color: var(--border-strong); }
+.lang-sw:hover span:not(.lang-on) { color: var(--text); background: rgb(23 21 15 / .06); }
+.lang-sw:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 2px; }
 .burger { display: none; width: 42px; height: 42px; border-radius: 10px; position: relative; flex: none; }
 .burger span { position: absolute; left: 12px; right: 12px; height: 1.6px; border-radius: 2px; background: var(--text); transition: transform .25s var(--ease), top .25s var(--ease); }
 .burger span:first-child { top: 16px; }
@@ -741,6 +747,8 @@ body.dlm-lock { overflow: hidden; }
   .nav-row { gap: 10px; }
   .nav-cta .btn { height: 36px; padding: 0 14px; font-size: 14px; }
   .brand img { width: 104px; }
+  .lang-sw { height: 32px; }
+  .lang-sw span { min-width: 24px; height: 24px; padding: 0 4px; }
   .hero { padding-top: 44px; }
   .eyebrow { font-size: 12.5px; }
   .hero h1 { font-size: clamp(31px, 9vw, 42px); }

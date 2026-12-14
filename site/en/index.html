@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ragoria · Find the answer in your documents, with the page to prove it</title>
+<meta name="description" content="Ragoria answers your teams&#x27; questions from your organisation&#x27;s documents, citing the excerpt, the page and the document. Installed on your premises, with access rights applied to every question.">
+<link rel="canonical" href="https://ragoria.vercel.app/en/">
+<link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://ragoria.vercel.app/">
+<meta name="theme-color" content="#f8f6f1">
+<meta name="color-scheme" content="light">
+<meta name="author" content="Archivexa">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ragoria">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://ragoria.vercel.app/en/">
+<meta property="og:title" content="Ragoria · Find the answer in your documents, with the page to prove it">
+<meta property="og:description" content="Ragoria answers your teams&#x27; questions from your documents, showing the document and the page. It runs on your premises and respects your access rights.">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ragoria: one question, one cited answer with its document and page.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ragoria · Find the answer in your documents, with the page to prove it">
+<meta name="twitter:description" content="Ragoria answers from your documents, with the document and page as reference.">
+<meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=26">
+<script>document.documentElement.classList.add("js");</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Ragoria",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Windows 10, Windows 11, Android 8+",
+  "description": "Document assistant that answers from an organisation's documents, citing the excerpt, the page and the document, with access rights applied to every question.",
+  "url": "https://ragoria.vercel.app/",
+  "inLanguage": "en",
+  "publisher": { "@type": "Organization", "name": "Archivexa" }
+}
+</script>
+</head>
+<body>
+<svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+<script>
+window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
+(function () {
+  try {
+    if (!sessionStorage.getItem("ragoria.intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches && !/[#](telecharger-maintenant|essayer)$/.test(location.hash)) document.body.classList.add("intro-on");
+  } catch (e) {}
+})();
+</script>
+<a class="skip" href="#contenu">Skip to content</a>
+
+<!-- Pictogrammes (trait 1,6, grille 24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01M9.5 16h5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5v4M15 3.5v4M7 7.5h10v3a5 5 0 0 1-10 0zM12 15.5v5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+    <symbol id="i-like" viewBox="0 0 24 24"><path d="M7.5 10.5v9h-3v-9zM7.5 10.5 11 4a2 2 0 0 1 2.5 2.4L12.8 9.5h5.4a1.8 1.8 0 0 1 1.8 2.1l-1.1 6.3a1.8 1.8 0 0 1-1.8 1.6H7.5"/></symbol>
+    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2"/><path d="M12 7.5v13M8 11h8M4.5 13.5a7.5 7.5 0 0 0 15 0"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 8-8M15.5 7.5l2 2M13.5 9.5l1.5 1.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 20 8.5 12 13 4 8.5zM4 12.5l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="4" y="4.5" width="6.5" height="15" rx="1.2"/><rect x="13.5" y="4.5" width="6.5" height="15" rx="1.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 10h16M4 14.5h16M10 10v9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 4-4 2 2-4z"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 4v16M5 8l-2 4 2 4M19 8l2 4-2 4"/></symbol>
+    <symbol id="i-diff" viewBox="0 0 24 24"><path d="M7 3.5v9M2.5 8h9M13 16h8.5M17 4.5v15"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 16 16"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
+  </defs>
+</svg>
+
+<div class="intro" aria-hidden="true"><div class="intro-stage"><svg class="intro-ring" viewBox="0 0 600 260" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="300" cy="130" rx="290" ry="118" pathLength="1"/></svg><img class="intro-logo" src="/logo-intro.svg?v=0065" alt=""><ul class="intro-orbit"><li><img src="/media/logos/sharepoint.png" alt="" width="30" height="30"></li><li><img src="/media/logos/onedrive.png" alt="" width="30" height="30"></li><li><img src="/media/logos/google-drive.png" alt="" width="30" height="30"></li><li><img src="/media/logos/notion.png" alt="" width="30" height="30"></li></ul></div><button type="button" class="intro-skip" tabindex="-1">Skip</button></div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="Ragoria, back to top"><img src="/wordmark-encre.svg" alt="Ragoria" width="122" height="36"></a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Product<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <a href="#securite">Security</a>
+      <a href="#offres">Pricing</a>
+      <a href="#telecharger">Apps</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-quiet" href="#telecharger">Download</a>
+      <a class="btn btn-ink" href="#essayer" data-demo>Try the demo</a>
+    </div>
+    <a class="lang-sw" href="/" hreflang="fr" lang="fr" aria-label="Version française"><span aria-hidden="true">FR</span><span class="lang-on" aria-hidden="true">EN</span></a>
+    <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu-mobile"><span></span><span></span></button>
+  </div>
+  <div class="mega" id="mega-produit">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-apps">Apps<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-apps">
+          <li><a href="#telecharger">Ragoria for Windows</a></li>
+          <li><a href="#telecharger">Ragoria for Android</a></li>
+          <li><a href="#offres">Ragoria Server</a></li>
+          <li class="mega-dev">Ragoria API<span class="tag">In development</span></li>
+        </ul>
+        <p class="mega-h" id="mh-start">Get started<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-start">
+          <li><a href="#essayer" data-demo>Online demo<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
+          <li><a href="#offres">Pricing and free trial</a></li>
+          <li><a href="#fonctionnement">How it works</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-fonc">Features<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-fonc">
+          <li><a href="#produit">Cited answers</a></li>
+          <li><a href="#analyses" data-mode="0">Compare</a></li>
+          <li><a href="#analyses" data-mode="1">Timeline</a></li>
+          <li><a href="#analyses" data-mode="2">Extract</a></li>
+          <li><a href="#analyses" data-mode="3">Deep research</a></li>
+          <li><a href="#analyses" data-mode="4">Contradictions</a></li>
+          <li><a href="#analyses" data-mode="5">What changed</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-conn"><a class="mega-h-link" href="/en/connecteurs/">Connectors</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns" aria-labelledby="mh-conn">
+          <li><a href="/en/connecteurs/dossiers-partages/"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Shared folders</a></li>
+          <li><a href="/en/connecteurs/sharepoint/"><img src="/media/logos/sharepoint.png" alt="" width="20" height="20" loading="lazy" decoding="async">SharePoint</a></li>
+          <li><a href="/en/connecteurs/onedrive/"><img src="/media/logos/onedrive.png" alt="" width="20" height="20" loading="lazy" decoding="async">OneDrive</a></li>
+          <li><a href="/en/connecteurs/google-drive/"><img src="/media/logos/google-drive.png" alt="" width="20" height="20" loading="lazy" decoding="async">Google Drive</a></li>
+          <li><a href="/en/connecteurs/notion/"><img src="/media/logos/notion.png" alt="" width="20" height="20" loading="lazy" decoding="async">Notion</a></li>
+        </ul>
+        <p class="mega-h" id="mh-soon">Soon<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns mega-soon" aria-labelledby="mh-soon">
+          <li><span class="mega-wm"><img src="/media/logos/m-files.png" alt="" width="66" height="15" loading="lazy" decoding="async"></span><span class="sr-only">M-Files</span></li>
+          <li><img src="/media/logos/slack.png" alt="" width="20" height="20" loading="lazy" decoding="async">Slack</li><li><img src="/media/logos/alfresco.png" alt="" width="20" height="20" loading="lazy" decoding="async">Alfresco</li><li><img src="/media/logos/nextcloud.png" alt="" width="20" height="20" loading="lazy" decoding="async">Nextcloud</li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-ia">AI models<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-ia">
+          <li><a href="#securite">Local AI, offline</a></li>
+          <li><a href="#securite">Archivexa online AI</a></li>
+          <li><a href="#securite">Your own providers</a></li>
+        </ul>
+        <p class="mega-h" id="mh-ctrl">Control<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-ctrl">
+          <li><a href="#droits">Who sees what</a></li>
+          <li><a href="#securite">Audit log</a></li>
+          <li><a href="#securite">Verified backups</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <span class="mega-foot-links"><a class="mega-foot-link" href="#faq">Frequently asked questions</a><a class="mega-foot-link" href="/en/connecteurs/">All connectors</a></span>
+      <div class="mega-foot-btns">
+        <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
+        <a class="btn btn-line btn-sm" href="#telecharger">Download<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-ink btn-sm" href="#essayer" data-demo>Try the demo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <div class="mega mega-2" id="mega-dev">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-with">Build with<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-with">
+          <li class="mega-dev">Ragoria API<span class="tag">In development</span></li>
+          <li><a href="/en/developpeurs/documentation/#connecteurs">Connector interface</a></li>
+          <li><a href="/en/developpeurs/architecture/#deploiement">Ragoria Server</a></li>
+          <li><a href="/en/developpeurs/documentation/#formats">Supported formats</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-for">For developers<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-for">
+          <li><a href="/en/developpeurs/technologies/">Technologies used</a></li>
+          <li><a href="/en/developpeurs/documentation/">Technical documentation</a></li>
+          <li><a href="/en/developpeurs/architecture/">System architecture</a></li>
+          <li><a href="/en/developpeurs/architecture/#securite">Security</a></li>
+          <li><a href="/en/connecteurs/">Connectors</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <a class="mega-foot-link" href="/en/developpeurs/">Overview</a>
+      <div class="mega-foot-btns">
+        <a class="btn btn-line btn-sm" href="/en/developpeurs/documentation/">Technical documentation</a>
+        <a class="btn btn-line btn-sm" href="/en/developpeurs/architecture/">Architecture</a>
+      </div>
+    </div>
+  </div>
+  <div class="menu-mobile" id="menu-mobile" hidden>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Product<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <a href="#securite">Security</a><a href="#offres">Pricing</a><a href="#telecharger">Apps</a><a href="#faq">FAQ</a>
+    <a class="btn btn-ink" href="#essayer" data-demo>Try the online demo</a>
+  </div>
+</header>
+
+<main id="contenu">
+<!-- ——— En-tête ——— -->
+<section class="hero" id="top">
+  <div class="hero-doodles" aria-hidden="true">
+    <svg class="doodle doodle-doc" viewBox="0 0 220 260"><path pathLength="1" d="M42 32 C 80 29, 120 28, 150 27 L 178 55 C 180 110, 181 170, 182 228 C 136 230, 90 231, 45 232 C 43 165, 41 98, 42 32"/><path pathLength="1" d="M150 27 C 151 37, 151 47, 152 56 C 161 55, 170 55, 178 55"/><path pathLength="1" d="M63 82 C 92 80, 121 79, 150 79"/><path pathLength="1" d="M63 104 C 96 103, 128 102, 160 102"/><path pathLength="1" d="M63 126 C 86 125, 109 124, 132 124"/><path pathLength="1" d="M63 152 C 94 151, 125 151, 156 150"/><path pathLength="1" class="gold" d="M58 146 C 92 136, 152 138, 168 148 C 178 158, 122 168, 72 164 C 50 161, 48 150, 66 145"/><path pathLength="1" d="M63 180 C 91 179, 119 178, 146 178"/><path pathLength="1" d="M63 202 C 82 201, 101 201, 120 201"/></svg>
+    <svg class="doodle doodle-lens" viewBox="0 0 220 240"><path pathLength="1" d="M112 42 C 150 40, 172 68, 170 99 C 168 133, 138 152, 106 150 C 72 148, 50 122, 52 92 C 54 62, 78 43, 116 44"/><path pathLength="1" d="M80 80 C 86 68, 98 62, 110 61"/><path pathLength="1" class="thick" d="M147 137 C 162 153, 176 168, 192 186"/><path pathLength="1" class="gold" d="M38 36 L 40 62 M 27 50 L 52 48"/><path pathLength="1" class="gold" d="M190 66 L 191 86 M 181 77 L 200 76"/><path pathLength="1" class="gold" d="M58 196 C 60 196, 62 198, 60 200 C 58 202, 56 198, 58 196"/></svg>
+  </div>
+  <div class="wrap hero-copy">
+    <h1 class="hero-title">Find the answer in your documents, <span class="hand" data-mark="underline">with the page to prove it</span></h1>
+    <p class="lead">Ragoria reads your contracts, procedures, reports and scanned archives. You ask your question in plain language, and it answers showing the document and the page each piece of information comes from. It only looks at the documents you are allowed to open.</p>
+    <div class="hero-ctas">
+      <svg class="doodle hero-arrow" viewBox="0 0 96 72" aria-hidden="true"><path pathLength="1" d="M8 12 C 26 4, 50 8, 62 26 C 70 38, 72 50, 80 60"/><path pathLength="1" class="gold" d="M66 55 C 71 58, 76 60, 82 62 C 83 56, 84 50, 85 44"/></svg>
+      <a class="btn btn-ink btn-lg" href="#essayer" data-demo>Try the online demo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-line btn-lg" href="#telecharger" data-download><svg class="i fill" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+      <a class="btn btn-line btn-lg" href="#telecharger" data-download-android><svg class="i fill" aria-hidden="true"><use href="#i-phone"/></svg>Android</a>
+    </div>
+    <p class="hero-note">Windows, Android or in-house server. 7-day online demo.</p>
+  </div>
+
+  <div class="wrap stage-wrap">
+    <div class="scenarios" role="tablist" aria-label="Choose an example question">
+      <span class="scenarios-label">Examples</span>
+      <button type="button" role="tab" id="sc-0" aria-selected="true" aria-controls="demo" data-scenario="0">Precise question</button>
+      <button type="button" role="tab" id="sc-1" aria-selected="false" aria-controls="demo" data-scenario="1">Compare two quotes</button>
+      <button type="button" role="tab" id="sc-2" aria-selected="false" aria-controls="demo" data-scenario="2">Timeline of a case</button>
+      <button type="button" role="tab" id="sc-3" aria-selected="false" aria-controls="demo" data-scenario="3">Outside your rights</button>
+    </div>
+
+    <figure class="app" id="demo" role="tabpanel" aria-label="Ragoria demo on fictional documents">
+      <div class="app-chrome" aria-hidden="true">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="app-title">Ragoria · Demo Firm</span>
+        <span class="app-chrome-end"></span>
+      </div>
+      <div class="app-body">
+        <aside class="app-side" aria-hidden="true">
+          <div class="side-brand"><img src="/wordmark-encre.svg" alt="" width="104" height="31"><small>Demo Firm</small></div>
+          <span class="side-new"><svg class="i"><use href="#i-plus"/></svg>New conversation</span>
+          <ul class="side-nav">
+            <li class="on"><svg class="i"><use href="#i-chat"/></svg>Assistant</li>
+            <li><svg class="i"><use href="#i-bot"/></svg>Agents</li>
+            <li><svg class="i"><use href="#i-folder"/></svg>My documents</li>
+            <li><svg class="i"><use href="#i-grid"/></svg>Dashboard</li>
+            <li><svg class="i"><use href="#i-plug"/></svg>Connectors</li>
+            <li><svg class="i"><use href="#i-file"/></svg>Documents</li>
+            <li><svg class="i"><use href="#i-list"/></svg>Audit log</li>
+            <li><svg class="i"><use href="#i-gear"/></svg>Administration</li>
+          </ul>
+          <p class="side-label">Conversations</p>
+          <ul class="side-convs">
+            <li class="on" id="side-current">Original land titles</li>
+            <li>Leave after two years of service</li>
+            <li>Loan file 2041 documents</li>
+            <li>Laptop quotes</li>
+          </ul>
+          <div class="side-user"><span class="avatar">AD</span><span><b>Awa Diallo</b><small>Records administrator</small></span></div>
+        </aside>
+
+        <div class="app-main">
+          <div class="thread">
+            <div class="q-bubble" id="c-q">Where are the original land titles kept?</div>
+            <ol class="steps" id="c-steps" aria-label="Steps">
+              <li class="on"><i></i>Searching your documents</li>
+              <li class="on"><i></i><span id="c-found">3 passages selected</span></li>
+              <li class="on"><i></i>Writing and checking citations</li>
+            </ol>
+            <div class="answer">
+              <img class="answer-mark" src="/logo-encre.png" alt="" width="28" height="28">
+              <div class="answer-body">
+                <div class="answer-text" id="c-text" aria-live="polite"><p>According to the filing plan, the original land titles are kept in the <strong>ground-floor archive room, strongbox no. 2</strong><button type="button" class="cite" data-src="/0">1</button>. They never leave the room: they are consulted on site, on written request to the archives department<button type="button" class="cite" data-src="/0">1</button>.</p></div>
+                <div class="answer-meta" id="c-meta">
+                  <span class="grounded"><svg class="i"><use href="#i-anchor"/></svg><span id="c-grounded">Grounded in 1 document</span></span>
+                  <span class="doc-chips" id="c-chips"><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>plan_de_classement.pdf</span></span>
+                </div>
+                <div class="answer-actions" aria-hidden="true">
+                  <span class="count" id="c-count">1 source</span>
+                  <span class="act"><svg class="i"><use href="#i-copy"/></svg></span>
+                  <span class="act"><svg class="i"><use href="#i-down"/></svg></span>
+                  <span class="sep"></span>
+                  <span class="act"><svg class="i"><use href="#i-like"/></svg></span>
+                  <span class="act flip"><svg class="i"><use href="#i-like"/></svg></span>
+                  <span class="model"><i></i>Local AI</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="composer" aria-hidden="true">
+            <span class="composer-input">Ask your question…</span>
+            <span class="composer-row"><span class="mode-pill"><svg class="i"><use href="#i-chat"/></svg>Question</span><span class="send"><svg class="i"><use href="#i-up"/></svg></span>
+          </div>
+          <p class="composer-note" aria-hidden="true">Ragoria answers only from your documents. Check important points in the cited sources.</p>
+        </div>
+
+        <aside class="app-doc" id="c-doc" aria-label="Cited source">
+          <div class="doc-tabs" id="c-doctabs" role="tablist" aria-label="Cited sources"></div>
+          <div class="doc-view" id="c-docview"></div>
+        </aside>
+      </div>
+      <figcaption class="app-caption">Demo on fictional documents. Click a numbered reference to show the cited excerpt.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ——— Secteurs ——— -->
+<!-- ——— Sources ——— -->
+<section class="strip" aria-labelledby="strip-title">
+  <div class="wrap">
+    <h2 id="strip-title" class="strip-title">Connects to the tools your documents <span class="hand" data-mark="highlight">already</span> live in</h2>
+  </div>
+  <div class="marquee" style="--dur:45s"><div class="marquee-track"><ul class="marquee-group" aria-label="Connectors"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul></div></div>
+</section>
+
+<section class="sectors" aria-labelledby="sectors-title">
+  <div class="wrap sectors-grid">
+    <div class="sectors-copy">
+      <h2 id="sectors-title">Who it's <span class="hand" data-mark="circle">for</span></h2>
+      <p class="sectors-text">For law and notary firms, banks and microfinance, insurers, public administrations, HR departments, NGOs and compliance teams.</p>
+    </div>
+    <picture class="photo sectors-photo">
+      <source media="(min-width: 821px)" srcset="/media/reunion.jpg">
+      <img src="/media/reunion-m.jpg" alt="A team meeting around a table" width="1280" height="720" loading="lazy" decoding="async">
+    </picture>
+  </div>
+</section>
+
+<!-- ——— Principes ——— -->
+<section class="section" id="produit" aria-labelledby="produit-title">
+  <div class="wrap">
+    <div class="head">
+      <svg class="scene scene-produit" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="pg"><path class="s" pathLength="1" d="M40 10h46l14 14v62H40z"/><path class="s" pathLength="1" d="M86 10v14h14"/><path class="s" pathLength="1" d="M50 34h38"/><path class="s" pathLength="1" d="M50 46h40"/><path class="s" pathLength="1" d="M50 58h30"/><path class="s" pathLength="1" d="M50 70h36"/></g>
+<g class="hl"><path class="s gold-fill" pathLength="1" d="M48 55h34v6H48z"/></g>
+<g class="lens"><path class="s" pathLength="1" d="M0 0m-11 0a11 11 0 1 0 22 0a11 11 0 1 0 -22 0"/><path class="s" pathLength="1" d="M8 8l11 11"/></g>
+<g class="ok"><path class="s gold" pathLength="1" d="M112 50l7 8 14-18"/></g></svg>
+      <h2 id="produit-title">Every answer checks out <span class="hand" data-mark="circle">in one click</span></h2>
+      <p class="sub">Under each answer, Ragoria shows the passages it used. One click on a number opens the document at the right page.</p>
+    </div>
+    <div class="pillars">
+      <article class="pillar reveal">
+        <h3>Checked citations</h3>
+        <p>Each sentence is followed by the number of the passage that supports it. Before the answer is shown, the server checks that the cited document and page really exist.</p>
+      </article>
+      <article class="pillar reveal">
+        <h3>It says when it doesn't know</h3>
+        <p>If your documents don't contain the answer, Ragoria says so instead of guessing. It also flags the files it couldn't read.</p>
+      </article>
+      <article class="pillar reveal">
+        <h3>Access rights respected</h3>
+        <p>Your sources' permissions are re-read on every question, groups included. A colleague never receives an excerpt from a document they cannot open.</p>
+      </article>
+    </div>
+
+    <!-- Anatomie d'une réponse -->
+    <div class="anatomy reveal" aria-labelledby="anatomy-title">
+      <div class="anatomy-copy">
+        <h3 id="anatomy-title">What an answer shows</h3>
+        <ol class="anatomy-list">
+          <li><span class="an-ico" aria-hidden="true"><svg class="i"><use href="#i-anchor"/></svg></span><div><strong>The reference</strong><span>Each sentence carries the number of the passage that supports it.</span></div></li>
+          <li><span class="an-ico" aria-hidden="true"><svg class="i"><use href="#i-search"/></svg></span><div><strong>The exact excerpt</strong><span>Hover over the number to see the cited text with its document and page.</span></div></li>
+          <li><span class="an-ico" aria-hidden="true"><svg class="i"><use href="#i-file"/></svg></span><div><strong>The documents used</strong><span>How many, and their names.</span></div></li>
+          <li><span class="an-ico" aria-hidden="true"><svg class="i"><use href="#i-bot"/></svg></span><div><strong>The model used</strong><span>Shown under each answer.</span></div></li>
+          <li><span class="an-ico" aria-hidden="true"><svg class="i"><use href="#i-down"/></svg></span><div><strong>Export and feedback</strong><span>Export to PDF, Word or Markdown with sources. You can also rate the answer.</span></div></li>
+        </ol>
+      </div>
+      <div class="anatomy-card" aria-hidden="true">
+        <div class="an-q">How many days of leave after two years of service?</div>
+        <div class="an-answer">
+          <img src="/logo-encre.svg" alt="" width="26" height="26">
+          <div>
+            <p>The staff regulations provide <strong>24 working days</strong> of leave per year<span class="cite static">1</span>, and <strong>one extra day</strong> after two years of service<span class="cite static">1</span>. The January memo asks staff to book leave at least <strong>fifteen days</strong> in advance<span class="cite static">2</span>.</p>
+            <div class="an-pop"><strong>reglement_interieur.pdf · page 9</strong>“Article 31 – Paid leave. Employees are entitled to twenty-four (24) working days of leave per year, plus one (1) day after two (2) years of service.”</div>
+            <div class="answer-meta"><span class="grounded"><svg class="i"><use href="#i-anchor"/></svg>Grounded in 2 documents</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>reglement_interieur.pdf</span><span class="doc-chip"><svg class="i"><use href="#i-file"/></svg>note_service_conges.pdf</span></div>
+            <div class="answer-actions"><span class="count">2 sources</span><span class="act"><svg class="i"><use href="#i-copy"/></svg></span><span class="act"><svg class="i"><use href="#i-down"/></svg></span><span class="sep"></span><span class="act"><svg class="i"><use href="#i-like"/></svg></span><span class="act flip"><svg class="i"><use href="#i-like"/></svg></span><span class="model"><i></i>Local AI</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Captures ——— -->
+<section class="section shots-section" id="application" aria-labelledby="shots-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="shots-title">The app, <span class="hand" data-mark="underline">for real</span></h2>
+      <p class="sub">Two screens from the web version, exactly as they look today. Light and dark themes can be chosen in the settings.</p>
+    </div>
+    <div class="shots">
+      <figure class="shot reveal">
+        <div class="shot-frame"><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="/media/apercu-reponse-m.jpg?v=2" srcset="/media/apercu-reponse-m.jpg?v=2 720w, /media/apercu-reponse.png?v=2 1440w" sizes="(max-width: 820px) 92vw, 560px" width="1440" height="900" alt="Ragoria shows an answer about where land titles are kept, with the reference to the cited filing plan" loading="lazy" decoding="async"></div>
+        <figcaption>An answer with its source, light theme</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <div class="shot-frame"><div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="/media/apercu-accueil-m.jpg" srcset="/media/apercu-accueil-m.jpg 720w, /media/apercu-accueil.png 1440w" sizes="(max-width: 820px) 92vw, 560px" width="1440" height="900" alt="Ragoria home screen with the question field and the Summary, Compare, Timeline and Extract modes" loading="lazy" decoding="async"></div>
+        <figcaption>Home screen and analysis modes, dark theme</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Analyses ——— -->
+<section class="section tint" id="analyses" aria-labelledby="analyses-title">
+  <div class="wrap">
+    <div class="head">
+      <svg class="scene scene-analyses" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="pa"><path class="s" pathLength="1" d="M22 18h38v62H22z"/><path class="s" pathLength="1" d="M30 32h22"/><path class="s" pathLength="1" d="M30 44h18"/><path class="s" pathLength="1" d="M30 56h22"/><path class="s" pathLength="1" d="M30 68h14"/></g>
+<g class="pb"><path class="s" pathLength="1" d="M100 18h38v62H100z"/><path class="s" pathLength="1" d="M108 32h22"/><path class="s" pathLength="1" d="M108 44h22"/><path class="s" pathLength="1" d="M108 56h16"/><path class="s" pathLength="1" d="M108 68h20"/></g>
+<g class="cmp"><path class="s gold" pathLength="1" d="M66 49h28"/><path class="s gold" pathLength="1" d="M70 44l-5 5 5 5"/><path class="s gold" pathLength="1" d="M90 44l5 5-5 5"/></g></svg>
+      <h2 id="analyses-title">Compare, extract, trace a <span class="hand" data-mark="scribble">timeline</span></h2>
+      <p class="sub">Depending on the question, you choose the shape of the answer. Access rights and citations work the same way in every mode.</p>
+    </div>
+    <div class="modes reveal">
+      <div class="modes-list" role="tablist" aria-label="Analysis modes" aria-orientation="vertical">
+        <button type="button" role="tab" id="m-0" aria-controls="mp-0" aria-selected="true"><svg class="i"><use href="#i-columns"/></svg><span><b>Compare</b><small>The differences, in a table</small></span></button>
+        <button type="button" role="tab" id="m-1" aria-controls="mp-1" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-clock"/></svg><span><b>Timeline</b><small>Dates and events in order</small></span></button>
+        <button type="button" role="tab" id="m-2" aria-controls="mp-2" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-table"/></svg><span><b>Extract</b><small>Dates, amounts, parties, references</small></span></button>
+        <button type="button" role="tab" id="m-3" aria-controls="mp-3" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-compass"/></svg><span><b>Deep research</b><small>A broad question, in several searches</small></span></button>
+        <button type="button" role="tab" id="m-4" aria-controls="mp-4" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-split"/></svg><span><b>Contradictions</b><small>What differs from one document to another</small></span></button>
+        <button type="button" role="tab" id="m-5" aria-controls="mp-5" aria-selected="false" tabindex="-1"><svg class="i"><use href="#i-diff"/></svg><span><b>What changed</b><small>Between two versions of a document</small></span></button>
+      </div>
+      <div class="modes-panels">
+        <div class="mpanel" role="tabpanel" id="mp-0" aria-labelledby="m-0" tabindex="0">
+          <p class="mp-q">Compare the two quotes for the laptops.</p>
+          <div class="mp-card">
+            <p>The first quote is cheaper. The second delivers faster and has a longer warranty.</p>
+            <table class="mp-table">
+              <thead><tr><th scope="col">Criterion</th><th scope="col">Kora Informatique</th><th scope="col">Lagune Bureautique</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Total price (12 units)</th><td>6,840,000 FCFA<span class="cite static">1</span></td><td>7,260,000 FCFA<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Delivery</th><td>3 weeks<span class="cite static">1</span></td><td>10 days<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Warranty</th><td>1 year<span class="cite static">1</span></td><td>2 years<span class="cite static">2</span></td></tr>
+                <tr><th scope="row">Payment</th><td>50% on order<span class="cite static">1</span></td><td>On delivery<span class="cite static">2</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-1" aria-labelledby="m-1" tabindex="0" hidden>
+          <p class="mp-q">Trace the timeline of loan file no. 2041.</p>
+          <div class="mp-card">
+            <ol class="mp-timeline">
+              <li><time>12 Jan</time><div>Loan application filed<span class="cite static">1</span></div></li>
+              <li><time>3 Feb</time><div>Credit committee approval<span class="cite static">2</span></div></li>
+              <li><time>10 Feb</time><div>Agreement signed<span class="cite static">3</span></div></li>
+              <li><time>1 Mar</time><div>First disbursement<span class="cite static">3</span></div></li>
+            </ol>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-2" aria-labelledby="m-2" tabindex="0" hidden>
+          <p class="mp-q">Extract the parties, amounts and dates from agreement 2041.</p>
+          <div class="mp-card">
+            <dl class="mp-fields">
+              <div><dt>Lender</dt><dd>Caisse Horizon Microfinance<span class="cite static">1</span></dd></div>
+              <div><dt>Borrower</dt><dd>Établissements Koffi &amp; Fils<span class="cite static">1</span></dd></div>
+              <div><dt>Amount</dt><dd>25,000,000 FCFA<span class="cite static">1</span></dd></div>
+              <div><dt>Rate</dt><dd>9.5% per year<span class="cite static">2</span></dd></div>
+              <div><dt>Term</dt><dd>36 months<span class="cite static">2</span></dd></div>
+              <div><dt>Signature</dt><dd>10 February 2026<span class="cite static">3</span></dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-3" aria-labelledby="m-3" tabindex="0" hidden>
+          <p class="mp-q">What are our obligations to our suppliers?</p>
+          <div class="mp-card">
+            <ol class="mp-plan">
+              <li class="done"><i></i><span>Payment terms set in the contracts</span><em>6 passages</em></li>
+              <li class="done"><i></i><span>Late penalties and default interest</span><em>4 passages</em></li>
+              <li class="done"><i></i><span>Confidentiality and ownership of deliverables</span><em>5 passages</em></li>
+              <li class="now"><i></i><span>Writing the report and checking citations</span></li>
+            </ol>
+            <p class="mp-note">The final report includes a summary, one section per sub-question, and the points your documents don't cover.</p>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-4" aria-labelledby="m-4" tabindex="0" hidden>
+          <p class="mp-q">Are payment terms the same everywhere?</p>
+          <div class="mp-card">
+            <p>No. Two documents set different terms for the same invoices.</p>
+            <div class="mp-versus">
+              <blockquote><strong>Purchasing procedure, v2 · page 3</strong>“Supplier invoices are paid at 30 days end of month.”</blockquote>
+              <blockquote><strong>Framework contract Imprimerie du Golfe · page 7</strong>“Payment is made 45 days from receipt of the invoice.”</blockquote>
+            </div>
+          </div>
+        </div>
+        <div class="mpanel" role="tabpanel" id="mp-5" aria-labelledby="m-5" tabindex="0" hidden>
+          <p class="mp-q">What changed in the credit policy?</p>
+          <div class="mp-card">
+            <p class="mp-vers"><span>Version 2 · 2025</span><svg class="i"><use href="#i-arrow"/></svg><span>Version 3 · 2026</span></p>
+            <ul class="mp-diff">
+              <li class="del">Limit without collateral: 5,000,000 FCFA</li>
+              <li class="add">Limit without collateral: 3,000,000 FCFA<span class="cite static">1</span></li>
+              <li class="add">Compliance sign-off required above 10,000,000 FCFA<span class="cite static">1</span></li>
+              <li class="del">Review time: 15 working days</li>
+              <li class="add">Review time: 10 working days<span class="cite static">1</span></li>
+            </ul>
+          </div>
+        </div>
+        <p class="modes-foot">Other modes: summary and free chat. You can also create agents per team and spaces per client or project. The examples use fictional documents.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Fonctionnement ——— -->
+<section class="section" id="fonctionnement" aria-labelledby="fonc-title">
+  <div class="wrap">
+    <div class="head">
+      <svg class="scene scene-fonctionnement" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="tray"><path class="s" pathLength="1" d="M42 62l8 24h60l8-24"/><path class="s" pathLength="1" d="M42 62h22l4 8h24l4-8h22"/></g>
+<g class="f f1"><path class="s" pathLength="1" d="M66 6h20l6 6v22H66z"/><path class="s" pathLength="1" d="M71 18h14"/><path class="s" pathLength="1" d="M71 24h10"/></g>
+<g class="f f2"><path class="s" pathLength="1" d="M66 6h20l6 6v22H66z"/><path class="s gold" pathLength="1" d="M71 18h14"/><path class="s" pathLength="1" d="M71 24h10"/></g>
+<g class="f f3"><path class="s" pathLength="1" d="M66 6h20l6 6v22H66z"/><path class="s" pathLength="1" d="M71 18h14"/><path class="s" pathLength="1" d="M71 24h10"/></g></svg>
+      <h2 id="fonc-title">How it <span class="hand" data-mark="box">works</span></h2>
+      <p class="sub">Indexing and search run on your computer or your server.</p>
+    </div>
+    <ol class="flow">
+      <li class="reveal">
+        <span class="flow-n hand" data-mark="ring">1</span><svg class="flow-arrow doodle" viewBox="0 0 64 34" aria-hidden="true"><path pathLength="1" d="M4 26 C 16 8, 38 4, 56 16"/><path pathLength="1" class="d2" d="M45 9 L57 16 L46 23"/></svg>
+        <h3>Connect your sources</h3>
+        <p>Local or shared folders, SharePoint and OneDrive, Google Drive, Notion. For an online service, you grant access from the service itself, with no key to copy.</p>
+      </li>
+      <li class="reveal">
+        <span class="flow-n hand" data-mark="ring">2</span><svg class="flow-arrow doodle" viewBox="0 0 64 34" aria-hidden="true"><path pathLength="1" d="M4 26 C 16 8, 38 4, 56 16"/><path pathLength="1" class="d2" d="M45 9 L57 16 L46 23"/></svg>
+        <h3>Index</h3>
+        <p>Ragoria splits each document into passages and reads scans with character recognition. It accepts PDF, Word, Excel, PowerPoint, text files and images.</p>
+      </li>
+      <li class="reveal">
+        <span class="flow-n hand" data-mark="ring">3</span><svg class="flow-arrow doodle" viewBox="0 0 64 34" aria-hidden="true"><path pathLength="1" d="M4 26 C 16 8, 38 4, 56 16"/><path pathLength="1" class="d2" d="M45 9 L57 16 L46 23"/></svg>
+        <h3>Search</h3>
+        <p>Search combines meaning and exact words, then keeps the best passages among those the person is allowed to read.</p>
+      </li>
+      <li class="reveal">
+        <span class="flow-n hand" data-mark="ring">4</span>
+        <h3>Answer</h3>
+        <p>The AI writes from these passages only. The server then checks every reference before showing the answer.</p>
+      </li>
+    </ol>
+    <div class="formats reveal" aria-label="Supported formats and sources">
+      <span class="fmt pdf">PDF</span><span class="fmt docx">DOCX</span><span class="fmt xlsx">XLSX</span><span class="fmt pptx">PPTX</span><span class="fmt txt">TXT</span><span class="fmt tif">TIFF</span><span class="fmt jpg">JPG</span>
+    </div>
+    <div class="conns reveal">
+      <h3 class="conns-title">Connectors</h3>
+      <div class="marquee" style="--dur:32s"><div class="marquee-track"><ul class="marquee-group" aria-label="Available connectors"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip"><svg class="lchip-folder" aria-hidden="true"><use href="#i-folder"/></svg><span class="lchip-name">Shared folders</span></li><li class="lchip"><img src="/media/logos/sharepoint.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">SharePoint</span></li><li class="lchip"><img src="/media/logos/onedrive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">OneDrive</span></li><li class="lchip"><img src="/media/logos/google-drive.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Google Drive</span></li><li class="lchip"><img src="/media/logos/notion.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Notion</span></li></ul></div></div>
+      <div class="marquee reverse" style="--dur:30s"><div class="marquee-track"><ul class="marquee-group" aria-label="Planned connectors"><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul><ul class="marquee-group" aria-hidden="true"><li class="lchip is-soon"><img class="lchip-wordmark" src="/media/logos/m-files.png" alt="" width="83" height="19" decoding="async"><span class="lchip-name sr-only">M-Files</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/slack.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Slack</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/alfresco.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Alfresco</span><span class="lchip-soon">Soon</span></li><li class="lchip is-soon"><img src="/media/logos/nextcloud.png" alt="" width="28" height="28" decoding="async"><span class="lchip-name">Nextcloud</span><span class="lchip-soon">Soon</span></li></ul></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Radiographie des droits ——— -->
+<section class="section tint" id="droits" aria-labelledby="droits-title">
+  <div class="wrap xray-grid">
+    <div class="xray-copy reveal">
+      <svg class="scene scene-droits" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="eye"><g class="lid"><path class="s" pathLength="1" d="M28 48q32-30 64 0q-32 30-64 0z"/></g><g class="iris"><path class="s" pathLength="1" d="M60 48m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><circle class="dot" cx="60" cy="48" r="3.4"/></g></g>
+<g class="key"><path class="s" pathLength="1" d="M118 22v10"/><path class="s gold" pathLength="1" d="M118 40m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"/><path class="s" pathLength="1" d="M118 48v26"/><path class="s" pathLength="1" d="M118 64h7"/><path class="s" pathLength="1" d="M118 72h5"/></g></svg>
+      <h2 id="droits-title">Know <span class="hand" data-mark="underline">who sees what</span></h2>
+      <p class="sub">When Ragoria can't interpret a share with certainty, it doesn't open the document. For each source, a screen shows the result.</p>
+      <ul class="ticks">
+        <li>How many people really have access to each document.</li>
+        <li>Why a document is visible to no one.</li>
+        <li>The shares set aside as a precaution, and the fix to make.</li>
+      </ul>
+    </div>
+    <div class="xray reveal" aria-hidden="true">
+      <div class="xray-head">
+        <span class="xray-src"><img class="xray-logo" src="/media/logos/sharepoint.png" alt="" width="36" height="36" loading="lazy" decoding="async"><span><b>SharePoint · Legal</b><small>Synced 12 min ago · 4,732 documents</small></span></span>
+        <span class="tag">Example</span>
+      </div>
+      <p class="xray-label">Who sees these documents</p>
+      <div class="xray-bar"><i style="--w:1%" class="b0"></i><i style="--w:6%" class="b1"></i><i style="--w:27%" class="b2"></i><i style="--w:66%" class="b3"></i></div>
+      <ul class="xray-legend">
+        <li><i class="b0"></i>No one<b>48</b></li>
+        <li><i class="b1"></i>One person<b>291</b></li>
+        <li><i class="b2"></i>2 to 10<b>1,266</b></li>
+        <li><i class="b3"></i>More than 10<b>3,127</b></li>
+      </ul>
+      <p class="xray-label">Shares set aside as a precaution</p>
+      <ul class="xray-rows">
+        <li><span><b>Anonymous link</b><small>Never opened in Ragoria</small></span><em>18 documents</em></li>
+        <li><span><b>Group “Legal Members”</b><small>Not linked to the directory · suggestion: Legal</small></span><span class="mini-btn">Link</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Sécurité ——— -->
+<section class="section" id="securite" aria-labelledby="secu-title">
+  <div class="wrap">
+    <div class="head">
+      <svg class="scene scene-securite" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="shackle"><path class="s" pathLength="1" d="M64 46V32a16 16 0 0 1 32 0v14"/></g>
+<g class="body"><path class="s" pathLength="1" d="M54 46h52v38H54z"/><path class="s" pathLength="1" d="M80 60v10"/><path class="s" pathLength="1" d="M80 58m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></g>
+<g class="spark"><path class="s gold" pathLength="1" d="M122 26v12"/><path class="s gold" pathLength="1" d="M116 32h12"/><path class="s gold" pathLength="1" d="M36 60v8"/><path class="s gold" pathLength="1" d="M32 64h8"/></g></svg>
+      <h2 id="secu-title">Security and <span class="hand" data-mark="circle">control</span></h2>
+      <p class="sub">What Ragoria does to protect your data and keep a record of access.</p>
+    </div>
+    <dl class="secu-list reveal">
+      <div><dt>Data separated by organisation</dt><dd>Each organisation's data is isolated in the database and never mixes with another's.</dd></div>
+      <div><dt>Sign-in</dt><dd>Passwords protected with Argon2id, lockout after repeated failures, single sign-on through the company directory and SCIM provisioning.</dd></div>
+      <div><dt>Audit log</dt><dd>Questions, opened documents and exports are recorded. The log can be viewed and exported, and you set how long it is kept.</dd></div>
+      <div><dt>Suspicious passages</dt><dd>If a passage contains instructions aimed at an AI, it is not sent to the model.</dd></div>
+      <div><dt>Backups</dt><dd>Every backup is test-restored before it is approved.</dd></div>
+      <div><dt>Choice of model</dt><dd>A local model that works offline, or the online AI provided by Archivexa, whose gateway keeps no content. You can also plug in your own providers, with a spending cap. The model used is shown under each answer.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ——— Offres ——— -->
+<section class="section" id="offres" aria-labelledby="offres-title">
+  <div class="wrap">
+    <div class="head center">
+      <svg class="scene scene-offres" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="coin"><circle class="s gold" pathLength="1" cx="78" cy="12" r="7"/><path class="s gold" pathLength="1" d="M78 8v8"/></g>
+<g class="pig"><path class="s" pathLength="1" d="M44 58a34 23 0 1 0 68 0a34 23 0 1 0-68 0"/><path class="s" pathLength="1" d="M111 52q9 0 9 6t-9 6"/><path class="s" pathLength="1" d="M62 39l3-10 9 7"/><path class="s" pathLength="1" d="M58 78v8M70 80v6M88 80v6M100 78v8"/><path class="s" pathLength="1" d="M44 55q-9-1-7-8t7 1"/><path class="s gold" pathLength="1" d="M71 36h14"/><circle class="dot" cx="98" cy="50" r="2"/></g>
+<path class="s gold spark" pathLength="1" d="M124 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
+      <h2 id="offres-title">Simple <span class="hand" data-mark="circle">pricing</span></h2>
+      <p class="sub">Every user gets a 7-day free trial on sign-up.</p>
+    </div>
+    <div class="plans">
+      <article class="plan reveal">
+        <header><h3>Free</h3><span class="tag">To discover</span></header>
+        <p>To try Ragoria on your PC, with your own documents.</p>
+        <div class="plan-price"><strong>0 $</strong><span>Free for everyone</span></div>
+        <ul class="ticks">
+          <li>Windows app, local offline AI</li>
+          <li>Limited number of questions</li>
+          <li>Limited document quota</li>
+        </ul>
+        <a class="btn btn-line" href="#telecharger" data-download>Download</a>
+      </article>
+      <article class="plan plan-main reveal">
+        <svg class="doodle plan-star" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" class="gold" d="M30 6 C 31 18, 33 24, 44 28 C 34 31, 31 36, 30 52 C 28 37, 25 32, 14 29 C 25 25, 28 19, 30 6"/><path pathLength="1" class="gold" d="M50 8 L 51 16 M 47 12 L 55 12"/></svg>
+        <header><h3>Individual</h3><span class="tag tag-gold">7 days free</span></header>
+        <p>For everyday work on your PC.</p>
+        <div class="plan-price"><strong>20 $</strong><span>per month</span></div>
+        <ul class="ticks">
+          <li>More questions and documents than the free plan</li>
+          <li>Database, index and analysis models on your computer</li>
+          <li>Cited answers, with the page to prove it</li>
+        </ul>
+        <a class="btn btn-ink" href="#essayer" data-demo>Start the free trial</a>
+      </article>
+      <article class="plan reveal">
+        <header><h3>Business</h3><span class="tag">Tailored</span></header>
+        <p>For a team or an organisation, with Ragoria Server installed on your premises.</p>
+        <div class="plan-price"><strong>On quote</strong></div>
+        <ul class="ticks">
+          <li>Users, groups and rights</li>
+          <li>Single sign-on and SCIM provisioning</li>
+          <li>Audit, verified backups, monitoring</li>
+          <li>Administrator training</li>
+        </ul>
+        <a class="btn btn-line" href="#contact">Request a quote</a>
+      </article>
+    </div>
+    <div class="cmp reveal">
+      <h3 class="cmp-title">Compare plans</h3>
+      <div class="cmp-scroll">
+      <table class="cmp-table">
+        <caption class="sr-only">Features included in each plan</caption>
+        <thead><tr><td></td><th scope="col">Free<span>0 $</span></th><th scope="col" class="cmp-main">Individual<span>$20 / month</span></th><th scope="col">Business<span>On quote</span></th></tr></thead>
+        <tbody>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Usage</th></tr>
+          <tr><th scope="row">Number of questions</th><td>Limited</td><td class="cmp-main">Extended</td><td>Tailored</td></tr>
+          <tr><th scope="row">Document quota</th><td>Limited</td><td class="cmp-main">Extended</td><td>Tailored</td></tr>
+          <tr><th scope="row">7-day free trial on sign-up</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Answers and analysis</th></tr>
+          <tr><th scope="row">Cited answers, with the page to prove it</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Compare, timeline, extract</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Deep research, contradictions, what changed</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">PDF, Word or Markdown export</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">AI and sources</th></tr>
+          <tr><th scope="row">Local AI, offline</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Archivexa online AI</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Local and shared folders</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">SharePoint, OneDrive, Google Drive, Notion</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Apps</th></tr>
+          <tr><th scope="row">Ragoria for Windows</th><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Ragoria for Android, linked to your server</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Not included">—</span></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Ragoria Server installed on your premises</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Not included">—</span></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Organisation and control</th></tr>
+          <tr><th scope="row">Users, groups and rights</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Not included">—</span></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Single sign-on and SCIM provisioning</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Not included">—</span></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Audit log and verified backups</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Not included">—</span></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Administrator training</th><td><span class="cmp-no" aria-label="Not included">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Not included">—</span></td><td><svg class="i" role="img" aria-label="Included"><use href="#i-check"/></svg></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+    <p class="plans-note">Ragoria API <span class="tag">In development</span></p>
+  </div>
+</section>
+
+<!-- ——— Applications ——— -->
+<section class="section tint" id="telecharger" aria-labelledby="dl-title">
+  <div class="wrap dl-grid">
+    <div class="reveal">
+      <svg class="scene scene-telecharger" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="lap"><path class="s" pathLength="1" d="M22 30h56v38H22z"/><path class="s" pathLength="1" d="M14 76h72l-6-8H20z"/></g>
+<g class="ph"><path class="s" pathLength="1" d="M114 24h24v52h-24z"/><path class="s" pathLength="1" d="M123 70h6"/></g>
+<path class="s dash" pathLength="1" d="M78 38q20-28 36-6"/>
+<circle class="pkt" r="4"><animateMotion dur="4.8s" begin="1.1s" repeatCount="indefinite" path="M78 38q20-28 36-6" keyPoints="0;0;1;1;0;0" keyTimes="0;.06;.44;.56;.94;1" calcMode="linear"/></circle></svg>
+      <h2 id="dl-title"><span class="hand" data-mark="highlight">Windows and Android</span> apps</h2>
+      <p class="sub">On Windows, the database, the index and the analysis models run on your computer. On Android, the app connects to your organisation's Ragoria server or to the demo.</p>
+      <ul class="ticks">
+        <li>Windows 10 or 11, 64-bit, 16 GB of memory recommended</li>
+        <li>Android 8 or later, with paper document scanning, file sharing and voice questions</li>
+        <li>The same citations and access rights as on a computer</li>
+      </ul>
+    </div>
+    <div class="dl-cards">
+      <div class="dl-card reveal">
+        <span class="dl-ico"><svg class="i fill"><use href="#i-windows"/></svg></span>
+        <div class="dl-info">
+          <strong>Ragoria for Windows</strong>
+          <span class="dl-meta" id="dl-meta">Preview 0.1.0 · about 185 MB</span>
+        </div>
+        <a class="btn btn-ink dl-btn" id="dl-btn" href="#telecharger" data-download data-state="ready"><span id="dl-label">Download</span></a>
+        <details class="dl-help">
+          <summary>Windows shows “Windows protected your PC”?</summary>
+          <p>The preview isn't signed yet. Click <b>More info</b>, then <b>Run anyway</b>. The first launch sets up the database and models (about 1.2 GB, only once).</p>
+        </details>
+      </div>
+      <div class="dl-card reveal">
+        <span class="dl-ico"><svg class="i fill"><use href="#i-phone"/></svg></span>
+        <div class="dl-info">
+          <strong>Ragoria for Android</strong>
+          <span class="dl-meta">Preview 0.3.2 · 73 MB · Android 8 or later</span>
+        </div>
+        <a class="btn btn-ink dl-btn" href="#telecharger" data-download-android><span>Download</span></a>
+        <details class="dl-help">
+          <summary>Android asks for permission?</summary>
+          <p>The app doesn't come from the Play Store. Open the downloaded file, tap <b>Settings</b>, allow your browser to <b>install unknown apps</b>, then tap <b>Install</b>. When it opens, enter your server address or choose <b>Try the demo</b>.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Questions ——— -->
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <div class="head">
+      <svg class="scene scene-faq" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="bub"><path class="s" pathLength="1" d="M30 22h84a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10H62l-16 14v-14H30a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10z"/></g>
+<circle class="td td1" cx="56" cy="46" r="4"/><circle class="td td2" cx="72" cy="46" r="4"/><circle class="td td3" cx="88" cy="46" r="4"/>
+<g class="q"><path class="s gold" pathLength="1" d="M134 18q0-8 8-8t8 8q0 6-8 9v5"/><path class="s gold" pathLength="1" d="M142 40v1"/></g></svg>
+      <h2 id="faq-title">Frequently asked <span class="hand" data-mark="scribble">questions</span></h2>
+      <p class="sub">Another question? <a class="link" href="#contact">Write to us</a>.</p>
+    </div>
+    <div class="faq">
+      <details><summary>Do our documents leave our organisation?</summary><p>No. Your documents are indexed and stored on your computer or your server. To write an answer, only the question and the selected excerpts are sent to the model chosen by your administrator. With a local model, nothing leaves. With Archivexa's online AI, the gateway keeps no content.</p></details>
+      <details><summary>What happens if the answer isn't in our documents?</summary><p>Ragoria says so. It only answers from the excerpts it found, and flags the documents it couldn't read.</p></details>
+      <details><summary>Can a colleague see a confidential document?</summary><p>No. Your sources' rights are re-read on every question, and a passage they aren't allowed to read never goes into their answer. If Ragoria can't interpret a share with certainty, it doesn't open the document.</p></details>
+      <details><summary>Which formats are supported?</summary><p>PDF, Word, Excel, PowerPoint, text and scanned documents, read with character recognition. Unreadable pages are flagged in the answers.</p></details>
+      <details><summary>Do I need an Internet connection?</summary><p>Not with a local model. Ragoria then works offline, and the licence also activates offline. The online AI needs a connection.</p></details>
+      <details><summary>What hardware do I need?</summary><p>A Windows computer with 16 GB of memory for the Desktop edition. For the Server edition, a standard server is enough to start, and a graphics card speeds up answers and the indexing of large volumes. We size it with you.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ——— Appel final ——— -->
+<section class="cta" id="contact" aria-labelledby="cta-title">
+  <div class="wrap"><div class="cta-inner has-photo reveal">
+    <div class="cta-copy">
+    <svg class="doodle cta-spark" viewBox="0 0 120 90" aria-hidden="true"><path pathLength="1" class="gold" d="M20 40 L 6 34 M 26 26 L 18 10 M 40 22 L 44 6"/><path pathLength="1" class="gold" d="M78 52 C 80 62, 82 66, 92 68 C 82 70, 80 74, 78 86 C 76 74, 74 70, 64 68 C 74 66, 76 62, 78 52"/><path pathLength="1" class="gold" d="M104 20 L 105 30 M 100 25 L 110 25"/></svg>
+    <img src="/logo-clair.svg" alt="" width="56" height="56">
+    <svg class="scene scene-cta" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><path class="s dash" pathLength="1" d="M10 80q30-10 40-34t40-20q30 0 60-14"/><g class="plane" opacity="0"><path class="s" pathLength="1" d="M-12-8l24 8-24 8 5-8z"/><path class="s" pathLength="1" d="M-7 0h19"/><animateMotion dur="3.6s" begin="1.1s" repeatCount="indefinite" rotate="auto" path="M10 80q30-10 40-34t40-20q30 0 60-14" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"/><animate attributeName="opacity" dur="3.6s" begin="1.1s" repeatCount="indefinite" values="0;1;1;0" keyTimes="0;.1;.85;1"/></g></svg>
+    <h2 id="cta-title">Try <span class="hand" data-mark="underline">Ragoria</span></h2>
+    <p>The online demo runs on sample documents. After a short form, your login details appear right away. To test on your own documents, we install a demo on your premises.</p>
+    <div class="cta-actions">
+      <a class="btn btn-light btn-lg" href="#essayer" data-demo>Try the online demo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-outline-light btn-lg" id="mail-btn" href="mailto:read.archicorp@gmail.com?subject=Ragoria%20demo">Write to the team</a>
+    </div>
+    </div>
+    <picture class="cta-photo">
+      <source media="(min-width: 821px)" srcset="/media/poste.jpg">
+      <img src="/media/poste-m.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async">
+    </picture>
+  </div></div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="/wordmark-encre.svg" alt="Ragoria" width="122" height="36">
+      <p>Document assistant published by Archivexa.</p>
+    </div>
+    <nav aria-label="Product"><h2>Product</h2><a href="#produit">Cited answers</a><a href="#analyses">Analysis</a><a href="#droits">Rights X-ray</a><a href="#securite">Security</a><a href="/en/connecteurs/">Connectors</a><a href="/en/developpeurs/">Developers</a></nav>
+    <nav aria-label="Get started"><h2>Get started</h2><a href="#essayer" data-demo>Online demo</a><a href="#telecharger" data-download>Windows</a><a href="#telecharger" data-download-android>Android</a><a href="#offres">Pricing</a></nav>
+    <div><h2>Contact</h2><a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a></div>
+  </div>
+  <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria is a trademark of Archivexa.</span><a href="#top">Back to top</a></div>
+</footer>
+
+<script src="/app.js?v=16" defer></script>
+
+<!-- ——— Formulaire de téléchargement ——— -->
+<div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
+  <div class="dlm-backdrop" data-close></div>
+  <div class="dlm-card">
+    <button class="dlm-close" type="button" data-close aria-label="Close">×</button>
+    <div class="dlm-head">
+      <img src="/logo-encre.svg" alt="" width="40" height="40">
+      <div>
+        <p class="eyebrow dlm-eyebrow">Ragoria for Windows</p>
+        <h2 id="dlm-title">Before you download</h2>
+      </div>
+    </div>
+    <ol class="dlm-steps" aria-hidden="true"><li class="on"><i></i>You</li><li><i></i>Organisation</li><li><i></i>Usage</li></ol>
+
+    <form id="dlm-form" novalidate>
+      <input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <fieldset class="dlm-panel on" data-step="0">
+        <legend class="sr">Your details</legend>
+        <label class="fl"><input name="nom" autocomplete="name" maxlength="120" required placeholder=" "><span>Full name</span></label>
+        <label class="fl"><input name="email" type="email" autocomplete="email" maxlength="200" required placeholder=" "><span>Work email address</span></label>
+      </fieldset>
+
+      <fieldset class="dlm-panel" data-step="1">
+        <legend class="sr">Your organisation</legend>
+        <label class="fl"><input name="organisation" autocomplete="organization" maxlength="160" required placeholder=" "><span>Organisation</span></label>
+        <p class="dlm-label">Your profile</p>
+        <div class="chips">
+            <label class="lchip"><input type="radio" name="profil" value="Avocat ou juriste" required><span>Lawyer or legal professional</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Notaire ou huissier" required><span>Notary or bailiff</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Banque ou microfinance" required><span>Bank or microfinance</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Assurance" required><span>Insurance</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Administration publique" required><span>Public administration</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Entreprise" required><span>Business</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="ONG ou institution" required><span>NGO or institution</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Étudiant ou chercheur" required><span>Student or researcher</span></label>
+            <label class="lchip"><input type="radio" name="profil" value="Autre" required><span>Other</span></label>
+        </div>
+        <label class="fl select"><select name="pays" required>
+              <option value="" selected disabled></option>
+              <option value="Bénin">Benin</option>
+              <option value="Burkina Faso">Burkina Faso</option>
+              <option value="Cameroun">Cameroon</option>
+              <option value="Côte d'Ivoire">Côte d'Ivoire</option>
+              <option value="Gabon">Gabon</option>
+              <option value="Guinée">Guinea</option>
+              <option value="Mali">Mali</option>
+              <option value="Niger">Niger</option>
+              <option value="Sénégal">Senegal</option>
+              <option value="Togo">Togo</option>
+              <option value="RD Congo">DR Congo</option>
+              <option value="France">France</option>
+              <option value="Belgique">Belgium</option>
+              <option value="Canada">Canada</option>
+              <option value="Autre">Other</option>
+            </select><span>Country</span></label>
+      </fieldset>
+
+      <fieldset class="dlm-panel" data-step="2">
+        <legend class="sr">Your use</legend>
+        <label class="fl"><textarea name="usage" rows="3" maxlength="600" placeholder=" "></textarea><span>Documents to query (optional)</span></label>
+        <label class="check"><input type="checkbox" name="consentement" required><span><span class="dlm-accord">I agree that Archivexa, the publisher of Ragoria, may keep this information to track Ragoria downloads and contact me about my trial.</span> It is neither sold nor shared; I can ask to see it or have it deleted at any time<span class="dlm-contact"></span>.</span></label>
+        <label class="check"><input type="checkbox" name="nouvelles"><span>I would also like to receive Ragoria news (optional).</span></label>
+      </fieldset>
+
+      <p class="dlm-error" role="alert" aria-live="assertive"></p>
+      <div class="dlm-actions">
+        <button class="btn btn-ghost dlm-back" type="button" hidden>Back</button>
+        <button class="btn btn-gold dlm-next" type="submit"><span>Continue</span></button>
+      </div>
+    </form>
+
+    <div class="dlm-done" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3>Thank you<span class="dlm-name"></span>!</h3>
+      <p>Your download is starting. If it doesn't start, <a class="dlm-link" href="#">click here</a>.</p>
+      <ul class="dlm-tips">
+        <li>Windows shows “Windows protected your PC”? Click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>First launch: a few minutes to set up the database and models (≈ 1.2 GB, only once).</li>
+      </ul>
+    </div>
+
+    <div class="dlm-done dlm-done-demo" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3>Your login details<span class="dlm-name"></span></h3>
+      <p>Write them down now: they won't be shown again.</p>
+      <dl class="dlm-creds">
+        <div><dt>Username</dt><dd><code class="dlm-login"></code><button class="dlm-copy" type="button" data-copy="login">Copy</button></dd></div>
+        <div><dt>Password</dt><dd><code class="dlm-password"></code><button class="dlm-copy" type="button" data-copy="password">Copy</button></dd></div>
+      </dl>
+      <a class="btn btn-gold dlm-open" href="/demo" target="_blank" rel="noopener">Open the demo <span aria-hidden="true">→</span></a>
+      <ul class="dlm-tips">
+        <li>Account valid for <b class="dlm-days">7</b> days. Try it on our sample documents or upload up to 2 of your own in “My documents” (no confidential documents).</li>
+        <li>The demo runs on a small server: the first answer may take a little while.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script src="/download.js?v=2" defer></script>
+</body>
+</html>

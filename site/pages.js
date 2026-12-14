@@ -13,7 +13,7 @@
   var burger = $(".burger"), menu = $("#menu-mobile");
   function setMenu(open) {
     burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    burger.setAttribute("aria-label", document.documentElement.lang === "en" ? (open ? "Close menu" : "Open menu") : (open ? "Fermer le menu" : "Ouvrir le menu"));
     menu.hidden = !open;
   }
   burger.addEventListener("click", function () { setMenu(menu.hidden); });
