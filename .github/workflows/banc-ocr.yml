@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # 2e passage : seulement les vrais scans (21 lois du Bénin, 4 premières pages), 1 cœur.
+  BANC_REELS_SEULS: "1"
+  BANC_CPUS: "1"
+
 jobs:
   banc:
     runs-on: ubuntu-latest
@@ -34,29 +39,30 @@ jobs:
       - name: Poids OCRia-nano
         run: lit models pull ocria-nano@latest && lit models list
       - name: Pages de test
+        if: env.BANC_REELS_SEULS != '1'
         run: |
           python -c "import json;q=json.load(open('eval/corpus/questions.json'))['questions'];json.dump([{'id':x['id'],'p':x['passage_source'],'c':x['doit_contenir']} for x in q if x.get('passage_source')],open('/tmp/passages.json','w'),ensure_ascii=False)"
           python tools/banc-ocr/gen_pages.py /tmp/pages /tmp/passages.json
       - name: Vrais scans (lois du Bénin, corpus public)
         continue-on-error: true
         run: |
-          python eval/download_corpus.py --dest /tmp/corpus --only sgg-benin-004,sgg-benin-009,sgg-benin-001
+          ids=$(python -c "import json;print(','.join(d['id'] for d in json.load(open('eval/corpus/sources.json'))['documents'] if d['source']=='sgg-benin'))")
+          python eval/download_corpus.py --dest /tmp/corpus --only "$ids" || true
           python tools/banc-ocr/prep_reels.py /tmp/corpus eval/corpus/questions.json /tmp/pages
       - name: Banc
         run: |
-          python tools/banc-ocr/bench_ocr.py run --pages /tmp/pages --engines tesseract,rapidocr,ocria --cpus 1,2 --out /tmp/resultats.json --keep-texts /tmp/textes
+          python tools/banc-ocr/bench_ocr.py run --pages /tmp/pages --engines tesseract,rapidocr,ocria --cpus "$BANC_CPUS" --out /tmp/resultats.json --keep-texts /tmp/textes
           python tools/banc-ocr/resume.py /tmp/resultats.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "RESULTATS_JSON_DEBUT"; cat /tmp/resultats.json; echo "RESULTATS_JSON_FIN"
-      - name: Extraits de texte (vieux scan, page 3)
+      - name: Extraits de texte
         if: always()
         run: |
           python - <<'PY'
           import json, glob
           for f in sorted(glob.glob('/tmp/textes/*-1.json')):
               d = json.load(open(f))
-              for lv in ('vieux', 'tres_abime', 'reels'):
-                  t = d['levels'].get(lv, {}).get('texts', {})
-                  k = sorted(t)[2] if len(t) > 2 else (sorted(t)[0] if t else None)
-                  if k:
-                      print(f"===== {d['engine']} / {lv} / {k}\n{t[k][:1200]}\n")
+              t = d['levels'].get('reels', {}).get('texts', {})
+              for k in ('sgg-benin-004-p1', 'sgg-benin-004-p3', 'sgg-benin-009-p2', 'sgg-benin-012-p1'):
+                  if k in t:
+                      print(f"===== {d['engine']} / {k}\n{t[k][:2500]}\n")
           PY

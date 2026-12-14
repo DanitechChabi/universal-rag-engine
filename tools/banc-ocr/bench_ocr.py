@@ -165,9 +165,9 @@ def scores(ref: str, hyp: str) -> tuple[float, float]:
     return cer, wer
 
 
-def facts_found(text: str, facts: list[list[str]]) -> int:
+def facts_missed(text: str, facts: list[list[str]]) -> list[str]:
     t = norm(text).lower()
-    return sum(1 for alternatives in facts if any(norm(a).lower() in t for a in alternatives))
+    return [alts[0] for alts in facts if not any(norm(a).lower() in t for a in alts)]
 
 
 def run_measured(cmd: list[str]):
@@ -212,7 +212,7 @@ def run(args: argparse.Namespace) -> None:
             data = json.loads(raw.read_text(encoding="utf-8"))
             row = {"engine": data["engine"], "key": engine, "cpus": n, "load_s": data["load_s"], "peak_mb": round(peak_mb or 0), "levels": {}}
             for lv, d in data["levels"].items():
-                cers, wers, found, total = [], [], 0, 0
+                cers, wers, found, total, missed = [], [], 0, 0, []
                 for stem, tx in d["texts"].items():
                     if stem in truth and lv != "reels":
                         c, w = scores(truth[stem], tx)
@@ -220,7 +220,9 @@ def run(args: argparse.Namespace) -> None:
                         wers.append(w)
                     key = f"{lv}/{stem}" if lv == "reels" else stem
                     if key in facts:
-                        found += facts_found(tx, facts[key])
+                        m = facts_missed(tx, facts[key])
+                        missed += [f"{key}: {x}" for x in m]
+                        found += len(facts[key]) - len(m)
                         total += len(facts[key])
                 row["levels"][lv] = {
                     "s_par_page": round(d["seconds"] / d["pages"], 2),
@@ -228,6 +230,7 @@ def run(args: argparse.Namespace) -> None:
                     "cer_pct": round(100 * sum(cers) / len(cers), 1) if cers else None,
                     "wer_pct": round(100 * sum(wers) / len(wers), 1) if wers else None,
                     "faits": f"{found}/{total}" if total else None,
+                    "faits_manques": missed,
                 }
             results.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
