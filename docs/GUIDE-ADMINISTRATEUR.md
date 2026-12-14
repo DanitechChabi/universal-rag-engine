@@ -451,9 +451,11 @@ Google Drive). À faire une fois, chez le service, puis ici.
 
 - **Adresse de retour** : affichée sur chaque ligne ; déclarez-la chez le service. Elle suppose
   que Ragoria est joignable à son adresse publique (`URAG_PUBLIC_URL`).
-- **Notion** : dans le tableau de bord des intégrations de Notion, créez une intégration
-  **publique**, capacité « Lire le contenu » seulement, avec cette adresse de retour. Recopiez
-  ici son identifiant client (OAuth client ID) et son secret.
+- **Notion** : dans le portail des développeurs de Notion (« Developer connections » →
+  « New connection »), choisissez l'authentification **OAuth**, ajoutez cette adresse de retour,
+  limitez l'installation à vos espaces de travail (ou faites-en une intégration publique), et
+  gardez seulement la capacité « Lire le contenu ». Recopiez ici l'**OAuth client ID** et
+  l'**OAuth client secret**.
 - **Microsoft 365** : dans Microsoft Entra, inscrivez une application **multilocataire**
   (« comptes dans un annuaire organisationnel »), plateforme « Web » avec cette adresse de retour,
   autorisations d'application `Sites.Read.All`, `Files.Read.All`, `User.Read.All` et
@@ -462,6 +464,10 @@ Google Drive). À faire une fois, chez le service, puis ici.
   identifiant client OAuth « Application Web » avec cette adresse de retour. Pour votre seule
   organisation, choisissez un écran de consentement « Interne ». Sans déclaration ici, Ragoria
   réutilise l'application Google de la connexion (§11.3), si elle existe.
+
+Si Ragoria est ouvert à une autre adresse que celle de retour (un relais, par exemple), la carte
+le signale : réglez `URAG_PUBLIC_URL` sur l'adresse utilisée. Dans l'application Android, la
+connexion par lien se fait depuis Chrome.
 
 Le secret est chiffré et jamais réaffiché : laissez le champ vide pour garder l'ancien.
 **Retirer** efface l'application et son secret ; les sources déjà créées ne bougent pas. Une

@@ -963,6 +963,8 @@ export const t = {
     manualLabel: (add: string) => `${add} manuellement`,
     setupHint: "Pour relier Notion, Microsoft 365 ou Google Drive en un clic, déclarez une fois l'application du service.",
     setupLink: "Administration → Connexion",
+    inApp: (address: string) =>
+      `Dans l'application Android, le retour depuis le service ne peut pas aboutir. Pour relier un service en un clic, ouvrez ${address} dans Chrome et connectez-vous.`,
     linkHint: "Vous serez conduit chez le service pour donner votre accord, puis ramené ici : Ragoria trouve seul ce qu'il peut lire.",
     back: {
       ok: (svc: string) => `${svc} est relié. La première synchronisation a commencé : les documents arrivent dans quelques instants.`,
@@ -988,6 +990,8 @@ export const t = {
       secret: "Secret de l'application",
       secretKept: "Secret enregistré : laisser vide pour le garder",
       redirect: "Adresse de retour à déclarer chez le service",
+      otherOrigin: (back: string, here: string) =>
+        `Vous utilisez Ragoria à l'adresse ${here}, mais le service renverra vers ${back} : la connexion échouerait. Indiquez URAG_PUBLIC_URL=${here} dans les réglages de l'hébergeur, redéployez, puis déclarez les adresses de retour affichées ici.`,
       save: "Enregistrer",
       remove: "Retirer",
       saved: (name: string) => `Application ${name} enregistrée.`,

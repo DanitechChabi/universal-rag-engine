@@ -128,6 +128,11 @@ connecteur (annuaire, droits, journal des changements) est inchangé.
   autorisations d'application restent celles de l'ADR-0066.
 - Google : l'application doit avoir Drive API et Admin SDK API activées. Pour une seule
   organisation, un écran de consentement de type « Interne » évite la validation de Google.
+- Relais (ADR-0053) : le cookie de départ est posé pour l'adresse utilisée ; l'adresse de retour
+  doit donc être la même (`URAG_PUBLIC_URL`). Administration → Connexion signale l'écart.
+- Application Android : la page du service s'ouvre dans le navigateur, hors du cookie de
+  l'application ; la carte n'y est pas un lien et renvoie vers Chrome (Google refuse d'ailleurs
+  les pages d'autorisation dans un affichage web intégré).
 - Application de bureau : la connexion par lien n'est pas proposée (pas d'adresse publique de
   retour) ; les formulaires manuels restent.
 - Limites connues :
