@@ -12,6 +12,8 @@
   var doneDemo = modal.querySelector(".dlm-done-demo");
   var step = 0, openedAt = 0, lastFocus = null, busy = false, mode = "telechargement";
   var KEY = "ragoria.prospect";
+  var EN = document.documentElement.lang === "en";
+  var L = function (fr, en) { return EN ? en : fr; };
   var MODES = {
     telechargement: {
       eyebrow: "Ragoria pour Windows", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement",
@@ -30,7 +32,19 @@
     },
   };
 
-  if (window.RAGORIA_CONTACT) modal.querySelector(".dlm-contact").textContent = " en écrivant à " + window.RAGORIA_CONTACT;
+  if (EN) {
+    var accordDl = "I agree that Archivexa, the publisher of Ragoria, may keep this information to track Ragoria downloads and contact me about my trial.";
+    MODES.telechargement.eyebrow = "Ragoria for Windows"; MODES.android.eyebrow = "Ragoria for Android";
+    MODES.telechargement.title = MODES.android.title = "Before you download";
+    MODES.telechargement.last = MODES.android.last = "Download";
+    MODES.telechargement.accord = MODES.android.accord = accordDl;
+    MODES.telechargement.manque = MODES.android.manque = "Tick the box to agree before downloading.";
+    MODES.demo.eyebrow = "Online demo"; MODES.demo.title = "Try Ragoria"; MODES.demo.last = "Create my access";
+    MODES.demo.accord = "I agree that Archivexa, the publisher of Ragoria, may keep this information to open my demo account and contact me about my trial.";
+    MODES.demo.manque = "Tick the box to agree before opening a demo account.";
+  }
+
+  if (window.RAGORIA_CONTACT) modal.querySelector(".dlm-contact").textContent = L(" en écrivant à ", " by writing to ") + window.RAGORIA_CONTACT;
 
   function store(get, value) {
     try { if (get) return JSON.parse(localStorage.getItem(KEY) || "null"); localStorage.setItem(KEY, JSON.stringify(value)); }
@@ -46,7 +60,7 @@
     });
     dots.forEach(function (d, j) { d.classList.toggle("on", j <= i); d.classList.toggle("now", j === i); });
     back.hidden = i === 0;
-    next.querySelector("span").textContent = i === panels.length - 1 ? MODES[mode].last : "Continuer";
+    next.querySelector("span").textContent = i === panels.length - 1 ? MODES[mode].last : L("Continuer", "Continue");
     errorBox.textContent = "";
     var first = panels[i].querySelector("input:not([type=radio]):not([type=checkbox]), textarea, select, input");
     if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 260);
@@ -96,9 +110,11 @@
     for (var k = 0; k < fields.length; k++) {
       var f = fields[k];
       if (!f.checkValidity()) {
-        var labels = { nom: "Indiquez votre nom.", email: "Indiquez une adresse e-mail valide.", organisation: "Indiquez votre organisation.",
+        var labels = EN ? { nom: "Enter your name.", email: "Enter a valid email address.", organisation: "Enter your organisation.",
+          profil: "Choose your profile.", pays: "Choose your country.", consentement: MODES[mode].manque } :
+          { nom: "Indiquez votre nom.", email: "Indiquez une adresse e-mail valide.", organisation: "Indiquez votre organisation.",
           profil: "Choisissez votre profil.", pays: "Choisissez votre pays.", consentement: MODES[mode].manque };
-        fail(labels[f.name] || "Vérifiez ce champ.", f.name);
+        fail(labels[f.name] || L("Vérifiez ce champ.", "Check this field."), f.name);
         return false;
       }
     }
@@ -124,10 +140,10 @@
     doneDemo.querySelector(".dlm-mailed").hidden = !j.courriel; // copie par courriel (ADR-0075)
     doneDemo.querySelector(".dlm-open").href = j.url || "/demo";
     [].slice.call(doneDemo.querySelectorAll(".dlm-copy")).forEach(function (b) {
-      b.textContent = "Copier"; b.classList.remove("done");
+      b.textContent = L("Copier", "Copy"); b.classList.remove("done");
       b.onclick = function () {
         var text = j[b.getAttribute("data-copy")];
-        var ok = function () { b.textContent = "Copié"; b.classList.add("done"); };
+        var ok = function () { b.textContent = L("Copié", "Copied"); b.classList.add("done"); };
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, function () {});
       };
     });
@@ -147,7 +163,7 @@
     send({ retour_id: known.id, plateforme: MODES[mode].plateforme || "windows" }).then(function (res) {
       if (res.ok) finish(res.j.url, known.nom);
       else { store(false, null); form.hidden = false; show(0); }
-    }).catch(function () { form.hidden = false; show(0); fail("Connexion impossible. Réessayez dans un instant."); });
+    }).catch(function () { form.hidden = false; show(0); fail(L("Connexion impossible. Réessayez dans un instant.", "Can't connect. Try again in a moment.")); });
   }
 
   form.addEventListener("submit", function (e) {
@@ -162,11 +178,11 @@
       site: data.get("site") || "", ouvert_depuis_ms: Date.now() - openedAt, plateforme: MODES[mode].plateforme || "windows",
     };
     send(payload).then(function (res) {
-      if (!res.ok) { fail(res.j.message || "Envoi impossible.", res.j.champ); return; }
+      if (!res.ok) { fail(res.j.message || L("Envoi impossible.", "Couldn't send."), res.j.champ); return; }
       if (mode === "demo") { showAccess(res.j, payload.nom); return; }
       store(false, { id: res.j.id, nom: payload.nom });
       finish(res.j.url, payload.nom);
-    }).catch(function () { fail("Connexion impossible. Réessayez dans un instant."); });
+    }).catch(function () { fail(L("Connexion impossible. Réessayez dans un instant.", "Can't connect. Try again in a moment.")); });
   });
   back.addEventListener("click", function () { if (step > 0) show(step - 1); });
   [].slice.call(document.querySelectorAll("[data-download]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "telechargement"); }); });
@@ -174,7 +190,7 @@
   // Sur un téléphone Android, l'application Android passe devant l'installateur Windows.
   if (/android/i.test(navigator.userAgent)) {
     var win = document.querySelector(".hero-ctas [data-download]"), and = document.querySelector(".hero-ctas [data-download-android]");
-    if (win && and) { and.lastChild.textContent = "Télécharger pour Android"; win.parentNode.insertBefore(and, win); win.hidden = true; }
+    if (win && and) { and.lastChild.textContent = L("Télécharger pour Android", "Download for Android"); win.parentNode.insertBefore(and, win); win.hidden = true; }
     var cards = document.querySelector(".dl-cards"), card = document.querySelector(".dl-cards [data-download-android]");
     if (cards && card) cards.insertBefore(card.closest(".dl-card"), cards.firstElementChild);
   }

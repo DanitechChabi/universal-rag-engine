@@ -6,6 +6,9 @@
 <title>Ragoria · Trouvez la réponse dans vos documents, page à l'appui</title>
 <meta name="description" content="Ragoria répond aux questions de vos équipes à partir des documents de votre organisation, en citant l'extrait, la page et le document. Installé chez vous, droits d'accès appliqués à chaque question.">
 <link rel="canonical" href="https://ragoria.vercel.app/">
+<link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/">
+<link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://ragoria.vercel.app/">
 <meta name="theme-color" content="#f8f6f1">
 <meta name="color-scheme" content="light">
 <meta name="author" content="Archivexa">
@@ -25,7 +28,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=27">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -85,6 +88,8 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <symbol id="i-diff" viewBox="0 0 24 24"><path d="M7 3.5v9M2.5 8h9M13 16h8.5M17 4.5v15"/></symbol>
     <symbol id="i-windows" viewBox="0 0 16 16"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></symbol>
     <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
   </defs>
@@ -96,21 +101,124 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   <div class="wrap nav-row">
     <a class="brand" href="#top" aria-label="Ragoria, retour en haut de page"><img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36"></a>
     <nav class="nav-links" aria-label="Navigation principale">
-      <a href="#produit">Produit</a>
-      <a href="#analyses">Analyses</a>
-      <a href="#fonctionnement">Fonctionnement</a>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <a href="#securite">Sécurité</a>
-      <a href="#offres">Offres</a>
+      <a href="#offres">Tarifs</a>
+      <a href="#telecharger">Applications</a>
       <a href="#faq">Questions</a>
     </nav>
     <div class="nav-cta">
       <a class="btn btn-quiet" href="#telecharger">Télécharger</a>
       <a class="btn btn-ink" href="#essayer" data-demo>Essayer la démo</a>
     </div>
+    <a class="lang-sw" href="/en/" hreflang="en" lang="en" aria-label="English version"><span class="lang-on" aria-hidden="true">FR</span><span aria-hidden="true">EN</span></a>
     <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-mobile"><span></span><span></span></button>
   </div>
+  <div class="mega" id="mega-produit">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-apps">Applications<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-apps">
+          <li><a href="#telecharger">Ragoria pour Windows</a></li>
+          <li><a href="#telecharger">Ragoria pour Android</a></li>
+          <li><a href="#offres">Ragoria Server</a></li>
+          <li class="mega-dev">API Ragoria<span class="tag">En développement</span></li>
+        </ul>
+        <p class="mega-h" id="mh-start">Pour commencer<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-start">
+          <li><a href="#essayer" data-demo>Démo en ligne<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
+          <li><a href="#offres">Tarifs et essai gratuit</a></li>
+          <li><a href="#fonctionnement">Comment ça marche</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-fonc">Fonctions<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-fonc">
+          <li><a href="#produit">Réponses citées</a></li>
+          <li><a href="#analyses" data-mode="0">Comparer</a></li>
+          <li><a href="#analyses" data-mode="1">Chronologie</a></li>
+          <li><a href="#analyses" data-mode="2">Extraire</a></li>
+          <li><a href="#analyses" data-mode="3">Recherche approfondie</a></li>
+          <li><a href="#analyses" data-mode="4">Contradictions</a></li>
+          <li><a href="#analyses" data-mode="5">Ce qui a changé</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-conn"><a class="mega-h-link" href="/connecteurs/">Connecteurs</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns" aria-labelledby="mh-conn">
+          <li><a href="/connecteurs/dossiers-partages/"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Dossiers partagés</a></li>
+          <li><a href="/connecteurs/sharepoint/"><img src="/media/logos/sharepoint.png" alt="" width="20" height="20" loading="lazy" decoding="async">SharePoint</a></li>
+          <li><a href="/connecteurs/onedrive/"><img src="/media/logos/onedrive.png" alt="" width="20" height="20" loading="lazy" decoding="async">OneDrive</a></li>
+          <li><a href="/connecteurs/google-drive/"><img src="/media/logos/google-drive.png" alt="" width="20" height="20" loading="lazy" decoding="async">Google Drive</a></li>
+          <li><a href="/connecteurs/notion/"><img src="/media/logos/notion.png" alt="" width="20" height="20" loading="lazy" decoding="async">Notion</a></li>
+        </ul>
+        <p class="mega-h" id="mh-soon">Bientôt<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns mega-soon" aria-labelledby="mh-soon">
+          <li><span class="mega-wm"><img src="/media/logos/m-files.png" alt="" width="66" height="15" loading="lazy" decoding="async"></span><span class="sr-only">M-Files</span></li>
+          <li><img src="/media/logos/slack.png" alt="" width="20" height="20" loading="lazy" decoding="async">Slack</li><li><img src="/media/logos/alfresco.png" alt="" width="20" height="20" loading="lazy" decoding="async">Alfresco</li><li><img src="/media/logos/nextcloud.png" alt="" width="20" height="20" loading="lazy" decoding="async">Nextcloud</li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-ia">Modèles d'IA<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-ia">
+          <li><a href="#securite">IA locale, hors ligne</a></li>
+          <li><a href="#securite">IA en ligne Archivexa</a></li>
+          <li><a href="#securite">Vos propres fournisseurs</a></li>
+        </ul>
+        <p class="mega-h" id="mh-ctrl">Contrôle<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-ctrl">
+          <li><a href="#droits">Qui voit quoi</a></li>
+          <li><a href="#securite">Journal d'audit</a></li>
+          <li><a href="#securite">Sauvegardes vérifiées</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <span class="mega-foot-links"><a class="mega-foot-link" href="#faq">Questions fréquentes</a><a class="mega-foot-link" href="/connecteurs/">Tous les connecteurs</a></span>
+      <div class="mega-foot-btns">
+        <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
+        <a class="btn btn-line btn-sm" href="#telecharger">Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-ink btn-sm" href="#essayer" data-demo>Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <div class="mega mega-2" id="mega-dev">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-with">Développer avec<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-with">
+          <li class="mega-dev">API Ragoria<span class="tag">En développement</span></li>
+          <li><a href="/developpeurs/documentation/#connecteurs">Interface des connecteurs</a></li>
+          <li><a href="/developpeurs/architecture/#deploiement">Ragoria Server</a></li>
+          <li><a href="/developpeurs/documentation/#formats">Formats pris en charge</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-for">Pour les développeurs<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-for">
+          <li><a href="/developpeurs/technologies/">Technologies utilisées</a></li>
+          <li><a href="/developpeurs/documentation/">Documentation technique</a></li>
+          <li><a href="/developpeurs/architecture/">Architecture du système</a></li>
+          <li><a href="/developpeurs/architecture/#securite">Sécurité</a></li>
+          <li><a href="/connecteurs/">Connecteurs</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <a class="mega-foot-link" href="/developpeurs/">Vue d'ensemble</a>
+      <div class="mega-foot-btns">
+        <a class="btn btn-line btn-sm" href="/developpeurs/documentation/">Documentation technique</a>
+        <a class="btn btn-line btn-sm" href="/developpeurs/architecture/">Architecture</a>
+      </div>
+    </div>
+  </div>
   <div class="menu-mobile" id="menu-mobile" hidden>
-    <a href="#produit">Produit</a><a href="#analyses">Analyses</a><a href="#fonctionnement">Fonctionnement</a><a href="#securite">Sécurité</a><a href="#offres">Offres</a><a href="#telecharger">Applications</a><a href="#faq">Questions</a>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <a href="#securite">Sécurité</a><a href="#offres">Tarifs</a><a href="#telecharger">Applications</a><a href="#faq">Questions</a>
     <a class="btn btn-ink" href="#essayer" data-demo>Essayer la démo en ligne</a>
   </div>
 </header>
@@ -521,42 +629,84 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 <section class="section" id="offres" aria-labelledby="offres-title">
   <div class="wrap">
     <div class="head center">
-      <h2 id="offres-title"><span class="hand" data-mark="circle">Trois</span> façons d'installer Ragoria</h2>
+      <svg class="scene scene-offres" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><g class="coin"><circle class="s gold" pathLength="1" cx="78" cy="12" r="7"/><path class="s gold" pathLength="1" d="M78 8v8"/></g>
+<g class="pig"><path class="s" pathLength="1" d="M44 58a34 23 0 1 0 68 0a34 23 0 1 0-68 0"/><path class="s" pathLength="1" d="M111 52q9 0 9 6t-9 6"/><path class="s" pathLength="1" d="M62 39l3-10 9 7"/><path class="s" pathLength="1" d="M58 78v8M70 80v6M88 80v6M100 78v8"/><path class="s" pathLength="1" d="M44 55q-9-1-7-8t7 1"/><path class="s gold" pathLength="1" d="M71 36h14"/><circle class="dot" cx="98" cy="50" r="2"/></g>
+<path class="s gold spark" pathLength="1" d="M124 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
+      <h2 id="offres-title">Des <span class="hand" data-mark="circle">tarifs</span> simples</h2>
+      <p class="sub">À l'inscription, chaque utilisateur a droit à 7 jours d'essai gratuit.</p>
     </div>
     <div class="plans">
       <article class="plan reveal">
-        <header><h3>Desktop</h3><span class="tag">Préversion</span></header>
-        <p>Pour un poste ou un petit cabinet, sans serveur. Ragoria s'installe sur un ordinateur Windows et interroge vos dossiers locaux.</p>
+        <header><h3>Gratuit</h3><span class="tag">Pour découvrir</span></header>
+        <p>Pour essayer Ragoria sur votre PC, avec vos propres documents.</p>
+        <div class="plan-price"><strong>0 $</strong><span>Gratuit pour tous</span></div>
         <ul class="ticks">
-          <li>Installation Windows, sans droits d'administrateur</li>
-          <li>Base, index et modèles d'analyse sur le poste</li>
-          <li>Fonctionne hors ligne avec une IA locale</li>
+          <li>Application Windows, IA locale hors ligne</li>
+          <li>Nombre de questions limité</li>
+          <li>Quota de documents limité</li>
         </ul>
         <a class="btn btn-line" href="#telecharger" data-download>Télécharger</a>
       </article>
       <article class="plan plan-main reveal">
         <svg class="doodle plan-star" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" class="gold" d="M30 6 C 31 18, 33 24, 44 28 C 34 31, 31 36, 30 52 C 28 37, 25 32, 14 29 C 25 25, 28 19, 30 6"/><path pathLength="1" class="gold" d="M50 8 L 51 16 M 47 12 L 55 12"/></svg>
-        <header><h3>Server</h3><span class="tag">Disponible</span></header>
-        <p>Pour une équipe ou une organisation. Ragoria s'installe sur votre serveur en une commande, avec HTTPS, sauvegardes et supervision.</p>
+        <header><h3>Particulier</h3><span class="tag tag-gold">7 jours offerts</span></header>
+        <p>Pour le travail de tous les jours sur votre PC.</p>
+        <div class="plan-price"><strong>20 $</strong><span>par mois</span><small>soit environ 12 000 FCFA par mois</small></div>
         <ul class="ticks">
-          <li>Utilisateurs, groupes et droits</li>
-          <li>Sources multiples et lecture des scans</li>
-          <li>Audit, sauvegardes vérifiées, supervision</li>
-          <li>Licence activable hors ligne</li>
+          <li>Plus de questions et de documents que le forfait gratuit</li>
+          <li>Base, index et modèles d'analyse sur le poste</li>
+          <li>Réponses citées, page à l'appui</li>
         </ul>
-        <a class="btn btn-ink" href="#essayer" data-demo>Demander une démo</a>
+        <a class="btn btn-ink" href="#essayer" data-demo>Commencer l'essai gratuit</a>
       </article>
       <article class="plan reveal">
         <header><h3>Entreprise</h3><span class="tag">Sur mesure</span></header>
-        <p>Pour les grands fonds documentaires : dimensionnement, connecteurs adaptés à votre système d'information et accompagnement.</p>
+        <p>Pour une équipe ou une organisation, avec Ragoria Server installé chez vous.</p>
+        <div class="plan-price"><strong>Sur devis</strong></div>
         <ul class="ticks">
+          <li>Utilisateurs, groupes et droits</li>
           <li>Connexion unique et provisionnement SCIM</li>
-          <li>Dimensionnement des serveurs et cartes graphiques</li>
+          <li>Audit, sauvegardes vérifiées, supervision</li>
           <li>Formation des administrateurs</li>
         </ul>
-        <a class="btn btn-line" href="#contact">Nous écrire</a>
+        <a class="btn btn-line" href="#contact">Demander un devis</a>
       </article>
     </div>
+    <div class="cmp reveal">
+      <h3 class="cmp-title">Comparer les forfaits</h3>
+      <div class="cmp-scroll">
+      <table class="cmp-table">
+        <caption class="sr-only">Fonctionnalités incluses dans chaque forfait</caption>
+        <thead><tr><td></td><th scope="col">Gratuit<span>0 $</span></th><th scope="col" class="cmp-main">Particulier<span>20 $ / mois</span><span>env. 12 000 FCFA</span></th><th scope="col">Entreprise<span>Sur devis</span></th></tr></thead>
+        <tbody>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Usage</th></tr>
+          <tr><th scope="row">Nombre de questions</th><td>Limité</td><td class="cmp-main">Étendu</td><td>Sur mesure</td></tr>
+          <tr><th scope="row">Quota de documents</th><td>Limité</td><td class="cmp-main">Étendu</td><td>Sur mesure</td></tr>
+          <tr><th scope="row">Essai gratuit de 7 jours à l'inscription</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Réponses et analyses</th></tr>
+          <tr><th scope="row">Réponses citées, page à l'appui</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Comparer, chronologie, extraire</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Recherche approfondie, contradictions, ce qui a changé</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Export PDF, Word ou Markdown</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">IA et sources</th></tr>
+          <tr><th scope="row">IA locale, hors ligne</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">IA en ligne Archivexa</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Dossiers locaux et partagés</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">SharePoint, OneDrive, Google Drive, Notion</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Applications</th></tr>
+          <tr><th scope="row">Ragoria pour Windows</th><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td class="cmp-main"><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Ragoria pour Android, relié à votre serveur</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Non inclus">—</span></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Ragoria Server installé chez vous</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Non inclus">—</span></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr class="cmp-group"><th colspan="4" scope="colgroup">Organisation et contrôle</th></tr>
+          <tr><th scope="row">Utilisateurs, groupes et droits</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Non inclus">—</span></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Connexion unique et provisionnement SCIM</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Non inclus">—</span></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Journal d'audit et sauvegardes vérifiées</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Non inclus">—</span></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+          <tr><th scope="row">Formation des administrateurs</th><td><span class="cmp-no" aria-label="Non inclus">—</span></td><td class="cmp-main"><span class="cmp-no" aria-label="Non inclus">—</span></td><td><svg class="i" role="img" aria-label="Inclus"><use href="#i-check"/></svg></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+    <p class="plans-note">API Ragoria <span class="tag">En développement</span></p>
   </div>
 </section>
 
@@ -654,14 +804,14 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36">
       <p>Assistant documentaire édité par Archivexa.</p>
     </div>
-    <nav aria-label="Produit"><h2>Produit</h2><a href="#produit">Réponses citées</a><a href="#analyses">Analyses</a><a href="#droits">Radiographie des droits</a><a href="#securite">Sécurité</a></nav>
-    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="#essayer" data-demo>Démonstration en ligne</a><a href="#telecharger" data-download>Windows</a><a href="#telecharger" data-download-android>Android</a><a href="#offres">Offres</a></nav>
+    <nav aria-label="Produit"><h2>Produit</h2><a href="#produit">Réponses citées</a><a href="#analyses">Analyses</a><a href="#droits">Radiographie des droits</a><a href="#securite">Sécurité</a><a href="/connecteurs/">Connecteurs</a><a href="/developpeurs/">Développeurs</a></nav>
+    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="#essayer" data-demo>Démonstration en ligne</a><a href="#telecharger" data-download>Windows</a><a href="#telecharger" data-download-android>Android</a><a href="#offres">Tarifs</a></nav>
     <div><h2>Contact</h2><a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a></div>
   </div>
   <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d'Archivexa.</span><a href="#top">Haut de page</a></div>
 </footer>
 
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=16" defer></script>
 
 <!-- ——— Formulaire de téléchargement ——— -->
 <div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
@@ -762,6 +912,6 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     </div>
   </div>
 </div>
-<script src="download.js" defer></script>
+<script src="download.js?v=2" defer></script>
 </body>
 </html>
