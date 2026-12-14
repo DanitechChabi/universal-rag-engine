@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -99,6 +99,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <a class="brand" href="#top" aria-label="Ragoria, retour en haut de page"><img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36"></a>
     <nav class="nav-links" aria-label="Navigation principale">
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <a href="#securite">Sécurité</a>
       <a href="#offres">Tarifs</a>
       <a href="#telecharger">Applications</a>
@@ -140,13 +141,13 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
         </ul>
       </div>
       <div class="mega-col">
-        <p class="mega-h" id="mh-conn">Connecteurs<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <p class="mega-h" id="mh-conn"><a class="mega-h-link" href="/connecteurs/">Connecteurs</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul class="mega-conns" aria-labelledby="mh-conn">
-          <li><a href="#fonctionnement"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Dossiers partagés</a></li>
-          <li><a href="#fonctionnement"><img src="/media/logos/sharepoint.png" alt="" width="20" height="20" loading="lazy" decoding="async">SharePoint</a></li>
-          <li><a href="#fonctionnement"><img src="/media/logos/onedrive.png" alt="" width="20" height="20" loading="lazy" decoding="async">OneDrive</a></li>
-          <li><a href="#fonctionnement"><img src="/media/logos/google-drive.png" alt="" width="20" height="20" loading="lazy" decoding="async">Google Drive</a></li>
-          <li><a href="#fonctionnement"><img src="/media/logos/notion.png" alt="" width="20" height="20" loading="lazy" decoding="async">Notion</a></li>
+          <li><a href="/connecteurs/dossiers-partages/"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Dossiers partagés</a></li>
+          <li><a href="/connecteurs/sharepoint/"><img src="/media/logos/sharepoint.png" alt="" width="20" height="20" loading="lazy" decoding="async">SharePoint</a></li>
+          <li><a href="/connecteurs/onedrive/"><img src="/media/logos/onedrive.png" alt="" width="20" height="20" loading="lazy" decoding="async">OneDrive</a></li>
+          <li><a href="/connecteurs/google-drive/"><img src="/media/logos/google-drive.png" alt="" width="20" height="20" loading="lazy" decoding="async">Google Drive</a></li>
+          <li><a href="/connecteurs/notion/"><img src="/media/logos/notion.png" alt="" width="20" height="20" loading="lazy" decoding="async">Notion</a></li>
         </ul>
         <p class="mega-h" id="mh-soon">Bientôt<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul class="mega-conns mega-soon" aria-labelledby="mh-soon">
@@ -170,7 +171,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       </div>
     </div>
     <div class="mega-foot">
-      <a class="mega-foot-link" href="#faq">Questions fréquentes</a>
+      <span class="mega-foot-links"><a class="mega-foot-link" href="#faq">Questions fréquentes</a><a class="mega-foot-link" href="/connecteurs/">Tous les connecteurs</a></span>
       <div class="mega-foot-btns">
         <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
         <a class="btn btn-line btn-sm" href="#telecharger">Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
@@ -178,8 +179,40 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       </div>
     </div>
   </div>
+  <div class="mega mega-2" id="mega-dev">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-with">Développer avec<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-with">
+          <li class="mega-dev">API Ragoria<span class="tag">En développement</span></li>
+          <li><a href="/developpeurs/documentation/#connecteurs">Interface des connecteurs</a></li>
+          <li><a href="/developpeurs/architecture/#deploiement">Ragoria Server</a></li>
+          <li><a href="/developpeurs/documentation/#formats">Formats pris en charge</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-for">Pour les développeurs<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-for">
+          <li><a href="/developpeurs/technologies/">Technologies utilisées</a></li>
+          <li><a href="/developpeurs/documentation/">Documentation technique</a></li>
+          <li><a href="/developpeurs/architecture/">Architecture du système</a></li>
+          <li><a href="/developpeurs/architecture/#securite">Sécurité</a></li>
+          <li><a href="/connecteurs/">Connecteurs</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <a class="mega-foot-link" href="/developpeurs/">Vue d'ensemble</a>
+      <div class="mega-foot-btns">
+        <a class="btn btn-line btn-sm" href="/developpeurs/documentation/">Documentation technique</a>
+        <a class="btn btn-line btn-sm" href="/developpeurs/architecture/">Architecture</a>
+      </div>
+    </div>
+  </div>
   <div class="menu-mobile" id="menu-mobile" hidden>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a href="#securite">Sécurité</a><a href="#offres">Tarifs</a><a href="#telecharger">Applications</a><a href="#faq">Questions</a>
     <a class="btn btn-ink" href="#essayer" data-demo>Essayer la démo en ligne</a>
@@ -767,14 +800,14 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36">
       <p>Assistant documentaire édité par Archivexa.</p>
     </div>
-    <nav aria-label="Produit"><h2>Produit</h2><a href="#produit">Réponses citées</a><a href="#analyses">Analyses</a><a href="#droits">Radiographie des droits</a><a href="#securite">Sécurité</a></nav>
+    <nav aria-label="Produit"><h2>Produit</h2><a href="#produit">Réponses citées</a><a href="#analyses">Analyses</a><a href="#droits">Radiographie des droits</a><a href="#securite">Sécurité</a><a href="/connecteurs/">Connecteurs</a><a href="/developpeurs/">Développeurs</a></nav>
     <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="#essayer" data-demo>Démonstration en ligne</a><a href="#telecharger" data-download>Windows</a><a href="#telecharger" data-download-android>Android</a><a href="#offres">Tarifs</a></nav>
     <div><h2>Contact</h2><a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a></div>
   </div>
   <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d'Archivexa.</span><a href="#top">Haut de page</a></div>
 </footer>
 
-<script src="app.js?v=14" defer></script>
+<script src="app.js?v=15" defer></script>
 
 <!-- ——— Formulaire de téléchargement ——— -->
 <div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>

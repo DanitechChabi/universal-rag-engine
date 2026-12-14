@@ -1259,3 +1259,19 @@ html, body { overflow-x: clip; }
   .cmp-table td, .cmp-table thead th:not(:first-child) { width: 22%; }
   .cmp-group th { padding: 14px 14px 6px !important; }
 }
+
+/* Menu Développeurs : deux colonnes, sous son bouton */
+.mega-2 { width: min(600px, calc(100vw - 48px)); }
+.mega-2 .mega-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mega-2 .mega-foot-btns { flex-wrap: wrap; }
+.mega-h-link { color: inherit; }
+.mega-h-link:hover { color: var(--text); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.mega-foot-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+@media (max-width: 1060px) {
+  .mega-2 { width: auto; }
+  .mega-2 .mega-col:nth-child(n+3) { border-top: 0; }
+  .mega-2 .mega-foot-btns .btn { display: inline-flex; }
+}
+@media (max-width: 380px) {
+  .mega-2 .mega-cols { grid-template-columns: 1fr; }
+}
