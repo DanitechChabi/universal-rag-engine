@@ -200,7 +200,7 @@ def test_mail(body: TrialIn, user: CurrentUser = Depends(require(*ORG_ADMIN)),
                details={"type": "test", "domaine": _domain(to), "serveur": config.origin,
                         **({"motif": error} if error else {})})  # fmt: skip
     if error:
-        raise problem(502, "mail.failed", error)
+        raise problem(422, "mail.failed", error)
     return {"sent_to": to, "server": config.origin}
 
 

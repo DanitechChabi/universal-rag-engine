@@ -263,3 +263,15 @@ def test_google_cree_le_compte_a_la_premiere_connexion(env, smtp, database):
         assert not conn.execute(
             text("SELECT count(*) FROM users WHERE email LIKE :e"), {"e": f"intrus.{suffix}%"}
         ).scalar_one()
+
+
+def test_essai_refuse_renvoie_le_message_du_serveur(env, smtp):
+    """Échec d'essai : 422 et non 502, que les relais (Codespaces, Cloudflare) remplacent par leur page."""
+    c, admin = env["client"], env["admin_a"]
+    _configure(c, admin, smtp, port=1)  # aucun serveur n'écoute sur ce port
+    try:
+        r = c.post("/api/v1/admin/mail/test", headers=admin, json={"to": "essai@cabinet.example"})
+        assert r.status_code == 422 and r.json()["code"] == "mail.failed"
+        assert "Envoi impossible" in r.json()["title"]
+    finally:
+        assert c.put("/api/v1/admin/mail", headers=admin, json={"enabled": False}).status_code in (204, 422)

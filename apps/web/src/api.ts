@@ -65,6 +65,8 @@ export async function raw(path: string, init: RequestInit = {}, retry = true): P
       // réponse sans corps JSON
     }
     if (response.status === 401) throw new Unauthenticated();
+    // HTTP/2 n'a pas de texte de statut, et un relais peut remplacer le corps : jamais de message vide.
+    if (!title) title = `Le serveur n'a pas pu répondre (erreur ${response.status}). Réessayez dans un instant.`;
     throw new ApiError(response.status, code, title);
   }
   return response;
