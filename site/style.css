@@ -1283,3 +1283,18 @@ html, body { overflow-x: clip; }
 @media (max-width: 380px) {
   .mega-2 .mega-cols { grid-template-columns: 1fr; }
 }
+
+/* Sélecteur de langue sur téléphone étroit : seule la langue à ouvrir reste visible */
+@media (max-width: 430px) {
+  .nav-row { gap: 8px; }
+  .brand img { width: 94px; }
+  .nav-cta .btn { padding: 0 12px; font-size: 13.5px; }
+  .lang-sw .lang-on { display: none; }
+  .lang-sw span { min-width: 30px; }
+  .burger { width: 38px; }
+  .burger span { left: 10px; right: 10px; }
+}
+@media (max-width: 350px) {
+  .brand img { width: 84px; }
+  .nav-cta .btn { padding: 0 10px; font-size: 13px; }
+}
