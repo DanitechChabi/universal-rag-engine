@@ -308,6 +308,20 @@ Configuration (`config`) : `root_pages`, `max_pages`, `max_depth`. Identifiants 
 Limites : bases de données et tableaux non lus. Statut : **développé et testé contre un faux
 Notion ; non déclaré opérationnel avant un essai sur un vrai espace de travail.**
 
+## 7 bis. Connexion par lien (ADR-0071)
+
+Notion, Microsoft 365 et Google Workspace se relient aussi par un lien (`routes/connect.py`) :
+- **Notion** : OAuth d'intégration publique ; jeton et jeton de rafraîchissement chiffrés ; pages
+  racines = pages partagées dont le parent n'est pas partagé ; clé de reconnexion `workspace_id`.
+- **Microsoft 365** : consentement administrateur puis jeton d'application ; sites découverts par
+  `GET /sites/getAllSites` (sites personnels exclus) ; clé : locataire.
+- **Google Workspace** : OAuth web (PKCE, hors ligne) du compte administrateur ; le connecteur Google
+  Drive prend alors `auth: "oauth"` (jeton de rafraîchissement) au lieu de la délégation de compte
+  de service ; clé : domaine.
+
+Les faux serveurs (`fake_notion.py`, `fake_graph.py`) simulent l'échange de code et `getAllSites`
+(`tests/integration/test_connexion_par_lien.py`).
+
 ## 8. Radiographie des droits (ADR-0067)
 
 Pour toute source, `GET /sources/{id}/xray` montre qui, dans Ragoria, voit réellement chaque

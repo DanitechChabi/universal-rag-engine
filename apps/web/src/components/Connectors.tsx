@@ -162,44 +162,76 @@ export const CATALOG: CatalogEntry[] = [
   { kind: "mfiles", form: null, category: "ged" },
 ];
 
-/** Carte du catalogue : logo, nom, promesse, état (reliés, disponible, bientôt). */
+/** Carte du catalogue : logo, nom, promesse, état (reliés, disponible, bientôt).
+ * Avec `link` (ADR-0071), la carte entière est un lien : un clic conduit chez le service pour l'accord,
+ * puis Ragoria trouve seul ce qu'il peut lire. La saisie manuelle reste proposée sous la carte. */
 export function ConnectorCard({
   entry,
   connected,
   onAdd,
+  link,
   index = 0,
 }: {
   entry: CatalogEntry;
   connected: number;
   onAdd?: () => void;
+  link?: string;
   index?: number;
 }) {
   const style = { "--i": index } as CSSProperties;
   const info = c.catalog[entry.kind];
   const soon = entry.form === null;
-  const body = (
+  const body = (state: string, cls: string, meta = c.categories[entry.category]) => (
     <>
       <span className="connector-card-top">
         <ConnectorLogo kind={entry.kind} size="lg" />
-        <span className={`connector-state ${connected ? "is-on" : soon ? "is-soon" : ""}`}>
-          {connected ? c.connected(connected) : soon ? c.soon : c.available}
-        </span>
+        <span className={`connector-state ${cls}`}>{state}</span>
       </span>
       <span className="connector-name">{info.name}</span>
       <span className="connector-desc">{info.desc}</span>
-      <span className="connector-meta">{c.categories[entry.category]}</span>
+      <span className="connector-meta">{meta}</span>
     </>
   );
+  const plain = body(connected ? c.connected(connected) : soon ? c.soon : c.available, connected ? "is-on" : soon ? "is-soon" : "");
+  if (link && !soon) {
+    return (
+      <div className="connector-slot" style={style}>
+        <a
+          className="connector-card is-link"
+          href={link}
+          aria-label={c.connectLink(info.name)}
+          title={c.linkHint}
+          onClick={(e) => e.currentTarget.setAttribute("data-leaving", "")} // trait d'or pendant le départ vers le service
+        >
+          {body(
+            connected ? c.connected(connected) : c.oneClick,
+            connected ? "is-on" : "is-link",
+            connected ? `${c.categories[entry.category]} · ${c.oneClick}` : c.categories[entry.category], // l'accès rapide reste dit
+          )}
+          <span className="connector-go" aria-hidden>
+            <svg viewBox="0 0 24 24" width="14" height="14">
+              <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        </a>
+        {onAdd && (
+          <button type="button" className="connector-manual" aria-label={c.manualLabel(info.add)} onClick={onAdd}>
+            {c.manual}
+          </button>
+        )}
+      </div>
+    );
+  }
   if (soon || !onAdd) {
     return (
       <div className={`connector-card ${soon ? "is-soon" : ""}`} style={style} aria-disabled={soon || undefined}>
-        {body}
+        {plain}
       </div>
     );
   }
   return (
     <button type="button" className="connector-card" style={style} aria-label={info.add} onClick={onAdd}>
-      {body}
+      {plain}
       <span className="connector-add" aria-hidden>
         +
       </span>

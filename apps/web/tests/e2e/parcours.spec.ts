@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -1921,4 +1921,166 @@ test("entreprise : réglages de l'annuaire au téléphone (ADR-0064)", async ({ 
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${process.env.URAG_SHOTS}/entreprise-telephone.png`, fullPage: true });
   }
+});
+
+test("connecteurs en un clic : application déclarée, accord chez Notion, retour guidé, pages fermées puis ouvertes (ADR-0071)", async ({ browser }) => {
+  // Sans service worker : le départ vers Notion doit passer par l'interception du test.
+  const page = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  // Sans application déclarée : la carte ouvre le formulaire manuel, comme avant.
+  await expect(page.getByRole("button", { name: "Ajouter Notion", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connecter Notion en un clic" })).toHaveCount(0);
+
+  // L'administrateur déclare l'application une fois (Administration → Connexion).
+  await page.goto("/administration?onglet=connexion");
+  const apps = page.getByRole("region", { name: "Applications des connecteurs" });
+  const app = apps.getByRole("group", { name: "Notion" });
+  await expect(app.getByText("À déclarer", { exact: true })).toBeVisible();
+  await expect(app.getByText("/api/v1/sources/connect/notion/callback")).toBeVisible();
+  await app.getByLabel("Identifiant de l'application Notion").fill(info().notion_app.client_id);
+  await app.getByLabel("Secret de l'application").fill(info().notion_app.client_secret);
+  await app.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(app.getByText("Application Notion enregistrée.")).toBeVisible();
+  await expect(app.getByText("Prête", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(info().notion_app.client_secret); // jamais réaffiché
+  await expect(app.getByLabel("Secret de l'application")).toHaveAttribute("placeholder", /enregistré/);
+
+  // Chez Notion, la personne choisit ses pages puis accepte : simulé ici par le retour avec un code.
+  // (Playwright n'intercepte pas la cible d'une redirection : on prend la réponse de Ragoria et l'on suit soi-même.)
+  let asked: URL | null = null;
+  await page.route("**/api/v1/sources/connect/notion", async (route) => {
+    const answer = await route.fetch({ maxRedirects: 0 });
+    asked = new URL(answer.headers()["location"]!);
+    expect(asked.origin + asked.pathname).toBe("https://api.notion.com/v1/oauth/authorize");
+    const back = new URL(asked.searchParams.get("redirect_uri")!);
+    back.searchParams.set("code", info().notion_code);
+    back.searchParams.set("state", asked.searchParams.get("state")!);
+    await route.fulfill({ status: 302, headers: { location: back.toString(), "set-cookie": answer.headers()["set-cookie"]! } });
+  });
+  await page.goto("/connecteurs");
+  const card = page.getByRole("link", { name: "Connecter Notion en un clic" });
+  await expect(card).toHaveAttribute("href", "/api/v1/sources/connect/notion");
+  await expect(card).toContainText(/en un clic/i); // badge, ou mention discrète si Notion est déjà relié
+  await expect(page.getByRole("button", { name: "Ajouter Notion manuellement" })).toBeVisible(); // saisie manuelle toujours possible
+  await card.click();
+  await expect(page).toHaveURL(/\/connecteurs$/); // l'adresse redevient propre
+  expect(asked!.searchParams.get("owner")).toBe("user");
+  expect(asked!.searchParams.get("client_id")).toBe(info().notion_app.client_id);
+  const banner = page.getByRole("status").filter({ hasText: "Notion est relié" });
+  await expect(banner).toContainText("restent fermées tant que vous n'avez pas choisi qui les voit");
+  const row = page.getByRole("row", { name: /Notion · Cabinet Démo/ });
+  await expect(row).toHaveClass(/is-arrived/);
+
+  // Un retour refusé ou expiré s'explique simplement, sans rien enregistrer.
+  await page.goto("/connecteurs?connexion=expired&service=notion");
+  await expect(page.getByRole("status").filter({ hasText: "Le lien a expiré" })).toBeVisible();
+  await page.goto("/connecteurs?connexion=refused&service=microsoft365");
+  await expect(page.getByRole("status").filter({ hasText: "L'accès à SharePoint / OneDrive n'a pas été accordé" })).toBeVisible();
+
+  // « Choisir qui voit ces pages » ouvre la source : on l'ouvre aux personnes autorisées sur l'espace.
+  const id = (await row.getByRole("link").first().getAttribute("href"))!.split("source=")[1]!;
+  await page.goto(`/connecteurs?connexion=ok&service=notion&source=${id}`);
+  await page.getByRole("button", { name: "Choisir qui voit ces pages" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await expect(edit.getByLabel(/Les personnes autorisées sur l'espace/)).not.toBeChecked(); // fermé par défaut
+  await edit.getByLabel(/Les personnes autorisées sur l'espace/).check();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("row", { name: /Notion · Cabinet Démo/ })).toBeVisible();
+
+  // Retirer l'application referme la connexion par lien.
+  await page.goto("/administration?onglet=connexion");
+  await app.getByRole("button", { name: "Retirer" }).click();
+  await expect(app.getByText("À déclarer", { exact: true })).toBeVisible();
+  await page.goto("/connecteurs");
+  await expect(page.getByRole("link", { name: "Connecter Notion en un clic" })).toHaveCount(0);
+});
+
+/** Courriels reçus par le faux serveur SMTP du serveur de test (ADR-0072). */
+type Sent = { to: string; subject: string; text: string };
+function outbox(): Sent[] {
+  const dir = info().outbox;
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf-8")) as Sent);
+}
+async function lastMailTo(to: string): Promise<Sent> {
+  let found: Sent | undefined;
+  await expect.poll(() => (found = outbox().filter((x) => x.to === to).at(-1)), { timeout: 10_000 }).toBeTruthy();
+  return found!;
+}
+
+test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de passe oublié avec mot-sceau (ADR-0072)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const card = page.getByRole("region", { name: "Courriels automatiques" });
+  await expect(card.getByText("désactivés", { exact: true })).toBeVisible(); // fermé par défaut
+  await card.getByLabel("Serveur SMTP").fill("127.0.0.1");
+  await card.getByLabel("Port", { exact: true }).fill(String(info().smtp_port));
+  await card.getByLabel("Chiffrement").selectOption("none");
+  await expect(card.getByLabel("Mot de passe du serveur")).toBeDisabled(); // jamais de mot de passe en clair
+  await card.getByLabel("Adresse d'expédition").fill("ragoria@cabinet.example");
+  await card.getByLabel(/Envoyer les courriels automatiques/).check();
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByText("actifs", { exact: true })).toBeVisible();
+  await card.getByLabel(/Adresse de l'essai/).fill("essai@cabinet.example");
+  await card.getByRole("button", { name: "Envoyer un essai" }).click();
+  await expect(card.getByText(/Courriel d'essai envoyé à essai@cabinet.example/)).toBeVisible();
+  expect((await lastMailTo("essai@cabinet.example")).subject).toBe("Ragoria — courriel d'essai");
+
+  // Nouveau compte sans mot de passe : la personne choisit le sien par le lien du courriel de bienvenue.
+  const who = `lea.${Date.now().toString(36)}`;
+  const address = `${who}@cabinet.example`;
+  await page.goto("/administration?onglet=utilisateurs");
+  await page.getByLabel("Identifiant", { exact: true }).fill(who);
+  await page.getByLabel("Nom", { exact: true }).fill("Léa Bernard");
+  await page.getByLabel("Courriel", { exact: true }).fill(address);
+  await expect(page.getByLabel(/Mot de passe initial \(facultatif/)).not.toHaveAttribute("required", "");
+  await expect(page.getByLabel(/Envoyer le courriel de bienvenue/)).toBeChecked();
+  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await expect(page.getByText(`Compte créé. Le courriel de bienvenue part vers ${address}.`)).toBeVisible();
+  const welcome = await lastMailTo(address);
+  expect(welcome.subject).toContain("Bienvenue sur Ragoria");
+  const link = /https?:\/\/\S+#recuperation=\S+/.exec(welcome.text)![0];
+  expect(new URL(link).hash).toContain("code="); // le code voyage après « # » : jamais envoyé au serveur
+
+  const newcomer = await (await browser.newContext()).newPage();
+  await newcomer.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
+  await newcomer.goto(link.replace(/^https?:\/\/[^/]+/, ""));
+  await expect(newcomer.getByRole("heading", { name: "Choisissez votre mot de passe" })).toBeVisible();
+  await expect(newcomer).not.toHaveURL(/code=/); // effacé de l'adresse dès la lecture
+  await expect(newcomer.getByLabel("Identifiant")).toHaveValue(who);
+  await newcomer.getByLabel(/^Nouveau mot de passe/).fill("Un-mot-de-passe-solide-2026");
+  await newcomer.getByLabel(/Confirm/).fill("Un-mot-de-passe-solide-2026");
+  await newcomer.getByRole("button", { name: /Changer|Enregistrer|Valider/ }).click();
+  await expect(newcomer.getByText("Mot de passe modifié. Vous pouvez vous connecter.")).toBeVisible();
+  await newcomer.getByLabel("Identifiant").fill(who);
+  await newcomer.getByLabel("Mot de passe", { exact: true }).fill("Un-mot-de-passe-solide-2026");
+  await newcomer.getByRole("button", { name: "Se connecter" }).click();
+  await expect(newcomer.getByLabel("Posez votre question…")).toBeVisible();
+
+  // Mot de passe oublié : le mot-sceau affiché à l'écran est celui du courriel.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
+  await visitor.goto("/connexion");
+  await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  const form = visitor.getByRole("form", { name: "Recevoir un lien par courriel" });
+  await form.getByLabel("Identifiant").fill(who);
+  await form.getByRole("button", { name: "M'envoyer un lien" }).click();
+  const sealLabel = await form.getByLabel(/^Mot-sceau/).getAttribute("aria-label");
+  const seal = sealLabel!.replace("Mot-sceau : ", "").replaceAll(" ", "");
+  await expect.poll(() => outbox().filter((x) => x.to === address).at(-1)?.subject).toBe(`Ragoria — mot de passe (${seal})`);
+  await expect(visitor.getByRole("heading", { name: "Vous avez un code ?" })).toBeVisible();
+
+  // Couper les courriels : l'écran de connexion revient au code remis par l'administrateur.
+  await page.goto("/administration?onglet=connexion");
+  await card.getByLabel(/Envoyer les courriels automatiques/).uncheck();
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByText("désactivés", { exact: true })).toBeVisible();
+  await visitor.goto("/connexion");
+  await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await expect(visitor.getByRole("heading", { name: "Récupération de compte" })).toBeVisible();
+  await expect(visitor.getByRole("form", { name: "Recevoir un lien par courriel" })).toHaveCount(0);
 });

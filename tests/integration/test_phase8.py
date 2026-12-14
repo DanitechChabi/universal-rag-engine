@@ -305,7 +305,13 @@ def test_14_ecran_de_connexion_public(env):
     dans cette base de test : aucun nom affiché (on ne révèle pas les organisations hébergées)."""
     r = env["client"].get("/api/v1/auth/login-page")
     assert r.status_code == 200
-    assert r.json() == {"organization": None, "recovery": {"enabled": True, "help": None}, "oauth": [], "sso": None}
+    assert r.json() == {
+        "organization": None,
+        "recovery": {"enabled": True, "help": None},
+        "mail_reset": False,
+        "oauth": [],
+        "sso": None,
+    }
 
 
 def test_15_recuperation_de_compte_par_code(env, database):

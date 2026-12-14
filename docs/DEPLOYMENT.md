@@ -304,6 +304,31 @@ Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.
 Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle
 complet quotidien).
 
+### 6.2 Connexion des connecteurs par un lien (ADR-0071)
+
+Facultatif. L'installation peut fournir à toutes les organisations les applications des services
+(sinon chaque organisation les déclare dans Administration → Connexion) :
+
+```
+URAG_CONNECT_NOTION_CLIENT_ID=            URAG_CONNECT_NOTION_CLIENT_SECRET=
+URAG_CONNECT_MICROSOFT365_CLIENT_ID=      URAG_CONNECT_MICROSOFT365_CLIENT_SECRET=
+URAG_CONNECT_GOOGLE_DRIVE_CLIENT_ID=      URAG_CONNECT_GOOGLE_DRIVE_CLIENT_SECRET=
+```
+
+Adresse de retour à déclarer chez chaque service :
+`<URAG_PUBLIC_URL>/api/v1/sources/connect/<notion|microsoft365|google_drive>/callback`.
+Les secrets restent dans `urag.env` (droits 600), jamais dans Git.
+
+### 6.3 Courriels automatiques (ADR-0072)
+
+Chaque organisation règle son serveur dans **Administration → Connexion → Courriels
+automatiques**. Un serveur commun à l'installation peut aussi être déclaré dans `urag.env` :
+`URAG_SMTP_HOST`, `URAG_SMTP_PORT` (587), `URAG_SMTP_SECURITY` (`starttls`, `ssl` ou `none`),
+`URAG_SMTP_USERNAME`, `URAG_SMTP_PASSWORD`, `URAG_SMTP_FROM`, `URAG_SMTP_FROM_NAME`, et la durée
+du lien de bienvenue `URAG_WELCOME_LINK_TTL_HOURS` (72). L'API doit joindre le serveur SMTP (sortie
+sur le port choisi). `URAG_PUBLIC_URL` sert à construire les liens envoyés. Aucun courriel dans
+l'application de bureau.
+
 ---
 
 ## 7. Supervision

@@ -2,7 +2,7 @@ import { GitHubMark, GoogleMark } from "../components/BrandIcons";
 import { LoginStory } from "../components/LoginStory";
 import { LoginVideo } from "../components/LoginVideo";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
 import { isAndroidApp } from "../android";
 import { api, ApiError } from "../api";
@@ -16,8 +16,19 @@ export function Login() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [mode, setMode] = useState<"login" | "recover">("login");
+  // Lien reçu par courriel (ADR-0072) : « /connexion#recuperation=<identifiant>&code=<code> ». Le code voyage
+  // après « # » : il n'atteint jamais le serveur ; on l'efface de l'adresse dès la lecture.
+  const [prefill] = useState(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1));
+    const who = h.get("recuperation");
+    const code = h.get("code");
+    if (!who || !code) return null;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    return { login: who, code };
+  });
+  const [mode, setMode] = useState<"login" | "recover">(prefill ? "recover" : "login");
   const [notice, setNotice] = useState<string | null>(null);
+  const [seal, setSeal] = useState<string | null>(null); // mot-sceau du courriel attendu
   const page = useQuery({
     queryKey: ["login-page"],
     queryFn: () =>
@@ -26,6 +37,7 @@ export function Login() {
         recovery: { enabled: boolean; help: string | null };
         oauth?: string[];
         sso?: { label: string; required: boolean } | null;
+        mail_reset?: boolean;
       }>("/auth/login-page"),
     retry: false,
   });
@@ -71,6 +83,25 @@ export function Login() {
       else if (err.status === 429) setError(t.login.tooMany);
       else if (err.code === "auth.sso_required") setError(t.login.ssoRequired);
       else setError(t.login.invalid);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function askLink(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setPending(true);
+    setError(null);
+    try {
+      const r = await api<{ seal: string }>("/auth/forgot", {
+        method: "POST",
+        body: JSON.stringify({ login: form.get("login") }),
+      });
+      setSeal(r.seal);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429) setError(t.login.tooMany);
+      else setError(t.login.unavailable);
     } finally {
       setPending(false);
     }
@@ -147,14 +178,43 @@ export function Login() {
       <main className="login-page">
         {aside}
         <div className="login-main" key="recover">
+        {page.data?.mail_reset && !prefill && (
+          <form className="login-card mail-reset" onSubmit={askLink} aria-labelledby="mail-title">
+            <h1 id="mail-title">{t.login.mailTitle}</h1>
+            {seal ? (
+              <div className="seal" role="status">
+                <p>{t.login.mailSent}</p>
+                <p className="seal-word" aria-label={t.login.sealLabel(seal)}>
+                  {seal.split("").map((ch, i) => (
+                    <span key={i} style={{ "--i": i } as CSSProperties}>
+                      {ch}
+                    </span>
+                  ))}
+                </p>
+                <p className="small muted">{t.login.sealHelp}</p>
+              </div>
+            ) : (
+              <>
+                <p className="small muted">{t.login.mailHelp}</p>
+                <div className="field">
+                  <label htmlFor="m-login">{t.login.login}</label>
+                  <input className="input" id="m-login" name="login" autoComplete="username" required autoFocus />
+                </div>
+                <button className="btn btn-primary" type="submit" disabled={pending}>
+                  {t.login.mailSubmit}
+                </button>
+              </>
+            )}
+          </form>
+        )}
         <form
           className="login-card"
           onSubmit={submitRecovery}
           aria-labelledby="recover-title"
         >
-          <h1 id="recover-title">{t.login.recoveryTitle}</h1>
+          <h1 id="recover-title">{prefill ? t.login.chooseTitle : page.data?.mail_reset ? t.login.codeTitle : t.login.recoveryTitle}</h1>
           <p className="small muted">
-            {recovery?.help || t.login.recoveryHelp}
+            {prefill ? t.login.chooseHelp : page.data?.mail_reset ? t.login.codeHelp : recovery?.help || t.login.recoveryHelp}
           </p>
           {error && (
             <div className="alert alert-error" role="alert">
@@ -169,7 +229,9 @@ export function Login() {
               name="login"
               autoComplete="username"
               required
-              autoFocus
+              autoFocus={!page.data?.mail_reset || !!prefill}
+              defaultValue={prefill?.login}
+              readOnly={!!prefill}
             />
           </div>
           <div className="field">
@@ -181,6 +243,7 @@ export function Login() {
               autoComplete="one-time-code"
               required
               maxLength={40}
+              defaultValue={prefill?.code}
             />
           </div>
           <div className="field">

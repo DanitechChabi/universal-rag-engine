@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { api, del, post } from "../api";
+import { API, api, del, post } from "../api";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
@@ -23,6 +23,34 @@ const s = t.sources;
 
 const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion"]);
 
+/** Retour d'une connexion par lien (ADR-0071) : « /connecteurs?connexion=ok&service=notion&source=… ». */
+type Back = { reason: string; service: string; source: string | null };
+
+function backText(b: Back): { tone: "ok" | "error" | "warn"; text: string } {
+  const c = t.connectors.back;
+  const svc = t.connectors.catalog[b.service]?.name ?? b.service;
+  switch (b.reason) {
+    case "ok":
+      return { tone: "ok", text: c.ok(svc) };
+    case "updated":
+      return { tone: "ok", text: c.updated(svc) };
+    case "expired":
+      return { tone: "warn", text: c.expired };
+    case "refused":
+      return { tone: "warn", text: c.refused(svc) };
+    case "pending":
+      return { tone: "warn", text: c.pending };
+    case "scope":
+      return { tone: "warn", text: c.scope(svc) };
+    case "unverified":
+      return { tone: "error", text: c.unverified };
+    case "empty":
+      return { tone: "warn", text: c.empty(svc) };
+    default:
+      return { tone: "error", text: c.error(svc) };
+  }
+}
+
 export function Sources() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
@@ -31,6 +59,19 @@ export function Sources() {
   // « /connecteurs?ajouter=notion » (depuis Paramètres) : ouvre directement le formulaire de ce connecteur.
   const [params, setParams] = useSearchParams();
   const wanted = params.get("ajouter");
+  const [back, setBack] = useState<Back | null>(null);
+  const reason = params.get("connexion");
+  useEffect(() => {
+    if (!reason) return;
+    setBack({ reason, service: params.get("service") ?? "", source: params.get("source") });
+    setParams({}, { replace: true }); // l'adresse redevient propre : recharger ne rejoue pas le message
+  }, [reason, params, setParams]);
+  const links = useQuery({
+    queryKey: ["sources-connect"],
+    queryFn: () => api<{ items: { kind: string; available: boolean }[] }>("/sources/connect"),
+    staleTime: 60_000,
+  });
+  const linkable = new Set(links.data?.items.filter((i) => i.available).map((i) => i.kind));
   useEffect(() => {
     const entry = CATALOG.find((e) => e.kind === wanted && e.form);
     if (entry) {
@@ -98,6 +139,7 @@ export function Sources() {
                 index={i}
                 connected={counts[entry.kind] ?? 0}
                 onAdd={entry.form ? () => setForm(entry.form) : undefined}
+                link={linkable.has(entry.kind) ? `${API}/sources/connect/${entry.kind}` : undefined}
               />
             ))}
           </div>
@@ -120,10 +162,29 @@ export function Sources() {
           onCancel={() => setForm(null)}
           onDone={(text) => {
             setForm(null);
+            setBack(null);
             setNotice({ tone: "ok", text });
             void refresh();
           }}
         />
+      )}
+      {back && form === null && (
+        <div className={`alert alert-${backText(back).tone} connect-back`} role="status">
+          <p>
+            {backText(back).text}
+            {back.service === "notion" && back.reason === "ok" && <> {t.connectors.back.notionClosed}</>}
+          </p>
+          <div className="row-actions">
+            {back.service === "notion" && back.source && (back.reason === "ok" || back.reason === "updated") && (
+              <button className="btn small" type="button" onClick={() => setForm(back.source)}>
+                {t.connectors.back.notionOpen}
+              </button>
+            )}
+            <button className="btn btn-ghost small" type="button" onClick={() => setBack(null)}>
+              {t.connectors.back.dismiss}
+            </button>
+          </div>
+        </div>
       )}
       {notice && (
         <div className={`alert alert-${notice.tone}`} role="status">
@@ -154,7 +215,7 @@ export function Sources() {
               </tr>
             )}
             {sources.data?.items.map((src) => (
-              <tr key={src.id}>
+              <tr key={src.id} className={back?.source === src.id ? "is-arrived" : undefined}>
                 <td>
                   <div className="source-name">
                     <FreshLogo kind={src.kind} lastSync={src.last_sync_at} status={src.enabled ? src.status : "disabled"} />

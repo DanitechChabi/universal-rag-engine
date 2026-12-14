@@ -23,10 +23,11 @@ from typing import Literal
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from urag_core.ai.catalog import read_secret
 from urag_core.audit import record
 from urag_core.sso import (
@@ -191,6 +192,7 @@ def _verified_email(provider: str, client: httpx.Client, token: str) -> tuple[st
 def callback(
     provider: Provider,
     request: Request,
+    background: BackgroundTasks,
     code: str | None = Query(default=None, max_length=2000),
     state_param: str | None = Query(default=None, alias="state", max_length=200),
     error: str | None = Query(default=None, max_length=200),
@@ -257,6 +259,10 @@ def callback(
             {"e": email},
         ).all()
         account = accounts[0] if len(accounts) == 1 else None
+        created = False
+        if not accounts and provider == "google" and config.get("jit") and domains:
+            # Création à la première connexion (ADR-0072) : domaines autorisés obligatoires, rôle « user ».
+            account, created = _create_google_account(conn, org_id, email), True
         if account is None or account.status != "active":
             record(
                 conn, org_id, "auth.login", outcome="failure", ip=ip,
@@ -267,11 +273,49 @@ def callback(
             return _back("locked")
         conn.execute(text("UPDATE users SET last_login_at = now() WHERE id = :u"), {"u": account.id})
         access, refresh, _ = _open_session(conn, state, org_id, account.id, uuid.uuid4(), request)
-        record(conn, org_id, "auth.login", actor=account.id, ip=ip, details={"methode": provider})
+        record(conn, org_id, "auth.login", actor=account.id, ip=ip, details={"methode": provider, "cree": created})
+        if created:
+            _google_welcome(conn, request, background, state, org_id, account.id, email)
     response = RedirectResponse("/", status_code=303)
     response.delete_cookie(STATE_COOKIE, path=STATE_PATH)
     _set_cookies(response, state, access, refresh)
     return response
+
+
+def _create_google_account(conn, org_id, email: str):
+    try:
+        check_limit(conn, "users")
+    except HTTPException:
+        return None  # licence pleine : refus « no_account », comme sans création
+    try:
+        with conn.begin_nested():  # identifiant pris ailleurs sur l'installation : refus, sans tout annuler
+            user_id = conn.execute(
+                text("INSERT INTO users (org_id, login, display_name, email) VALUES (:o, :l, :n, :e) RETURNING id"),
+                {"o": org_id, "l": email, "n": email.split("@")[0], "e": email},
+            ).scalar_one()
+    except IntegrityError:
+        return None
+    conn.execute(
+        text("INSERT INTO user_roles (org_id, user_id, role) VALUES (:o, :u, 'user')"), {"o": org_id, "u": user_id}
+    )
+    record(conn, org_id, "user.create", actor=user_id, target_type="user", target_id=str(user_id),
+           details={"methode": "google", "roles": ["user"]})  # fmt: skip
+    return conn.execute(
+        text("SELECT id, status::text AS status, locked_until FROM users WHERE id = :u"), {"u": user_id}
+    ).first()
+
+
+def _google_welcome(conn, request, background, state: AppState, org_id, user_id, email: str) -> None:
+    from urag_core import mail as mailer
+
+    from . import mail as mailroute
+
+    config = mailroute.mail_config(conn, state, org_id)
+    if config is None or not mailer.valid_email(email):
+        return
+    message = mailer.google_welcome(org=mailroute.org_name(conn, org_id), to=email, name=email.split("@")[0],
+                                    app_url=mailroute.app_url(request, state))  # fmt: skip
+    mailroute.deliver(background, state, org_id, config, message, actor=user_id)
 
 
 def _oidc_callback(request: Request, state: AppState, org_id: uuid.UUID, config: dict, secret: str, code: str,
@@ -383,6 +427,7 @@ def list_providers(
                     "allowed_domains": config.get("allowed_domains") or [],
                     "redirect_uri": redirect_uri(request, state, provider),
                     "drive_personal": bool(config.get("drive_personal")) if provider == "google" else None,
+                    "jit": bool(config.get("jit")) if provider in ("google", "oidc") else None,
                     "drive_redirect_uri": (
                         f"{(state.settings.public_url or str(request.base_url)).rstrip('/')}"
                         "/api/v1/me/google-drive/callback"
@@ -438,6 +483,12 @@ def update_provider(
         extra: dict = {}
         if provider == "oidc":
             extra = _oidc_settings(state, body, current)
+        elif provider == "google":
+            if body.jit and not body.allowed_domains:
+                raise problem(
+                    422, "sso.jit_domains", "La création à la première connexion exige des domaines autorisés"
+                )
+            extra = {"jit": body.jit}  # création du compte à la première connexion Google (ADR-0072)
         value = {
             "enabled": body.enabled,
             "client_id": body.client_id.strip(),
@@ -464,6 +515,7 @@ def update_provider(
                 "domaines": body.allowed_domains,
                 "secret_change": bool(body.client_secret),
                 **({"creation": body.jit, "obligatoire": body.enforce} if provider == "oidc" else {}),
+                **({"creation": body.jit} if provider == "google" else {}),
             },
         )
 

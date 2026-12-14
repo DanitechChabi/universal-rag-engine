@@ -143,6 +143,12 @@ class FakeGraph:
         keep = "&".join(f"{k}={v}" for k, v in q.items() if k not in ("$skiptoken", "$select", "$top"))
         page_url = f"{base}?{keep}" if keep else base
 
+        if path == "/sites/getAllSites":  # ADR-0071 : découverte des sites après le consentement
+            values = [{"id": v["id"], "displayName": v["displayName"], "isPersonalSite": False,
+                       "webUrl": f"https://{h}/{p}".rstrip("/")} for (h, p), v in self.sites.items()]  # fmt: skip
+            values.append({"id": "contoso-my.sharepoint.com,p1,w1", "displayName": "Alice", "isPersonalSite": True,
+                           "webUrl": "https://contoso-my.sharepoint.com/personal/alice_contoso_com"})  # fmt: skip
+            return self._page(values, page_url, skip, {})
         if path.startswith("/sites/") and ":/" in path:
             host, rel = path.removeprefix("/sites/").split(":/", 1)
             site = self.sites.get((host, rel.strip("/")))

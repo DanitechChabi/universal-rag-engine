@@ -17,15 +17,18 @@ import json
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from urag_core import mail as mailer
 from urag_core.audit import record
 from urag_core.security import WeakPasswordError
 
 from ..deps import ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
+from . import mail as mailroute
 from .auth import _client_ip, check_ip_limit
 
 router = APIRouter(tags=["auth"])
@@ -53,6 +56,10 @@ def login_page(state: AppState = Depends(get_state)):
     with state.db.anonymous() as conn:
         row = conn.execute(text("SELECT org_id, organization, recovery, oauth FROM urag_login_page()")).first()
     sso: dict = {}
+    mail_reset = False
+    if row is not None:
+        with state.db.org(row.org_id) as conn:
+            mail_reset = mailroute.mail_config(conn, state, row.org_id) is not None
     if row is not None and "oidc" in (row.oauth or []):
         from .oauth import sso_settings
 
@@ -63,6 +70,8 @@ def login_page(state: AppState = Depends(get_state)):
         "recovery": _recovery(row.recovery if row else None),
         "oauth": list(row.oauth or []) if row else [],  # fournisseurs d'identité externes activés (ADR-0031)
         "sso": sso or None,  # annuaire d'entreprise (ADR-0064) : {label, required}
+        # Mot de passe oublié par courriel (ADR-0072) : seulement si un serveur de courriel est actif.
+        "mail_reset": bool(mail_reset and _recovery(row.recovery if row else None)["enabled"]),
     }
 
 
@@ -100,8 +109,6 @@ def issue_code(
     user_id: uuid.UUID, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
 ):
     """Code à usage unique, affiché une seule fois à l'administrateur."""
-    code = "-".join("".join(secrets.choice(ALPHABET) for _ in range(4)) for _ in range(3))
-    expires = datetime.now(UTC) + timedelta(minutes=state.settings.password_reset_ttl_minutes)
     with state.db.org(user.org_id) as conn:
         target = conn.execute(
             text("""SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id = u.id AND role = 'super_admin') AS sa
@@ -119,14 +126,7 @@ def issue_code(
         )
         if not recovery["enabled"]:
             raise problem(409, "recovery.disabled", "La récupération de compte est désactivée pour l'organisation")
-        conn.execute(
-            text("UPDATE password_resets SET used_at = now() WHERE user_id = :u AND used_at IS NULL"), {"u": user_id}
-        )
-        conn.execute(
-            text("""INSERT INTO password_resets (org_id, user_id, code_hash, expires_at, created_by)
-                    VALUES (:o, :u, :h, :e, :by)"""),
-            {"o": user.org_id, "u": user_id, "h": _hash(code), "e": expires, "by": user.user_id},
-        )
+        code, expires = new_code(conn, user.org_id, user_id, state.settings.password_reset_ttl_minutes, user.user_id)
         record(
             conn,
             user.org_id,
@@ -136,6 +136,82 @@ def issue_code(
             target_id=str(user_id),
         )
     return {"code": code, "expires_at": expires}
+
+
+def new_code(conn, org_id, user_id, minutes: int, created_by=None) -> tuple[str, datetime]:
+    """Code à usage unique (≈ 60 bits) ; seul son hachage est gardé ; il annule les codes précédents."""
+    code = "-".join("".join(secrets.choice(ALPHABET) for _ in range(4)) for _ in range(3))
+    expires = datetime.now(UTC) + timedelta(minutes=minutes)
+    conn.execute(
+        text("UPDATE password_resets SET used_at = now() WHERE user_id = :u AND used_at IS NULL"), {"u": user_id}
+    )
+    conn.execute(
+        text("""INSERT INTO password_resets (org_id, user_id, code_hash, expires_at, created_by)
+                VALUES (:o, :u, :h, :e, :by)"""),
+        {"o": org_id, "u": user_id, "h": _hash(code), "e": expires, "by": created_by},
+    )
+    return code, expires
+
+
+def reset_link(base: str, login: str, code: str) -> str:
+    """Le code voyage après « # » : il n'est jamais envoyé au serveur ni écrit dans ses journaux."""
+    return f"{base}/connexion#recuperation={quote(login, safe='')}&code={code}"
+
+
+SELF_SERVICE_PER_HOUR = 3  # courriels « mot de passe oublié » par compte et par heure
+
+
+class ForgotIn(BaseModel):
+    login: str = Field(min_length=1, max_length=120)
+
+
+@router.post("/auth/forgot", status_code=202)
+def forgot(body: ForgotIn, request: Request, background: BackgroundTasks, state: AppState = Depends(get_state)):
+    """Mot de passe oublié par courriel (ADR-0072).
+
+    La réponse est la même que le compte existe ou non (on ne révèle pas qui a un compte) ; elle porte
+    le **mot-sceau** que le courriel reprendra, pour reconnaître un vrai courriel de Ragoria.
+    """
+    seal = secrets.choice(mailer.SEALS)
+    ip = _client_ip(request)
+    with state.db.anonymous() as conn:
+        check_ip_limit(conn, state, ip)
+        account = conn.execute(text("SELECT * FROM urag_auth_lookup(:l)"), {"l": body.login.strip()}).first()
+    answer = {"seal": seal}
+    if account is None:
+        return answer
+    with state.db.org(account.org_id) as conn:
+        person = mailroute.user_contact(conn, account.user_id)
+        config = mailroute.mail_config(conn, state, account.org_id)
+        enabled = _recovery(
+            conn.execute(
+                text("SELECT value FROM settings WHERE org_id = :o AND key = :k"), {"o": account.org_id, "k": SETTING}
+            ).scalar_one_or_none()
+        )["enabled"]
+        recent = conn.execute(
+            text("""SELECT count(*) FROM password_resets WHERE user_id = :u AND created_by IS NULL
+                    AND created_at > now() - interval '1 hour'"""),
+            {"u": account.user_id},
+        ).scalar_one()
+        motif = None
+        if config is None or not enabled:
+            motif = "indisponible"
+        elif person is None or person.status != "active" or not mailer.valid_email(person.email):
+            motif = "sans_adresse"
+        elif recent >= SELF_SERVICE_PER_HOUR:
+            motif = "trop_de_demandes"
+        record(conn, account.org_id, "auth.password_reset_requested", actor=account.user_id, ip=ip,
+               outcome="failure" if motif else "success", details={"motif": motif} if motif else None)  # fmt: skip
+        if motif:
+            return answer
+        code, expires = new_code(conn, account.org_id, account.user_id, state.settings.password_reset_ttl_minutes)
+        org = mailroute.org_name(conn, account.org_id)
+    message = mailer.reset(
+        org=org, to=person.email, name=person.display_name, login=person.login, code=code, seal=seal,
+        link=reset_link(mailroute.app_url(request, state), person.login, code), expires=expires,
+    )  # fmt: skip
+    mailroute.deliver(background, state, account.org_id, config, message, actor=account.user_id)
+    return answer
 
 
 class ResetIn(BaseModel):

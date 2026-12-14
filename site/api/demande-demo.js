@@ -156,6 +156,7 @@ export async function POST(request) {
 
   let login;
   let password;
+  let courriel = false;
   try {
     await r.connexion(cfg.login, cfg.password);
     let cree = null;
@@ -164,9 +165,14 @@ export async function POST(request) {
       password = hasard(16);
       const u = await r.appel("/users", {
         method: "POST",
-        corps: { login, display_name: v.valeur.nom, email: v.valeur.email, password, roles: ["user"] },
+        // Courriel « Vos accès à la démonstration » (ADR-0072) : identifiant et lien pour choisir son mot de
+        // passe, envoyé par Ragoria si sa messagerie est réglée ; le mot de passe n'y figure jamais.
+        corps: { login, display_name: v.valeur.nom, email: v.valeur.email, password, roles: ["user"], demo_days: cfg.jours },
       });
-      if (u.statut === 201) cree = u.donnees.id;
+      if (u.statut === 201) {
+        cree = u.donnees.id;
+        courriel = u.donnees.welcome === "queued";
+      }
       else if (u.statut !== 409) throw new Error(`création du compte refusée (${u.statut})`);
     }
     if (!cree) throw new Error("identifiant indisponible");
@@ -211,7 +217,7 @@ export async function POST(request) {
     console.error("demande-demo, ménage :", e.message);
   }
 
-  return json({ login, password, jours: cfg.jours, url: "/demo" }, 201);
+  return json({ login, password, jours: cfg.jours, url: "/demo", courriel }, 201);
 }
 
 export function GET() {

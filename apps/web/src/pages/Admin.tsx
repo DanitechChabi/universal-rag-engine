@@ -11,6 +11,7 @@ import { AdminAI } from "./AdminAI";
 import { EnterpriseSso, ScimCard, type OidcProvider } from "../components/Enterprise";
 import { SettingsSearch, useSpotlight } from "../components/SettingsSearch";
 import { ADMIN_TABS, FAMILIES } from "../settingsIndex";
+import { ConnectorLogo } from "../components/Connectors";
 
 const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
@@ -113,6 +114,8 @@ export function Admin() {
       {tab === "connexion" && (
         <>
           <SignInProviders />
+          {!isDesktop() && <MailCard />}
+          {!isDesktop() && <ConnectorApps />}
           {!isDesktop() && <ScimCard />}
           <RecoverySettings />
         </>
@@ -150,10 +153,13 @@ function Users() {
     onSuccess: (r) => setIssued(r),
     onError: notice.error,
   });
+  const mailOn = useQuery({ queryKey: ["mail"], queryFn: () => api<MailSettings>("/admin/mail") }).data?.active != null;
   const create = useMutation({
-    mutationFn: (body: object) => post("/users", body),
-    onSuccess: () => {
-      notice.ok(m.userCreated);
+    mutationFn: (body: { email: string | null }) =>
+      post<{ id: string; welcome?: string }>("/users", body).then((r) => ({ ...r, email: body.email })),
+    onSuccess: (r) => {
+      const said = m.welcomeResult[r.welcome ?? "off"] ?? m.userCreated;
+      notice.ok(typeof said === "function" ? said(r.email ?? "") : said);
       void refresh();
     },
     onError: notice.error,
@@ -162,13 +168,15 @@ function Users() {
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const password = String(f.get("password") ?? "");
     create.mutate({
       login: f.get("login"),
       display_name: f.get("display_name"),
-      email: f.get("email") || null,
-      password: f.get("password"),
+      email: (f.get("email") as string) || null,
+      ...(password ? { password } : {}),
       roles: ROLES.filter((r) => f.get(`role-${r}`)),
-    });
+      send_welcome: f.get("send_welcome") === "on",
+    } as { email: string | null });
     e.currentTarget.reset();
   }
 
@@ -280,9 +288,14 @@ function Users() {
           <input className="input" id="nu-email" name="email" type="email" />
         </div>
         <div className="field">
-          <label htmlFor="nu-password">{m.password}</label>
-          <input className="input" id="nu-password" name="password" type="password" required minLength={12} autoComplete="new-password" />
+          <label htmlFor="nu-password">{mailOn ? m.passwordOptional : m.password}</label>
+          <input className="input" id="nu-password" name="password" type="password" required={!mailOn} minLength={12} autoComplete="new-password" />
         </div>
+        {mailOn && (
+          <label className="check span-all">
+            <input type="checkbox" name="send_welcome" defaultChecked /> {m.sendWelcome}
+          </label>
+        )}
         <div className="checks span-all">
           {ROLES.map((r) => (
             <label key={r} className="check">
@@ -355,6 +368,7 @@ type OAuthProvider = {
   redirect_uri: string;
   drive_personal: boolean | null;
   drive_redirect_uri: string | null;
+  jit?: boolean | null;
 };
 
 function SignInProviders() {
@@ -401,6 +415,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         .split(/[\s,;]+/)
         .filter(Boolean),
       drive_personal: f.get("drive_personal") === "on",
+      ...(p.provider === "google" ? { jit: f.get("jit") === "on" } : {}),
     });
     e.currentTarget.reset();
   }
@@ -420,7 +435,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
           <code className="mono code-inline">{p.redirect_uri}</code>
         </div>
       )}
-      <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}-${p.drive_personal}`}>
+      <form className="form-grid" onSubmit={submit} key={`${p.client_id}-${p.enabled}-${p.allowed_domains.join()}-${p.drive_personal}-${p.jit}`}>
         <label className="field">
           <span>{m.oauthClientId(name)}</span>
           <input className="input" name="client_id" defaultValue={p.client_id} maxLength={300} autoComplete="off" />
@@ -447,6 +462,14 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
             <input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {m.oauthEnable(name)}
           </label>
         )}
+        {p.provider === "google" && !desktop && (
+          <div className="field span-all">
+            <label className="check">
+              <input type="checkbox" name="jit" defaultChecked={Boolean(p.jit)} /> {m.oauthJit}
+            </label>
+            <span className="small muted">{m.oauthJitHelp}</span>
+          </div>
+        )}
         {p.provider === "google" && (
           <div className="field span-all">
             <label className="check">
@@ -463,6 +486,233 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         </div>
       </form>
     </section>
+  );
+}
+
+type MailSettings = {
+  enabled: boolean;
+  host: string;
+  port: number;
+  security: string;
+  username: string;
+  has_password: boolean;
+  from_email: string;
+  from_name: string;
+  active: "organisation" | "installation" | null;
+  installation: boolean;
+};
+
+/** Courriels automatiques (ADR-0072) : serveur SMTP de l'organisation, essai immédiat. */
+function MailCard() {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const a = m.mail;
+  const cur = useQuery({ queryKey: ["mail"], queryFn: () => api<MailSettings>("/admin/mail") });
+  const save = useMutation({
+    mutationFn: (body: object) => put("/admin/mail", body),
+    onSuccess: () => {
+      notice.ok(a.saved);
+      void qc.invalidateQueries({ queryKey: ["mail"] });
+    },
+    onError: notice.error,
+  });
+  const trial = useMutation({
+    mutationFn: (to: string) => post<{ sent_to: string }>("/admin/mail/test", to ? { to } : {}),
+    onSuccess: (r) => notice.ok(a.testSent(r.sent_to)),
+    onError: notice.error,
+  });
+  const [security, setSecurity] = useState<string | null>(null);
+  const d = cur.data;
+  if (!d) return null;
+  const sec = security ?? d.security;
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const password = String(f.get("password") ?? "");
+    save.mutate({
+      enabled: f.get("enabled") === "on",
+      host: String(f.get("host") ?? ""),
+      port: Number(f.get("port") || 587),
+      security: String(f.get("security") ?? "starttls"),
+      username: String(f.get("username") ?? ""),
+      ...(password ? { password } : {}),
+      from_email: String(f.get("from_email") ?? ""),
+      from_name: String(f.get("from_name") ?? ""),
+    });
+  }
+  return (
+    <section id="reglage-courriels" className="card card-pad stack" aria-label={a.title}>
+      {notice.view}
+      <div className="page-head">
+        <h2>{a.title}</h2>
+        <span className={`badge ${d.active ? "badge-ok" : ""}`}>{d.active ? a.on : a.off}</span>
+      </div>
+      <p className="small muted">{a.intro}</p>
+      {d.active === "installation" && <p className="small">{a.viaInstallation}</p>}
+      <form className="form-grid" onSubmit={submit} key={`${d.host}-${d.enabled}-${d.from_email}-${d.username}`}>
+        <label className="field">
+          <span>{a.host}</span>
+          <input className="input" name="host" defaultValue={d.host} placeholder="smtp.exemple.org" autoComplete="off" maxLength={255} />
+        </label>
+        <label className="field">
+            <span>{a.port}</span>
+            <input className="input" name="port" type="number" min={1} max={65535} defaultValue={d.port} />
+          </label>
+          <label className="field">
+            <span>{a.security}</span>
+            <select className="input" name="security" defaultValue={d.security} onChange={(e) => setSecurity(e.target.value)}>
+              {Object.entries(a.securities).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        <label className="field">
+          <span>{a.username}</span>
+          <input className="input" name="username" defaultValue={d.username} autoComplete="off" maxLength={255} disabled={sec === "none"} />
+        </label>
+        <label className="field">
+          <span>{a.password}</span>
+          <input
+            className="input"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            maxLength={1024}
+            disabled={sec === "none"}
+            placeholder={d.has_password ? a.passwordKept : ""}
+          />
+        </label>
+        <label className="field">
+          <span>{a.fromEmail}</span>
+          <input className="input" name="from_email" type="email" defaultValue={d.from_email} placeholder="ragoria@exemple.org" />
+        </label>
+        <label className="field">
+          <span>{a.fromName}</span>
+          <input className="input" name="from_name" defaultValue={d.from_name} maxLength={80} />
+        </label>
+        <p className="small muted span-all">{a.hint}</p>
+        <label className="check span-all">
+          <input type="checkbox" name="enabled" defaultChecked={d.enabled} /> {a.enable}
+        </label>
+        <div className="row-actions start span-all">
+          <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+            {a.save}
+          </button>
+        </div>
+      </form>
+      {d.active && (
+        <form
+          className="row-actions start mail-trial"
+          onSubmit={(e) => {
+            e.preventDefault();
+            trial.mutate(String(new FormData(e.currentTarget).get("to") ?? "").trim());
+          }}
+        >
+          <label className="field grow">
+            <span>{a.testTo}</span>
+            <input className="input" name="to" type="email" autoComplete="email" />
+          </label>
+          <button className="btn" type="submit" disabled={trial.isPending}>
+            {a.test}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+type ConnectApp = { kind: string; configured: boolean; origin: string | null; client_id: string | null; redirect_uri: string };
+
+/** Applications des connecteurs (ADR-0071) : déclarées une fois, elles ouvrent la connexion par lien. */
+function ConnectorApps() {
+  const list = useQuery({ queryKey: ["connect-apps"], queryFn: () => api<{ items: ConnectApp[] }>("/admin/connect/apps") });
+  const a = t.connectors.apps;
+  return (
+    <section id="reglage-connecteurs-lien" className="card card-pad stack connect-apps" aria-label={a.title}>
+      <div>
+        <h2>{a.title}</h2>
+        <p className="small muted">{a.intro}</p>
+      </div>
+      {list.data?.items.map((app) => <ConnectorAppRow key={app.kind} app={app} />)}
+    </section>
+  );
+}
+
+function ConnectorAppRow({ app }: { app: ConnectApp }) {
+  const notice = useNotice();
+  const qc = useQueryClient();
+  const a = t.connectors.apps;
+  const name = t.connectors.catalog[app.kind]?.name ?? app.kind;
+  const done = (text: string) => {
+    notice.ok(text);
+    void qc.invalidateQueries({ queryKey: ["connect-apps"] });
+    void qc.invalidateQueries({ queryKey: ["sources-connect"] });
+  };
+  const save = useMutation({
+    mutationFn: (body: object) => put(`/admin/connect/apps/${app.kind}`, body),
+    onSuccess: () => done(a.saved(name)),
+    onError: notice.error,
+  });
+  const remove = useMutation({
+    mutationFn: () => del(`/admin/connect/apps/${app.kind}`),
+    onSuccess: () => done(a.removed(name)),
+    onError: notice.error,
+  });
+  const mine = Boolean(app.client_id);
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const secret = String(f.get("client_secret") ?? "").trim();
+    save.mutate({ client_id: String(f.get("client_id") ?? "").trim(), ...(secret ? { client_secret: secret } : {}) });
+    e.currentTarget.reset();
+  }
+  return (
+    <div className="connect-app stack" role="group" aria-label={name}>
+      <div className="connect-app-head">
+        <ConnectorLogo kind={app.kind} size="sm" />
+        <h3>{name}</h3>
+        <span className={`badge ${app.configured ? "badge-ok" : ""}`}>{app.configured ? a.configured : a.missing}</span>
+      </div>
+      <p className="small muted">
+        {a.help[app.kind]}
+        {app.origin && !mine && <> · {a.origin[app.origin]}</>}
+      </p>
+      {notice.view}
+      <div className="field">
+        <span>{a.redirect}</span>
+        <code className="mono code-inline">{app.redirect_uri}</code>
+      </div>
+      <form className="form-grid" onSubmit={submit} key={app.client_id ?? ""}>
+        <label className="field">
+          <span>{a.clientId(name)}</span>
+          <input className="input" name="client_id" required defaultValue={app.client_id ?? ""} maxLength={300} autoComplete="off" />
+        </label>
+        <label className="field">
+          <span>{a.secret}</span>
+          <input
+            className="input"
+            name="client_secret"
+            type="password"
+            autoComplete="new-password"
+            maxLength={1024}
+            required={!mine}
+            placeholder={mine ? a.secretKept : ""}
+          />
+        </label>
+        <div className="row-actions start span-all">
+          <button className="btn btn-primary" type="submit" disabled={save.isPending}>
+            {a.save}
+          </button>
+          {mine && (
+            <button className="btn btn-ghost btn-danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              {a.remove}
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
   );
 }
 
