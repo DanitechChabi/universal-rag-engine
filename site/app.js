@@ -146,7 +146,7 @@
   if (mega && dropBtns.length) {
     var navEl = $("#nav"), slot = $(".mm-slot"), small = window.matchMedia("(max-width: 1060px)");
     var hoverable = window.matchMedia("(hover: hover) and (pointer: fine)");
-    var deskBtn = $(".nav-drop"), timer = null, openedAt = 0;
+    var deskBtn = $(".nav-drop"), timer = null, openedAt = 0, hush = false;
     function setMega(open) {
       if (open && !mega.classList.contains("open")) openedAt = Date.now();
       mega.classList.toggle("open", open);
@@ -170,8 +170,8 @@
     });
     function later(open, ms) { clearTimeout(timer); timer = setTimeout(function () { setMega(open); }, ms); }
     [deskBtn, mega].forEach(function (el) {
-      el.addEventListener("mouseenter", function () { if (hoverable.matches && !small.matches) later(true, 90); });
-      el.addEventListener("mouseleave", function () { if (hoverable.matches && !small.matches) later(false, 220); });
+      el.addEventListener("mouseenter", function () { if (hoverable.matches && !small.matches && !hush) later(true, 90); });
+      el.addEventListener("mouseleave", function () { hush = false; if (hoverable.matches && !small.matches) later(false, 220); });
     });
     document.addEventListener("click", function (e) {
       if (small.matches || !mega.classList.contains("open")) return;
@@ -189,6 +189,8 @@
       a.addEventListener("click", function () {
         var m = a.getAttribute("data-mode"), tab = m !== null && document.getElementById("m-" + m);
         if (tab) tab.click();
+        // Après un choix, le menu reste fermé tant que la souris n'en est pas sortie.
+        clearTimeout(timer); hush = true;
         setMega(false);
         if (small.matches && typeof setMenu === "function") setMenu(false);
       });
