@@ -101,7 +101,7 @@ export function ConnectorLogo({ kind, size = "md" }: { kind: string; size?: "sm"
 /** Cadence de synchronisation automatique, en minutes (même règle que la base : urag_sources_due). */
 export function cadenceMinutes(kind: string): number | null {
   if (kind === "google_drive" || kind === "microsoft365") return 15;
-  if (kind === "notion") return 60;
+  if (kind === "notion" || kind === "slack") return 60;
   return null;
 }
 
@@ -158,7 +158,7 @@ export const CATALOG: CatalogEntry[] = [
   { kind: "google_drive", form: "new-drive", category: "cloud" },
   { kind: "microsoft365", form: "new-m365", category: "cloud" },
   { kind: "notion", form: "new-notion", category: "wiki" },
-  { kind: "slack", form: null, category: "messagerie" },
+  { kind: "slack", form: "new-slack", category: "messagerie" },
   { kind: "mfiles", form: null, category: "ged" },
 ];
 

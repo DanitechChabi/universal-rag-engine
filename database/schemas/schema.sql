@@ -52,7 +52,7 @@ CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys
 CREATE TYPE user_role       AS ENUM ('super_admin', 'org_admin', 'doc_admin', 'user', 'auditor');
 CREATE TYPE account_status  AS ENUM ('active', 'disabled');
 CREATE TYPE principal_kind  AS ENUM ('user', 'group');
-CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload', 'microsoft365', 'notion');  -- user_upload : migration 0016 (ADR-0038) ; microsoft365 : 0026 (ADR-0066) ; notion : 0027 (ADR-0068)
+CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload', 'microsoft365', 'notion', 'slack');  -- user_upload : migration 0016 (ADR-0038) ; microsoft365 : 0026 (ADR-0066) ; notion : 0027 (ADR-0068) ; slack : 0028 (ADR-0076)
 CREATE TYPE source_status   AS ENUM ('active', 'disabled', 'error');
 CREATE TYPE index_status    AS ENUM ('pending', 'processing', 'indexed', 'indexed_with_warning',
                                      'failed', 'excluded', 'deleted');
@@ -1017,7 +1017,8 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
 $$;
 
 -- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
--- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive et Microsoft 365 ;
+-- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive et Microsoft 365,
+-- 60 min pour Notion et Slack ;
 -- contrôle complet une fois par jour (migrations 0015 et 0026, ADR-0032 et ADR-0066).
 CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, full_sync boolean)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -1026,11 +1027,11 @@ CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, f
     WHERE s.enabled AND s.status <> 'error'
       AND coalesce((s.config->>'sync_minutes')::integer,
                    CASE WHEN s.kind::text IN ('google_drive', 'microsoft365') THEN 15
-                        WHEN s.kind::text = 'notion' THEN 60 END) > 0
+                        WHEN s.kind::text IN ('notion', 'slack') THEN 60 END) > 0
       AND (s.last_sync_at IS NULL OR s.last_sync_at < now() - make_interval(
             mins => coalesce((s.config->>'sync_minutes')::integer,
                              CASE WHEN s.kind::text IN ('google_drive', 'microsoft365') THEN 15
-                                  WHEN s.kind::text = 'notion' THEN 60 END)))
+                                  WHEN s.kind::text IN ('notion', 'slack') THEN 60 END)))
 $$;
 
 -- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite

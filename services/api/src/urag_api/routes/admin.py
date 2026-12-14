@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from typing import Literal
 
@@ -245,7 +246,7 @@ def set_grants(
 
 
 class SourceIn(BaseModel):
-    kind: Literal["local_files", "mfiles", "simulator", "google_drive", "microsoft365", "notion"]
+    kind: Literal["local_files", "mfiles", "simulator", "google_drive", "microsoft365", "notion", "slack"]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
     config: dict = Field(default_factory=dict)
@@ -283,6 +284,11 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
         if not isinstance(token, str) or not 20 <= len(token.strip()) <= 512 or any(c.isspace() for c in token.strip()):
             raise problem(422, "source.credentials", "Jeton d'intégration Notion invalide")
         return {"token": token.strip()}
+    if kind == "slack":
+        token = str(credentials.get("token") or "").strip()
+        if not re.fullmatch(r"xox[bp]-[A-Za-z0-9-]{10,500}", token):
+            raise problem(422, "source.credentials", "Jeton Slack invalide (jeton de robot « xoxb-… » attendu)")
+        return {"token": token}
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
@@ -293,7 +299,7 @@ def create_source(
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
     credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
-    if body.kind in ("local_files", "google_drive", "microsoft365", "notion"):
+    if body.kind in ("local_files", "google_drive", "microsoft365", "notion", "slack"):
         # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))

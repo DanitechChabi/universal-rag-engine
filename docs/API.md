@@ -82,7 +82,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | PUT | `/spaces/{id}/grants` | OA, SA | utilisateurs et groupes autorisés |
 | GET | `/me/spaces` | U et + | espaces dont on est membre (le sien s'appelle « Mes documents », `kind: personnel`) ; un administrateur des documents voit aussi les autres espaces partagés (`member: false`), jamais l'espace personnel d'autrui |
 | GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur |
-| POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion` (ADR-0066, ADR-0068 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}`) ; `credentials` chiffrés, jamais renvoyés |
+| POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion`, `slack` (ADR-0066, ADR-0068, ADR-0076 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}` ; Slack : `{token}` de la forme `xoxb-…`, `config` = `{channels?, days?}`) ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
 | GET | `/sources/connect` | DA, OA, SA | connexion par lien (ADR-0071) : `{items: [{kind, available}], possible}` ; `kind` ∈ `notion`, `microsoft365`, `google_drive` ; `available` : une application est déclarée ; `possible` : faux dans l'application de bureau |

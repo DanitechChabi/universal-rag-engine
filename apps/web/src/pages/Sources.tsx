@@ -23,7 +23,7 @@ type Source = {
 
 const s = t.sources;
 
-const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion"]);
+const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion", "new-slack"]);
 
 /** Retour d'une connexion par lien (ADR-0071) : « /connecteurs?connexion=ok&service=notion&source=… ». */
 type Back = { reason: string; service: string; source: string | null };
@@ -168,7 +168,9 @@ export function Sources() {
           key={form}
           sourceId={NEW_FORMS.has(form) ? null : form}
           kind={
-            form === "new-notion"
+            form === "new-slack"
+              ? "slack"
+              : form === "new-notion"
               ? "notion"
               : form === "new-m365"
                 ? "microsoft365"

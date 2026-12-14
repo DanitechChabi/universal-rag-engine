@@ -79,5 +79,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0073](ADR-0073-refonte-du-site-vitrine.md) | Refonte du site vitrine : clair « Encre et or », maquette fidèle de l'application, aucun contenu inventé | acceptée |
 | [ADR-0074](ADR-0074-relecture-ocr-des-pages-mal-lues.md) | Relecture par RapidOCR des pages que Tesseract lit mal, une page à la fois | acceptée |
 | [ADR-0075](ADR-0075-courriels-automatiques-et-creation-par-google.md) | Courriels automatiques (bienvenue, mot de passe oublié avec mot-sceau, identifiants de démonstration) et création du compte à la première connexion Google | acceptée |
+| [ADR-0076](ADR-0076-connecteur-slack.md) | Connecteur Slack : canaux où l'application est invitée, un fil = un document, droits des membres du canal | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

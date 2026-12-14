@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; smtp_port: number; outbox: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -222,11 +222,10 @@ test("connecteurs : catalogue à logos, ancienne adresse, ajout depuis Paramètr
   await expect(page).toHaveURL(/\/connecteurs$/);
   await expect(page.getByRole("link", { name: "Connecteurs" }).first()).toHaveAttribute("aria-current", "page");
   const catalog = page.getByRole("region", { name: "Ajouter un connecteur" });
-  for (const name of ["Ajouter un dossier", "Ajouter un Google Drive", "Ajouter SharePoint / OneDrive", "Ajouter Notion"]) {
+  for (const name of ["Ajouter un dossier", "Ajouter un Google Drive", "Ajouter SharePoint / OneDrive", "Ajouter Notion", "Ajouter Slack"]) {
     await expect(catalog.getByRole("button", { name })).toBeVisible();
   }
-  await expect(catalog.getByText("Slack")).toBeVisible();
-  await expect(catalog.getByRole("button", { name: "Ajouter Slack" })).toHaveCount(0); // bientôt : pas d'action
+  await expect(catalog.getByRole("button", { name: "Ajouter M-Files" })).toHaveCount(0); // bientôt : pas d'action
   await expect(catalog.getByText(/reliés?$/).first()).toBeVisible();
   // Anneau de fraîcheur : chaque source dit l'âge de ses données.
   await expect(page.getByRole("img", { name: /Fichiers locaux — Synchronisée .* à la demande/ }).first()).toBeVisible();
@@ -813,6 +812,38 @@ test("Notion : pages racines, jeton chiffré, fermé par défaut puis ouvert à 
   await edit.getByRole("button", { name: "Enregistrer" }).click();
   await row.getByRole("button", { name: "Radiographie" }).click();
   await expect(xray.getByText(/documents, tous visibles par au moins une personne\./)).toBeVisible({ timeout: 30_000 });
+});
+
+test("Slack : jeton du robot, canaux choisis, droits des membres du canal, fil cité (ADR-0076)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  await page.getByRole("button", { name: "Ajouter Slack" }).click();
+  const form = page.getByRole("form", { name: /Slack/ });
+  await expect(form.getByText(/Chaque fil de discussion devient un document/)).toBeVisible();
+  await expect(form.getByRole("listitem")).toHaveCount(4); // étapes de création de l'application
+  await expect(form.getByRole("note")).toContainText("Un canal privé reste donc privé dans Ragoria");
+  await expect(form.getByLabel(/Les personnes autorisées sur l'espace/)).toHaveCount(0); // droits par canal seulement
+  await expect(form.getByLabel("Jeton du robot Slack (xoxb-…)")).toHaveAttribute("type", "password");
+  await form.getByLabel("Nom").fill("Slack direction");
+  await form.getByLabel("Espace", { exact: true }).selectOption({ label: "Juridique" });
+  await form.getByLabel("Jeton du robot Slack (xoxb-…)").fill(info().slack_token);
+  await form.getByLabel(/Canaux/).fill("#direction");
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
+  const row = page.getByRole("row", { name: /Slack direction/ });
+  await expect(row.getByText("Slack", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Tester la connexion" }).click();
+  await expect(page.getByText(/Connexion à Slack réussie : 1 canal \(#direction\)/)).toBeVisible();
+  // Aucun membre du canal n'est encore relié à un compte Ragoria : personne ne lit le fil.
+  await row.getByRole("button", { name: "Radiographie" }).click();
+  const xray = page.getByRole("region", { name: /Radiographie des droits\s: Slack direction/ });
+  await expect(xray.getByText(/1 document\s: 1 n'est visible par personne\./)).toBeVisible({ timeout: 20_000 });
+  await xray.getByRole("button", { name: "Fermer" }).click();
+  await row.getByRole("button", { name: "Modifier" }).click();
+  const edit = page.getByRole("form", { name: /Modifier la source/ });
+  await expect(edit.getByLabel(/Canaux/)).toHaveValue("#direction");
+  await expect(edit.getByLabel("Jeton du robot Slack (xoxb-…)")).toHaveValue("");
+  await edit.getByRole("button", { name: "Annuler" }).click();
 });
 
 test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {

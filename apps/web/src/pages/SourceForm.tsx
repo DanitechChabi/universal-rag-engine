@@ -25,13 +25,15 @@ type Detail = {
     site_groups?: Record<string, string>;
     organization_links?: string;
     root_pages?: string[];
+    channels?: string[];
+    days?: number;
   };
   inherit_space_access: boolean;
   space: { id: string; name: string };
   handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
-type Kind = "local_files" | "google_drive" | "microsoft365" | "notion";
+type Kind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack";
 
 const toLines = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -94,9 +96,12 @@ export function SourceForm({
   const drive = kind === "google_drive";
   const m365 = kind === "microsoft365";
   const notion = kind === "notion";
+  const slack = kind === "slack";
   const save = useMutation({
     mutationFn: async (f: FormData) => {
-      const message = notion
+      const message = slack
+        ? await saveSlack(f)
+        : notion
         ? await saveNotion(f)
         : m365
         ? await saveM365(f)
@@ -248,12 +253,38 @@ export function SourceForm({
     return s.created;
   }
 
+  async function saveSlack(f: FormData): Promise<string> {
+    const days = Number(f.get("days") || 365);
+    const config = { channels: toLines(f.get("channels")).map((x) => x.replace(/^#/, "")), days };
+    const token = String(f.get("token") ?? "").trim();
+    const credentials = token ? { token } : undefined;
+    const name = String(f.get("name") ?? "").trim();
+    if (sourceId) {
+      if (credentials) await put(`/sources/${sourceId}/credentials`, { credentials });
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, { name, config });
+      return r.resync ? s.updatedResync : s.updated;
+    }
+    if (!credentials) throw new Error(s.slackTokenRequired);
+    const created = await post<{ id: string }>("/sources", {
+      kind: "slack",
+      name,
+      space_id: f.get("space"),
+      config,
+      credentials,
+      inherit_space_access: false, // droits par canal : « hériter de l'espace » n'ouvrirait rien de plus
+    });
+    await post(`/sources/${created.id}/sync`, { mode: "full" });
+    return s.created;
+  }
+
   if (sourceId && !detail.data) return null;
   const d = detail.data;
 
   const title = d
     ? s.formEdit(d.name)
-    : notion
+    : slack
+      ? s.formNewSlack
+      : notion
       ? s.formNewNotion
       : m365
       ? s.formNewM365
@@ -276,6 +307,16 @@ export function SourceForm({
       {drive && <p className="small muted span-all">{s.driveIntro}</p>}
       {m365 && <p className="small muted span-all">{s.m365Intro}</p>}
       {notion && <p className="small muted span-all">{s.notionIntro}</p>}
+      {slack && (
+        <div className="span-all slack-intro">
+          <p className="small muted">{s.slackIntro}</p>
+          <ol className="small slack-steps">
+            {s.slackSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      )}
       {save.error && (
         <div className="alert alert-error span-all" role="alert">
           {(save.error as Error).message}
@@ -313,7 +354,54 @@ export function SourceForm({
           </select>
         )}
       </div>
-      {notion ? (
+      {slack ? (
+        <>
+          <div className="field span-all">
+            <label htmlFor="sf-token">{s.slackToken}</label>
+            <input
+              className="input mono"
+              id="sf-token"
+              name="token"
+              type="password"
+              required={!d}
+              maxLength={512}
+              autoComplete="new-password"
+              spellCheck={false}
+              placeholder="xoxb-…"
+            />
+            <span className="small muted">{d?.credentials_configured ? s.notionTokenKept : s.notionTokenHelp}</span>
+          </div>
+          <div className="field">
+            <label htmlFor="sf-channels">{s.slackChannels}</label>
+            <textarea
+              className="input mono"
+              id="sf-channels"
+              name="channels"
+              rows={3}
+              defaultValue={(d?.config.channels ?? []).map((x: string) => `#${x}`).join("\n")}
+              placeholder="#general"
+              spellCheck={false}
+            />
+            <span className="small muted">{s.slackChannelsHelp}</span>
+          </div>
+          <div className="field">
+            <label htmlFor="sf-days">{s.slackDays}</label>
+            <input
+              className="input"
+              id="sf-days"
+              name="days"
+              type="number"
+              min={1}
+              max={3650}
+              defaultValue={d?.config.days ?? 365}
+            />
+          </div>
+          <p className="small span-all notion-rights" role="note">
+            {s.slackRights}
+          </p>
+          <p className="small muted span-all">{s.slackSlow}</p>
+        </>
+      ) : notion ? (
         <>
           <div className="field span-all">
             <label htmlFor="sf-token">{s.notionToken}</label>
@@ -534,15 +622,19 @@ export function SourceForm({
           </span>
         </div>
       )}
-      <label className="check span-all">
-        <input
-          type="checkbox"
-          name="inherit"
-          defaultChecked={d?.inherit_space_access ?? isDesktop()}
-        />
-        {s.inherit}
-      </label>
-      <p className="small muted span-all">{s.inheritHelp}</p>
+      {!slack && (
+        <>
+          <label className="check span-all">
+            <input
+              type="checkbox"
+              name="inherit"
+              defaultChecked={d?.inherit_space_access ?? isDesktop()}
+            />
+            {s.inherit}
+          </label>
+          <p className="small muted span-all">{s.inheritHelp}</p>
+        </>
+      )}
       {d?.handwriting && (
         <div className="span-all handwriting">
           <label className="check">

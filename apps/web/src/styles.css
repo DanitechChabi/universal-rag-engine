@@ -2243,6 +2243,9 @@ button.task-check:disabled { cursor: default; opacity: .55; }
   .xray-scan { display: none; }
 }
 .notion-rights { margin: 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: var(--amber-soft); border-radius: var(--radius-sm); color: var(--text); }
+.slack-intro p { margin: 0 0 8px; }
+.slack-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; counter-reset: none; }
+.slack-steps li::marker { color: var(--gold); font-weight: 700; }
 
 /* ---------- Connecteurs (ADR-0069) : catalogue à logos, anneau de fraîcheur ---------- */
 .connector-logo { display: inline-grid; place-items: center; flex: none; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgb(20 20 20 / 8%); }

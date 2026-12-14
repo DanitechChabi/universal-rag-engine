@@ -336,8 +336,26 @@ par prudence. Un groupe SharePoint non relié se relie depuis la radiographie, e
 groupe de l'annuaire lu (suggestion par le nom), sans jamais taper d'identifiant. Un espace
 sans personne autorisée est signalé comme tel, avec le lien vers les accès aux espaces.
 
+## 8 bis. Connecteur Slack (ADR-0076)
+
+D'après la documentation officielle de l'API Web Slack (docs.slack.dev).
+
+| Point | Comportement |
+|---|---|
+| Authentification | jeton de robot `xoxb-…` (`Bearer`) ; chiffré, jamais renvoyé, jamais envoyé hors de `slack.com` ; `ok` toujours vérifié |
+| Portées | `channels:read`, `groups:read`, `channels:history`, `groups:history`, `users:read`, `users:read.email` |
+| Périmètre | canaux où l'application est **invitée** (`/invite @Ragoria`), éventuellement restreints (`channels`) ; historique `days` (365) ; plafond `max_documents` (5 000) ; messages directs jamais lus |
+| Contenu | un **fil** (message et réponses) = un document ; messages hors fil regroupés **par journée** ; mentions remplacées par le nom ; messages de service ignorés ; fichiers cités par leur nom |
+| Droits | groupe `channel:<id>` = membres du canal, rapprochés par adresse ; robot, compte désactivé ou adresse illisible : rien ; membres illisibles : droits incomplets, personne |
+| Changements | synchronisation complète toutes les 60 min ; version = empreinte du texte |
+| Limitation | 429 : attente de `Retry-After` jusqu'à 90 s, 5 fois au plus ; application non publiée sur la Marketplace : une page d'historique par minute, annoncé à l'écran |
+| Lien | `chat.getPermalink` |
+
+Statut : **développé et testé contre un faux Slack ; non déclaré opérationnel avant un essai sur un
+vrai espace de travail.**
+
 ## 9. Connecteurs futurs
 
-Slack (prochain, d'après leur documentation officielle), Alfresco, Nextcloud, SFTP, S3, bases SQL : même
+Alfresco, Nextcloud, SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la
 traduction des droits ; la règle « incertain ⇒ invisible » s'applique à tous.

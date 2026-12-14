@@ -901,14 +901,14 @@ export const t = {
     complete: "Droits complets",
     uncertain: "Droits incertains",
   } as Record<string, string>,
-  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion" } as Record<string, string>,
+  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack" } as Record<string, string>,
   xray: {
     open: "Radiographie",
     title: (n: string) => `Radiographie des droits\u00a0: ${n}`,
     intro: "Qui, dans Ragoria, voit réellement chaque document de cette source, et pourquoi les autres restent invisibles. Même règle que la recherche.",
     close: "Fermer",
     empty: "Aucun document indexé pour l'instant : lancez une synchronisation.",
-    verdict: (n: number, h: number) => `${n} document${n > 1 ? "s" : ""}\u00a0: ${h} ne ${h > 1 ? "sont visibles" : "est visible"} par personne.`,
+    verdict: (n: number, h: number) => `${n} document${n > 1 ? "s" : ""}\u00a0: ${h} ${h > 1 ? "ne sont visibles" : "n'est visible"} par personne.`,
     allVisible: (n: number) => `${n} document${n > 1 ? "s" : ""}, tous visibles par au moins une personne.`,
     people: (n: number) => `${n} compte${n > 1 ? "s" : ""} actif${n > 1 ? "s" : ""}`,
     band: { nobody: "Personne", one: "Une personne", few: "2 à 10 personnes", many: "Plus de 10" },
@@ -950,7 +950,7 @@ export const t = {
       google_drive: { name: "Google Drive", desc: "Drive partagés de Google Workspace, avec les partages de chaque fichier.", add: "Ajouter un Google Drive" },
       microsoft365: { name: "SharePoint / OneDrive", desc: "Sites SharePoint et OneDrive de Microsoft 365, droits de l'annuaire Entra.", add: "Ajouter SharePoint / OneDrive" },
       notion: { name: "Notion", desc: "Pages et sous-pages d'un wiki Notion ; blocs synchronisés lus une seule fois.", add: "Ajouter Notion" },
-      slack: { name: "Slack", desc: "Canaux publics choisis, fils compris. En préparation.", add: "Ajouter Slack" },
+      slack: { name: "Slack", desc: "Canaux où l'application est invitée, fils compris. Un canal privé reste privé.", add: "Ajouter Slack" },
       mfiles: { name: "M-Files", desc: "Coffres M-Files et leurs droits. Validation sur un coffre de test en cours.", add: "Ajouter M-Files" },
     } as Record<string, { name: string; desc: string; add: string }>,
     freshness: (level: string, minutes: number | null, cadence: number | null) => {
@@ -1063,6 +1063,25 @@ export const t = {
     notionRootsRequired: "Indiquez au moins une page Notion.",
     notionRights:
       "Notion ne dit pas qui peut lire chaque page : ces documents ne s'ouvrent qu'aux personnes autorisées sur l'espace, et seulement si la case ci-dessous est cochée. Choisissez donc un espace réservé aux bonnes personnes.",
+    addSlack: "Ajouter Slack",
+    formNewSlack: "Nouvelle source : Slack",
+    slackIntro:
+      "Ragoria lit en lecture seule les canaux Slack où vous invitez son application. Chaque fil de discussion devient un document, et les messages hors fil d'une même journée en forment un autre : une réponse cite le fil où la décision a été prise.",
+    slackSteps: [
+      "Sur api.slack.com/apps, créez une application « Ragoria » dans votre espace de travail.",
+      "Dans « OAuth & Permissions », ajoutez au robot (Bot Token Scopes) : channels:read, channels:history, groups:read, groups:history, users:read et users:read.email.",
+      "Installez l'application, puis copiez le « Bot User OAuth Token » (xoxb-…).",
+      "Dans chaque canal à indexer, tapez /invite @Ragoria.",
+    ],
+    slackToken: "Jeton du robot Slack (xoxb-…)",
+    slackTokenRequired: "Le jeton du robot Slack est requis.",
+    slackChannels: "Canaux (un par ligne, facultatif)",
+    slackChannelsHelp: "Par exemple #general. Vide : tous les canaux où l'application est invitée.",
+    slackDays: "Historique lu (jours)",
+    slackRights:
+      "Les droits suivent Slack : un fil n'est visible que des membres de son canal, reconnus par leur adresse électronique (correspondances à confirmer dans « Identités »). Un canal privé reste donc privé dans Ragoria.",
+    slackSlow:
+      "Slack limite les applications non publiées sur sa Marketplace à une page d'historique par minute : la première synchronisation d'un gros canal peut prendre plusieurs heures. Ragoria patiente et reprend seul.",
     formNewM365: "Nouvelle source : Microsoft 365 (SharePoint et OneDrive)",
     m365Intro:
       "Ragoria lit en lecture seule les sites SharePoint et les OneDrive que vous nommez, par Microsoft Graph. Dans Microsoft Entra, inscrivez une application, accordez-lui les autorisations d'application Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All avec le consentement administrateur, puis créez un secret client. Les partages de chaque fichier deviennent les droits dans Ragoria ; un document sans droit lisible reste invisible.",

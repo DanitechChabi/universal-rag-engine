@@ -286,6 +286,17 @@ def main() -> int:
     for team in ("Équipe juridique", "Équipe comptable"):
         fake_notion.synced_copy(fake_notion.sub_page(wiki, team), rule)
     notion.TRANSPORT = fake_notion.transport()
+    # Slack (ADR-0076) : faux Slack, un canal privé et un fil de discussion.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "slack"))
+    import urag_connector_slack as slack
+    from fake_slack import FakeSlack
+
+    fake_slack = FakeSlack()
+    awa = fake_slack.user("Awa Diallo", "awa.diallo@exemple.test")
+    direction = fake_slack.channel("direction", [awa], private=True)
+    thread = fake_slack.post(direction, awa, "Quel budget pour le séminaire ?")
+    fake_slack.reply(direction, thread, awa, "Décision : 4 000 euros, validés en comité.")
+    slack.TRANSPORT = fake_slack.transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 
@@ -450,6 +461,7 @@ def main() -> int:
                 "notion_token": fake_notion.token,
                 "notion_app": {"client_id": fake_notion.client_id, "client_secret": fake_notion.client_secret},
                 "notion_code": fake_notion.authorize_any(),
+                "slack_token": fake_slack.token,
                 "smtp_port": smtp.port,
                 "outbox": str(outbox),
             }

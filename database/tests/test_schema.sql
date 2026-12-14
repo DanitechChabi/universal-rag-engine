@@ -541,4 +541,14 @@ UPDATE sources SET last_sync_at = now() - interval '61 minutes' WHERE kind = 'no
 SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
     WHERE s.kind = 'notion') = 1, 'Notion : de nouveau après 60 minutes');
 
+-- §25 Connecteur Slack (ADR-0076)
+INSERT INTO sources (org_id, space_id, name, kind, config) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'Slack équipe', 'slack',
+   '{"channels": ["general"]}');
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'slack') = 1, 'Slack : synchronisée par défaut');
+UPDATE sources SET last_sync_at = now() - interval '30 minutes', last_full_sync_at = now() WHERE kind = 'slack';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind = 'slack') = 0, 'Slack : pas avant 60 minutes');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

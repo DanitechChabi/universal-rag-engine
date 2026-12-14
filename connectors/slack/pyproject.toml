@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-slack"
+version = "0.1.0"
+description = "Connecteur Slack (canaux où l'application est invitée), lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "httpx>=0.28"]
+
+[project.entry-points."urag.connectors"]
+slack = "urag_connector_slack:SlackConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

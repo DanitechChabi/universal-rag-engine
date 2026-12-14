@@ -106,6 +106,15 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Microsoft 365** (sites SharePoint, OneDrive) | partages de chaque fichier dans Microsoft 365, via l'annuaire Entra |
 | **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Paramètres ») | visible de son propriétaire seul |
+| **Slack** (canaux où l'application est invitée) | **membres du canal**, reconnus par leur adresse (correspondances à confirmer dans « Identités ») ; un canal privé reste privé |
+
+**Slack (ADR-0076).** Sur api.slack.com/apps, créez une application « Ragoria » ; dans « OAuth &
+Permissions », donnez au robot les portées `channels:read`, `channels:history`, `groups:read`,
+`groups:history`, `users:read` et `users:read.email` ; installez-la et copiez le jeton `xoxb-…` dans
+« Ajouter Slack » (jamais dans une conversation). Tapez ensuite `/invite @Ragoria` dans chaque canal à
+indexer. Chaque fil devient un document, et les messages hors fil d'une journée en forment un autre.
+Une application non publiée sur la Marketplace Slack ne lit qu'une page d'historique par minute : la
+première synchronisation d'un gros canal peut prendre plusieurs heures.
 
 **Connexion en un clic (ADR-0071).** Quand l'application d'un service est déclarée (Administration →
 Connexion → « Applications des connecteurs »), sa carte porte « En un clic » :

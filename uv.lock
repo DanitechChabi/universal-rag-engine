@@ -15,6 +15,7 @@ members = [
     "urag-connector-microsoft365",
     "urag-connector-notion",
     "urag-connector-simulator",
+    "urag-connector-slack",
     "urag-connectors-base",
     "urag-core",
     "urag-desktop",
@@ -1643,6 +1644,7 @@ dependencies = [
     { name = "urag-connector-local-files" },
     { name = "urag-connector-microsoft365" },
     { name = "urag-connector-notion" },
+    { name = "urag-connector-slack" },
     { name = "urag-connectors-base" },
     { name = "urag-core" },
     { name = "urag-desktop" },
@@ -1666,6 +1668,7 @@ requires-dist = [
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connector-notion", editable = "connectors/notion" },
+    { name = "urag-connector-slack", editable = "connectors/slack" },
     { name = "urag-connectors-base", editable = "connectors/base" },
     { name = "urag-core", editable = "core" },
     { name = "urag-desktop", editable = "services/desktop" },
@@ -1695,6 +1698,7 @@ dependencies = [
     { name = "urag-connector-local-files" },
     { name = "urag-connector-microsoft365" },
     { name = "urag-connector-notion" },
+    { name = "urag-connector-slack" },
     { name = "urag-core" },
     { name = "uvicorn" },
 ]
@@ -1709,6 +1713,7 @@ requires-dist = [
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connector-notion", editable = "connectors/notion" },
+    { name = "urag-connector-slack", editable = "connectors/slack" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
@@ -1781,6 +1786,21 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "urag-connectors-base", editable = "connectors/base" }]
+
+[[package]]
+name = "urag-connector-slack"
+version = "0.1.0"
+source = { editable = "connectors/slack" }
+dependencies = [
+    { name = "httpx" },
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "urag-connectors-base", editable = "connectors/base" },
+]
 
 [[package]]
 name = "urag-connectors-base"
@@ -1866,6 +1886,7 @@ dependencies = [
     { name = "urag-connector-local-files" },
     { name = "urag-connector-microsoft365" },
     { name = "urag-connector-notion" },
+    { name = "urag-connector-slack" },
     { name = "urag-core" },
 ]
 
@@ -1875,6 +1896,7 @@ requires-dist = [
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connector-notion", editable = "connectors/notion" },
+    { name = "urag-connector-slack", editable = "connectors/slack" },
     { name = "urag-core", editable = "core" },
 ]
 

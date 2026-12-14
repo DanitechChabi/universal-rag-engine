@@ -13,6 +13,7 @@ dependencies = [
     "urag-connector-google-drive",
     "urag-connector-microsoft365",
     "urag-connector-notion",
+    "urag-connector-slack",
     "urag-connector-local-files",
 ]
 
