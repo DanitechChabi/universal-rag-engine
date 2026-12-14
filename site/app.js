@@ -139,6 +139,73 @@
     Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
   }
 
+  /* ——— Menu Produit en colonnes ———
+     Ordinateur : s'ouvre au clic ou au survol, sous la barre du haut.
+     Téléphone et tablette : le même bloc est déplacé dans le menu et s'ouvre comme un accordéon. */
+  var mega = $("#mega-produit"), dropBtns = $$('[aria-controls="mega-produit"]');
+  if (mega && dropBtns.length) {
+    var navEl = $("#nav"), slot = $(".mm-slot"), small = window.matchMedia("(max-width: 1060px)");
+    var hoverable = window.matchMedia("(hover: hover) and (pointer: fine)");
+    var deskBtn = $(".nav-drop"), timer = null, openedAt = 0;
+    function setMega(open) {
+      if (open && !mega.classList.contains("open")) openedAt = Date.now();
+      mega.classList.toggle("open", open);
+      dropBtns.forEach(function (b) { b.setAttribute("aria-expanded", String(open)); });
+    }
+    function place() {
+      setMega(false);
+      if (small.matches) { if (mega.parentNode !== slot) slot.appendChild(mega); }
+      else if (mega.parentNode !== navEl) navEl.appendChild(mega);
+    }
+    place();
+    if (small.addEventListener) small.addEventListener("change", place); else small.addListener(place);
+    dropBtns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        clearTimeout(timer);
+        var isOpen = mega.classList.contains("open");
+        // Ouvert par le survol à l'instant : le clic qui suit ne doit pas le refermer.
+        if (isOpen && Date.now() - openedAt < 500 && !small.matches) return;
+        setMega(!isOpen);
+      });
+    });
+    function later(open, ms) { clearTimeout(timer); timer = setTimeout(function () { setMega(open); }, ms); }
+    [deskBtn, mega].forEach(function (el) {
+      el.addEventListener("mouseenter", function () { if (hoverable.matches && !small.matches) later(true, 90); });
+      el.addEventListener("mouseleave", function () { if (hoverable.matches && !small.matches) later(false, 220); });
+    });
+    document.addEventListener("click", function (e) {
+      if (small.matches || !mega.classList.contains("open")) return;
+      if (!mega.contains(e.target) && !deskBtn.contains(e.target)) setMega(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && mega.classList.contains("open") && !small.matches) { setMega(false); deskBtn.focus(); }
+    });
+    mega.addEventListener("focusout", function (e) {
+      if (small.matches) return;
+      var to = e.relatedTarget;
+      if (to && !mega.contains(to) && to !== deskBtn) setMega(false);
+    });
+    $$("a", mega).forEach(function (a) {
+      a.addEventListener("click", function () {
+        var m = a.getAttribute("data-mode"), tab = m !== null && document.getElementById("m-" + m);
+        if (tab) tab.click();
+        setMega(false);
+        if (small.matches && typeof setMenu === "function") setMenu(false);
+      });
+    });
+    // Le bouton Produit se souligne quand on lit une des parties qu'il regroupe.
+    if ("IntersectionObserver" in window) {
+      var group = ["produit", "application", "analyses", "fonctionnement", "droits"], seen = {};
+      var gspy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+        var on = group.some(function (id) { return seen[id]; });
+        deskBtn.classList.toggle("active", on);
+        if (on) $$(".nav-links a").forEach(function (a) { a.classList.remove("active"); a.removeAttribute("aria-current"); });
+      }, { rootMargin: "-45% 0px -50% 0px" });
+      group.forEach(function (id) { var s = document.getElementById(id); if (s) gspy.observe(s); });
+    }
+  }
+
   /* ——— Apparition douce des blocs ——— */
   var reveals = $$(".reveal");
   if (reduce || !("IntersectionObserver" in window)) {

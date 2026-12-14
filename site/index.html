@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -85,6 +85,8 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <symbol id="i-diff" viewBox="0 0 24 24"><path d="M7 3.5v9M2.5 8h9M13 16h8.5M17 4.5v15"/></symbol>
     <symbol id="i-windows" viewBox="0 0 16 16"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></symbol>
     <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
   </defs>
@@ -96,11 +98,10 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   <div class="wrap nav-row">
     <a class="brand" href="#top" aria-label="Ragoria, retour en haut de page"><img src="wordmark-encre.svg" alt="Ragoria" width="122" height="36"></a>
     <nav class="nav-links" aria-label="Navigation principale">
-      <a href="#produit">Produit</a>
-      <a href="#analyses">Analyses</a>
-      <a href="#fonctionnement">Fonctionnement</a>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <a href="#securite">Sécurité</a>
       <a href="#offres">Offres</a>
+      <a href="#telecharger">Applications</a>
       <a href="#faq">Questions</a>
     </nav>
     <div class="nav-cta">
@@ -109,8 +110,76 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     </div>
     <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-mobile"><span></span><span></span></button>
   </div>
+  <div class="mega" id="mega-produit">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-apps">Applications</p>
+        <ul aria-labelledby="mh-apps">
+          <li><a href="#offres">Ragoria Desktop</a></li>
+          <li><a href="#offres">Ragoria Server</a></li>
+          <li><a href="#offres">Ragoria Entreprise</a></li>
+          <li><a href="#telecharger">Ragoria pour Android</a></li>
+        </ul>
+        <p class="mega-h" id="mh-start">Pour commencer</p>
+        <ul aria-labelledby="mh-start">
+          <li><a href="#essayer" data-demo>Démo en ligne<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
+          <li><a href="#fonctionnement">Comment ça marche</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-fonc">Fonctions</p>
+        <ul aria-labelledby="mh-fonc">
+          <li><a href="#produit">Réponses citées</a></li>
+          <li><a href="#analyses" data-mode="0">Comparer</a></li>
+          <li><a href="#analyses" data-mode="1">Chronologie</a></li>
+          <li><a href="#analyses" data-mode="2">Extraire</a></li>
+          <li><a href="#analyses" data-mode="3">Recherche approfondie</a></li>
+          <li><a href="#analyses" data-mode="4">Contradictions</a></li>
+          <li><a href="#analyses" data-mode="5">Ce qui a changé</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-conn">Connecteurs</p>
+        <ul class="mega-conns" aria-labelledby="mh-conn">
+          <li><a href="#fonctionnement"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Dossiers partagés</a></li>
+          <li><a href="#fonctionnement"><img src="/media/logos/sharepoint.png" alt="" width="20" height="20" loading="lazy" decoding="async">SharePoint</a></li>
+          <li><a href="#fonctionnement"><img src="/media/logos/onedrive.png" alt="" width="20" height="20" loading="lazy" decoding="async">OneDrive</a></li>
+          <li><a href="#fonctionnement"><img src="/media/logos/google-drive.png" alt="" width="20" height="20" loading="lazy" decoding="async">Google Drive</a></li>
+          <li><a href="#fonctionnement"><img src="/media/logos/notion.png" alt="" width="20" height="20" loading="lazy" decoding="async">Notion</a></li>
+        </ul>
+        <p class="mega-h" id="mh-soon">Bientôt</p>
+        <ul class="mega-conns mega-soon" aria-labelledby="mh-soon">
+          <li><span class="mega-wm"><img src="/media/logos/m-files.png" alt="" width="66" height="15" loading="lazy" decoding="async"></span><span class="sr-only">M-Files</span></li>
+          <li><img src="/media/logos/slack.png" alt="" width="20" height="20" loading="lazy" decoding="async">Slack</li><li><img src="/media/logos/alfresco.png" alt="" width="20" height="20" loading="lazy" decoding="async">Alfresco</li><li><img src="/media/logos/nextcloud.png" alt="" width="20" height="20" loading="lazy" decoding="async">Nextcloud</li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-ia">Modèles d'IA</p>
+        <ul aria-labelledby="mh-ia">
+          <li><a href="#securite">IA locale, hors ligne</a></li>
+          <li><a href="#securite">IA en ligne Archivexa</a></li>
+          <li><a href="#securite">Vos propres fournisseurs</a></li>
+        </ul>
+        <p class="mega-h" id="mh-ctrl">Contrôle</p>
+        <ul aria-labelledby="mh-ctrl">
+          <li><a href="#droits">Qui voit quoi</a></li>
+          <li><a href="#securite">Journal d'audit</a></li>
+          <li><a href="#securite">Sauvegardes vérifiées</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <a class="mega-foot-link" href="#faq">Questions fréquentes</a>
+      <div class="mega-foot-btns">
+        <a class="btn btn-line btn-sm" href="#telecharger">Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-ink btn-sm" href="#essayer" data-demo>Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
   <div class="menu-mobile" id="menu-mobile" hidden>
-    <a href="#produit">Produit</a><a href="#analyses">Analyses</a><a href="#fonctionnement">Fonctionnement</a><a href="#securite">Sécurité</a><a href="#offres">Offres</a><a href="#telecharger">Applications</a><a href="#faq">Questions</a>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <a href="#securite">Sécurité</a><a href="#offres">Offres</a><a href="#telecharger">Applications</a><a href="#faq">Questions</a>
     <a class="btn btn-ink" href="#essayer" data-demo>Essayer la démo en ligne</a>
   </div>
 </header>
@@ -661,7 +730,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d'Archivexa.</span><a href="#top">Haut de page</a></div>
 </footer>
 
-<script src="app.js?v=12" defer></script>
+<script src="app.js?v=13" defer></script>
 
 <!-- ——— Formulaire de téléchargement ——— -->
 <div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
