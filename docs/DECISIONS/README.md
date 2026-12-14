@@ -77,5 +77,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0071](ADR-0071-champs-sur-mesure-et-connexion-par-lien.md) | Champs sur mesure, et connexion de Notion, Microsoft 365 et Google Drive par un lien | acceptée |
 | [ADR-0072](ADR-0072-qualite-des-reponses.md) | Qualité des réponses : mise en page conservée, canal plein texte en « ou », raisonnement retiré, web de secours restreint, questions de suite, inventaire, « Qui suis-je ? » | acceptée |
 | [ADR-0073](ADR-0073-refonte-du-site-vitrine.md) | Refonte du site vitrine : clair « Encre et or », maquette fidèle de l'application, aucun contenu inventé | acceptée |
+| [ADR-0074](ADR-0074-relecture-ocr-des-pages-mal-lues.md) | Relecture par RapidOCR des pages que Tesseract lit mal, une page à la fois | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

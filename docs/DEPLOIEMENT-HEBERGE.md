@@ -70,6 +70,7 @@ mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups
 | `URAG_RERANK_BACKEND` | reclassement des passages (`onnx`) : 11 s par recherche sur 1,25 CPU | `none` |
 | `URAG_OCR_ENGINE` | OCR des pages scannées | `tesseract` |
 | `URAG_OCR_THREADS` | pages scannées lues en même temps (selon le quota de CPU, au plus 4) | automatique |
+| `URAG_OCR_RELECTURE` | relecture par RapidOCR des pages que Tesseract lit mal (`0` pour couper, ADR-0074) | `1` |
 | `URAG_DEMO` | démonstration publique : sources, renommage, sauvegardes et licence grisés pour les comptes non administrateurs (ADR-0047) | `false` |
 | `URAG_FORWARDED_ALLOW_IPS` | relais dont l'adresse cliente transmise est crue | `*` |
 
