@@ -1232,3 +1232,30 @@ html, body { overflow-x: clip; }
   .mega.open .mega-arrow { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) { .scene-offres .coin, .scene-offres .spark { opacity: 1; } }
+
+/* Tarifs : tableau comparatif */
+.cmp { margin-top: 56px; }
+.cmp-title { font-size: 22px; letter-spacing: -0.02em; text-align: center; margin-bottom: 20px; }
+.cmp-scroll { overflow-x: auto; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm); }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.cmp-table thead th { position: sticky; top: 0; padding: 18px 12px 14px; font-size: 15px; font-weight: 620; text-align: center; background: var(--surface); border-bottom: 1px solid var(--border); }
+.cmp-table thead th span { display: block; margin-top: 3px; font-size: 13px; font-weight: 480; color: var(--muted); }
+.cmp-table tbody th { padding: 12px 18px; text-align: left; font-weight: 480; color: var(--text-2); }
+.cmp-table td { padding: 12px; text-align: center; color: var(--text); white-space: nowrap; }
+.cmp-table tbody tr + tr th, .cmp-table tbody tr + tr td { border-top: 1px solid var(--border); }
+.cmp-table .cmp-main { background: rgb(233 185 73 / .07); }
+.cmp-table thead .cmp-main { box-shadow: inset 0 2px 0 var(--gold-deep); }
+.cmp-table .i { width: 18px; height: 18px; color: var(--gold-deep); vertical-align: middle; }
+.cmp-no { color: var(--muted); }
+.cmp-group th { padding: 18px 18px 8px !important; font-size: 12.5px; font-weight: 560 !important; letter-spacing: .02em; color: var(--muted) !important; text-align: left; background: var(--bg); }
+.cmp-table tbody tr.cmp-group + tr th, .cmp-table tbody tr.cmp-group + tr td { border-top: 0; }
+@media (max-width: 640px) {
+  .cmp { margin-top: 40px; }
+  .cmp-table { font-size: 13.5px; }
+  .cmp-table thead th { padding: 14px 6px 10px; font-size: 13px; }
+  .cmp-table thead th span { font-size: 11.5px; }
+  .cmp-table tbody th { padding: 10px 10px 10px 14px; }
+  .cmp-table td { padding: 10px 6px; font-size: 12.5px; white-space: normal; }
+  .cmp-table td, .cmp-table thead th:not(:first-child) { width: 22%; }
+  .cmp-group th { padding: 14px 14px 6px !important; }
+}
