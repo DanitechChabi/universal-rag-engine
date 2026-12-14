@@ -33,7 +33,7 @@ from ..embeddings import Encoder, collection_name
 from ..extraction import ExtractionError, UnsupportedFormatError, detect_language, extract
 from ..injection import suspicious_reason
 from ..jobs import enqueue
-from ..ocr import OcrEngine, OnlineVisionEngine
+from ..ocr import LocalRereadEngine, OcrEngine, OnlineVisionEngine
 from ..permissions import document_keys
 from ..storage import Database, VectorPoint, VectorStore
 
@@ -521,7 +521,9 @@ class IngestionService:
             if ocr is not None and self.vision_for is not None and (doc.config or {}).get(HANDWRITING_KEY):
                 reader = self.vision_for(conn, org_id)
                 if reader is not None:
-                    ocr = OnlineVisionEngine(self.ocr, reader)
+                    # Manuscrit : l'IA de vision relit les pages mal lues, à la place de RapidOCR (ADR-0074).
+                    base = self.ocr.primary if isinstance(self.ocr, LocalRereadEngine) else self.ocr
+                    ocr = OnlineVisionEngine(base, reader)
 
         from urag_connectors_base import DocumentRef
 
@@ -548,6 +550,8 @@ class IngestionService:
                 and (
                     same.ocr_engine is None
                     or (isinstance(ocr, OnlineVisionEngine) and "+vision" not in same.ocr_engine)
+                    # relecture locale ajoutée depuis la dernière lecture (ADR-0074)
+                    or (isinstance(ocr, LocalRereadEngine) and "+relecture" not in same.ocr_engine)
                 )
             )
             if same is not None and not ocr_now_possible:
@@ -626,14 +630,18 @@ class IngestionService:
                     "pv": PIPELINE_VERSION,
                 },
             ).scalar_one()
-            chunk_ids = [
-                conn.execute(
-                    text("""
-                    INSERT INTO chunks (org_id, document_id, version_id, ordinal, text, page_start, page_end,
-                        section_path, kind, language, token_count, suspicious, suspicious_reason)
-                    VALUES (:o, :d, :v, :n, :t, :ps, :pe, CAST(:sp AS text[]), :k, :lang, :tc,
-                        CAST(:sus AS text) IS NOT NULL, CAST(:sus AS text)) RETURNING id"""),
+            # Identifiants choisis ici (comme gen_random_uuid) : tous les fragments partent en un
+            # seul envoi groupé au lieu d'un aller-retour par fragment.
+            chunk_ids = [uuid.uuid4() for _ in drafts]
+            conn.execute(
+                text("""
+                INSERT INTO chunks (id, org_id, document_id, version_id, ordinal, text, page_start, page_end,
+                    section_path, kind, language, token_count, suspicious, suspicious_reason)
+                VALUES (:id, :o, :d, :v, :n, :t, :ps, :pe, CAST(:sp AS text[]), :k, :lang, :tc,
+                    CAST(:sus AS text) IS NOT NULL, CAST(:sus AS text))"""),
+                [
                     {
+                        "id": cid,
                         "o": org_id,
                         "d": document_id,
                         "v": version_id,
@@ -646,10 +654,10 @@ class IngestionService:
                         "lang": language,
                         "tc": len(d.text) // 4,
                         "sus": suspicious_reason(d.text),
-                    },
-                ).scalar_one()
-                for d in drafts
-            ]
+                    }
+                    for cid, d in zip(chunk_ids, drafts, strict=True)
+                ],
+            )
 
         # 2. Vecteurs publiés (encore filtrés par la version courante côté PostgreSQL).
         payload_base = {

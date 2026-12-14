@@ -2309,6 +2309,7 @@ a.connector-card[data-leaving]::before { /* départ vers le service : un trait d
 }
 .connector-manual:hover, .connector-manual:focus-visible { color: var(--text); text-decoration-color: var(--gold); }
 /* Retour du service : bandeau d'accueil, puis la source arrivée s'illumine une fois dans la liste. */
+.connect-setup { margin: 14px 0 0; }
 .connect-back { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .connect-back > p { margin: 0; flex: 1 1 260px; }
 .connect-back .row-actions { margin: 0; }
@@ -2754,7 +2755,7 @@ select.input, :where(select):not(.reglages-input) {
   :where(input[type="checkbox"], input[type="radio"]), :where(input[type="checkbox"], input[type="radio"])::before { transition: none; }
 }
 
-/* Courriels automatiques (ADR-0072) */
+/* Courriels automatiques (ADR-0075) */
 .mail-trial { align-items: flex-end; flex-wrap: wrap; gap: 10px; }
 .mail-trial .grow { flex: 1 1 240px; margin: 0; }
 .login-main:has(.mail-reset) { align-content: center; gap: 28px; }

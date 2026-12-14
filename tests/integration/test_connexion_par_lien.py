@@ -57,8 +57,10 @@ def test_notion_en_un_clic(env, database, monkeypatch):
     c, admin = env["client"], env["admin_a"]
 
     # Fermé par défaut : sans application déclarée, pas de lien.
-    items = {i["kind"]: i["available"] for i in c.get("/api/v1/sources/connect", headers=admin).json()["items"]}
+    status = c.get("/api/v1/sources/connect", headers=admin).json()
+    items = {i["kind"]: i["available"] for i in status["items"]}
     assert items["notion"] is False
+    assert status["possible"] is True  # serveur : l'administrateur peut déclarer l'application
     assert c.get("/api/v1/sources/connect/notion", headers=admin, follow_redirects=False).status_code == 404
     assert c.get("/api/v1/sources/connect", headers=env["bob"]).status_code == 403  # simple utilisateur
 
@@ -115,6 +117,7 @@ def test_notion_en_un_clic(env, database, monkeypatch):
         r = back(code=fake.authorize(q["redirect_uri"]), state=q["state"])
         assert _query(r.headers["location"])["connexion"] == "updated"
         assert len(_sources(database, "notion")) == 1
+        env["worker"].run_until_idle()  # la synchronisation relancée passe par le faux Notion, jamais par le réseau
     finally:
         c.delete("/api/v1/admin/connect/apps/notion", headers=admin)
     assert c.get("/api/v1/sources/connect/notion", headers=admin, follow_redirects=False).status_code == 404

@@ -121,7 +121,7 @@
     doneDemo.querySelector(".dlm-login").textContent = j.login;
     doneDemo.querySelector(".dlm-password").textContent = j.password;
     doneDemo.querySelector(".dlm-days").textContent = String(j.jours || 7);
-    doneDemo.querySelector(".dlm-mailed").hidden = !j.courriel; // copie par courriel (ADR-0072)
+    doneDemo.querySelector(".dlm-mailed").hidden = !j.courriel; // copie par courriel (ADR-0075)
     doneDemo.querySelector(".dlm-open").href = j.url || "/demo";
     [].slice.call(doneDemo.querySelectorAll(".dlm-copy")).forEach(function (b) {
       b.textContent = "Copier"; b.classList.remove("done");

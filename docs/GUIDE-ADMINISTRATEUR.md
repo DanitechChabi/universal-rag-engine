@@ -51,7 +51,7 @@ automatiquement). Ordre conseillé :
 - **Nouvel utilisateur** : identifiant, nom, courriel (facultatif, mais nécessaire pour la
   connexion Google/GitHub), mot de passe initial (12 caractères au moins), **rôles**. Les rôles se
   choisissent à la création.
-- **Courriel de bienvenue** (si les courriels automatiques sont réglés, §11.4) : le mot de passe
+- **Courriel de bienvenue** (si les courriels automatiques sont réglés, §11.5) : le mot de passe
   initial devient **facultatif**. L'utilisateur reçoit son identifiant et un lien à usage unique
   « Choisir mon mot de passe » (72 h) : personne d'autre ne connaît son mot de passe. Le courriel
   ne contient jamais de mot de passe. Interrupteur « Envoyer le courriel de bienvenue » sur le
@@ -137,6 +137,25 @@ Juste en dessous, le **catalogue** : une carte par service, avec son logo et son
 (« 3 reliés », « Disponible », « Bientôt »). Dans la liste des sources, l'**anneau de fraîcheur**
 autour de chaque logo se vide à mesure que les données vieillissent (doré : à jour ; ambre :
 mise à jour imminente ; rouge : en retard ou en erreur) ; le survol dit l'âge exact.
+
+**En un clic** (Notion, Microsoft 365, Google Drive ; ADR-0071) : quand l'application du service est
+déclarée (§11.4), sa carte porte « En un clic ». Cliquez : le service vous demande votre accord,
+puis vous ramène ici. Ragoria crée la source, trouve seul ce qu'il peut lire et lance la première
+synchronisation ; un bandeau dit ce qui s'est passé et la nouvelle ligne est mise en évidence.
+
+- **Notion** : dans la fenêtre de Notion, cochez les pages à partager. Leurs sous-pages suivent.
+  Notion ne dit pas qui peut lire chaque page : la source n'ouvre ses documents à **personne**
+  tant que vous n'avez pas choisi l'espace et coché la case (bouton « Choisir qui voit ces pages »
+  dans le bandeau).
+- **Microsoft 365** : un administrateur du locataire accepte les autorisations. Ragoria lit alors
+  tous les sites SharePoint (pas les OneDrive personnels). Si le bandeau dit que l'autorisation
+  n'est pas encore active, réessayez une minute plus tard : Microsoft la propage.
+- **Google Drive** : connectez-vous avec un compte **administrateur** Google Workspace. Ragoria lit
+  tout ce que voit ce compte et applique les partages de chaque fichier.
+
+Recliquer sur une carte déjà reliée met à jour la même source (nouveaux identifiants, contenus
+retrouvés) au lieu d'en créer une seconde. Sous chaque carte, **Ajouter manuellement** ouvre le
+formulaire décrit ci-dessous. Dans l'application de bureau, seuls les formulaires sont proposés.
 
 **Ajouter un dossier** : nom, espace, dossiers à indexer (un par ligne). Seuls les dossiers
 autorisés par l'installation sont acceptés (serveur : sous `/documents` ; application Windows :
@@ -439,7 +458,7 @@ le fournisseur, adresse de redirection affichée à déclarer chez lui, domaines
 (facultatif). Par défaut, **aucun compte n'est créé** : la connexion n'aboutit que si un compte
 actif existe déjà avec la même adresse électronique, vérifiée par le fournisseur.
 
-**Créer le compte à la première connexion Google** (ADR-0072) : avec ce réglage et au moins un
+**Créer le compte à la première connexion Google** (ADR-0075) : avec ce réglage et au moins un
 domaine autorisé (obligatoire), une personne dont l'adresse Google vérifiée appartient à l'un de ces
 domaines obtient un compte « Utilisateur » dès sa première connexion, dans la limite de la licence,
 et reçoit un courriel de bienvenue. Une adresse hors domaine n'ouvre jamais rien.
@@ -452,7 +471,37 @@ cet accès comme « restreint » : sans validation de l'application par Google, 
 test déclarés (100 au plus) peuvent l'utiliser. Application Windows : ID client de type
 « Application de bureau » (procédure dans [DESKTOP.md](DESKTOP.md)).
 
-### 11.4 Courriels automatiques (ADR-0072)
+### 11.4 Connecteurs en un clic (ADR-0071)
+
+Carte « Connexion des connecteurs en un clic » : une ligne par service (Notion, Microsoft 365,
+Google Drive). À faire une fois, chez le service, puis ici.
+
+- **Adresse de retour** : affichée sur chaque ligne ; déclarez-la chez le service. Elle suppose
+  que Ragoria est joignable à son adresse publique (`URAG_PUBLIC_URL`).
+- **Notion** : dans le portail des développeurs de Notion (« Developer connections » →
+  « New connection »), choisissez l'authentification **OAuth**, ajoutez cette adresse de retour,
+  limitez l'installation à vos espaces de travail (ou faites-en une intégration publique), et
+  gardez seulement la capacité « Lire le contenu ». Recopiez ici l'**OAuth client ID** et
+  l'**OAuth client secret**.
+- **Microsoft 365** : dans Microsoft Entra, inscrivez une application **multilocataire**
+  (« comptes dans un annuaire organisationnel »), plateforme « Web » avec cette adresse de retour,
+  autorisations d'application `Sites.Read.All`, `Files.Read.All`, `User.Read.All` et
+  `GroupMember.Read.All`, puis un secret client. Recopiez ici l'identifiant et le secret.
+- **Google Drive** : dans Google Cloud, activez Drive API et Admin SDK API, puis créez un
+  identifiant client OAuth « Application Web » avec cette adresse de retour. Pour votre seule
+  organisation, choisissez un écran de consentement « Interne ». Sans déclaration ici, Ragoria
+  réutilise l'application Google de la connexion (§11.3), si elle existe.
+
+Si Ragoria est ouvert à une autre adresse que celle de retour (un relais, par exemple), la carte
+le signale : réglez `URAG_PUBLIC_URL` sur l'adresse utilisée. Dans l'application Android, la
+connexion par lien se fait depuis Chrome.
+
+Le secret est chiffré et jamais réaffiché : laissez le champ vide pour garder l'ancien.
+**Retirer** efface l'application et son secret ; les sources déjà créées ne bougent pas. Une
+application déclarée pour toute l'installation (variables `URAG_CONNECT_*`, voir DEPLOYMENT) sert
+quand l'organisation n'en déclare pas ; la ligne indique d'où vient celle utilisée.
+
+### 11.5 Courriels automatiques (ADR-0075)
 
 Carte **Courriels automatiques** : serveur d'envoi (SMTP), port, chiffrement (STARTTLS, SSL, ou
 aucun sur un réseau interne, sans mot de passe), identifiant et mot de passe du compte d'envoi (le

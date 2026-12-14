@@ -1,4 +1,4 @@
-# ADR-0072 — Courriels automatiques et création du compte à la première connexion Google
+# ADR-0075 — Courriels automatiques et création du compte à la première connexion Google
 
 Statut : acceptée — décembre 2026.
 

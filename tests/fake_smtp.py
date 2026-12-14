@@ -1,4 +1,4 @@
-"""Faux serveur SMTP pour les tests (ADR-0072) : vrai protocole sur une socket locale, messages gardés.
+"""Faux serveur SMTP pour les tests (ADR-0075) : vrai protocole sur une socket locale, messages gardés.
 
 Suffisant pour `smtplib` : EHLO/HELO, AUTH PLAIN, MAIL, RCPT, DATA, RSET, NOOP, QUIT. Pas de chiffrement
 (boucle locale seulement). Les messages reçus sont aussi écrits dans `outbox` s'il est fourni, pour que

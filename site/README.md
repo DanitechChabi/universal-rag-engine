@@ -5,14 +5,15 @@ l'application : à héberger sur le domaine public de Ragoria (n'importe quel h�
 statiques : Netlify, GitHub Pages, un serveur web).
 
 - **Contact** : renseigner l'adresse des demandes de démonstration dans `index.html`
-  (`window.RAGORIA_CONTACT = "..."`) ; sans adresse, les boutons mènent à la section « Démonstration ».
-- **Contenu** : `media/` (vidéos ré-encodées 720p sans son, images fixes, captures de l'application),
-  `fonts/` (Inter, licence OFL jointe), `logo.svg`.
-- **Interactions** : démonstration interactive (4 scénarios sur des documents fictifs), récit au
-  défilement avec panneau fixe, schéma animé, cartes à halo, comparateur, onglets d'offres, FAQ,
-  barre de progression, menu suivant la section active, menu mobile ; tout est désactivé si le
-  visiteur réduit les animations.
-- **Partage** : image `media/og.jpg` (1200×630) déclarée pour les réseaux sociaux.
+  (`window.RAGORIA_CONTACT = "..."`).
+- **Charte** : thème clair « Encre et or », mêmes jetons que l'application (ADR-0073).
+- **Contenu** : `fonts/` (Inter, licence OFL jointe), logos SVG, `media/og.jpg` (1200×630, réseaux
+  sociaux). Les maquettes de l'application sont en HTML dans `index.html` (aucune capture) ; les
+  exemples de la démonstration et leurs pages de documents fictifs sont dans `app.js`.
+- **Interactions** : démonstration (4 exemples, renvois survolables, panneau de source), modes
+  d'analyse en onglets, apparition douce des blocs, menu suivant la section active, menu mobile ;
+  animations coupées si le visiteur réduit les animations.
+- `media/posts/` sert les médias des publications programmées : ne pas déplacer.
 - Vidéos libres de droits, fournies par le porteur du projet (`docs/LICENCES.md` §5).
 - Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
 

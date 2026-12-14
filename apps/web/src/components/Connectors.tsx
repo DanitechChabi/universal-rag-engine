@@ -181,7 +181,7 @@ export function ConnectorCard({
   const style = { "--i": index } as CSSProperties;
   const info = c.catalog[entry.kind];
   const soon = entry.form === null;
-  const body = (state: string, cls: string, meta = c.categories[entry.category]) => (
+  const body = (state: string, cls: string) => (
     <>
       <span className="connector-card-top">
         <ConnectorLogo kind={entry.kind} size="lg" />
@@ -189,7 +189,7 @@ export function ConnectorCard({
       </span>
       <span className="connector-name">{info.name}</span>
       <span className="connector-desc">{info.desc}</span>
-      <span className="connector-meta">{meta}</span>
+      <span className="connector-meta">{c.categories[entry.category]}</span>
     </>
   );
   const plain = body(connected ? c.connected(connected) : soon ? c.soon : c.available, connected ? "is-on" : soon ? "is-soon" : "");
@@ -203,11 +203,7 @@ export function ConnectorCard({
           title={c.linkHint}
           onClick={(e) => e.currentTarget.setAttribute("data-leaving", "")} // trait d'or pendant le départ vers le service
         >
-          {body(
-            connected ? c.connected(connected) : c.oneClick,
-            connected ? "is-on" : "is-link",
-            connected ? `${c.categories[entry.category]} · ${c.oneClick}` : c.categories[entry.category], // l'accès rapide reste dit
-          )}
+          {body(connected ? c.connected(connected) : c.oneClick, connected ? "is-on" : "is-link")}
           <span className="connector-go" aria-hidden>
             <svg viewBox="0 0 24 24" width="14" height="14">
               <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

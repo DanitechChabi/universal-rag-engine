@@ -263,7 +263,12 @@ connecteur M-Files est présenté comme « en développement, non validé ».
 | Changements | journal Drive toutes les 15 min ; contrôle complet quotidien (partages) | idem |
 | Ouverture d'un document | lien vers Google Drive (droits Google appliqués) | idem |
 
-Configuration (`config`) : `mode`, `delegated_user`, `shared_drive_ids`, `public_links`
+Variante « connexion par lien » (ADR-0071) : mode Workspace avec `auth: "oauth"` ; un administrateur
+Google autorise l'application (`access_type=offline`, PKCE) et son jeton de rafraîchissement remplace
+la délégation du compte de service. Identifiants : `{client_id, client_secret, refresh_token,
+account_email}`. Annuaire, droits et changements sont inchangés.
+
+Configuration (`config`) : `mode`, `auth`, `delegated_user`, `shared_drive_ids`, `public_links`
 (`ignore` | `space`), `include_extensions`, `max_bytes`, `sync_minutes`. Identifiants : saisis à part
 (`credentials`), chiffrés. Statut : **développé et testé contre un faux Google ; essai sur un vrai
 Google Workspace à faire.**
@@ -308,19 +313,20 @@ Configuration (`config`) : `root_pages`, `max_pages`, `max_depth`. Identifiants 
 Limites : bases de données et tableaux non lus. Statut : **développé et testé contre un faux
 Notion ; non déclaré opérationnel avant un essai sur un vrai espace de travail.**
 
+Connexion par lien (ADR-0071) : avec une intégration **publique** (OAuth), la personne coche les
+pages dans la fenêtre de Notion ; les pages racines (parent non partagé) sont retrouvées une fois par
+`POST /v1/search` et deviennent `root_pages`. Le parcours reste celui décrit plus haut.
+
 ## 7 bis. Connexion par lien (ADR-0071)
 
-Notion, Microsoft 365 et Google Workspace se relient aussi par un lien (`routes/connect.py`) :
-- **Notion** : OAuth d'intégration publique ; jeton et jeton de rafraîchissement chiffrés ; pages
-  racines = pages partagées dont le parent n'est pas partagé ; clé de reconnexion `workspace_id`.
-- **Microsoft 365** : consentement administrateur puis jeton d'application ; sites découverts par
-  `GET /sites/getAllSites` (sites personnels exclus) ; clé : locataire.
-- **Google Workspace** : OAuth web (PKCE, hors ligne) du compte administrateur ; le connecteur Google
-  Drive prend alors `auth: "oauth"` (jeton de rafraîchissement) au lieu de la délégation de compte
-  de service ; clé : domaine.
+| Service | Accord | Ce que Ragoria trouve seul | Clé de la source |
+|---|---|---|---|
+| Notion | code d'autorisation (`owner=user`), jeton par `POST /v1/oauth/token` (Basic) | pages cochées dans la fenêtre de Notion (200 racines au plus) | espace de travail |
+| Microsoft 365 | consentement administrateur (`organizations/v2.0/adminconsent`), puis *client credentials* pour le locataire renvoyé | `GET /sites/getAllSites`, sites personnels exclus (500 au plus) | locataire |
+| Google Drive | OAuth hors ligne d'un administrateur Workspace, PKCE, portées Drive et annuaire en lecture | tout ce que voit ce compte | domaine de son adresse vérifiée |
 
-Les faux serveurs (`fake_notion.py`, `fake_graph.py`) simulent l'échange de code et `getAllSites`
-(`tests/integration/test_connexion_par_lien.py`).
+Une reconnexion au même espace, locataire ou domaine met à jour la source existante. Statut :
+**testé contre les faux services des tests ; essai sur les vrais services à faire.**
 
 ## 8. Radiographie des droits (ADR-0067)
 

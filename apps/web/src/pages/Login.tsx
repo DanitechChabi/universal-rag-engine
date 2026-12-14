@@ -16,7 +16,7 @@ export function Login() {
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  // Lien reçu par courriel (ADR-0072) : « /connexion#recuperation=<identifiant>&code=<code> ». Le code voyage
+  // Lien reçu par courriel (ADR-0075) : « /connexion#recuperation=<identifiant>&code=<code> ». Le code voyage
   // après « # » : il n'atteint jamais le serveur ; on l'efface de l'adresse dès la lecture.
   const [prefill] = useState(() => {
     const h = new URLSearchParams(window.location.hash.slice(1));

@@ -42,18 +42,18 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) ; `demo` : démonstration publique (ADR-0047) |
 | GET | `/auth/login-page` | public | nom de l'organisation (installation à une organisation) et réglage de récupération de compte (§10.2) |
 | POST | `/auth/reset-password` | public | `{login, code, new_password}` ⇒ 204 ; code à usage unique ; échecs comptés dans la limite par adresse ; sessions fermées (ADR-0028) |
-| POST | `/auth/forgot` | public | `{login}` ⇒ 202 `{seal}` (mot-sceau) dans tous les cas, compte connu ou non ; si un serveur de courriel est actif, la récupération ouverte et le compte doté d'une adresse : courriel avec un lien `/connexion#recuperation=<login>&code=<code>` (le code reste après `#`) ; limite par adresse IP et 3 courriels par compte et par heure (ADR-0072) |
+| POST | `/auth/forgot` | public | `{login}` ⇒ 202 `{seal}` (mot-sceau) dans tous les cas, compte connu ou non ; si un serveur de courriel est actif, la récupération ouverte et le compte doté d'une adresse : courriel avec un lien `/connexion#recuperation=<login>&code=<code>` (le code reste après `#`) ; limite par adresse IP et 3 courriels par compte et par heure (ADR-0075) |
 | POST | `/auth/password` | Tous | changement de son mot de passe (ancien requis) ; révoque les autres sessions |
 
 Connexion par un fournisseur d'identité externe (ADR-0031) :
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
-| GET | `/auth/login-page` | public | `{organization, recovery, mail_reset, oauth: ["google" \| "github"], sso: {label, required} \| null}` (`mail_reset` : lien par courriel possible, ADR-0072) (fournisseurs activés ; `sso` : annuaire d'entreprise, ADR-0064) |
+| GET | `/auth/login-page` | public | `{organization, recovery, mail_reset, oauth: ["google" \| "github"], sso: {label, required} \| null}` (`mail_reset` : lien par courriel possible, ADR-0075) (fournisseurs activés ; `sso` : annuaire d'entreprise, ADR-0064) |
 | GET | `/auth/oauth/{google\|github\|oidc}/start` | public | 302 vers le fournisseur (PKCE S256, état signé) ; 404 si non activé |
 | GET | `/auth/oauth/{provider}/callback` | public | session ouverte pour le compte actif à l'adresse vérifiée, puis 303 vers `/` ; sinon 303 vers `/connexion?oauth=<motif>` (`expired`, `refused`, `unverified`, `domain`, `no_account`, `locked`, `disabled`, `error` ; annuaire : aussi `bad_token`, `conflict`, `no_email`, `license`) |
 | GET | `/admin/auth/providers` | OA | réglages et adresse de redirection à déclarer ; secret jamais renvoyé (`has_secret`) |
-| PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[], jit?}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret ; `jit` (Google) : création du compte « Utilisateur » à la première connexion, 422 `sso.jit_domains` sans domaine autorisé (ADR-0072) |
+| PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[], jit?}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret ; `jit` (Google) : création du compte « Utilisateur » à la première connexion, 422 `sso.jit_domains` sans domaine autorisé (ADR-0075) |
 | GET | `/admin/mail` | OA | `{enabled, host, port, security, username, has_password, from_email, from_name, active, installation, available}` ; mot de passe jamais renvoyé |
 | PUT | `/admin/mail` | OA | `{enabled, host, port, security: starttls\|ssl\|none, username?, password?, from_email, from_name}` ; 422 `mail.incomplete`, `mail.from_invalid`, `mail.insecure` (identifiant sans chiffrement) |
 | POST | `/admin/mail/test` | OA | `{to?}` (par défaut : l'adresse de l'administrateur) ⇒ `{sent_to, server}` ; 409 `mail.not_configured`, 422 `mail.to_invalid`, 502 `mail.failed` avec le message du serveur |
@@ -63,7 +63,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | GET | `/users` | OA, SA | liste paginée, filtre `status`, `q` ; chaque compte porte `managed_by` (`scim` ou `null`) et `sso` (rattaché à l'annuaire, ADR-0064) |
-| POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password?, send_welcome=true, demo_days?}` ⇒ `{id, welcome: off\|no_email\|not_configured\|queued}` ; mot de passe facultatif si le courriel de bienvenue peut partir, sinon 422 `user.password_required` ; `super_admin` attribuable seulement par SA (ADR-0072) |
+| POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password?, send_welcome=true, demo_days?}` ⇒ `{id, welcome: off\|no_email\|not_configured\|queued}` ; mot de passe facultatif si le courriel de bienvenue peut partir, sinon 422 `user.password_required` ; `super_admin` attribuable seulement par SA (ADR-0075) |
 | PATCH | `/users/{id}` | OA | `{display_name?, roles?, status?}` ; désactivation ⇒ sessions révoquées ; réactivation soumise à la licence (403 `license.limit`) ; super-administrateur protégé (403 `user.protected`). Pas de suppression : un compte se désactive (l'historique d'audit le référence) |
 | POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
 | GET/PUT | `/admin/settings/uploads` | OA | `{enabled, max_documents (1-100), max_size_mb (1-50)}` ; GET ajoute `available` (dossier de dépôt de l'installation) ; fermé par défaut (ADR-0038) |
@@ -85,6 +85,9 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion` (ADR-0066, ADR-0068 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}`) ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
+| GET | `/sources/connect` | DA, OA, SA | connexion par lien (ADR-0071) : `{items: [{kind, available}], possible}` ; `kind` ∈ `notion`, `microsoft365`, `google_drive` ; `available` : une application est déclarée ; `possible` : faux dans l'application de bureau |
+| GET | `/sources/connect/{kind}` | DA, OA, SA | 302 vers le service (Notion : `oauth/authorize` ; Microsoft : `adminconsent` ; Google : OAuth hors ligne + PKCE) ; cookie signé `urag_connect` (10 min, `HttpOnly`) ; 404 `connect.unavailable` sans application |
+| GET | `/sources/connect/{kind}/callback` | (cookie) | retour du service : crée ou met à jour la source (`config.connect_key`), lance la synchronisation, puis 303 vers `/connecteurs?connexion=…&service=…&source=…` ; `connexion` ∈ `ok`, `updated`, `expired`, `refused`, `pending`, `scope`, `unverified`, `empty`, `error` ; audit `source.connect` |
 | DELETE | `/sources/{id}` | DA, OA, SA | retire de l'index (tâche) ; **ne touche jamais la source d'origine** |
 | POST | `/sources/{id}/test` | DA, OA, SA | `ConnectionReport` (sans secret) |
 | POST | `/sources/{id}/sync` | DA, OA, SA | `{mode: "incremental" \| "full"}` ⇒ 202 + tâche |
@@ -238,6 +241,9 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
+| GET | `/admin/connect/apps` | OA | applications des connecteurs en un clic : `{items: [{kind, configured, origin, client_id, redirect_uri}]}` ; `origin` ∈ `organisation`, `connexion`, `installation` ; secret jamais renvoyé |
+| PUT | `/admin/connect/apps/{kind}` | OA | `{client_id, client_secret?}` (secret chiffré ; vide = garder l'ancien ; 422 `connect.incomplete` sans secret) ; audit `connect.app_update` |
+| DELETE | `/admin/connect/apps/{kind}` | OA | efface l'application et son secret ; les sources créées restent ; audit `connect.app_delete` |
 | GET | `/admin/health` | public restreint (réseau local) : `{status}` ; OA, SA : détail par service | état de PostgreSQL, Qdrant, Ollama, connecteurs, worker |
 | GET | `/metrics` | réseau interne seulement (non publiée par le relais) | indicateurs Prometheus (section 15) |
 | GET | `/admin/dashboard` | OA, SA, DA | chiffres de la section 10.3 |

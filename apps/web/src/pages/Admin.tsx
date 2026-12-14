@@ -502,7 +502,7 @@ type MailSettings = {
   installation: boolean;
 };
 
-/** Courriels automatiques (ADR-0072) : serveur SMTP de l'organisation, essai immédiat. */
+/** Courriels automatiques (ADR-0075) : serveur SMTP de l'organisation, essai immédiat. */
 function MailCard() {
   const notice = useNotice();
   const qc = useQueryClient();
@@ -555,19 +555,19 @@ function MailCard() {
           <input className="input" name="host" defaultValue={d.host} placeholder="smtp.exemple.org" autoComplete="off" maxLength={255} />
         </label>
         <label className="field">
-            <span>{a.port}</span>
-            <input className="input" name="port" type="number" min={1} max={65535} defaultValue={d.port} />
-          </label>
-          <label className="field">
-            <span>{a.security}</span>
-            <select className="input" name="security" defaultValue={d.security} onChange={(e) => setSecurity(e.target.value)}>
-              {Object.entries(a.securities).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
+          <span>{a.port}</span>
+          <input className="input" name="port" type="number" min={1} max={65535} defaultValue={d.port} />
+        </label>
+        <label className="field">
+          <span>{a.security}</span>
+          <select className="input" name="security" defaultValue={d.security} onChange={(e) => setSecurity(e.target.value)}>
+            {Object.entries(a.securities).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="field">
           <span>{a.username}</span>
           <input className="input" name="username" defaultValue={d.username} autoComplete="off" maxLength={255} disabled={sec === "none"} />
@@ -629,12 +629,22 @@ type ConnectApp = { kind: string; configured: boolean; origin: string | null; cl
 function ConnectorApps() {
   const list = useQuery({ queryKey: ["connect-apps"], queryFn: () => api<{ items: ConnectApp[] }>("/admin/connect/apps") });
   const a = t.connectors.apps;
+  // Le service renvoie vers l'adresse de retour : si ce n'est pas l'adresse utilisée ici (relais, nom
+  // de l'hébergeur…), le cookie de départ n'y est pas et la connexion échoue. On le dit avant.
+  const here = window.location.origin;
+  const back = list.data?.items[0]?.redirect_uri;
+  const elsewhere = back && !back.startsWith(`${here}/`) ? new URL(back).origin : null;
   return (
     <section id="reglage-connecteurs-lien" className="card card-pad stack connect-apps" aria-label={a.title}>
       <div>
         <h2>{a.title}</h2>
         <p className="small muted">{a.intro}</p>
       </div>
+      {elsewhere && (
+        <p className="alert alert-warn small" role="alert">
+          {a.otherOrigin(elsewhere, here)}
+        </p>
+      )}
       {list.data?.items.map((app) => <ConnectorAppRow key={app.kind} app={app} />)}
     </section>
   );

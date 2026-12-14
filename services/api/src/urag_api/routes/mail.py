@@ -1,4 +1,4 @@
-"""Courriels automatiques (ADR-0072) : réglage de l'organisation, essai, envoi après réponse.
+"""Courriels automatiques (ADR-0075) : réglage de l'organisation, essai, envoi après réponse.
 
 Le serveur SMTP est déclaré par l'administrateur de l'organisation (mot de passe chiffré), sinon fourni
 par l'installation (`URAG_SMTP_*`). Sans l'un ni l'autre, aucun courriel ne part : les écrans

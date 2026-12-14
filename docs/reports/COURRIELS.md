@@ -1,4 +1,4 @@
-# Compte rendu — Courriels automatiques et création par Google (ADR-0072)
+# Compte rendu — Courriels automatiques et création par Google (ADR-0075)
 
 Demande du porteur du projet : « permettre la connexion par Google, l'envoi automatique de mail de
 bienvenue, de réinitialisation de mot de passe, d'envoi des identifiants de démonstration ».
@@ -34,7 +34,7 @@ réglages la table des paramètres, le mot de passe SMTP le coffre chiffré.
 
 ## Décisions
 
-ADR-0072. Aucun mot de passe dans un courriel ; envoi après la réponse HTTP, sans écrire de lien
+ADR-0075. Aucun mot de passe dans un courriel ; envoi après la réponse HTTP, sans écrire de lien
 dans la file des tâches ; journal limité au domaine du destinataire.
 
 ## Anomalies et limites

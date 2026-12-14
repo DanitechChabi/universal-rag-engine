@@ -971,6 +971,10 @@ export const t = {
     connectLink: (name: string) => `Connecter ${name} en un clic`,
     manual: "Ajouter manuellement",
     manualLabel: (add: string) => `${add} manuellement`,
+    setupHint: "Pour relier Notion, Microsoft 365 ou Google Drive en un clic, déclarez une fois l'application du service.",
+    setupLink: "Administration → Connexion",
+    inApp: (address: string) =>
+      `Dans l'application Android, le retour depuis le service ne peut pas aboutir. Pour relier un service en un clic, ouvrez ${address} dans Chrome et connectez-vous.`,
     linkHint: "Vous serez conduit chez le service pour donner votre accord, puis ramené ici : Ragoria trouve seul ce qu'il peut lire.",
     back: {
       ok: (svc: string) => `${svc} est relié. La première synchronisation a commencé : les documents arrivent dans quelques instants.`,
@@ -996,13 +1000,15 @@ export const t = {
       secret: "Secret de l'application",
       secretKept: "Secret enregistré : laisser vide pour le garder",
       redirect: "Adresse de retour à déclarer chez le service",
+      otherOrigin: (back: string, here: string) =>
+        `Vous utilisez Ragoria à l'adresse ${here}, mais le service renverra vers ${back} : la connexion échouerait. Indiquez URAG_PUBLIC_URL=${here} dans les réglages de l'hébergeur, redéployez, puis déclarez les adresses de retour affichées ici.`,
       save: "Enregistrer",
       remove: "Retirer",
       saved: (name: string) => `Application ${name} enregistrée.`,
       removed: (name: string) => `Application ${name} retirée.`,
       help: {
         notion: "Créez une intégration publique dans les réglages des intégrations de Notion.",
-        microsoft365: "Inscrivez une application dans Microsoft Entra avec les autorisations d'application Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All.",
+        microsoft365: "Inscrivez une application multilocataire dans Microsoft Entra avec les autorisations d'application Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All.",
         google_drive: "Créez un client OAuth « Application Web » dans Google Cloud ; l'application de connexion Google peut servir.",
       } as Record<string, string>,
     },

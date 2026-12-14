@@ -58,6 +58,25 @@ Chaque modification du code publie une nouvelle image `latest`. Dans Altare, red
 (ou activer « Update automatically », vérification toutes les 15 minutes). Le schéma de la base est
 mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups`.
 
+### Connecteurs en un clic (ADR-0071)
+
+Pour que Notion, Microsoft 365 ou Google Drive se relient d'un clic sur la démonstration :
+
+1. **Adresse publique** : les services renvoient vers l'adresse de retour, qui doit être celle que
+   l'on utilise. Avec le relais `ragoria-demo.vercel.app` (ADR-0053), ajouter dans Altare la variable
+   `URAG_PUBLIC_URL=https://ragoria-demo.vercel.app`, puis redéployer. Administration → Connexion
+   signale l'écart s'il reste.
+2. **Applications** : les créer chez chaque service avec l'adresse de retour affichée dans
+   Administration → Connexion (`…/api/v1/sources/connect/<service>/callback`), puis y saisir
+   l'identifiant et le secret (GUIDE-ADMINISTRATEUR §11.4). Jamais de secret dans une conversation
+   ni dans le dépôt.
+3. **Application Android** : la connexion par lien se fait dans Chrome (le retour depuis la page du
+   service n'arrive pas dans l'application). La page Connecteurs de l'application le rappelle.
+
+Comptes nécessaires : Notion accepte un espace de travail gratuit. Microsoft 365 demande un
+administrateur d'un locataire professionnel. Google Drive en un clic demande un administrateur
+Google Workspace ; avec un simple compte Gmail, utiliser « Mon Google Drive » (Paramètres).
+
 ## Variables reconnues
 
 | Variable | Rôle | Défaut |
@@ -66,9 +85,12 @@ mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups
 | `PORT` | port d'écoute | `8080` |
 | `URAG_DATA_DIR` | dossier conservé | `/data` |
 | `URAG_ORG_NAME` | nom de l'organisation créée au premier démarrage | `Ragoria` |
-| `URAG_PUBLIC_URL` | adresse publique https (sinon `ALTARE_URL`) | — |
+| `URAG_PUBLIC_URL` | adresse publique https (sinon `ALTARE_URL`) ; avec le relais, `https://ragoria-demo.vercel.app` | — |
+| `URAG_CONNECT_NOTION_CLIENT_ID`, `…_SECRET` (et `MICROSOFT365`, `GOOGLE_DRIVE`) | applications des connecteurs en un clic pour toute l'installation (facultatif : l'administrateur peut les saisir dans Administration → Connexion) | — |
 | `URAG_RERANK_BACKEND` | reclassement des passages (`onnx`) : 11 s par recherche sur 1,25 CPU | `none` |
 | `URAG_OCR_ENGINE` | OCR des pages scannées | `tesseract` |
+| `URAG_OCR_THREADS` | pages scannées lues en même temps (selon le quota de CPU, au plus 4) | automatique |
+| `URAG_OCR_RELECTURE` | relecture par RapidOCR des pages que Tesseract lit mal (`0` pour couper, ADR-0074) | `1` |
 | `URAG_DEMO` | démonstration publique : sources, renommage, sauvegardes et licence grisés pour les comptes non administrateurs (ADR-0047) | `false` |
 | `URAG_FORWARDED_ALLOW_IPS` | relais dont l'adresse cliente transmise est crue | `*` |
 

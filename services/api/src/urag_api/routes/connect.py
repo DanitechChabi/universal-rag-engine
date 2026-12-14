@@ -117,7 +117,7 @@ def connect_status(request: Request, user: CurrentUser = Depends(require(*DOC_AD
         items = [
             {"kind": k, "available": _available(state) and _app(conn, state, user.org_id, k) is not None} for k in KINDS
         ]
-    return {"items": items}
+    return {"items": items, "possible": _available(state)}
 
 
 # ------------------------------------------------------------------ applications (administration)

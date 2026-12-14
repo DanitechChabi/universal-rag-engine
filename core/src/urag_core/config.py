@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     connect_google_drive_client_id: str | None = None
     connect_google_drive_client_secret: SecretStr | None = None
 
-    # Courriels automatiques (ADR-0072) : serveur SMTP de l'installation, utilisé quand l'organisation
+    # Courriels automatiques (ADR-0075) : serveur SMTP de l'installation, utilisé quand l'organisation
     # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).
     smtp_host: str | None = None
     smtp_port: int = 587

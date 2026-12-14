@@ -261,7 +261,7 @@ def callback(
         account = accounts[0] if len(accounts) == 1 else None
         created = False
         if not accounts and provider == "google" and config.get("jit") and domains:
-            # Création à la première connexion (ADR-0072) : domaines autorisés obligatoires, rôle « user ».
+            # Création à la première connexion (ADR-0075) : domaines autorisés obligatoires, rôle « user ».
             account, created = _create_google_account(conn, org_id, email), True
         if account is None or account.status != "active":
             record(
@@ -488,7 +488,7 @@ def update_provider(
                 raise problem(
                     422, "sso.jit_domains", "La création à la première connexion exige des domaines autorisés"
                 )
-            extra = {"jit": body.jit}  # création du compte à la première connexion Google (ADR-0072)
+            extra = {"jit": body.jit}  # création du compte à la première connexion Google (ADR-0075)
         value = {
             "enabled": body.enabled,
             "client_id": body.client_id.strip(),

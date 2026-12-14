@@ -105,11 +105,19 @@ class OnnxEncoder:
         self.dimension = 1024
 
     def encode(self, texts: Sequence[str]) -> list[list[float]]:
+        """Vecteurs dans l'ordre des textes.
+
+        Les textes sont regroupés par longueur avant le calcul : un lot est complété jusqu'à son
+        texte le plus long, si bien qu'un titre de 20 jetons placé avec des passages de 400 coûtait
+        autant qu'eux. Trier évite ce remplissage inutile ; chaque vecteur reste celui de son texte.
+        """
         import numpy as np
 
-        vectors: list[list[float]] = []
-        for i in range(0, len(texts), self.batch_size):
-            batch = self._tokenizer.encode_batch(list(texts[i : i + self.batch_size]))
+        order = sorted(range(len(texts)), key=lambda k: len(texts[k]))
+        vectors: list[list[float]] = [[] for _ in texts]
+        for i in range(0, len(order), self.batch_size):
+            positions = order[i : i + self.batch_size]
+            batch = self._tokenizer.encode_batch([texts[k] for k in positions])
             ids = np.array([e.ids for e in batch], dtype=np.int64)
             feed = {"input_ids": ids, "attention_mask": np.array([e.attention_mask for e in batch], dtype=np.int64)}
             if "token_type_ids" in self._inputs:
@@ -117,7 +125,8 @@ class OnnxEncoder:
             with self._lock:
                 cls = self._session.run(None, feed)[0][:, 0]
             cls = cls / np.linalg.norm(cls, axis=1, keepdims=True)
-            vectors.extend(cls.astype(float).tolist())
+            for k, vector in zip(positions, cls.astype(float).tolist(), strict=True):
+                vectors[k] = vector
         return vectors
 
 

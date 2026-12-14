@@ -4,18 +4,53 @@ Deux moteurs derrière la même interface :
 - ``TesseractEngine`` (défaut) : paragraphes conservés, meilleur sur les scans du corpus ;
 - ``RapidOcrEngine`` : modèles PaddleOCR en ONNX, sans logiciel système (utile en Desktop).
 
+Par défaut, une page que Tesseract lit mal (rien reconnu, ou confiance < 0,60) est relue par
+RapidOCR (``LocalRereadEngine``, ADR-0074) : Tesseract ne lit rien sur les vieux scans jaunis.
+
 Chaque page renvoie son texte (paragraphes séparés par une ligne vide) et un score de
 confiance entre 0 et 1, enregistré avec la version indexée.
 """
 
 from __future__ import annotations
 
+import os
 import shutil
+import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 LOW_CONFIDENCE = 0.60  # en dessous : « indexé avec avertissement »
 RENDER_DPI = 300
+MAX_OCR_THREADS = 4
+
+
+def ocr_threads() -> int:
+    """Pages d'un même PDF lues en parallèle par l'OCR.
+
+    ``URAG_OCR_THREADS`` (1 = une page à la fois, comme avant) ; par défaut, le nombre de cœurs,
+    plafonné à 4 : au-delà, la mémoire des images en attente grossit sans gain mesurable.
+    """
+    value = os.environ.get("URAG_OCR_THREADS", "").strip()
+    if value.isdigit() and int(value) > 0:
+        return int(value)
+    return max(1, min(MAX_OCR_THREADS, available_cpus()))
+
+
+def available_cpus() -> int:
+    """Cœurs réellement utilisables : un hébergeur peut annoncer tous les cœurs de la machine
+    tout en limitant le conteneur (ex. 1,25 CPU, fichier cgroup ``cpu.max``)."""
+    import math
+
+    cpus = os.process_cpu_count() if hasattr(os, "process_cpu_count") else os.cpu_count()
+    cpus = cpus or 1
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            cpus = min(cpus, max(1, math.ceil(int(quota) / int(period))))
+    except (OSError, ValueError):
+        pass
+    return cpus
 
 
 @dataclass(frozen=True)
@@ -41,6 +76,10 @@ class TesseractEngine:
 
         if shutil.which("tesseract") is None:
             raise OcrUnavailableError("la commande tesseract n'est pas installée")
+        # Pages lues en parallèle (ocr_threads) : un fil de calcul par Tesseract, sinon les
+        # processus se disputent les cœurs (recommandation de la documentation de Tesseract).
+        if ocr_threads() > 1:
+            os.environ.setdefault("OMP_THREAD_LIMIT", "1")
         self._tess = pytesseract
         self.languages = languages
         self.name = f"tesseract/{pytesseract.get_tesseract_version()}/{languages}"
@@ -85,6 +124,49 @@ class RapidOcrEngine:
         return OcrPage("\n".join(texts), round(float(confidence), 3))
 
 
+class LocalRereadEngine:
+    """Relecture locale (ADR-0074) : le moteur principal d'abord ; une page qu'il lit mal (rien reconnu,
+    ou confiance < 0,60) est relue par un second moteur local, sans rien envoyer hors de la machine.
+
+    Le second moteur n'est chargé qu'à la première page à relire (RapidOCR : environ 0,8 Go de mémoire)
+    et ne lit qu'une page à la fois, même quand les pages sont lues en parallèle : sur un serveur de
+    4 Go, deux lectures RapidOCR simultanées ne tiendraient pas à côté de l'indexation.
+    ``reread`` / ``replaced`` : pages relues, et pages dont la relecture a été gardée."""
+
+    def __init__(self, primary: OcrEngine, make_second, second_name: str) -> None:
+        self.primary = primary
+        self._make_second = make_second  # () -> OcrEngine, appelé une seule fois
+        self._second: OcrEngine | None = None
+        self._second_broken = False
+        self.name = f"{primary.name}+relecture-{second_name}"
+        self.reread = 0
+        self.replaced = 0
+        self._lock = threading.Lock()  # un seul second moteur, une page à la fois
+
+    def recognize(self, image) -> OcrPage:
+        first = self.primary.recognize(image)
+        empty = not first.text.strip()
+        if not empty and first.confidence >= LOW_CONFIDENCE:
+            return first
+        with self._lock:
+            if self._second_broken:
+                return first
+            try:
+                if self._second is None:
+                    self._second = self._make_second()
+                second = self._second.recognize(image)
+            except Exception:  # noqa: BLE001 - modèle absent ou illisible : le texte du moteur principal reste
+                self._second_broken = True
+                return first
+            self.reread += 1
+            if not second.text.strip():
+                return first
+            if empty or second.confidence > first.confidence:
+                self.replaced += 1
+                return second
+        return first
+
+
 VISION_MAX_SIDE = 2000  # pixels : lisible pour le manuscrit, sous la limite de taille de la passerelle
 
 
@@ -99,6 +181,7 @@ class OnlineVisionEngine:
         self.name = f"{base.name}+vision"
         self.sent = 0
         self.failed = 0
+        self._lock = threading.Lock()  # pages lues en parallèle : compteurs protégés
 
     def recognize(self, image) -> OcrPage:
         import io
@@ -113,22 +196,34 @@ class OnlineVisionEngine:
         try:
             text = self.reader(buffer.getvalue())
         except Exception:  # noqa: BLE001 - quota, réseau, refus : repli sur le texte local
-            self.failed += 1
+            with self._lock:
+                self.failed += 1
             return local
-        self.sent += 1
+        with self._lock:
+            self.sent += 1
         if not text.strip():
             return local
         return OcrPage(text, local.confidence, read_online=True)
 
 
+def reread_enabled() -> bool:
+    """``URAG_OCR_RELECTURE=0`` coupe la relecture par RapidOCR des pages mal lues (ADR-0074)."""
+    return os.environ.get("URAG_OCR_RELECTURE", "1").strip().lower() not in {"0", "non", "false", "no", "off"}
+
+
 def build_engine(name: str | None) -> OcrEngine | None:
-    """``tesseract`` (défaut), ``rapidocr`` ou ``none``. Repli sur RapidOCR si Tesseract est absent."""
+    """``tesseract`` (défaut), ``rapidocr`` ou ``none``. Repli sur RapidOCR si Tesseract est absent.
+
+    Avec Tesseract, les pages mal lues sont relues par RapidOCR, sauf ``URAG_OCR_RELECTURE=0``."""
     name = (name or "tesseract").lower()
     if name == "none":
         return None
     if name == "rapidocr":
         return RapidOcrEngine()
     try:
-        return TesseractEngine()
+        tesseract = TesseractEngine()
     except OcrUnavailableError:
         return RapidOcrEngine()
+    if not reread_enabled():
+        return tesseract
+    return LocalRereadEngine(tesseract, RapidOcrEngine, "rapidocr")

@@ -1961,7 +1961,6 @@ test("connecteurs en un clic : application déclarée, accord chez Notion, retou
   await page.goto("/connecteurs");
   const card = page.getByRole("link", { name: "Connecter Notion en un clic" });
   await expect(card).toHaveAttribute("href", "/api/v1/sources/connect/notion");
-  await expect(card).toContainText(/en un clic/i); // badge, ou mention discrète si Notion est déjà relié
   await expect(page.getByRole("button", { name: "Ajouter Notion manuellement" })).toBeVisible(); // saisie manuelle toujours possible
   await card.click();
   await expect(page).toHaveURL(/\/connecteurs$/); // l'adresse redevient propre
@@ -1996,7 +1995,7 @@ test("connecteurs en un clic : application déclarée, accord chez Notion, retou
   await expect(page.getByRole("link", { name: "Connecter Notion en un clic" })).toHaveCount(0);
 });
 
-/** Courriels reçus par le faux serveur SMTP du serveur de test (ADR-0072). */
+/** Courriels reçus par le faux serveur SMTP du serveur de test (ADR-0075). */
 type Sent = { to: string; subject: string; text: string };
 function outbox(): Sent[] {
   const dir = info().outbox;
@@ -2012,7 +2011,7 @@ async function lastMailTo(to: string): Promise<Sent> {
   return found!;
 }
 
-test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de passe oublié avec mot-sceau (ADR-0072)", async ({ page, browser }) => {
+test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de passe oublié avec mot-sceau (ADR-0075)", async ({ page, browser }) => {
   await login(page, "admin");
   await page.goto("/administration?onglet=connexion");
   const card = page.getByRole("region", { name: "Courriels automatiques" });

@@ -274,7 +274,7 @@ def main() -> int:
 
     fake_notion = FakeNotion()
 
-    # Courriels (ADR-0072) : faux serveur SMTP local ; les messages reçus sont écrits pour le navigateur de test.
+    # Courriels (ADR-0075) : faux serveur SMTP local ; les messages reçus sont écrits pour le navigateur de test.
     from tests.fake_smtp import FakeSMTP
 
     outbox = work / "courriels"

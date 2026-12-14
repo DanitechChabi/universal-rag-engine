@@ -138,6 +138,8 @@ demandes attendent (60 s au plus) puis reçoivent « serveur occupé » (503). L
 |---|---|---|
 | `URAG_API_WORKERS` | (mémoire visible en Go − 9) / 3, entre 1 et 4 | processus de l'API ; chacun charge l'encodeur et le reclassement (≈ 2,5 Go) |
 | `URAG_ONNX_THREADS` | cœurs / processus de l'API | fils de calcul ONNX par processus |
+| `URAG_OCR_THREADS` | cœurs utilisables (quota du conteneur compris), au plus 4 | pages d'un PDF scanné lues en même temps par l'OCR ; `1` = une à la fois |
+| `URAG_OCR_RELECTURE` | `1` | pages que Tesseract lit mal relues par RapidOCR, une à la fois (ADR-0074) ; `0` pour couper |
 | `URAG_SEARCH_CONCURRENCY` | 4 | recherches simultanées par processus ; les suivantes attendent sans connexion à la base |
 | `URAG_SEARCH_QUEUE_TIMEOUT_S` | 60 | attente maximale avant le refus 503 |
 | (démarrage) | — | les modèles sont préchargés avant que l'API ne se déclare prête (≈ 5 s) : la première question n'attend plus leur chargement (30,5 s → 3,7 s mesurés) |
@@ -304,22 +306,24 @@ Le serveur doit joindre `oauth2.googleapis.com`, `www.googleapis.com` et `admin.
 Les sources Google Drive se synchronisent seules (journal des changements toutes les 15 min, contrôle
 complet quotidien).
 
-### 6.2 Connexion des connecteurs par un lien (ADR-0071)
+### 6.2 Connecteurs en un clic (ADR-0071)
 
-Facultatif. L'installation peut fournir à toutes les organisations les applications des services
-(sinon chaque organisation les déclare dans Administration → Connexion) :
+Chaque organisation peut déclarer ses applications dans Administration → Connexion. Pour fournir une
+application à toutes les organisations de l'installation, renseignez dans `urag.env` (jamais dans le
+dépôt) :
 
-```
-URAG_CONNECT_NOTION_CLIENT_ID=            URAG_CONNECT_NOTION_CLIENT_SECRET=
-URAG_CONNECT_MICROSOFT365_CLIENT_ID=      URAG_CONNECT_MICROSOFT365_CLIENT_SECRET=
-URAG_CONNECT_GOOGLE_DRIVE_CLIENT_ID=      URAG_CONNECT_GOOGLE_DRIVE_CLIENT_SECRET=
-```
+| Variable | Service |
+|---|---|
+| `URAG_CONNECT_NOTION_CLIENT_ID`, `URAG_CONNECT_NOTION_CLIENT_SECRET` | intégration publique Notion |
+| `URAG_CONNECT_MICROSOFT365_CLIENT_ID`, `URAG_CONNECT_MICROSOFT365_CLIENT_SECRET` | application Entra multilocataire |
+| `URAG_CONNECT_GOOGLE_DRIVE_CLIENT_ID`, `URAG_CONNECT_GOOGLE_DRIVE_CLIENT_SECRET` | client OAuth Google « Application Web » |
 
-Adresse de retour à déclarer chez chaque service :
-`<URAG_PUBLIC_URL>/api/v1/sources/connect/<notion|microsoft365|google_drive>/callback`.
-Les secrets restent dans `urag.env` (droits 600), jamais dans Git.
+Adresse de retour à déclarer chez chaque service : `<URAG_PUBLIC_URL>/api/v1/sources/connect/<service>/callback`
+(`notion`, `microsoft365`, `google_drive`). Le serveur doit joindre `api.notion.com`,
+`login.microsoftonline.com`, `graph.microsoft.com`, `oauth2.googleapis.com` et
+`openidconnect.googleapis.com` selon les services utilisés. Non proposé dans l'application de bureau.
 
-### 6.3 Courriels automatiques (ADR-0072)
+### 6.3 Courriels automatiques (ADR-0075)
 
 Chaque organisation règle son serveur dans **Administration → Connexion → Courriels
 automatiques**. Un serveur commun à l'installation peut aussi être déclaré dans `urag.env` :

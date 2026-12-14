@@ -1,4 +1,4 @@
-"""Courriels automatiques (ADR-0072) : bienvenue, mot de passe oublié, identifiants de démonstration.
+"""Courriels automatiques (ADR-0075) : bienvenue, mot de passe oublié, identifiants de démonstration.
 
 Envoi par SMTP standard (bibliothèque standard, aucune dépendance) : le serveur de l'organisation,
 sinon celui de l'installation (`URAG_SMTP_*`). Sans serveur déclaré, rien n'est envoyé.

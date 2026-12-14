@@ -42,10 +42,10 @@ class UserIn(BaseModel):
     login: str = Field(min_length=2, max_length=120)
     display_name: str = Field(min_length=1, max_length=200)
     email: str | None = None
-    # Absent : la personne choisit le sien par le lien du courriel de bienvenue (ADR-0072).
+    # Absent : la personne choisit le sien par le lien du courriel de bienvenue (ADR-0075).
     password: str | None = Field(default=None, min_length=1, max_length=1024)
     roles: list[Literal["org_admin", "doc_admin", "user", "auditor"]] = ["user"]
-    # Courriel de bienvenue (ADR-0072) : identifiant et lien pour choisir son mot de passe, jamais le mot de passe.
+    # Courriel de bienvenue (ADR-0075) : identifiant et lien pour choisir son mot de passe, jamais le mot de passe.
     send_welcome: bool = True
     demo_days: int | None = Field(default=None, ge=1, le=90)  # variante « identifiants de démonstration »
 

@@ -1,305 +1,600 @@
-/* Ragoria — interactions du site vitrine (sans bibliothèque). */
+/* Ragoria · interactions du site vitrine (sans bibliothèque).
+   Le formulaire de téléchargement et de démonstration est géré par download.js. */
 (function () {
   "use strict";
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var body = document.body;
 
-  // — Intro : courte, une seule fois par visite —
-  var seen = false;
-  try { seen = sessionStorage.getItem("ragoria.intro") === "1"; sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
-  // L'ouverture animée du logo (≈ 3,5 s) se joue en entier à la première visite ; « Passer » l'abrège.
-  var opened = false;
-  function open() { if (opened) return; opened = true; document.body.classList.remove("loading"); start(); }
-  setTimeout(open, reduce || seen ? 0 : 3500);
-  var skip = document.querySelector(".intro-skip");
-  if (skip) skip.addEventListener("click", open);
-
-  // — Vidéos : jamais avant l'affichage de la page ; versions légères sur téléphone ;
-  //   aucune vidéo en mode « économie de données » ou sur connexion lente (l'affiche reste). —
-  var small = window.matchMedia("(max-width: 760px)").matches;
-  var conn = navigator.connection || {};
-  var lite = !!conn.saveData || /(^|-)(2g|3g)$/.test(conn.effectiveType || "");
-  function whenIdle(fn) {
-    function go() { (window.requestIdleCallback || function (f) { setTimeout(f, 1); })(function () { setTimeout(fn, small ? 1200 : 300); }); }
-    if (document.readyState === "complete") go(); else addEventListener("load", go);
+  /* ——— Introduction : une fois par session, passable, jamais bloquante ——— */
+  var introReady = !body.classList.contains("intro-on");
+  var introWaiters = [];
+  function whenIntroDone(fn) { if (introReady) fn(); else introWaiters.push(fn); }
+  function endIntro() {
+    if (introReady) return;
+    introReady = true;
+    flyLogo();
+    body.classList.add("intro-done");
+    try { sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
+    introWaiters.splice(0).forEach(function (fn) { fn(); });
   }
-  function pick(full, mobile) { return small && mobile ? mobile : full; }
-  function visibility(el, onIn, onOut, margin) {
-    if (!("IntersectionObserver" in window)) { onIn(); return; }
-    new IntersectionObserver(function (es) { es.forEach(function (e) { (e.isIntersecting ? onIn : onOut)(); }); }, { rootMargin: margin || "0px" }).observe(el);
-  }
-
-  (function reel() {
-    var host = document.querySelector(".hero-reel");
-    if (!host || reduce || lite) return;
-    var clips = host.getAttribute("data-clips").split(",").map(function (c) {
-      var p = c.split("|"); return { src: pick(p[0], p[2]), poster: pick(p[1], p[3]) };
+  // Fin de l'ouverture : la carte noire s'efface, le mot reste à l'encre et vole jusqu'à sa place dans la barre du haut.
+  function flyLogo() {
+    var land = function () { body.classList.add("logo-landed"); };
+    var card = $(".intro-logo"), target = $(".brand img");
+    if (!card || !target || !card.animate) return land();
+    var from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
+    if (!from.width || !to.width) return land();
+    // Le mot occupe 340 × 100 dans la carte de 380 × 160 (marge de 20 à gauche, 30 en haut).
+    var fx = from.left + from.width * 20 / 380, fy = from.top + from.height * 30 / 160, fw = from.width * 340 / 380;
+    var fly = document.createElement("img");
+    fly.src = target.currentSrc || target.src; fly.alt = ""; fly.className = "intro-fly";
+    fly.style.cssText = "left:" + fx + "px;top:" + fy + "px;width:" + fw + "px";
+    body.appendChild(fly);
+    var k = to.width / fw, dx = to.left - fx, dy = to.top - fy;
+    // Les connecteurs se replient vers le centre, l'anneau s'éteint.
+    $$(".intro-orbit li").forEach(function (li, i) {
+      li.animate([{ transform: li.style.transform, opacity: li.style.opacity || 1 },
+        { transform: "translate(" + (card.parentNode.clientWidth / 2) + "px," + (card.parentNode.clientHeight / 2) + "px) scale(.2)", opacity: 0 }],
+        { duration: 380, delay: i * 30, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
     });
-    whenIdle(function () {
-      var videos = clips.map(function (c) {
-        var v = document.createElement("video");
-        v.className = "hero-video"; v.muted = true; v.playsInline = true; v.preload = "none"; v.poster = c.poster;
-        v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
-        host.appendChild(v);
-        return v;
-      });
-      var current = 0, visible = true;
-      function load(i) { if (!videos[i].getAttribute("src")) { videos[i].src = clips[i].src; videos[i].preload = "auto"; } }
-      function play(i) {
-        var v = videos[i];
-        load(i); v.currentTime = 0;
-        var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
-      }
-      videos.forEach(function (v, i) {
-        // Fondu seulement quand l'image bouge vraiment : jamais d'écran noir pendant le chargement.
-        v.addEventListener("playing", function () {
-          videos.forEach(function (o, j) { o.classList.toggle("on", j === i); });
-          if (videos.length > 1) setTimeout(function () { load((i + 1) % videos.length); }, 2500);
+    var ring = $(".intro-ring");
+    if (ring) ring.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+    card.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.04)" }], { duration: 360, easing: "ease-out", fill: "forwards" });
+    fly.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+    var trip = fly.animate([
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + dx * 0.42 + "px," + (dy * 0.42 - 26) + "px) scale(" + (1 + (k - 1) * 0.5) + ")", offset: 0.45 },
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }
+    ], { duration: 900, delay: 320, easing: "cubic-bezier(.65,0,.2,1)", fill: "forwards" });
+    trip.onfinish = function () {
+      land();
+      target.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+      fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }).onfinish = function () { fly.remove(); };
+    };
+  }
+  if (!introReady) {
+    var intro = $(".intro");
+    setTimeout(endIntro, 4300);
+    if (intro) intro.addEventListener("click", endIntro);
+    // Quatre connecteurs tournent autour du mot, en ellipse : ceux de devant passent au premier plan.
+    var stage = $(".intro-stage"), sats = stage ? $$(".intro-orbit li", stage) : [];
+    if (sats.length) {
+      var t0 = performance.now();
+      var spin = function (now) {
+        if (introReady) return;
+        var w = stage.clientWidth, h = stage.clientHeight, cx = w / 2, cy = h / 2;
+        var rx = cx * 0.966, ry = cy * 0.908, t = (now - t0) / 1000;
+        var base = -Math.PI / 2 + t * (Math.PI * 2 / 4.6);
+        sats.forEach(function (li, i) {
+          var a = base + i * Math.PI / 2, depth = Math.sin(a);
+          var appear = Math.min(1, Math.max(0, (t - 0.95 - i * 0.14) / 0.4));
+          var ease = 1 - Math.pow(1 - appear, 3);
+          var s = (0.8 + 0.2 * (depth + 1) / 2) * (0.6 + 0.4 * ease);
+          li.style.transform = "translate(" + (cx + rx * Math.cos(a)).toFixed(1) + "px," + (cy + ry * depth).toFixed(1) + "px) scale(" + s.toFixed(3) + ")";
+          li.style.opacity = (ease * (depth < 0 ? 0.72 + 0.28 * (1 + depth) : 1)).toFixed(3);
+          li.style.zIndex = depth > 0 ? 3 : 1;
         });
-        v.addEventListener("ended", function () { current = (i + 1) % videos.length; if (visible) play(current); });
+        requestAnimationFrame(spin);
+      };
+      requestAnimationFrame(spin);
+    }
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
+  }
+
+  /* ——— Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible ——— */
+  var scenes = $$(".scene");
+  scenes.forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
+  function sceneClock(sc, run) {
+    if (!sc.pauseAnimations) return;
+    if (run) { sc.setCurrentTime(0); sc.unpauseAnimations(); } else { sc.pauseAnimations(); }
+  }
+  scenes.forEach(function (sc) { sceneClock(sc, false); });
+  if (reduce || !("IntersectionObserver" in window)) {
+    scenes.forEach(function (sc) {
+      sc.classList.add("on");
+      if (reduce && sc.setCurrentTime) { sc.setCurrentTime(3.1); } else { sceneClock(sc, true); }
+    });
+  } else {
+    var so = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        e.target.classList.toggle("on", e.isIntersecting);
+        sceneClock(e.target, e.isIntersecting);
       });
-      if (videos.length === 1) videos[0].loop = true;
-      play(0);
-      visibility(host, function () { visible = true; var pr = videos[current].play(); if (pr && pr.catch) pr.catch(function () {}); },
-        function () { visible = false; videos[current].pause(); });
-    });
-  })();
-
-  // Vidéo de l'appel final : chargée à l'approche, mise en pause hors de l'écran.
-  $$("video.lazy-video").forEach(function (v) {
-    var poster = pick(v.getAttribute("data-poster"), v.getAttribute("data-poster-m"));
-    if (reduce || lite) { v.poster = poster; return; }
-    visibility(v, function () {
-      if (!v.getAttribute("src")) { v.poster = poster; v.src = pick(v.getAttribute("data-src"), v.getAttribute("data-src-m")); v.preload = "auto"; }
-      var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
-    }, function () { if (v.getAttribute("src")) v.pause(); }, "300px");
-  });
-
-  // — Navigation : fond au défilement, progression, lien actif, menu mobile —
-  var nav = $("#nav"), progress = $(".progress");
-  function onScroll() {
-    var h = document.documentElement;
-    nav.classList.toggle("scrolled", h.scrollTop > 30);
-    progress.style.setProperty("--p", (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)).toFixed(4));
-    parallax();
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.3 });
+    scenes.forEach(function (sc) { so.observe(sc); });
   }
-  addEventListener("scroll", onScroll, { passive: true });
-  var links = $$(".nav-links a");
-  var sectionObs = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      links.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id); });
-    });
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  links.forEach(function (a) { var t = $(a.getAttribute("href")); if (t) sectionObs.observe(t); });
-  var burger = $(".burger");
-  burger.addEventListener("click", function () {
-    var open = nav.classList.toggle("open");
+
+  /* ——— Navigation ——— */
+  var nav = $("#nav");
+  function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  var burger = $(".burger"), menu = $("#menu-mobile");
+  function setMenu(open) {
     burger.setAttribute("aria-expanded", String(open));
-  });
-  links.forEach(function (a) { a.addEventListener("click", function () { nav.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }); });
+    burger.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+    menu.hidden = !open;
+  }
+  burger.addEventListener("click", function () { setMenu(menu.hidden); });
+  $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); burger.focus(); } });
+  window.addEventListener("resize", function () { if (window.innerWidth > 1060 && !menu.hidden) setMenu(false); });
 
-  // — Contact —
-  if (window.RAGORIA_CONTACT) {
-    var href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent("Démonstration de Ragoria");
-    $("#contact-btn").href = href;
+  var links = $$(".nav-links a");
+  if ("IntersectionObserver" in window) {
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove("active"); a.removeAttribute("aria-current"); });
+        var a = byId[e.target.id];
+        if (a) { a.classList.add("active"); a.setAttribute("aria-current", "true"); }
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
   }
 
-  // — Titre mot par mot —
-  var h1 = $(".split");
-  (function splitWords(node) {
-    Array.prototype.slice.call(node.childNodes).forEach(function (child) {
-      if (child.nodeType === 3) {
+  /* ——— Apparition douce des blocs ——— */
+  var reveals = $$(".reveal");
+  if (reduce || !("IntersectionObserver" in window)) {
+    reveals.forEach(function (el) { el.classList.add("in"); });
+  } else {
+    var ro = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target, siblings = el.parentNode ? $$(":scope > .reveal", el.parentNode) : [];
+        var idx = Math.max(0, siblings.indexOf(el));
+        el.style.transitionDelay = Math.min(idx, 5) * 70 + "ms";
+        el.classList.add("in");
+        ro.unobserve(el);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    reveals.forEach(function (el) { ro.observe(el); });
+  }
+
+  /* ——— Traits dessinés à la main ——— */
+  var NS = "http://www.w3.org/2000/svg";
+  var MARKS = {
+    underline: { vb: "0 0 200 20", d: ["M3 12 C 46 5, 120 3, 197 8", "M18 17 C 70 12, 132 12, 182 14"] },
+    circle: { vb: "0 0 200 80", d: ["M34 10 C 90 0, 186 4, 196 36 C 204 70, 70 84, 16 62 C -6 46, 16 14, 78 7"] },
+    ring: { vb: "0 0 60 60", d: ["M33 6 C 50 7, 56 22, 54 34 C 52 48, 38 56, 26 54 C 12 52, 5 40, 7 27 C 9 14, 20 6, 36 8"] },
+    highlight: { vb: "0 0 200 30", d: ["M4 17 C 52 13, 132 12, 196 15", "M10 21 C 70 18, 130 18, 190 19"] },
+    scribble: { vb: "0 0 200 20", d: ["M2 11 C 10 3, 20 3, 28 10 S 46 17, 54 10 S 72 3, 80 10 S 98 17, 106 10 S 124 3, 132 10 S 150 17, 158 10 S 176 3, 184 10 S 196 14, 198 9"] },
+    box: { vb: "0 0 200 80", d: ["M10 9 C 70 5, 140 4, 193 7 C 196 30, 195 52, 192 73 C 130 76, 66 77, 9 74 C 5 52, 6 30, 7 12 C 30 8, 52 6, 70 6"] }
+  };
+  $$(".hand[data-mark]").forEach(function (el) {
+    var m = MARKS[el.getAttribute("data-mark")];
+    if (!m) return;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "mark mark-" + el.getAttribute("data-mark"));
+    svg.setAttribute("viewBox", m.vb);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    m.d.forEach(function (d) {
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("pathLength", "1");
+      svg.appendChild(path);
+    });
+    el.appendChild(svg);
+  });
+
+  /* Les mots du titre d'en-tête montent un par un */
+  var heroTitle = $(".hero-title"), heroCopy = $(".hero-copy");
+  if (heroTitle && !reduce) {
+    var wi = 0;
+    Array.prototype.slice.call(heroTitle.childNodes).forEach(function (node) {
+      if (node.nodeType === 3) {
         var frag = document.createDocumentFragment();
-        child.textContent.split(/(\s+)/).forEach(function (part) {
+        node.textContent.split(/(\s+)/).forEach(function (part) {
           if (!part) return;
           if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
-          var span = document.createElement("span");
-          span.className = "w"; span.textContent = part; frag.appendChild(span);
+          var w = document.createElement("span");
+          w.className = "w"; w.style.setProperty("--i", wi++); w.textContent = part;
+          frag.appendChild(w);
         });
-        child.replaceWith(frag);
-      } else if (child.nodeType === 1) splitWords(child);
+        heroTitle.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var wrap = document.createElement("span");
+        wrap.className = "w"; wrap.style.setProperty("--i", wi++);
+        heroTitle.replaceChild(wrap, node); wrap.appendChild(node);
+      }
     });
-  })(h1);
-  $$(".w", h1).forEach(function (w, i) { w.style.transitionDelay = 80 + i * 45 + "ms"; });
+  }
+  function draw(el, delay) { setTimeout(function () { el.classList.add("drawn"); }, delay || 0); }
+  var heroHand = heroTitle ? $(".hand", heroTitle) : null;
+  var heroDoodles = $$(".hero-doodles .doodle, .hero-copy .doodle");
 
-  // — Apparition au défilement —
-  var revealObs = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); revealObs.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-
-  function start() {
-    h1.classList.add("in");
-    $$(".reveal").forEach(function (el, i) { el.style.transitionDelay = (i % 4) * 80 + "ms"; revealObs.observe(el); });
-    play(0);
+  /* Coches dessinées dans les listes */
+  $$(".ticks li").forEach(function (li) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "tick-draw");
+    svg.setAttribute("viewBox", "0 0 20 20");
+    svg.setAttribute("aria-hidden", "true");
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("d", "M3 10.5 C 5 12, 6.5 13.5, 8 15.5 C 10.5 11, 13.5 7, 17.5 3.5");
+    path.setAttribute("pathLength", "1");
+    svg.appendChild(path);
+    li.insertBefore(svg, li.firstChild);
+  });
+  var tickLists = $$(".ticks");
+  if (reduce || !("IntersectionObserver" in window)) {
+    tickLists.forEach(function (ul) { ul.classList.add("ticked"); });
+  } else {
+    var tio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        $$("li", e.target).forEach(function (li, i) { li.style.setProperty("--k", i); });
+        setTimeout(function () { e.target.classList.add("ticked"); }, 250);
+        tio.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.3 });
+    tickLists.forEach(function (ul) { tio.observe(ul); });
+  }
+  if (reduce) {
+    $$(".hand, .doodle").forEach(function (el) { el.classList.add("drawn"); });
+  } else {
+    whenIntroDone(function () {
+      if (heroTitle) heroTitle.classList.add("go");
+      if (heroCopy) heroCopy.classList.add("go");
+      if (heroHand) draw(heroHand, 900);
+      heroDoodles.forEach(function (d, i) { draw(d, d.classList.contains("hero-arrow") ? 1700 : 700 + i * 350); });
+    });
+    var others = $$(".hand, .doodle").filter(function (el) { return el !== heroHand && heroDoodles.indexOf(el) < 0; });
+    if ("IntersectionObserver" in window) {
+      var dro = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var el = e.target, li = el.closest(".flow li");
+          var step = li ? Array.prototype.indexOf.call(li.parentNode.children, li) : 0;
+          draw(el, 350 + step * 260 + (el.classList.contains("flow-arrow") ? 180 : 0));
+          dro.unobserve(el);
+        });
+      }, { rootMargin: "0px 0px -15% 0px", threshold: 0.4 });
+      others.forEach(function (el) { dro.observe(el); });
+    } else {
+      others.forEach(function (el) { el.classList.add("drawn"); });
+    }
   }
 
-  // — Halo qui suit la souris, cartes, boutons magnétiques, inclinaison de la console —
-  if (!reduce && matchMedia("(hover: hover)").matches) {
-    var spot = $(".spot");
-    addEventListener("pointermove", function (e) {
-      spot.style.setProperty("--mx", e.clientX + "px");
-      spot.style.setProperty("--my", e.clientY + "px");
-    }, { passive: true });
-    $$(".card").forEach(function (c) {
-      c.addEventListener("pointermove", function (e) {
-        var r = c.getBoundingClientRect();
-        c.style.setProperty("--cx", e.clientX - r.left + "px");
-        c.style.setProperty("--cy", e.clientY - r.top + "px");
+  /* Les traits se retracent quand on passe sur le titre */
+  if (!reduce) {
+    $$(".hand").forEach(function (el) {
+      var host = el.closest("h1, h2, li") || el;
+      host.addEventListener("mouseenter", function () {
+        if (!el.classList.contains("drawn") || el.dataset.busy) return;
+        el.dataset.busy = "1";
+        el.classList.remove("drawn");
+        void el.getBoundingClientRect();
+        requestAnimationFrame(function () {
+          el.classList.add("drawn");
+          setTimeout(function () { delete el.dataset.busy; }, 1300);
+        });
       });
     });
-    $$(".magnetic").forEach(function (b) {
-      b.addEventListener("pointermove", function (e) {
-        var r = b.getBoundingClientRect();
-        b.style.transform = "translate(" + (e.clientX - r.left - r.width / 2) * 0.18 + "px," + (e.clientY - r.top - r.height / 2) * 0.28 + "px)";
-      });
-      b.addEventListener("pointerleave", function () { b.style.transform = ""; });
-    });
-    var consoleEl = $(".console");
-    consoleEl.addEventListener("pointermove", function (e) {
-      var r = consoleEl.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      consoleEl.style.transform = "perspective(1200px) rotateY(" + x * 6 + "deg) rotateX(" + -y * 6 + "deg)";
-    });
-    consoleEl.addEventListener("pointerleave", function () { consoleEl.style.transform = ""; });
   }
 
-  // — Démonstration interactive (documents fictifs) —
+  /* ——— Onglets accessibles (flèches, Début, Fin) ——— */
+  function tabs(list, onSelect) {
+    var items = $$('[role="tab"]', list);
+    function select(i, focus) {
+      items.forEach(function (t, k) {
+        t.setAttribute("aria-selected", String(k === i));
+        t.tabIndex = k === i ? 0 : -1;
+      });
+      if (focus) items[i].focus();
+      onSelect(i);
+    }
+    items.forEach(function (t, k) {
+      t.tabIndex = t.getAttribute("aria-selected") === "true" ? 0 : -1;
+      t.addEventListener("click", function () { select(k, false); });
+      t.addEventListener("keydown", function (e) {
+        var n = items.length, j = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (k + 1) % n;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (k - 1 + n) % n;
+        else if (e.key === "Home") j = 0;
+        else if (e.key === "End") j = n - 1;
+        if (j !== null) { e.preventDefault(); select(j, true); }
+      });
+    });
+    return select;
+  }
+
+  /* ——— Modes d'analyse ——— */
+  var modesList = $(".modes-list");
+  if (modesList) {
+    var panels = $$(".mpanel");
+    tabs(modesList, function (i) { panels.forEach(function (p, k) { p.hidden = k !== i; }); });
+  }
+
+  /* ——— Démonstration : documents fictifs, mêmes règles que le produit ——— */
   var SCENARIOS = [
     {
-      q: "Quel est le loyer mensuel prévu par le bail du siège ?", found: 3,
-      a: ["p", "D'après le contrat de bail du siège, le loyer mensuel est fixé à **450 000 FCFA**[1], payable le 5 de chaque mois[1]."],
-      src: [["contrat_bail_siege.pdf — page 2", "Article 2 – Loyer. Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois."]]
+      conv: "Originaux des titres fonciers",
+      q: "Où sont conservés les originaux des titres fonciers ?",
+      found: 3,
+      a: { type: "p", text: "D'après le plan de classement, les originaux des titres fonciers sont conservés au **local d'archives du rez-de-chaussée, armoire forte n° 2**[1]. Ils ne sortent pas du local : on les consulte sur place, sur demande écrite au service des archives[1]." },
+      src: [{
+        file: "plan_de_classement.pdf", page: 5, pages: 12, date: "Version du 6 janvier 2026",
+        quote: "Série F – Patrimoine. Les originaux des titres fonciers sont conservés au local d'archives du rez-de-chaussée, armoire forte n° 2.",
+        doc: [
+          ["h5", "Série E – Contrats"],
+          ["p", "Les contrats signés sont classés par année puis par cocontractant, dans les rayonnages R3 à R6 du local d'archives."],
+          ["h5", "Série F – Patrimoine"],
+          ["p", "**Les originaux des titres fonciers sont conservés au local d'archives du rez-de-chaussée, armoire forte n° 2.** Seules des copies certifiées circulent dans les services."],
+          ["p", "**Ils ne quittent pas le local : la consultation se fait sur place, sur demande écrite adressée au service des archives**, qui tient le registre des consultations."]
+        ]
+      }]
     },
     {
-      q: "Compare les deux contrats de bail.", found: 8,
-      a: ["table", "Les deux baux diffèrent surtout par le loyer et le préavis :", [["Critère", "Bail du siège", "Bail de l'agence"], ["Loyer mensuel", "450 000 FCFA[1]", "280 000 FCFA[2]"], ["Durée", "3 ans[1]", "2 ans[2]"], ["Préavis", "3 mois[1]", "1 mois[2]"]]],
-      src: [["contrat_bail_siege.pdf — pages 2-4", "Article 2 – Loyer… Article 7 – Préavis de trois (3) mois."], ["contrat_bail_agence.pdf — pages 1-3", "Le loyer est fixé à 280 000 FCFA… préavis d'un (1) mois."]]
+      conv: "Devis des ordinateurs portables",
+      q: "Compare les deux devis pour les ordinateurs portables.",
+      found: 7,
+      a: { type: "table", text: "Le premier devis est moins cher. Le second livre plus vite et garantit plus longtemps.",
+        rows: [["Critère", "Kora Informatique", "Lagune Bureautique"], ["Prix total (12 postes)", "6 840 000 FCFA[1]", "7 260 000 FCFA[2]"], ["Livraison", "3 semaines[1]", "10 jours[2]"], ["Garantie", "1 an[1]", "2 ans[2]"]] },
+      src: [{
+        file: "devis_kora_informatique.pdf", page: 1, pages: 2, date: "Reçu le 18 novembre 2025",
+        quote: "12 ordinateurs portables, 570 000 FCFA l'unité, soit 6 840 000 FCFA TTC. Livraison sous trois semaines. Garantie constructeur d'un an.",
+        doc: [
+          ["h4", "Devis n° KI-2025-118"],
+          ["p", "Objet : fourniture de douze (12) ordinateurs portables pour le service administratif."],
+          ["p", "**Prix unitaire : 570 000 FCFA. Total : 6 840 000 FCFA TTC.**"],
+          ["p", "**Livraison sous trois (3) semaines** après réception du bon de commande. **Garantie constructeur d'un (1) an**, pièces et main-d'œuvre."]
+        ]
+      }, {
+        file: "devis_lagune_bureautique.pdf", page: 2, pages: 3, date: "Reçu le 21 novembre 2025",
+        quote: "Montant total : 7 260 000 FCFA TTC pour 12 postes. Livraison sous 10 jours ouvrés. Garantie de deux ans sur site.",
+        doc: [
+          ["h4", "Proposition commerciale · équipement informatique"],
+          ["p", "**Montant total : 7 260 000 FCFA TTC pour douze (12) postes**, sacoches et installation comprises."],
+          ["h5", "Conditions"],
+          ["p", "**Livraison sous dix (10) jours ouvrés. Garantie de deux (2) ans sur site**, avec un poste de remplacement pendant les réparations."]
+        ]
+      }]
     },
     {
-      q: "Retrace la chronologie du dossier de crédit n° 2041.", found: 6,
-      a: ["list", "Chronologie du dossier :", ["**12 janvier** — dépôt de la demande[1]", "**3 février** — avis favorable du comité de crédit[2]", "**10 février** — signature de la convention[3]", "**1er mars** — premier décaissement[3]"]],
-      src: [["demande_credit_2041.pdf — page 1", "Demande déposée le 12 janvier…"], ["pv_comite_credit.docx — page 3", "Le comité émet un avis favorable le 3 février…"], ["convention_2041.pdf — pages 1 et 6", "Signée le 10 février… premier décaissement le 1er mars."]]
+      conv: "Chronologie du dossier 2041",
+      q: "Retrace la chronologie du dossier de crédit n° 2041.",
+      found: 6,
+      a: { type: "tl", text: "Voici la chronologie du dossier, d'après les trois pièces qui le mentionnent.",
+        items: [["12 janv.", "Dépôt de la demande de crédit[1]"], ["3 févr.", "Avis favorable du comité de crédit[2]"], ["10 févr.", "Signature de la convention[3]"], ["1er mars", "Premier décaissement[3]"]] },
+      src: [{
+        file: "demande_credit_2041.pdf", page: 1, pages: 3, date: "Reçue le 12 janvier 2026",
+        quote: "Demande de financement déposée le 12 janvier 2026 par les Établissements Koffi & Fils, pour un montant de 25 000 000 FCFA.",
+        doc: [
+          ["h4", "Demande de financement n° 2041"],
+          ["p", "**Demande déposée le 12 janvier 2026** à l'agence principale par les Établissements Koffi & Fils, représentés par leur gérant."],
+          ["p", "Objet : acquisition de matériel d'impression. Montant sollicité : 25 000 000 FCFA, sur une durée de 36 mois."],
+          ["p", "Pièces jointes : statuts, états financiers des deux derniers exercices, devis du fournisseur."]
+        ]
+      }, {
+        file: "pv_comite_credit.docx", page: 3, pages: 5, date: "Séance du 3 février 2026",
+        quote: "Dossier n° 2041 : après examen, le comité émet un avis favorable, sous réserve de la constitution d'une garantie sur le matériel financé.",
+        doc: [
+          ["h4", "Procès-verbal du comité de crédit"],
+          ["p", "Présents : la directrice des engagements, le responsable des risques, deux analystes crédit."],
+          ["h5", "Point 4 – Dossier n° 2041"],
+          ["p", "Après examen, **le comité émet un avis favorable le 3 février 2026**, sous réserve de la constitution d'une garantie sur le matériel financé."]
+        ]
+      }, {
+        file: "convention_2041.pdf", page: 6, pages: 6, date: "Signée le 10 février 2026",
+        quote: "Fait en deux exemplaires, le 10 février 2026. Le premier décaissement interviendra le 1er mars 2026, sur présentation de la facture du fournisseur.",
+        doc: [
+          ["h5", "Article 11 – Mise à disposition des fonds"],
+          ["p", "**Le premier décaissement interviendra le 1er mars 2026**, sur présentation de la facture définitive du fournisseur."],
+          ["h5", "Article 12 – Signatures"],
+          ["p", "**Fait en deux exemplaires originaux, le 10 février 2026**, chaque partie reconnaissant en avoir reçu un."]
+        ]
+      }]
     },
     {
-      q: "Quel est le salaire du directeur général ?", found: 0,
-      a: ["refuse", "Les documents auxquels vous avez accès ne permettent pas de répondre à cette question."],
+      conv: "Rémunération de la direction",
+      q: "Quel est le salaire du directeur général ?",
+      found: 0,
+      a: { type: "refuse", text: "Les documents auxquels vous avez accès ne permettent pas de répondre à cette question." },
       src: []
     }
   ];
-  var qEl = $("#c-q"), textEl = $("#c-text"), srcEl = $("#c-sources"), foundEl = $("#c-found");
-  var steps = $$("#c-steps span"), chips = $$(".console-chips button");
-  var timers = [], auto = true, current = 0;
 
+  var app = $("#demo");
+  if (!app) return;
+  var qEl = $("#c-q"), textEl = $("#c-text"), foundEl = $("#c-found"), countEl = $("#c-count");
+  var groundedEl = $("#c-grounded"), chipsEl = $("#c-chips"), tabsEl = $("#c-doctabs"), viewEl = $("#c-docview");
+  var answerEl = $(".answer", app), stepsEls = $$("#c-steps li"), convEl = $("#side-current");
+  var scTabs = $$(".scenarios [role=tab]");
+  var timers = [], nextTimer = null, auto = !reduce, current = 0, visible = false, started = false;
+
+  var pop = document.createElement("div");
+  pop.className = "cite-pop";
+  pop.setAttribute("role", "tooltip");
+  pop.id = "cite-pop";
+  app.appendChild(pop);
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function md(s) {
-    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    return esc(s)
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\[(\d)\]/g, '<span class="cite">$1</span>');
+      .replace(/\[(\d)\]/g, function (_, n) { return '<button type="button" class="cite" data-src="' + (n - 1) + '" aria-label="Source ' + n + '">' + n + "</button>"; });
   }
+  function plain(s) { return s.replace(/\*\*|\[\d\]/g, ""); }
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clear() { timers.forEach(clearTimeout); timers = []; }
-  function renderFinal(sc) {
+  function plural(n, one, many) { return n + " " + (n > 1 ? many : one); }
+
+  function renderAnswer(sc) {
     var a = sc.a, html = "";
-    if (a[0] === "p") html = "<p>" + md(a[1]) + "</p>";
-    if (a[0] === "refuse") html = '<div class="refuse">⚠ ' + md(a[1]) + "</div>";
-    if (a[0] === "list") html = "<p>" + md(a[1]) + "</p><ul>" + a[2].map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ul>";
-    if (a[0] === "table") html = "<p>" + md(a[1]) + "</p><table><thead><tr>" + a[2][0].map(function (x) { return "<th>" + md(x) + "</th>"; }).join("") +
-      "</tr></thead><tbody>" + a[2].slice(1).map(function (r) { return "<tr>" + r.map(function (x) { return "<td>" + md(x) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+    if (a.type === "p") html = "<p>" + md(a.text) + "</p>";
+    else if (a.type === "refuse") html = '<div class="refusal"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><p>' + md(a.text) + "</p></div>";
+    else if (a.type === "tl") html = "<p>" + md(a.text) + '</p><ol class="tl">' + a.items.map(function (r) { return "<li><time>" + esc(r[0]) + "</time><span>" + md(r[1]) + "</span></li>"; }).join("") + "</ol>";
+    else if (a.type === "table") {
+      var h = a.rows[0], r = a.rows.slice(1);
+      html = "<p>" + md(a.text) + "</p><table><thead><tr>" + h.map(function (x) { return '<th scope="col">' + md(x) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        r.map(function (row) { return "<tr>" + row.map(function (x, k) { return k ? "<td>" + md(x) + "</td>" : '<th scope="row">' + md(x) + "</th>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+    }
     textEl.innerHTML = html;
   }
-  function showSources(sc) {
-    srcEl.innerHTML = "";
-    sc.src.forEach(function (s, i) {
-      later(function () {
-        var d = document.createElement("div");
-        d.className = "c-src";
-        d.innerHTML = "<strong>" + (i + 1) + " · " + md(s[0]) + "</strong><blockquote>" + md(s[1]) + "</blockquote>";
-        srcEl.appendChild(d);
-      }, 250 + i * 260);
-    });
+
+  function renderMeta(sc) {
+    var n = sc.src.length, files = [];
+    sc.src.forEach(function (s) { if (files.indexOf(s.file) < 0) files.push(s.file); });
+    groundedEl.parentNode.classList.toggle("none", !n);
+    groundedEl.textContent = n ? "Ancrée dans " + plural(files.length, "document", "documents") : "Aucun passage consultable";
+    chipsEl.innerHTML = files.map(function (f) { return '<span class="doc-chip"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>' + esc(f) + "</span>"; }).join("");
+    countEl.textContent = n ? plural(n, "source", "sources") : "Aucune source";
   }
-  function play(i) {
-    clear(); current = i;
-    var sc = SCENARIOS[i];
-    chips.forEach(function (c, k) { c.setAttribute("aria-selected", String(k === i)); });
-    qEl.textContent = sc.q; qEl.style.animation = "none"; void qEl.offsetWidth; qEl.style.animation = "";
-    textEl.innerHTML = ""; srcEl.innerHTML = "";
-    steps.forEach(function (s) { s.classList.remove("on", "busy"); });
-    foundEl.textContent = "passages retenus";
-    if (reduce) {
-      steps.forEach(function (s) { s.classList.add("on"); });
-      foundEl.textContent = sc.found ? sc.found + " passages retenus" : "aucun passage pertinent";
-      renderFinal(sc); showSources(sc); return;
+
+  function renderDocTabs(sc) {
+    tabsEl.innerHTML = sc.src.map(function (s, i) {
+      return '<button type="button" class="doc-tab" role="tab" aria-selected="false" data-src="' + i + '"><b>' + (i + 1) + "</b><span>" + esc(s.file) + "</span></button>";
+    }).join("");
+    if (!sc.src.length) {
+      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Aucun document que vous pouvez lire ne traite de cette question.<br>Les documents qui vous sont fermés ne sont jamais utilisés pour vous répondre.</div></div>';
+    } else {
+      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Les sources s\'affichent ici.</div></div>';
     }
-    steps[0].classList.add("busy");
-    later(function () { steps[0].classList.replace("busy", "on"); steps[1].classList.add("busy"); }, 700);
-    later(function () {
-      steps[1].classList.replace("busy", "on");
-      foundEl.textContent = sc.found ? sc.found + " passages retenus" : "aucun passage pertinent";
-      steps[2].classList.add("busy");
-      var plain = (sc.a[0] === "table" || sc.a[0] === "list" ? sc.a[1] : sc.a[1]).replace(/\*\*|\[\d\]/g, "");
-      var n = 0;
-      (function type() {
-        n += 3;
-        textEl.innerHTML = "<p>" + plain.slice(0, n).replace(/&/g, "&amp;").replace(/</g, "&lt;") + '<span class="caret"></span></p>';
-        if (n < plain.length) later(type, 28);
-        else later(function () {
-          renderFinal(sc); steps[2].classList.replace("busy", "on"); showSources(sc);
-          if (auto) later(function () { play((current + 1) % SCENARIOS.length); }, 6500 + sc.src.length * 600);
-        }, 200);
-      })();
-    }, 1400);
   }
-  chips.forEach(function (c, k) { c.addEventListener("click", function () { auto = false; play(k); }); });
-  // La démonstration ne tourne que lorsqu'elle est visible.
-  new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { if (!e.isIntersecting && auto) clear(); else if (e.isIntersecting && auto && !timers.length && !document.body.classList.contains("loading")) play(current); });
-  }, { threshold: 0.2 }).observe($("#demo"));
 
-  // — Récit au défilement —
-  var visual = $("#story-visual"), label = $("#sv-label");
-  var LABELS = ["Sources connectées", "Indexation et OCR", "Droits appliqués", "Réponse prouvée"];
-  var storyObs = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      var s = e.target.getAttribute("data-step");
-      $$(".story-step").forEach(function (x) { x.classList.toggle("on", x === e.target); });
-      if (visual.getAttribute("data-step") !== s) { visual.setAttribute("data-step", s); label.textContent = LABELS[+s]; }
-    });
-  }, { rootMargin: "-45% 0px -45% 0px" });
-  $$(".story-step").forEach(function (s) { storyObs.observe(s); });
-
-  // — Comparateur —
-  var toggle = $(".toggle"), versus = $(".versus");
-  function side(name) {
-    toggle.setAttribute("data-side", name); versus.setAttribute("data-side", name);
-    $$("button", toggle).forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-side") === name)); });
-    $$(".vs-row b", versus).forEach(function (b) { b.innerHTML = "<span>" + b.getAttribute("data-" + name) + "</span>"; });
+  function showDoc(i, scroll) {
+    var sc = SCENARIOS[current], s = sc.src[i];
+    if (!s) return;
+    $$(".doc-tab", tabsEl).forEach(function (t, k) { t.setAttribute("aria-selected", String(k === i)); });
+    $$("button.cite", textEl).forEach(function (c) { c.classList.toggle("on", +c.dataset.src === i); });
+    var html = s.doc.map(function (b) {
+      var inner = esc(b[1]).replace(/\*\*([^*]+)\*\*/g, "<mark>$1</mark>");
+      return b[0] === "h4" ? "<h4>" + inner + "</h4>" : b[0] === "h5" ? "<h5>" + inner + "</h5>" : "<p>" + inner + "</p>";
+    }).join("");
+    viewEl.innerHTML = '<article class="doc-page" aria-label="' + esc(s.file) + ", page " + s.page + '"><header><span>' + esc(s.file) + "</span><span>Page " + s.page + " sur " + s.pages + "</span></header>" + html +
+      "<footer>— " + s.page + " —</footer></article>" +
+      '<div class="doc-meta"><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>' + esc(s.date) + '</span><span><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Vous avez accès</span></div>';
+    var mark = $("mark", viewEl);
+    if (mark && scroll !== false) {
+      var top = mark.offsetTop - viewEl.clientHeight * 0.3;
+      viewEl.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" });
+    } else viewEl.scrollTop = 0;
   }
-  $$("button", toggle).forEach(function (b) { b.addEventListener("click", function () { side(b.getAttribute("data-side")); }); });
-  side("ragoria");
 
-  // — Offres —
-  var tabs = $$(".tabs button"), panels = $$(".plan-panel");
-  tabs.forEach(function (t) {
-    t.addEventListener("click", function () {
-      var k = t.getAttribute("data-plan");
-      tabs.forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
-      panels.forEach(function (p) { p.hidden = p.getAttribute("data-plan") !== k; });
-    });
+  function showPop(btn) {
+    var s = SCENARIOS[current].src[+btn.dataset.src];
+    if (!s) return;
+    pop.innerHTML = "<strong>" + esc(s.file) + " · page " + s.page + "</strong>« " + esc(s.quote) + " »";
+    var a = app.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    var w = Math.min(300, a.width - 24);
+    var left = Math.min(Math.max(12, b.left - a.left - w / 2 + b.width / 2), a.width - w - 12);
+    pop.style.width = w + "px";
+    pop.style.left = left + "px";
+    pop.style.top = (b.bottom - a.top + 8) + "px";
+    btn.setAttribute("aria-describedby", "cite-pop");
+    pop.classList.add("show");
+  }
+  function hidePop() { pop.classList.remove("show"); }
+
+  textEl.addEventListener("mouseover", function (e) { var c = e.target.closest("button.cite"); if (c) showPop(c); });
+  textEl.addEventListener("mouseout", function (e) { if (e.target.closest("button.cite")) hidePop(); });
+  textEl.addEventListener("focusin", function (e) { var c = e.target.closest("button.cite"); if (c) showPop(c); });
+  textEl.addEventListener("focusout", hidePop);
+  textEl.addEventListener("click", function (e) {
+    var c = e.target.closest("button.cite");
+    if (!c) return;
+    stopAuto();
+    showDoc(+c.dataset.src);
+    showPop(c);
   });
+  tabsEl.addEventListener("click", function (e) {
+    var t = e.target.closest(".doc-tab");
+    if (!t) return;
+    stopAuto();
+    showDoc(+t.dataset.src);
+  });
+  app.addEventListener("mouseleave", hidePop);
 
-  // — Parallaxe des captures —
-  var frames = $(".frames"), back = $(".f-back"), front = $(".f-front");
-  function parallax() {
-    if (reduce || !frames) return;
-    var r = frames.getBoundingClientRect(), k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
-    if (Math.abs(k) > 1.2) return;
-    back.style.transform = "rotateY(-8deg) rotateX(4deg) translateZ(-60px) translateY(" + k * 60 + "px)";
-    front.style.transform = "rotateY(6deg) rotateX(3deg) translateY(" + k * -40 + "px)";
+  // Toute interaction avec l'exemple arrête l'enchaînement automatique (WCAG 2.2.2).
+  function stopAuto() { auto = false; clearTimeout(nextTimer); }
+  app.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") stopAuto(); });
+  app.addEventListener("focusin", stopAuto);
+
+  function setSteps(state) {
+    // state : tableau de "", "run" ou "on" pour chacune des trois étapes
+    stepsEls.forEach(function (li, k) { li.classList.remove("on", "run"); if (state[k]) li.classList.add(state[k]); });
   }
-  onScroll();
 
-  // — Téléchargement : géré par download.js (formulaire, puis installateur). —
+  function finish(sc) {
+    renderAnswer(sc);
+    renderMeta(sc);
+    textEl.removeAttribute("aria-busy");
+    answerEl.classList.remove("writing");
+    setSteps(["on", "on", "on"]);
+    if (sc.src.length) later(function () { showDoc(0); }, reduce ? 0 : 350);
+    // Un seul tour des quatre exemples, puis l'exemple reste immobile.
+    if (auto && current < SCENARIOS.length - 1) nextTimer = setTimeout(function () { if (visible && auto) play(current + 1); }, 7000 + sc.src.length * 900);
+  }
+
+  function play(i) {
+    clear(); clearTimeout(nextTimer); hidePop();
+    current = i; started = true;
+    var sc = SCENARIOS[i];
+    scTabs.forEach(function (t, k) { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    var row = scTabs[i].parentNode;
+    if (row.scrollWidth > row.clientWidth) {
+      var dx = scTabs[i].getBoundingClientRect().left - row.getBoundingClientRect().left - 20;
+      row.scrollTo({ left: row.scrollLeft + dx, behavior: reduce ? "auto" : "smooth" });
+    }
+    qEl.textContent = sc.q;
+    convEl.textContent = sc.conv;
+    foundEl.textContent = sc.found ? sc.found + " passages retenus" : "Aucun passage consultable";
+    renderDocTabs(sc);
+    renderMeta(sc);
+    if (reduce) { finish(sc); return; }
+
+    answerEl.classList.add("writing");
+    textEl.setAttribute("aria-busy", "true");
+    textEl.innerHTML = '<p><span class="caret"></span></p>';
+    foundEl.textContent = "Passages pertinents";
+    setSteps(["run", "", ""]);
+    later(function () {
+      setSteps(["on", "run", ""]);
+    }, 650);
+    later(function () {
+      foundEl.textContent = sc.found ? sc.found + " passages retenus" : "Aucun passage consultable";
+      setSteps(["on", "on", "run"]);
+      var full = plain(sc.a.text), n = 0;
+      (function type() {
+        n += 2 + Math.round(Math.random() * 2);
+        textEl.innerHTML = "<p>" + esc(full.slice(0, n)) + '<span class="caret"></span></p>';
+        if (n < full.length) later(type, 24);
+        else later(function () { finish(sc); }, 220);
+      })();
+    }, 1350);
+  }
+
+  tabs($(".scenarios"), function (i) { stopAuto(); play(i); });
+
+  // L'exemple ne s'anime que lorsqu'il est visible, et après l'introduction.
+  function startIfVisible() { if (visible && !started) play(0); }
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        visible = e.isIntersecting;
+        if (!visible) clearTimeout(nextTimer);
+        else whenIntroDone(function () {
+          if (!started) startIfVisible();
+          else if (auto && current < SCENARIOS.length - 1 && !answerEl.classList.contains("writing")) nextTimer = setTimeout(function () { if (visible && auto) play(current + 1); }, 2500);
+        });
+      });
+    }, { threshold: 0.25 }).observe(app);
+  } else {
+    visible = true; whenIntroDone(startIfVisible);
+  }
+
+  // État initial sans animation : la première source est déjà ouverte.
+  renderDocTabs(SCENARIOS[0]);
+  showDoc(0, false);
+
+  /* ——— Contact ——— */
+  var mail = $("#mail-btn");
+  if (mail && window.RAGORIA_CONTACT) mail.href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent("Démonstration de Ragoria");
 })();

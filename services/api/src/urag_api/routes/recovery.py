@@ -70,7 +70,7 @@ def login_page(state: AppState = Depends(get_state)):
         "recovery": _recovery(row.recovery if row else None),
         "oauth": list(row.oauth or []) if row else [],  # fournisseurs d'identité externes activés (ADR-0031)
         "sso": sso or None,  # annuaire d'entreprise (ADR-0064) : {label, required}
-        # Mot de passe oublié par courriel (ADR-0072) : seulement si un serveur de courriel est actif.
+        # Mot de passe oublié par courriel (ADR-0075) : seulement si un serveur de courriel est actif.
         "mail_reset": bool(mail_reset and _recovery(row.recovery if row else None)["enabled"]),
     }
 
@@ -167,7 +167,7 @@ class ForgotIn(BaseModel):
 
 @router.post("/auth/forgot", status_code=202)
 def forgot(body: ForgotIn, request: Request, background: BackgroundTasks, state: AppState = Depends(get_state)):
-    """Mot de passe oublié par courriel (ADR-0072).
+    """Mot de passe oublié par courriel (ADR-0075).
 
     La réponse est la même que le compte existe ou non (on ne révèle pas qui a un compte) ; elle porte
     le **mot-sceau** que le courriel reprendra, pour reconnaître un vrai courriel de Ragoria.

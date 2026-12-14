@@ -74,7 +74,10 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0068](ADR-0068-connecteur-notion.md) | Connecteur Notion : pages nommées, lecture seule, droits de l'espace, bloc synchronisé indexé une fois | acceptée |
 | [ADR-0069](ADR-0069-parametres-et-connecteurs.md) | Paramètres en sections, catalogue de connecteurs à logos, aperçu vivant de la personnalisation, anneau de fraîcheur | acceptée |
 | [ADR-0070](ADR-0070-theme-encre-et-or.md) | Thème « Encre et or » : grain de papier, heure dorée, projecteur sur les cartes, ruban vivant des connecteurs | acceptée |
-| [ADR-0071](ADR-0071-champs-sur-mesure-et-connexion-par-lien.md) | Champs sur mesure (cases en trait de plume, interrupteurs) et connexion des connecteurs par un lien (Notion, Microsoft 365, Google) | acceptée |
-| [ADR-0072](ADR-0072-courriels-automatiques-et-creation-par-google.md) | Courriels automatiques (bienvenue, mot de passe oublié avec mot-sceau, identifiants de démonstration) et création du compte à la première connexion Google | acceptée |
+| [ADR-0071](ADR-0071-champs-sur-mesure-et-connexion-par-lien.md) | Champs sur mesure, et connexion de Notion, Microsoft 365 et Google Drive par un lien | acceptée |
+| [ADR-0072](ADR-0072-qualite-des-reponses.md) | Qualité des réponses : mise en page conservée, canal plein texte en « ou », raisonnement retiré, web de secours restreint, questions de suite, inventaire, « Qui suis-je ? » | acceptée |
+| [ADR-0073](ADR-0073-refonte-du-site-vitrine.md) | Refonte du site vitrine : clair « Encre et or », maquette fidèle de l'application, aucun contenu inventé | acceptée |
+| [ADR-0074](ADR-0074-relecture-ocr-des-pages-mal-lues.md) | Relecture par RapidOCR des pages que Tesseract lit mal, une page à la fois | acceptée |
+| [ADR-0075](ADR-0075-courriels-automatiques-et-creation-par-google.md) | Courriels automatiques (bienvenue, mot de passe oublié avec mot-sceau, identifiants de démonstration) et création du compte à la première connexion Google | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

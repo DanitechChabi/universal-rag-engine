@@ -165,7 +165,7 @@ export async function POST(request) {
       password = hasard(16);
       const u = await r.appel("/users", {
         method: "POST",
-        // Courriel « Vos accès à la démonstration » (ADR-0072) : identifiant et lien pour choisir son mot de
+        // Courriel « Vos accès à la démonstration » (ADR-0075) : identifiant et lien pour choisir son mot de
         // passe, envoyé par Ragoria si sa messagerie est réglée ; le mot de passe n'y figure jamais.
         corps: { login, display_name: v.valeur.nom, email: v.valeur.email, password, roles: ["user"], demo_days: cfg.jours },
       });
