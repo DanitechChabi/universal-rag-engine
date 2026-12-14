@@ -733,6 +733,17 @@ export const t = {
     },
     modeLabel: "Type d'analyse",
     followUps: "Pour aller plus loin",
+    // Réponse en préparation (ADR-0075) : étape réellement en cours.
+    stage: {
+      attente: "En pleine réflexion",
+      reformulation: "Reformulation de votre question",
+      recherche: "Recherche dans vos documents",
+      comparaison: "Comparaison des versions",
+      lecture: (n: number) => (n > 1 ? `Lecture de ${n} passages` : n === 1 ? "Lecture d'un passage" : "En pleine réflexion"),
+      reflexion: "En pleine réflexion",
+      webLecture: "Lecture des pages web",
+      redaction: "Rédaction de la réponse",
+    },
     steps: {
       search: "Recherche dans vos documents",
       found: (n: number) => (n > 1 ? `${n} passages retenus` : n === 1 ? "1 passage retenu" : "Aucun passage pertinent"),

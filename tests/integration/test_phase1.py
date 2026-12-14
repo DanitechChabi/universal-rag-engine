@@ -185,8 +185,14 @@ def test_06_reponse_sourcee_citations_validees(env):
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
     events = sse_events(r.text)
     names = [e[0] for e in events]
-    assert names[0] == "meta" and names[-1] == "done" and "citations" in names
-    meta = events[0][1]
+    assert names[-1] == "done" and "citations" in names
+    # Progression (ADR-0075) : les étapes réelles arrivent avant la réponse, dans l'ordre où elles se font.
+    steps = [d for n, d in events if n == "progression"]
+    assert [s["etape"] for s in steps] == ["recherche", "lecture"]
+    assert names.index("progression") < names.index("meta")
+    assert steps[1]["passages"] >= 1 and "contrat_bail_alpha" in steps[1]["documents"]
+    assert len(steps[1]["documents"]) <= 3
+    meta = next(d for n, d in events if n == "meta")
     assert meta["model"]["locality"] == "local"
     citations = next(d for n, d in events if n == "citations")["items"]
     # Le modèle factice cite [1] pour « 450 000 FCFA » et invente [9]. [9] est retiré ; [1] est conservé

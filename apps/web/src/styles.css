@@ -444,6 +444,26 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   background: conic-gradient(from 0deg, transparent 0 55%, var(--gold) 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Réponse en préparation (ADR-0075) : monogramme dans un anneau d'or, pastille de l'étape en cours. */
+.thinking { justify-self: start; display: inline-flex; flex-direction: column; align-items: center; animation: rise .3s var(--ease) both; }
+.thinking-badge { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+.thinking-badge::before { content: ""; position: absolute; inset: -3px; border-radius: 50%; animation: spin 1.15s linear infinite;
+  background: conic-gradient(from 0deg, transparent 0 58%, rgb(233 185 73 / 25%) 72%, var(--gold) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 0); }
+.thinking-badge::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(rgb(233 185 73 / 22%), transparent 70%); animation: glow 2.4s ease-in-out infinite; }
+.thinking-logo { position: relative; z-index: 1; width: 22px; height: 22px; }
+.thinking-pill { margin-top: -7px; max-width: min(100%, 340px); display: grid; justify-items: center; gap: 1px; padding: 8px 14px 6px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13.5px; line-height: 1.35; }
+.thinking-label { color: var(--text); font-weight: 500; text-align: center; animation: stage-in .35s var(--ease) both; }
+.thinking[data-stage="redaction"] .thinking-badge::before { animation-duration: .8s; }
+.thinking-doc { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--amber); animation: stage-in .35s var(--ease) both; }
+@keyframes stage-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes glow { 50% { transform: scale(1.35); opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .thinking, .thinking-badge::before, .thinking-badge::after, .thinking-label, .thinking-doc { animation: none !important; }
+  .thinking-badge::before { background: conic-gradient(var(--gold) 0 30%, transparent 0); }
+}
 .caret { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 4px; vertical-align: 1px; animation: pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .caret, .spinner, .answer-skeleton span, .step.active, .top-progress, .page, .welcome *, .starter { animation: none !important; transition: none !important; }

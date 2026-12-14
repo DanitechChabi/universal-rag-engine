@@ -158,7 +158,7 @@ def test_11_question_de_suite_reformulee(env, database):
     first = sse_events(
         client.post("/api/v1/chat", headers=env["bob"], json={"question": "Quel est le loyer mensuel du bail ?"}).text
     )
-    conversation = first[0][1]["conversation_id"]
+    conversation = next(d for n, d in first if n == "meta")["conversation_id"]
     seen: list[list] = []
     original = adapter.chat
 
@@ -180,7 +180,9 @@ def test_11_question_de_suite_reformulee(env, database):
         )
     finally:
         adapter.chat = original
-    meta = events[0][1]
+    meta = next(d for n, d in events if n == "meta")
+    # La reformulation est annoncée avant la recherche (ADR-0075).
+    assert [d["etape"] for n, d in events if n == "progression"][:2] == ["reformulation", "recherche"]
     assert meta["question_reformulee"] == "Quelle est la durée du bail commercial ?"
     answer_prompt = seen[-1][1].content
     assert "QUESTION : Quelle est la durée du bail commercial ?" in answer_prompt

@@ -1,6 +1,8 @@
 import { ChalkWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
+import { ThinkingIndicator } from "../components/Thinking";
+import { stageOf, type ProgressStep } from "../progress";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -91,6 +93,8 @@ type Turn = {
   versions?: VersionsSummary;
   // Actions suggérées déjà gardées avec la réponse (ADR-0062).
   actionsCount?: number;
+  // Étape en cours annoncée par le serveur pendant l'attente (ADR-0075).
+  progress?: ProgressStep;
 };
 
 type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
@@ -452,6 +456,9 @@ export function Assistant() {
             }
             case "versions":
               patch(key, { versions: ev.data });
+              break;
+            case "progression":
+              patch(key, { progress: ev.data });
               break;
             case "web":
               // La réponse sur les documents (insuffisante) laisse la place à celle tirée du web.
@@ -1632,27 +1639,9 @@ function Answer({
         {turn.deep && <DeepProgress deep={turn.deep} streaming={turn.status === "streaming"} writing={!!turn.content} />}
         {turn.versions && <VersionsCard summary={turn.versions} />}
         {turn.status === "streaming" && !turn.deep && (
-          <div className="steps" aria-label={a.searching}>
-            <span className={`step ${turn.candidates != null || turn.webPhase ? "done" : "active"}`}>
-              {turn.candidates != null || turn.webPhase ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
-            </span>
-            {turn.webPhase ? (
-              <span className={`step step-web ${turn.content ? "done" : "active"}`}>
-                {turn.content ? <IconCheck /> : <span className="spinner" />} <IconGlobe /> {a.webSearching(turn.webQuery?.text ?? null, turn.webQuery?.asked ?? false)}
-              </span>
-            ) : turn.candidates != null && (
-              <span className={`step ${turn.content ? "done" : "active"}`}>
-                {turn.content ? <IconCheck /> : <span className="spinner" />} {a.steps.found(turn.candidates)}
-              </span>
-            )}
-            {turn.content && (
-              <span className="step active">
-                <span className="spinner" /> {a.steps.writing}
-              </span>
-            )}
-          </div>
+          <ThinkingIndicator stage={stageOf({ progress: turn.progress, writing: !!turn.content, webPhase: turn.webPhase, webQuery: turn.webQuery })} />
         )}
-        {searching && <span className="visually-hidden">{a.searching}</span>}
+        {searching && turn.deep && <span className="visually-hidden">{a.searching}</span>}
         {searching && (!turn.deep || turn.deep.writing) && <AnswerSkeleton />}
         {done && turn.insufficient && !turn.citations.length ? (
           <div className="insufficient-card">
