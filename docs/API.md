@@ -55,7 +55,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | GET | `/admin/auth/providers` | OA | réglages et adresse de redirection à déclarer ; secret jamais renvoyé (`has_secret`) |
 | PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[], jit?}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret ; `jit` (Google) : création du compte « Utilisateur » à la première connexion, 422 `sso.jit_domains` sans domaine autorisé (ADR-0075) |
 | GET | `/admin/mail` | OA | `{enabled, host, port, security, username, has_password, from_email, from_name, active, installation, available}` ; mot de passe jamais renvoyé |
-| PUT | `/admin/mail` | OA | `{enabled, host, port, security: starttls\|ssl\|none, username?, password?, from_email, from_name}` ; 422 `mail.incomplete`, `mail.from_invalid`, `mail.insecure` (identifiant sans chiffrement) |
+| PUT | `/admin/mail` | OA | `{enabled, host, port, security: starttls\|ssl\|none, username?, password?, from_email, from_name}` ; 422 `mail.incomplete`, `mail.from_invalid`, `mail.insecure` (identifiant sans chiffrement), `mail.username_required` (mot de passe sans identifiant) |
 | POST | `/admin/mail/test` | OA | `{to?}` (par défaut : l'adresse de l'administrateur) ⇒ `{sent_to, server}` ; 409 `mail.not_configured`, 422 `mail.to_invalid`, 422 `mail.failed` avec le message du serveur (pas 502 : les relais remplacent ce corps) |
 
 ### Utilisateurs, groupes, rôles

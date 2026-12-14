@@ -268,6 +268,10 @@ def test_google_cree_le_compte_a_la_premiere_connexion(env, smtp, database):
 def test_essai_refuse_renvoie_le_message_du_serveur(env, smtp):
     """Échec d'essai : 422 et non 502, que les relais (Codespaces, Cloudflare) remplacent par leur page."""
     c, admin = env["client"], env["admin_a"]
+    # Mot de passe sans identifiant : refusé avec un message, jamais ignoré en silence.
+    r = c.put("/api/v1/admin/mail", headers=admin, json={"enabled": True, "host": "smtp.example", "port": 587,
+              "security": "starttls", "password": "cle-smtp", "from_email": "a@b.example"})  # fmt: skip
+    assert r.status_code == 422 and r.json()["code"] == "mail.username_required"
     _configure(c, admin, smtp, port=1)  # aucun serveur n'écoute sur ce port
     try:
         r = c.post("/api/v1/admin/mail/test", headers=admin, json={"to": "essai@cabinet.example"})

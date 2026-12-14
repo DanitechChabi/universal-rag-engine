@@ -139,6 +139,9 @@ def set_mail(body: MailIn, user: CurrentUser = Depends(require(*ORG_ADMIN)),
         raise problem(422, "mail.incomplete", "Serveur et adresse d'expédition valides requis pour activer")
     if from_email and not mailer.valid_email(from_email):
         raise problem(422, "mail.from_invalid", "Adresse d'expédition invalide")
+    if body.password and body.password.strip() and not body.username.strip():
+        # Sans identifiant, le mot de passe serait ignoré : on le dit plutôt que de le jeter en silence.
+        raise problem(422, "mail.username_required", "Renseignez l'identifiant du serveur avec le mot de passe")
     if body.security == "none" and body.username.strip() and body.enabled:
         raise problem(422, "mail.insecure", "Pas de mot de passe sans chiffrement : choisissez STARTTLS ou SSL")
     with state.db.org(user.org_id) as conn:
