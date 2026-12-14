@@ -64,7 +64,7 @@ def test_slack_de_bout_en_bout(env, database, monkeypatch):
     detail = c.get(f"/api/v1/sources/{source}", headers=env["admin_a"])
     assert detail.json()["credentials_configured"] is True and fake.token not in detail.text
     test = c.post(f"/api/v1/sources/{source}/test", headers=env["admin_a"]).json()
-    assert test["ok"] is True and "#direction" in test["message"] and "#general" in test["message"]
+    assert test["ok"] is True and "2 canaux (#direction, #general)" in test["message"]
     with create_engine(database["admin_url"]).connect() as conn:
         stored = conn.execute(
             text("SELECT ciphertext FROM secrets s JOIN sources src ON src.secret_id = s.id WHERE src.id = :s"),

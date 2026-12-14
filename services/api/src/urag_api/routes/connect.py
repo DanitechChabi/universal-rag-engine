@@ -11,6 +11,10 @@ Tout vient de la documentation officielle de chaque service, rappelée dans l'AD
   (``https://login.microsoftonline.com/organizations/v2.0/adminconsent``, portée ``/.default``), puis
   jeton d'application pour le locataire renvoyé et ``GET /sites/getAllSites`` (``Sites.Read.All``),
   sites personnels exclus.
+- **Slack** : OAuth v2 (``https://slack.com/oauth/v2/authorize`` avec les portées du robot, puis
+  ``POST https://slack.com/api/oauth.v2.access``, authentification Basic, corps
+  ``application/x-www-form-urlencoded``) ; ``ok`` vérifié, portées accordées comparées aux portées
+  demandées ; l'espace de travail est ``team.id``. Les canaux lus sont ceux où l'application est invitée.
 - **Google Workspace** : OAuth Google (``access_type=offline``, ``prompt=consent``, PKCE) par un
   administrateur, lecture seule de Drive et de l'annuaire ; tout ce que voit ce compte est lu.
 
@@ -56,8 +60,8 @@ from .license import check_limit
 
 router = APIRouter(tags=["sources"])
 
-Kind = Literal["notion", "microsoft365", "google_drive"]
-KINDS: tuple[str, ...] = ("notion", "microsoft365", "google_drive")
+Kind = Literal["notion", "microsoft365", "google_drive", "slack"]
+KINDS: tuple[str, ...] = ("notion", "microsoft365", "google_drive", "slack")
 PATH = "/api/v1/sources/connect"
 COOKIE = "urag_connect"
 MAX_SITES = 500
@@ -67,7 +71,7 @@ NOTION_AUTHORIZE = "https://api.notion.com/v1/oauth/authorize"
 MS_CONSENT = "https://login.microsoftonline.com/organizations/v2.0/adminconsent"
 GOOGLE_EXTRA = "openid email"
 
-SPACES = {"notion": "Notion", "microsoft365": "Microsoft 365", "google_drive": "Google Drive"}
+SPACES = {"notion": "Notion", "microsoft365": "Microsoft 365", "google_drive": "Google Drive", "slack": "Slack"}
 
 
 def _setting_key(kind: str) -> str:
@@ -238,6 +242,10 @@ def start(kind: Kind, request: Request, user: CurrentUser = Depends(require(*DOC
         params = {"client_id": client_id, "response_type": "code", "owner": "user", "redirect_uri": back,
                   "state": payload["s"]}  # fmt: skip
         url = f"{NOTION_AUTHORIZE}?{urlencode(params)}"
+    elif kind == "slack":
+        params = {"client_id": client_id, "scope": ",".join(_slack().SCOPES), "redirect_uri": back,
+                  "state": payload["s"]}  # fmt: skip
+        url = f"{_slack().AUTHORIZE}?{urlencode(params)}"
     elif kind == "microsoft365":
         params = {"client_id": client_id, "scope": _m365().SCOPE, "redirect_uri": back, "state": payload["s"]}
         url = f"{MS_CONSENT}?{urlencode(params)}"
@@ -285,6 +293,12 @@ def _google():
     import urag_connector_google_drive as google
 
     return google
+
+
+def _slack():
+    import urag_connector_slack as slack
+
+    return slack
 
 
 def _client(transport) -> httpx.Client:
@@ -339,6 +353,39 @@ def _notion_connect(client_id: str, secret: str, code: str, back: str) -> dict:
             **({"refresh_token": tokens["refresh_token"]} if tokens.get("refresh_token") else {}),
         },
         "summary": {"pages": len(roots)},
+    }
+
+
+def _slack_connect(client_id: str, secret: str, code: str, back: str) -> dict:
+    sl = _slack()
+    basic = base64.b64encode(f"{client_id}:{secret}".encode()).decode()
+    try:
+        with _client(sl.TRANSPORT) as client:
+            r = client.post(f"{sl.API}oauth.v2.access", data={"code": code, "redirect_uri": back},
+                            headers={"Authorization": f"Basic {basic}", "Accept": "application/json"})  # fmt: skip
+            tokens = r.json() if r.status_code == 200 else {}
+            if not tokens.get("ok"):
+                raise Refused("refused" if r.status_code in (200, 400, 401) else "error")
+            token = str(tokens.get("access_token") or "")
+            team = tokens.get("team") or {}
+            granted = set(str(tokens.get("scope") or "").split(","))
+            if not token.startswith("xoxb-") or not team.get("id"):
+                raise Refused("error")
+            if not set(sl.SCOPES) <= granted:
+                raise Refused("scope")
+            # Canaux déjà rejoints : seulement pour le dire à l'administrateur (jamais bloquant).
+            listing = client.get(f"{sl.API}conversations.list", headers={"Authorization": f"Bearer {token}"},
+                                 params={"types": "public_channel,private_channel", "exclude_archived": "true",
+                                         "limit": 200}).json()  # fmt: skip
+            joined = sum(1 for c in listing.get("channels") or [] if c.get("is_member")) if listing.get("ok") else 0
+    except (httpx.HTTPError, ValueError) as e:
+        raise Refused("error") from e
+    return {
+        "key": str(team["id"]),
+        "name": f"Slack · {team.get('name') or 'espace de travail'}",
+        "config": {},
+        "secrets": {"token": token},
+        "summary": {"canaux": joined},
     }
 
 
@@ -524,6 +571,10 @@ def callback(
             if not code:
                 raise Refused("refused")
             found = _notion_connect(client_id, secret, code, back)
+        elif kind == "slack":
+            if not code:
+                raise Refused("refused")
+            found = _slack_connect(client_id, secret, code, back)
         elif kind == "microsoft365":
             if str(admin_consent).lower() != "true" or not tenant:
                 raise Refused("refused")
@@ -535,4 +586,7 @@ def callback(
     except Refused as r:
         return _back({"connexion": str(r), "service": kind})
     source_id, created = _save(state, org_id, user_id, kind, found)
-    return _back({"connexion": "ok" if created else "updated", "service": kind, "source": source_id})
+    query = {"connexion": "ok" if created else "updated", "service": kind, "source": source_id}
+    if kind == "slack":
+        query["canaux"] = str(found["summary"]["canaux"])  # aucun : l'écran dit d'inviter l'application
+    return _back(query)

@@ -63,6 +63,9 @@ from urag_connectors_base import (
 )
 
 API = "https://slack.com/api/"
+AUTHORIZE = "https://slack.com/oauth/v2/authorize"  # connexion en un clic (OAuth v2, ADR-0076)
+# Portées du robot : lecture des canaux publics et privés où il est invité, et des adresses des membres.
+SCOPES = ("channels:read", "channels:history", "groups:read", "groups:history", "users:read", "users:read.email")
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Slack (httpx.MockTransport)
 MAX_RETRY_AFTER = 90  # niveau 1 : une requête par minute ; au-delà, on réessaiera à la prochaine synchro
 PAGE = 200  # recommandation de la documentation
@@ -389,7 +392,7 @@ class SlackConnector(BaseConnector):
         n = len(names)
         return ConnectionReport(
             True,
-            f"Connexion à Slack réussie : {n} canal{'aux' if n > 1 else ''} ({', '.join(names)}). "
+            f"Connexion à Slack réussie : {n} {'canaux' if n > 1 else 'canal'} ({', '.join(names)}). "
             "Une application Slack non publiée sur la Marketplace ne lit qu'une page d'historique par minute : "
             "la première synchronisation peut prendre du temps.",
             {"canaux": n},

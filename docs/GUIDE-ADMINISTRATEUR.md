@@ -113,6 +113,8 @@ Permissions », donnez au robot les portées `channels:read`, `channels:history`
 `groups:history`, `users:read` et `users:read.email` ; installez-la et copiez le jeton `xoxb-…` dans
 « Ajouter Slack » (jamais dans une conversation). Tapez ensuite `/invite @Ragoria` dans chaque canal à
 indexer. Chaque fil devient un document, et les messages hors fil d'une journée en forment un autre.
+Avec une application Slack distribuée déclarée dans Administration → Connexion, la carte « Slack » se
+connecte en un clic (aucun jeton à recopier) ; Ragoria dit au retour combien de canaux il lit.
 Une application non publiée sur la Marketplace Slack ne lit qu'une page d'historique par minute : la
 première synchronisation d'un gros canal peut prendre plusieurs heures.
 

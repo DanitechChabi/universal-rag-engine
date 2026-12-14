@@ -26,11 +26,15 @@ const s = t.sources;
 const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion", "new-slack"]);
 
 /** Retour d'une connexion par lien (ADR-0071) : « /connecteurs?connexion=ok&service=notion&source=… ». */
-type Back = { reason: string; service: string; source: string | null };
+type Back = { reason: string; service: string; source: string | null; channels: string | null };
 
 function backText(b: Back): { tone: "ok" | "error" | "warn"; text: string } {
   const c = t.connectors.back;
   const svc = t.connectors.catalog[b.service]?.name ?? b.service;
+  // Slack : l'application ne lit que les canaux où elle est invitée ; aucun encore → le dire, avec la commande.
+  if (b.service === "slack" && (b.reason === "ok" || b.reason === "updated") && b.channels === "0") {
+    return { tone: "warn", text: `${b.reason === "ok" ? c.ok(svc) : c.updated(svc)} ${c.slackNone}` };
+  }
   switch (b.reason) {
     case "ok":
       return { tone: "ok", text: c.ok(svc) };
@@ -65,7 +69,7 @@ export function Sources() {
   const reason = params.get("connexion");
   useEffect(() => {
     if (!reason) return;
-    setBack({ reason, service: params.get("service") ?? "", source: params.get("source") });
+    setBack({ reason, service: params.get("service") ?? "", source: params.get("source"), channels: params.get("canaux") });
     setParams({}, { replace: true }); // l'adresse redevient propre : recharger ne rejoue pas le message
   }, [reason, params, setParams]);
   const links = useQuery({
@@ -193,6 +197,7 @@ export function Sources() {
           <p>
             {backText(back).text}
             {back.service === "notion" && back.reason === "ok" && <> {t.connectors.back.notionClosed}</>}
+            {back.service === "slack" && back.channels && back.channels !== "0" && <> {t.connectors.back.slackSome(Number(back.channels))}</>}
           </p>
           <div className="row-actions">
             {back.service === "notion" && back.source && (back.reason === "ok" || back.reason === "updated") && (

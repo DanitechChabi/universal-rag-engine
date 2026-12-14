@@ -15,11 +15,12 @@ from sqlalchemy import create_engine, text
 from tests.integration.test_phase1 import env  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
-for name in ("notion", "microsoft365", "google_drive"):
+for name in ("notion", "microsoft365", "google_drive", "slack"):
     sys.path.insert(0, str(ROOT / "connectors" / name))
 from fake_google import FakeGoogle  # noqa: E402
 from fake_graph import FakeGraph  # noqa: E402
 from fake_notion import FakeNotion  # noqa: E402
+from fake_slack import FakeSlack  # noqa: E402
 
 pytestmark = pytest.mark.integration
 
@@ -207,3 +208,55 @@ def test_google_workspace_par_l_administrateur(env, database, monkeypatch):
         assert c.get(f"/api/v1/sources/{src.id}", headers=admin).json()["status"] == "active"
     finally:
         c.put(url, headers=admin, json={"enabled": False, "client_id": "", "drive_personal": False})
+
+
+def test_slack_en_un_clic(env, database, monkeypatch):
+    import urag_connector_slack as slack
+
+    fake = FakeSlack()
+    fake.team["id"] = f"T{uuid.uuid4().hex[:8].upper()}"
+    monkeypatch.setattr(slack, "TRANSPORT", fake.transport())
+    awa = fake.user("Awa", "awa@cabinet.test")
+    c, admin = env["client"], env["admin_a"]
+    app = {"client_id": fake.client_id, "client_secret": fake.client_secret}
+    assert c.put("/api/v1/admin/connect/apps/slack", headers=admin, json=app).status_code == 204
+    try:
+
+        def start() -> dict[str, str]:
+            r = c.get("/api/v1/sources/connect/slack", headers=admin, follow_redirects=False)
+            assert r.status_code == 302 and r.headers["location"].startswith("https://slack.com/oauth/v2/authorize?")
+            q = _query(r.headers["location"])
+            assert q["client_id"] == fake.client_id and set(q["scope"].split(",")) == set(slack.SCOPES)
+            return q
+
+        def back(**params):
+            return c.get("/api/v1/sources/connect/slack/callback", params=params, follow_redirects=False)
+
+        # Portées retirées dans la fenêtre de Slack : refus expliqué, rien n'est créé.
+        fake.granted = "channels:read,channels:history"
+        q = start()
+        out = _query(back(code=fake.authorize(q["redirect_uri"]), state=q["state"]).headers["location"])
+        assert out == {"connexion": "scope", "service": "slack"} and _sources(database, "slack") == []
+        fake.granted = ",".join(slack.SCOPES)
+
+        # Aucun canal rejoint : la source est créée, l'écran dira d'inviter l'application.
+        q = start()
+        out = _query(back(code=fake.authorize(q["redirect_uri"]), state=q["state"]).headers["location"])
+        assert out["connexion"] == "ok" and out["canaux"] == "0"
+        [src] = _sources(database, "slack")
+        assert src.name == "Slack · Cabinet Démo" and src.space == "Slack" and src.inherit_space_access is False
+        assert fake.token.encode() not in bytes(src.ciphertext)
+
+        # Une fois l'application invitée, une reconnexion met à jour la même source et la synchronisation lit le canal.
+        general = fake.channel("general", [awa])
+        fake.post(general, awa, "La permanence du samedi est supprimée en janvier.")
+        q = start()
+        out = _query(back(code=fake.authorize(q["redirect_uri"]), state=q["state"]).headers["location"])
+        assert out["connexion"] == "updated" and out["canaux"] == "1" and len(_sources(database, "slack")) == 1
+        env["worker"].run_until_idle()
+        assert _documents(database, src.id) == 1
+        assert (
+            back(code="rejoue", state=start()["state"]).headers["location"].startswith("/connecteurs?connexion=refused")
+        )
+    finally:
+        c.delete("/api/v1/admin/connect/apps/slack", headers=admin)

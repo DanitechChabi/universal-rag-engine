@@ -53,6 +53,15 @@ comme un message ordinaire de la journée (rien n'est perdu).
 5. **Jeton** : `xoxb-…` (ou `xoxp-…`), chiffré, jamais renvoyé, jamais envoyé ailleurs qu'à
    `slack.com`. Le lien permanent d'une citation vient de `chat.getPermalink`.
 
+6. **Connexion en un clic (ADR-0071)** : avec une application Slack distribuée déclarée une fois
+   (Administration → Connexion), la carte conduit à `https://slack.com/oauth/v2/authorize` avec les
+   portées du robot ; au retour, `POST https://slack.com/api/oauth.v2.access` (authentification
+   Basic, corps `application/x-www-form-urlencoded`, `ok` vérifié). Toute portée retirée dans la
+   fenêtre de Slack refuse la connexion (« scope ») ; l'espace de travail (`team.id`) identifie la
+   source, une reconnexion la met à jour sans doublon. Ragoria compte aussitôt les canaux déjà
+   rejoints : s'il n'y en a aucun, l'écran de retour donne la commande `/invite @Ragoria` au lieu
+   d'annoncer une synchronisation qui ne lirait rien.
+
 ## Alternatives écartées
 
 - **Un message = un document** : passages trop courts, sans contexte ; la réponse citerait « ok »
@@ -61,9 +70,6 @@ comme un message ordinaire de la journée (rien n'est perdu).
   document réindexé en entier à chaque nouveau message.
 - **Ouvrir un canal public à tout l'espace** : un canal public Slack n'est pas forcément destiné à
   tous les membres d'un espace Ragoria ; fermé par défaut, la liste des membres fait foi.
-- **Connexion en un clic (OAuth v2) dès maintenant** : demande une application Slack distribuée et
-  une adresse de retour HTTPS déclarée ; reportée (l'échange `oauth.v2.access` est documenté et
-  s'ajoutera comme pour Notion, ADR-0071).
 
 ## Conséquences
 

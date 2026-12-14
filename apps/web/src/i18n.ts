@@ -981,6 +981,10 @@ export const t = {
       updated: (svc: string) => `${svc} était déjà relié : l'accès a été renouvelé, sans doublon.`,
       notionClosed: "Les pages Notion restent fermées tant que vous n'avez pas choisi qui les voit.",
       notionOpen: "Choisir qui voit ces pages",
+      slackNone:
+        "Ragoria n'est encore invité dans aucun canal : dans Slack, tapez /invite @Ragoria dans chaque canal à indexer. Ils seront lus à la synchronisation suivante (toutes les heures).",
+      slackSome: (n: number) =>
+        `${n} ${n > 1 ? "canaux seront lus" : "canal sera lu"} ; chaque fil ne sera visible que des membres de son canal.`,
       expired: "Le lien a expiré (plus de dix minutes) ou a déjà servi. Cliquez à nouveau sur la carte.",
       refused: (svc: string) => `L'accès à ${svc} n'a pas été accordé. Rien n'a été enregistré.`,
       pending: "Le consentement est donné, mais Microsoft le propage encore. Réessayez dans une ou deux minutes.",
@@ -992,7 +996,7 @@ export const t = {
     },
     apps: {
       title: "Applications des connecteurs",
-      intro: "Déclarez une fois l'application de chaque service : vos administrateurs documentaires connecteront ensuite Notion, Microsoft 365 ou Google Drive par un simple clic, sans clé à recopier.",
+      intro: "Déclarez une fois l'application de chaque service : vos administrateurs documentaires connecteront ensuite Notion, Slack, Microsoft 365 ou Google Drive par un simple clic, sans clé à recopier.",
       configured: "Prête",
       missing: "À déclarer",
       origin: { organisation: "déclarée ici", connexion: "application de connexion Google réutilisée", installation: "fournie par l'installation" } as Record<string, string>,
@@ -1010,6 +1014,7 @@ export const t = {
         notion: "Créez une intégration publique dans les réglages des intégrations de Notion.",
         microsoft365: "Inscrivez une application multilocataire dans Microsoft Entra avec les autorisations d'application Sites.Read.All, Files.Read.All, User.Read.All et GroupMember.Read.All.",
         google_drive: "Créez un client OAuth « Application Web » dans Google Cloud ; l'application de connexion Google peut servir.",
+        slack: "Créez une application sur api.slack.com/apps, activez sa distribution publique et déclarez l'adresse de retour (HTTPS) dans « OAuth & Permissions ». Ragoria demande lui-même les portées de lecture.",
       } as Record<string, string>,
     },
   },

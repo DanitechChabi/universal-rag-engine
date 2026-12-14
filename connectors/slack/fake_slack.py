@@ -19,6 +19,12 @@ import httpx
 class FakeSlack:
     def __init__(self, page_size: int = 2) -> None:
         self.token = "xoxb-faux-jeton-de-test"  # noqa: S105 - faux jeton de test
+        # Application distribuée (connexion en un clic, OAuth v2) : échange du code contre le jeton du robot.
+        self.client_id = "1234.5678"
+        self.client_secret = "secret-slack-de-test"  # noqa: S105 - faux secret de test
+        self.team = {"id": "T0DEMO01", "name": "Cabinet Démo"}
+        self.granted = "channels:read,channels:history,groups:read,groups:history,users:read,users:read.email"
+        self.codes: dict[str, object] = {}  # code → adresse de retour attendue
         self.page_size = page_size
         self.channels: dict[str, dict[str, Any]] = {}
         self.messages: dict[str, list[dict[str, Any]]] = {}  # canal → messages de premier niveau
@@ -81,6 +87,31 @@ class FakeSlack:
         self.messages[cid] = [m for m in self.messages[cid] if m["ts"] != ts]
         self.replies.pop((cid, ts), None)
 
+    def authorize(self, redirect_uri: str | None) -> str:
+        """La personne a accepté dans la fenêtre de Slack : un code est émis pour ce retour (None : tout retour)."""
+        code = f"code-{next(self._ids)}"
+        self.codes[code] = redirect_uri
+        return code
+
+    def _oauth(self, request: httpx.Request) -> httpx.Response:
+        import base64
+
+        expected = base64.b64encode(f"{self.client_id}:{self.client_secret}".encode()).decode()
+        if request.headers.get("Authorization") != f"Basic {expected}":
+            return self._err("invalid_client_id")
+        assert request.headers.get("Content-Type", "").startswith("application/x-www-form-urlencoded")
+        form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
+        if form.get("code") not in self.codes:
+            return self._err("invalid_code")
+        back = self.codes.pop(form["code"])
+        if back is not None and back != form.get("redirect_uri"):
+            return self._err("bad_redirect_uri")
+        return httpx.Response(200, json={
+            "ok": True, "access_token": self.token, "token_type": "bot", "scope": self.granted,
+            "bot_user_id": "UBOT0001", "app_id": "A0RAGORIA", "team": self.team, "enterprise": None,
+            "authed_user": {"id": "U0ADMIN1"},
+        })  # fmt: skip
+
     # ------------------------------------------------------------------ transport
 
     def transport(self) -> httpx.MockTransport:
@@ -102,6 +133,8 @@ class FakeSlack:
         method = url.path.removeprefix("/api/")
         self.calls.append(method)
         assert url.scheme == "https" and url.netloc == "slack.com", "requête hors de l'API Slack"
+        if method == "oauth.v2.access" and request.method == "POST":
+            return self._oauth(request)
         if request.headers.get("Authorization") != f"Bearer {self.token}":
             return self._err("invalid_auth")
         if self.throttle_once:

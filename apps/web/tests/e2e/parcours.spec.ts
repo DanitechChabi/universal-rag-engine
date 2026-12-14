@@ -844,6 +844,15 @@ test("Slack : jeton du robot, canaux choisis, droits des membres du canal, fil c
   await expect(edit.getByLabel(/Canaux/)).toHaveValue("#direction");
   await expect(edit.getByLabel("Jeton du robot Slack (xoxb-…)")).toHaveValue("");
   await edit.getByRole("button", { name: "Annuler" }).click();
+  // Connexion en un clic : application à déclarer avec son adresse de retour ; retour guidé si aucun canal n'est rejoint.
+  await page.goto("/administration?onglet=connexion");
+  const app = page.getByRole("region", { name: "Applications des connecteurs" }).getByRole("group", { name: "Slack" });
+  await expect(app.getByText("/api/v1/sources/connect/slack/callback")).toBeVisible();
+  await page.goto("/connecteurs?connexion=ok&service=slack&canaux=0");
+  await expect(page.locator(".connect-back")).toContainText("tapez /invite @Ragoria dans chaque canal");
+  await expect(page).toHaveURL(/\/connecteurs$/); // adresse nettoyée : recharger ne rejoue pas le message
+  await page.goto("/connecteurs?connexion=updated&service=slack&canaux=3");
+  await expect(page.locator(".connect-back")).toContainText("3 canaux seront lus");
 });
 
 test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {

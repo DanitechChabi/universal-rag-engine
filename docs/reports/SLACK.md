@@ -23,6 +23,10 @@ Date : 14 décembre 2026.
 - Correction au passage : la radiographie affichait « 1 ne est visible par personne » ; elle dit
   désormais « 1 n'est visible par personne ».
 
+- Connexion en un clic (OAuth v2, ADR-0071) : application déclarée une fois, portées toutes
+  exigées, source identifiée par l'espace de travail, nombre de canaux rejoints annoncé au retour
+  (et commande `/invite @Ragoria` s'il n'y en a aucun).
+
 ## 2. Fichiers
 
 - `docs/DECISIONS/ADR-0076-connecteur-slack.md`, `docs/CONNECTORS.md` §8 bis,
@@ -46,13 +50,13 @@ Voir le message de commit et la section ci-dessous, mise à jour après la suite
 | `pytest tests/integration/test_slack.py` | réussi : canal privé lu par son seul membre, canal public par ses membres |
 | `database/tests/test_schema.sh` | tous les tests passés, section 25 (Slack) comprise |
 | Playwright ciblé (catalogue, Notion, Slack) | 3 réussis |
+| `pytest tests/integration/test_connexion_par_lien.py` | réussi, dont « Slack en un clic » (portées retirées, aucun canal, reconnexion sans doublon) |
 
 ## 4. Anomalies et limites
 
 - **Non déclaré opérationnel** avant un essai sur un vrai espace de travail Slack.
-- Connexion en un clic (OAuth v2) non livrée : saisie du jeton `xoxb-…` seulement.
 - Messages directs et fichiers joints (contenu) non lus.
 
 ## 5. Suite
 
-Essai réel sur un espace Slack de test ; connexion en un clic (`oauth.v2.access`, ADR-0071).
+Essai réel sur un espace Slack de test.

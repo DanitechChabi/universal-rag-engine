@@ -323,6 +323,7 @@ pages dans la fenêtre de Notion ; les pages racines (parent non partagé) sont 
 |---|---|---|---|
 | Notion | code d'autorisation (`owner=user`), jeton par `POST /v1/oauth/token` (Basic) | pages cochées dans la fenêtre de Notion (200 racines au plus) | espace de travail |
 | Microsoft 365 | consentement administrateur (`organizations/v2.0/adminconsent`), puis *client credentials* pour le locataire renvoyé | `GET /sites/getAllSites`, sites personnels exclus (500 au plus) | locataire |
+| Slack | OAuth v2 (`slack.com/oauth/v2/authorize`), jeton du robot par `POST oauth.v2.access` (Basic), portées toutes exigées | canaux où l'application est invitée (nombre annoncé au retour, `/invite` sinon) | espace de travail (`team.id`) |
 | Google Drive | OAuth hors ligne d'un administrateur Workspace, PKCE, portées Drive et annuaire en lecture | tout ce que voit ce compte | domaine de son adresse vérifiée |
 
 Une reconnexion au même espace, locataire ou domaine met à jour la source existante. Statut :

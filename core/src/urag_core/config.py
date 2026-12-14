@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     # organisation peut les déclarer dans l'administration ; sinon le formulaire manuel reste proposé.
     connect_notion_client_id: str | None = None
     connect_notion_client_secret: SecretStr | None = None
+    connect_slack_client_id: str | None = None
+    connect_slack_client_secret: SecretStr | None = None
     connect_microsoft365_client_id: str | None = None
     connect_microsoft365_client_secret: SecretStr | None = None
     connect_google_drive_client_id: str | None = None
