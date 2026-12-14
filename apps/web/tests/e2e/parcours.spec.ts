@@ -2083,3 +2083,23 @@ test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de pa
   await expect(visitor.getByRole("heading", { name: "Récupération de compte" })).toBeVisible();
   await expect(visitor.getByRole("form", { name: "Recevoir un lien par courriel" })).toHaveCount(0);
 });
+
+test("réglages délicats : « Qu'est-ce que ça change ? » montre Activé / Désactivé sans toucher la case", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const card = page.getByRole("region", { name: "Courriels automatiques" });
+  const toggle = card.getByLabel(/Envoyer les courriels automatiques/);
+  const before = await toggle.isChecked();
+  const why = card.getByRole("button", { name: "Qu'est-ce que ça change ?" });
+  await expect(why).toHaveAttribute("aria-expanded", "false");
+  await why.click();
+  await expect(why).toHaveAttribute("aria-expanded", "true");
+  const note = card.getByRole("note");
+  await expect(note).toContainText("Jamais de mot de passe dans un courriel");
+  await expect(note).toContainText("Désactivé");
+  await note.click(); // lire l'aide ne change rien
+  expect(await toggle.isChecked()).toBe(before);
+  await page.screenshot({ path: "test-results/why.png", fullPage: false });
+  await why.click();
+  await expect(card.getByRole("note")).toHaveCount(0);
+});

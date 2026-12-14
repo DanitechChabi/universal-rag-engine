@@ -2770,3 +2770,28 @@ select.input, :where(select):not(.reglages-input) {
 .seal-word span { display: inline-block; animation: seal-in .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 80ms); }
 @keyframes seal-in { from { opacity: 0; transform: translateY(-10px) scale(1.25); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .seal-word span { animation: none; } }
+
+/* « Qu'est-ce que ça change ? » : ⓘ discret, bulle Activé / Désactivé sous le réglage. */
+.why { display: contents; }
+.check:has(.why-panel) { flex-wrap: wrap; }
+.why-btn {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent); border-radius: 50%;
+  background: transparent; color: var(--gold); font: italic 600 11px/1 Georgia, serif; cursor: pointer;
+  vertical-align: 1px; transition: background .2s var(--ease), color .2s var(--ease), transform .2s var(--ease);
+}
+.why-btn:hover, .why-btn[aria-expanded="true"] { background: var(--gold); color: #17150f; transform: scale(1.08); }
+.why-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.why-panel {
+  display: grid; gap: 8px; margin: 10px 0 2px; padding: 12px 14px; flex-basis: 100%; width: 100%;
+  border: 1px solid var(--border); border-left: 2px solid var(--gold); border-radius: var(--radius-sm);
+  background: var(--surface); font-size: .86rem; line-height: 1.45; font-weight: 400; cursor: default;
+  animation: why-in .28s var(--ease) both;
+}
+.why-row { display: grid; grid-template-columns: 82px 1fr; gap: 10px; }
+.why-row b { font-weight: 600; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; padding-top: 2px; }
+.why-row:first-child b { color: var(--gold); }
+.why-row:last-child b { opacity: .6; }
+@keyframes why-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .why-panel { animation: none; } }
+@media (max-width: 520px) { .why-row { grid-template-columns: 1fr; gap: 2px; } }

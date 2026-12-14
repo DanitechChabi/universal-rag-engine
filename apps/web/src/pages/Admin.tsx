@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
-import { formatDate, Status } from "../components/ui";
+import { formatDate, Status, Why } from "../components/ui";
 import { IconFolder, SPACE_ICONS } from "../components/icons";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
@@ -345,6 +345,7 @@ function RecoverySettings() {
       <label className="check span-all">
         <input type="checkbox" name="enabled" defaultChecked={current.data.enabled} />
         {m.recoveryEnabled}
+        <Why {...m.why.recovery} />
       </label>
       <div className="field span-all">
         <label htmlFor="rc-help">{m.recoveryHelp}</label>
@@ -465,7 +466,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         {p.provider === "google" && !desktop && (
           <div className="field span-all">
             <label className="check">
-              <input type="checkbox" name="jit" defaultChecked={Boolean(p.jit)} /> {m.oauthJit}
+              <input type="checkbox" name="jit" defaultChecked={Boolean(p.jit)} /> {m.oauthJit} <Why {...m.why.jit} />
             </label>
             <span className="small muted">{m.oauthJitHelp}</span>
           </div>
@@ -473,7 +474,7 @@ function ProviderCard({ provider: p }: { provider: OAuthProvider }) {
         {p.provider === "google" && (
           <div className="field span-all">
             <label className="check">
-              <input type="checkbox" name="drive_personal" defaultChecked={Boolean(p.drive_personal)} /> {m.drivePersonal}
+              <input type="checkbox" name="drive_personal" defaultChecked={Boolean(p.drive_personal)} /> {m.drivePersonal} <Why {...m.why.drive} />
             </label>
             <span className="small muted">{desktop ? m.drivePersonalHelpDesktop : m.drivePersonalHelp}</span>
             {!desktop && <code className="mono code-inline">{p.drive_redirect_uri}</code>}
@@ -614,7 +615,7 @@ function MailCard() {
         </label>
         {!viaApi && <p className="small muted span-all">{a.hint}</p>}
         <label className="check span-all">
-          <input type="checkbox" name="enabled" defaultChecked={d.enabled} /> {a.enable}
+          <input type="checkbox" name="enabled" defaultChecked={d.enabled} /> {a.enable} <Why {...m.why.mail} />
         </label>
         <div className="row-actions start span-all">
           <button className="btn btn-primary" type="submit" disabled={save.isPending}>
@@ -978,11 +979,13 @@ function RagSettings() {
       <label className="check span-all">
         <input type="checkbox" name="log" defaultChecked={current.data.log_question_text} />
         {m.ragLog}
+        <Why {...m.why.log} />
       </label>
       <p className="small muted span-all">{m.ragLogHelp}</p>
       <label className="check span-all">
         <input type="checkbox" name="reconstruction" defaultChecked={current.data.reconstruction} />
         {m.ragReconstruction}
+        <Why {...m.why.reconstruction} />
       </label>
       <p className="small muted span-all">{m.ragReconstructionHelp}</p>
       <p className="small muted span-all">{m.ragInstallation(i.retrieval_candidates, i.rerank_candidates)}</p>
@@ -1079,7 +1082,7 @@ function UploadSettings() {
       {!d.available && <p className="small span-all">{m.uploadsUnavailable}</p>}
       {notice.view}
       <label className="check span-all">
-        <input type="checkbox" name="enabled" defaultChecked={d.enabled} disabled={!d.available} /> {m.uploadsEnabled}
+        <input type="checkbox" name="enabled" defaultChecked={d.enabled} disabled={!d.available} /> {m.uploadsEnabled} <Why {...m.why.uploads} />
       </label>
       <div className="field">
         <label htmlFor="up-max">{m.uploadsMax}</label>

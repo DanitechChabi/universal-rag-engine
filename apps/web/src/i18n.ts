@@ -1424,6 +1424,48 @@ export const t = {
     recoveryIntro:
       "Un utilisateur qui a oublié son mot de passe demande un code à un administrateur, puis choisit lui-même un nouveau mot de passe depuis l'écran de connexion. Ses sessions sont alors fermées.",
     recoveryEnabled: "Proposer « Mot de passe oublié ? » sur l'écran de connexion",
+    why: {
+      recovery: {
+        on: "L'écran de connexion propose « Mot de passe oublié ? ». Avec les courriels actifs, la personne reçoit un lien ; sinon elle saisit le code que vous lui remettez.",
+        off: "Aucun lien sur l'écran de connexion : seul un administrateur peut débloquer un compte.",
+      },
+      jit: {
+        on: "Une adresse Google vérifiée d'un domaine autorisé obtient un compte « Utilisateur » dès sa première connexion, dans la limite de la licence.",
+        off: "Google n'ouvre que les comptes que vous avez déjà créés avec la même adresse.",
+      },
+      drive: {
+        on: "Chacun peut relier son propre Google Drive dans Paramètres → Connecteurs ; ses documents ne sont visibles que de lui.",
+        off: "Aucun Drive personnel : seules les sources de l'organisation sont interrogées.",
+      },
+      mail: {
+        on: "Bienvenue, lien « Mot de passe oublié » et identifiants de démonstration partent tout seuls. Jamais de mot de passe dans un courriel.",
+        off: "Aucun courriel ne part : vous remettez vous-même identifiants et codes de récupération.",
+      },
+      log: {
+        on: "Le texte des questions est gardé dans le journal d'audit (utile pour enquêter, plus sensible).",
+        off: "Le journal garde qui a interrogé et quand, sans le texte des questions.",
+      },
+      reconstruction: {
+        on: "L'assistant complète les mots illisibles d'après le contexte, soulignés en pointillés ; chiffres, dates, montants et noms ne sont jamais devinés.",
+        off: "Les mots mal reconnus restent tels quels : rien n'est complété.",
+      },
+      uploads: {
+        on: "Chacun peut déposer ses propres documents dans « Mes documents », visibles de lui seul, dans les plafonds fixés.",
+        off: "Seules les sources déclarées par l'administration sont interrogées.",
+      },
+      questions: {
+        on: "Les questions peuvent partir vers l'IA en ligne choisie ; chaque envoi est tracé et l'utilisateur en est informé si vous le demandez.",
+        off: "Aucune question ne quitte votre installation : seuls les modèles locaux répondent.",
+      },
+      documents: {
+        on: "Les extraits retenus pour répondre accompagnent la question vers l'IA en ligne.",
+        off: "Aucun extrait de document ne quitte votre installation.",
+      },
+      fallback: {
+        on: "Si le modèle local ne répond pas, la question part vers l'IA en ligne plutôt que d'échouer.",
+        off: "Si le modèle local ne répond pas, aucune question ne part en ligne à sa place.",
+      },
+    },
     recoveryHelp: "Consigne affichée (facultatif, ex. « Contactez le service informatique, poste 210 »)",
     recoverySaved: "Réglage enregistré.",
     retentionTitle: "Durées de conservation",

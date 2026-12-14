@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, del, post, put } from "../api";
-import { formatDate } from "../components/ui";
+import { formatDate, Why } from "../components/ui";
 import { IconGlobe } from "../components/icons";
 import { t } from "../i18n";
 
@@ -175,9 +175,9 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
           ))}
         </div>
         <div className="checks">
-          <label className="check"><input type="checkbox" name="q" defaultChecked={d.policy.allow_external_questions} />{m.allowQuestions}</label>
-          <label className="check"><input type="checkbox" name="d" defaultChecked={d.policy.allow_external_documents} />{m.allowDocuments}</label>
-          <label className="check"><input type="checkbox" name="f" defaultChecked={d.policy.allow_fallback_to_external} />{m.allowFallback}</label>
+          <label className="check"><input type="checkbox" name="q" defaultChecked={d.policy.allow_external_questions} />{m.allowQuestions} <Why {...t.admin.why.questions} /></label>
+          <label className="check"><input type="checkbox" name="d" defaultChecked={d.policy.allow_external_documents} />{m.allowDocuments} <Why {...t.admin.why.documents} /></label>
+          <label className="check"><input type="checkbox" name="f" defaultChecked={d.policy.allow_fallback_to_external} />{m.allowFallback} <Why {...t.admin.why.fallback} /></label>
           <label className="check"><input type="checkbox" name="n" defaultChecked={d.policy.notify_user_on_external} />{m.notify}</label>
         </div>
         <p className="small muted">{m.policyNote}</p>
