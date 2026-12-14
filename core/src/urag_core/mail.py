@@ -1,7 +1,9 @@
 """Courriels automatiques (ADR-0075) : bienvenue, mot de passe oublié, identifiants de démonstration.
 
-Envoi par SMTP standard (bibliothèque standard, aucune dépendance) : le serveur de l'organisation,
-sinon celui de l'installation (`URAG_SMTP_*`). Sans serveur déclaré, rien n'est envoyé.
+Envoi par SMTP standard (bibliothèque standard) : le serveur de l'organisation, sinon celui de
+l'installation (`URAG_SMTP_*`). Sans serveur déclaré, rien n'est envoyé. Quand l'hébergeur bloque les
+ports SMTP (fréquent chez les hébergeurs grand public), l'envoi passe par l'API web de Brevo en HTTPS
+(`brevo_api`, documentation officielle : POST https://api.brevo.com/v3/smtp/email, en-tête `api-key`).
 
 Chaque message est double (texte et HTML), marqué « envoi automatique » et dit en une phrase pourquoi
 il a été envoyé. Le courriel de mot de passe oublié porte un **mot-sceau** affiché au même moment sur
@@ -24,9 +26,14 @@ from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
-TIMEOUT_S = 15.0
+import httpx
+
+# Assez court pour répondre avant qu'un relais (Codespaces, Cloudflare…) ne coupe la requête d'essai.
+TIMEOUT_S = 10.0
 EMAIL = re.compile(r"^[^@\s<>\"',;]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9-]{1,63})+$")
-SECURITY = ("starttls", "ssl", "none")
+SECURITY = ("starttls", "ssl", "none", "brevo_api")
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+BREVO_TRANSPORT: httpx.BaseTransport | None = None  # remplacé dans les tests
 
 # Mots-sceaux : courts, sans accent, faciles à reconnaître d'un coup d'œil.
 SEALS = (
@@ -90,10 +97,40 @@ def build(config: MailConfig, mail: Mail) -> EmailMessage:
     return msg
 
 
+def _send_brevo(config: MailConfig, mail: Mail) -> None:
+    """API transactionnelle Brevo, en HTTPS : passe là où les ports SMTP sont bloqués."""
+    payload = {
+        "sender": {"name": _clean(config.from_name, 70) or "Ragoria", "email": config.from_email},
+        "to": [{"email": mail.to}],
+        "subject": _clean(mail.subject, 180),
+        "htmlContent": mail.html,
+        "textContent": mail.text,
+    }
+    try:
+        with httpx.Client(timeout=TIMEOUT_S, transport=BREVO_TRANSPORT) as client:
+            r = client.post(
+                BREVO_URL, json=payload, headers={"api-key": config.password or "", "accept": "application/json"}
+            )
+    except httpx.HTTPError as e:
+        raise MailError(f"Brevo est injoignable depuis le serveur : {type(e).__name__}") from e
+    if r.status_code in (200, 201, 202):
+        return
+    try:
+        reason = _clean(r.json().get("message") or "", 200)
+    except ValueError:
+        reason = ""
+    if r.status_code == 401:
+        raise MailError("Brevo refuse la clé API : collez une clé API (xkeysib-…), pas une clé SMTP")
+    raise MailError(f"Brevo refuse l'envoi ({r.status_code})" + (f" : {reason}" if reason else ""))
+
+
 def send(config: MailConfig, mail: Mail) -> None:
     message = build(config, mail)
     if SENDER is not None:
         SENDER(config, message)
+        return
+    if config.security == "brevo_api":
+        _send_brevo(config, mail)
         return
     try:
         if config.security == "ssl":
@@ -114,6 +151,15 @@ def send(config: MailConfig, mail: Mail) -> None:
         raise MailError("Le serveur de courriel refuse l'identifiant ou le mot de passe") from e
     except smtplib.SMTPRecipientsRefused as e:
         raise MailError("Le serveur de courriel refuse l'adresse du destinataire") from e
+    except (TimeoutError, smtplib.SMTPServerDisconnected) as e:
+        if isinstance(e, smtplib.SMTPServerDisconnected) and "timed out" not in str(e):
+            raise MailError("Le serveur de courriel a coupé la connexion : vérifiez le port et le chiffrement") from e
+        raise MailError(
+            f"{config.host} ne répond pas sur le port {config.port} : l'hébergeur de Ragoria bloque sans doute"
+            " les envois SMTP. Avec Brevo, choisissez « API Brevo (HTTPS) »."
+        ) from e
+    except ConnectionRefusedError as e:
+        raise MailError(f"{config.host} refuse la connexion sur le port {config.port}") from e
     except (smtplib.SMTPException, OSError, ssl.SSLError) as e:
         raise MailError(f"Envoi impossible : {type(e).__name__}") from e
 

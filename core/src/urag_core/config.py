@@ -90,7 +90,7 @@ class Settings(BaseSettings):
     # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).
     smtp_host: str | None = None
     smtp_port: int = 587
-    smtp_security: str = "starttls"  # starttls | ssl | none (réseau interne seulement)
+    smtp_security: str = "starttls"  # starttls | ssl | none (réseau interne) | brevo_api (HTTPS)
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
     smtp_from: str | None = None  # adresse d'expédition, ex. ragoria@exemple.org

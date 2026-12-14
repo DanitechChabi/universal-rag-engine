@@ -24,6 +24,11 @@ Jusqu'ici :
   Une organisation qui coupe ses courriels n'est pas reprise silencieusement par l'installation.
 - Chiffrement STARTTLS ou SSL ; « aucun » est réservé au réseau interne et refuse tout mot de passe.
 - Aucun courriel dans l'application de bureau.
+- Mode **API Brevo (HTTPS)** pour les hébergeurs qui bloquent les ports SMTP (constaté en
+  production : 587 et 2525 filtrés) : `POST https://api.brevo.com/v3/smtp/email`, en-tête `api-key`,
+  selon la documentation officielle de Brevo ; clé chiffrée comme le mot de passe SMTP.
+- Un serveur SMTP muet est signalé en 10 s (« … bloque sans doute les envois SMTP »), avant qu'un
+  relais ne coupe la requête ; un échec d'essai répond 422 (un 502 serait remplacé par le relais).
 - Courriel d'essai envoyé tout de suite, avec l'erreur exacte en cas d'échec.
 - Les autres courriels partent **après** la réponse HTTP (tâche d'arrière-plan du processus) : aucun
   lien ni code n'est écrit dans la file des tâches. Le journal (`mail.send`) garde le type, le domaine

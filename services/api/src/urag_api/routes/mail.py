@@ -103,7 +103,7 @@ class MailIn(BaseModel):
     enabled: bool = False
     host: str = Field(default="", max_length=255)
     port: int = Field(default=587, ge=1, le=65535)
-    security: str = Field(default="starttls", pattern="^(starttls|ssl|none)$")
+    security: str = Field(default="starttls", pattern="^(starttls|ssl|none|brevo_api)$")
     username: str = Field(default="", max_length=255)
     password: str | None = Field(default=None, max_length=1024)  # absent : inchangé
     from_email: str = Field(default="", max_length=254)
@@ -133,13 +133,14 @@ def get_mail(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
 @router.put("/admin/mail", status_code=204)
 def set_mail(body: MailIn, user: CurrentUser = Depends(require(*ORG_ADMIN)),
              state: AppState = Depends(get_state)) -> None:  # fmt: skip
-    host = body.host.strip()
+    api = body.security == "brevo_api"  # API web Brevo : ni serveur ni identifiant, une clé API
+    host = mailer.BREVO_URL.split("/")[2] if api else body.host.strip()
     from_email = body.from_email.strip()
     if body.enabled and (not host or not mailer.valid_email(from_email)):
         raise problem(422, "mail.incomplete", "Serveur et adresse d'expédition valides requis pour activer")
     if from_email and not mailer.valid_email(from_email):
         raise problem(422, "mail.from_invalid", "Adresse d'expédition invalide")
-    if body.password and body.password.strip() and not body.username.strip():
+    if body.password and body.password.strip() and not body.username.strip() and not api:
         # Sans identifiant, le mot de passe serait ignoré : on le dit plutôt que de le jeter en silence.
         raise problem(422, "mail.username_required", "Renseignez l'identifiant du serveur avec le mot de passe")
     if body.security == "none" and body.username.strip() and body.enabled:
@@ -159,9 +160,12 @@ def set_mail(body: MailIn, user: CurrentUser = Depends(require(*ORG_ADMIN)),
             if secret_id:
                 conn.execute(text("DELETE FROM secrets WHERE id = :s"), {"s": secret_id})
             secret_id = str(new_id)
+        if api and body.enabled and not secret_id:
+            raise problem(422, "mail.key_required", "Collez la clé API Brevo (xkeysib-…)")
+        keep = api or bool(body.username.strip())
         value = {
-            "enabled": body.enabled, "host": host, "port": body.port, "security": body.security,
-            "username": body.username.strip(), "secret_id": secret_id if body.username.strip() else None,
+            "enabled": body.enabled, "host": host, "port": 443 if api else body.port, "security": body.security,
+            "username": "" if api else body.username.strip(), "secret_id": secret_id if keep else None,
             "from_email": from_email, "from_name": body.from_name.strip() or "Ragoria",
         }  # fmt: skip
         if secret_id and not value["secret_id"]:

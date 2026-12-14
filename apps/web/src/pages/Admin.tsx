@@ -525,6 +525,7 @@ function MailCard() {
   const d = cur.data;
   if (!d) return null;
   const sec = security ?? d.security;
+  const viaApi = sec === "brevo_api";
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -551,15 +552,7 @@ function MailCard() {
       {d.active === "installation" && <p className="small">{a.viaInstallation}</p>}
       <form className="form-grid" onSubmit={submit} key={`${d.host}-${d.enabled}-${d.from_email}-${d.username}`}>
         <label className="field">
-          <span>{a.host}</span>
-          <input className="input" name="host" defaultValue={d.host} placeholder="smtp.exemple.org" autoComplete="off" maxLength={255} />
-        </label>
-        <label className="field">
-          <span>{a.port}</span>
-          <input className="input" name="port" type="number" min={1} max={65535} defaultValue={d.port} />
-        </label>
-        <label className="field">
-          <span>{a.security}</span>
+          <span>{a.mode}</span>
           <select className="input" name="security" defaultValue={d.security} onChange={(e) => setSecurity(e.target.value)}>
             {Object.entries(a.securities).map(([k, v]) => (
               <option key={k} value={k}>
@@ -568,22 +561,49 @@ function MailCard() {
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>{a.username}</span>
-          <input className="input" name="username" defaultValue={d.username} autoComplete="off" maxLength={255} disabled={sec === "none"} />
-        </label>
-        <label className="field">
-          <span>{a.password}</span>
-          <input
-            className="input"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            maxLength={1024}
-            disabled={sec === "none"}
-            placeholder={d.has_password ? a.passwordKept : ""}
-          />
-        </label>
+        {viaApi ? (
+          <>
+            <label className="field">
+              <span>{a.apiKey}</span>
+              <input
+                className="input"
+                name="password"
+                type="password"
+                autoComplete="off"
+                maxLength={1024}
+                placeholder={d.has_password && d.security === "brevo_api" ? a.passwordKept : "xkeysib-…"}
+              />
+            </label>
+            <p className="small muted span-all">{a.apiHint}</p>
+          </>
+        ) : (
+          <>
+            <label className="field">
+              <span>{a.host}</span>
+              <input className="input" name="host" defaultValue={d.host} placeholder="smtp.exemple.org" autoComplete="off" maxLength={255} />
+            </label>
+            <label className="field">
+              <span>{a.port}</span>
+              <input className="input" name="port" type="number" min={1} max={65535} defaultValue={d.security === "brevo_api" ? 587 : d.port} />
+            </label>
+            <label className="field">
+              <span>{a.username}</span>
+              <input className="input" name="username" defaultValue={d.username} autoComplete="off" maxLength={255} disabled={sec === "none"} />
+            </label>
+            <label className="field">
+              <span>{a.password}</span>
+              <input
+                className="input"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                maxLength={1024}
+                disabled={sec === "none"}
+                placeholder={d.has_password ? a.passwordKept : ""}
+              />
+            </label>
+          </>
+        )}
         <label className="field">
           <span>{a.fromEmail}</span>
           <input className="input" name="from_email" type="email" defaultValue={d.from_email} placeholder="ragoria@exemple.org" />
@@ -592,7 +612,7 @@ function MailCard() {
           <span>{a.fromName}</span>
           <input className="input" name="from_name" defaultValue={d.from_name} maxLength={80} />
         </label>
-        <p className="small muted span-all">{a.hint}</p>
+        {!viaApi && <p className="small muted span-all">{a.hint}</p>}
         <label className="check span-all">
           <input type="checkbox" name="enabled" defaultChecked={d.enabled} /> {a.enable}
         </label>

@@ -2018,7 +2018,7 @@ test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de pa
   await expect(card.getByText("désactivés", { exact: true })).toBeVisible(); // fermé par défaut
   await card.getByLabel("Serveur SMTP").fill("127.0.0.1");
   await card.getByLabel("Port", { exact: true }).fill(String(info().smtp_port));
-  await card.getByLabel("Chiffrement").selectOption("none");
+  await card.getByLabel("Mode d'envoi").selectOption("none");
   await expect(card.getByLabel("Mot de passe du serveur")).toBeDisabled(); // jamais de mot de passe en clair
   await card.getByLabel("Adresse d'expédition").fill("ragoria@cabinet.example");
   await card.getByLabel(/Envoyer les courriels automatiques/).check();

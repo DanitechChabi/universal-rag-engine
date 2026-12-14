@@ -191,7 +191,7 @@ def test_envoi_smtp_avec_identifiant(smtp):
         with pytest.raises(mailer.MailError, match="refuse l'identifiant"):
             mailer.send(bad, mailer.trial_message(org="Org", to="x@y.example", origin="organisation"))
         closed = mailer.MailConfig("127.0.0.1", 1, "none", None, None, "a@b.example", "R")
-        with pytest.raises(mailer.MailError, match="Envoi impossible"):
+        with pytest.raises(mailer.MailError, match="refuse la connexion sur le port 1"):
             mailer.send(closed, mailer.trial_message(org="Org", to="x@y.example", origin="organisation"))
         with pytest.raises(mailer.MailError, match="destinataire"):
             mailer.send(config, mailer.trial_message(org="Org", to="pas une adresse", origin="organisation"))
@@ -276,6 +276,66 @@ def test_essai_refuse_renvoie_le_message_du_serveur(env, smtp):
     try:
         r = c.post("/api/v1/admin/mail/test", headers=admin, json={"to": "essai@cabinet.example"})
         assert r.status_code == 422 and r.json()["code"] == "mail.failed"
-        assert "Envoi impossible" in r.json()["title"]
+        assert "refuse la connexion" in r.json()["title"]
     finally:
         assert c.put("/api/v1/admin/mail", headers=admin, json={"enabled": False}).status_code in (204, 422)
+
+
+def test_api_brevo_quand_les_ports_smtp_sont_bloques(env, monkeypatch):
+    """Mode « API Brevo (HTTPS) » : clé API chiffrée, appel conforme à la documentation officielle."""
+    import json as _json
+
+    calls: list[httpx.Request] = []
+    answers = iter([
+        httpx.Response(201, json={"messageId": "<1@relay.brevo.com>"}),
+        httpx.Response(401, json={"code": "unauthorized", "message": "Key not found"}),
+        httpx.Response(400, json={"code": "invalid_parameter", "message": "sender is not valid"}),
+    ])  # fmt: skip
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return next(answers)
+
+    monkeypatch.setattr(mailer, "BREVO_TRANSPORT", httpx.MockTransport(handler))
+    c, admin = env["client"], env["admin_a"]
+    url = "/api/v1/admin/mail"
+    base = {"enabled": True, "security": "brevo_api", "from_email": "ragoria@cabinet.example", "from_name": "Ragoria"}
+    r = c.put(url, headers=admin, json=base)
+    assert r.status_code == 422 and r.json()["code"] == "mail.key_required"  # pas de clé : refusé
+    assert c.put(url, headers=admin, json=base | {"password": "xkeysib-cle-de-test"}).status_code == 204
+    state = c.get(url, headers=admin).json()
+    assert state["security"] == "brevo_api" and state["has_password"] and state["active"] == "organisation"
+    assert "xkeysib" not in _json.dumps(state)  # la clé n'est jamais renvoyée
+    try:
+        r = c.post("/api/v1/admin/mail/test", headers=admin, json={"to": "essai@cabinet.example"})
+        assert r.status_code == 200, r.text
+        sent = calls[-1]
+        assert str(sent.url) == "https://api.brevo.com/v3/smtp/email" and sent.method == "POST"
+        assert sent.headers["api-key"] == "xkeysib-cle-de-test"
+        payload = _json.loads(sent.content)
+        assert payload["sender"] == {"name": "Ragoria", "email": "ragoria@cabinet.example"}
+        assert payload["to"] == [{"email": "essai@cabinet.example"}]
+        assert payload["subject"] == "Ragoria — courriel d'essai" and payload["htmlContent"] and payload["textContent"]
+        # Clé refusée, puis refus motivé : le message de Brevo arrive tel quel à l'administrateur.
+        r = c.post("/api/v1/admin/mail/test", headers=admin, json={"to": "essai@cabinet.example"})
+        assert r.status_code == 422 and "clé API" in r.json()["title"]
+        r = c.post("/api/v1/admin/mail/test", headers=admin, json={"to": "essai@cabinet.example"})
+        assert r.status_code == 422 and "sender is not valid" in r.json()["title"]
+    finally:
+        assert c.put(url, headers=admin, json=base | {"enabled": False}).status_code == 204
+
+
+def test_serveur_smtp_muet_explique_le_blocage(monkeypatch):
+    """Port filtré par l'hébergeur : message clair (et rapide) au lieu d'une erreur technique."""
+    import socket as _socket
+
+    silent = _socket.socket()
+    silent.bind(("127.0.0.1", 0))
+    silent.listen(1)  # accepte la connexion mais ne dit jamais bonjour
+    monkeypatch.setattr(mailer, "TIMEOUT_S", 0.5)
+    try:
+        config = mailer.MailConfig("127.0.0.1", silent.getsockname()[1], "starttls", None, None, "a@b.example", "R")
+        with pytest.raises(mailer.MailError, match="bloque sans doute les envois SMTP"):
+            mailer.send(config, mailer.trial_message(org="Org", to="x@y.example", origin="organisation"))
+    finally:
+        silent.close()

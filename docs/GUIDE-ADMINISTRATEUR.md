@@ -510,6 +510,11 @@ mot de passe est chiffré et jamais réaffiché), adresse et nom d'expéditeur. 
 (`smtp.office365.com`, 587), Brevo, Mailjet, OVH. **Envoyer un essai** vérifie le réglage
 immédiatement et affiche l'erreur exacte du serveur en cas d'échec.
 
+**Hébergeur qui bloque les envois SMTP** (message « … ne répond pas sur le port … ») : choisissez
+le mode **« API Brevo (HTTPS) »** et collez une **clé API** Brevo (`xkeysib-…`, Brevo → SMTP et API
+→ Clés API et MCP), pas une clé SMTP. L'envoi passe alors par HTTPS (port 443), jamais bloqué.
+L'adresse d'expédition doit être validée dans Brevo.
+
 Une fois activé, Ragoria envoie seul :
 - le **courriel de bienvenue** à la création d'un compte (§3) ;
 - le **lien « Mot de passe oublié »** depuis l'écran de connexion, si la récupération de compte est
