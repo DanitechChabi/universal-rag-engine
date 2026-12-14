@@ -86,6 +86,17 @@ class Settings(BaseSettings):
     connect_google_drive_client_id: str | None = None
     connect_google_drive_client_secret: SecretStr | None = None
 
+    # Courriels automatiques (ADR-0075) : serveur SMTP de l'installation, utilisé quand l'organisation
+    # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_security: str = "starttls"  # starttls | ssl | none (réseau interne) | brevo_api (HTTPS)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None  # adresse d'expédition, ex. ragoria@exemple.org
+    smtp_from_name: str = "Ragoria"
+    welcome_link_ttl_hours: int = 72  # lien « Choisir mon mot de passe » du courriel de bienvenue
+
 
 @lru_cache
 def get_settings() -> Settings:

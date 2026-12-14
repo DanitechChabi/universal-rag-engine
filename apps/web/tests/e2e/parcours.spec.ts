@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string };
+type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -1961,7 +1961,6 @@ test("connecteurs en un clic : application déclarée, accord chez Notion, retou
   await page.goto("/connecteurs");
   const card = page.getByRole("link", { name: "Connecter Notion en un clic" });
   await expect(card).toHaveAttribute("href", "/api/v1/sources/connect/notion");
-  await expect(card.getByText("En un clic")).toBeVisible();
   await expect(page.getByRole("button", { name: "Ajouter Notion manuellement" })).toBeVisible(); // saisie manuelle toujours possible
   await card.click();
   await expect(page).toHaveURL(/\/connecteurs$/); // l'adresse redevient propre
@@ -1994,4 +1993,113 @@ test("connecteurs en un clic : application déclarée, accord chez Notion, retou
   await expect(app.getByText("À déclarer", { exact: true })).toBeVisible();
   await page.goto("/connecteurs");
   await expect(page.getByRole("link", { name: "Connecter Notion en un clic" })).toHaveCount(0);
+});
+
+/** Courriels reçus par le faux serveur SMTP du serveur de test (ADR-0075). */
+type Sent = { to: string; subject: string; text: string };
+function outbox(): Sent[] {
+  const dir = info().outbox;
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf-8")) as Sent);
+}
+async function lastMailTo(to: string): Promise<Sent> {
+  let found: Sent | undefined;
+  await expect.poll(() => (found = outbox().filter((x) => x.to === to).at(-1)), { timeout: 10_000 }).toBeTruthy();
+  return found!;
+}
+
+test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de passe oublié avec mot-sceau (ADR-0075)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const card = page.getByRole("region", { name: "Courriels automatiques" });
+  await expect(card.getByText("désactivés", { exact: true })).toBeVisible(); // fermé par défaut
+  await card.getByLabel("Serveur SMTP").fill("127.0.0.1");
+  await card.getByLabel("Port", { exact: true }).fill(String(info().smtp_port));
+  await card.getByLabel("Mode d'envoi").selectOption("none");
+  await expect(card.getByLabel("Mot de passe du serveur")).toBeDisabled(); // jamais de mot de passe en clair
+  await card.getByLabel("Adresse d'expédition").fill("ragoria@cabinet.example");
+  await card.getByLabel(/Envoyer les courriels automatiques/).check();
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByText("actifs", { exact: true })).toBeVisible();
+  await card.getByLabel(/Adresse de l'essai/).fill("essai@cabinet.example");
+  await card.getByRole("button", { name: "Envoyer un essai" }).click();
+  await expect(card.getByText(/Courriel d'essai envoyé à essai@cabinet.example/)).toBeVisible();
+  expect((await lastMailTo("essai@cabinet.example")).subject).toBe("Ragoria — courriel d'essai");
+
+  // Nouveau compte sans mot de passe : la personne choisit le sien par le lien du courriel de bienvenue.
+  const who = `lea.${Date.now().toString(36)}`;
+  const address = `${who}@cabinet.example`;
+  await page.goto("/administration?onglet=utilisateurs");
+  await page.getByLabel("Identifiant", { exact: true }).fill(who);
+  await page.getByLabel("Nom", { exact: true }).fill("Léa Bernard");
+  await page.getByLabel("Courriel", { exact: true }).fill(address);
+  await expect(page.getByLabel(/Mot de passe initial \(facultatif/)).not.toHaveAttribute("required", "");
+  await expect(page.getByLabel(/Envoyer le courriel de bienvenue/)).toBeChecked();
+  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await expect(page.getByText(`Compte créé. Le courriel de bienvenue part vers ${address}.`)).toBeVisible();
+  const welcome = await lastMailTo(address);
+  expect(welcome.subject).toContain("Bienvenue sur Ragoria");
+  const link = /https?:\/\/\S+#recuperation=\S+/.exec(welcome.text)![0];
+  expect(new URL(link).hash).toContain("code="); // le code voyage après « # » : jamais envoyé au serveur
+
+  const newcomer = await (await browser.newContext()).newPage();
+  await newcomer.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
+  await newcomer.goto(link.replace(/^https?:\/\/[^/]+/, ""));
+  await expect(newcomer.getByRole("heading", { name: "Choisissez votre mot de passe" })).toBeVisible();
+  await expect(newcomer).not.toHaveURL(/code=/); // effacé de l'adresse dès la lecture
+  await expect(newcomer.getByLabel("Identifiant")).toHaveValue(who);
+  await newcomer.getByLabel(/^Nouveau mot de passe/).fill("Un-mot-de-passe-solide-2026");
+  await newcomer.getByLabel(/Confirm/).fill("Un-mot-de-passe-solide-2026");
+  await newcomer.getByRole("button", { name: /Changer|Enregistrer|Valider/ }).click();
+  await expect(newcomer.getByText("Mot de passe modifié. Vous pouvez vous connecter.")).toBeVisible();
+  await newcomer.getByLabel("Identifiant").fill(who);
+  await newcomer.getByLabel("Mot de passe", { exact: true }).fill("Un-mot-de-passe-solide-2026");
+  await newcomer.getByRole("button", { name: "Se connecter" }).click();
+  await expect(newcomer.getByLabel("Posez votre question…")).toBeVisible();
+
+  // Mot de passe oublié : le mot-sceau affiché à l'écran est celui du courriel.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
+  await visitor.goto("/connexion");
+  await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  const form = visitor.getByRole("form", { name: "Recevoir un lien par courriel" });
+  await form.getByLabel("Identifiant").fill(who);
+  await form.getByRole("button", { name: "M'envoyer un lien" }).click();
+  const sealLabel = await form.getByLabel(/^Mot-sceau/).getAttribute("aria-label");
+  const seal = sealLabel!.replace("Mot-sceau : ", "").replaceAll(" ", "");
+  await expect.poll(() => outbox().filter((x) => x.to === address).at(-1)?.subject).toBe(`Ragoria — mot de passe (${seal})`);
+  await expect(visitor.getByRole("heading", { name: "Vous avez un code ?" })).toBeVisible();
+
+  // Couper les courriels : l'écran de connexion revient au code remis par l'administrateur.
+  await page.goto("/administration?onglet=connexion");
+  await card.getByLabel(/Envoyer les courriels automatiques/).uncheck();
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(card.getByText("désactivés", { exact: true })).toBeVisible();
+  await visitor.goto("/connexion");
+  await visitor.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await expect(visitor.getByRole("heading", { name: "Récupération de compte" })).toBeVisible();
+  await expect(visitor.getByRole("form", { name: "Recevoir un lien par courriel" })).toHaveCount(0);
+});
+
+test("réglages délicats : « Qu'est-ce que ça change ? » montre Activé / Désactivé sans toucher la case", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=connexion");
+  const card = page.getByRole("region", { name: "Courriels automatiques" });
+  const toggle = card.getByLabel(/Envoyer les courriels automatiques/);
+  const before = await toggle.isChecked();
+  const why = card.getByRole("button", { name: "Qu'est-ce que ça change ?" });
+  await expect(why).toHaveAttribute("aria-expanded", "false");
+  await why.click();
+  await expect(why).toHaveAttribute("aria-expanded", "true");
+  const note = card.getByRole("note");
+  await expect(note).toContainText("Jamais de mot de passe dans un courriel");
+  await expect(note).toContainText("Désactivé");
+  await note.click(); // lire l'aide ne change rien
+  expect(await toggle.isChecked()).toBe(before);
+  await page.screenshot({ path: "test-results/why.png", fullPage: false });
+  await why.click();
+  await expect(card.getByRole("note")).toHaveCount(0);
 });

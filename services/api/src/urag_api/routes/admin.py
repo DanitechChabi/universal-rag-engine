@@ -6,7 +6,7 @@ import json
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +20,7 @@ except ImportError:  # pragma: no cover
         return []
 
 
+from urag_core import mail as mailer
 from urag_core.audit import record
 from urag_core.ingestion import HANDWRITING_KEY
 from urag_core.jobs import enqueue
@@ -28,6 +29,7 @@ from urag_core.sources import open_connector, store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
+from . import mail as mailroute
 from .license import check_limit
 
 router = APIRouter(tags=["administration"])
@@ -40,18 +42,35 @@ class UserIn(BaseModel):
     login: str = Field(min_length=2, max_length=120)
     display_name: str = Field(min_length=1, max_length=200)
     email: str | None = None
-    password: str = Field(min_length=1, max_length=1024)
+    # Absent : la personne choisit le sien par le lien du courriel de bienvenue (ADR-0075).
+    password: str | None = Field(default=None, min_length=1, max_length=1024)
     roles: list[Literal["org_admin", "doc_admin", "user", "auditor"]] = ["user"]
+    # Courriel de bienvenue (ADR-0075) : identifiant et lien pour choisir son mot de passe, jamais le mot de passe.
+    send_welcome: bool = True
+    demo_days: int | None = Field(default=None, ge=1, le=90)  # variante « identifiants de démonstration »
 
 
 @router.post("/users", status_code=201)
-def create_user(body: UserIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
-    try:
-        password_hash = state.hasher.hash(body.password)
-    except WeakPasswordError as e:
-        raise problem(422, "user.weak_password", f"Mot de passe trop faible : {e}") from e
+def create_user(
+    body: UserIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    password_hash = None
+    if body.password is not None:
+        try:
+            password_hash = state.hasher.hash(body.password)
+        except WeakPasswordError as e:
+            raise problem(422, "user.weak_password", f"Mot de passe trop faible : {e}") from e
     try:
         with state.db.org(user.org_id) as conn:
+            if password_hash is None and not (
+                body.send_welcome and mailer.valid_email(body.email) and mailroute.mail_config(conn, state, user.org_id)
+            ):
+                raise problem(422, "user.password_required",
+                              "Mot de passe requis, sauf si le courriel de bienvenue peut partir")  # fmt: skip
             check_limit(conn, "users")  # licence (§17)
             uid = conn.execute(
                 text("""INSERT INTO users (org_id, login, display_name, email, password_hash)
@@ -72,9 +91,31 @@ def create_user(body: UserIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), 
                 target_id=str(uid),
                 details={"roles": sorted(set(body.roles))},
             )
+            welcome = _welcome(conn, request, background, state, user, uid, body)
     except IntegrityError as e:
         raise problem(409, "user.exists", "Cet identifiant est déjà utilisé") from e
-    return {"id": str(uid)}
+    return {"id": str(uid), "welcome": welcome}
+
+
+def _welcome(conn, request, background, state: AppState, user: CurrentUser, uid, body: UserIn) -> str:
+    """off | no_email | not_configured | queued"""
+    from .recovery import new_code, reset_link  # recovery dépend d'auth : import tardif
+
+    if not body.send_welcome:
+        return "off"
+    if not mailer.valid_email(body.email):
+        return "no_email"
+    config = mailroute.mail_config(conn, state, user.org_id)
+    if config is None:
+        return "not_configured"
+    code, expires = new_code(conn, user.org_id, uid, state.settings.welcome_link_ttl_hours * 60, user.user_id)
+    base = mailroute.app_url(request, state)
+    message = mailer.welcome(
+        org=mailroute.org_name(conn, user.org_id), to=str(body.email), name=body.display_name, login=body.login,
+        app_url=base, set_password_url=reset_link(base, body.login, code), expires=expires, demo_days=body.demo_days,
+    )  # fmt: skip
+    mailroute.deliver(background, state, user.org_id, config, message, actor=user.user_id)
+    return "queued"
 
 
 @router.get("/users")

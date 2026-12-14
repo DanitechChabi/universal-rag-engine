@@ -42,24 +42,28 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) ; `demo` : démonstration publique (ADR-0047) |
 | GET | `/auth/login-page` | public | nom de l'organisation (installation à une organisation) et réglage de récupération de compte (§10.2) |
 | POST | `/auth/reset-password` | public | `{login, code, new_password}` ⇒ 204 ; code à usage unique ; échecs comptés dans la limite par adresse ; sessions fermées (ADR-0028) |
+| POST | `/auth/forgot` | public | `{login}` ⇒ 202 `{seal}` (mot-sceau) dans tous les cas, compte connu ou non ; si un serveur de courriel est actif, la récupération ouverte et le compte doté d'une adresse : courriel avec un lien `/connexion#recuperation=<login>&code=<code>` (le code reste après `#`) ; limite par adresse IP et 3 courriels par compte et par heure (ADR-0075) |
 | POST | `/auth/password` | Tous | changement de son mot de passe (ancien requis) ; révoque les autres sessions |
 
 Connexion par un fournisseur d'identité externe (ADR-0031) :
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
-| GET | `/auth/login-page` | public | `{organization, recovery, oauth: ["google" \| "github"], sso: {label, required} \| null}` (fournisseurs activés ; `sso` : annuaire d'entreprise, ADR-0064) |
+| GET | `/auth/login-page` | public | `{organization, recovery, mail_reset, oauth: ["google" \| "github"], sso: {label, required} \| null}` (`mail_reset` : lien par courriel possible, ADR-0075) (fournisseurs activés ; `sso` : annuaire d'entreprise, ADR-0064) |
 | GET | `/auth/oauth/{google\|github\|oidc}/start` | public | 302 vers le fournisseur (PKCE S256, état signé) ; 404 si non activé |
 | GET | `/auth/oauth/{provider}/callback` | public | session ouverte pour le compte actif à l'adresse vérifiée, puis 303 vers `/` ; sinon 303 vers `/connexion?oauth=<motif>` (`expired`, `refused`, `unverified`, `domain`, `no_account`, `locked`, `disabled`, `error` ; annuaire : aussi `bad_token`, `conflict`, `no_email`, `license`) |
 | GET | `/admin/auth/providers` | OA | réglages et adresse de redirection à déclarer ; secret jamais renvoyé (`has_secret`) |
-| PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[]}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret |
+| PUT | `/admin/auth/providers/{provider}` | OA | `{enabled, client_id, client_secret?, allowed_domains[], jit?}` ; 422 `oauth.incomplete` si activé sans identifiant ni secret ; `jit` (Google) : création du compte « Utilisateur » à la première connexion, 422 `sso.jit_domains` sans domaine autorisé (ADR-0075) |
+| GET | `/admin/mail` | OA | `{enabled, host, port, security, username, has_password, from_email, from_name, active, installation, available}` ; mot de passe jamais renvoyé |
+| PUT | `/admin/mail` | OA | `{enabled, host, port, security: starttls\|ssl\|none\|brevo_api, username?, password?, from_email, from_name}` (`brevo_api` : API web Brevo en HTTPS, `password` = clé API, 422 `mail.key_required` sans clé) ; 422 `mail.incomplete`, `mail.from_invalid`, `mail.insecure` (identifiant sans chiffrement), `mail.username_required` (mot de passe sans identifiant) |
+| POST | `/admin/mail/test` | OA | `{to?}` (par défaut : l'adresse de l'administrateur) ⇒ `{sent_to, server}` ; 409 `mail.not_configured`, 422 `mail.to_invalid`, 422 `mail.failed` avec le message du serveur (pas 502 : les relais remplacent ce corps) |
 
 ### Utilisateurs, groupes, rôles
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | GET | `/users` | OA, SA | liste paginée, filtre `status`, `q` ; chaque compte porte `managed_by` (`scim` ou `null`) et `sso` (rattaché à l'annuaire, ADR-0064) |
-| POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password_temporaire}` ; `super_admin` attribuable seulement par SA |
+| POST | `/users` | OA, SA | `{login, display_name, email?, roles[], password?, send_welcome=true, demo_days?}` ⇒ `{id, welcome: off\|no_email\|not_configured\|queued}` ; mot de passe facultatif si le courriel de bienvenue peut partir, sinon 422 `user.password_required` ; `super_admin` attribuable seulement par SA (ADR-0075) |
 | PATCH | `/users/{id}` | OA | `{display_name?, roles?, status?}` ; désactivation ⇒ sessions révoquées ; réactivation soumise à la licence (403 `license.limit`) ; super-administrateur protégé (403 `user.protected`). Pas de suppression : un compte se désactive (l'historique d'audit le référence) |
 | POST | `/users/{id}/password-reset` | OA, SA | émet un code de récupération à usage unique (affiché une fois, valable 1 h par défaut) ; annule le précédent |
 | GET/PUT | `/admin/settings/uploads` | OA | `{enabled, max_documents (1-100), max_size_mb (1-50)}` ; GET ajoute `available` (dossier de dépôt de l'installation) ; fermé par défaut (ADR-0038) |
@@ -89,6 +93,11 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | POST | `/sources/{id}/sync` | DA, OA, SA | `{mode: "incremental" \| "full"}` ⇒ 202 + tâche |
 | POST | `/sources/{id}/disable`, `/enable` | DA, OA, SA | — |
 | PUT | `/sources/{id}/handwriting` | DA, OA, SA | `{enabled}` : lecture du manuscrit par l'IA de vision en ligne (ADR-0046), désactivée par défaut ; 422 `source.handwriting_unavailable` si la politique d'IA n'autorise pas l'envoi des documents ; l'activation relance une synchronisation complète (`job_id`) ; audit `source.handwriting_online`, puis `ai.external_ocr` (nombre de pages, jamais le contenu) |
+| GET | `/sources/connect` | DA, OA, SA | `{items: [{kind, available}]}` : services connectables par un lien (ADR-0071) ; jamais dans l'application de bureau |
+| GET | `/sources/connect/{kind}` | DA, OA, SA | `kind` ∈ `notion`, `microsoft365`, `google_drive` ; 302 vers le service avec un cookie d'état signé (10 min, PKCE pour Google) |
+| GET | `/sources/connect/{kind}/callback` | DA, OA, SA (revérifié) | crée ou met à jour la source (fermée par défaut), lance la synchronisation, audit `source.connect` ; 302 vers `/connecteurs?connexion=ok\|updated\|expired\|refused\|pending\|scope\|unverified\|empty\|error&service=…&source=…` |
+| GET | `/admin/connect/apps` | OA | `{items: [{kind, configured, origin, client_id, redirect_uri}]}` ; `origin` ∈ `organisation`, `connexion`, `installation` ; le secret n'est jamais renvoyé |
+| PUT/DELETE | `/admin/connect/apps/{kind}` | OA | `{client_id, client_secret?}` (secret chiffré, requis la première fois : 422 `connect.incomplete`) ; audit `connect.app_update` |
 
 ### Identités externes (ADR-0016)
 

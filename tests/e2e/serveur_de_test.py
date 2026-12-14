@@ -273,6 +273,12 @@ def main() -> int:
     from fake_notion import FakeNotion
 
     fake_notion = FakeNotion()
+
+    # Courriels (ADR-0075) : faux serveur SMTP local ; les messages reçus sont écrits pour le navigateur de test.
+    from tests.fake_smtp import FakeSMTP
+
+    outbox = work / "courriels"
+    smtp = FakeSMTP(outbox=outbox)
     wiki = fake_notion.add_root("Wiki interne")
     charte = fake_notion.sub_page(wiki, "Charte informatique")
     rule = fake_notion.synced_original(charte)
@@ -444,6 +450,8 @@ def main() -> int:
                 "notion_token": fake_notion.token,
                 "notion_app": {"client_id": fake_notion.client_id, "client_secret": fake_notion.client_secret},
                 "notion_code": fake_notion.authorize_any(),
+                "smtp_port": smtp.port,
+                "outbox": str(outbox),
             }
         ),
         encoding="utf-8",

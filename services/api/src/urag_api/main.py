@@ -29,6 +29,7 @@ from .routes import (
     identities,
     indexing,
     license,
+    mail,
     me_documents,
     oauth,
     recovery,
@@ -123,6 +124,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
 
     for router in (
         auth.router,
+        mail.router,
         connect.router,  # avant admin : « /sources/connect » ne doit pas passer pour un identifiant
         admin.router,
         chat.router,

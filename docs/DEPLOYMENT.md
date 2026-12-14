@@ -323,6 +323,16 @@ Adresse de retour à déclarer chez chaque service : `<URAG_PUBLIC_URL>/api/v1/s
 `login.microsoftonline.com`, `graph.microsoft.com`, `oauth2.googleapis.com` et
 `openidconnect.googleapis.com` selon les services utilisés. Non proposé dans l'application de bureau.
 
+### 6.3 Courriels automatiques (ADR-0075)
+
+Chaque organisation règle son serveur dans **Administration → Connexion → Courriels
+automatiques**. Un serveur commun à l'installation peut aussi être déclaré dans `urag.env` :
+`URAG_SMTP_HOST`, `URAG_SMTP_PORT` (587), `URAG_SMTP_SECURITY` (`starttls`, `ssl` ou `none`),
+`URAG_SMTP_USERNAME`, `URAG_SMTP_PASSWORD`, `URAG_SMTP_FROM`, `URAG_SMTP_FROM_NAME`, et la durée
+du lien de bienvenue `URAG_WELCOME_LINK_TTL_HOURS` (72). L'API doit joindre le serveur SMTP (sortie
+sur le port choisi). `URAG_PUBLIC_URL` sert à construire les liens envoyés. Aucun courriel dans
+l'application de bureau.
+
 ---
 
 ## 7. Supervision

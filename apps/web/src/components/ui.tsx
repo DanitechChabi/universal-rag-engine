@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import { useId, useState } from "react";
 
 const TONE: Record<string, string> = {
   indexed: "badge-ok",
@@ -33,4 +34,48 @@ export function formatDate(value: string | null | undefined, withTime = false): 
     year: "numeric",
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   });
+}
+
+/**
+ * « Qu'est-ce que ça change ? » (prise en main) : un ⓘ discret à côté d'un réglage délicat. Plutôt
+ * qu'une définition, il montre côte à côte ce que vivent les gens réglage activé, puis désactivé.
+ * Placé dans un <label> : les clics sur l'aide ne cochent ni ne décochent la case.
+ */
+export function Why({ on, off }: { on: string; off: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const stop = (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  return (
+    <span className="why">
+      <button
+        type="button"
+        className="why-btn"
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label="Qu'est-ce que ça change ?"
+        title="Qu'est-ce que ça change ?"
+        onClick={(e) => {
+          stop(e);
+          setOpen((v) => !v);
+        }}
+      >
+        i
+      </button>
+      {open && (
+        <span id={id} className="why-panel" role="note" onClick={stop}>
+          <span className="why-row">
+            <b>Activé</b>
+            <span>{on}</span>
+          </span>
+          <span className="why-row">
+            <b>Désactivé</b>
+            <span>{off}</span>
+          </span>
+        </span>
+      )}
+    </span>
+  );
 }

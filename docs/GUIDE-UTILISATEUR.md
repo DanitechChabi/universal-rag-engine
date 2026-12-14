@@ -28,7 +28,13 @@ puis réessayez.
 
 ### Mot de passe oublié
 
-Si le lien « Mot de passe oublié ? » est affiché : demandez un **code de récupération** à
+**Par courriel** (si votre organisation l'a réglé) : « Mot de passe oublié ? », saisissez votre
+identifiant, puis **Recevoir un lien**. L'écran affiche un **mot-sceau** (par exemple RIVAGE) :
+le courriel que vous recevez porte exactement ce mot dans son objet. S'il ne le porte pas, ne
+cliquez sur rien, ce courriel n'est pas de Ragoria. Le lien ouvre l'écran « Choisissez votre mot
+de passe » ; il ne sert qu'une fois. Le même écran s'ouvre depuis le courriel de bienvenue.
+
+**Sans courriel** : si le lien « Mot de passe oublié ? » est affiché, demandez un **code de récupération** à
 l'administrateur (il vous le remet en personne ou par téléphone, jamais par écrit), puis saisissez
 votre identifiant, le code et votre nouveau mot de passe (12 caractères au moins). Le code ne sert
 qu'une fois et expire rapidement. Vos sessions ouvertes sont fermées.

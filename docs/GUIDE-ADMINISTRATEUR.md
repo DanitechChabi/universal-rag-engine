@@ -51,6 +51,11 @@ automatiquement). Ordre conseillé :
 - **Nouvel utilisateur** : identifiant, nom, courriel (facultatif, mais nécessaire pour la
   connexion Google/GitHub), mot de passe initial (12 caractères au moins), **rôles**. Les rôles se
   choisissent à la création.
+- **Courriel de bienvenue** (si les courriels automatiques sont réglés, §11.5) : le mot de passe
+  initial devient **facultatif**. L'utilisateur reçoit son identifiant et un lien à usage unique
+  « Choisir mon mot de passe » (72 h) : personne d'autre ne connaît son mot de passe. Le courriel
+  ne contient jamais de mot de passe. Interrupteur « Envoyer le courriel de bienvenue » sur le
+  formulaire ; un message confirme l'envoi, ou dit pourquoi il n'a pas eu lieu (pas d'adresse).
 - **Désactiver / Réactiver** : un compte désactivé ne peut plus se connecter ; ses conversations
   sont conservées.
 - **Code de récupération** : pour un utilisateur qui a oublié son mot de passe. Le code s'affiche
@@ -101,6 +106,23 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Microsoft 365** (sites SharePoint, OneDrive) | partages de chaque fichier dans Microsoft 365, via l'annuaire Entra |
 | **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Paramètres ») | visible de son propriétaire seul |
+
+**Connexion en un clic (ADR-0071).** Quand l'application d'un service est déclarée (Administration →
+Connexion → « Applications des connecteurs »), sa carte porte « En un clic » :
+1. cliquez sur la carte : Ragoria vous conduit chez Notion, Microsoft ou Google ;
+2. donnez votre accord (pour Notion, choisissez les pages à partager) ;
+3. de retour sur Connecteurs, un bandeau confirme, la synchronisation est lancée et la ligne de la
+   nouvelle source s'illumine.
+
+Ragoria trouve seul ce qu'il peut lire (pages racines Notion, sites SharePoint hors OneDrive
+personnels, Drive vus par le compte Google). La source est fermée par défaut ; pour Notion, le bouton
+« Choisir qui voit ces pages » ouvre son réglage. Reconnecter le même espace met la source à jour sans
+doublon. « Ajouter manuellement », sous la carte, garde le formulaire classique.
+
+Déclarer une application (une fois, administrateur de l'organisation) : copier l'**adresse de retour**
+affichée chez le service, puis saisir l'identifiant et le secret de l'application dans Ragoria. Le
+secret est chiffré et jamais réaffiché. Pour Google, l'application de « Connexion avec Google » sert
+aussi, si elle est déclarée.
 
 Tout en haut, le **ruban** fait défiler les connecteurs :
 - le pouls de chaque connecteur relié, par un point coloré :
@@ -433,8 +455,13 @@ faits ici seraient remplacés au prochain passage). **Remplacer** le jeton arrê
 
 Connexion par **Google** ou **GitHub** : identifiant et secret client de l'application créée chez
 le fournisseur, adresse de redirection affichée à déclarer chez lui, domaines autorisés
-(facultatif). **Aucun compte n'est créé** : la connexion n'aboutit que si un compte actif existe
-déjà avec la même adresse électronique, vérifiée par le fournisseur.
+(facultatif). Par défaut, **aucun compte n'est créé** : la connexion n'aboutit que si un compte
+actif existe déjà avec la même adresse électronique, vérifiée par le fournisseur.
+
+**Créer le compte à la première connexion Google** (ADR-0075) : avec ce réglage et au moins un
+domaine autorisé (obligatoire), une personne dont l'adresse Google vérifiée appartient à l'un de ces
+domaines obtient un compte « Utilisateur » dès sa première connexion, dans la limite de la licence,
+et reçoit un courriel de bienvenue. Une adresse hors domaine n'ouvre jamais rien.
 
 **Mot de passe oublié** (même écran, carte « Récupération de compte ») : proposer « Mot de passe
 oublié ? » sur l'écran de connexion, avec une consigne facultative (désactivé par défaut).
@@ -473,6 +500,36 @@ Le secret est chiffré et jamais réaffiché : laissez le champ vide pour garder
 **Retirer** efface l'application et son secret ; les sources déjà créées ne bougent pas. Une
 application déclarée pour toute l'installation (variables `URAG_CONNECT_*`, voir DEPLOYMENT) sert
 quand l'organisation n'en déclare pas ; la ligne indique d'où vient celle utilisée.
+
+### 11.5 Courriels automatiques (ADR-0075)
+
+Carte **Courriels automatiques** : serveur d'envoi (SMTP), port, chiffrement (STARTTLS, SSL, ou
+aucun sur un réseau interne, sans mot de passe), identifiant et mot de passe du compte d'envoi (le
+mot de passe est chiffré et jamais réaffiché), adresse et nom d'expéditeur. Exemples : Gmail
+(`smtp.gmail.com`, 587, STARTTLS, avec un **mot de passe d'application** Google), Microsoft 365
+(`smtp.office365.com`, 587), Brevo, Mailjet, OVH. **Envoyer un essai** vérifie le réglage
+immédiatement et affiche l'erreur exacte du serveur en cas d'échec.
+
+**Hébergeur qui bloque les envois SMTP** (message « … ne répond pas sur le port … ») : choisissez
+le mode **« API Brevo (HTTPS) »** et collez une **clé API** Brevo (`xkeysib-…`, Brevo → SMTP et API
+→ Clés API et MCP), pas une clé SMTP. L'envoi passe alors par HTTPS (port 443), jamais bloqué.
+L'adresse d'expédition doit être validée dans Brevo.
+
+Une fois activé, Ragoria envoie seul :
+- le **courriel de bienvenue** à la création d'un compte (§3) ;
+- le **lien « Mot de passe oublié »** depuis l'écran de connexion, si la récupération de compte est
+  ouverte (§11.3) : 3 demandes par compte et par heure au plus ;
+- le **courriel de bienvenue Google** à la création d'un compte par Google (§11.3) ;
+- les **identifiants de démonstration** demandés sur le site (instance de démonstration).
+
+**Le mot-sceau** : quand quelqu'un demande un lien, l'écran affiche un mot (par exemple RIVAGE) ;
+le courriel porte le même mot dans son objet et en tête. Dites à vos utilisateurs : un courriel
+sans ce mot, ou avec un autre, n'est pas de Ragoria.
+
+Le journal d'audit trace chaque envoi (`mail.send`) avec le type et le **domaine** du destinataire,
+jamais l'adresse complète ni le contenu. Sans réglage dans l'organisation, le serveur de
+l'installation (`URAG_SMTP_*`) est utilisé ; désactiver la carte coupe tous les courriels de
+l'organisation.
 
 ## 12. Tableau de bord (administrateurs documentaires)
 
