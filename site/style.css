@@ -1194,3 +1194,41 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .mega, .mega.open, .chev { transition: none; }
 }
+
+/* ——— Tarifs ——— */
+.plan-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 20px; }
+.plan-price strong { font-size: 34px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; color: var(--text); }
+.plan-price span { font-size: 14px; color: var(--muted); }
+.plan-price small { flex-basis: 100%; font-size: 13.5px; color: var(--muted); }
+.plans-note { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 28px; font-size: 15px; color: var(--text-2); }
+.mega-dev { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 36px; padding: 6px 8px; font-size: 15px; color: var(--muted); }
+.mega-dev .tag { height: 20px; padding: 0 8px; font-size: 11px; }
+
+/* Tarifs : une pièce tombe dans la tirelire */
+.scene-offres .coin { opacity: 0; animation-name: sc-coin; animation-duration: 2.8s; }
+.scene-offres .pig { animation-name: sc-oink; animation-duration: 2.8s; }
+.scene-offres .spark { opacity: 0; animation-name: sc-spark; animation-duration: 2.8s; }
+@keyframes sc-coin { 0% { opacity: 0; transform: translateY(-10px) rotate(0); } 15% { opacity: 1; } 52% { opacity: 1; transform: translateY(17px) rotate(90deg); } 62%, 100% { opacity: 0; transform: translateY(22px) rotate(90deg); } }
+@keyframes sc-oink { 0%, 56%, 74%, 100% { transform: none; } 62% { transform: translateY(1.5px) scaleY(.96); } 68% { transform: rotate(-2deg); } }
+
+/* Menu Produit : traits dessinés à l'ouverture */
+.mega-h { position: relative; width: fit-content; margin-bottom: 10px; }
+.mega-sq { position: absolute; left: 0; bottom: -5px; width: 52px; height: 7px; overflow: visible; pointer-events: none; }
+.mega-sq path, .mega-arrow path { fill: none; stroke: var(--gold-deep); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s cubic-bezier(.65, 0, .35, 1); }
+.mega.open .mega-sq path { stroke-dashoffset: 0; transition-delay: .15s; }
+.mega-col:nth-child(2) .mega-sq path { transition-delay: .25s; }
+.mega-col:nth-child(3) .mega-sq path { transition-delay: .35s; }
+.mega-col:nth-child(4) .mega-sq path { transition-delay: .45s; }
+.mega-foot-btns { position: relative; }
+.mega-arrow { position: absolute; right: calc(100% + 6px); top: -14px; width: 46px; height: 23px; overflow: visible; pointer-events: none; }
+.mega.open .mega-arrow path { stroke-dashoffset: 0; transition-delay: .5s; }
+.mega.open .mega-arrow path + path { transition-delay: .9s; }
+.mega.open .mega-arrow { animation: mega-nudge 2.4s ease-in-out 1.4s infinite; }
+@keyframes mega-nudge { 0%, 100% { transform: none; } 50% { transform: translateX(4px) rotate(4deg); } }
+.mega-dev .tag { animation: none; }
+@media (max-width: 1060px) { .mega-arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mega-sq path, .mega-arrow path { transition: none; }
+  .mega.open .mega-arrow { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) { .scene-offres .coin, .scene-offres .spark { opacity: 1; } }
