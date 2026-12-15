@@ -120,6 +120,34 @@ function ipDe(request) {
   return (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "inconnue";
 }
 
+/**
+ * Démonstration momentanément indisponible (serveur arrêté, compte de service refusé…) : la demande
+ * n'est jamais perdue. Elle est gardée comme prospect « accès à ouvrir » et le visiteur est prévenu
+ * qu'on lui écrit ; l'adresse n'est pas marquée comme servie, il pourra réessayer lui-même.
+ */
+async function enAttente(request, valeur, cause) {
+  const id = crypto.randomUUID();
+  const fiche = {
+    id,
+    ...valeur,
+    demande: "demonstration",
+    compte: null,
+    acces_a_ouvrir: true,
+    cause,
+    date: new Date().toISOString(),
+    pays_detecte: request.headers.get("x-vercel-ip-country") || "",
+    ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
+  };
+  const ok = await putPrivate(`prospects/${id}.json`, JSON.stringify(fiche, null, 1)).then(
+    () => true,
+    (e) => (console.error("demande-demo, fiche en attente :", e.message), false),
+  );
+  if (!ok) {
+    return json({ message: "La démonstration est momentanément indisponible. Réessayez dans quelques minutes ou écrivez-nous." }, 503);
+  }
+  return json({ en_attente: true, email: valeur.email }, 202);
+}
+
 export async function POST(request) {
   const cfg = reglages();
   if (!cfg.url || !cfg.login || !cfg.password) {
@@ -154,9 +182,7 @@ export async function POST(request) {
 
   const r = new Ragoria(cfg.url);
   const sante = await r.appel("/admin/health").catch(() => ({ statut: 0 }));
-  if (sante.statut !== 200) {
-    return json({ message: "La démonstration est arrêtée pour le moment. Écrivez-nous : nous l'ouvrons pour vous.", ferme: true }, 503);
-  }
+  if (sante.statut !== 200) return enAttente(request, v.valeur, `serveur injoignable (${sante.statut})`);
 
   let login;
   let password;
@@ -183,7 +209,7 @@ export async function POST(request) {
     await r.ajouterAuGroupe(cfg.groupe, cree);
   } catch (e) {
     console.error("demande-demo :", e.message);
-    return json({ message: "La création du compte a échoué. Réessayez dans un instant ou écrivez-nous." }, 502);
+    return enAttente(request, v.valeur, e.message);
   }
 
   // Traces (sans mot de passe) : adresse déjà servie, compteur de l'adresse IP, fiche du visiteur.

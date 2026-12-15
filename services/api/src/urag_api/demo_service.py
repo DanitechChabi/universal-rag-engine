@@ -1,0 +1,121 @@
+"""Compte de service de la démonstration publique, tenu à jour au démarrage (ADR-0037, ADR-0077).
+
+Le site vitrine ouvre les comptes de démonstration en se connectant à Ragoria avec un compte de
+service. Sur un hébergeur sans console (Altare), lancer ``preparer-demo-publique.sh`` est impossible :
+le mot de passe du compte est alors donné par une variable de l'hébergeur, la même que celle du site
+(Vercel), et ce module remet tout en état à chaque démarrage :
+
+- compte ``site-demo`` créé s'il manque, sinon mot de passe aligné, verrou levé, compte réactivé,
+  rôle d'administrateur de l'organisation assuré ;
+- groupe « Démonstration » créé s'il manque, et ouvert aux espaces dont toutes les sources sont des
+  dossiers du serveur (jamais aux espaces personnels) ;
+- « Mes documents » ouvert à 2 documents de 10 Mo si l'administrateur n'a encore rien réglé.
+
+Idempotent : un démarrage sans changement n'écrit rien. Le mot de passe n'est jamais journalisé.
+"""
+
+from __future__ import annotations
+
+import json
+
+from sqlalchemy import create_engine, text
+from urag_core.security import PasswordHasher
+
+GROUPE = "Démonstration"
+MIN_PASSWORD = 24
+UPLOADS = {"enabled": True, "max_documents": 2, "max_size_mb": 10}
+
+
+def ensure_demo_service(url: str, org_slug: str, login: str, password: str) -> dict:
+    """Met le compte de service et le groupe de démonstration en état ; renvoie ce qui a changé."""
+    if len(password) < MIN_PASSWORD:
+        raise ValueError(f"mot de passe du compte de service trop court ({MIN_PASSWORD} caractères au moins)")
+    hasher = PasswordHasher()
+    changes: dict[str, object] = {}
+    engine = create_engine(url)
+    try:
+        with engine.begin() as conn:
+            org = conn.execute(
+                text("SELECT id FROM organizations WHERE slug = :s"), {"s": org_slug}
+            ).scalar_one_or_none()
+            if org is None:
+                raise RuntimeError(f"organisation « {org_slug} » introuvable")
+
+            row = conn.execute(
+                text("SELECT id, password_hash, status, failed_logins, locked_until FROM users "
+                     "WHERE org_id = :o AND login = :l"),
+                {"o": org, "l": login},
+            ).first()  # fmt: skip
+            if row is None:
+                uid = conn.execute(
+                    text("""INSERT INTO users (org_id, login, display_name, password_hash)
+                            VALUES (:o, :l, 'Site vitrine (création des comptes de démonstration)', :p)
+                            RETURNING id"""),
+                    {"o": org, "l": login, "p": hasher.hash(password)},
+                ).scalar_one()
+                changes["compte"] = "créé"
+            else:
+                uid = row.id
+                same = bool(row.password_hash) and hasher.verify(row.password_hash, password)
+                if not same or row.status != "active" or row.failed_logins or row.locked_until:
+                    conn.execute(
+                        text("""UPDATE users SET password_hash = :p, status = 'active', failed_logins = 0,
+                                locked_until = NULL, updated_at = now() WHERE id = :u"""),
+                        {"p": row.password_hash if same else hasher.hash(password), "u": uid},
+                    )
+                    changes["compte"] = "remis en état" if same else "mot de passe aligné"
+                    if not same:  # anciennes sessions du compte fermées
+                        conn.execute(
+                            text("UPDATE sessions SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL"),
+                            {"u": uid},
+                        )
+            added = conn.execute(
+                text("""INSERT INTO user_roles (org_id, user_id, role) VALUES (:o, :u, 'org_admin')
+                        ON CONFLICT DO NOTHING"""),
+                {"o": org, "u": uid},
+            ).rowcount
+            if added:
+                changes["role"] = "org_admin"
+
+            gid = conn.execute(
+                text("SELECT id FROM groups WHERE org_id = :o AND name = :n"), {"o": org, "n": GROUPE}
+            ).scalar_one_or_none()
+            if gid is None:
+                gid = conn.execute(
+                    text("INSERT INTO groups (org_id, name) VALUES (:o, :n) RETURNING id"), {"o": org, "n": GROUPE}
+                ).scalar_one()
+                changes["groupe"] = "créé"
+
+            # Espaces partagés : au moins une source, et rien que des dossiers du serveur.
+            spaces = conn.execute(
+                text("""SELECT space_id FROM sources WHERE org_id = :o GROUP BY space_id
+                        HAVING bool_and(kind::text = 'local_files')"""),
+                {"o": org},
+            ).scalars().all()  # fmt: skip
+            opened = 0
+            for sid in spaces:
+                opened += conn.execute(
+                    text("""INSERT INTO space_grants (org_id, space_id, principal_type, principal_id)
+                            VALUES (:o, :s, 'group', :g) ON CONFLICT DO NOTHING"""),
+                    {"o": org, "s": sid, "g": gid},
+                ).rowcount
+            if opened:
+                changes["espaces_ouverts"] = opened
+
+            uploads = conn.execute(
+                text("""INSERT INTO settings (org_id, key, value) VALUES (:o, 'user_uploads', CAST(:v AS jsonb))
+                        ON CONFLICT DO NOTHING"""),
+                {"o": org, "v": json.dumps(UPLOADS)},
+            ).rowcount
+            if uploads:
+                changes["mes_documents"] = "ouvert (2 documents de 10 Mo)"
+
+            if changes:
+                conn.execute(
+                    text("""INSERT INTO audit_log (org_id, actor_user_id, action, details)
+                            VALUES (:o, NULL, 'demo.service_account', CAST(:d AS jsonb))"""),
+                    {"o": org, "d": json.dumps({"login": login, **changes}, ensure_ascii=False)},
+                )
+    finally:
+        engine.dispose()
+    return changes

@@ -9,7 +9,7 @@
   var dots = [].slice.call(modal.querySelectorAll(".dlm-steps li"));
   var back = modal.querySelector(".dlm-back"), next = modal.querySelector(".dlm-next");
   var errorBox = modal.querySelector(".dlm-error"), done = modal.querySelector(".dlm-done:not(.dlm-done-demo)");
-  var doneDemo = modal.querySelector(".dlm-done-demo");
+  var doneDemo = modal.querySelector(".dlm-done-demo"), pending = modal.querySelector(".dlm-done-pending");
   var step = 0, openedAt = 0, lastFocus = null, busy = false, mode = "telechargement";
   var KEY = "ragoria.prospect";
   var EN = document.documentElement.lang === "en";
@@ -79,7 +79,7 @@
     document.body.classList.add("dlm-lock");
     requestAnimationFrame(function () { modal.classList.add("open"); });
     openedAt = Date.now();
-    done.hidden = true; doneDemo.hidden = true;
+    done.hidden = true; doneDemo.hidden = true; pending.hidden = true;
     if ((mode === "telechargement" || mode === "android") && known && known.id) { quick(known); return; }
     form.hidden = false;
     show(0);
@@ -153,6 +153,16 @@
     doneDemo.querySelector(".dlm-open").focus({ preventScroll: true });
   }
 
+  // Démonstration momentanément indisponible : la demande est gardée, le visiteur sait ce qui suit.
+  function showPending(j, name) {
+    form.hidden = true;
+    pending.hidden = false;
+    pending.querySelector(".dlm-name").textContent = name ? ", " + name.split(" ")[0] : "";
+    pending.querySelector(".dlm-email").textContent = j.email || "";
+    dots.forEach(function (d) { d.classList.add("on"); });
+    pending.querySelector("h3").focus({ preventScroll: true });
+  }
+
   function send(payload) {
     busy = true; next.classList.add("loading"); next.disabled = true;
     return fetch(MODES[mode].endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
@@ -181,6 +191,7 @@
     };
     send(payload).then(function (res) {
       if (!res.ok) { fail(res.j.message || L("Envoi impossible.", "Couldn't send."), res.j.champ); return; }
+      if (mode === "demo" && res.j.en_attente) { showPending(res.j, payload.nom); return; }
       if (mode === "demo") { showAccess(res.j, payload.nom); return; }
       store(false, { id: res.j.id, nom: payload.nom });
       finish(res.j.url, payload.nom);

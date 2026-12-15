@@ -4,7 +4,7 @@
 import { listPage, readPrivateJson } from "./_blob.js";
 
 const COLONNES = ["date", "nom", "email", "organisation", "profil", "pays", "usage", "nouvelles", "version",
-  "pays_detecte", "ville_detectee", "navigateur", "id"];
+  "pays_detecte", "ville_detectee", "navigateur", "demande", "compte", "acces_a_ouvrir", "id"];
 
 function egal(a, b) {
   const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);

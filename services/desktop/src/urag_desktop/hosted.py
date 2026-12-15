@@ -11,6 +11,10 @@ Variables lues :
   base, l'index, les modèles, les dépôts et ``profile.json`` (secrets tirés au hasard, fichier 600) ;
 - ``URAG_ADMIN_PASSWORD`` : mot de passe du compte ``admin``, exigé au premier démarrage seulement
   (12 caractères au moins), jamais écrit dans les journaux ; ensuite, il se change dans « Mon compte » ;
+- ``URAG_DEMO_SERVICE_PASSWORD`` (facultatif, 24 caractères au moins) : mot de passe du compte de
+  service ``site-demo`` (ou ``URAG_DEMO_SERVICE_LOGIN``) de la démonstration publique, le même que
+  ``RAGORIA_DEMO_SERVICE_PASSWORD`` dans Vercel ; compte, groupe et accès remis en état à chaque
+  démarrage (ADR-0077) ;
 - ``URAG_ORG_NAME`` : nom de l'organisation créée au premier démarrage (« Ragoria » par défaut) ;
 - ``URAG_PUBLIC_URL`` ou, à défaut, ``ALTARE_URL`` : adresse publique https (retour des connexions
   Google et GitHub) ;
@@ -37,6 +41,24 @@ MIN_PASSWORD = 12
 @dataclass
 class HostedLauncher(Launcher):
     initial_admin_password: str = field(default="", repr=False)
+    demo_service: tuple[str, str] | None = field(default=None, repr=False)
+
+    def _prepare_database(self, s: profile.ProfileSecrets, superuser: str) -> None:
+        super()._prepare_database(s, superuser)
+        if self.demo_service is None:
+            return
+        from urag_api.demo_service import ensure_demo_service
+
+        login, password = self.demo_service
+        try:
+            changes = ensure_demo_service(superuser, self.org_slug, login, password)
+        except Exception as e:  # noqa: BLE001 - la démonstration ne bloque jamais le démarrage
+            log.error("compte de service de démonstration non préparé : %s", e)
+            return
+        if changes:
+            self.progress("demo", f"Démonstration publique : compte « {login} » prêt ({', '.join(changes)})")
+        else:
+            log.info("démonstration publique : compte « %s » déjà prêt", login)
 
     def _profile(self) -> profile.ProfileSecrets:
         path = self.data / "profile.json"
@@ -72,6 +94,13 @@ class HostedLauncher(Launcher):
         return base.model_copy(update=update)
 
 
+def _demo_service() -> tuple[str, str] | None:
+    """Compte de service de la démonstration publique (ADR-0077), retiré de l'environnement."""
+    password = os.environ.pop("URAG_DEMO_SERVICE_PASSWORD", "").strip()
+    login = os.environ.pop("URAG_DEMO_SERVICE_LOGIN", "").strip() or "site-demo"
+    return (login, password) if password else None
+
+
 def main() -> int:
     data = Path(os.environ.get("URAG_DATA_DIR", "/data"))
     data.mkdir(parents=True, exist_ok=True)
@@ -97,6 +126,7 @@ def main() -> int:
         space=("Documents", "Documents partagés de l'organisation"),
         # Retiré de l'environnement : ni les modules chargés ensuite ni les processus enfants ne le voient.
         initial_admin_password=os.environ.pop("URAG_ADMIN_PASSWORD", ""),
+        demo_service=_demo_service(),
         models_from=Path(os.environ["URAG_MODELS_FROM"]) if os.environ.get("URAG_MODELS_FROM") else None,
     )
     done = threading.Event()

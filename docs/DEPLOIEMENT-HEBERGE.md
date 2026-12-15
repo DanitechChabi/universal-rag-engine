@@ -58,6 +58,22 @@ Chaque modification du code publie une nouvelle image `latest`. Dans Altare, red
 (ou activer « Update automatically », vérification toutes les 15 minutes). Le schéma de la base est
 mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups`.
 
+### Démonstration publique (ADR-0077)
+
+Pour que le formulaire « Essayer Ragoria » du site ouvre des comptes sur ce serveur :
+
+1. Choisir un mot de passe long (au moins 24 caractères, tiré au hasard, par exemple avec le
+   générateur du gestionnaire de mots de passe du téléphone).
+2. Altare → l'application → variables : `URAG_DEMO_SERVICE_PASSWORD` = ce mot de passe (et
+   `URAG_DEMO=true`). Redéployer.
+3. Vercel → projet « ragoria » → Settings → Environment Variables : `RAGORIA_DEMO_SERVICE_LOGIN` =
+   `site-demo` et `RAGORIA_DEMO_SERVICE_PASSWORD` = le même mot de passe (type « Sensitive »).
+   Redéployer.
+
+Au démarrage, la console d'Altare affiche « Démonstration publique : compte « site-demo » prêt ». Le
+compte est remis en état à chaque démarrage : mot de passe aligné et verrou levé. Ne jamais coller
+ce mot de passe dans une conversation ni dans le dépôt.
+
 ### Connecteurs en un clic (ADR-0071)
 
 Pour que Notion, Microsoft 365 ou Google Drive se relient d'un clic sur la démonstration :
@@ -92,6 +108,7 @@ Google Workspace ; avec un simple compte Gmail, utiliser « Mon Google Drive » 
 | `URAG_OCR_THREADS` | pages scannées lues en même temps (selon le quota de CPU, au plus 4) | automatique |
 | `URAG_OCR_RELECTURE` | relecture par RapidOCR des pages que Tesseract lit mal (`0` pour couper, ADR-0074) | `1` |
 | `URAG_DEMO` | démonstration publique : sources, renommage, sauvegardes et licence grisés pour les comptes non administrateurs (ADR-0047) | `false` |
+| `URAG_DEMO_SERVICE_PASSWORD` | démonstration publique : mot de passe du compte de service `site-demo` (24 caractères au moins), le même que `RAGORIA_DEMO_SERVICE_PASSWORD` dans Vercel ; compte, verrou, groupe « Démonstration » et accès remis en état à chaque démarrage (ADR-0077) | — |
 | `URAG_FORWARDED_ALLOW_IPS` | relais dont l'adresse cliente transmise est crue | `*` |
 
 ## Mesures (4 Gio, 1,25 CPU, comme l'offre gratuite d'Altare)
