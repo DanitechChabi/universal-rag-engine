@@ -623,6 +623,53 @@ export const t = {
     backups: "Sauvegardes et licence",
     backupsWhy: "Sauvegardes chiffrées de votre installation et licence activée hors ligne.",
   },
+  tour: {
+    launch: "Découvrir Ragoria en une minute",
+    count: (n: number, total: number) => `Étape ${n} sur ${total}`,
+    next: "Suivant",
+    back: "Retour",
+    skip: "Passer la visite",
+    done: "Terminer",
+    question: {
+      title: "Votre question, ici",
+      body: "Écrivez comme à un collègue. Ragoria cherche dans les documents que vous avez le droit de lire, et seulement ceux-là.",
+    },
+    modes: {
+      title: "Ce que vous voulez en faire",
+      body: "Une question précise, un résumé, une comparaison de documents, une discussion libre : choisissez le mode, la réponse s'adapte.",
+    },
+    attach: {
+      title: "Un document sous la main ?",
+      body: "Joignez-le le temps d'une question : Ragoria répond à partir de lui, sans le partager avec personne.",
+    },
+    voice: {
+      title: "Ou parlez",
+      body: "Posez votre question à voix haute ; la réponse peut vous être lue. Pratique en déplacement.",
+    },
+    spaces: {
+      title: "Où chercher",
+      body: "Limitez la recherche à un espace (un client, un service, un projet) pour des réponses plus ciblées.",
+    },
+    mine: {
+      title: "Vos documents à vous",
+      body: "Déposez ici un PDF, un Word ou une photo de courrier : visibles de vous seul, interrogeables aussitôt.",
+    },
+    history: {
+      title: "Vos conversations",
+      body: "Chaque échange est gardé ici : retrouvez-le, renommez-le, exportez une réponse en PDF ou Word.",
+    },
+    finale: {
+      title: "À vous",
+      body: "Essayez sur un de vos documents. Chaque phrase de la réponse renverra au passage exact qui la justifie.",
+      loading: "Je cherche un de vos documents pour un premier essai…",
+      empty: "Aucun document n'est encore prêt pour vous. Ajoutez-en un, ou posez une question dès que la lecture sera terminée.",
+      question: (title: string) => `Résume le document « ${title} »`,
+    },
+    cite: {
+      title: "La preuve, en un clic",
+      body: "Ce numéro renvoie au passage du document d'où vient la phrase. Touchez-le pour le lire : rien n'est affirmé sans source.",
+    },
+  },
   gettingStarted: {
     title: "Bien démarrer",
     progress: (done: number, total: number) => `${done} étape${done > 1 ? "s" : ""} sur ${total}`,

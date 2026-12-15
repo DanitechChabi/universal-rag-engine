@@ -311,7 +311,7 @@ function History() {
   }
 
   return (
-    <section aria-label={a.history}>
+    <section aria-label={a.history} data-tour="history">
       <p className="sb-label">{t.nav.conversations}</p>
       <label className="history-search">
         <IconSearch />

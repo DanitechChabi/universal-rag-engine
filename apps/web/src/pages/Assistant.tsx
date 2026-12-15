@@ -45,6 +45,7 @@ import {
   IconHistory,
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
+import { Tour, tourSeen } from "../components/Tour";
 import { MODES, MODE_ICONS, isMode, type Mode, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
@@ -142,6 +143,9 @@ const g = t.agents;
 
 export function Assistant() {
   const { me } = useAuth();
+  // Visite guidée (ADR-0078) : proposée d'elle-même à la première venue (pas sous un navigateur piloté
+  // par les tests), relançable depuis l'accueil.
+  const [touring, setTouring] = useState(false);
   const queryClient = useQueryClient();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -816,6 +820,12 @@ export function Assistant() {
 
   const current = turns.find((x) => x.key === selected?.turn);
   const empty = turns.length === 0;
+  const firstVisit = empty && !!me && !tourSeen(me.user_id) && !navigator.webdriver;
+  useEffect(() => {
+    if (!firstVisit) return;
+    const timer = window.setTimeout(() => setTouring(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [firstVisit]);
 
   const composer = (
     <form
@@ -886,6 +896,7 @@ export function Assistant() {
               <button
                 type="button"
                 className="mic-btn"
+                data-tour="attach"
                 onClick={() => fileRef.current?.click()}
                 disabled={attachments.length >= MAX_ATTACHMENTS}
                 aria-label={a.attach}
@@ -945,6 +956,7 @@ export function Assistant() {
             <button
               className="mic-btn"
               type="button"
+              data-tour="voice"
               onClick={demarrerVocal}
               disabled={!micActif}
               aria-label={av.button}
@@ -989,6 +1001,7 @@ export function Assistant() {
 
   return (
     <div className={`assistant ${current ? "with-sources" : ""}`}>
+      <Tour open={touring} onClose={() => setTouring(false)} onAsk={(q) => void ask(undefined, q)} />
       <section className="thread" aria-label={a.conversation}>
         {empty ? (
           <div className="welcome">
@@ -1034,6 +1047,13 @@ export function Assistant() {
               </div>
             )}
             {!pickedAgent && <GettingStarted onAsk={() => inputRef.current?.focus()} />}
+            {!pickedAgent && (
+              <p className="welcome-tour">
+                <button type="button" className="link-btn" onClick={() => setTouring(true)}>
+                  {t.tour.launch}
+                </button>
+              </p>
+            )}
             {!pickedAgent?.starters.length && (
             <div className="starters">
               {MODES.slice(1).map((m) => (
@@ -1306,6 +1326,7 @@ function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
       <button
         type="button"
         className="mode-chip"
+        data-tour="modes"
         aria-haspopup="menu"
         aria-expanded={menu.open}
         aria-pressed={mode !== "question"}
@@ -1365,6 +1386,7 @@ function SpacePicker({
       <button
         type="button"
         className="mode-chip space-chip"
+        data-tour="spaces"
         aria-haspopup="menu"
         aria-expanded={menu.open}
         aria-pressed={!!value}

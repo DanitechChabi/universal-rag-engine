@@ -35,6 +35,7 @@ from .routes import (
     recovery,
     renaming,
     scim,
+    tour,
     voice,
     workflows,
 )
@@ -144,6 +145,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         agents.router,
         workflows.router,
         scim.router,
+        tour.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:

@@ -278,6 +278,13 @@ test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni �
   await expect(answer).toContainText("ne permettent pas de répondre");
   await expect(answer).not.toContainText("450 000");
   await expect(page.locator(".cite")).toHaveCount(0);
+  // « Que faire ? » : des gestes concrets, sans jamais dire qu'un document existe hors de ses droits.
+  const help = answer.getByRole("note", { name: "Que faire ?" });
+  await expect(help).toContainText("Que faire ?");
+  await expect(help).toContainText("demandez-le à votre administrateur");
+  await expect(help).not.toContainText("bail");
+  // Visite guidée : aucune proposition de question sur un document hors de ses droits.
+  expect((await (await page.request.get("/api/v1/tour")).json()).documents).toEqual([]);
   await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Documents" })).toHaveCount(0);
   await page.goto("/administration");
@@ -2142,4 +2149,35 @@ test("réglages délicats : « Qu'est-ce que ça change ? » montre Activé / D�
   await page.screenshot({ path: "test-results/why.png", fullPage: false });
   await why.click();
   await expect(card.getByRole("note")).toHaveCount(0);
+});
+
+test("visite guidée : l'écran réel pas à pas, puis une vraie première question et sa source (ADR-0078)", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Découvrir Ragoria en une minute" }).click();
+  const card = page.getByRole("dialog");
+  await expect(card).toContainText("Votre question, ici");
+  await expect(card).toContainText(/Étape 1 sur \d+/);
+  // Chaque étape éclaire un élément présent ; le retour en arrière fonctionne.
+  await card.getByRole("button", { name: "Suivant" }).click();
+  await expect(card).toContainText("Ce que vous voulez en faire");
+  await card.getByRole("button", { name: "Retour" }).click();
+  await expect(card).toContainText("Votre question, ici");
+  for (let i = 0; i < 10 && !(await card.getByText("À vous").isVisible()); i++) {
+    await card.getByRole("button", { name: "Suivant" }).click();
+  }
+  await expect(card.getByRole("heading", { name: "À vous" })).toBeVisible();
+  // Questions tirées des documents qu'Alice peut lire : jamais d'un document hors de ses droits.
+  const proposals = card.getByRole("button", { name: /^Résume le document « .+ »$/ });
+  await expect(proposals.first()).toBeVisible();
+  await proposals.first().click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("dialog")).toContainText("La preuve, en un clic");
+  await page.getByRole("dialog").getByRole("button", { name: "Terminer" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Échap ferme aussi la visite, relancée depuis un nouvel accueil.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Découvrir Ragoria en une minute" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

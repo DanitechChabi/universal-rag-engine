@@ -2798,3 +2798,31 @@ select.input, :where(select):not(.reglages-input) {
 @keyframes why-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .why-panel { animation: none; } }
 @media (max-width: 520px) { .why-row { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Visite guidée (ADR-0078) : l'écran s'assombrit autour de l'élément éclairé, cerclé d'or. */
+.tour { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.tour-scrim { position: fixed; inset: 0; background: rgba(16, 16, 16, 0.55); pointer-events: auto; animation: tour-in 0.2s ease-out; }
+.tour-hole {
+  position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(16, 16, 16, 0.55), 0 0 0 2px var(--gold) inset;
+  transition: top 0.28s ease, left 0.28s ease, width 0.28s ease, height 0.28s ease;
+}
+.tour-card {
+  position: fixed; width: min(340px, calc(100vw - 24px)); pointer-events: auto; outline: none;
+  background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 16px 18px 14px;
+  border: 1px solid var(--border); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28); animation: tour-in 0.22s ease-out;
+}
+.tour-card-center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 24px)); }
+.tour-card h2 { font-size: 17px; margin: 2px 0 6px; }
+.tour-card p { margin: 0 0 10px; color: var(--text-2); font-size: 14.5px; line-height: 1.5; }
+.tour-count { font-size: 12px !important; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-ink, #8a6a1c) !important; margin-bottom: 2px !important; }
+.tour-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 6px; }
+.tour-skip { margin-right: auto; color: var(--text-2); font-size: 13.5px; }
+.tour-questions { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 6px; }
+.tour-questions button {
+  width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+  background: var(--bg, transparent); color: var(--text); border: 1px solid var(--border);
+}
+.tour-questions button:hover, .tour-questions button:focus-visible { border-color: var(--gold); outline: none; }
+.welcome-tour { margin-top: 8px; font-size: 13.5px; color: var(--text-2); }
+@keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card, .tour-scrim { transition: none; animation: none; } }
