@@ -93,15 +93,17 @@
   }
 
   function fail(message, champ) {
-    errorBox.textContent = message;
-    errorBox.classList.remove("shake"); void errorBox.offsetWidth; errorBox.classList.add("shake");
+    var target = null;
     if (champ) {
       var el = form.elements[champ];
-      var at = panels.findIndex(function (p) { return p.contains(el && el.length && !el.tagName ? el[0] : el); });
+      target = el && el.length && !el.tagName ? el[0] : el;
+      var at = target ? panels.findIndex(function (p) { return p.contains(target); }) : -1;
+      // show() efface la zone d'erreur : on change d'étape d'abord, puis on écrit le message.
       if (at >= 0 && at !== step) show(at);
-      var target = el && el.length && !el.tagName ? el[0] : el;
-      if (target) target.focus({ preventScroll: true });
     }
+    errorBox.textContent = message;
+    errorBox.classList.remove("shake"); void errorBox.offsetWidth; errorBox.classList.add("shake");
+    if (target) setTimeout(function () { target.focus({ preventScroll: true }); }, 280);
   }
 
   function check(i) {
