@@ -32,7 +32,16 @@ dans le conteneur. Altare n'en offre pas, et le porteur du projet travaille depu
 2. **Même valeur des deux côtés** : `URAG_DEMO_SERVICE_PASSWORD` chez l'hébergeur et
    `RAGORIA_DEMO_SERVICE_PASSWORD` dans Vercel. Le porteur la choisit et la colle lui-même dans les
    deux réglages. Elle ne passe jamais par une conversation ni par Git.
-3. **Une demande n'est jamais perdue** (touche propre à Ragoria) : si la démonstration ne peut pas
+3. **Connexion signée, sans mot de passe partagé** (préférée) : le site tire lui-même une clé
+   Ed25519 à la première demande et la garde dans l'espace privé Vercel Blob (`demo/cle-site.json`) ;
+   aucune personne ne la voit. Sa clé **publique** s'affiche sur `/api/demo-cle` et se colle dans la
+   variable `URAG_DEMO_SITE_KEY` du serveur. `POST /api/v1/auth/site-demo` accepte alors une
+   signature de `ragoria-site-demo\n<login>\n<ts>\n<nonce>` : seulement pour le compte de service
+   (`URAG_DEMO_SERVICE_LOGIN`, `site-demo`), valable 2 minutes, nombre à usage unique, route absente
+   sans clé. Avec la clé seule, le compte est créé au démarrage avec un mot de passe aléatoire jamais
+   montré : il ne s'ouvre que par signature. Le site essaie d'abord la signature, puis le mot de passe
+   si le serveur ne connaît pas encore la route (ancienne image).
+4. **Une demande n'est jamais perdue** (touche propre à Ragoria) : si la démonstration ne peut pas
    ouvrir le compte (serveur arrêté, compte de service refusé ou verrouillé, création refusée), la
    fonction du site enregistre le visiteur comme prospect `acces_a_ouvrir`, avec la cause technique.
    Elle répond 202, et le formulaire affiche « Demande reçue : nous ouvrons votre accès et vous
@@ -41,8 +50,11 @@ dans le conteneur. Altare n'en offre pas, et le porteur du projet travaille depu
 
 ## Conséquences
 
-- Réparer la démonstration ne demande plus de console : il suffit de changer une variable et de
-  redéployer.
+- Réparer la démonstration ne demande plus de console ni de secret à recopier : une clé publique à
+  coller une fois chez l'hébergeur, puis redéployer.
+- Le site ne détient plus de mot de passe d'administrateur de la démonstration. Une clé publique qui
+  fuit n'ouvre rien. Si la clé privée devait changer, il suffit de supprimer `demo/cle-site.json`
+  puis de recoller la nouvelle clé publique.
 - Le script `preparer-demo-publique.sh` reste utile sur une installation à console (Compose, codespace).
 - Le compte de service reste administrateur de l'organisation : sa valeur doit rester longue et tirée
   au hasard. Si elle fuit, il suffit d'en changer des deux côtés.

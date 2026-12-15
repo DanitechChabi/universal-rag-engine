@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     # Démonstration publique (ADR-0047) : sources, renommage, sauvegardes et licence réservés à
     # l'administrateur de l'organisation ; grisés pour les autres (« application de bureau »).
     demo: bool = False
+    # Démonstration publique (ADR-0077) : clé publique Ed25519 du site vitrine (base64, 32 octets) ;
+    # le site se connecte au compte de service par une signature, sans mot de passe partagé.
+    demo_site_key: str | None = None
+    demo_service_login: str = "site-demo"
     env: str = "development"
 
     database_url: str = "postgresql+psycopg://urag_app@localhost:5432/urag"

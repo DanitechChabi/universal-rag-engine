@@ -37,6 +37,7 @@ Rôles : **SA** super_admin · **OA** org_admin · **DA** doc_admin · **U** use
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | POST | `/auth/login` | public | `{login, password}` ⇒ cookies de session + `{user, roles, org}` ; 401 `auth.invalid` (même message pour compte inconnu) ; 423 `auth.locked` ; 403 `auth.sso_required` si l'organisation impose son annuaire et que le compte n'est pas administrateur (après vérification du mot de passe, ADR-0064) |
+| POST | `/auth/site-demo` | public | démonstration publique (ADR-0077) : `{login, ts, nonce, signature}` signé Ed25519 par le site (clé publique `URAG_DEMO_SITE_KEY`) ⇒ `{access_token, roles}` du seul compte de service ; 2 minutes, usage unique ; 404 sans clé, 401 sinon |
 | POST | `/auth/refresh` | public (jeton de rafraîchissement) | rotation ; réutilisation d'un ancien jeton ⇒ famille révoquée, 401 |
 | POST | `/auth/logout` | Tous | révoque la session courante |
 | GET | `/auth/me` | Tous | utilisateur, rôles, organisation, politique IA visible (mode, indicateur externe) ; `demo` : démonstration publique (ADR-0047) |

@@ -41,7 +41,7 @@ MIN_PASSWORD = 12
 @dataclass
 class HostedLauncher(Launcher):
     initial_admin_password: str = field(default="", repr=False)
-    demo_service: tuple[str, str] | None = field(default=None, repr=False)
+    demo_service: tuple[str, str | None] | None = field(default=None, repr=False)
 
     def _prepare_database(self, s: profile.ProfileSecrets, superuser: str) -> None:
         super()._prepare_database(s, superuser)
@@ -94,11 +94,14 @@ class HostedLauncher(Launcher):
         return base.model_copy(update=update)
 
 
-def _demo_service() -> tuple[str, str] | None:
-    """Compte de service de la démonstration publique (ADR-0077), retiré de l'environnement."""
-    password = os.environ.pop("URAG_DEMO_SERVICE_PASSWORD", "").strip()
-    login = os.environ.pop("URAG_DEMO_SERVICE_LOGIN", "").strip() or "site-demo"
-    return (login, password) if password else None
+def _demo_service() -> tuple[str, str | None] | None:
+    """Compte de service de la démonstration publique (ADR-0077) : avec un mot de passe (retiré de
+    l'environnement) ou seulement la clé publique du site (URAG_DEMO_SITE_KEY, connexion signée)."""
+    password = os.environ.pop("URAG_DEMO_SERVICE_PASSWORD", "").strip() or None
+    login = os.environ.get("URAG_DEMO_SERVICE_LOGIN", "").strip() or "site-demo"
+    if password is None and not os.environ.get("URAG_DEMO_SITE_KEY", "").strip():
+        return None
+    return login, password
 
 
 def main() -> int:

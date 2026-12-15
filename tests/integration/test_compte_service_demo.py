@@ -101,3 +101,75 @@ def test_compte_de_service_remis_en_etat(database, tmp_path):
         )
     assert len(traces) == 3 and not any(MDP in t or AUTRE in t for t in traces)
     engine.dispose()
+
+
+def _signe_par_node(pem: str, login: str) -> dict:
+    """Signature produite par le code du site (site/api/_cle-site.js), pour vérifier le format commun."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node absent")
+    module = Path(__file__).resolve().parents[2] / "site" / "api" / "_cle-site.js"
+    script = (
+        f"import crypto from 'node:crypto'; import {{ signer }} from {json.dumps(module.as_uri())};"
+        f"console.log(JSON.stringify(signer(crypto.createPrivateKey({json.dumps(pem)}), {json.dumps(login)})));"
+    )
+    out = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def test_connexion_signee_du_site(database, tmp_path, monkeypatch):
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    prive = Ed25519PrivateKey.generate()
+    publique = base64.b64encode(prive.public_key().public_bytes_raw()).decode()
+    pem = prive.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    ).decode()
+    slug = f"demo-{uuid.uuid4().hex[:6]}"
+    login_service = f"site-demo-{slug}"
+    bootstrap(database["admin_url"], "Démo", slug, f"admin.{slug}", "mot de passe admin 2026", "Admin")
+
+    # Sans clé configurée, la route n'existe pas (le site retombe sur le mot de passe).
+    sans = TestClient(create_app(make_state(database, tmp_path, HashingEncoder(64), ModelRouter({}, []))))
+    assert sans.post("/api/v1/auth/site-demo", json=_signe_par_node(pem, login_service)).status_code == 404
+
+    monkeypatch.setenv("URAG_DEMO_SITE_KEY", publique)
+    monkeypatch.setenv("URAG_DEMO_SERVICE_LOGIN", login_service)
+    client = TestClient(create_app(make_state(database, tmp_path, HashingEncoder(64), ModelRouter({}, []))))
+
+    # Compte préparé au démarrage sans mot de passe connu de quiconque.
+    assert ensure_demo_service(database["admin_url"], slug, login_service, None)["compte"] == "créé"
+
+    corps = _signe_par_node(pem, login_service)
+    r = client.post("/api/v1/auth/site-demo", json=corps)
+    assert r.status_code == 200, r.text
+    jeton = r.json()["access_token"]
+    assert "org_admin" in r.json()["roles"]
+    assert client.get("/api/v1/users", headers={"Authorization": f"Bearer {jeton}"}).status_code == 200
+
+    # Rejouée : refusée. Autre compte, signature fausse, heure trop vieille : refusées.
+    assert client.post("/api/v1/auth/site-demo", json=corps).status_code == 401
+    autre = _signe_par_node(pem, f"admin.{slug}")
+    assert client.post("/api/v1/auth/site-demo", json=autre).status_code == 401
+    faux = dict(_signe_par_node(pem, login_service), signature=base64.b64encode(b"x" * 64).decode())
+    assert client.post("/api/v1/auth/site-demo", json=faux).status_code == 401
+    vieux = _signe_par_node(pem, login_service)
+    vieux["ts"] -= 600
+    assert client.post("/api/v1/auth/site-demo", json=vieux).status_code == 401
+    intrus = (
+        Ed25519PrivateKey.generate()
+        .private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        .decode()
+    )
+    assert client.post("/api/v1/auth/site-demo", json=_signe_par_node(intrus, login_service)).status_code == 401
+
+    # Redémarrage : le mot de passe aléatoire n'est pas changé, rien n'est écrit.
+    assert ensure_demo_service(database["admin_url"], slug, login_service, None) == {}

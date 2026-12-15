@@ -17,6 +17,7 @@ Idempotent : un démarrage sans changement n'écrit rien. Le mot de passe n'est 
 from __future__ import annotations
 
 import json
+import secrets
 
 from sqlalchemy import create_engine, text
 from urag_core.security import PasswordHasher
@@ -26,8 +27,13 @@ MIN_PASSWORD = 24
 UPLOADS = {"enabled": True, "max_documents": 2, "max_size_mb": 10}
 
 
-def ensure_demo_service(url: str, org_slug: str, login: str, password: str) -> dict:
+def ensure_demo_service(url: str, org_slug: str, login: str, password: str | None) -> dict:
     """Met le compte de service et le groupe de démonstration en état ; renvoie ce qui a changé."""
+    # Sans mot de passe (connexion signée par le site, ADR-0077) : un mot de passe tiré au hasard et
+    # jamais montré, posé seulement à la création ; le compte ne s'ouvre alors que par signature.
+    keep = password is None
+    if password is None:
+        password = secrets.token_urlsafe(32)
     if len(password) < MIN_PASSWORD:
         raise ValueError(f"mot de passe du compte de service trop court ({MIN_PASSWORD} caractères au moins)")
     hasher = PasswordHasher()
@@ -56,7 +62,7 @@ def ensure_demo_service(url: str, org_slug: str, login: str, password: str) -> d
                 changes["compte"] = "créé"
             else:
                 uid = row.id
-                same = bool(row.password_hash) and hasher.verify(row.password_hash, password)
+                same = keep or (bool(row.password_hash) and hasher.verify(row.password_hash, password))
                 if not same or row.status != "active" or row.failed_logins or row.locked_until:
                     conn.execute(
                         text("""UPDATE users SET password_hash = :p, status = 'active', failed_logins = 0,

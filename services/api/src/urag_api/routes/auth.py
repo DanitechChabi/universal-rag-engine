@@ -123,6 +123,64 @@ def sso_blocks(conn, org_id, user_id) -> bool:
     return admin is None
 
 
+class SiteDemoIn(BaseModel):
+    login: str = Field(min_length=1, max_length=120)
+    ts: int
+    nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{16,64}$")
+    signature: str = Field(min_length=40, max_length=200)
+
+
+SITE_DEMO_WINDOW_S = 120
+_site_demo_nonces: dict[str, float] = {}
+
+
+def site_demo_message(login: str, ts: int, nonce: str) -> bytes:
+    return f"ragoria-site-demo\n{login}\n{ts}\n{nonce}".encode()
+
+
+@router.post("/site-demo")
+def site_demo_login(body: SiteDemoIn, request: Request, state: AppState = Depends(get_state)):
+    """Connexion du site vitrine au compte de service de la démonstration (ADR-0077).
+
+    Pas de mot de passe partagé : le site signe (Ed25519) l'identifiant, l'heure et un nombre à usage
+    unique ; le serveur ne connaît que la clé publique (``URAG_DEMO_SITE_KEY``). Absente : route
+    inexistante. Signature valable 2 minutes, une seule fois, pour le seul compte de service."""
+    import base64
+    import binascii
+    import time
+
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    key = state.settings.demo_site_key
+    if not key:
+        raise problem(404, "not_found", "Ressource introuvable")
+    now = time.time()
+    try:
+        public = Ed25519PublicKey.from_public_bytes(base64.b64decode(key, validate=True))
+        public.verify(
+            base64.b64decode(body.signature, validate=True), site_demo_message(body.login, body.ts, body.nonce)
+        )
+        valid = body.login == state.settings.demo_service_login and abs(now - body.ts) <= SITE_DEMO_WINDOW_S
+    except (InvalidSignature, ValueError, binascii.Error):
+        valid = False
+    for n, t in list(_site_demo_nonces.items()):
+        if t < now - 2 * SITE_DEMO_WINDOW_S:
+            del _site_demo_nonces[n]
+    if not valid or body.nonce in _site_demo_nonces:
+        raise problem(401, "auth.invalid", "Signature du site refusée")
+    _site_demo_nonces[body.nonce] = now
+    with state.db.anonymous() as conn:
+        account = conn.execute(text("SELECT * FROM urag_auth_lookup(:l)"), {"l": body.login}).first()
+    if account is None or account.status != "active":
+        raise problem(401, "auth.invalid", "Compte de service absent ou désactivé")
+    with state.db.org(account.org_id) as conn:
+        access, refresh, roles = _open_session(conn, state, account.org_id, account.user_id, uuid.uuid4(), request)
+        record(conn, account.org_id, "auth.login", actor=account.user_id, ip=_client_ip(request),
+               details={"site_demo": True})  # fmt: skip
+    return {"access_token": access, "token_type": "bearer", "roles": roles}
+
+
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, state: AppState = Depends(get_state)):
     ip = _client_ip(request)

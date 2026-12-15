@@ -3,11 +3,13 @@
 //
 // Réglages du projet Vercel (jamais dans le code) :
 //   RAGORIA_DEMO_URL                adresse https de la démonstration (aussi utilisée par /demo)
-//   RAGORIA_DEMO_SERVICE_LOGIN      compte de service Ragoria (infrastructure/scripts/preparer-demo-publique.sh)
-//   RAGORIA_DEMO_SERVICE_PASSWORD   son mot de passe (réglage « Sensitive »)
+//   RAGORIA_DEMO_SERVICE_LOGIN      compte de service Ragoria (site-demo par défaut)
+// Connexion du compte de service : signée par la clé du site (ADR-0077, rien à régler ici ; clé
+// publique à donner au serveur, /api/demo-cle), sinon RAGORIA_DEMO_SERVICE_PASSWORD (ancien serveur).
 // Facultatifs : RAGORIA_DEMO_JOURS (7), RAGORIA_DEMO_PAR_IP (3 par jour), RAGORIA_DEMO_GROUPE (Démonstration).
 import { exists, listPage, putPrivate, readPrivateJson } from "./_blob.js";
 import { adresseDemo } from "./demo.js";
+import { cleSite, signer } from "./_cle-site.js";
 import { json, valider } from "./_prospects.js";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // sans 0/O, 1/l/I
@@ -16,7 +18,7 @@ const PREFIXE = /^demo-(\d{2})(\d{2})(\d{2})-[a-z0-9]{4}$/;
 function reglages() {
   return {
     url: adresseDemo(process.env.RAGORIA_DEMO_URL),
-    login: process.env.RAGORIA_DEMO_SERVICE_LOGIN || "",
+    login: process.env.RAGORIA_DEMO_SERVICE_LOGIN || "site-demo",
     password: process.env.RAGORIA_DEMO_SERVICE_PASSWORD || "",
     jours: Math.max(1, Number(process.env.RAGORIA_DEMO_JOURS) || 7),
     parIp: Math.max(1, Number(process.env.RAGORIA_DEMO_PAR_IP) || 3),
@@ -80,7 +82,14 @@ class Ragoria {
     return { statut: r.status, donnees };
   }
 
+  /** Connexion signée par la clé du site (ADR-0077) ; serveur sans cette route : mot de passe. */
   async connexion(login, password) {
+    const signee = await this.appel("/auth/site-demo", { method: "POST", corps: signer((await cleSite()).prive, login) });
+    if (signee.statut === 200) {
+      this.jeton = signee.donnees.access_token;
+      return;
+    }
+    if (signee.statut !== 404 || !password) throw new Error(`connexion signée du site refusée (${signee.statut})`);
     const r = await this.appel("/auth/login", { method: "POST", corps: { login, password } });
     if (r.statut !== 200) throw new Error(`connexion du compte de service refusée (${r.statut})`);
     this.jeton = r.donnees.access_token;
@@ -150,7 +159,7 @@ async function enAttente(request, valeur, cause) {
 
 export async function POST(request) {
   const cfg = reglages();
-  if (!cfg.url || !cfg.login || !cfg.password) {
+  if (!cfg.url) {
     return json({ message: "La démonstration en ligne n'est pas encore ouverte. Écrivez-nous pour une démonstration.", ferme: true }, 503);
   }
   let corps;

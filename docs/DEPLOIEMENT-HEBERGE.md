@@ -62,17 +62,17 @@ mis à jour au démarrage, après une sauvegarde automatique dans `/data/backups
 
 Pour que le formulaire « Essayer Ragoria » du site ouvre des comptes sur ce serveur :
 
-1. Choisir un mot de passe long (au moins 24 caractères, tiré au hasard, par exemple avec le
-   générateur du gestionnaire de mots de passe du téléphone).
-2. Altare → l'application → variables : `URAG_DEMO_SERVICE_PASSWORD` = ce mot de passe (et
+1. Ouvrir https://ragoria.vercel.app/api/demo-cle : la page affiche une ligne
+   `URAG_DEMO_SITE_KEY=…`. Cette clé est publique : elle ne sert qu'à vérifier les signatures du site.
+2. Altare → l'application → variables : ajouter `URAG_DEMO_SITE_KEY` avec cette valeur (et
    `URAG_DEMO=true`). Redéployer.
-3. Vercel → projet « ragoria » → Settings → Environment Variables : `RAGORIA_DEMO_SERVICE_LOGIN` =
-   `site-demo` et `RAGORIA_DEMO_SERVICE_PASSWORD` = le même mot de passe (type « Sensitive »).
-   Redéployer.
 
 Au démarrage, la console d'Altare affiche « Démonstration publique : compte « site-demo » prêt ». Le
-compte est remis en état à chaque démarrage : mot de passe aligné et verrou levé. Ne jamais coller
-ce mot de passe dans une conversation ni dans le dépôt.
+compte est remis en état à chaque démarrage. Rien à régler dans Vercel.
+
+Ancienne méthode, encore acceptée : même mot de passe dans `URAG_DEMO_SERVICE_PASSWORD` (Altare) et
+`RAGORIA_DEMO_SERVICE_PASSWORD` (Vercel). Ce mot de passe ne doit jamais être collé dans une
+conversation ni dans le dépôt.
 
 ### Connecteurs en un clic (ADR-0071)
 
@@ -108,6 +108,7 @@ Google Workspace ; avec un simple compte Gmail, utiliser « Mon Google Drive » 
 | `URAG_OCR_THREADS` | pages scannées lues en même temps (selon le quota de CPU, au plus 4) | automatique |
 | `URAG_OCR_RELECTURE` | relecture par RapidOCR des pages que Tesseract lit mal (`0` pour couper, ADR-0074) | `1` |
 | `URAG_DEMO` | démonstration publique : sources, renommage, sauvegardes et licence grisés pour les comptes non administrateurs (ADR-0047) | `false` |
+| `URAG_DEMO_SITE_KEY` | démonstration publique : clé publique du site (https://ragoria.vercel.app/api/demo-cle) ; le site se connecte au compte de service par signature, sans mot de passe (ADR-0077) | — |
 | `URAG_DEMO_SERVICE_PASSWORD` | démonstration publique : mot de passe du compte de service `site-demo` (24 caractères au moins), le même que `RAGORIA_DEMO_SERVICE_PASSWORD` dans Vercel ; compte, verrou, groupe « Démonstration » et accès remis en état à chaque démarrage (ADR-0077) | — |
 | `URAG_FORWARDED_ALLOW_IPS` | relais dont l'adresse cliente transmise est crue | `*` |
 
