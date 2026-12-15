@@ -6,7 +6,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent,
 import { Link, useLocation, useSearchParams } from "react-router";
 import { api, ApiError, API, raw } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
-import { useAuth } from "../auth";
+import { DOC_ADMIN, useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Analysis, type Citation, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
@@ -1163,6 +1163,44 @@ export function Assistant() {
 }
 
 /** « Pour aller plus loin » : analyses des documents que la réponse vient de citer (voir suggestions.ts). */
+/**
+ * « Que faire ? » sous une réponse que les documents ne permettent pas de donner : des gestes concrets,
+ * selon ce que la recherche a trouvé et le rôle de la personne. Ne dit jamais qu'un document existe
+ * ailleurs sans accès : seulement que c'est possible, comme partout dans Ragoria.
+ */
+function InsufficientHelp({ candidates }: { candidates: number | null }) {
+  const { can } = useAuth();
+  const docAdmin = can(...DOC_ADMIN);
+  const uploads = useQuery({ ...myDocumentsQuery, enabled: !docAdmin, staleTime: 60_000 });
+  const h = a.help;
+  const tips: { key: string; text: string; to?: string; link?: string }[] = [
+    { key: "words", text: candidates ? h.preciser : h.mots },
+  ];
+  if (docAdmin) tips.push({ key: "admin", text: h.admin, to: "/connecteurs", link: h.adminLink });
+  else {
+    tips.push({ key: "ask", text: h.demander });
+    if (uploads.data?.enabled) tips.push({ key: "upload", text: h.deposer, to: "/mes-documents", link: h.deposerLink });
+  }
+  return (
+    <div className="insufficient-help" role="note" aria-label={h.title}>
+      <p className="insufficient-help-title">{candidates ? h.someFound(candidates) : h.nothingFound}</p>
+      <ul>
+        {tips.map((tip) => (
+          <li key={tip.key}>
+            {tip.text}
+            {tip.to && (
+              <>
+                {" "}
+                <Link to={tip.to}>{tip.link}</Link>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof suggestions>[number]) => void }) {
   if (turn.status !== "done" || turn.insufficient) return null;
   const items = suggestions(turn.citations, turn.task);
@@ -1678,6 +1716,7 @@ function Answer({
             {a.unread(turn.unread ?? 0)}
           </div>
         )}
+        {done && turn.insufficient && !turn.citations.length && <InsufficientHelp candidates={turn.candidates ?? null} />}
         {done && turn.content.includes("⟦") && (
           <div className="msg-note reconstructed-note">
             <span className="reconstructed-swatch" aria-hidden />

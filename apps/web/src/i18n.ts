@@ -765,6 +765,20 @@ export const t = {
     openPage: "Ouvrir la page",
     webIntro: "Extraits de pages web publiques, recopiés au moment de la recherche. Ouvrez la page pour vérifier.",
     insufficientTitle: "Les documents accessibles ne permettent pas de répondre.",
+    help: {
+      title: "Que faire ?",
+      nothingFound: "Aucun passage de vos documents ne parle de cela. Que faire ?",
+      someFound: (n: number) =>
+        `${n} passage${n > 1 ? "s" : ""} ${n > 1 ? "trouvés en parlent" : "trouvé en parle"}, sans répondre précisément. Que faire ?`,
+      mots: "Reprenez les mots du document lui-même : un nom, un numéro de dossier, une date, un intitulé exact.",
+      preciser: "Précisez la question : la période, la personne ou le dossier visé, ou le type de document (contrat, procès-verbal…).",
+      demander:
+        "Le document est peut-être dans une source à laquelle vous n'avez pas accès : demandez-le à votre administrateur.",
+      deposer: "Vous l'avez sous la main ? Déposez-le, puis posez à nouveau la question.",
+      deposerLink: "Mes documents",
+      admin: "Vérifiez que le document est bien indexé, et qui le voit, avec la radiographie des droits de sa source.",
+      adminLink: "Connecteurs",
+    },
     evidence: "Sources de la réponse",
     evidenceIntro: "Extraits exacts sur lesquels repose la réponse. Ouvrez le document pour le lire dans sa source.",
     useful: "Réponse utile",
