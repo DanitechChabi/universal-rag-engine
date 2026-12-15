@@ -2826,3 +2826,19 @@ select.input, :where(select):not(.reglages-input) {
 .welcome-tour { margin-top: 8px; font-size: 13.5px; color: var(--text-2); }
 @keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-card, .tour-scrim { transition: none; animation: none; } }
+
+/* « Pourquoi rien ? » : liste de documents vide qui dit pourquoi et quoi faire. */
+.why-empty { display: grid; gap: 10px; padding: 6px 2px; color: var(--text-2); white-space: normal; }
+.why-empty p { margin: 0; }
+.why-empty-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.why-empty-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+.why-empty-list li.is-culprit { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+.why-empty-list li.is-culprit strong { color: var(--text); }
+.why-empty-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.why-empty .btn { justify-self: start; }
+
+/* « Que faire ? » sous une réponse que les documents ne permettent pas de donner. */
+.insufficient-help { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border-left: 3px solid var(--amber); color: var(--text-2); font-size: 14.5px; }
+.insufficient-help-title { margin: 0 0 6px; font-weight: 600; color: var(--text); }
+.insufficient-help ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.insufficient-help a { color: var(--accent); }

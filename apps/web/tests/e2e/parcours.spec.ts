@@ -313,6 +313,26 @@ test("documents : exclure un document le retire des réponses, le réintégrer l
   await expect(await ask(alice, "Quel est le loyer mensuel du bail ?")).toContainText("450 000 FCFA");
 });
 
+test("documents : une liste vide dit quel filtre la vide et propose de chercher dans le contenu", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/documents?q=bail&status=failed");
+  const why = page.locator(".why-empty");
+  await expect(why).toContainText("Aucun document ne réunit tous ces critères");
+  // Sans le statut « Échec », la recherche « bail » trouve le bail : c'est ce filtre qui vide la liste.
+  const culprit = why.locator("li.is-culprit");
+  await expect(culprit).toHaveCount(1);
+  await expect(culprit).toContainText("Sans le statut « Échec »");
+  await expect(why.locator("li", { hasText: "Sans la recherche « bail »" })).not.toHaveClass(/is-culprit/);
+  await expect(why).toContainText("pas sur ce qu'ils contiennent");
+  await culprit.getByRole("button", { name: "Retirer ce filtre" }).click();
+  await expect(page).not.toHaveURL(/status=/);
+  await expect(page.getByRole("cell", { name: /contrat_bail_alpha/ })).toBeVisible();
+
+  await page.goto("/documents?q=zzz-introuvable");
+  await page.getByRole("link", { name: "Chercher plutôt dans le contenu, avec l'assistant" }).click();
+  await expect(page.locator("#question")).toHaveValue("Quels documents parlent de « zzz-introuvable » ?");
+});
+
 test("correspondance des comptes : la proposition ne donne rien avant confirmation", async ({ browser }) => {
   const alice = await (await browser.newContext()).newPage();
   await login(alice, "alice");

@@ -1,6 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api, API, del, post } from "../api";
 import { IconOpen } from "../components/icons";
 import { formatDate, Status } from "../components/ui";
@@ -125,8 +125,14 @@ export function Documents() {
             <tbody>
               {list.data?.items.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="muted">
-                    {d.empty}
+                  <td colSpan={7}>
+                    <WhyEmpty
+                      filters={{ q, status, source }}
+                      sourceName={sources.data?.items.find((x) => x.id === source)?.name ?? null}
+                      hasSources={(sources.data?.items.length ?? 1) > 0}
+                      clear={(key) => setParam(key, null)}
+                      clearAll={() => setParams(selected ? { doc: selected } : {})}
+                    />
                   </td>
                 </tr>
               )}
@@ -173,6 +179,96 @@ export function Documents() {
           onChanged={() => void queryClient.invalidateQueries({ queryKey: ["documents"] })}
         />
       )}
+    </div>
+  );
+}
+
+type Filters = { q: string; status: string; source: string };
+type FilterKey = keyof Filters;
+
+function countQuery(f: Filters) {
+  const search = new URLSearchParams({ limit: "1" });
+  if (f.q) search.set("q", f.q);
+  if (f.status) search.set("status", f.status);
+  if (f.source) search.set("source_id", f.source);
+  return api<{ total: number }>(`/documents?${search}`).then((r) => r.total);
+}
+
+/**
+ * « Pourquoi rien ? » : une liste vide ne reste jamais muette. Avec des filtres, Ragoria compte ce
+ * que donnerait la liste sans chacun d'eux et désigne celui qui la vide ; sans filtre, il dit quoi
+ * faire (ajouter une source, attendre la lecture).
+ */
+function WhyEmpty({
+  filters,
+  sourceName,
+  hasSources,
+  clear,
+  clearAll,
+}: {
+  filters: Filters;
+  sourceName: string | null;
+  hasSources: boolean;
+  clear: (key: FilterKey) => void;
+  clearAll: () => void;
+}) {
+  const w = d.whyEmpty;
+  const active = (Object.keys(filters) as FilterKey[]).filter((k) => filters[k]);
+  const counts = useQueries({
+    queries: active.map((k) => ({
+      queryKey: ["documents-without", k, filters],
+      queryFn: () => countQuery({ ...filters, [k]: "" }),
+      staleTime: 10_000,
+    })),
+  });
+  const label = (k: FilterKey) =>
+    k === "q" ? w.search(filters.q) : k === "status" ? w.status(t.status[filters.status as keyof typeof t.status] ?? filters.status) : w.source(sourceName ?? "—");
+
+  if (!active.length) {
+    return (
+      <div className="why-empty" role="status">
+        <p>{hasSources ? w.noneYet : w.noSource}</p>
+        <Link className="btn small" to="/connecteurs">
+          {hasSources ? w.toSources : w.addSource}
+        </Link>
+      </div>
+    );
+  }
+  const loading = counts.some((c) => c.isPending);
+  return (
+    <div className="why-empty" role="status">
+      <p>{active.length > 1 ? w.together : d.empty}</p>
+      <ul className="why-empty-list">
+        {active.map((k, i) => {
+          const n = counts[i]?.data;
+          return (
+            <li key={k} className={n ? "is-culprit" : undefined}>
+              <span>
+                {w.without(label(k))} <strong>{n === undefined ? "…" : d.total(n)}</strong>
+              </span>
+              {n !== 0 && (
+                <button className="btn small" type="button" onClick={() => clear(k)}>
+                  {w.remove}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {!loading && counts.every((c) => c.data === 0) && active.length > 1 && <p className="small muted">{w.allZero}</p>}
+      <div className="why-empty-actions">
+        {active.length > 1 && (
+          <button className="link-btn" type="button" onClick={clearAll}>
+            {w.clearAll}
+          </button>
+        )}
+        {filters.q && (
+          <Link className="link-btn" to="/" state={{ fresh: Date.now(), draft: w.askDraft(filters.q) }}>
+            {w.ask}
+          </Link>
+        )}
+      </div>
+      {filters.q && <p className="small muted">{w.nameOnly}</p>}
     </div>
   );
 }
