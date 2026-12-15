@@ -6,7 +6,7 @@
 //   RAGORIA_DEMO_SERVICE_LOGIN      compte de service Ragoria (infrastructure/scripts/preparer-demo-publique.sh)
 //   RAGORIA_DEMO_SERVICE_PASSWORD   son mot de passe (réglage « Sensitive »)
 // Facultatifs : RAGORIA_DEMO_JOURS (7), RAGORIA_DEMO_PAR_IP (3 par jour), RAGORIA_DEMO_GROUPE (Démonstration).
-import { exists, listPage, putPrivate } from "./_blob.js";
+import { exists, listPage, putPrivate, readPrivateJson } from "./_blob.js";
 import { adresseDemo } from "./demo.js";
 import { json, valider } from "./_prospects.js";
 
@@ -140,8 +140,12 @@ export async function POST(request) {
   if ((parIp.blobs || []).length >= cfg.parIp) {
     return json({ message: "Trop de demandes depuis cette connexion aujourd'hui. Réessayez demain ou écrivez-nous." }, 429);
   }
+  // Une adresse = un compte par serveur de démonstration. Un compte ouvert sur un ancien serveur
+  // (trace sans « serveur » ou avec un autre) ou expiré n'existe plus : on en ouvre un nouveau.
   const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}.json`;
-  if (await exists(cleEmail)) {
+  const fiche = (await listPage(cleEmail)).blobs?.find((b) => b.pathname === cleEmail);
+  const ancienne = fiche ? await readPrivateJson(fiche.url) : null;
+  if (ancienne && ancienne.serveur === cfg.url && !expire(ancienne.login || "", cfg.jours)) {
     return json(
       { message: "Un compte de démonstration a déjà été ouvert pour cette adresse. Écrivez-nous si vous avez perdu vos accès.", champ: "email" },
       409,
@@ -186,7 +190,7 @@ export async function POST(request) {
   const id = crypto.randomUUID();
   const date = new Date().toISOString();
   await Promise.allSettled([
-    putPrivate(cleEmail, JSON.stringify({ login, date })),
+    putPrivate(cleEmail, JSON.stringify({ login, serveur: cfg.url, date }), "application/json", { remplacer: true }),
     putPrivate(`demo/ip/${jour}/${ip}/${id}.json`, "{}"),
     putPrivate(
       `prospects/${id}.json`,
