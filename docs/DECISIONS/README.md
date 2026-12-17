@@ -82,5 +82,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0076](ADR-0076-connecteur-slack.md) | Connecteur Slack : canaux où l'application est invitée, un fil = un document, droits des membres du canal | acceptée |
 | [ADR-0077](ADR-0077-compte-de-service-demo-au-demarrage.md) | Démonstration : compte de service remis en état à chaque démarrage, demande du visiteur jamais perdue | acceptée |
 | [ADR-0078](ADR-0078-visite-guidee.md) | Visite guidée sur l'interface réelle, terminée par une vraie réponse sourcée sur un document de l'utilisateur | acceptée |
+| [ADR-0079](ADR-0079-paiement-saspay.md) | Paiement en ligne par SasPay : boutique Archivexa, confirmation par vérification du statut, licence signée bornée, jours qui se suivent | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -668,6 +668,60 @@ test("licence : état, usage et import signalés à l'administrateur (§17)", as
   await expect(page.getByLabel("Fichier de licence")).toBeDisabled();
 });
 
+test("licence : achat en ligne, reçu daté avant paiement, retour de SasPay et activation automatique (ADR-0079)", async ({ page }) => {
+  await login(page, "admin");
+  // Fermé par défaut : seulement un lien vers le site, aucun appel à la boutique.
+  await page.goto("/administration?onglet=licence");
+  await expect(page.getByRole("link", { name: "Acheter sur le site Ragoria" })).toHaveAttribute("href", "https://ragoria.vercel.app/acheter/");
+
+  // Boutique activée (réponses du serveur simulées : le chemin serveur est couvert par tests/integration/test_paiement.py).
+  let state: "none" | "pending" | "paid" = "none";
+  let ordered: Record<string, unknown> | null = null;
+  const order = { commande: "271201-0123456789abcdef", utilisateurs: 8, mois: 6, montant: 576000, devise: "XOF", debut: "2027-04-01", fin: "2027-09-30", created_at: "2027-03-20T10:00:00Z" };
+  await page.route("**/api/v1/admin/license/shop", (r) =>
+    r.fulfill({ json: { enabled: true, active_users: 4, next_start: "2027-04-01", pending: state === "none" ? null : order } }),
+  );
+  await page.route("**/api/v1/admin/license/shop/price", (r) =>
+    r.fulfill({ json: { open: true, price_per_user_month: 12000, currency: "XOF", durations: [1, 3, 6, 12], max_users: 1000, sandbox: true } }),
+  );
+  await page.route("**/api/v1/admin/license/shop/order", (r) => {
+    ordered = r.request().postDataJSON();
+    state = "pending";
+    return r.fulfill({ status: 201, json: { ...order, checkout_url: "/administration?onglet=licence&paiement=1" } });
+  });
+  let checks = 0;
+  await page.route("**/api/v1/admin/license/shop/check", (r) => {
+    checks += 1;
+    if (state === "pending" && checks >= 2) state = "paid";
+    return r.fulfill({
+      json: state === "paid" ? { status: "activated", license_id: "RAG-x", expires_at: "2027-09-30", max_users: 8 } : { status: "pending", checkout_url: "https://sandbox-checkout.saspay.me/x" },
+    });
+  });
+  await page.reload();
+  const shop = page.locator("#reglage-acheter-licence");
+  await shop.getByRole("button", { name: "Acheter une licence" }).click();
+  await expect(shop.getByText("Mode essai SasPay")).toBeVisible();
+  const users = shop.getByLabel("Utilisateurs couverts");
+  await expect(users).toHaveValue("4"); // utilisateurs actifs réels
+  await users.fill("3");
+  await expect(shop.getByText(/Au moins 4/)).toBeVisible();
+  await expect(shop.getByRole("button", { name: /^Payer/ })).toBeDisabled();
+  await users.fill("8");
+  await shop.getByText("6 mois", { exact: true }).click();
+  // Des jours qui se suivent : la période commence au lendemain de l'échéance en cours.
+  await expect(shop.getByText("Couvert du 1 avril 2027 au 30 septembre 2027 inclus")).toBeVisible();
+  await expect(shop.getByText(/Les jours déjà payés ne sont jamais repayés/)).toBeVisible();
+  await expect(shop.getByText("8 utilisateurs × 6 mois × 12 000 FCFA")).toBeVisible();
+  await shop.getByRole("button", { name: /^Payer 576.000 FCFA$/ }).click();
+
+  // Retour de la page de paiement : vérification, puis activation toute seule.
+  await expect(page).toHaveURL(/paiement=1/);
+  expect(ordered).toMatchObject({ users: 8, months: 6 });
+  expect(String(ordered!["return_url"])).toMatch(/\/administration\?onglet=licence&paiement=1$/);
+  await expect(shop.getByRole("heading", { name: "Paiement reçu, licence activée" })).toBeVisible({ timeout: 15_000 });
+  await expect(shop.getByText("Ragoria est couvert pour 8 utilisateurs jusqu'au 30 septembre 2027 inclus.")).toBeVisible();
+});
+
 test("Ragoria : vidéo de connexion, analyse multi-documents et avis sur la réponse (§8.5)", async ({ page }) => {
   await page.goto("/connexion");
   const video = page.locator("video.login-video").first();

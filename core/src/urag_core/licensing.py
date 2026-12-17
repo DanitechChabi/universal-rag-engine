@@ -21,6 +21,9 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 PUBLIC_KEY_FILE = Path(__file__).with_name("licence_editeur.pub")
+# Clé de la boutique Archivexa (ADR-0079) : ne signe que des licences bornées (type server, échéance et
+# nombre d'utilisateurs obligatoires, issuer « boutique »), vendues en ligne.
+SHOP_KEY_FILE = Path(__file__).with_name("licence_boutique.pub")
 REQUIRED = ("license_id", "organization", "license_type", "issued_at")
 TYPES = ("desktop", "server", "entreprise", "evaluation")
 
@@ -38,12 +41,20 @@ def vendor_public_key() -> bytes | None:
     return PUBLIC_KEY_FILE.read_bytes() if PUBLIC_KEY_FILE.is_file() else None
 
 
-def verify(document: bytes | str, public_key_pem: bytes | None) -> dict:
-    """Contenu de la licence si la signature est valide et les champs cohérents ; sinon LicenseError."""
+def shop_public_key() -> bytes | None:
+    return SHOP_KEY_FILE.read_bytes() if SHOP_KEY_FILE.is_file() else None
+
+
+def verify(document: bytes | str, public_key_pem: bytes | None, shop_key_pem: bytes | None = None) -> dict:
+    """Contenu de la licence si la signature est valide et les champs cohérents ; sinon LicenseError.
+
+    Signée par l'éditeur : tout type de licence. Signée par la boutique (ADR-0079) : licence bornée
+    seulement, pour qu'une fuite de cette clé ne permette pas de fabriquer une licence illimitée.
+    """
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
-    if not public_key_pem:
+    if not public_key_pem and not shop_key_pem:
         raise LicenseError("clé publique de l'éditeur absente de cette installation : licence invérifiable")
     try:
         data = json.loads(document)
@@ -52,10 +63,25 @@ def verify(document: bytes | str, public_key_pem: bytes | None) -> dict:
         raise LicenseError("fichier de licence illisible") from e
     if not isinstance(payload, dict):
         raise LicenseError("fichier de licence illisible")
-    try:
-        load_pem_public_key(public_key_pem).verify(signature, canonical(payload))
-    except InvalidSignature as e:
-        raise LicenseError("signature invalide : fichier modifié ou non émis par l'éditeur") from e
+    signer = None
+    for name, key in (("editeur", public_key_pem), ("boutique", shop_key_pem)):
+        if not key:
+            continue
+        try:
+            load_pem_public_key(key).verify(signature, canonical(payload))
+            signer = name
+            break
+        except InvalidSignature:
+            continue
+    if signer is None:
+        raise LicenseError("signature invalide : fichier modifié ou non émis par l'éditeur")
+    if signer == "boutique" and not (
+        payload.get("issuer") == "boutique"
+        and payload.get("license_type") == "server"
+        and isinstance(payload.get("max_users"), int)
+        and payload.get("expires_at")
+    ):
+        raise LicenseError("licence de la boutique hors des limites permises (échéance et utilisateurs obligatoires)")
     missing = [k for k in REQUIRED if not payload.get(k)]
     if missing:
         raise LicenseError(f"champs manquants : {', '.join(missing)}")

@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     demo_site_key: str | None = None
     demo_service_login: str = "site-demo"
     env: str = "development"
+    # Boutique Archivexa (ADR-0079) : adresse du site qui vend les licences (ex. https://ragoria.vercel.app).
+    # Vide par défaut : aucun achat en ligne depuis l'application, rien n'est jamais envoyé.
+    boutique_url: str | None = None
 
     database_url: str = "postgresql+psycopg://urag_app@localhost:5432/urag"
 

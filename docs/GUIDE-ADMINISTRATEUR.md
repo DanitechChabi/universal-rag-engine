@@ -405,6 +405,18 @@ limites (utilisateurs actifs, sources).
 - Les limites s'appliquent aux **ajouts** (nouveaux comptes, nouvelles sources).
 - Le nom de l'organisation doit être exactement celui de la licence.
 
+**Acheter ou renouveler en ligne** (ADR-0079) : paiement par Mobile Money ou carte sur la page
+sécurisée de SasPay, au prix par utilisateur et par mois.
+
+- Sur le site : https://ragoria.vercel.app/acheter/ ; la licence se télécharge dès le paiement confirmé
+  (gardez le lien de reprise affiché), puis s'importe ici.
+- Dans l'application, si l'achat en ligne est activé (`URAG_BOUTIQUE_URL=https://ragoria.vercel.app`,
+  désactivé par défaut) : « Renouveler » propose au moins le nombre d'utilisateurs actifs, affiche les
+  dates couvertes et le calcul avant de payer, puis active la licence **toute seule** au retour. Si la
+  licence en cours court encore, la nouvelle période commence le lendemain de son échéance : aucun jour
+  n'est payé deux fois. Une commande interrompue est reprise à la prochaine ouverture de l'onglet.
+- Votre compte doit avoir une adresse électronique : le reçu y est envoyé.
+
 ## 11. Connexion (Administration → Connexion)
 
 ### 11.1 Annuaire de l'entreprise : connexion unique (ADR-0064)

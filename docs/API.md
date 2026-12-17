@@ -257,6 +257,11 @@ Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de 
 | GET | `/admin/backups` | OA, SA | historique |
 | GET | `/admin/license` | OA | état (`active`, `expired`, `unlicensed`), limites, usage, historique, `verifiable` (clé publique présente) |
 | POST | `/admin/license` | OA | `{document}` : fichier de licence signé ; 422 `license.invalid` ou `license.other_organization`, 409 `license.exists` ; la licence précédente est remplacée (ADR-0029). Les créations d'utilisateurs et de sources au-delà des limites renvoient 403 `license.limit` |
+| GET | `/admin/license/shop` | OA | achat en ligne (ADR-0079) : `enabled` (`URAG_BOUTIQUE_URL` réglé, hors démonstration), `active_users`, `next_start` (lendemain de l'échéance en cours), `pending` (commande non payée) ; ne contacte pas la boutique |
+| GET | `/admin/license/shop/price` | OA | tarif lu auprès de la boutique : `open`, `price_per_user_month`, `currency`, `durations`, `sandbox` ; 404 `shop.disabled` |
+| POST | `/admin/license/shop/order` | OA | `{users, months, return_url}` : commande à la boutique, renvoie `checkout_url` (page SasPay) ; 422 `license.too_few_users`, `shop.no_email` ; jeton de la commande chiffré côté serveur ; audit `license.order` |
+| POST | `/admin/license/shop/check` | OA | `status` : `none`, `pending` (+ `checkout_url`), `activated` (licence vérifiée et activée, audit `license.activate` avec la commande), `expired`, `cancelled` |
+| DELETE | `/admin/license/shop/order` | OA | renoncer à la commande non payée (audit `license.order_abandon`) |
 
 ### Renommage assisté (ADR-0040)
 

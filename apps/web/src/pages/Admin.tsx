@@ -12,6 +12,7 @@ import { EnterpriseSso, ScimCard, type OidcProvider } from "../components/Enterp
 import { SettingsSearch, useSpotlight } from "../components/SettingsSearch";
 import { ADMIN_TABS, FAMILIES } from "../settingsIndex";
 import { ConnectorLogo } from "../components/Connectors";
+import { LicenseShop } from "../components/LicenseShop";
 
 const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
@@ -807,6 +808,7 @@ function License() {
           <dd>{limit(d.usage.sources, d.max_sources)}</dd>
         </dl>
       </section>
+      <LicenseShop maxUsers={d.max_users} />
       <section id="reglage-activer-licence" className="card card-pad stack">
         <h2>{m.licenseImport}</h2>
         <p className="small muted">{d.verifiable ? m.licenseImportHelp : m.licenseNoKey}</p>

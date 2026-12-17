@@ -79,3 +79,26 @@ jour), `RAGORIA_DEMO_GROUPE` (« Démonstration »). Un compte par adresse élec
   désactiver `site-demo` dans Ragoria (Administration → Utilisateurs).
 - Les fiches des visiteurs vont dans `prospects/` (champ `demande: "demonstration"`, sans mot de
   passe), comme celles des téléchargements.
+
+## Boutique : achat de licence avec SasPay (ADR-0079)
+
+Page `/acheter/` et fonctions `api/boutique.js` (tarif), `api/achat.js` (page de paiement SasPay),
+`api/commande.js` (suivi et licence), `api/saspay-notification.js` (notification signée),
+`api/licence-cle.js` (clé publique de la boutique, à livrer dans `core/src/urag_core/licence_boutique.pub`).
+
+Réglages du projet Vercel (jamais dans le code ni dans une conversation) :
+
+| Variable | Rôle |
+|---|---|
+| `SASPAY_SECRET_KEY` | clé secrète SasPay (`sk_test_…` en essai, `sk_live_…` en réel), portée PAYIN |
+| `SASPAY_WEBHOOK_SECRET` | secret de signature de la notification, montré une fois par SasPay |
+| `RAGORIA_PRIX_UTILISATEUR_MOIS` | prix en FCFA par utilisateur et par mois (ex. 12000) |
+| `SASPAY_API` | vide = bac à sable ; `https://api.saspay.me/api/v1` pour encaisser réellement |
+| `BREVO_API_KEY`, `RAGORIA_COURRIEL_EXPEDITEUR` | facultatifs : licence envoyée aussi par courriel |
+
+Sans clé ni prix, la boutique est fermée (« bientôt disponible »). Dans le tableau de bord SasPay
+(Webhooks), créer une notification vers `https://ragoria.vercel.app/api/saspay-notification` pour les
+événements `transaction.success`, `transaction.failed` et `transaction.cancelled`.
+
+Le paiement n'est accepté que sur `GET /checkout-sessions/{id}/status/` = `PAID` ; la notification sert
+seulement à déclencher cette vérification. Tests : `node --test site/tests/*.test.mjs`.

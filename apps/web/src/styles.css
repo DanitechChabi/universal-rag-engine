@@ -2842,3 +2842,17 @@ select.input, :where(select):not(.reglages-input) {
 .insufficient-help-title { margin: 0 0 6px; font-weight: 600; color: var(--text); }
 .insufficient-help ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .insufficient-help a { color: var(--accent); }
+
+/* Achat de licence en ligne (ADR-0079) : le reçu montre les dates exactes et le calcul avant de payer. */
+.shop-fields { display: grid; gap: 14px; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); align-items: start; }
+@media (max-width: 640px) { .shop-fields { grid-template-columns: 1fr; } }
+.shop-fields .field small { display: block; margin-top: 4px; font-size: .8rem; }
+.field-error { color: var(--danger); }
+.shop-receipt { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--border); border-left: 3px solid var(--gold); background: var(--surface); }
+.shop-receipt p { margin: 0; }
+.shop-receipt-period { font-weight: 600; color: var(--text); }
+.shop-receipt-calc { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--border); color: var(--text-2); }
+.shop-receipt-calc strong { font-size: 1.25rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.shop-done { border-color: var(--gold); }
+.shop .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.shop-done .btn { justify-self: start; }
