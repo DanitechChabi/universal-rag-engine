@@ -241,6 +241,7 @@ def main() -> int:
         cookie_secure=False,
         tmp_dir=work / "tmp",
         context_passages=4,
+        boutique_url=None,  # aucun appel réseau en test ; le test Playwright simule la boutique
     )
     tokens = TokenService(secrets.token_bytes(32), timedelta(minutes=15), timedelta(hours=12))
     model = ModelSpec("local-demo", "modèle de démonstration", "demo", "local")

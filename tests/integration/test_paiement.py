@@ -129,7 +129,8 @@ def test_achat_en_ligne_puis_activation_automatique(database, tmp_path, monkeypa
     boutique = FausseBoutique(prive)
     monkeypatch.setattr(license_routes, "SHOP_TRANSPORT", httpx.MockTransport(boutique))
 
-    # Fermé par défaut : rien n'est proposé, rien n'est envoyé.
+    # Désactivé (URAG_BOUTIQUE_URL vide) : rien n'est proposé, rien n'est envoyé.
+    monkeypatch.setattr(state.settings, "boutique_url", "")
     shop = client.get("/api/v1/admin/license/shop", headers=admin).json()
     assert shop["enabled"] is False and shop["pending"] is None
     assert client.get("/api/v1/admin/license/shop/price", headers=admin).status_code == 404

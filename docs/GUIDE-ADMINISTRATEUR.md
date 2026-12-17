@@ -410,8 +410,7 @@ sécurisée de SasPay, au prix par utilisateur et par mois.
 
 - Sur le site : https://ragoria.vercel.app/acheter/ ; la licence se télécharge dès le paiement confirmé
   (gardez le lien de reprise affiché), puis s'importe ici.
-- Dans l'application, si l'achat en ligne est activé (`URAG_BOUTIQUE_URL=https://ragoria.vercel.app`,
-  désactivé par défaut) : « Renouveler » propose au moins le nombre d'utilisateurs actifs, affiche les
+- Dans l'application (achat en ligne actif par défaut ; `URAG_BOUTIQUE_URL=` vide le désactive) : « Renouveler » propose au moins le nombre d'utilisateurs actifs, affiche les
   dates couvertes et le calcul avant de payer, puis active la licence **toute seule** au retour. Si la
   licence en cours court encore, la nouvelle période commence le lendemain de son échéance : aucun jour
   n'est payé deux fois. Une commande interrompue est reprise à la prochaine ouverture de l'onglet.

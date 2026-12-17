@@ -23,7 +23,9 @@ class Settings(BaseSettings):
     env: str = "development"
     # Boutique Archivexa (ADR-0079) : adresse du site qui vend les licences (ex. https://ragoria.vercel.app).
     # Vide par défaut : aucun achat en ligne depuis l'application, rien n'est jamais envoyé.
-    boutique_url: str | None = None
+    # Boutique Archivexa (ADR-0079) : renouvellement depuis l'onglet Licence, actif par défaut sur
+    # décision du porteur ; URAG_BOUTIQUE_URL= (vide) le désactive. Jamais en démonstration.
+    boutique_url: str | None = "https://ragoria.vercel.app"
 
     database_url: str = "postgresql+psycopg://urag_app@localhost:5432/urag"
 

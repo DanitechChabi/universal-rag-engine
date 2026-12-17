@@ -14,7 +14,7 @@
   licence, lien de reprise ; lien depuis la carte « Particulier » des tarifs.
 - **Application** (onglet Licence) : achat ou renouvellement, nombre d'utilisateurs proposé = actifs
   réels (jamais moins), reçu daté avant paiement, activation automatique au retour, reprise d'une
-  commande interrompue, renonciation. Désactivé par défaut (`URAG_BOUTIQUE_URL`).
+  commande interrompue, renonciation. Actif par défaut sur décision du porteur (`URAG_BOUTIQUE_URL=https://ragoria.vercel.app`) ; vide = désactivé ; toujours coupé en démonstration.
 - **Touche propre** : « des jours qui se suivent » — un renouvellement anticipé commence au lendemain
   de l'échéance en cours ; aucun jour n'est payé deux fois, et l'écran le dit avant le paiement.
 

@@ -44,8 +44,11 @@ licence reste vérifiable hors ligne.
    proposé est celui des **utilisateurs actifs réels**, jamais en dessous (sinon la licence
    bloquerait des ajouts dès son activation) ; l'écran affiche avant paiement les dates exactes
    couvertes et le calcul du prix.
-7. **Dans l'application** : désactivé par défaut (`URAG_BOUTIQUE_URL` vide, ADR sur les services
-   externes) ; même activé, rien n'est envoyé tant que l'administrateur n'a pas cliqué. Le jeton de
+7. **Dans l'application** : **actif par défaut** (`URAG_BOUTIQUE_URL=https://ragoria.vercel.app`),
+   sur décision du porteur du projet (décembre 2026), exception au principe des services externes
+   désactivés par défaut, comme l'IA en ligne (ADR-0035) ; `URAG_BOUTIQUE_URL=` (vide) le coupe, et
+   il est toujours coupé en démonstration. À l'ouverture de l'onglet Licence, seul le tarif public
+   est lu ; aucune donnée de l'organisation n'est envoyée tant que l'administrateur n'a pas cliqué. Le jeton de
    la commande reste **côté serveur** ; au retour de SasPay, la licence est récupérée, vérifiée et
    **activée toute seule** (audit `license.order`, puis `license.activate` avec la commande). Si le
    navigateur a été fermé, la commande en attente est reprise à la prochaine ouverture de l'onglet.
