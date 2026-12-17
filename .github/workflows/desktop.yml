@@ -2,18 +2,9 @@
 name: desktop-windows
 
 on:
-  push:
-    paths:
-      - "apps/**"
-      - "services/**"
-      - "core/**"
-      - "connectors/**"
-      - "database/**"
-      - "tools/desktop_smoke.py"
-      - "uv.lock"
-      - "pnpm-lock.yaml"
-      - ".github/workflows/desktop.yml"
-  # Pas de déclencheur pull_request : le push sur la branche suffit (travail Windows long, une seule fois).
+  # À la demande seulement (onglet Actions → desktop-windows → Run workflow) : une compilation
+  # Windows dure 16 à 25 minutes, comptées double sur les minutes Actions d'un dépôt privé.
+  # Lancée à chaque envoi, elle a pris environ les deux tiers des minutes de décembre 2026.
   workflow_dispatch:
 
 permissions:

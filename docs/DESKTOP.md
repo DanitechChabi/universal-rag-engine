@@ -55,8 +55,9 @@ ordinateur reste indexable comme n'importe quel dossier local.
 
 ## 2. Pour l'éditeur
 
-**Construire l'installateur** : automatique dans GitHub Actions (`.github/workflows/desktop.yml`,
-runner `windows-latest`) à chaque modification ; l'installateur est l'artefact
+**Construire l'installateur** : à la demande dans GitHub Actions (`.github/workflows/desktop.yml`,
+runner `windows-latest`, onglet Actions → desktop-windows → « Run workflow ») ; plus à chaque
+modification, pour ménager les minutes Actions (une compilation Windows compte double) ; l'installateur est l'artefact
 `ragoria-windows-installateur` de l'exécution. Le même travail exécute un test de fumée réel
 sous Windows (`tools/desktop_smoke.py`) : base, index, modèles, session locale, arrêt propre.
 
