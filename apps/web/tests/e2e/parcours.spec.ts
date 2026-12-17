@@ -663,9 +663,9 @@ test("licence : état, usage et import signalés à l'administrateur (§17)", as
   await expect(page.getByText("non activée")).toBeVisible();
   await expect(page.getByText(/fonctionne sans limite technique/)).toBeVisible();
   await expect(page.getByText("Utilisateurs actifs")).toBeVisible();
-  // Sans la clé publique de l'éditeur, aucun fichier ne peut être vérifié : l'import est désactivé.
-  await expect(page.getByText(/ne contient pas la clé publique/)).toBeVisible();
-  await expect(page.getByLabel("Fichier de licence")).toBeDisabled();
+  // La clé publique de la boutique est livrée (ADR-0079) : un fichier peut être vérifié hors ligne.
+  await expect(page.getByText(/téléchargé après un achat en ligne/)).toBeVisible();
+  await expect(page.getByLabel("Fichier de licence")).toBeEnabled();
 });
 
 test("licence : achat en ligne, reçu daté avant paiement, retour de SasPay et activation automatique (ADR-0079)", async ({ page }) => {

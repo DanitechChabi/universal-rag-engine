@@ -38,6 +38,7 @@
 | Playwright : achat dans l'application (reçu, plancher d'utilisateurs, retour, activation) et test licence existant | 2/2 |
 | Page `/acheter/` de bout en bout dans Chromium (fonctions réelles, faux SasPay) : reçu, paiement, retour, licence téléchargée et signée, lien de reprise dans un autre navigateur | réussi |
 | Rendu téléphone (393 px) : onglet Licence et page Acheter | vérifié |
+| Site déployé : `/api/boutique` répond (fermée tant que la clé et le prix manquent), `/api/licence-cle` sert une clé publique stable, livrée dans `core/src/urag_core/licence_boutique.pub` ; l'import d'un fichier de licence est désormais actif (Playwright licence 2/2, tests de licence 23 passés) | réussi |
 
 ## Anomalies et points ouverts
 

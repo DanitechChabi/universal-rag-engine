@@ -1471,8 +1471,8 @@ export const t = {
     licenseNoLimit: "sans limite",
     licenseImport: "Activer une licence",
     licenseImportHelp:
-      "Choisissez le fichier de licence fourni par l'éditeur. Sa signature est vérifiée sur ce serveur : aucune connexion à Internet n'est nécessaire.",
-    licenseNoKey: "Cette installation ne contient pas la clé publique de l'éditeur : aucune licence ne peut être vérifiée.",
+      "Choisissez le fichier de licence fourni par l'éditeur ou téléchargé après un achat en ligne. Sa signature est vérifiée sur ce serveur : aucune connexion à Internet n'est nécessaire.",
+    licenseNoKey: "Cette installation ne contient aucune clé publique de vérification : aucune licence ne peut être vérifiée.",
     licenseFile: "Fichier de licence",
     licenseActivated: "Licence activée.",
     licenseActivatedAt: "Activée le",
