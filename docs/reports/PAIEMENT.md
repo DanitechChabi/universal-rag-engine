@@ -32,7 +32,7 @@
 
 | Test | Résultat |
 |---|---|
-| `node --test site/tests/*.test.mjs` (faux SasPay et faux Blob : prix, notification falsifiée ou trop vieille refusée, signature unique, enveloppe présente ou absente, session expirée, périodes) | 6/6 |
+| `node --test site/tests/*.test.mjs` (faux SasPay et faux Blob : prix, notification falsifiée ou trop vieille sans effet, test d’adresse SasPay accepté, signature unique, enveloppe présente ou absente, session expirée, périodes) | 6/6 |
 | `tests/integration/test_paiement.py` (fausse boutique signant avec le vrai code du site exécuté par Node : fermé par défaut, adresse requise, plafond ≥ actifs, jeton chiffré, activation automatique, audit, renouvellement au lendemain, licence de boutique non bornée refusée, démonstration exclue) | réussi |
 | Tests de licences existants (`test_licences_produit.py`, `test_phase8 -k licen`) | 3/3 |
 | Playwright : achat dans l'application (reçu, plancher d'utilisateurs, retour, activation) et test licence existant | 2/2 |

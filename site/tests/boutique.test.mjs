@@ -122,10 +122,10 @@ test("achat, paiement, notification signée, licence signée une seule fois", as
   const ts = String(Math.floor(Date.now() / 1000));
   const sig = crypto.createHmac("sha256", "secret-notif").update(`${ts}.${corps}`).digest("hex");
   const avant = saspay.appels.length;
-  assert.equal((await notification(post(corps, { "x-webhook-timestamp": ts, "x-webhook-signature": sig.replace(/.$/, "0"), "x-webhook-event": "transaction.success" }))).status, 401);
+  assert.equal((await (await notification(post(corps, { "x-webhook-timestamp": ts, "x-webhook-signature": sig.replace(/.$/, (c) => (c === "0" ? "1" : "0")), "x-webhook-event": "transaction.success" }))).json()).recu, false);
   const vieux = String(Number(ts) - 400);
   const sigVieux = crypto.createHmac("sha256", "secret-notif").update(`${vieux}.${corps}`).digest("hex");
-  assert.equal((await notification(post(corps, { "x-webhook-timestamp": vieux, "x-webhook-signature": sigVieux, "x-webhook-event": "transaction.success" }))).status, 401);
+  assert.equal((await (await notification(post(corps, { "x-webhook-timestamp": vieux, "x-webhook-signature": sigVieux, "x-webhook-event": "transaction.success" }))).json()).recu, false);
   assert.equal(saspay.appels.length, avant);
 
   // Notification authentique : la boutique va vérifier et signe

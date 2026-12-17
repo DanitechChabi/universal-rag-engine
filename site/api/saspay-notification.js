@@ -1,5 +1,7 @@
 // Notification SasPay (ADR-0079). Son contenu n'est jamais cru : une notification authentique et
 // récente déclenche seulement la vérification des commandes en attente auprès de SasPay.
+// SasPay vérifie que l'adresse répond avant de l'enregistrer (son secret n'existe pas encore) : un
+// appel non signé reçoit donc une réponse 200 polie, mais ne déclenche jamais rien.
 import { commandesEnAttente, confirmer, reglagesBoutique } from "./_boutique.js";
 import { json } from "./_prospects.js";
 import { notificationValide } from "./_saspay.js";
@@ -13,7 +15,10 @@ export async function POST(request) {
     request.headers.get("x-webhook-signature"),
     reglages.saspay.secret,
   );
-  if (!ok) return json({ erreur: "signature refusée" }, 401);
+  if (!ok) {
+    if (request.headers.get("x-webhook-signature")) console.warn("notification SasPay : signature refusée");
+    return json({ recu: false, motif: "notification non signée ou signature refusée : aucune action" });
+  }
   const evenement = request.headers.get("x-webhook-event") || "";
   if (!evenement.startsWith("transaction.")) return json({ recu: true });
   let verifiees = 0;
@@ -26,4 +31,9 @@ export async function POST(request) {
     }
   }
   return json({ recu: true, verifiees });
+}
+
+// Vérification de disponibilité de l'adresse (tableau de bord SasPay, supervision).
+export function GET() {
+  return json({ service: "notifications SasPay de la boutique Ragoria", methode: "POST signé" });
 }
