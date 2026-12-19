@@ -49,9 +49,9 @@ export function previewAnswer(pr: Pick<Preferences, StyleKey>): { intro: string 
   const simple = pr.niveau === "simple";
   const expert = pr.niveau === "expert";
   const facts = [
-    simple ? "Vous devez prévenir le bailleur 6 mois à l'avance [1]." : expert ? "Le congé est délivré avec un préavis de six mois [1]." : "Le préavis est de 6 mois [1].",
-    simple ? "Envoyez une lettre recommandée avec accusé de réception [1]." : expert ? "Il est notifié par lettre recommandée avec avis de réception [1]." : "Il se donne par lettre recommandée [1].",
-    simple ? "Le départ n'est possible qu'à la fin de chaque période de 3 ans du bail [1]." : expert ? "Il ne prend effet qu'à l'expiration d'une période triennale [1]." : "Il prend effet à la fin d'une période de 3 ans [1].",
+    simple ? "Vous avez droit à 4 jours de congé payé pour votre mariage [1]." : expert ? "Le congé pour événement familial est de quatre jours ouvrables [1]." : "Le congé pour mariage est de 4 jours ouvrables [1].",
+    simple ? "Donnez une copie de l'acte de mariage au service RH [1]." : expert ? "La demande est accompagnée d'une copie de l'acte de mariage [1]." : "Il faut joindre l'acte de mariage à la demande [1].",
+    simple ? "Prenez ces jours dans le mois du mariage [1]." : expert ? "Les jours sont pris dans le mois qui entoure l'événement [1]." : "Ces jours se prennent autour de la date du mariage [1].",
   ];
   const count = pr.longueur === "courte" ? 1 : pr.longueur === "detaillee" ? 3 : 2;
   const intro = pr.ton === "chaleureux" ? p.preview.introWarm : pr.ton === "direct" ? null : p.preview.introNeutral;
@@ -130,7 +130,6 @@ function Personalisation() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   if (!prefs.data) return <div className="settings-skeleton" aria-hidden />;
   const current = draft ?? prefs.data;
-  const agent = agents.data?.items.find((x) => x.id === current.agent) ?? null;
 
   async function save(change: Partial<Preferences>) {
     const next = { ...current, ...change };
@@ -159,9 +158,6 @@ function Personalisation() {
           <h2 id="prefs-title">{m.prefsTitle}</h2>
           <p className="small muted">{m.prefsIntro}</p>
         </header>
-        <p className="portrait" aria-live="polite">
-          <IconSparkle /> <span>{portrait(current, agent?.name ?? null)}</span>
-        </p>
         <div className="personal-grid">
           <div className="personal-controls">
             {STYLE_KEYS.map((key) => (
@@ -506,9 +502,8 @@ export function Settings() {
   return (
     <div className="page settings-page">
       <header className="settings-hero">
-        <p className="settings-kicker">{p.kicker}</p>
         <h1>{p.title}</h1>
-        <p className="muted">{p.greeting(me?.display_name?.split(" ")[0] ?? "")}</p>
+        <p className="muted">{p.intro}</p>
       </header>
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={p.title}>

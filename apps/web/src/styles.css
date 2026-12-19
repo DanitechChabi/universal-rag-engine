@@ -312,6 +312,8 @@ select.input {
 .sidebar { color: var(--sb-text); border-right: 1px solid var(--sb-line); }
 .sidebar .brand-name, .topbar .brand-name { color: var(--sb-strong); }
 .sidebar .brand-tag, .topbar .brand-tag { color: var(--sb-muted); }
+/* Barre du haut sur téléphone : la marque seule, le nom de l'organisation reste dans le menu. */
+.topbar .brand-tag { display: none; }
 .sidebar .icon-btn, .topbar .icon-btn { color: var(--sb-muted); }
 .sidebar .icon-btn:hover, .topbar .icon-btn:hover { background: var(--sb-hover); color: var(--sb-strong); }
 .sidebar .sb-new { background: var(--surface); border-color: var(--sb-line); color: var(--sb-strong); box-shadow: var(--sb-active-shadow); }
@@ -2414,7 +2416,6 @@ tr.is-arrived > td { animation: source-arrived 2.4s var(--ease) 1; }
   content: ""; position: absolute; inset: -40px -20px auto; height: 180px; pointer-events: none; z-index: -1;
   background: radial-gradient(420px 140px at 12% 20%, rgb(233 185 73 / 13%), transparent 70%);
 }
-.settings-kicker { margin: 0 0 4px; font-size: .74rem; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
 .settings-hero h1 { margin: 0 0 4px; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.02em; }
 .settings-hero p { margin: 0; }
 .settings-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -2533,17 +2534,18 @@ tr.is-arrived > td { animation: source-arrived 2.4s var(--ease) 1; }
 
 @media (max-width: 860px) {
   .settings-layout { grid-template-columns: 1fr; gap: 14px; }
-  .settings-nav {
-    top: 0; z-index: 5; flex-direction: row; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 8px 16px;
-    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
-  }
-  .settings-nav::-webkit-scrollbar { display: none; }
-  .settings-nav button { flex: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); }
+  /* Toutes les sections visibles d'un coup d'œil : les pastilles passent à la ligne au lieu de déborder. */
+  .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .settings-nav button { flex: 0 1 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
   .settings-nav button[aria-current="page"] { border-color: transparent; }
   .personal-grid { grid-template-columns: 1fr; }
   .live-preview { position: static; }
 }
 @media (max-width: 520px) {
+  .settings-hero { padding: 2px 0 14px; }
+  .settings-hero h1 { font-size: 1.55rem; }
+  .settings-hero p { font-size: .92rem; }
+  .settings-nav button { padding: 7px 12px; font-size: .9rem; }
   .settings-card { padding: 16px; border-radius: 16px; }
   .profile-card { flex-direction: column; text-align: center; }
   .role-chips { justify-content: center; }

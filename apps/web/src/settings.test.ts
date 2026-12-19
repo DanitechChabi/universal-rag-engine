@@ -17,16 +17,16 @@ describe("aperçu vivant (ADR-0069)", () => {
   it("suit le ton et le niveau", () => {
     expect(previewAnswer({ ...none, ton: "direct" }).intro).toBeNull();
     expect(previewAnswer({ ...none, ton: "chaleureux" }).outro).not.toBeNull();
-    expect(previewAnswer({ ...none, niveau: "simple" }).points[0]).toContain("Vous devez prévenir");
-    expect(previewAnswer({ ...none, niveau: "expert" }).points[0]).toContain("congé");
+    expect(previewAnswer({ ...none, niveau: "simple" }).points[0]).toContain("Vous avez droit");
+    expect(previewAnswer({ ...none, niveau: "expert" }).points[0]).toContain("ouvrables");
   });
 });
 
 describe("portrait de réponse", () => {
   it("dit les réglages en une phrase", () => {
-    expect(portrait(none, null)).toBe("Ragoria vous répond avec ses réglages par défaut.");
+    expect(portrait(none, null)).toBe("Réglages d'origine : vous n'avez rien changé.");
     expect(portrait({ ...none, longueur: "courte", ton: "direct" }, null)).toBe(
-      "Ragoria vous répond en allant à l'essentiel et sur un ton direct.",
+      "L'assistant vous répond en allant à l'essentiel et sur un ton direct.",
     );
     expect(portrait(none, "Juriste")).toContain("l'agent « Juriste »");
   });
