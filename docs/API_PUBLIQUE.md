@@ -17,7 +17,8 @@ Dans Ragoria : **Administration → API → Nouvelle clé** (administrateur de l
   pourra lire.
 
 La clé (`rgr_…`) n'est affichée qu'une fois. Gardez-la côté serveur : jamais dans une page web ou une
-application mobile distribuée.
+application mobile distribuée. L'API n'autorise pas les appels directs depuis un navigateur d'une autre
+origine (pas d'en-têtes CORS) : passez par votre serveur.
 
 ## 2. Authentification
 
@@ -147,6 +148,9 @@ confondues. **Une question qui n'aboutit pas est rendue au quota.**
 | Gratuit | 100 | 5 | 2 |
 | Particulier | 2 000 | 30 | 5 |
 | Entreprise | sur devis (50 000 par défaut) | sur devis (120) | sur devis (50) |
+
+L'offre de l'organisation est posée par l'exploitant de l'installation (commande
+`urag-admin offre-api`), ou vient de la licence ; sinon, Gratuit.
 
 En-têtes renvoyés : `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (secondes avant la
 minute suivante), `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset` (date de remise à zéro).

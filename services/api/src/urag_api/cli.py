@@ -148,6 +148,52 @@ def cmd_online_ai(args) -> None:
     )
 
 
+def set_api_plan(url: str, org_slug: str, plan: str | None, **custom: int) -> dict:
+    """Offre de l'API publique d'une organisation (ADR-0084), posée par l'exploitant : ``plan`` vide ou
+    « aucune » revient à la licence ou à Gratuit ; les valeurs sur devis ne valent que pour Entreprise."""
+    import json
+
+    from urag_core.api_plans import LIMITS, PLAN_SETTING, PLANS
+
+    if plan not in (None, "aucune") and plan not in PLANS:
+        raise SystemExit(f"offre inconnue : {plan} (gratuit, particulier, entreprise ou aucune)")
+    custom = {k: v for k, v in custom.items() if v is not None}
+    if custom and plan != "entreprise":
+        raise SystemExit("seule l'offre entreprise accepte des quotas sur devis")
+    for name, value in custom.items():
+        low, high = LIMITS[name]
+        if not low <= value <= high:
+            raise SystemExit(f"{name} doit être entre {low} et {high}")
+    with create_engine(url).begin() as conn:
+        org_id = conn.execute(
+            text("SELECT id FROM organizations WHERE slug = :s"), {"s": org_slug}
+        ).scalar_one_or_none()
+        if org_id is None:
+            raise SystemExit(f"organisation introuvable : {org_slug}")
+        if plan in (None, "aucune"):
+            conn.execute(text("DELETE FROM settings WHERE org_id = :o AND key = :k"), {"o": org_id, "k": PLAN_SETTING})
+        else:
+            conn.execute(
+                text("""INSERT INTO settings (org_id, key, value) VALUES (:o, :k, CAST(:v AS jsonb))
+                        ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()"""),
+                {"o": org_id, "k": PLAN_SETTING, "v": json.dumps({"plan": plan, **custom})},
+            )
+        conn.execute(
+            text("""INSERT INTO audit_log (org_id, action, details)
+                    VALUES (:o, 'api.plan', CAST(:d AS jsonb))"""),
+            {"o": org_id, "d": json.dumps({"offre": plan, "par": "exploitant", **custom})},
+        )
+    return {"org_id": org_id, "plan": plan, **custom}
+
+
+def cmd_api_plan(args) -> None:
+    done = set_api_plan(
+        admin_url(args), args.org_slug, args.offre, monthly_requests=args.requetes_par_mois,
+        per_minute=args.appels_par_minute, max_keys=args.cles,
+    )  # fmt: skip
+    print(f"offre de l'API pour {args.org_slug} : {done['plan']}")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="urag-admin")
     p.add_argument("--admin-url")
@@ -172,6 +218,13 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("ia-en-ligne", help="activer l'IA en ligne d'Archivexa (organisations en attente)")
     s.add_argument("--master-key-file")
     s.set_defaults(func=cmd_online_ai)
+    s = sub.add_parser("offre-api", help="offre de l'API publique d'une organisation (ADR-0084)")
+    s.add_argument("org_slug")
+    s.add_argument("offre", help="gratuit, particulier, entreprise, ou aucune (licence ou Gratuit)")
+    s.add_argument("--requetes-par-mois", type=int)
+    s.add_argument("--appels-par-minute", type=int)
+    s.add_argument("--cles", type=int)
+    s.set_defaults(func=cmd_api_plan)
     args = p.parse_args(argv)
     args.func(args)
 

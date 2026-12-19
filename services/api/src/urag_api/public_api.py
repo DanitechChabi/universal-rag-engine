@@ -170,7 +170,9 @@ class Citation(BaseModel):
     document_id: str | None = Field(description="Document cité (null pour une source web)")
     title: str
     source: str | None = Field(description="Source du document (connecteur) ou site web")
-    pages: str | None = Field(description="Pages citées, par exemple « page 3 » ou « pages 3-4 » ; null sans pagination")
+    pages: str | None = Field(
+        description="Pages citées, par exemple « page 3 » ou « pages 3-4 » ; null sans pagination"
+    )
     excerpt: str = Field(description="Extrait cité, 600 caractères au plus")
     version: str | None = None
     warning: str | None = Field(default=None, description="Extrait issu d'une page mal reconnue, ou document incomplet")

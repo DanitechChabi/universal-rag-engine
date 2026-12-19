@@ -364,7 +364,21 @@ def test_offres_quotas_et_debit(env):
     assert usage["organization"]["remaining"] == 1
     assert c.post(f"{API}/questions", headers=_auth(k1), json={"question": "Congés annuels ?"}).status_code == 200
 
-    # 5. Offre posée par la licence (fonction api:particulier) quand aucun réglage ne la fixe.
+    # 5. Commande de l'exploitant : offre posée puis retirée.
+    from urag_api.cli import set_api_plan
+
+    slug = None
+    with env["admin"].connect() as db:
+        slug = db.execute(text("SELECT slug FROM organizations WHERE id = :o"), {"o": env["org"]}).scalar_one()
+    set_api_plan(env["database"]["admin_url"], slug, "entreprise", monthly_requests=123456)
+    plan = c.get("/api/v1/admin/api/plan", headers=h).json()
+    assert plan["plan"] == "entreprise" and plan["monthly_requests"] == 123456 and plan["source"] == "reglage"
+    with pytest.raises(SystemExit):
+        set_api_plan(env["database"]["admin_url"], slug, "gratuit", monthly_requests=5)
+    set_api_plan(env["database"]["admin_url"], slug, "aucune")
+    assert c.get("/api/v1/admin/api/plan", headers=h).json()["plan"] == "gratuit"
+
+    # 6. Offre posée par la licence (fonction api:particulier) quand aucun réglage ne la fixe.
     _plan(env, None)
     with env["state"].db.org(uuid.UUID(str(env["org"]))) as conn:
         from urag_core.api_plans import resolve_plan

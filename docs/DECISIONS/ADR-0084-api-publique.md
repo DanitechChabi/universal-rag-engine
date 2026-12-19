@@ -51,7 +51,9 @@ toute l'administration, et son schéma OpenAPI n'est publié qu'en développemen
    L'offre vient, dans l'ordre : du réglage `api.plan` posé par le **super-administrateur** de
    l'installation (Archivexa pour l'hébergement ; seules les valeurs de l'offre Entreprise sont
    réglables), de la **licence signée** (fonction `api:particulier` ou `api:entreprise`), sinon
-   Gratuit. Le décompte est sérialisé par organisation (verrou consultatif) : deux appels simultanés
+   Gratuit. L'exploitant pose l'offre d'une organisation par la commande
+   `urag-admin offre-api <organisation> <offre> [--requetes-par-mois N --appels-par-minute N --cles N]`
+   (ou `aucune` pour revenir à la licence). Le décompte est sérialisé par organisation (verrou consultatif) : deux appels simultanés
    ne dépassent jamais le quota.
 6. **Une question qui n'aboutit pas est rendue** : modèle indisponible, erreur interne ou coupure du
    client avant la fin de la réponse, la requête est retirée du quota. On ne paie que les réponses
