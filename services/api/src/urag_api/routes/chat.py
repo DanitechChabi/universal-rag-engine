@@ -438,7 +438,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         }
         cites = conn.execute(
             text("""
-            SELECT c.message_id, c.rank, c.document_id, c.version_id, c.page_start, c.page_end, c.excerpt, d.title,
+            SELECT c.message_id, c.rank, c.document_id, c.version_id, c.page_start, c.page_end, c.excerpt, c.also_in,
+                   d.title,
                    d.source_modified_at, s.name AS source_name, v.warnings,
                    (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) AND d.acl_status = 'complete'
                     AND d.deleted_at IS NULL) AS accessible
@@ -448,6 +449,22 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
             {"keys": list(scope.keys), "ids": [str(m.id) for m in messages]},
         ).all()
         counts = version_counts(conn, [c.document_id for c in cites if c.accessible])
+        # « Aussi dans » (ADR-0080) : titres relus avec les droits actuels du lecteur ; un document
+        # devenu inaccessible disparaît simplement de la liste.
+        twin_ids = sorted({str(d) for c in cites if c.accessible for d in (c.also_in or ())})
+        twins = (
+            {
+                r.id: r.title
+                for r in conn.execute(
+                    text("""SELECT d.id, d.title FROM documents d WHERE d.id = ANY(CAST(:ids AS uuid[]))
+                        AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))
+                        AND d.acl_status = 'complete' AND d.deleted_at IS NULL"""),
+                    {"keys": list(scope.keys), "ids": twin_ids},
+                )
+            }
+            if twin_ids
+            else {}
+        )
         # Relevé d'une comparaison de versions : montré seulement si le document est encore accessible.
         compared = {
             m.id: m.analysis["document"]["id"]
@@ -478,6 +495,9 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "modified": c.source_modified_at.date().isoformat() if c.accessible and c.source_modified_at else None,
                 "warning": passage_warning(c.warnings, c.page_start, c.page_end) if c.accessible else None,
                 "accessible": c.accessible,
+                "also_in": [
+                    {"document_id": str(d), "title": twins[d]} for d in (c.also_in or ()) if c.accessible and d in twins
+                ],
                 "versions": counts.get(c.document_id, 1) if c.accessible else 1,
                 **(
                     {"version_tag": "ancienne" if str(c.version_id) == older[c.message_id] else "actuelle"}

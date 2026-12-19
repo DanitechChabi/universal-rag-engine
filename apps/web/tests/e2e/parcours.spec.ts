@@ -2255,3 +2255,35 @@ test("visite guidée : l'écran réel pas à pas, puis une vraie première quest
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("sources : un passage présent dans plusieurs documents nomme les autres, avec un lien (ADR-0080)", async ({ page }) => {
+  await page.route("**/api/v1/chat", async (route) => {
+    const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+    const cid = "00000000-0000-4000-8000-000000000080";
+    const citation = {
+      rank: 1, document_id: "20000000-0000-4000-8000-000000000001", title: "Contrat Delta", source: "Contrats",
+      pages: "p. 1", excerpt: "Le délai de préavis est fixé à trois mois.", modified: "2026-11-02", inferred: false,
+      accessible: true, also_in: [{ document_id: "20000000-0000-4000-8000-000000000002", title: "Copie du contrat Delta" }],
+    };  // prettier-ignore
+    const parts = [
+      sse("meta", { message_id: "10000000-0000-4000-8000-000000000080", conversation_id: cid, model: { id: "m", name: "Modèle local", locality: "local" } }),
+      sse("sources", { candidates: 1 }),
+      sse("token", { text: "Le préavis est de trois mois [1]." }),
+      sse("citations", { items: [citation] }),
+      sse("done", { insufficient: false, answer: "Le préavis est de trois mois [1]." }),
+    ];
+    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: parts.join("") });
+  });
+  await page.route("**/api/v1/conversations/00000000-0000-4000-8000-000000000080", (route) =>
+    route.fulfill({ json: { id: "00000000-0000-4000-8000-000000000080", title: "Préavis", messages: [] } }),
+  );
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le délai de préavis du contrat Delta ?");
+  await answer.getByRole("button", { name: /Source 1/ }).click();
+  const sources = page.getByRole("complementary", { name: "Sources" });
+  await expect(sources).toContainText("Même passage aussi dans : Copie du contrat Delta");
+  await expect(sources.getByRole("link", { name: "Copie du contrat Delta" })).toHaveAttribute(
+    "href",
+    /\/documents\/20000000-0000-4000-8000-000000000002\/open$/,
+  );
+});

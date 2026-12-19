@@ -10,6 +10,8 @@ export type Citation = {
   accessible?: boolean;
   inferred?: boolean;
   warning?: string | null;
+  // Autres documents contenant le même passage (ADR-0080) : relus avec les droits du lecteur.
+  also_in?: { document_id: string; title: string }[];
   source?: string | null;
   version?: string | null;
   modified?: string | null;

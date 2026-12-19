@@ -7,7 +7,9 @@
 4. Relecture des passages retenus dans ``searchable_chunks`` : revérifie version
    courante, suppression et droits (un retard de Qdrant ne peut qu'exclure).
 5. Revérification auprès de la source (droits effectifs) quand elle le permet.
-6. Reclassement facultatif des premiers candidats autorisés (ADR-0021) ; sommaires et index
+6. Passages en double retirés (ADR-0080) : un même texte présent dans plusieurs documents
+   n'occupe qu'une place, et le passage gardé indique les autres documents qui le contiennent.
+7. Reclassement facultatif des premiers candidats autorisés (ADR-0021) ; sommaires et index
    placés après les passages de contenu.
 
 Admission : ``Retriever.admit()`` limite le nombre de recherches simultanées par processus. Les
@@ -21,6 +23,7 @@ from __future__ import annotations
 import dataclasses
 import re
 import threading
+import unicodedata
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -66,6 +69,8 @@ class Passage:
     context: str | None = None  # titre et date du document (ADR-0021)
     navigational: bool = False  # sommaire, table des matières, index : placé après le contenu
     warning: str | None = None  # document illisible ou incomplet (§8.2), à signaler avec le passage
+    # Autres documents contenant le même passage (ADR-0080), déjà autorisés : (identifiant, titre).
+    also_in: tuple[tuple[uuid.UUID, str], ...] = ()
 
 
 def rrf(rankings: dict[str, list[uuid.UUID]], k: int = RRF_K) -> list[tuple[uuid.UUID, float, tuple[str, ...]]]:
@@ -137,6 +142,56 @@ def cover(passages: list[Passage], groups: list[list[uuid.UUID]]) -> list[Passag
             seen.add(p.chunk_id)
             out.append(p)
     return out
+
+
+# Doublons (ADR-0080) : même texte à la casse, aux accents, à la ponctuation et aux espaces près, ou
+# presque même texte (mots communs ≥ 90 %, longueurs voisines). En dessous de 12 mots, seul le texte
+# identique compte : deux titres courts peuvent se ressembler sans dire la même chose.
+DUPLICATE_SHARE = 0.9
+DUPLICATE_MIN_WORDS = 12
+
+
+def _words(text_: str) -> list[str]:
+    plain = unicodedata.normalize("NFKD", text_).encode("ascii", "ignore").decode().lower()
+    return re.findall(r"[a-z0-9]+", plain)
+
+
+def same_passage(a: list[str], b: list[str]) -> bool:
+    if a == b:
+        return True
+    if min(len(a), len(b)) < DUPLICATE_MIN_WORDS or min(len(a), len(b)) < DUPLICATE_SHARE * max(len(a), len(b)):
+        return False
+    sa, sb = set(a), set(b)
+    return len(sa & sb) >= DUPLICATE_SHARE * len(sa | sb)
+
+
+def deduplicate(passages: list[Passage], across_documents: bool = True) -> list[Passage]:
+    """Garde, dans l'ordre, le premier de chaque groupe de passages identiques (ADR-0080).
+
+    Un double dans le même document (pied de page, clause répétée) est simplement retiré. Un double dans
+    un autre document est retiré et ce document est noté dans ``also_in`` du passage gardé : la réponse
+    peut dire que l'information figure dans plusieurs documents. Avec ``across_documents=False``
+    (comparaison de documents désignés), seuls les doubles d'un même document sont retirés.
+    N'opère que sur des passages déjà autorisés : rien n'est ajouté, aucun droit n'est élargi.
+    """
+    kept: list[tuple[Passage, list[str]]] = []
+    for p in passages:
+        words = _words(p.text)
+        twin = next(
+            (
+                i
+                for i, (k, kw) in enumerate(kept)
+                if (across_documents or k.document_id == p.document_id) and same_passage(kw, words)
+            ),
+            None,
+        )
+        if twin is None:
+            kept.append((p, words))
+            continue
+        k, kw = kept[twin]
+        if p.document_id != k.document_id and all(d != p.document_id for d, _ in k.also_in):
+            kept[twin] = (dataclasses.replace(k, also_in=(*k.also_in, (p.document_id, p.title))), kw)
+    return [k for k, _ in kept]
 
 
 class SearchBusy(RuntimeError):
@@ -333,6 +388,8 @@ class Retriever:
         if self.late_check and passages:
             allowed = late_check(conn, scope, list(dict.fromkeys(p.document_id for p in passages)))
             passages = [p for p in passages if p.document_id in allowed]
+        # Avant le reclassement : un double ne coûte ni calcul ni place parmi les passages transmis.
+        passages = deduplicate(passages, across_documents=len(filters.document_ids) <= 1)
         if self.reranker is not None and len(passages) > 1:
             passages = self.rerank(query, passages)
         if groups:

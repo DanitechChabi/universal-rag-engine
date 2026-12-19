@@ -1554,6 +1554,19 @@ function Evidence({
               {a.warning(c.warning)}
             </p>
           )}
+          {!!c.also_in?.length && (
+            <p className="source-twins small">
+              {a.alsoIn(c.also_in.length)}{" "}
+              {c.also_in.map((d, i) => (
+                <span key={d.document_id}>
+                  {i > 0 && ", "}
+                  <a href={openHref(API, d.document_id, null)} target="_blank" rel="noopener noreferrer">
+                    {d.title}
+                  </a>
+                </span>
+              ))}
+            </p>
+          )}
           {c.excerpt && <blockquote className="excerpt">{c.excerpt}</blockquote>}
           <div className="source-actions">
             {c.web && c.url ? (

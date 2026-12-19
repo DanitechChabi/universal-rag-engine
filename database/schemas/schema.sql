@@ -519,6 +519,7 @@ CREATE TABLE citations (
     page_start   integer,
     page_end     integer,
     excerpt      text NOT NULL,
+    also_in      uuid[] NOT NULL DEFAULT '{}',  -- autres documents contenant le même passage (ADR-0080)
     UNIQUE (message_id, rank),
     FOREIGN KEY (org_id, message_id)  REFERENCES messages(org_id, id)  ON DELETE CASCADE,
     FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE,

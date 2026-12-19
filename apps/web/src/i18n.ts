@@ -903,6 +903,7 @@ export const t = {
     unavailableHint: "Un administrateur peut choisir l'IA locale dans Administration → Intelligence artificielle.",
     busy: "Le serveur traite déjà beaucoup de questions. Réessayez dans un instant.",
     warning: (detail: string) => `Attention : ${detail}.`,
+    alsoIn: (n: number) => (n === 1 ? "Même passage aussi dans :" : `Même passage aussi dans ${n} autres documents :`),
     reworked: "Réponse précédente retravaillée, à partir des mêmes sources.",
     unread: (n: number) =>
       n > 1

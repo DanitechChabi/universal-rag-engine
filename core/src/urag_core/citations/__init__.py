@@ -43,6 +43,8 @@ def build_context(passages: list[Passage]) -> str:
         )
         if p.warning:
             head += f" — AVERTISSEMENT : {p.warning}"
+        if p.also_in:
+            head += " — même passage aussi dans : " + ", ".join(t for _, t in p.also_in)
         parts.append(f"[{n}] {neutralize(head)}\n{OPEN}\n{neutralize(p.text)}\n{CLOSE}")
     return "\n\n".join(parts)
 

@@ -1753,6 +1753,7 @@ class RagOrchestrator:
                         "version": c.passage.source_version,
                         "inferred": c.inferred,
                         "warning": c.passage.warning,
+                        "also_in": [{"document_id": str(d), "title": t} for d, t in c.passage.also_in],
                         "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
                         "versions": counts.get(c.passage.document_id, 1),
                         **(
@@ -1841,8 +1842,8 @@ class RagOrchestrator:
                 conn.execute(
                     text("""
                     INSERT INTO citations (org_id, message_id, rank, chunk_id, document_id, version_id,
-                                           page_start, page_end, excerpt)
-                    VALUES (:o, :m, :r, :ch, :d, :v, :ps, :pe, :ex)"""),
+                                           page_start, page_end, excerpt, also_in)
+                    VALUES (:o, :m, :r, :ch, :d, :v, :ps, :pe, :ex, CAST(:al AS uuid[]))"""),
                     {
                         "o": org_id,
                         "m": message_id,
@@ -1853,6 +1854,7 @@ class RagOrchestrator:
                         "ps": c.passage.page_start,
                         "pe": c.passage.page_end,
                         "ex": c.passage.text[:2000],
+                        "al": [str(d) for d, _ in c.passage.also_in],
                     },
                 )
             conn.execute(text("UPDATE conversations SET updated_at = now() WHERE id = :c"), {"c": conversation_id})
@@ -2213,6 +2215,7 @@ class RagOrchestrator:
                         "version": c.passage.source_version,
                         "inferred": False,
                         "warning": c.passage.warning,
+                        "also_in": [{"document_id": str(d), "title": t} for d, t in c.passage.also_in],
                         "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
                     }
                     for c in citations

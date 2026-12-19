@@ -83,5 +83,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0077](ADR-0077-compte-de-service-demo-au-demarrage.md) | Démonstration : compte de service remis en état à chaque démarrage, demande du visiteur jamais perdue | acceptée |
 | [ADR-0078](ADR-0078-visite-guidee.md) | Visite guidée sur l'interface réelle, terminée par une vraie réponse sourcée sur un document de l'utilisateur | acceptée |
 | [ADR-0079](ADR-0079-paiement-saspay.md) | Paiement en ligne par SasPay : boutique Archivexa, confirmation par vérification du statut, licence signée bornée, jours qui se suivent | acceptée |
+| [ADR-0080](ADR-0080-passages-en-double.md) | Passages en double : une seule place parmi les extraits, les autres documents nommés (corroboration visible, droits relus dans l'historique) | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.
