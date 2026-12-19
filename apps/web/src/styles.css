@@ -2913,3 +2913,13 @@ select.input, :where(select):not(.reglages-input) {
 .shop-done { border-color: var(--gold); }
 .shop .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .shop-done .btn { justify-self: start; }
+
+/* Clés d'API (ADR-0084) : quota du mois, portée d'une clé avant création */
+.api-meter { display: grid; gap: 6px; }
+.api-meter-bar { height: 8px; border-radius: 999px; background: var(--ok-soft); overflow: hidden; }
+.api-meter-bar span { display: block; height: 100%; background: var(--ok); border-radius: inherit; transition: width .3s var(--ease); }
+.api-meter-bar span.is-high { background: var(--amber); }
+.api-reach { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; background: var(--ok-soft); }
+.api-reach-error { color: var(--danger, #b42318); }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin-top: 6px; }
+tr.is-muted td { opacity: .6; }

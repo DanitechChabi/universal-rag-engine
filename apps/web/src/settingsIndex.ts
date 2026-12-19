@@ -15,7 +15,7 @@ export const FAMILIES: { id: Family; label: string }[] = [
 ];
 
 /** Onglets de l'administration, rangés par famille (dans l'ordre d'affichage). */
-export const ADMIN_TABS: { id: string; key: "users" | "groups" | "identities" | "signIn" | "spaces" | "settings" | "ai" | "jobs" | "backups" | "license"; family: Family }[] = [
+export const ADMIN_TABS: { id: string; key: "users" | "groups" | "identities" | "signIn" | "spaces" | "settings" | "ai" | "jobs" | "backups" | "license" | "api"; family: Family }[] = [
   { id: "utilisateurs", key: "users", family: "personnes" },
   { id: "groupes", key: "groups", family: "personnes" },
   { id: "correspondances", key: "identities", family: "personnes" },
@@ -26,6 +26,7 @@ export const ADMIN_TABS: { id: string; key: "users" | "groups" | "identities" | 
   { id: "taches", key: "jobs", family: "systeme" },
   { id: "sauvegardes", key: "backups", family: "systeme" },
   { id: "licence", key: "license", family: "systeme" },
+  { id: "api", key: "api", family: "systeme" },
 ];
 
 export type Setting = {
@@ -67,6 +68,8 @@ export const SETTINGS: Setting[] = [
   { id: "sauvegardes", family: "systeme", tab: "sauvegardes", title: "Sauvegardes", hint: "Dernière sauvegarde et vérification", words: "sauvegarde backup restauration copie securite donnees" },
   { id: "licence", family: "systeme", tab: "licence", title: "Licence", hint: "Votre abonnement et sa date de fin", words: "licence abonnement expiration validite contrat" },
   { id: "activer-licence", family: "systeme", tab: "licence", title: "Activer une licence", hint: "Importer le fichier de licence reçu", words: "activer licence fichier importer cle renouveler" },
+  { id: "api", family: "systeme", tab: "api", title: "API Ragoria", hint: "Offre, quota du mois et adresse de l'API", words: "api developpeur integration logiciel application quota offre requetes curl rest" },
+  { id: "cles-api", family: "systeme", tab: "api", title: "Clés d'API", hint: "Brancher vos propres logiciels, révoquer une clé", words: "cle api token jeton developpeur integration revoquer brancher logiciel application" },
   { id: "preferences", family: "compte", title: "Comment l'assistant vous répond", hint: "Longueur, présentation, ton, niveau : pour vous seul", words: "preferences personnalisation personnaliser longueur courte detaillee presentation listes paragraphes ton style chaleureux direct niveau simple expert jargon" },
   { id: "agent-defaut", family: "compte", title: "Mon agent par défaut", hint: "L'agent de chaque nouvelle conversation", words: "agent defaut accueil assistant choisir nouvelle conversation" },
   { id: "theme", family: "compte", title: "Thème clair ou sombre", hint: "Apparence de Ragoria sur cet appareil", words: "theme apparence clair sombre nuit couleur mode" },
