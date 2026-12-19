@@ -15,11 +15,12 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from urag_core.config import get_settings
 
-from . import metrics
+from . import metrics, public_api
 from .routes import (
     admin,
     agents,
     ai_admin,
+    api_keys,
     audit,
     auth,
     chat,
@@ -44,6 +45,7 @@ from .routes import (
 from .state import AppState
 
 API_PREFIX = "/api/v1"
+PUBLIC_PREFIX = public_api.PREFIX
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STRICT_CSP = "default-src 'self'; img-src 'self'; frame-ancestors 'none'"
 # Interface web servie par l'API en mode Desktop (ADR-0033) : même politique que Caddy en Server.
@@ -62,26 +64,8 @@ DOCS_CSP = (
 logger = logging.getLogger("urag.api")
 
 
-def create_app(state: AppState, warm: bool = False) -> FastAPI:
-    @asynccontextmanager
-    async def lifespan(_app: FastAPI):
-        if warm:
-            # Modèles chargés avant d'accepter des requêtes : la première question n'attend pas
-            # leur chargement (≈ 15 s mesurées) ; la sonde de santé n'est verte qu'après.
-            await asyncio.to_thread(state.warm_up)
-        yield
-
-    docs = state.settings.api_docs
-    web_dir = state.settings.web_dir
-    app = FastAPI(
-        title="Universal RAG Engine",
-        version="0.1.0",
-        openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
-        docs_url=None,
-        redoc_url=None,
-        lifespan=lifespan,
-    )
-    app.state.urag = state
+def install_problem_handlers(app: FastAPI) -> None:
+    """Erreurs au format RFC 9457 : même forme pour l'API de l'application et l'API publique."""
 
     @app.exception_handler(HTTPException)
     async def problem_handler(request: Request, exc: HTTPException):  # RFC 9457
@@ -124,6 +108,30 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
             },
         )
 
+
+def create_app(state: AppState, warm: bool = False) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if warm:
+            # Modèles chargés avant d'accepter des requêtes : la première question n'attend pas
+            # leur chargement (≈ 15 s mesurées) ; la sonde de santé n'est verte qu'après.
+            await asyncio.to_thread(state.warm_up)
+        yield
+
+    docs = state.settings.api_docs
+    web_dir = state.settings.web_dir
+    app = FastAPI(
+        title="Universal RAG Engine",
+        version="0.1.0",
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
+        docs_url=None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
+    app.state.urag = state
+
+    install_problem_handlers(app)
+
     @app.exception_handler(scim.ScimError)
     async def scim_handler(request: Request, exc: scim.ScimError):  # RFC 7644 §3.12
         return scim.scim_error_response(exc)
@@ -134,7 +142,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         path = request.url.path
-        if path == f"{API_PREFIX}/docs":
+        if path in (f"{API_PREFIX}/docs", f"{PUBLIC_PREFIX}/docs"):
             csp = DOCS_CSP
         elif web_dir is not None and not path.startswith("/api/"):
             csp = WEB_CSP
@@ -182,8 +190,11 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         workflows.router,
         scim.router,
         tour.router,
+        api_keys.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
+    # API publique (ADR-0084) : application à part, son propre schéma OpenAPI toujours publié.
+    app.mount(PUBLIC_PREFIX, public_api.create_public_app(state, install_problem_handlers, STATIC_DIR))
     if state.settings.mode == "desktop" and state.settings.desktop_secret is not None:
         app.include_router(desktop.router, prefix=API_PREFIX)
 

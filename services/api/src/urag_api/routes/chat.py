@@ -247,6 +247,7 @@ def conversations(
                     FROM conversations c
                     LEFT JOIN agents a ON a.id = c.agent_id AND {VISIBLE}
                     WHERE c.user_id = :u AND c.deleted_at IS NULL
+                      AND c.api_key_id IS NULL  -- conversations des clés d'API (ADR-0084) : hors historique
                       AND (CAST(:q AS text) IS NULL
                            OR c.title ILIKE :like ESCAPE '\\'
                            OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.role = 'user'
