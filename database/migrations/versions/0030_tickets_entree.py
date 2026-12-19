@@ -1,4 +1,4 @@
-"""Citations : autres documents contenant le même passage (ADR-0082).
+"""Tickets d'entrée : connexion en un geste au compte de démonstration créé par le site (ADR-0082).
 
 Revision ID: 0030
 Revises: 0029
@@ -15,7 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    sql = Path(__file__).resolve().parents[1] / "sql" / "0030_citations_aussi_dans.sql"
+    sql = Path(__file__).resolve().parents[1] / "sql" / "0030_tickets_entree.sql"
     op.execute(sql.read_text(encoding="utf-8"))
 
 

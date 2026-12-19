@@ -461,7 +461,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
             {"keys": list(scope.keys), "ids": [str(m.id) for m in messages]},
         ).all()
         counts = version_counts(conn, [c.document_id for c in cites if c.accessible])
-        # « Aussi dans » (ADR-0082) : titres relus avec les droits actuels du lecteur ; un document
+        # « Aussi dans » (ADR-0083) : titres relus avec les droits actuels du lecteur ; un document
         # devenu inaccessible disparaît simplement de la liste.
         twin_ids = sorted({str(d) for c in cites if c.accessible for d in (c.also_in or ())})
         twins = (

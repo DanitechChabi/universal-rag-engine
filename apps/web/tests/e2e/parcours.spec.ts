@@ -2256,7 +2256,7 @@ test("visite guidée : l'écran réel pas à pas, puis une vraie première quest
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("sources : un passage présent dans plusieurs documents nomme les autres, avec un lien (ADR-0082)", async ({ page }) => {
+test("sources : un passage présent dans plusieurs documents nomme les autres, avec un lien (ADR-0083)", async ({ page }) => {
   await page.route("**/api/v1/chat", async (route) => {
     const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
     const cid = "00000000-0000-4000-8000-000000000080";

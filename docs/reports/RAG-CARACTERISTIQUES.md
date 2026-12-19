@@ -20,7 +20,7 @@ Chaque caractéristique a été vérifiée dans le code, pas seulement dans la d
 | 9 | Reclassement (cross-encoder) | bge-reranker-v2-m3 local, après le contrôle des droits | `core/rerank` (ADR-0021) |
 | 10 | Transformation de la question | Question de suite reformulée en question autonome ; découpage par période citée ; sous-questions de la recherche approfondie | `RagOrchestrator.standalone_question`, `retrieval/periodes.py` (ADR-0044), ADR-0061 |
 | 11 | Filtrage des droits pendant la recherche | Clés d'accès + RLS par organisation, revérification auprès de la source | `core/permissions`, `searchable_chunks` |
-| 12 | **Dédoublonnage du contexte** | **Absent → intégré** (voir plus bas) | `retrieval.deduplicate` (ADR-0082) |
+| 12 | **Dédoublonnage du contexte** | **Absent → intégré** (voir plus bas) | `retrieval.deduplicate` (ADR-0083) |
 | 13 | Diversité des sources | Documents alternés pour comparer et chercher des contradictions | `rag.diversify` |
 | 14 | Contexte borné et cloisonné | Extraits numérotés, encadrés comme données, délimiteurs neutralisés | `citations.build_context` |
 | 15 | Génération ancrée | Le modèle ne répond qu'à partir des extraits | `rag.SYSTEM_PROMPT` |
@@ -32,7 +32,7 @@ Chaque caractéristique a été vérifiée dans le code, pas seulement dans la d
 | 21 | Retour des utilisateurs | 👍/👎 sur chaque réponse | ADR-0028 |
 | 22 | Réponse en flux | SSE, annulable | ADR-0023 |
 
-## Ce qui a été intégré : le dédoublonnage du contexte (ADR-0082)
+## Ce qui a été intégré : le dédoublonnage du contexte (ADR-0083)
 
 Quand le même texte est indexé dans plusieurs documents (copie d'archives, note diffusée dans deux
 espaces, clause reprise d'un contrat à l'autre), les copies occupaient plusieurs des 6 places
@@ -49,7 +49,7 @@ transmises au modèle. Désormais :
 
 Fichiers : `core/src/urag_core/retrieval/__init__.py`, `core/src/urag_core/citations/__init__.py`,
 `core/src/urag_core/rag/__init__.py`, `services/api/src/urag_api/routes/chat.py`,
-`database/schemas/schema.sql`, `database/migrations/{sql,versions}/0030_*`,
+`database/schemas/schema.sql`, `database/migrations/{sql,versions}/0031_*`,
 `apps/web/src/{chat.ts,i18n.ts,styles.css,pages/Assistant.tsx}`.
 
 ## Tests exécutés

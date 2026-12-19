@@ -681,14 +681,18 @@ body.dlm-lock { overflow: hidden; }
 .dlm-done h3 { font-size: 22px; letter-spacing: -0.022em; }
 .dlm-done > p { margin-top: 8px; color: var(--text-2); font-size: 15px; }
 .dlm-link { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
-.dlm-creds { margin: 18px 0 0; display: grid; gap: 8px; text-align: left; }
-.dlm-creds div { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
-.dlm-creds dt { font-size: 12.5px; font-weight: 560; color: var(--muted); }
-.dlm-creds dd { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.dlm-creds code { font-family: var(--mono); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.dlm-copy { flex: none; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12.5px; font-weight: 540; }
-.dlm-copy:hover { border-color: var(--text-2); }
-.dlm-copy.done { background: var(--ok-soft); border-color: rgb(31 122 58 / .3); color: var(--ok); }
+.dlm-direct { margin-top: 6px; }
+.dlm-keep { margin: 20px 0 0; font-size: 13.5px; color: var(--muted); text-align: left; }
+.dlm-creds { margin: 8px 0 0; display: grid; gap: 8px; text-align: left; }
+/* Une ligne entière se touche pour copier : cible large sur téléphone, valeur lisible. */
+.dlm-cred { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "label copy" "value copy"; align-items: center; gap: 2px 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.dlm-cred:hover, .dlm-cred:focus-visible { border-color: var(--text-2); }
+.dlm-cred-label { grid-area: label; font-size: 12px; font-weight: 560; color: var(--muted); }
+.dlm-cred code { grid-area: value; font-family: var(--mono); font-size: 16px; font-weight: 650; letter-spacing: .01em; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.dlm-copy { grid-area: copy; flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 13px; font-weight: 560; }
+.dlm-cred.done { border-color: rgb(31 122 58 / .35); }
+.dlm-cred.done .dlm-copy, .dlm-copy-all.done { background: var(--ok-soft); border-color: rgb(31 122 58 / .3); color: var(--ok); }
+.dlm-copy-all { justify-self: start; height: 36px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: inherit; font: inherit; font-size: 13.5px; font-weight: 560; cursor: pointer; }
 .dlm-open { margin-top: 18px; }
 .dlm-tips { margin-top: 18px; display: grid; gap: 8px; text-align: left; font-size: 13.5px; line-height: 1.55; color: var(--text-2); }
 .dlm-tips li { padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
@@ -809,7 +813,6 @@ body.dlm-lock { overflow: hidden; }
   .foot-base { flex-direction: column; }
   .dl-modal { padding: 0; place-items: end stretch; }
   .dlm-card { width: 100%; max-height: 92dvh; border-radius: 22px 22px 0 0; padding: 26px 20px calc(20px + env(safe-area-inset-bottom)); transform: translateY(40px); }
-  .dlm-creds div { grid-template-columns: 1fr; gap: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-"""Passages en double (ADR-0082), de bout en bout : un même texte indexé dans deux documents n'occupe
+"""Passages en double (ADR-0083), de bout en bout : un même texte indexé dans deux documents n'occupe
 qu'une place parmi les extraits ; la citation indique l'autre document, seulement au lecteur qui y a
 accès, et l'historique relit ce titre avec les droits du moment."""
 

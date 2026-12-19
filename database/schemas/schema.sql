@@ -519,7 +519,7 @@ CREATE TABLE citations (
     page_start   integer,
     page_end     integer,
     excerpt      text NOT NULL,
-    also_in      uuid[] NOT NULL DEFAULT '{}',  -- autres documents contenant le même passage (ADR-0082)
+    also_in      uuid[] NOT NULL DEFAULT '{}',  -- autres documents contenant le même passage (ADR-0083)
     UNIQUE (message_id, rank),
     FOREIGN KEY (org_id, message_id)  REFERENCES messages(org_id, id)  ON DELETE CASCADE,
     FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE,
@@ -762,6 +762,20 @@ CREATE TABLE user_identities (
     FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE
 );
 CREATE INDEX user_identities_user_idx ON user_identities (user_id);
+
+-- Tickets d'entrée (ADR-0082) : connexion en un geste au compte de démonstration que le site vient de créer.
+-- Seul le hachage SHA-256 est gardé ; usage unique ; 30 minutes au plus.
+CREATE TABLE sign_in_tickets (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id        uuid NOT NULL,
+    user_id       uuid NOT NULL,
+    token_hash    bytea NOT NULL UNIQUE CHECK (length(token_hash) = 32),
+    expires_at    timestamptz NOT NULL,
+    used_at       timestamptz,
+    created_by    uuid,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE CASCADE
+);
 
 -- Jetons SCIM : seul le hachage SHA-256 est gardé ; un seul jeton actif par organisation.
 CREATE TABLE scim_tokens (
@@ -1102,7 +1116,7 @@ BEGIN
         'messages', 'citations', 'ai_providers', 'ai_models', 'ai_policies', 'usage_records',
         'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
-        'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens'
+        'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens', 'sign_in_tickets'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

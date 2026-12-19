@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=27">
+<link rel="stylesheet" href="/style.css?v=28">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -898,13 +898,15 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <div class="dlm-done dlm-done-demo" hidden>
       <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
       <h3>Your login details<span class="dlm-name"></span></h3>
-      <p>Write them down now: they won't be shown again.</p>
+      <p class="dlm-direct" hidden>Your account is ready: the button below takes you straight in, nothing to copy.</p>
+      <a class="btn btn-gold dlm-open" href="/demo" target="_blank" rel="noopener">Enter the demo <span aria-hidden="true">→</span></a>
+      <p class="dlm-keep">For your next visits, keep your login details (tap a line to copy it):</p>
+      <div class="dlm-creds">
+        <button class="dlm-cred" type="button" data-copy="login"><span class="dlm-cred-label">Username</span><code class="dlm-login"></code><span class="dlm-copy">Copy</span></button>
+        <button class="dlm-cred" type="button" data-copy="password"><span class="dlm-cred-label">Password</span><code class="dlm-password"></code><span class="dlm-copy">Copy</span></button>
+        <button class="dlm-copy-all" type="button">Copy username and password</button>
+      </div>
       <p class="dlm-mailed" hidden>Your username was also sent to you by email, with a link to choose your own password.</p>
-      <dl class="dlm-creds">
-        <div><dt>Username</dt><dd><code class="dlm-login"></code><button class="dlm-copy" type="button" data-copy="login">Copy</button></dd></div>
-        <div><dt>Password</dt><dd><code class="dlm-password"></code><button class="dlm-copy" type="button" data-copy="password">Copy</button></dd></div>
-      </dl>
-      <a class="btn btn-gold dlm-open" href="/demo" target="_blank" rel="noopener">Open the demo <span aria-hidden="true">→</span></a>
       <ul class="dlm-tips">
         <li>Account valid for <b class="dlm-days">7</b> days. Try it on our sample documents or upload up to 2 of your own in “My documents” (no confidential documents).</li>
         <li>The demo runs on a small server: the first answer may take a little while.</li>
@@ -920,6 +922,6 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     </div>
   </div>
 </div>
-<script src="/download.js?v=4" defer></script>
+<script src="/download.js?v=5" defer></script>
 </body>
 </html>

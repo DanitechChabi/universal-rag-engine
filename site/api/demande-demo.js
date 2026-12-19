@@ -26,6 +26,35 @@ function reglages() {
   };
 }
 
+// Mot de passe facile à lire et à taper sur un téléphone : trois mots courants sans accent et trois chiffres
+// (« lagune-mangue-baobab-482 »). 138 mots : plus de 2 milliards de combinaisons, pour un compte de 7 jours
+// protégé par le blocage après plusieurs échecs.
+const MOTS = (
+  "abeille acacia agrume aigle alouette ananas arbre argile atelier avion badge baie balcon bambou banane " +
+  "baobab barque bassin bateau bougie boussole branche brique cacao cadre caille calme campagne canard canoe " +
+  "carnet carte cascade cerise chalet chameau champ chanson chemin citron coton colline comete corail cuivre " +
+  "dauphin delta desert dune ecorce epice etoile falaise fanal farine fenetre figue flamme fleuve foret fougere " +
+  "galet gazelle girafe glacier goyave grenier hamac herbe hibou horizon ile jardin jasmin kapok lagune lampe " +
+  "lanterne laurier lezard lion livre lotus lune mangue marche melon miel montagne mouette nuage oasis ocean " +
+  "olive orange orchidee papaye papillon parasol perle phare piment pirogue plage plume pomme port prairie " +
+  "puits racine radeau raisin recif riviere rocher rose sable safran savane sentier soleil source table " +
+  "tambour tapis terrasse tigre tortue toucan tresor tulipe vallee vanille verger village voile volcan zebre"
+).split(" ");
+
+function motDePasseFacile() {
+  const mots = [0, 1, 2].map(() => MOTS[tirage(MOTS.length)]);
+  return `${mots.join("-")}-${100 + tirage(900)}`;
+}
+
+/** Entier sans biais dans [0, n). */
+function tirage(n) {
+  const limite = Math.floor(65536 / n) * n;
+  for (;;) {
+    const v = crypto.getRandomValues(new Uint16Array(1))[0];
+    if (v < limite) return v % n;
+  }
+}
+
 function hasard(n, alphabet = ALPHABET) {
   const octets = crypto.getRandomValues(new Uint8Array(n * 2));
   let s = "";
@@ -196,12 +225,13 @@ export async function POST(request) {
   let login;
   let password;
   let courriel = false;
+  let entree = null;
   try {
     await r.connexion(cfg.login, cfg.password);
     let cree = null;
     for (let essai = 0; essai < 3 && !cree; essai++) {
       login = nouvelIdentifiant();
-      password = hasard(16);
+      password = motDePasseFacile();
       const u = await r.appel("/users", {
         method: "POST",
         // Courriel « Vos accès à la démonstration » (ADR-0075) : identifiant et lien pour choisir son mot de
@@ -216,6 +246,14 @@ export async function POST(request) {
     }
     if (!cree) throw new Error("identifiant indisponible");
     await r.ajouterAuGroupe(cfg.groupe, cree);
+    // Lien d'accès à usage unique (ADR-0082) : le visiteur entre sans recopier ses identifiants. Un serveur
+    // plus ancien ne le connaît pas (404) : les identifiants restent le moyen d'entrer.
+    try {
+      const t = await r.appel("/auth/entry-tickets", { method: "POST", corps: { user_id: cree } });
+      if (t.statut === 201 && typeof t.donnees?.ticket === "string") entree = t.donnees.ticket;
+    } catch (e) {
+      console.error("demande-demo, lien d'accès :", e.message);
+    }
   } catch (e) {
     console.error("demande-demo :", e.message);
     return enAttente(request, v.valeur, e.message);
@@ -256,7 +294,7 @@ export async function POST(request) {
     console.error("demande-demo, ménage :", e.message);
   }
 
-  return json({ login, password, jours: cfg.jours, url: "/demo", courriel }, 201);
+  return json({ login, password, jours: cfg.jours, url: "/demo", courriel, ...(entree ? { entree } : {}) }, 201);
 }
 
 export function GET() {

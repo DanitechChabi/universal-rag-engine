@@ -184,6 +184,94 @@ def site_demo_login(body: SiteDemoIn, request: Request, state: AppState = Depend
     return {"access_token": access, "token_type": "bearer", "roles": roles}
 
 
+# ------------------------------------------------------------------ tickets d'entrée (ADR-0082)
+ENTRY_TICKET_TTL = timedelta(minutes=30)
+
+
+class EntryTicketIn(BaseModel):
+    user_id: uuid.UUID
+
+
+class EntryIn(BaseModel):
+    ticket: str = Field(min_length=10, max_length=200)
+
+
+def _ticket_hash(secret: str) -> bytes:
+    import hashlib
+
+    return hashlib.sha256(secret.encode()).digest()
+
+
+@router.post("/entry-tickets", status_code=201)
+def create_entry_ticket(
+    body: EntryTicketIn, user: CurrentUser = Depends(current_user), state: AppState = Depends(get_state)
+):
+    """Ticket d'entrée pour un compte de démonstration que le site vient de créer : le visiteur entre
+    dans la démonstration en un geste, sans recopier identifiant et mot de passe sur son téléphone.
+
+    Réservé au compte de service de la démonstration ; le compte visé doit être un simple utilisateur actif
+    de la même organisation. Ticket à usage unique, valable 30 minutes ; seul son hachage est gardé."""
+    with state.db.org(user.org_id) as conn:
+        me = conn.execute(text("SELECT login FROM users WHERE id = :u"), {"u": user.user_id}).scalar()
+        if me != state.settings.demo_service_login or not user.has("org_admin"):
+            raise problem(403, "auth.forbidden", "Réservé au compte de service de la démonstration")
+        target = conn.execute(
+            text("""SELECT u.status::text AS status,
+                           ARRAY(SELECT r.role::text FROM user_roles r WHERE r.user_id = u.id) AS roles
+                    FROM users u WHERE u.id = :u"""),
+            {"u": body.user_id},
+        ).first()
+        if target is None or target.status != "active" or set(target.roles) != {"user"}:
+            raise problem(422, "auth.ticket_target", "Ticket réservé à un compte utilisateur actif")
+        secret = secrets.token_urlsafe(32)
+        conn.execute(
+            text("""INSERT INTO sign_in_tickets (org_id, user_id, token_hash, expires_at, created_by)
+                    VALUES (:o, :u, :h, :e, :c)"""),
+            {
+                "o": user.org_id,
+                "u": body.user_id,
+                "h": _ticket_hash(secret),
+                "e": datetime.now(UTC) + ENTRY_TICKET_TTL,
+                "c": user.user_id,
+            },
+        )
+        record(conn, user.org_id, "auth.entry_ticket", actor=user.user_id, target_type="user",
+               target_id=str(body.user_id))  # fmt: skip
+    return {"ticket": f"{user.org_id}.{secret}", "expires_in": int(ENTRY_TICKET_TTL.total_seconds())}
+
+
+@router.post("/entry")
+def enter_with_ticket(body: EntryIn, request: Request, response: Response, state: AppState = Depends(get_state)):
+    """Échange un ticket d'entrée contre une session (cookies posés comme à la connexion)."""
+    gone = problem(401, "auth.ticket_invalid", "Ce lien d'accès a déjà servi ou a expiré")
+    org_part, _, secret = body.ticket.partition(".")
+    try:
+        org_id = uuid.UUID(org_part)
+    except ValueError:
+        raise gone from None
+    ip = _client_ip(request)
+    with state.db.anonymous() as conn:
+        check_ip_limit(conn, state, ip)
+    with state.db.org(org_id) as conn:
+        row = conn.execute(
+            text("""UPDATE sign_in_tickets SET used_at = now()
+                    WHERE token_hash = :h AND used_at IS NULL AND expires_at > now()
+                    RETURNING user_id"""),
+            {"h": _ticket_hash(secret)},
+        ).first()
+        if row is None:
+            record(conn, org_id, "auth.login", outcome="failure", ip=ip, details={"motif": "ticket"})
+            raise gone
+        status = conn.execute(text("SELECT status::text FROM users WHERE id = :u"), {"u": row.user_id}).scalar()
+        if status != "active":
+            raise gone
+        conn.execute(text("UPDATE users SET last_login_at = now() WHERE id = :u"), {"u": row.user_id})
+        access, refresh, roles = _open_session(conn, state, org_id, row.user_id, uuid.uuid4(), request)
+        record(conn, org_id, "auth.login", actor=row.user_id, ip=ip, details={"ticket": True})
+    csrf = _set_cookies(response, state, access, refresh)
+    return {"access_token": access, "csrf_token": csrf, "token_type": "bearer", "roles": roles}
+
+
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, state: AppState = Depends(get_state)):
     ip = _client_ip(request)

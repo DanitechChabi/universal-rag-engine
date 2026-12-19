@@ -11,7 +11,7 @@ export type Citation = {
   accessible?: boolean;
   inferred?: boolean;
   warning?: string | null;
-  // Autres documents contenant le même passage (ADR-0082) : relus avec les droits du lecteur.
+  // Autres documents contenant le même passage (ADR-0083) : relus avec les droits du lecteur.
   also_in?: { document_id: string; title: string }[];
   source?: string | null;
   version?: string | null;

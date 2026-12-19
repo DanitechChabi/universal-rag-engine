@@ -1,4 +1,4 @@
-"""Passages en double (ADR-0082) : une place pour un même texte, les autres documents notés."""
+"""Passages en double (ADR-0083) : une place pour un même texte, les autres documents notés."""
 
 import uuid
 
