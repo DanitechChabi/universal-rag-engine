@@ -27,7 +27,7 @@ from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 
 router = APIRouter(tags=["clés d'API"])
-Scope = Literal["questions", "search", "documents:read", "documents:write"]
+Scope = Literal["questions", "search", "documents:read"]
 PUBLIC_PREFIX = "/api/public/v1"
 
 
@@ -42,13 +42,13 @@ class KeyScope(BaseModel):
 
 class KeyIn(KeyScope):
     name: str = Field(min_length=1, max_length=80)
-    scopes: list[Scope] = Field(default_factory=lambda: list(DEFAULT_SCOPES), min_length=1, max_length=4)
+    scopes: list[Scope] = Field(default_factory=lambda: list(DEFAULT_SCOPES), min_length=1, max_length=3)
     expires_in_days: int | None = Field(default=None, ge=1, le=730)
 
 
 class KeyPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
-    scopes: list[Scope] | None = Field(default=None, min_length=1, max_length=4)
+    scopes: list[Scope] | None = Field(default=None, min_length=1, max_length=3)
     space_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
 
 

@@ -6,7 +6,7 @@ s'appliquent à l'appel suivant. La clé ne peut que restreindre ces droits :
 
 - **espaces** : sans espace choisi, tous les espaces partagés du compte, jamais ses « Mes documents » ;
   avec des espaces, seulement ceux-là ;
-- **permissions** : ``questions``, ``search``, ``documents:read``, ``documents:write``.
+- **permissions** : ``questions``, ``search``, ``documents:read``.
 
 Seul le hachage SHA-256 de la clé est gardé ; elle n'est montrée qu'une fois.
 """

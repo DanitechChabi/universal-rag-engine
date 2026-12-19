@@ -7,7 +7,7 @@ import { t } from "../i18n";
 
 /** Clés d'API (ADR-0084) : offre et quota du mois, portée vue avant de confier une clé, clé montrée une fois. */
 const k = t.apiKeys;
-const SCOPES = ["questions", "search", "documents:read", "documents:write"] as const;
+const SCOPES = ["questions", "search", "documents:read"] as const;
 type Scope = (typeof SCOPES)[number];
 
 type Key = {

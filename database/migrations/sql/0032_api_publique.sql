@@ -12,7 +12,7 @@ CREATE TABLE api_keys (
     space_ids     uuid[] NOT NULL DEFAULT '{}',
     scopes        text[] NOT NULL CHECK (
         cardinality(scopes) >= 1
-        AND scopes <@ ARRAY['questions', 'search', 'documents:read', 'documents:write']::text[]),
+        AND scopes <@ ARRAY['questions', 'search', 'documents:read']::text[]),
     created_by    uuid,
     created_at    timestamptz NOT NULL DEFAULT now(),
     expires_at    timestamptz,

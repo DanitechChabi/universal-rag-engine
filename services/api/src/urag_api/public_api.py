@@ -177,6 +177,7 @@ class Citation(BaseModel):
     inferred: bool = Field(default=False, description="Source rattachée sans renvoi [n] explicite du modèle")
     web: bool = False
     url: str | None = None
+    content_url: str | None = Field(default=None, description="Ouvrir le document cité (permission documents:read)")
 
 
 class Usage(BaseModel):
@@ -330,6 +331,7 @@ def _citation(item: dict) -> dict:
         "inferred": bool(item.get("inferred")),
         "web": bool(item.get("web")),
         "url": item.get("url"),
+        "content_url": f"{PREFIX}/documents/{item['document_id']}/content" if item.get("document_id") else None,
     }
 
 
@@ -479,6 +481,64 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
         if row is None:
             raise problem(404, "document.not_found", "Document introuvable")
         return _document(row)
+
+    @app.get(
+        "/documents/{document_id}/content",
+        tags=["documents"],
+        summary="Ouvrir un document : le fichier, ou une redirection vers la source",
+        responses={200: {"content": {"application/octet-stream": {}}}, 303: {"description": "Lien de la source"}},
+    )
+    def document_content(
+        document_id: uuid.UUID, ctx: KeyContext = Depends(needs("documents:read")), state: AppState = Depends(get_state)
+    ):
+        """Droits revérifiés au moment de l'ouverture, comme dans l'application ; journal « document.open »."""
+        from .routes.documents import open_for
+
+        key = ctx.key
+        with state.db.org(key.org_id) as conn:
+            sources = list(_filters(conn, key, [], []).source_ids)
+        response = open_for(state, key.org_id, key.account_id, document_id, sources, {"cle_api": str(key.id)})
+        response.headers.update(ctx.headers)
+        return response
+
+    @app.get("/conversations/{conversation_id}", tags=["questions"], summary="Relire une conversation de cette clé")
+    def conversation(
+        conversation_id: uuid.UUID, ctx: KeyContext = Depends(needs("questions")), state: AppState = Depends(get_state)
+    ):
+        """Questions et réponses, citations relues avec les droits du moment (une réponse qui cite un document
+        devenu inaccessible est masquée)."""
+        from .deps import CurrentUser
+        from .routes.chat import conversation_view
+
+        key = ctx.key
+        with state.db.org(key.org_id) as conn:
+            owner = conn.execute(
+                text("SELECT api_key_id FROM conversations WHERE id = :c AND deleted_at IS NULL"),
+                {"c": conversation_id},
+            ).scalar_one_or_none()
+        if owner != key.id:
+            raise problem(404, "conversation.not_found", "Conversation introuvable")
+        reader = CurrentUser(key.account_id, key.org_id, uuid.UUID(int=0), key.roles)
+        view = conversation_view(state, reader, conversation_id)
+        return _with_headers(
+            {
+                "id": view["id"],
+                "title": view["title"],
+                "messages": [
+                    {
+                        "id": m["id"],
+                        "role": "question" if m["role"] == "user" else "answer",
+                        "content": m["content"],
+                        "masked": m["masked"],
+                        "insufficient": m["insufficient"],
+                        "created_at": m["created_at"],
+                        "citations": [_citation(c) for c in m["citations"] if c.get("accessible", True)],
+                    }
+                    for m in view["messages"]
+                ],
+            },
+            ctx,
+        )
 
     @app.post(
         "/search",

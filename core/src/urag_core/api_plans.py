@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import Connection, text
 
 KEY_PREFIX = "rgr_"
-SCOPES = ("questions", "search", "documents:read", "documents:write")
+SCOPES = ("questions", "search", "documents:read")
 DEFAULT_SCOPES = ("questions", "search", "documents:read")
 PLAN_SETTING = "api.plan"
 

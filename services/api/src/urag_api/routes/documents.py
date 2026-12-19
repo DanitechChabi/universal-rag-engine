@@ -60,31 +60,50 @@ def document_versions(
 def open_document(
     document_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
 ):
-    with state.db.org(user.org_id) as conn:
-        scope = AccessScope.for_user(conn, user.org_id, user.user_id)
+    return open_for(state, user.org_id, user.user_id, document_id)
+
+
+def open_for(
+    state: AppState,
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    document_id: uuid.UUID,
+    sources: list[uuid.UUID] | None = None,
+    details: dict | None = None,
+):
+    """Ouvre un document avec les droits de ``user_id``, revérifiés ; ``sources`` restreint encore (clé d'API,
+    ADR-0084). Absent, supprimé ou interdit : même 404."""
+    with state.db.org(org_id) as conn:
+        scope = AccessScope.for_user(conn, org_id, user_id)
         doc = conn.execute(
             text("""
             SELECT d.id, d.external_id, d.source_version, d.title, d.filename, d.mime_type,
                    s.id AS source_id, s.kind::text AS kind, s.config, s.secret_id
             FROM documents d JOIN sources s ON s.id = d.source_id
             WHERE d.id = :i AND d.deleted_at IS NULL AND d.acl_status = 'complete'
-              AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))"""),
-            {"i": document_id, "keys": list(scope.keys)},
+              AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))
+              AND (CAST(:src AS uuid[]) IS NULL OR d.source_id = ANY(CAST(:src AS uuid[])))"""),
+            {
+                "i": document_id,
+                "keys": list(scope.keys),
+                "src": [str(x) for x in sources] if sources is not None else None,
+            },
         ).first()
         if doc is not None and state.settings.late_access_check and not late_check(conn, scope, [doc.id]):
             doc = None  # droit retiré dans la source depuis la dernière synchronisation
         if doc is None:
             record(
                 conn,
-                user.org_id,
+                org_id,
                 "document.open_denied",
-                actor=user.user_id,
+                actor=user_id,
                 target_type="document",
                 target_id=str(document_id),
+                details=details or {},
             )
         try:
             connector = (
-                open_connector(conn, user.org_id, doc.source_id, doc.kind, doc.config, doc.secret_id) if doc else None
+                open_connector(conn, org_id, doc.source_id, doc.kind, doc.config, doc.secret_id) if doc else None
             )
         except ConnectorError:  # dossier retiré, identifiants refusés… : la source ne permet plus d'ouvrir
             raise problem(
@@ -107,8 +126,11 @@ def open_document(
         shutil.rmtree(work, ignore_errors=True)
         raise problem(502, "source.unavailable", "La source du document est indisponible") from None
 
-    with state.db.org(user.org_id) as conn:
-        record(conn, user.org_id, "document.open", actor=user.user_id, target_type="document", target_id=str(doc.id))
+    with state.db.org(org_id) as conn:
+        record(
+            conn, org_id, "document.open", actor=user_id, target_type="document", target_id=str(doc.id),
+            details=details or {},
+        )  # fmt: skip
     if link:
         shutil.rmtree(work, ignore_errors=True)
         return RedirectResponse(link, status_code=303)

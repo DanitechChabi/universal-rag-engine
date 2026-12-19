@@ -219,6 +219,15 @@ def test_cles_reponses_citees_et_perimetre(env):
     r = c.post(f"{API}/questions", headers=_auth(key), json={"question": "Suite ?", "conversation_id": web_conv})
     assert r.status_code == 404 and r.json()["code"] == "conversation.not_found"
 
+    # 7 bis. Relire la conversation de la clé ; ouvrir le document cité (droits revérifiés).
+    conv = c.get(f"{API}/conversations/{a['conversation_id']}", headers=_auth(key)).json()
+    assert [m["role"] for m in conv["messages"]] == ["question", "answer", "question", "answer"]
+    assert conv["messages"][1]["citations"][0]["content_url"] == a["citations"][0]["content_url"]
+    assert c.get(f"{API}/conversations/{web_conv}", headers=_auth(key)).status_code == 404
+    opened = c.get(a["citations"][0]["content_url"], headers=_auth(key))
+    assert opened.status_code == 200 and "trente jours" in opened.text
+    assert c.get(f"{API}/documents/{perso_doc}/content", headers=_auth(key)).status_code == 404
+
     # 8. Flux SSE.
     r = c.post(f"{API}/questions", headers=_auth(key), json={"question": "Congés annuels ?", "stream": True})
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
