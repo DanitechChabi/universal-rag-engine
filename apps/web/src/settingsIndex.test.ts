@@ -5,6 +5,13 @@ import { ADMIN_TABS, FAMILIES, highlight, searchSettings, settingHref, SETTINGS,
 const first = (q: string) => searchSettings(q)[0]?.id;
 
 describe("index des réglages", () => {
+  it("les clés d'API se trouvent avec les mots d'un développeur (ADR-0084)", () => {
+    expect(first("clé api")).toBe("cles-api");
+    expect(first("révoquer clé")).toBe("cles-api");
+    expect(first("quota api")).toBe("api");
+    expect(settingHref(SETTINGS.find((s) => s.id === "cles-api")!)).toBe("/administration?onglet=api&reglage=cles-api");
+  });
+
   it("chaque réglage a un identifiant unique, une famille connue et un onglet existant", () => {
     const ids = SETTINGS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
