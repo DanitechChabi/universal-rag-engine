@@ -84,5 +84,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0078](ADR-0078-visite-guidee.md) | Visite guidée sur l'interface réelle, terminée par une vraie réponse sourcée sur un document de l'utilisateur | acceptée |
 | [ADR-0079](ADR-0079-paiement-saspay.md) | Paiement en ligne par SasPay : boutique Archivexa, confirmation par vérification du statut, licence signée bornée, jours qui se suivent | acceptée |
 | [ADR-0080](ADR-0080-progression-de-la-reponse.md) | Progression de la réponse : l'étape réellement en cours (reformulation, recherche, lecture) et les documents lus, montrées pendant l'attente | acceptée |
+| [ADR-0081](ADR-0081-revue-securite-decembre-2026.md) | Revue de décembre 2026 : espaces personnels fermés, dossiers locaux réservés à une organisation, question jamais orpheline | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -61,7 +61,14 @@ async def transcribe(
         raise problem(415, "voice.format", "Format audio non pris en charge")
     if int(request.headers.get("content-length") or 0) > MAX_BYTES:
         raise problem(413, "voice.too_long", "Enregistrement trop long (60 secondes au plus)")
-    audio = await request.body()
+    # Lecture par morceaux : sans Content-Length (envoi fragmenté), on s'arrête dès la limite dépassée au lieu
+    # de garder en mémoire tout ce que le client envoie.
+    received = bytearray()
+    async for piece in request.stream():
+        received += piece
+        if len(received) > MAX_BYTES:
+            raise problem(413, "voice.too_long", "Enregistrement trop long (60 secondes au plus)")
+    audio = bytes(received)
     if not audio:
         raise problem(400, "voice.empty", "Enregistrement vide")
     if len(audio) > MAX_BYTES:
