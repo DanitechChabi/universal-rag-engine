@@ -219,13 +219,8 @@ export const t = {
   },
   settings: {
     title: "Paramètres",
-    kicker: "Votre Ragoria",
-    greeting: (first: string) => {
-      const h = new Date().getHours();
-      const hello = h < 5 ? "Bonsoir" : h < 18 ? "Bonjour" : "Bonsoir";
-      return `${hello}${first ? ` ${first}` : ""} : tout ce qui ne regarde que vous, au même endroit.`;
-    },
-    sections: { profil: "Profil", personnalisation: "Personnalisation", connecteurs: "Connecteurs", apparence: "Apparence", securite: "Sécurité" } as Record<string, string>,
+    intro: "Votre compte, la façon dont l'assistant vous répond et vos services reliés.",
+    sections: { profil: "Profil", personnalisation: "Réponses", connecteurs: "Connecteurs", apparence: "Apparence", securite: "Sécurité" } as Record<string, string>,
     roles: "Rôles",
     styles: {
       longueur: { label: "Longueur", options: { "": "Normale", courte: "Courte", detaillee: "Détaillée" } as Record<string, string> },
@@ -234,8 +229,8 @@ export const t = {
       niveau: { label: "Niveau de langage", options: { "": "Courant", simple: "Simple", expert: "Expert" } as Record<string, string> },
     },
     portrait: {
-      plain: "Ragoria vous répond avec ses réglages par défaut.",
-      styled: (bits: string[]) => `Ragoria vous répond ${bits.length > 1 ? `${bits.slice(0, -1).join(", ")} et ${bits[bits.length - 1]}` : bits[0]}.`,
+      plain: "Réglages d'origine : vous n'avez rien changé.",
+      styled: (bits: string[]) => `L'assistant vous répond ${bits.length > 1 ? `${bits.slice(0, -1).join(", ")} et ${bits[bits.length - 1]}` : bits[0]}.`,
       agent: (name: string) => `Chaque nouvelle conversation s'ouvre avec l'agent « ${name} ».`,
       longueur: { courte: "en allant à l'essentiel", detaillee: "en détaillant chaque point" } as Record<string, string>,
       presentation: { listes: "en listes à puces", paragraphes: "en paragraphes" } as Record<string, string>,
@@ -243,12 +238,12 @@ export const t = {
       niveau: { simple: "sans jargon", expert: "avec le vocabulaire du métier" } as Record<string, string>,
     },
     preview: {
-      label: "Aperçu vivant",
-      question: "Quel préavis pour quitter nos locaux ?",
-      introNeutral: "D'après le bail commercial :",
-      introWarm: "Bonne question : votre bail le prévoit clairement.",
-      outroWarm: "Je peux aussi calculer la date limite si vous le souhaitez.",
-      source: "Bail commercial — exemple",
+      label: "Exemple de réponse",
+      question: "Combien de jours de congé pour un mariage ?",
+      introNeutral: "D'après le règlement intérieur :",
+      introWarm: "Bonne question : le règlement intérieur le prévoit clairement.",
+      outroWarm: "Je peux aussi vous dire comment poser la demande si vous le souhaitez.",
+      source: "Règlement intérieur, exemple",
     },
     agentTitle: "Agent par défaut",
     agentIntro: "L'agent qui vous accueille à chaque nouvelle conversation. Vous pouvez toujours en changer, ou n'en prendre aucun, au cas par cas.",
@@ -284,8 +279,8 @@ export const t = {
     androidVersion: (v: string) => `Version ${v}.`,
     androidUpdate: (v: string) => `Ragoria ${v} est disponible.`,
     androidAbout: "À propos et mises à jour",
-    prefsTitle: "Mes préférences de réponse",
-    prefsIntro: "La forme des réponses de l'assistant, pour vous seul. Les réponses restent toujours tirées de vos documents et citées ; les analyses (synthèse, comparaison…) gardent leur propre présentation.",
+    prefsTitle: "Comment l'assistant vous répond",
+    prefsIntro: "Ces choix ne valent que pour vous. Les réponses restent tirées de vos documents, avec leurs sources. L'exemple montre l'effet de chaque choix.",
     prefsSaved: "Préférence enregistrée : elle s'applique à vos prochaines questions.",
     prefs: {
       longueur: { label: "Longueur", options: { "": "Normale (par défaut)", courte: "Courte : l'essentiel en 2 ou 3 phrases", detaillee: "Détaillée : chaque point développé" } as Record<string, string> },
@@ -751,7 +746,7 @@ export const t = {
       question: "Quel est le délai de préavis prévu par le contrat ?",
       discussion: "Aide-moi à rédiger un courriel de relance",
       synthese: "Fais la synthèse du rapport annuel",
-      comparaison: "Compare les contrats de bail",
+      comparaison: "Compare les deux devis informatiques",
       chronologie: "Retrace la chronologie du dossier",
       extraction: "Extrais les montants, dates et parties des contrats",
       approfondie: "Quelles sont nos obligations envers nos fournisseurs ?",

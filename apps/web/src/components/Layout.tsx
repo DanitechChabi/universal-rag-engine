@@ -164,7 +164,10 @@ export function Layout() {
     <div className="brand">
       <div className="brand-text">
         <BrandWordmark alt={t.product} />
-        <div className="brand-tag">{me?.organization}</div>
+        {/* Le nom de l'organisation sous la marque, sauf s'il la répète (« Ragoria » sous « RAGORIA »). */}
+        {me?.organization && me.organization.trim().toLowerCase() !== t.product.toLowerCase() && (
+          <div className="brand-tag">{me.organization}</div>
+        )}
       </div>
     </div>
   );

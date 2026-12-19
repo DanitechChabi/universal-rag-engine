@@ -67,7 +67,7 @@ export const SETTINGS: Setting[] = [
   { id: "sauvegardes", family: "systeme", tab: "sauvegardes", title: "Sauvegardes", hint: "Dernière sauvegarde et vérification", words: "sauvegarde backup restauration copie securite donnees" },
   { id: "licence", family: "systeme", tab: "licence", title: "Licence", hint: "Votre abonnement et sa date de fin", words: "licence abonnement expiration validite contrat" },
   { id: "activer-licence", family: "systeme", tab: "licence", title: "Activer une licence", hint: "Importer le fichier de licence reçu", words: "activer licence fichier importer cle renouveler" },
-  { id: "preferences", family: "compte", title: "Mes préférences de réponse", hint: "Longueur, présentation, ton, niveau : pour vous seul", words: "preferences personnalisation personnaliser longueur courte detaillee presentation listes paragraphes ton style chaleureux direct niveau simple expert jargon" },
+  { id: "preferences", family: "compte", title: "Comment l'assistant vous répond", hint: "Longueur, présentation, ton, niveau : pour vous seul", words: "preferences personnalisation personnaliser longueur courte detaillee presentation listes paragraphes ton style chaleureux direct niveau simple expert jargon" },
   { id: "agent-defaut", family: "compte", title: "Mon agent par défaut", hint: "L'agent de chaque nouvelle conversation", words: "agent defaut accueil assistant choisir nouvelle conversation" },
   { id: "theme", family: "compte", title: "Thème clair ou sombre", hint: "Apparence de Ragoria sur cet appareil", words: "theme apparence clair sombre nuit couleur mode" },
   { id: "mot-de-passe", family: "compte", title: "Changer mon mot de passe", hint: "Ferme vos autres sessions", words: "mot de passe changer modifier securite" },
