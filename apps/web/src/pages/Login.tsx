@@ -6,7 +6,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
 import { isAndroidApp } from "../android";
 import { api, ApiError } from "../api";
-import { useAuth } from "../auth";
+import { ENTRY_FAILED, ENTRY_LOGIN, useAuth } from "../auth";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { overrideStatusBar } from "../theme";
@@ -14,7 +14,15 @@ import { overrideStatusBar } from "../theme";
 export function Login() {
   const { me, login } = useAuth();
   const location = useLocation();
-  const [error, setError] = useState<string | null>(null);
+  // Lien d'accès de la démonstration déjà utilisé ou expiré (ADR-0082) : identifiant prérempli, explication.
+  const [entry] = useState(() => {
+    const login = sessionStorage.getItem(ENTRY_LOGIN) ?? "";
+    const failed = sessionStorage.getItem(ENTRY_FAILED) === "1";
+    sessionStorage.removeItem(ENTRY_LOGIN);
+    sessionStorage.removeItem(ENTRY_FAILED);
+    return { login, failed };
+  });
+  const [error, setError] = useState<string | null>(entry.failed ? t.login.entryExpired : null);
   const [pending, setPending] = useState(false);
   // Lien reçu par courriel (ADR-0075) : « /connexion#recuperation=<identifiant>&code=<code> ». Le code voyage
   // après « # » : il n'atteint jamais le serveur ; on l'efface de l'adresse dès la lecture.
@@ -351,7 +359,8 @@ export function Login() {
             name="login"
             autoComplete="username"
             required
-            autoFocus
+            autoFocus={!entry.login}
+            defaultValue={entry.login}
           />
         </div>
         <div className="field">
@@ -363,6 +372,7 @@ export function Login() {
             type="password"
             autoComplete="current-password"
             required
+            autoFocus={!!entry.login}
           />
         </div>
         <button className="btn btn-primary" type="submit" disabled={pending}>

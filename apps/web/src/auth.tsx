@@ -11,6 +11,10 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Lien d'accès de la démonstration (ADR-0082) : identifiant à préremplir, et lien déjà utilisé ou expiré. */
+export const ENTRY_LOGIN = "urag-entree-identifiant";
+export const ENTRY_FAILED = "urag-entree-echec";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +24,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0);
   useEffect(() => {
     const started = generation.current;
-    api<Me>("/auth/me")
+    // Lien d'accès de la démonstration (ADR-0082) : « #entree=<ticket> », retiré de l'adresse aussitôt
+    // (il ne sert qu'une fois) puis échangé contre une session ; l'identifiant suit pour préremplir la
+    // connexion si le lien a déjà servi.
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const ticket = hash.get("entree");
+    if (ticket) {
+      const known = hash.get("identifiant");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (known) sessionStorage.setItem(ENTRY_LOGIN, known);
+    }
+    const enter = ticket
+      ? post("/auth/entry", { ticket }).then(
+          () => sessionStorage.removeItem(ENTRY_LOGIN),
+          () => sessionStorage.setItem(ENTRY_FAILED, "1"),
+        )
+      : Promise.resolve();
+    void enter
+      .then(() => api<Me>("/auth/me"))
       .then((value) => generation.current === started && setMe(value))
       .catch(() => generation.current === started && setMe(null))
       .finally(() => setLoading(false));

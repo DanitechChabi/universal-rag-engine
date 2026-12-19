@@ -23,6 +23,7 @@ export const t = {
     autostartOff: "désactivé (à régler depuis l'icône de la zone de notification)",
   },
   login: {
+    entryExpired: "Ce lien d'accès a déjà servi ou a expiré : entrez le mot de passe affiché sur le site, ou choisissez-en un avec le lien reçu par courriel.",
     title: "Connexion",
     subtitle: "Identifiez-vous pour interroger les documents de votre organisation.",
     pitchStart: "Avec Ragoria, économisez du temps",

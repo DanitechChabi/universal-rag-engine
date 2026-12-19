@@ -175,3 +175,38 @@ def test_adresse_de_metadonnees_refusee_comme_fournisseur(env):
         },
     )
     assert r.status_code == 422, r.text
+
+
+def test_ticket_d_entree_de_la_demonstration(env):
+    """ADR-0082 : le compte de service crée un ticket ; le visiteur entre une fois, sans mot de passe."""
+    from fastapi.testclient import TestClient
+
+    c = env["client"]
+    users = {}
+    for name, roles in (("site-demo", ["org_admin"]), (f"demo-{uuid.uuid4().hex[:6]}", ["user"])):
+        r = c.post(
+            "/api/v1/users",
+            headers=env["admin_a"],
+            json={"login": name, "display_name": name, "password": PASSWORD, "roles": roles},
+        )
+        assert r.status_code == 201, r.text
+        users[name] = r.json()["id"]
+    service = login(c, "site-demo", PASSWORD)
+    visitor = next(u for n, u in users.items() if n != "site-demo")
+
+    # Un administrateur ordinaire ne crée pas de ticket ; aucun ticket pour un administrateur.
+    assert c.post("/api/v1/auth/entry-tickets", headers=env["admin_a"], json={"user_id": visitor}).status_code == 403
+    r = c.post("/api/v1/auth/entry-tickets", headers=service, json={"user_id": users["site-demo"]})
+    assert r.status_code == 422
+
+    r = c.post("/api/v1/auth/entry-tickets", headers=service, json={"user_id": visitor})
+    assert r.status_code == 201, r.text
+    ticket = r.json()["ticket"]
+
+    browser = TestClient(c.app)
+    r = browser.post("/api/v1/auth/entry", json={"ticket": ticket})
+    assert r.status_code == 200, r.text
+    assert browser.get("/api/v1/auth/me").json()["user_id"] == visitor  # session ouverte par cookies
+    # Usage unique.
+    assert TestClient(c.app).post("/api/v1/auth/entry", json={"ticket": ticket}).status_code == 401
+    assert TestClient(c.app).post("/api/v1/auth/entry", json={"ticket": "nimporte.quoi-du-tout"}).status_code == 401

@@ -132,6 +132,23 @@
     setTimeout(function () { window.location.href = url; }, 900);
   }
 
+  // Copie avec repli : sur Android (navigateur intégré, page sans permission), l'API du presse-papiers
+  // manque ou refuse ; on passe alors par une zone de texte sélectionnée.
+  function copier(texte) {
+    function repli() {
+      try {
+        var zone = document.createElement("textarea");
+        zone.value = texte; zone.setAttribute("readonly", ""); zone.style.position = "fixed"; zone.style.opacity = "0";
+        document.body.appendChild(zone); zone.select(); zone.setSelectionRange(0, texte.length);
+        var ok = document.execCommand("copy"); zone.remove(); return ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(texte).then(function () { return true; }, function () { return repli(); });
+    }
+    return Promise.resolve(repli());
+  }
+
   function showAccess(j, name) {
     form.hidden = true;
     doneDemo.hidden = false;
@@ -140,17 +157,40 @@
     doneDemo.querySelector(".dlm-password").textContent = j.password;
     doneDemo.querySelector(".dlm-days").textContent = String(j.jours || 7);
     doneDemo.querySelector(".dlm-mailed").hidden = !j.courriel; // copie par courriel (ADR-0075)
-    doneDemo.querySelector(".dlm-open").href = j.url || "/demo";
-    [].slice.call(doneDemo.querySelectorAll(".dlm-copy")).forEach(function (b) {
-      b.textContent = L("Copier", "Copy"); b.classList.remove("done");
-      b.onclick = function () {
-        var text = j[b.getAttribute("data-copy")];
-        var ok = function () { b.textContent = L("Copié", "Copied"); b.classList.add("done"); };
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, function () {});
-      };
+    // Lien d'accès à usage unique (ADR-0082) : le visiteur entre directement ; l'identifiant suit pour
+    // préremplir la connexion si le lien a déjà servi. Sans lien (ancien serveur) : les identifiants.
+    var open = doneDemo.querySelector(".dlm-open");
+    var direct = typeof j.entree === "string" && j.entree;
+    open.href = (j.url || "/demo") + (direct ? "#entree=" + encodeURIComponent(j.entree) + "&identifiant=" + encodeURIComponent(j.login) : "");
+    doneDemo.querySelector(".dlm-direct").hidden = !direct;
+    doneDemo.querySelector(".dlm-keep").textContent = direct
+      ? L("Pour vos prochaines visites, gardez vos accès (touchez une ligne pour la copier) :", "For your next visits, keep your login details (tap a line to copy it):")
+      : L("Vos accès, à saisir dans la démonstration (touchez une ligne pour la copier) :", "Your login details, to enter in the demo (tap a line to copy it):");
+    function marquer(el, ok, libelle) {
+      var pill = el.querySelector(".dlm-copy") || el;
+      pill.textContent = ok ? L("Copié", "Copied") : L("Sélectionnez", "Select it");
+      el.classList.toggle("done", ok);
+      if (!ok) {
+        // Copie refusée : le texte est sélectionné pour un appui long « Copier ».
+        var code = el.querySelector("code");
+        if (code && window.getSelection) { var r = document.createRange(); r.selectNodeContents(code); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+      }
+      setTimeout(function () { pill.textContent = libelle; el.classList.remove("done"); }, 2200);
+    }
+    [].slice.call(doneDemo.querySelectorAll(".dlm-cred")).forEach(function (b) {
+      var libelle = L("Copier", "Copy");
+      b.querySelector(".dlm-copy").textContent = libelle; b.classList.remove("done");
+      b.onclick = function () { copier(j[b.getAttribute("data-copy")]).then(function (ok) { marquer(b, ok, libelle); }); };
     });
+    var all = doneDemo.querySelector(".dlm-copy-all");
+    var libelleTout = L("Copier l'identifiant et le mot de passe", "Copy username and password");
+    all.textContent = libelleTout; all.classList.remove("done");
+    all.onclick = function () {
+      var texte = L("Identifiant : ", "Username: ") + j.login + "\n" + L("Mot de passe : ", "Password: ") + j.password;
+      copier(texte).then(function (ok) { marquer(all, ok, libelleTout); });
+    };
     dots.forEach(function (d) { d.classList.add("on"); });
-    doneDemo.querySelector(".dlm-open").focus({ preventScroll: true });
+    open.focus({ preventScroll: true });
   }
 
   // Démonstration momentanément indisponible : la demande est gardée, le visiteur sait ce qui suit.
