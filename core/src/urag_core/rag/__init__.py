@@ -1120,6 +1120,20 @@ class Event:
     data: dict[str, Any]
 
 
+# Progression (ADR-0080) : l'étape réellement en cours, envoyée au moment où elle commence, pour que
+# l'interface dise ce que fait l'assistant pendant l'attente. Jamais d'étape simulée.
+PROGRESS_TITLES = 3  # titres de documents montrés pendant la lecture
+
+
+def progress(etape: str, passages: list[Passage] | None = None) -> Event:
+    data: dict[str, Any] = {"etape": etape}
+    if passages is not None:
+        titles = list(dict.fromkeys(p.title for p in passages if p.title))
+        data["passages"] = len(passages)
+        data["documents"] = titles[:PROGRESS_TITLES]
+    return Event("progression", data)
+
+
 def load_policy(conn, org_id: uuid.UUID) -> Policy:
     row = conn.execute(
         text("""SELECT mode::text, allow_external_questions, allow_external_documents,
@@ -1486,6 +1500,9 @@ class RagOrchestrator:
             yield from self._converse(org_id, user_id, conversation_id, question, intent, model_id)
             return
         rework = task is None and conversation_id is not None and rework_request(question)
+        # La reformulation n'appelle le modèle que pour une question de suite (voir standalone_question).
+        if not rework and task != "versions" and conversation_id is not None and looks_like_follow_up(question):
+            yield progress("reformulation")
         # Comparaison de versions : le document est désigné, la question n'est pas cherchée.
         rewritten = (
             None
@@ -1504,6 +1521,10 @@ class RagOrchestrator:
         comparison: Comparison | None = None
         inventory = task is None and not attached and (inventory_request(question) or inventory_request(asked))
         catalogue: tuple[int, list[str]] | None = None
+        if task == "versions":
+            yield progress("comparaison")
+        elif not rework:
+            yield progress("recherche")
         try:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)  # recalculé à chaque question
@@ -1771,6 +1792,8 @@ class RagOrchestrator:
             self.trace(question, passages, messages)
         if task == "approfondie":
             yield Event("etape", {"phase": "redaction"})
+        # Le modèle lit les extraits avant d'écrire son premier mot : c'est l'attente la plus longue.
+        yield progress("lecture", passages)
         try:
             result, stream = self._router_for(org_id, user_id).chat(
                 policy,
@@ -2150,6 +2173,8 @@ class RagOrchestrator:
         """
         lang = "en" if detect_language(message) == "en" else "fr"
         social = social_intent(message) is not None
+        if not social or (filters and filters.document_ids):
+            yield progress("recherche")
         try:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)
@@ -2261,6 +2286,8 @@ class RagOrchestrator:
                 return
         if self.trace is not None:
             self.trace(message, used, build(with_documents))
+        # Sans extrait transmis, le modèle ne lit rien : il réfléchit à sa réponse.
+        yield progress("lecture", used) if used else progress("reflexion")
         message_id = uuid.uuid4()
         chunks: list[str] = []
         try:

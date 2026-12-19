@@ -1,0 +1,52 @@
+/**
+ * Progression d'une réponse (ADR-0080) : la phrase montrée pendant l'attente dit l'étape réellement en
+ * cours, telle que le serveur l'annonce (événement « progression ») ou que le flux la montre (texte
+ * qui arrive, recherche web). Aucune étape n'est simulée.
+ */
+
+import { t } from "./i18n";
+
+export type ProgressStep = {
+  etape: "reformulation" | "recherche" | "comparaison" | "lecture" | "reflexion";
+  passages?: number;
+  documents?: string[];
+};
+
+export type StageInput = {
+  progress?: ProgressStep | null;
+  writing: boolean;
+  webPhase?: "searching" | "answer";
+  webQuery?: { text: string; asked: boolean } | null;
+};
+
+export type Stage = {
+  kind: "attente" | ProgressStep["etape"] | "web" | "web-lecture" | "redaction";
+  label: string;
+  /** Documents en cours de lecture, montrés l'un après l'autre sous la phrase. */
+  documents: string[];
+};
+
+const STAGE_TEXT = { ...t.assistant.stage, web: t.assistant.webSearching };
+
+export function stageOf({ progress, writing, webPhase, webQuery }: StageInput): Stage {
+  if (writing) return { kind: "redaction", label: STAGE_TEXT.redaction, documents: [] };
+  if (webPhase === "searching")
+    return { kind: "web", label: STAGE_TEXT.web(webQuery?.text ?? null, webQuery?.asked ?? false), documents: [] };
+  if (webPhase === "answer") return { kind: "web-lecture", label: STAGE_TEXT.webLecture, documents: [] };
+  switch (progress?.etape) {
+    case "reformulation":
+      return { kind: "reformulation", label: STAGE_TEXT.reformulation, documents: [] };
+    case "recherche":
+      return { kind: "recherche", label: STAGE_TEXT.recherche, documents: [] };
+    case "comparaison":
+      return { kind: "comparaison", label: STAGE_TEXT.comparaison, documents: [] };
+    case "lecture": {
+      const n = progress.passages ?? 0;
+      return { kind: n ? "lecture" : "reflexion", label: STAGE_TEXT.lecture(n), documents: n ? (progress.documents ?? []).slice(0, 3) : [] };
+    }
+    case "reflexion":
+      return { kind: "reflexion", label: STAGE_TEXT.reflexion, documents: [] };
+    default:
+      return { kind: "attente", label: STAGE_TEXT.attente, documents: [] };
+  }
+}

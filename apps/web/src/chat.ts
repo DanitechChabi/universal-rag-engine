@@ -1,3 +1,4 @@
+import type { ProgressStep } from "./progress";
 // Flux de réponse (SSE sur POST) : lu avec fetch, annulable (ADR-0023).
 import { raw } from "./api";
 
@@ -67,6 +68,8 @@ export type ChatEvent =
   | { name: "web"; data: { etape: "recherche" | "reponse" | "indisponible" | "aucun_resultat"; model?: ModelInfo; detail?: string; requete?: string; demandee?: boolean } }
   // Analyses avancées (ADR-0061)
   | { name: "etape"; data: DeepStep }
+  // Progression (ADR-0080) : étape réellement en cours pendant l'attente.
+  | { name: "progression"; data: ProgressStep }
   | { name: "versions"; data: VersionsSummary };
 
 export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {

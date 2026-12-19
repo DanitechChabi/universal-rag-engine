@@ -950,7 +950,7 @@ test("identité : ouverture animée une fois par session, mot-symbole, réponse 
   await page.getByLabel("Posez votre question…").fill("Quel est le montant du loyer ?");
   await page.keyboard.press("Enter");
   await expect(page.locator('img.answer-avatar[data-logo="logo-think"]:visible')).toHaveCount(1);
-  await expect(page.locator(".answer-skeleton, .step.active").first()).toBeVisible();
+  await expect(page.locator(".thinking .thinking-label").first()).toBeVisible();
   await expect(page.locator('img.answer-avatar[data-logo="logo"]:visible').last()).toBeVisible({ timeout: 15_000 });
 });
 
