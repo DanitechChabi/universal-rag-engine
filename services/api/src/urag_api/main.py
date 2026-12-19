@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -57,6 +59,9 @@ DOCS_CSP = (
 )
 
 
+logger = logging.getLogger("urag.api")
+
+
 def create_app(state: AppState, warm: bool = False) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -86,6 +91,37 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
             media_type="application/problem+json",
             content={"type": "about:blank", "status": exc.status_code, **detail},
             headers=getattr(exc, "headers", None),  # ex. Retry-After
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_handler(request: Request, exc: RequestValidationError):
+        # Données refusées par la validation : un titre lisible en français, le détail des champs à part.
+        fields = [".".join(str(p) for p in err.get("loc", ())[1:]) for err in exc.errors()]
+        return JSONResponse(
+            status_code=422,
+            media_type="application/problem+json",
+            content={
+                "type": "about:blank",
+                "status": 422,
+                "code": "request.invalid",
+                "title": "Données invalides : vérifiez les champs saisis.",
+                "fields": [f for f in fields if f],
+            },
+        )
+
+    @app.exception_handler(Exception)
+    async def internal_handler(request: Request, exc: Exception):
+        # Erreur imprévue : jamais de trace ni de texte brut, un message clair (le détail va au journal).
+        logger.exception("erreur interne sur %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            media_type="application/problem+json",
+            content={
+                "type": "about:blank",
+                "status": 500,
+                "code": "server.error",
+                "title": "Une erreur interne est survenue. Réessayez dans un instant.",
+            },
         )
 
     @app.exception_handler(scim.ScimError)

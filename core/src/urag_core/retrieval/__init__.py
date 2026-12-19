@@ -7,7 +7,7 @@
 4. Relecture des passages retenus dans ``searchable_chunks`` : revérifie version
    courante, suppression et droits (un retard de Qdrant ne peut qu'exclure).
 5. Revérification auprès de la source (droits effectifs) quand elle le permet.
-6. Passages en double retirés (ADR-0080) : un même texte présent dans plusieurs documents
+6. Passages en double retirés (ADR-0082) : un même texte présent dans plusieurs documents
    n'occupe qu'une place, et le passage gardé indique les autres documents qui le contiennent.
 7. Reclassement facultatif des premiers candidats autorisés (ADR-0021) ; sommaires et index
    placés après les passages de contenu.
@@ -69,7 +69,7 @@ class Passage:
     context: str | None = None  # titre et date du document (ADR-0021)
     navigational: bool = False  # sommaire, table des matières, index : placé après le contenu
     warning: str | None = None  # document illisible ou incomplet (§8.2), à signaler avec le passage
-    # Autres documents contenant le même passage (ADR-0080), déjà autorisés : (identifiant, titre).
+    # Autres documents contenant le même passage (ADR-0082), déjà autorisés : (identifiant, titre).
     also_in: tuple[tuple[uuid.UUID, str], ...] = ()
 
 
@@ -144,7 +144,7 @@ def cover(passages: list[Passage], groups: list[list[uuid.UUID]]) -> list[Passag
     return out
 
 
-# Doublons (ADR-0080) : même texte à la casse, aux accents, à la ponctuation et aux espaces près, ou
+# Doublons (ADR-0082) : même texte à la casse, aux accents, à la ponctuation et aux espaces près, ou
 # presque même texte (mots communs ≥ 90 %, longueurs voisines). En dessous de 12 mots, seul le texte
 # identique compte : deux titres courts peuvent se ressembler sans dire la même chose.
 DUPLICATE_SHARE = 0.9
@@ -166,7 +166,7 @@ def same_passage(a: list[str], b: list[str]) -> bool:
 
 
 def deduplicate(passages: list[Passage], across_documents: bool = True) -> list[Passage]:
-    """Garde, dans l'ordre, le premier de chaque groupe de passages identiques (ADR-0080).
+    """Garde, dans l'ordre, le premier de chaque groupe de passages identiques (ADR-0082).
 
     Un double dans le même document (pied de page, clause répétée) est simplement retiré. Un double dans
     un autre document est retiré et ce document est noté dans ``also_in`` du passage gardé : la réponse

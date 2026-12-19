@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
@@ -164,6 +165,8 @@ class Grant(BaseModel):
 @router.post("/spaces", status_code=201)
 def create_space(body: SpaceIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
+        if conn.execute(text("SELECT 1 FROM spaces WHERE lower(name) = lower(:n)"), {"n": body.name.strip()}).first():
+            raise problem(409, "space.name_taken", "Un espace porte déjà ce nom")
         sid = conn.execute(
             text("""INSERT INTO spaces (org_id, name, description, kind)
                     VALUES (:o, :n, :d, CAST(:k AS space_kind)) RETURNING id"""),
@@ -217,8 +220,11 @@ def set_grants(
     state: AppState = Depends(get_state),
 ):
     with state.db.org(user.org_id) as conn:
-        if conn.execute(text("SELECT 1 FROM spaces WHERE id = :s"), {"s": space_id}).first() is None:
+        kind = conn.execute(text("SELECT kind::text FROM spaces WHERE id = :s"), {"s": space_id}).scalar()
+        if kind is None:
             raise problem(404, "space.not_found", "Espace introuvable")
+        if kind == "personnel":  # « Mes documents » : visible de son seul propriétaire, jamais partagé
+            raise problem(409, "space.personal", "L'espace « Mes documents » d'une personne ne se partage pas")
         for g in grants:  # le principal doit appartenir à l'organisation
             table = "users" if g.principal_type == "user" else "groups"
             if conn.execute(text(f"SELECT 1 FROM {table} WHERE id = :i"), {"i": g.principal_id}).first() is None:
@@ -292,6 +298,18 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
+def check_local_roots(conn, org_id: uuid.UUID, config: dict) -> None:
+    """Un dossier (ou un dossier qui le contient, ou qu'il contient) déjà indexé par une autre organisation
+    est refusé : sinon ses fichiers deviendraient lisibles par cette organisation."""
+    mine = [Path(str(r)).expanduser().resolve() for r in (config.get("roots") or [])]
+    others = [
+        Path(r).expanduser().resolve()
+        for r in conn.execute(text("SELECT * FROM urag_local_roots_elsewhere(:o)"), {"o": org_id}).scalars()
+    ]
+    if any(m.is_relative_to(o) or o.is_relative_to(m) for m in mine for o in others):
+        raise problem(422, "source.root_not_allowed", "Ce dossier est déjà indexé par une autre organisation")
+
+
 @router.post("/sources", status_code=201, dependencies=[Depends(desktop_only)])
 def create_source(
     body: SourceIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
@@ -309,8 +327,15 @@ def create_source(
             raise problem(422, "source.bad_config", str(e)) from None
     with state.db.org(user.org_id) as conn:
         check_limit(conn, "sources")  # licence (§17)
-        if conn.execute(text("SELECT 1 FROM spaces WHERE id = :s"), {"s": body.space_id}).first() is None:
+        space_kind = conn.execute(text("SELECT kind::text FROM spaces WHERE id = :s"), {"s": body.space_id}).scalar()
+        if space_kind is None:
             raise problem(422, "source.bad_space", "Espace inconnu")
+        if space_kind == "personnel":
+            raise problem(
+                422, "source.personal_space", "L'espace « Mes documents » d'une personne ne reçoit pas de source"
+            )
+        if body.kind == "local_files":
+            check_local_roots(conn, user.org_id, body.config)
         sid = conn.execute(
             text("""
             INSERT INTO sources (org_id, space_id, kind, name, config, inherit_space_access)
@@ -398,10 +423,13 @@ def update_source(
     paramètres ou de droits relance une synchronisation complète : documents et droits recalculés."""
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
-    if row.kind == "user_upload" and (body.config is not None or body.inherit_space_access is not None):
+    personal = row.kind == "user_upload" or (
+        row.kind == "google_drive" and str((row.config or {}).get("mode") or "") == "personal"
+    )
+    if personal and (body.config is not None or body.inherit_space_access is not None):
         # Racine et propriétaire fixés par l'API « Mes documents » (ADR-0038) : les changer exposerait
         # le dépôt d'une autre personne.
-        raise problem(422, "source.personal", "Source « Mes documents » : paramètres non modifiables")
+        raise problem(422, "source.personal", "Source personnelle : paramètres non modifiables")
     if body.config is not None:
         if SECRET_FIELDS & {k.lower() for k in body.config}:
             raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
@@ -417,6 +445,8 @@ def update_source(
         if body.name is not None:
             conn.execute(text("UPDATE sources SET name = :n WHERE id = :s"), {"n": body.name.strip(), "s": source_id})
         if body.config is not None:
+            if row.kind == "local_files":
+                check_local_roots(conn, user.org_id, body.config)
             conn.execute(
                 text("""UPDATE sources SET config = CAST(:c AS jsonb)
                         || jsonb_strip_nulls(jsonb_build_object(CAST(:k AS text), config->CAST(:k AS text)))
@@ -478,7 +508,7 @@ def set_handwriting(
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
         if row.kind == "user_upload":
-            raise problem(422, "source.personal", "Source « Mes documents » : paramètres non modifiables")
+            raise problem(422, "source.personal", "Source personnelle : paramètres non modifiables")
         if body.enabled:
             ok, reason = _handwriting_available(conn, state, user.org_id)
             if not ok:

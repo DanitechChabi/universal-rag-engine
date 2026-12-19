@@ -53,4 +53,15 @@ describe("mise en forme des réponses", () => {
     // Bloc inachevé (génération en cours) : déjà affiché comme du code.
     expect(parseBlocks("```css\nbody {")).toEqual([{ kind: "code", lang: "css", text: "body {" }]);
   });
+
+  it("renvois groupés « [1, 3] » rendus pendant la réponse", () => {
+    const { container } = render(<Markdown text="Deux sources [1, 3]." cite={cite} />);
+    expect([...container.querySelectorAll(".cite")].map((x) => x.textContent)).toEqual(["1", "3"]);
+  });
+
+  it("copie lisible : titres, italique, renvois groupés et reconstitutions", () => {
+    expect(plainText("## Congés\nQuatre jours *ouvrables* [1, 2]. Montant ⟦illisible⟧, ⟦transmis au⟧ service.")).toBe(
+      "Congés\nQuatre jours ouvrables. Montant [illisible], [reconstitué : transmis au] service.",
+    );
+  });
 });

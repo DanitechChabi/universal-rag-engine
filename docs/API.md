@@ -337,6 +337,11 @@ renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
 
 - Si la politique impose de prévenir avant un appel externe, un évènement
   `external_notice` est envoyé avant tout `token`.
+- Progression (ADR-0080) : `progression` `{etape}` annonce l'étape qui commence, avant `meta` :
+  `reformulation` (question de suite envoyée au modèle), `recherche`, `comparaison` (versions),
+  `lecture` `{passages, documents}` (juste avant l'appel au modèle ; 3 titres au plus, ceux des
+  passages transmis) ou `reflexion` (discussion sans extrait). Chercher les événements par leur nom :
+  `meta` n'est pas forcément le premier.
 - Analyses avancées (ADR-0061) : `etape` `{phase: "plan", questions}`, puis `{phase: "recherche", index,
   total, question, trouves}` pour chaque recherche, puis `{phase: "redaction"}` (recherche approfondie,
   avant `meta`) ; `versions` `{document, ancienne, actuelle, ajouts, retraits, modifications,

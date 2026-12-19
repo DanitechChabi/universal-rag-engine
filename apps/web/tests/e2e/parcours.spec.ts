@@ -950,7 +950,7 @@ test("identité : ouverture animée une fois par session, mot-symbole, réponse 
   await page.getByLabel("Posez votre question…").fill("Quel est le montant du loyer ?");
   await page.keyboard.press("Enter");
   await expect(page.locator('img.answer-avatar[data-logo="logo-think"]:visible')).toHaveCount(1);
-  await expect(page.locator(".answer-skeleton, .step.active").first()).toBeVisible();
+  await expect(page.locator(".thinking .thinking-label").first()).toBeVisible();
   await expect(page.locator('img.answer-avatar[data-logo="logo"]:visible').last()).toBeVisible({ timeout: 15_000 });
 });
 
@@ -2256,7 +2256,7 @@ test("visite guidée : l'écran réel pas à pas, puis une vraie première quest
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("sources : un passage présent dans plusieurs documents nomme les autres, avec un lien (ADR-0080)", async ({ page }) => {
+test("sources : un passage présent dans plusieurs documents nomme les autres, avec un lien (ADR-0082)", async ({ page }) => {
   await page.route("**/api/v1/chat", async (route) => {
     const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
     const cid = "00000000-0000-4000-8000-000000000080";

@@ -20,7 +20,7 @@
   --border-strong: #d4cdbf;
   --text: #17150f;
   --text-2: #59544a;
-  --text-3: #8c867a;
+  --text-3: #6f6a5f; /* contraste ≥ 4,5:1 sur les fonds clairs (WCAG AA) */
   --accent: #17150f;
   --accent-hover: #2f2a20;
   --accent-text: #ffffff;
@@ -66,7 +66,7 @@
     --border-strong: #3c372e;
     --text: #f4f0e6;
     --text-2: #b9b2a4;
-    --text-3: #7f796d;
+    --text-3: #948d80;
     --accent: #f4f0e6;
     --accent-hover: #ffffff;
     --accent-text: #14120e;
@@ -110,7 +110,7 @@
     --border-strong: #3c372e;
     --text: #f4f0e6;
     --text-2: #b9b2a4;
-    --text-3: #7f796d;
+    --text-3: #948d80;
     --accent: #f4f0e6;
     --accent-hover: #ffffff;
     --accent-text: #14120e;
@@ -388,7 +388,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   min-height: 52px; border-bottom: 1px solid transparent;
 }
 .thread-title { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-.messages { flex: 1; overflow: auto; padding: 8px clamp(16px, 4vw, 40px) 24px; scroll-behavior: smooth; }
+.messages { flex: 1; overflow: auto; padding: 8px clamp(16px, 4vw, 40px) 24px; }
 .messages-inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
 
 /* Accueil */
@@ -444,6 +444,52 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   background: conic-gradient(from 0deg, transparent 0 55%, var(--gold) 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0); }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Réponse en préparation (ADR-0080) : le R de Ragoria se dessine à la craie ; le point d'or fait le
+   geste de l'étape en cours ; la pastille dit cette étape. */
+.thinking { justify-self: start; display: inline-flex; flex-direction: column; align-items: center; animation: rise .3s var(--ease) both; }
+.thinking-badge { position: relative; z-index: 1; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+.thinking-r { width: 46px; height: 46px; overflow: visible; }
+.thinking-r-trait { fill: none; stroke: var(--text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.thinking-r .s { stroke-dasharray: 1; stroke-dashoffset: 1; animation: r-trace 2.6s cubic-bezier(.6, 0, .3, 1) infinite; }
+.thinking-r .s:nth-child(2) { animation-delay: .22s; }
+.thinking-r .s:nth-child(3) { animation-delay: .44s; }
+.thinking-r .ligne { stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.thinking-r .point { fill: var(--gold); transform-origin: 77px 24px; }
+.thinking-r .halo { fill: var(--gold); opacity: .22; transform-origin: 77px 24px; animation: r-halo 2.4s ease-in-out infinite; }
+.thinking-r .orbite { transform-origin: 77px 24px; }
+@keyframes r-trace { 0% { stroke-dashoffset: 1; } 45%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes r-halo { 50% { transform: scale(1.6); opacity: .08; } }
+@keyframes r-bat { 50% { transform: scale(.7); } }
+@keyframes r-saut { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-13px) scale(.9, 1.1); } 55% { transform: translateY(0) scale(1.15, .85); } 70% { transform: translateY(-4px); } }
+@keyframes r-tour { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes r-lit { 0% { transform: translate(-53px, 67px); opacity: 0; } 12%, 88% { opacity: 1; } 100% { transform: translate(3px, 67px); opacity: 0; } }
+@keyframes r-ligne { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Attente et réflexion : le point bat. */
+.thinking[data-stage="attente"] .point, .thinking[data-stage="reflexion"] .point, .thinking[data-stage="comparaison"] .point { animation: r-bat 1.2s ease-in-out infinite; }
+/* Reformulation : le point rebondit, la question repart dans l'autre sens. */
+.thinking[data-stage="reformulation"] .point { animation: r-saut 1s ease-in-out infinite; }
+/* Recherche (documents ou web) : le point tourne autour du R. */
+.thinking[data-stage="recherche"] .orbite, .thinking[data-stage="web"] .orbite { transform-origin: 46px 52px; animation: r-tour 1.6s linear infinite; }
+.thinking[data-stage="web"] .halo { opacity: .4; }
+/* Lecture : le point suit une ligne, comme un doigt sous le texte. */
+.thinking[data-stage="lecture"] .ligne, .thinking[data-stage="web-lecture"] .ligne { opacity: .35; stroke-dashoffset: 0; }
+.thinking[data-stage="lecture"] .orbite, .thinking[data-stage="web-lecture"] .orbite { animation: r-lit 1.5s ease-in-out infinite; }
+.thinking[data-stage="lecture"] .halo, .thinking[data-stage="web-lecture"] .halo { animation: none; }
+/* Rédaction : le R se trace plus vite et le point écrit la ligne. */
+.thinking[data-stage="redaction"] .s { animation-duration: 1.6s; }
+.thinking[data-stage="redaction"] .ligne { opacity: 1; animation: r-ligne 1.4s linear infinite; }
+.thinking[data-stage="redaction"] .orbite { animation: r-lit 1.4s linear infinite; }
+.thinking[data-stage="redaction"] .halo { animation: none; }
+.thinking-pill { margin-top: -8px; max-width: min(100%, 340px); display: grid; justify-items: center; gap: 1px; padding: 8px 14px 6px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13.5px; line-height: 1.35; }
+.thinking-label { color: var(--text); font-weight: 500; text-align: center; animation: stage-in .35s var(--ease) both; }
+.thinking-doc { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--amber); animation: stage-in .35s var(--ease) both; }
+@keyframes stage-in { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .thinking, .thinking *, .thinking-r * { animation: none !important; }
+  .thinking-r .s { stroke-dashoffset: 0; }
+}
 .caret { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 4px; vertical-align: 1px; animation: pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .caret, .spinner, .answer-skeleton span, .step.active, .top-progress, .page, .welcome *, .starter { animation: none !important; transition: none !important; }
@@ -466,6 +512,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .md tr:last-child td { border-bottom: 0; }
 
 /* Citations : la signature de Ragoria — chaque affirmation se rattache à sa preuve */
+.cite-pending { opacity: .45; cursor: default; }
 .cite {
   display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin: 0 1px 0 3px;
   border-radius: 6px; border: 0; background: var(--amber-soft); color: var(--amber);
@@ -499,6 +546,12 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .answer-foot .sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
 .answer-foot .badge { margin-left: auto; }
 .menu-wrap { position: relative; }
+.menu.menu-end { left: auto; right: 0; } /* menu en bout de ligne : ouvert vers la gauche */
+/* Téléphone étroit : un menu ne dépasse jamais de l'écran (position recalculée par useMenu). */
+@media (max-width: 640px) {
+  .menu { max-width: calc(100vw - 24px); }
+  .menu-modes { min-width: 0; }
+}
 .menu {
   position: absolute; z-index: 20; bottom: calc(100% + 6px); left: 0; min-width: 190px; padding: 6px; display: grid; gap: 1px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg);

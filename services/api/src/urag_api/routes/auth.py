@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hmac
 import ipaddress
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.audit import record
@@ -18,6 +20,7 @@ from ..deps import (
     CSRF_COOKIE,
     REFRESH_COOKIE,
     CurrentUser,
+    bearer_scheme,
     current_user,
     get_state,
     problem,
@@ -300,10 +303,41 @@ def refresh(request: Request, response: Response, body: RefreshIn | None = None,
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response, user: CurrentUser = Depends(current_user), state: AppState = Depends(get_state)):
-    with state.db.org(user.org_id) as conn:
-        conn.execute(text("UPDATE sessions SET revoked_at = now() WHERE id = :s"), {"s": user.session_id})
-        record(conn, user.org_id, "auth.logout", actor=user.user_id)
+def logout(
+    request: Request,
+    response: Response,
+    state: AppState = Depends(get_state),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+):
+    """Ferme la session. Après expiration du jeton d'accès (15 min), la session est retrouvée par le cookie
+    de rafraîchissement : sans cela, elle restait ouverte 12 h alors que la personne s'était déconnectée."""
+    try:
+        user: CurrentUser | None = current_user(request, state, credentials)
+    except HTTPException as e:
+        if e.status_code != 401:
+            raise
+        user = None
+    if user is not None:
+        with state.db.org(user.org_id) as conn:
+            conn.execute(text("UPDATE sessions SET revoked_at = now() WHERE id = :s"), {"s": user.session_id})
+            record(conn, user.org_id, "auth.logout", actor=user.user_id)
+    else:
+        raw = request.cookies.get(REFRESH_COOKIE) or ""
+        org_part, _, token = raw.partition(".")
+        sent, expected = request.headers.get("x-csrf-token", ""), request.cookies.get(CSRF_COOKIE, "")
+        try:
+            org_id = uuid.UUID(org_part)
+        except ValueError:
+            org_id = None
+        if org_id is not None and token and expected and hmac.compare_digest(sent, expected):
+            with state.db.org(org_id) as conn:
+                closed = conn.execute(
+                    text("""UPDATE sessions SET revoked_at = now()
+                            WHERE refresh_token_hash = :h AND revoked_at IS NULL RETURNING user_id"""),
+                    {"h": hash_refresh_token(token)},
+                ).scalar()
+                if closed is not None:
+                    record(conn, org_id, "auth.logout", actor=closed)
     # Mêmes chemins et attributs qu'à la création, sinon le navigateur garde les cookies.
     secure = state.settings.cookie_secure
     for name, path in ((ACCESS_COOKIE, "/api"), (REFRESH_COOKIE, "/api/v1/auth"), (CSRF_COOKIE, "/")):

@@ -61,7 +61,14 @@ async def transcribe(
         raise problem(415, "voice.format", "Format audio non pris en charge")
     if int(request.headers.get("content-length") or 0) > MAX_BYTES:
         raise problem(413, "voice.too_long", "Enregistrement trop long (60 secondes au plus)")
-    audio = await request.body()
+    # Lecture par morceaux : sans Content-Length (envoi fragmenté), on s'arrête dès la limite dépassée au lieu
+    # de garder en mémoire tout ce que le client envoie.
+    received = bytearray()
+    async for piece in request.stream():
+        received += piece
+        if len(received) > MAX_BYTES:
+            raise problem(413, "voice.too_long", "Enregistrement trop long (60 secondes au plus)")
+    audio = bytes(received)
     if not audio:
         raise problem(400, "voice.empty", "Enregistrement vide")
     if len(audio) > MAX_BYTES:
@@ -75,7 +82,9 @@ async def transcribe(
         try:
             text_ = adapter.transcribe(audio, content_type.split(";")[0], language, model.name)
         except ProviderError as e:
-            raise problem(502, "voice.provider", str(e)) from e
+            raise problem(
+                502, "voice.provider", getattr(e, "public", None) or "La transcription n'a pas abouti. Réessayez."
+            ) from e
         with state.db.org(user.org_id) as conn:  # appel externe : tracé, sans aucun contenu
             record(
                 conn,

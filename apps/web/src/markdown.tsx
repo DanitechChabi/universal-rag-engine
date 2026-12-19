@@ -88,7 +88,7 @@ export function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
-const INLINE = /(⟦[^⟦⟧\n]*⟧|\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|\[\d{1,3}\])/g;
+const INLINE = /(⟦[^⟦⟧\n]*⟧|\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\s][^*\n]*\*|\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\])/g;
 
 // Reconstitution signalée (ADR-0046) : texte illisible dans le document, complété d'après le contexte.
 const RECONSTRUCTED = "Reconstitué : illisible dans le document, complété d'après le contexte";
@@ -117,7 +117,13 @@ export function inline(text: string, cite: (rank: number, key: string) => ReactN
           </mark>
         ),
       );
-    } else if (token.startsWith("[")) out.push(cite(Number(token.slice(1, -1)), key));
+    } else if (token.startsWith("[")) {
+      // « [2] » ou « [1, 3] » (forme normalisée par le serveur à la fin, mais visible pendant la réponse).
+      token
+        .slice(1, -1)
+        .split(/[,;]/)
+        .forEach((n, j) => out.push(cite(Number(n.trim()), `${key}-${j}`)));
+    }
     else if (token.startsWith("**") || token.startsWith("__"))
       out.push(<strong key={key}>{inline(token.slice(2, -2), cite, key)}</strong>);
     else if (token.startsWith("`")) out.push(<code key={key}>{token.slice(1, -1)}</code>);
@@ -208,7 +214,8 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
           type="button"
           className="md-code-copy"
           onClick={() => {
-            void navigator.clipboard?.writeText(text).then(() => {
+            void copyText(text).then((ok) => {
+              if (!ok) return;
               setCopied(true);
               window.setTimeout(() => setCopied(false), 1600);
             });
@@ -224,10 +231,42 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
   );
 }
 
-/** Texte brut pour la copie : renvois et marques de mise en forme retirés. */
+/** Texte brut pour la copie et le partage : renvois et marques de mise en forme retirés, texte reconstitué
+ * ou illisible signalé en clair (le lecteur de la copie ne voit pas les surlignages). */
 export function plainText(text: string): string {
   return text
-    .replace(/\s?\[\d{1,3}\]/g, "")
+    .replace(/\s?\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]/g, "")
+    .replace(/⟦\s*illisible\s*⟧|⟦\s*⟧/g, "[illisible]")
+    .replace(/⟦([^⟦⟧\n]*)⟧/g, "[reconstitué : $1]")
+    .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, "$1$2")
+    .replace(/(^|[\s(])\*([^*\s][^*\n]*)\*/g, "$1$2")
     .replace(/`([^`]+)`/g, "$1");
+}
+
+/** Copie dans le presse-papiers, avec un repli pour les contextes où l'API moderne est absente ou refusée
+ * (WebView Android, page non sécurisée). ``false`` : la copie n'a pas pu se faire. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // permission refusée : on tente le repli
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }

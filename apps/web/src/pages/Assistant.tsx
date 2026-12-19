@@ -1,10 +1,12 @@
 import { ChalkWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
+import { ThinkingIndicator } from "../components/Thinking";
+import { stageOf, type ProgressStep } from "../progress";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { api, ApiError, API, raw } from "../api";
+import { api, ApiError, API, raw, Unauthenticated } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { DOC_ADMIN, useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
@@ -50,7 +52,7 @@ import { MODES, MODE_ICONS, isMode, type Mode, type Task } from "../components/m
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
-import { Markdown, plainText } from "../markdown";
+import { copyText, Markdown, plainText } from "../markdown";
 import { isAndroidApp, nativeVoice } from "../android";
 import { shareText } from "../pwa";
 
@@ -72,6 +74,7 @@ type Turn = {
   error?: string;
   messageId?: string;
   unread?: number;
+  incomplete?: boolean; // génération arrêtée par la limite de longueur (« done ».reponse_incomplete)
   reworked?: boolean;
   candidates?: number | null;
   feedback?: number | null;
@@ -92,6 +95,8 @@ type Turn = {
   versions?: VersionsSummary;
   // Actions suggérées déjà gardées avec la réponse (ADR-0062).
   actionsCount?: number;
+  // Étape en cours annoncée par le serveur pendant l'attente (ADR-0080).
+  progress?: ProgressStep;
 };
 
 type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
@@ -164,8 +169,11 @@ export function Assistant() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const streaming = turns.some((x) => x.status === "streaming");
-  // Conversation créée par la question en cours : son historique est déjà affiché.
-  const createdHere = useRef<string | null>(null);
+  // Conversation dont le fil est affiché (chargée, ou créée par la question en cours) : rien à recharger
+  // tant que l'adresse la désigne ; toute autre conversation (historique, bouton Retour) est rechargée.
+  const shown = useRef<string | null>(null);
+  const streamingRef = useRef(false);
+  streamingRef.current = streaming;
   // Conversation courante lue par la boucle vocale, qui enchaîne les questions sans nouveau rendu.
   const convRef = useRef(conversationId);
   convRef.current = conversationId;
@@ -234,8 +242,9 @@ export function Assistant() {
     if (!fresh) return;
     abortRef.current?.abort();
     arreterVocal();
-    createdHere.current = null;
+    shown.current = null;
     convRef.current = null;
+    setLoadError(null);
     setTurns([]);
     setTitle(null);
     setSelected(null);
@@ -272,14 +281,31 @@ export function Assistant() {
     }
   }
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+  function clearThread() {
+    setTurns([]);
+    setTitle(null);
+    setSelected(null);
+    setAttachments([]);
+    setConvAgent(null);
+    setSpaceId(null);
+  }
   useEffect(() => {
-    if (!conversationId) return;
-    if (createdHere.current === conversationId) return;
+    if (conversationId === shown.current) return;
+    if (!conversationId) {
+      // Retour à l'accueil (bouton Retour, lien) : le fil précédent n'est plus celui de l'adresse.
+      if (streamingRef.current) return;
+      shown.current = null;
+      clearThread();
+      return;
+    }
     let cancelled = false;
     abortRef.current?.abort();
+    setLoadError(null);
     api<ConversationDetail>(`/conversations/${conversationId}`)
       .then((detail) => {
         if (cancelled) return;
+        shown.current = conversationId;
         setTitle(detail.title);
         setConvAgent(detail.agent ?? null);
         setSpaceId(null);
@@ -309,7 +335,14 @@ export function Assistant() {
             .map((x) => ({ name: x.title!, documentId: x.document_id, status: "ready" as const })),
         );
       })
-      .catch(() => !cancelled && setParams({}));
+      .catch((err) => {
+        if (cancelled || err instanceof Unauthenticated) return;
+        // Conversation supprimée, ou connexion perdue : on le dit, et l'écran ne garde pas l'ancien fil.
+        shown.current = null;
+        clearThread();
+        setLoadError(err instanceof ApiError && err.status === 404 ? a.conversationGone : a.conversationOffline);
+        setParams({}, { replace: true });
+      });
     return () => {
       cancelled = true;
     };
@@ -325,15 +358,22 @@ export function Assistant() {
   // Raccourcis : Échap arrête la réponse en cours (sinon ferme les sources), « / » va à la saisie,
   // « ? » affiche l'aide des raccourcis.
   const [help, setHelp] = useState(false);
-  const streamingRef = useRef(false);
-  streamingRef.current = streaming;
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
       const target = e.target as HTMLElement;
       const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable;
       if (e.key === "Escape") {
-        if (streamingRef.current) abortRef.current?.abort();
-        else setSelected(null);
+        // Échap ferme d'abord ce qui est ouvert (aide, menu, visite, renommage) : il n'arrête la réponse
+        // que depuis la conversation elle-même, jamais en fermant autre chose.
+        const elsewhere =
+          e.defaultPrevented ||
+          !!target.closest("dialog, [role='dialog'], [role='menu'], nav, aside, .tour") ||
+          !!document.querySelector("dialog[open], [role='dialog'], [role='menu']") ||
+          (typing && target !== inputRef.current);
+        if (!elsewhere) {
+          if (streamingRef.current) abortRef.current?.abort();
+          else setSelected(null);
+        }
         setHelp(false);
       }
       if (e.key === "/" && !typing) {
@@ -358,6 +398,21 @@ export function Assistant() {
 
   function patch(key: string, change: Partial<Turn> | ((t: Turn) => Partial<Turn>)) {
     setTurns((all) => all.map((x) => (x.key === key ? { ...x, ...(typeof change === "function" ? change(x) : change) } : x)));
+  }
+
+  /** Erreur d'une question, dite comme l'utilisateur la vit (réseau, session, droits, serveur occupé…). */
+  function askError(err: unknown, started: boolean): string {
+    if (err instanceof Unauthenticated) return a.sessionExpired;
+    if (err instanceof ApiError) {
+      if (err.status === 403) return t.errors.forbidden;
+      if (err.status === 404) return a.conversationGone;
+      if (err.status === 429 || err.status === 503) return a.busy;
+      return err.message || a.unavailable;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) return a.offline;
+    // Coupure du réseau pendant la réponse (fetch ou lecture du flux rejetés).
+    if (err instanceof TypeError) return started ? a.interrupted + " " + a.offline : a.offline;
+    return a.unavailable;
   }
 
   /** Pose la question (tapée, ou dictée : `dictee`) ; renvoie le texte final de la réponse. */
@@ -415,7 +470,7 @@ export function Assistant() {
               });
               if (!conversation) {
                 if (askedAgent) setConvAgent({ id: askedAgent.id, name: askedAgent.name, icon: askedAgent.icon, color: askedAgent.color });
-                createdHere.current = ev.data.conversation_id;
+                shown.current = ev.data.conversation_id;
                 convRef.current = ev.data.conversation_id;
                 setParams({ c: ev.data.conversation_id }, { replace: true });
               }
@@ -457,6 +512,9 @@ export function Assistant() {
             case "versions":
               patch(key, { versions: ev.data });
               break;
+            case "progression":
+              patch(key, { progress: ev.data });
+              break;
             case "web":
               // La réponse sur les documents (insuffisante) laisse la place à celle tirée du web.
               if (ev.data.etape === "recherche")
@@ -483,6 +541,7 @@ export function Assistant() {
                 content: ev.data.answer,
                 insufficient: ev.data.insufficient,
                 unread: ev.data.documents_non_lus ?? 0,
+                incomplete: !!ev.data.reponse_incomplete,
                 webPhase: undefined,
                 status: "done",
               });
@@ -498,6 +557,8 @@ export function Assistant() {
                     ? a.noModel
                     : ev.data.code === "search.busy"
                       ? a.busy
+                      : ev.data.code === "server.error"
+                        ? a.serverError
                       : ev.data.message
                         ? `${ev.data.message} ${a.unavailableHint}`
                         : isDesktop()
@@ -518,10 +579,10 @@ export function Assistant() {
     } catch (err) {
       if (controller.signal.aborted) patch(key, { status: "stopped" });
       else
-        patch(key, {
+        patch(key, (x) => ({
           status: "error",
-          error: err instanceof ApiError && err.status === 403 ? t.errors.forbidden : a.unavailable,
-        });
+          error: askError(err, x.content.length > 0),
+        }));
     } finally {
       abortRef.current = null;
       void queryClient.invalidateQueries({ queryKey: ["conversations"] });
@@ -1005,6 +1066,11 @@ export function Assistant() {
       <section className="thread" aria-label={a.conversation}>
         {empty ? (
           <div className="welcome">
+            {loadError && (
+              <div className="alert alert-error small" role="alert">
+                {loadError}
+              </div>
+            )}
             {(agentsList.data?.items.length ?? 0) > 0 && (
               <div className="welcome-agent">
                 <AgentPicker agents={agentsList.data!.items} value={pickedAgent} onChange={chooseAgent} />
@@ -1094,10 +1160,13 @@ export function Assistant() {
                 </Link>
               )}
             </div>
+            {/* Lecteurs d'écran : l'état seulement (le texte qui arrive mot à mot serait relu en boucle). */}
+            <div className="visually-hidden" role="status" aria-live="polite">
+              {streaming ? a.searching : turns.length > 0 && turns[turns.length - 1]!.status === "done" ? a.answerReady : ""}
+            </div>
             <div
               className="messages"
               ref={scrollRef}
-              aria-live="polite"
               onScroll={(e) => {
                 const el = e.currentTarget;
                 pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -1286,7 +1355,7 @@ function readUnderstood(): string[] {
  */
 function useMenu(minHeight = 260) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<{ up: boolean; max: number } | null>(null);
+  const [place, setPlace] = useState<{ up: boolean; max: number; left?: number; width?: number } | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   function toggle() {
     const r = wrap.current?.getBoundingClientRect();
@@ -1295,14 +1364,23 @@ function useMenu(minHeight = 260) {
       const above = r.top - 16;
       const prefersDown = !!wrap.current?.closest(".welcome");
       const up = prefersDown ? below < minHeight && above > below : !(above < minHeight && below > above);
-      setPlace({ up, max: Math.max(180, up ? above : below) });
+      // Écran étroit : le menu prend la largeur de l'écran (marges de 12 px) au lieu de partir de la puce
+      // et de déborder à droite.
+      const narrow = window.innerWidth <= 640;
+      setPlace({
+        up,
+        max: Math.max(180, up ? above : below),
+        ...(narrow ? { left: 12 - r.left, width: window.innerWidth - 24 } : {}),
+      });
     }
     setOpen(!open);
   }
+  const across: CSSProperties =
+    place?.left !== undefined ? { left: place.left, width: place.width, minWidth: 0, right: "auto" } : {};
   const style: CSSProperties | undefined = place
     ? place.up
-      ? { bottom: "calc(100% + 8px)", top: "auto", maxHeight: place.max, overflowY: "auto" }
-      : { top: "calc(100% + 8px)", bottom: "auto", maxHeight: place.max, overflowY: "auto" }
+      ? { bottom: "calc(100% + 8px)", top: "auto", maxHeight: place.max, overflowY: "auto", ...across }
+      : { top: "calc(100% + 8px)", bottom: "auto", maxHeight: place.max, overflowY: "auto", ...across }
     : undefined;
   const wrapProps = {
     ref: wrap,
@@ -1638,15 +1716,12 @@ function Answer({
   }, [toast]);
 
   async function copy() {
-    await navigator.clipboard.writeText(plainText(turn.content));
-    setToast(a.copied);
+    setToast((await copyText(plainText(turn.content))) ? a.copied : a.copyFailed);
   }
 
   // Feuille de partage du téléphone (ADR-0048) : la réponse et ses sources, en texte lisible.
   async function share() {
-    const body = plainText(turn.content)
-      .replace(/⟦illisible⟧/g, "[illisible]")
-      .replace(/⟦([^⟦⟧\n]*)⟧/g, "[reconstitué : $1]");
+    const body = plainText(turn.content);
     const sources = documents.map((c) => (c.web ? `• ${c.title} — ${c.url}` : `• ${c.title}`)).join("\n");
     const result = await shareText(a.shareTitle, sources ? `${body}\n\n${a.shareSources}\n${sources}` : body);
     if (result === "unsupported") await copy();
@@ -1666,7 +1741,14 @@ function Answer({
 
   const cite = (rank: number, key: string) => {
     const c = byRank.get(rank);
-    if (!c) return null;
+    // Pendant la réponse, les sources ne sont pas encore connues : un repère discret garde la place du
+    // renvoi (le texte ne saute pas quand elles arrivent). Une fois la réponse finie, un renvoi inconnu disparaît.
+    if (!c)
+      return turn.status === "streaming" ? (
+        <sup key={key} className="cite cite-pending" aria-hidden>
+          {rank}
+        </sup>
+      ) : null;
     return (
       <span key={key} className="cite-wrap" onMouseEnter={() => setHover(rank)} onMouseLeave={() => setHover(null)}>
         <button
@@ -1702,30 +1784,19 @@ function Answer({
             <IconGlobe /> {a.webNote}
           </div>
         )}
-        {turn.deep && <DeepProgress deep={turn.deep} streaming={turn.status === "streaming"} writing={!!turn.content} />}
+        {turn.deep && (
+          <DeepProgress
+            deep={turn.deep}
+            streaming={turn.status === "streaming"}
+            interrupted={turn.status === "stopped" || turn.status === "error"}
+            writing={!!turn.content}
+          />
+        )}
         {turn.versions && <VersionsCard summary={turn.versions} />}
         {turn.status === "streaming" && !turn.deep && (
-          <div className="steps" aria-label={a.searching}>
-            <span className={`step ${turn.candidates != null || turn.webPhase ? "done" : "active"}`}>
-              {turn.candidates != null || turn.webPhase ? <IconCheck /> : <span className="spinner" />} {a.steps.search}
-            </span>
-            {turn.webPhase ? (
-              <span className={`step step-web ${turn.content ? "done" : "active"}`}>
-                {turn.content ? <IconCheck /> : <span className="spinner" />} <IconGlobe /> {a.webSearching(turn.webQuery?.text ?? null, turn.webQuery?.asked ?? false)}
-              </span>
-            ) : turn.candidates != null && (
-              <span className={`step ${turn.content ? "done" : "active"}`}>
-                {turn.content ? <IconCheck /> : <span className="spinner" />} {a.steps.found(turn.candidates)}
-              </span>
-            )}
-            {turn.content && (
-              <span className="step active">
-                <span className="spinner" /> {a.steps.writing}
-              </span>
-            )}
-          </div>
+          <ThinkingIndicator stage={stageOf({ progress: turn.progress, writing: !!turn.content, webPhase: turn.webPhase, webQuery: turn.webQuery })} />
         )}
-        {searching && <span className="visually-hidden">{a.searching}</span>}
+        {searching && turn.deep && <span className="visually-hidden">{a.searching}</span>}
         {searching && (!turn.deep || turn.deep.writing) && <AnswerSkeleton />}
         {done && turn.insufficient && !turn.citations.length ? (
           <div className="insufficient-card">
@@ -1759,8 +1830,13 @@ function Answer({
           </div>
         )}
         {turn.status === "stopped" && <div className="alert alert-warn small">{a.stopped}</div>}
-        {turn.status === "error" && <div className="alert alert-error small">{turn.error}</div>}
-        {onRetry && (turn.status === "stopped" || turn.status === "error") && (
+        {turn.status === "error" && <div className="alert alert-error small" role="alert">{turn.error}</div>}
+        {done && turn.incomplete && (
+          <div className="alert alert-warn small" role="note">
+            {a.incomplete}
+          </div>
+        )}
+        {onRetry && (turn.status === "stopped" || turn.status === "error" || (done && turn.incomplete)) && (
           <button type="button" className="btn btn-ghost small retry-btn" onClick={onRetry}>
             <IconRefresh /> {a.retry}
           </button>
@@ -1826,7 +1902,7 @@ function Answer({
                   <IconDownload />
                 </button>
                 {menu && (
-                  <div className="menu" role="menu" aria-label={a.export}>
+                  <div className="menu menu-end" role="menu" aria-label={a.export}>
                     {(
                       [
                         ["pdf", "PDF"],
@@ -1892,7 +1968,17 @@ function StepMark({ state }: { state: "done" | "active" | "pending" }) {
  * chaque recherche cochée avec ce qu'elle a apporté, puis la rédaction), puis se replie en une ligne
  * « Démarche : n recherches » une fois le rapport écrit.
  */
-function DeepProgress({ deep, streaming, writing }: { deep: DeepState; streaming: boolean; writing: boolean }) {
+function DeepProgress({
+  deep,
+  streaming,
+  interrupted,
+  writing,
+}: {
+  deep: DeepState;
+  streaming: boolean;
+  interrupted: boolean;
+  writing: boolean;
+}) {
   const d = a.deep;
   const total = deep.searches.length;
   const done = deep.searches.filter((s) => s.done).length;
@@ -1917,7 +2003,7 @@ function DeepProgress({ deep, streaming, writing }: { deep: DeepState; streaming
       ))}
       {redaction && (
         <li className="deep-step deep-writing">
-          <StepMark state={streaming ? "active" : "done"} />
+          <StepMark state={streaming ? "active" : interrupted ? "pending" : "done"} />
           <span className="deep-label">{d.writing}</span>
         </li>
       )}
@@ -1939,7 +2025,7 @@ function DeepProgress({ deep, streaming, writing }: { deep: DeepState; streaming
   return (
     <details className="deep-card is-done">
       <summary className="deep-head">
-        <IconDeep /> <span>{d.summary(total, passages)}</span>
+        <IconDeep /> <span>{interrupted ? `${a.deepInterrupted} · ${d.summary(total, passages)}` : d.summary(total, passages)}</span>
         <IconChevron />
       </summary>
       {steps}

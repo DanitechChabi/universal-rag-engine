@@ -269,6 +269,7 @@ function History() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
+  const renameCancelled = useRef(false);
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 300);
     return () => clearTimeout(timer);
@@ -338,10 +339,18 @@ function History() {
                   defaultValue={c.title ?? ""}
                   maxLength={200}
                   autoFocus
-                  onBlur={(e) => void rename(c.id, e.currentTarget.value)}
+                  onBlur={(e) => {
+                    // Échap annule : le champ qui disparaît ne doit pas enregistrer le titre en cours de saisie.
+                    if (renameCancelled.current) renameCancelled.current = false;
+                    else void rename(c.id, e.currentTarget.value);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.currentTarget.blur();
-                    if (e.key === "Escape") setRenaming(null);
+                    if (e.key === "Escape") {
+                      e.preventDefault(); // la conversation en cours n'est pas arrêtée
+                      renameCancelled.current = true;
+                      setRenaming(null);
+                    }
                   }}
                 />
               ) : (

@@ -7,8 +7,10 @@ la question suivante (le routeur de l'organisation est reconstruit).
 
 from __future__ import annotations
 
+import ipaddress
 import uuid
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
@@ -174,6 +176,16 @@ def set_web_search(
 def _http_url(value: str | None) -> str | None:
     if value and not value.startswith(("http://", "https://")):
         raise ValueError("adresse http(s) attendue")
+    if value:
+        # Adresses de métadonnées des hébergeurs (169.254.169.254…) et liens locaux : jamais un fournisseur
+        # d'IA, mais une porte vers les secrets de la machine. L'IA locale (127.0.0.1, réseau privé) reste permise.
+        host = (urlsplit(value).hostname or "").strip("[]").lower()
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            ip = None
+        if (ip is not None and ip.is_link_local) or host in ("metadata.google.internal", "metadata"):
+            raise ValueError("adresse réservée de la machine : indiquez l'adresse du fournisseur d'IA")
     return value
 
 

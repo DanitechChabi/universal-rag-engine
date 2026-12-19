@@ -1,4 +1,4 @@
-# ADR-0080 — Passages en double : une seule place, les autres documents nommés
+# ADR-0082 — Passages en double : une seule place, les autres documents nommés
 
 - Statut : acceptée
 - Date : 19 décembre 2026
@@ -32,7 +32,7 @@ chassent des passages utiles, coûtent du reclassement, et la réponse cite deux
    « Même passage aussi dans : » avec un lien vers chaque document. L'utilisateur sait que
    l'information figure dans plusieurs documents, sans lire deux fois le même extrait.
 6. **Droits jusque dans l'historique** : la citation enregistre les identifiants
-   (`citations.also_in`, migration 0029), jamais les titres ; à la relecture d'une conversation, les
+   (`citations.also_in`, migration 0030), jamais les titres ; à la relecture d'une conversation, les
    titres sont relus avec les droits du moment, et un document devenu inaccessible disparaît de la
    liste. Un lecteur sans accès à la copie ne la voit jamais nommée : elle n'est pas parmi ses
    passages.

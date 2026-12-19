@@ -9,6 +9,7 @@ source par source par un administrateur documentaire, et le droit de la personne
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from pathlib import PurePosixPath
 from typing import Literal
@@ -37,6 +38,7 @@ from urag_core.usage import external_allowed, record_usage
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
 
+logger = logging.getLogger("urag.api")
 router = APIRouter(tags=["renommage"])
 
 RENAMABLE_KINDS = ("local_files", "user_upload")
@@ -435,7 +437,9 @@ def propose(
         result, stream = router_.chat(policy, {DataKind.DOCUMENTS}, messages, allow_external=allow_external)
         answer = "".join(stream)
     except (PolicyError, ProviderError) as e:
-        raise problem(503, "renaming.ai_unavailable", f"IA indisponible : {e}") from e
+        logger.warning("renommage : IA indisponible (%s)", e)
+        detail = getattr(e, "public", None) or "Le modèle d'IA ne répond pas pour le moment. Réessayez dans un instant."
+        raise problem(503, "renaming.ai_unavailable", detail) from e
     with state.db.org(user.org_id) as conn:
         record_usage(conn, user.org_id, user.user_id, result)
         if result.model and result.model.locality == "external":
