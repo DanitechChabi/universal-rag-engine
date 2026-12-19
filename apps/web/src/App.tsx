@@ -47,7 +47,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   const intro = useIntro();
   if (loading || !intro) return <PageLoader />;
-  if (!me) return <Navigate to="/connexion" replace state={{ from: location.pathname }} />;
+  if (!me) return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }
 

@@ -134,3 +134,11 @@ def test_panne_du_modele_sans_question_orpheline(env, monkeypatch):
     # Ni conversation vide ni question seule dans l'historique.
     after = c.get("/api/v1/conversations", headers=env["bob"]).json()["items"]
     assert len(after) == len(before)
+
+
+def test_donnees_invalides_message_en_francais(env):
+    r = env["client"].post("/api/v1/spaces", headers=env["admin_a"], json={"name": ""})
+    assert r.status_code == 422
+    body = r.json()
+    assert body["code"] == "request.invalid" and body["title"].startswith("Données invalides")
+    assert body["fields"] == ["name"]

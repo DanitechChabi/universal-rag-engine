@@ -20,7 +20,7 @@
   --border-strong: #d4cdbf;
   --text: #17150f;
   --text-2: #59544a;
-  --text-3: #8c867a;
+  --text-3: #6f6a5f; /* contraste ≥ 4,5:1 sur les fonds clairs (WCAG AA) */
   --accent: #17150f;
   --accent-hover: #2f2a20;
   --accent-text: #ffffff;
@@ -66,7 +66,7 @@
     --border-strong: #3c372e;
     --text: #f4f0e6;
     --text-2: #b9b2a4;
-    --text-3: #7f796d;
+    --text-3: #948d80;
     --accent: #f4f0e6;
     --accent-hover: #ffffff;
     --accent-text: #14120e;
@@ -110,7 +110,7 @@
     --border-strong: #3c372e;
     --text: #f4f0e6;
     --text-2: #b9b2a4;
-    --text-3: #7f796d;
+    --text-3: #948d80;
     --accent: #f4f0e6;
     --accent-hover: #ffffff;
     --accent-text: #14120e;
@@ -388,7 +388,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   min-height: 52px; border-bottom: 1px solid transparent;
 }
 .thread-title { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-.messages { flex: 1; overflow: auto; padding: 8px clamp(16px, 4vw, 40px) 24px; scroll-behavior: smooth; }
+.messages { flex: 1; overflow: auto; padding: 8px clamp(16px, 4vw, 40px) 24px; }
 .messages-inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
 
 /* Accueil */
@@ -466,6 +466,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .md tr:last-child td { border-bottom: 0; }
 
 /* Citations : la signature de Ragoria — chaque affirmation se rattache à sa preuve */
+.cite-pending { opacity: .45; cursor: default; }
 .cite {
   display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin: 0 1px 0 3px;
   border-radius: 6px; border: 0; background: var(--amber-soft); color: var(--amber);
@@ -499,6 +500,12 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .answer-foot .sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
 .answer-foot .badge { margin-left: auto; }
 .menu-wrap { position: relative; }
+.menu.menu-end { left: auto; right: 0; } /* menu en bout de ligne : ouvert vers la gauche */
+/* Téléphone étroit : un menu ne dépasse jamais de l'écran (position recalculée par useMenu). */
+@media (max-width: 640px) {
+  .menu { max-width: calc(100vw - 24px); }
+  .menu-modes { min-width: 0; }
+}
 .menu {
   position: absolute; z-index: 20; bottom: calc(100% + 6px); left: 0; min-width: 190px; padding: 6px; display: grid; gap: 1px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg);

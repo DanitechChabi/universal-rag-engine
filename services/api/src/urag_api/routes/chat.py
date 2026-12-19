@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from typing import Literal
 from urllib.parse import quote
@@ -31,6 +32,7 @@ from urag_core.versions import version_counts
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 
+logger = logging.getLogger("urag.api")
 router = APIRouter(tags=["recherche"])
 
 
@@ -209,8 +211,18 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
     def stream():
         for n in notices:
             yield _sse("notice", n)
-        for e in events:
-            yield _sse(e.name, e.data)
+        try:
+            for e in events:
+                yield _sse(e.name, e.data)
+        except Exception:  # noqa: BLE001 - base ou index indisponible en cours de route : le flux se termine proprement
+            logger.exception("réponse interrompue par une erreur interne")
+            yield _sse(
+                "error",
+                {
+                    "code": "server.error",
+                    "detail": "Une erreur interne a interrompu la réponse. Réessayez dans un instant.",
+                },
+            )
 
     return StreamingResponse(
         stream(),

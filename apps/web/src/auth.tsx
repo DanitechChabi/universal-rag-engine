@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, ApiError, post, type Me } from "./api";
+import { api, ApiError, post, SESSION_EXPIRED, type Me } from "./api";
 
 type AuthState = {
   me: Me | null;
@@ -24,6 +24,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((value) => generation.current === started && setMe(value))
       .catch(() => generation.current === started && setMe(null))
       .finally(() => setLoading(false));
+  }, []);
+
+  // Session expirée pendant l'utilisation : retour à la connexion (RequireAuth garde la page demandée).
+  useEffect(() => {
+    const expired = () => {
+      generation.current += 1;
+      setMe(null);
+    };
+    window.addEventListener(SESSION_EXPIRED, expired);
+    return () => window.removeEventListener(SESSION_EXPIRED, expired);
   }, []);
 
   const login = useCallback(async (login: string, password: string) => {

@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { api, API, del, post } from "../api";
+import { api, API, ApiError, del, post } from "../api";
 import { IconOpen } from "../components/icons";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
@@ -54,6 +54,9 @@ const STATUSES = ["indexed", "indexed_with_warning", "pending", "processing", "f
 export function Documents() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
+  // Saisie affichée tout de suite ; la recherche part 300 ms après la dernière frappe (pas une requête par lettre).
+  const [typed, setTyped] = useState(q);
+  useEffect(() => setTyped(q), [q]);
   const status = params.get("status") ?? "";
   const source = params.get("source") ?? "";
   const offset = Number(params.get("offset") ?? 0);
@@ -67,6 +70,12 @@ export function Documents() {
     if (key !== "doc" && key !== "offset") next.delete("offset");
     setParams(next, { replace: key === "q" });
   }
+
+  useEffect(() => {
+    if (typed === q) return;
+    const timer = window.setTimeout(() => setParam("q", typed), 300);
+    return () => window.clearTimeout(timer);
+  }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sources = useQuery({ queryKey: ["sources"], queryFn: () => api<{ items: { id: string; name: string }[] }>("/sources") });
   const list = useQuery({
@@ -91,7 +100,7 @@ export function Documents() {
         </div>
         <p className="muted small page-intro">{d.intro}</p>
         <div className="filters">
-          <input className="input" type="search" placeholder={d.search} aria-label={d.search} value={q} onChange={(e) => setParam("q", e.target.value)} />
+          <input className="input" type="search" placeholder={d.search} aria-label={d.search} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <select className="input" aria-label={d.status} value={status} onChange={(e) => setParam("status", e.target.value)}>
             <option value="">{d.allStatuses}</option>
             {STATUSES.map((x) => (
@@ -276,7 +285,13 @@ function WhyEmpty({
 function DocumentDetail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
-  const detail = useQuery({ queryKey: ["document", id], queryFn: () => api<Detail>(`/documents/${id}`), refetchInterval: 5000 });
+  const [failure, setFailure] = useState<string | null>(null);
+  const detail = useQuery({
+    queryKey: ["document", id],
+    queryFn: () => api<Detail>(`/documents/${id}`),
+    // Pas de nouvel essai toutes les 5 s sur une fiche introuvable (document supprimé, droits retirés).
+    refetchInterval: (query) => (query.state.status === "error" ? false : 5000),
+  });
   const action = useMutation({
     mutationFn: async (kind: "reindex" | "exclude" | "include" | "remove") => {
       if (kind === "remove") await del(`/documents/${id}/index`);
@@ -284,22 +299,31 @@ function DocumentDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
       return kind;
     },
     onSuccess: (kind) => {
+      setFailure(null);
       setNotice(kind === "reindex" ? d.reindexQueued : null);
       onChanged();
       void queryClient.invalidateQueries({ queryKey: ["document", id] });
     },
-    onError: (e: Error) => setNotice(e.message),
+    onError: (e: Error) => {
+      setNotice(null);
+      setFailure(e.message || t.errors.generic);
+    },
   });
   const doc = detail.data;
 
   return (
     <aside className="detail" aria-label={doc?.title ?? ""}>
       <div className="sources-head">
-        <h2>{doc?.title ?? "…"}</h2>
+        <h2>{doc?.title ?? (detail.isError ? d.notFound : "…")}</h2>
         <button className="btn btn-ghost small" type="button" onClick={onClose}>
           {t.assistant.close}
         </button>
       </div>
+      {detail.isError && !doc && (
+        <div className="alert alert-error small" role="alert">
+          {detail.error instanceof ApiError && detail.error.status === 404 ? d.notFoundDetail : t.errors.generic}
+        </div>
+      )}
       {doc && (
         <>
           <div className="detail-badges">
@@ -309,6 +333,11 @@ function DocumentDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
           {doc.excluded && <div className="alert alert-warn small">{d.excludedNote}</div>}
           {doc.status_detail && <div className="alert alert-error small">{doc.status_detail}</div>}
           {notice && <div className="alert alert-ok small">{notice}</div>}
+          {failure && (
+            <div className="alert alert-error small" role="alert">
+              {failure}
+            </div>
+          )}
           <div className="row-actions">
             <button className="btn small" type="button" disabled={action.isPending} onClick={() => action.mutate("reindex")}>
               {d.reindex}
@@ -330,15 +359,15 @@ function DocumentDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
             <dl className="meta">
               <dt>{d.source}</dt>
               <dd>{doc.source}</dd>
-              <dt>Fichier</dt>
+              <dt>{d.file}</dt>
               <dd>{doc.filename ?? "—"}</dd>
-              <dt>Emplacement</dt>
+              <dt>{d.location}</dt>
               <dd>{doc.location || "—"}</dd>
               <dt>{d.modified}</dt>
               <dd>{formatDate(doc.source_modified_at, true)}</dd>
-              <dt>Taille</dt>
+              <dt>{d.size}</dt>
               <dd>{doc.size_bytes != null ? `${Math.ceil(doc.size_bytes / 1024)} Ko` : "—"}</dd>
-              <dt>Version (source)</dt>
+              <dt>{d.sourceVersion}</dt>
               <dd className="mono">{doc.source_version ?? "—"}</dd>
             </dl>
           </section>
@@ -356,8 +385,8 @@ function DocumentDetail({ id, onClose, onChanged }: { id: string; onClose: () =>
                     <Status value={v.status} /> {v.current && <span className="badge badge-accent">{d.current}</span>}
                   </div>
                   <div className="small muted">
-                    {formatDate(v.created_at, true)} · {v.chunk_count} fragments
-                    {v.page_count ? ` · ${v.page_count} pages` : ""}
+                    {formatDate(v.created_at, true)} · {d.fragments(v.chunk_count)}
+                    {v.page_count ? ` · ${d.pages(v.page_count)}` : ""}
                     {v.ocr_engine ? ` · OCR ${v.ocr_engine.split("/")[0]}` : ""}
                   </div>
                   {v.context && <div className="small">{v.context}</div>}

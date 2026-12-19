@@ -42,6 +42,8 @@ async function refresh(): Promise<boolean> {
   return refreshing;
 }
 
+export const SESSION_EXPIRED = "urag:session-expiree";
+
 export async function raw(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
@@ -52,11 +54,13 @@ export async function raw(path: string, init: RequestInit = {}, retry = true): P
   const response = await fetch(`${API}${path}`, { ...init, headers, credentials: "same-origin" });
   if (response.status === 401 && retry && !path.startsWith("/auth/")) {
     if (await refresh()) return raw(path, init, false);
+    // Session expirée : l'application revient à l'écran de connexion (AuthProvider écoute cet évènement).
+    window.dispatchEvent(new Event(SESSION_EXPIRED));
     throw new Unauthenticated();
   }
   if (!response.ok) {
     let code = "error";
-    let title = response.statusText;
+    let title = ""; // jamais le texte de statut HTTP (anglais) : un message français à défaut
     try {
       const body = await response.json();
       code = body.code ?? code;
