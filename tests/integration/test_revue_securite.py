@@ -142,3 +142,36 @@ def test_donnees_invalides_message_en_francais(env):
     body = r.json()
     assert body["code"] == "request.invalid" and body["title"].startswith("Données invalides")
     assert body["fields"] == ["name"]
+
+
+def test_deconnexion_apres_expiration_du_jeton(env):
+    from urag_api.deps import ACCESS_COOKIE, CSRF_COOKIE
+
+    c = env["client"]
+    name = f"eli.{uuid.uuid4().hex[:5]}"
+    c.post(
+        "/api/v1/users",
+        headers=env["admin_a"],
+        json={"login": name, "display_name": "Eli", "password": PASSWORD, "roles": ["user"]},
+    )
+    assert c.post("/api/v1/auth/login", json={"login": name, "password": PASSWORD}).status_code == 200
+    # Jeton d'accès expiré (simulé : absent) ; il reste le cookie de rafraîchissement.
+    c.cookies.delete(ACCESS_COOKIE, path="/api")
+    r = c.post("/api/v1/auth/logout", headers={"X-CSRF-Token": c.cookies.get(CSRF_COOKIE) or ""})
+    assert r.status_code == 204, r.text
+    # La session est fermée : le cookie de rafraîchissement ne rouvre plus rien.
+    assert c.post("/api/v1/auth/refresh").status_code == 401
+
+
+def test_adresse_de_metadonnees_refusee_comme_fournisseur(env):
+    r = env["client"].post(
+        "/api/v1/admin/ai/providers",
+        headers=env["admin_a"],
+        json={
+            "kind": "openai_compatible",
+            "name": "Piège",
+            "endpoint": "http://169.254.169.254/v1",
+            "locality": "local",
+        },
+    )
+    assert r.status_code == 422, r.text
