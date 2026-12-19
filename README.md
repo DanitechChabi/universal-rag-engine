@@ -24,6 +24,7 @@ Démarrage : [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | [Connecteurs](docs/CONNECTORS.md) | interface commune, fichiers locaux, M-Files |
 | [Modèles d'IA](docs/AI_MODELS.md) | routeur, politiques, embeddings, licences |
 | [Contrats d'API](docs/API.md) | conventions, routes, rôles, flux de réponse |
+| [API publique](docs/API_PUBLIQUE.md) | clés d'API, questions citées, quotas des offres, exemples curl, Python, JavaScript |
 | [Guide de l'utilisateur](docs/GUIDE-UTILISATEUR.md) | poser des questions, lire les sources, exporter, conversation vocale |
 | [Guide de l'administrateur](docs/GUIDE-ADMINISTRATEUR.md) | comptes, groupes, espaces, sources, droits, IA, sauvegardes, licence |
 | [Guide de dépannage](docs/GUIDE-DEPANNAGE.md) | symptômes, causes, marche à suivre |

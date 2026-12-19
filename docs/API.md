@@ -283,6 +283,23 @@ pour sa source « Mes documents ».
 
 ---
 
+### API publique et clés d'API (ADR-0084)
+
+Routes publiques sous `/api/public/v1` (clé `rgr_…`, schéma OpenAPI toujours publié) : voir
+`docs/API_PUBLIQUE.md`. Administration des clés dans `/api/v1` :
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/admin/api-keys` | OA | `{base_url, plan, usage: {used, limit, remaining, resets_at}, active_keys, items}` ; une clé : `{id, name, prefix, account, spaces, scopes, created_at, created_by, expires_at, last_used_at, revoked_at, status, usage_month}` (révoquées depuis moins de 90 jours comprises) ; jamais la clé |
+| POST | `/admin/api-keys/reach` | OA | `{account_id?, space_ids[]}` ⇒ `{account, spaces, documents, ready, personal_included: false}` : portée avant création, aucun titre de document |
+| POST | `/admin/api-keys` | OA | `{name, account_id?, space_ids[], scopes[], expires_in_days?}` ⇒ 201, la clé (`key`) montrée une seule fois et sa portée ; 409 `api.key_limit` (offre), 422 `api.bad_account` (compte inactif ou auditeur seul), 422 `api.bad_scope` (espace personnel ou inaccessible au compte) ; audit `api.key.create` |
+| PATCH | `/admin/api-keys/{id}` | OA | `{name?, scopes?, space_ids?}` ; audit `api.key.update` |
+| DELETE | `/admin/api-keys/{id}` | OA | révocation immédiate ; 404 `api.key_not_found` ; audit `api.key.revoke` |
+| GET | `/admin/api/plan` | OA | offre en vigueur (`source` : `defaut`, `licence`, `reglage`) et les trois offres |
+| PUT | `/admin/api/plan` | SA | `{plan: gratuit\|particulier\|entreprise\|null, monthly_requests?, per_minute?, max_keys?}` (valeurs sur devis : Entreprise seulement, 422 `api.plan_custom`) ; audit `api.plan` |
+
+---
+
 ### 2.1 Routes du contrat de phase 0 non livrées
 
 | Route prévue | État | Raison, et ce qui la remplace |

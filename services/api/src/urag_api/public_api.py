@@ -170,7 +170,7 @@ class Citation(BaseModel):
     document_id: str | None = Field(description="Document cité (null pour une source web)")
     title: str
     source: str | None = Field(description="Source du document (connecteur) ou site web")
-    pages: str | None = Field(description="Pages citées, par exemple « p. 3 » ou « p. 3-4 »")
+    pages: str | None = Field(description="Pages citées, par exemple « page 3 » ou « pages 3-4 » ; null sans pagination")
     excerpt: str = Field(description="Extrait cité, 600 caractères au plus")
     version: str | None = None
     warning: str | None = Field(default=None, description="Extrait issu d'une page mal reconnue, ou document incomplet")
@@ -324,7 +324,7 @@ def _citation(item: dict) -> dict:
         "document_id": item.get("document_id") or None,
         "title": item.get("title") or "",
         "source": item.get("source"),
-        "pages": item.get("pages"),
+        "pages": item.get("pages") or None,
         "excerpt": item.get("excerpt") or "",
         "version": item.get("version"),
         "warning": item.get("warning"),
@@ -581,7 +581,7 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
                         "document_id": str(p.document_id),
                         "title": p.title,
                         "source": p.source_name,
-                        "pages": pages_label(p),
+                        "pages": pages_label(p) or None,
                         "section": list(p.section_path),
                         "excerpt": p.text[:600],
                         "score": round(p.score, 5),

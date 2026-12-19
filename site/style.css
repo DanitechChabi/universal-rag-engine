@@ -1301,3 +1301,6 @@ html, body { overflow-x: clip; }
   .brand img { width: 84px; }
   .nav-cta .btn { padding: 0 10px; font-size: 13px; }
 }
+
+/* Menu : lien « API Ragoria » avec sa pastille (ADR-0084) */
+.mega-tag { height: 20px; margin-left: 8px; padding: 0 8px; font-size: 11px; vertical-align: middle; }
