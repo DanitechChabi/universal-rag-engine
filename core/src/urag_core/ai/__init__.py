@@ -350,7 +350,9 @@ class OpenAICompatibleAdapter:
         except httpx.HTTPError as e:
             raise ProviderError(f"dictée : {type(e).__name__}") from e
         if r.status_code != 200:
-            raise ProviderError(_error_message(r))
+            # Quota ou refus rédigé par le service (« Quota du jour atteint ») : lisible, transmis tel quel.
+            notice = _gateway_notice(r) or (_error_message(r) if r.status_code == 429 else None)
+            raise ProviderError(_error_message(r), public=notice)
         try:
             text_ = r.json()["text"]
         except (ValueError, KeyError, TypeError) as e:
@@ -372,7 +374,9 @@ class OpenAICompatibleAdapter:
         except httpx.HTTPError as e:
             raise ProviderError(f"lecture du manuscrit : {type(e).__name__}") from e
         if r.status_code != 200:
-            raise ProviderError(_error_message(r))
+            # Quota ou refus rédigé par le service (« Quota du jour atteint ») : lisible, transmis tel quel.
+            notice = _gateway_notice(r) or (_error_message(r) if r.status_code == 429 else None)
+            raise ProviderError(_error_message(r), public=notice)
         try:
             text_ = r.json()["text"]
         except (ValueError, KeyError, TypeError) as e:
@@ -394,7 +398,9 @@ class OpenAICompatibleAdapter:
         except httpx.HTTPError as e:
             raise ProviderError(f"recherche web : {type(e).__name__}") from e
         if r.status_code != 200:
-            raise ProviderError(_error_message(r))
+            # Quota ou refus rédigé par le service (« Quota du jour atteint ») : lisible, transmis tel quel.
+            notice = _gateway_notice(r) or (_error_message(r) if r.status_code == 429 else None)
+            raise ProviderError(_error_message(r), public=notice)
         try:
             results = r.json()["resultats"]
         except (ValueError, KeyError, TypeError) as e:

@@ -75,7 +75,9 @@ async def transcribe(
         try:
             text_ = adapter.transcribe(audio, content_type.split(";")[0], language, model.name)
         except ProviderError as e:
-            raise problem(502, "voice.provider", str(e)) from e
+            raise problem(
+                502, "voice.provider", getattr(e, "public", None) or "La transcription n'a pas abouti. Réessayez."
+            ) from e
         with state.db.org(user.org_id) as conn:  # appel externe : tracé, sans aucun contenu
             record(
                 conn,

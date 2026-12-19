@@ -82,9 +82,14 @@ def open_document(
                 target_type="document",
                 target_id=str(document_id),
             )
-        connector = (
-            open_connector(conn, user.org_id, doc.source_id, doc.kind, doc.config, doc.secret_id) if doc else None
-        )
+        try:
+            connector = (
+                open_connector(conn, user.org_id, doc.source_id, doc.kind, doc.config, doc.secret_id) if doc else None
+            )
+        except ConnectorError:  # dossier retiré, identifiants refusés… : la source ne permet plus d'ouvrir
+            raise problem(
+                502, "document.source_unavailable", "La source de ce document ne répond pas : réessayez plus tard"
+            ) from None
     if doc is None or connector is None:
         raise problem(404, "document.not_found", "Document introuvable")
 
@@ -130,6 +135,14 @@ DOC_COLUMNS = """
     d.updated_at, s.id AS source_id, s.name AS source, v.chunk_count"""
 
 
+# Dépôts personnels (« Mes documents », Drive personnel) : jamais montrés à l'administration, sauf à leur
+# propriétaire (revue de sécurité, décembre 2026). Paramètre :me = utilisateur courant.
+NOT_OTHERS_PERSONAL = """NOT EXISTS (
+    SELECT 1 FROM sources ps WHERE ps.id = d.source_id
+      AND (ps.kind = 'user_upload' OR (ps.kind = 'google_drive' AND ps.config->>'mode' = 'personal'))
+      AND coalesce(ps.config->>'owner_user_id', '') <> :me)"""
+
+
 def _doc_item(r) -> dict:
     return {
         "id": str(r.id),
@@ -162,11 +175,12 @@ def list_documents(
     state: AppState = Depends(get_state),
 ):
     limit, offset = max(1, min(limit, 500)), max(0, offset)
-    where = """d.deleted_at IS NULL AND (CAST(:st AS text) IS NULL OR d.status::text = :st)
+    where = f"""d.deleted_at IS NULL AND {NOT_OTHERS_PERSONAL} AND (CAST(:st AS text) IS NULL OR d.status::text = :st)
                AND (CAST(:src AS uuid) IS NULL OR d.source_id = :src)
                AND (CAST(:q AS text) IS NULL
                     OR d.title ILIKE :like ESCAPE '\\' OR d.filename ILIKE :like ESCAPE '\\')"""
     params = {
+        "me": str(user.user_id),
         "st": status,
         "src": str(source_id) if source_id else None,
         "q": q or None,
@@ -185,21 +199,25 @@ def list_documents(
         ).all()
         counts = dict(
             conn.execute(
-                text("SELECT status::text, count(*) FROM documents WHERE deleted_at IS NULL GROUP BY status")
+                text(
+                    "SELECT status::text, count(*) FROM documents d"
+                    f" WHERE deleted_at IS NULL AND {NOT_OTHERS_PERSONAL} GROUP BY status"
+                ),
+                {"me": str(user.user_id)},
             ).all()
         )
     return {"items": [_doc_item(r) for r in rows], "total": total, "by_status": counts}
 
 
-def _document_or_404(conn, document_id: uuid.UUID):
+def _document_or_404(conn, document_id: uuid.UUID, user_id: uuid.UUID):
     row = conn.execute(
         text(f"""
         SELECT {DOC_COLUMNS}, d.acl_snapshot, d.acl_synced_at, d.metadata, d.location, d.author, d.doc_class,
                d.mime_type, d.size_bytes, d.current_version_id
         FROM documents d JOIN sources s ON s.id = d.source_id
         LEFT JOIN document_versions v ON v.id = d.current_version_id
-        WHERE d.id = :i AND d.deleted_at IS NULL"""),
-        {"i": document_id},
+        WHERE d.id = :i AND d.deleted_at IS NULL AND {NOT_OTHERS_PERSONAL}"""),
+        {"i": document_id, "me": str(user_id)},
     ).first()
     if row is None:
         raise problem(404, "document.not_found", "Document introuvable")
@@ -211,7 +229,7 @@ def document_detail(
     document_id: uuid.UUID, user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)
 ):
     with state.db.org(user.org_id) as conn:
-        r = _document_or_404(conn, document_id)
+        r = _document_or_404(conn, document_id, user.user_id)
         versions = conn.execute(
             text("""
             SELECT id, source_version, status::text AS status, chunk_count, page_count, language, extractor,
@@ -266,7 +284,7 @@ def reindex(
 ):
     """Relance le traitement ; un contenu identique déjà indexé avec le même traitement reste inchangé."""
     with state.db.org(user.org_id) as conn:
-        _document_or_404(conn, document_id)
+        _document_or_404(conn, document_id, user.user_id)
         job_id = enqueue(
             conn,
             user.org_id,
@@ -303,7 +321,7 @@ def include(
 
 def _set_excluded(state: AppState, user: CurrentUser, document_id: uuid.UUID, excluded: bool) -> None:
     with state.db.org(user.org_id) as conn:
-        doc = _document_or_404(conn, document_id)
+        doc = _document_or_404(conn, document_id, user.user_id)
         conn.execute(
             text("UPDATE documents SET excluded = :e, updated_at = now() WHERE id = :i"),
             {"e": excluded, "i": document_id},
@@ -335,7 +353,7 @@ def remove_from_index(
     """Retire le document de l'index (fragments et vecteurs supprimés) et l'exclut des synchronisations
     suivantes. **Le document original n'est jamais touché** dans sa source."""
     with state.db.org(user.org_id) as conn:
-        _document_or_404(conn, document_id)
+        _document_or_404(conn, document_id, user.user_id)
         conn.execute(
             text("""UPDATE documents SET excluded = true, current_version_id = NULL, status = 'excluded',
                     status_detail = 'retiré de l''index par un administrateur', updated_at = now() WHERE id = :i"""),

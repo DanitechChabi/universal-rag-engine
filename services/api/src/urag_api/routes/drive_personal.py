@@ -31,6 +31,7 @@ from urag_core.sources import store_source_secret
 from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
 from ..state import AppState
 from . import oauth
+from .me_documents import personal_space
 
 router = APIRouter(tags=["sources"])
 COOKIE = "urag_gdrive"
@@ -176,11 +177,7 @@ def _complete(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, verifier: 
                 {"c": json.dumps({"account_email": email}), "s": source_id},
             )
         else:
-            space = conn.execute(
-                text("""INSERT INTO spaces (org_id, name) VALUES (:o, :n)
-                        ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id"""),
-                {"o": org_id, "n": f"Drive personnel · {person.display_name} · {str(user_id)[:8]}"},
-            ).scalar_one()
+            space = personal_space(conn, org_id, f"Drive personnel · {person.display_name} · {str(user_id)[:8]}")
             source_id = conn.execute(
                 text("""INSERT INTO sources (org_id, space_id, kind, name, config, inherit_space_access)
                         VALUES (:o, :sp, 'google_drive', :n, CAST(:c AS jsonb), false) RETURNING id"""),

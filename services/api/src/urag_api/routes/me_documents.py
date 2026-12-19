@@ -109,6 +109,23 @@ def _files(root: Path) -> list[Path]:
     )
 
 
+def personal_space(conn, org_id: uuid.UUID, name: str) -> uuid.UUID:
+    """Espace personnel (« Mes documents », Drive personnel) : réutilisé s'il existe déjà sous ce nom et
+    qu'il est personnel. Un espace ordinaire qui porterait ce nom n'est jamais converti (ses droits et ses
+    sources resteraient sinon rattachés à une personne) : un nom distinct est alors choisi."""
+    for attempt in range(5):
+        candidate = name if attempt == 0 else f"{name} · {secrets.token_hex(2)}"
+        row = conn.execute(text("SELECT id, kind::text AS kind FROM spaces WHERE name = :n"), {"n": candidate}).first()
+        if row is not None and row.kind == "personnel":
+            return row.id
+        if row is None:
+            return conn.execute(
+                text("""INSERT INTO spaces (org_id, name, kind) VALUES (:o, :n, 'personnel') RETURNING id"""),
+                {"o": org_id, "n": candidate},
+            ).scalar_one()
+    raise problem(409, "space.name_taken", "Impossible de créer l'espace personnel")
+
+
 def _mine(conn, user_id):
     return conn.execute(
         text("""SELECT id, space_id FROM sources
@@ -122,11 +139,7 @@ def _ensure_source(conn, user: CurrentUser) -> uuid.UUID:
     if mine is not None:
         return mine.id
     name = conn.execute(text("SELECT display_name FROM users WHERE id = :u"), {"u": user.user_id}).scalar_one()
-    space = conn.execute(
-        text("""INSERT INTO spaces (org_id, name, kind) VALUES (:o, :n, 'personnel')
-                ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name, kind = 'personnel' RETURNING id"""),
-        {"o": user.org_id, "n": f"Mes documents · {name} · {str(user.user_id)[:8]}"},
-    ).scalar_one()
+    space = personal_space(conn, user.org_id, f"Mes documents · {name} · {str(user.user_id)[:8]}")
     # Espace réservé à la personne : aucune autre autorisation.
     conn.execute(text("DELETE FROM space_grants WHERE space_id = :sp"), {"sp": space})
     conn.execute(

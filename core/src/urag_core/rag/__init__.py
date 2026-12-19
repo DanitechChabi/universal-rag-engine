@@ -11,6 +11,7 @@ import copy
 import dataclasses
 import hashlib
 import json
+import logging
 import re
 import uuid
 from collections.abc import Callable, Iterator
@@ -30,6 +31,8 @@ from ..retrieval.periodes import periods_in, sub_queries
 from ..storage import Database
 from ..usage import external_allowed, record_usage
 from ..versions import Comparison, compare, important, version_counts
+
+logger = logging.getLogger("urag.rag")
 
 # p9 : règles renumérotées (il manquait la 4) ; réponse directe d'abord ; extraits hors sujet ignorés ;
 # « je » = l'utilisateur ; texte mal lu signalé ; catalogue joint aux questions d'inventaire.
@@ -160,11 +163,16 @@ def discussion_citations(reply: str, passages: list[Passage]) -> tuple[str, list
 _CITE_REF = re.compile(r"(\s*)\[(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\]")
 
 
+UNAVAILABLE = "Le modèle d'IA ne répond pas pour le moment. Réessayez dans un instant."
+
+
 def unavailable(e: Exception) -> dict:
-    """Événement d'erreur « modèle indisponible » : la raison lisible donnée par la passerelle
-    Archivexa (quota du jour, essai terminé…) est transmise telle quelle à l'interface."""
-    event = {"code": "ai.unavailable", "detail": str(e) or "réponse vide"}
+    """Événement d'erreur « modèle indisponible ». La raison lisible donnée par la passerelle Archivexa
+    (quota du jour, essai terminé…) est transmise telle quelle ; le détail technique (adresse interne,
+    code HTTP) ne part qu'au journal du serveur, jamais à l'interface."""
+    logger.warning("modèle indisponible : %s", str(e) or type(e).__name__)
     public = getattr(e, "public", None)
+    event = {"code": "ai.unavailable", "detail": public or UNAVAILABLE}
     if public:
         event["message"] = public
     return event
@@ -1079,6 +1087,27 @@ def web_fallback_ok(question: str, rewritten: str | None) -> bool:
     return len(lexical_query(question).split(" or ")) >= 2 and lexical_query(question) != question
 
 
+HISTORY_SQL = """
+    SELECT m.role::text AS role, m.content,
+           EXISTS (SELECT 1 FROM citations c WHERE c.message_id = m.id) AS cites,
+           EXISTS (SELECT 1 FROM citations c JOIN documents d ON d.id = c.document_id
+                   WHERE c.message_id = m.id
+                     AND NOT (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))
+                              AND d.acl_status = 'complete' AND d.deleted_at IS NULL)) AS masked
+    FROM messages m WHERE m.conversation_id = :c
+    ORDER BY m.created_at DESC, m.id DESC LIMIT :n"""
+
+
+def conversation_history(conn, scope: AccessScope, conversation_id: uuid.UUID, limit: int) -> list:
+    """Derniers messages d'une conversation, dans l'ordre, transmissibles au modèle aujourd'hui.
+
+    Une réponse qui cite un document devenu inaccessible est écartée (§8.4 : elle est masquée à l'écran,
+    son texte peut reprendre le document). ``cites`` signale une réponse tirée des documents : la transmettre
+    revient à transmettre du contenu de documents (politique d'IA, DataKind.DOCUMENTS)."""
+    rows = conn.execute(text(HISTORY_SQL), {"c": conversation_id, "n": limit, "keys": list(scope.keys)}).all()[::-1]
+    return [r for r in rows if not r.masked]
+
+
 @dataclass(frozen=True)
 class Event:
     name: str
@@ -1176,6 +1205,7 @@ class RagOrchestrator:
         self.context_passages = context_passages
 
     _agent: AgentProfile | None = None  # posé sur une copie par question (answer), jamais sur l'original
+    _pending: dict | None = None  # question et conversation créées par la question en cours (copie, voir answer)
 
     def _agent_details(self) -> dict:
         return {"agent": str(self._agent.id)} if self._agent is not None else {}
@@ -1188,11 +1218,34 @@ class RagOrchestrator:
             if owner != user_id:
                 raise LookupError("conversation introuvable")  # 404 : on ne révèle pas son existence
             return conversation_id
-        return conn.execute(
+        created = conn.execute(
             text("""INSERT INTO conversations (org_id, user_id, title, agent_id)
                     VALUES (:o, :u, :t, :a) RETURNING id"""),
             {"o": org_id, "u": user_id, "t": question[:80], "a": self._agent.id if self._agent else None},
         ).scalar_one()
+        if self._pending is not None:
+            self._pending["conversation"] = created
+        return created
+
+    def _remember_question(self, message_id: uuid.UUID) -> None:
+        if self._pending is not None:
+            self._pending["message"] = message_id
+
+    def _abandon(self, org_id: uuid.UUID, pending: dict) -> None:
+        """Réponse jamais terminée (modèle indisponible, refus de la politique, coupure) : la question
+        enregistrée est retirée, et la conversation ouverte par cette question aussi si elle reste vide.
+        Sans cela, la question restait seule dans l'historique et revenait dans les reformulations."""
+        try:
+            with self.db.org(org_id) as conn:
+                conn.execute(text("DELETE FROM messages WHERE id = :m AND role = 'user'"), {"m": pending["message"]})
+                if pending.get("conversation") is not None:
+                    conn.execute(
+                        text("""DELETE FROM conversations c WHERE c.id = :c
+                                AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)"""),
+                        {"c": pending["conversation"]},
+                    )
+        except Exception:  # noqa: BLE001 - le nettoyage ne doit jamais masquer l'erreur d'origine
+            logger.warning("question non terminée : nettoyage impossible", exc_info=True)
 
     def _router(self, org_id: uuid.UUID) -> ModelRouter:
         return (self.router_for(org_id) if self.router_for else None) or self.router
@@ -1339,11 +1392,7 @@ class RagOrchestrator:
             ).scalar_one_or_none()
             if owner != user_id:
                 return None
-            history = conn.execute(
-                text("""SELECT role::text, content FROM messages WHERE conversation_id = :c
-                        ORDER BY created_at DESC, id DESC LIMIT 4"""),
-                {"c": conversation_id},
-            ).all()[::-1]
+            history = conversation_history(conn, AccessScope.for_user(conn, org_id, user_id), conversation_id, 4)
             policy = load_policy(conn, org_id)
             allow_external = external_allowed(conn, org_id, user_id)
         if not history:
@@ -1379,11 +1428,40 @@ class RagOrchestrator:
         agent: AgentProfile | None = None,
         base_version_id: uuid.UUID | None = None,
     ) -> Iterator[Event]:
+        """Réponse en flux d'événements. Une question qui n'aboutit pas à « done » (erreur, coupure du
+        client) ne laisse rien derrière elle : ni question orpheline, ni conversation vide."""
+        view = copy.copy(self)  # propre à cette question : rien n'est partagé entre deux requêtes
+        view._pending = {}
+        finished = False
+        try:
+            for event in view._answer(
+                org_id, user_id, question, conversation_id, filters, model_id, task, web, agent, base_version_id
+            ):
+                if event.name == "done":
+                    finished = True
+                yield event
+        finally:
+            if not finished and view._pending.get("message") is not None:
+                self._abandon(org_id, view._pending)
+
+    def _answer(
+        self,
+        org_id: uuid.UUID,
+        user_id: uuid.UUID,
+        question: str,
+        conversation_id: uuid.UUID | None = None,
+        filters: SearchFilters | None = None,
+        model_id: str | None = None,
+        task: str | None = None,
+        web: bool = False,
+        agent: AgentProfile | None = None,
+        base_version_id: uuid.UUID | None = None,
+    ) -> Iterator[Event]:
         if agent is not None:
             # Copie légère, propre à cette question : l'agent n'est jamais partagé entre deux requêtes.
             view = copy.copy(self)
             view._agent = agent
-            yield from view.answer(
+            yield from view._answer(
                 org_id, user_id, question, conversation_id, filters, model_id, task, web, None, base_version_id
             )
             return
@@ -1437,15 +1515,17 @@ class RagOrchestrator:
                     comparison = found_versions
                     analysis = comparison.summary()
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, question)
-                conn.execute(
-                    text("""INSERT INTO messages (org_id, conversation_id, role, content, attached_documents)
-                            VALUES (:o, :c, 'user', :q, CAST(:docs AS uuid[]))"""),
-                    {
-                        "o": org_id,
-                        "c": conversation_id,
-                        "q": question,
-                        "docs": [str(d) for d in (filters.document_ids if filters else ())],
-                    },
+                self._remember_question(
+                    conn.execute(
+                        text("""INSERT INTO messages (org_id, conversation_id, role, content, attached_documents)
+                                VALUES (:o, :c, 'user', :q, CAST(:docs AS uuid[])) RETURNING id"""),
+                        {
+                            "o": org_id,
+                            "c": conversation_id,
+                            "q": question,
+                            "docs": [str(d) for d in (filters.document_ids if filters else ())],
+                        },
+                    ).scalar_one()
                 )
                 found = self._previous_passages(conn, scope, conversation_id) if rework else None
                 if found:
@@ -2068,20 +2148,18 @@ class RagOrchestrator:
             with self.retriever.admit(), self.db.org(org_id) as conn:
                 scope = AccessScope.for_user(conn, org_id, user_id)
                 conversation_id = self._conversation(conn, org_id, user_id, conversation_id, message)
-                history = conn.execute(
-                    text("""SELECT role::text, content FROM messages WHERE conversation_id = :c
-                            ORDER BY created_at DESC, id DESC LIMIT :n"""),
-                    {"c": conversation_id, "n": DISCUSSION_HISTORY},
-                ).all()[::-1]
-                conn.execute(
-                    text("""INSERT INTO messages (org_id, conversation_id, role, content, attached_documents)
-                            VALUES (:o, :c, 'user', :q, CAST(:docs AS uuid[]))"""),
-                    {
-                        "o": org_id,
-                        "c": conversation_id,
-                        "q": message,
-                        "docs": [str(d) for d in (filters.document_ids if filters else ())],
-                    },
+                history = conversation_history(conn, scope, conversation_id, DISCUSSION_HISTORY)
+                self._remember_question(
+                    conn.execute(
+                        text("""INSERT INTO messages (org_id, conversation_id, role, content, attached_documents)
+                                VALUES (:o, :c, 'user', :q, CAST(:docs AS uuid[])) RETURNING id"""),
+                        {
+                            "o": org_id,
+                            "c": conversation_id,
+                            "q": message,
+                            "docs": [str(d) for d in (filters.document_ids if filters else ())],
+                        },
+                    ).scalar_one()
                 )
                 # Recherche sur le message, complété du précédent quand il est court (« et pour 2025 ? »).
                 previous_user = next((r.content for r in reversed(history) if r.role == "user"), "")
@@ -2135,6 +2213,8 @@ class RagOrchestrator:
         def build(with_passages: bool) -> list[ChatMessage]:
             out = [ChatMessage("system", system + agent_rules(self._agent))]
             for r in history:
+                if r.cites and not with_passages:
+                    continue  # réponse tirée des documents : ne part que là où les documents peuvent partir
                 out.append(ChatMessage("user" if r.role == "user" else "assistant", _REFS.sub("", r.content)[:2000]))
             if with_passages and passages:
                 out.append(
@@ -2150,20 +2230,22 @@ class RagOrchestrator:
 
         router = self._router_for(org_id, user_id)
         used = list(passages)
+        # Documents transmis : des extraits, ou des réponses précédentes tirées des documents.
+        with_documents = bool(used) or any(r.cites for r in history)
         try:
             result, stream = router.chat(
                 policy,
-                {DataKind.QUESTION, DataKind.DOCUMENTS} if used else {DataKind.QUESTION},
-                build(bool(used)),
+                {DataKind.QUESTION, DataKind.DOCUMENTS} if with_documents else {DataKind.QUESTION},
+                build(with_documents),
                 requested=model_id,
                 allow_external=allow_external,
             )
         except PolicyError as e:
-            if not used:
+            if not with_documents:
                 yield Event("error", {"code": "ai.policy", "detail": str(e)})
                 return
             # Les extraits ne peuvent pas partir vers ce modèle : la discussion continue sans eux.
-            used = []
+            used, with_documents = [], False
             try:
                 result, stream = router.chat(
                     policy, {DataKind.QUESTION}, build(False), requested=model_id, allow_external=allow_external
@@ -2172,7 +2254,7 @@ class RagOrchestrator:
                 yield Event("error", {"code": "ai.policy", "detail": str(e2)})
                 return
         if self.trace is not None:
-            self.trace(message, used, build(bool(used)))
+            self.trace(message, used, build(with_documents))
         message_id = uuid.uuid4()
         chunks: list[str] = []
         try:
@@ -2239,9 +2321,14 @@ class RagOrchestrator:
         lang = "en" if detect_language(message) == "en" else "fr"
         with self.db.org(org_id) as conn:
             conversation_id = self._conversation(conn, org_id, user_id, conversation_id, message)
-            conn.execute(
-                text("INSERT INTO messages (org_id, conversation_id, role, content) VALUES (:o, :c, 'user', :q)"),
-                {"o": org_id, "c": conversation_id, "q": message},
+            self._remember_question(
+                conn.execute(
+                    text(
+                        "INSERT INTO messages (org_id, conversation_id, role, content)"
+                        " VALUES (:o, :c, 'user', :q) RETURNING id"
+                    ),
+                    {"o": org_id, "c": conversation_id, "q": message},
+                ).scalar_one()
             )
             who = conn.execute(
                 text("""SELECT u.display_name, u.login, o.name AS org,
@@ -2297,14 +2384,15 @@ class RagOrchestrator:
         with self.db.org(org_id) as conn:
             scope = AccessScope.for_user(conn, org_id, user_id)
             conversation_id = self._conversation(conn, org_id, user_id, conversation_id, message)
-            history = conn.execute(
-                text("""SELECT role::text, content FROM messages WHERE conversation_id = :c
-                        ORDER BY created_at DESC, id DESC LIMIT 6"""),
-                {"c": conversation_id},
-            ).all()[::-1]
-            conn.execute(
-                text("INSERT INTO messages (org_id, conversation_id, role, content) VALUES (:o, :c, 'user', :q)"),
-                {"o": org_id, "c": conversation_id, "q": message},
+            history = conversation_history(conn, scope, conversation_id, 6)
+            self._remember_question(
+                conn.execute(
+                    text(
+                        "INSERT INTO messages (org_id, conversation_id, role, content)"
+                        " VALUES (:o, :c, 'user', :q) RETURNING id"
+                    ),
+                    {"o": org_id, "c": conversation_id, "q": message},
+                ).scalar_one()
             )
             who = conn.execute(
                 text("""SELECT u.display_name, o.name FROM users u JOIN organizations o ON o.id = u.org_id
@@ -2353,6 +2441,8 @@ class RagOrchestrator:
         )
         messages = [ChatMessage("system", system + agent_rules(self._agent))]
         for r in history:
+            if r.cites and not titles:
+                continue  # réponse tirée des documents : envoyée seulement quand les documents peuvent partir
             messages.append(ChatMessage("user" if r.role == "user" else "assistant", _REFS.sub("", r.content)[:500]))
         messages.append(ChatMessage("user", message))
         allowed_numbers = set(_DIGITS.findall(" ".join([message, name, *titles])))

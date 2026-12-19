@@ -1054,6 +1054,14 @@ CREATE FUNCTION urag_scim_org(p_hash bytea) RETURNS TABLE (org_id uuid, token_id
     SELECT t.org_id, t.id FROM scim_tokens t WHERE t.token_hash = p_hash AND t.revoked_at IS NULL
 $$;
 
+-- Dossiers indexés par les sources « fichiers locaux » des AUTRES organisations : la RLS les masque, or deux
+-- organisations ne doivent jamais indexer le même dossier (revue de sécurité, décembre 2026).
+CREATE FUNCTION urag_local_roots_elsewhere(p_org uuid) RETURNS SETOF text
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT DISTINCT r.value FROM sources s, jsonb_array_elements_text(coalesce(s.config->'roots', '[]'::jsonb)) r
+    WHERE s.kind = 'local_files' AND s.org_id <> p_org
+$$;
+
 CREATE FUNCTION urag_login_failures_from(client_ip inet, window_seconds integer) RETURNS integer
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT count(*)::integer FROM audit_log
@@ -1143,6 +1151,9 @@ ALTER FUNCTION urag_login_page() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_login_page() FROM PUBLIC;
 ALTER FUNCTION urag_retention_purge() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_retention_purge() FROM PUBLIC;
+ALTER FUNCTION urag_local_roots_elsewhere(uuid) OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_local_roots_elsewhere(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION urag_local_roots_elsewhere(uuid) TO urag_app;
 ALTER FUNCTION urag_sources_due() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_sources_due() FROM PUBLIC;
 
