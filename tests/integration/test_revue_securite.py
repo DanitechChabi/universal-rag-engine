@@ -177,13 +177,16 @@ def test_adresse_de_metadonnees_refusee_comme_fournisseur(env):
     assert r.status_code == 422, r.text
 
 
-def test_ticket_d_entree_de_la_demonstration(env):
+def test_ticket_d_entree_de_la_demonstration(env, monkeypatch):
     """ADR-0082 : le compte de service crée un ticket ; le visiteur entre une fois, sans mot de passe."""
     from fastapi.testclient import TestClient
 
     c = env["client"]
+    # Identifiant de service propre au test : « site-demo » peut déjà exister (test du compte de service).
+    service_login = f"site-demo-{uuid.uuid4().hex[:6]}"
+    monkeypatch.setattr(c.app.state.urag.settings, "demo_service_login", service_login)
     users = {}
-    for name, roles in (("site-demo", ["org_admin"]), (f"demo-{uuid.uuid4().hex[:6]}", ["user"])):
+    for name, roles in ((service_login, ["org_admin"]), (f"demo-{uuid.uuid4().hex[:6]}", ["user"])):
         r = c.post(
             "/api/v1/users",
             headers=env["admin_a"],
@@ -191,12 +194,12 @@ def test_ticket_d_entree_de_la_demonstration(env):
         )
         assert r.status_code == 201, r.text
         users[name] = r.json()["id"]
-    service = login(c, "site-demo", PASSWORD)
-    visitor = next(u for n, u in users.items() if n != "site-demo")
+    service = login(c, service_login, PASSWORD)
+    visitor = next(u for n, u in users.items() if n != service_login)
 
     # Un administrateur ordinaire ne crée pas de ticket ; aucun ticket pour un administrateur.
     assert c.post("/api/v1/auth/entry-tickets", headers=env["admin_a"], json={"user_id": visitor}).status_code == 403
-    r = c.post("/api/v1/auth/entry-tickets", headers=service, json={"user_id": users["site-demo"]})
+    r = c.post("/api/v1/auth/entry-tickets", headers=service, json={"user_id": users[service_login]})
     assert r.status_code == 422
 
     r = c.post("/api/v1/auth/entry-tickets", headers=service, json={"user_id": visitor})
