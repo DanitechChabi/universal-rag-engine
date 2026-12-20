@@ -407,3 +407,75 @@ def test_isolation_entre_organisations(env, database):
     assert a["insufficient"] is True and a["citations"] == []
     # Les clés d'une organisation n'apparaissent pas chez l'autre.
     assert all(i["name"] != "Autre" for i in c.get("/api/v1/admin/api-keys", headers=env["h"]).json()["items"])
+
+
+def test_idempotence_renouvellement_et_alerte(env):
+    c, h = env["client"], env["h"]
+    with env["admin"].begin() as db:
+        db.execute(
+            text("UPDATE api_keys SET revoked_at = now() WHERE org_id = :o AND revoked_at IS NULL"), {"o": env["org"]}
+        )
+    _plan(env, {"plan": "entreprise", "per_minute": 100})
+    key = _key(env, name="Idempotence")
+
+    # 1. Même Idempotency-Key, même requête : même réponse, comptée une fois.
+    idem = {**_auth(key), "Idempotency-Key": "commande-42"}
+    first = c.post(f"{API}/questions", headers=idem, json={"question": "Congés annuels ?"})
+    assert first.status_code == 200, first.text
+    again = c.post(f"{API}/questions", headers=idem, json={"question": "Congés annuels ?"})
+    assert again.status_code == 200 and again.headers["Idempotent-Replayed"] == "true"
+    assert again.json()["id"] == first.json()["id"]
+    usage = c.get(f"{API}/usage", headers=_auth(key)).json()
+    assert usage["key"]["questions"] == 1
+    # Autre requête avec la même valeur : refusée ; flux : non pris en charge.
+    r = c.post(f"{API}/questions", headers=idem, json={"question": "Autre chose ?"})
+    assert r.status_code == 422 and r.json()["code"] == "idempotency.mismatch"
+    r = c.post(
+        f"{API}/questions", headers={**_auth(key), "Idempotency-Key": "flux"}, json={"question": "x", "stream": True}
+    )
+    assert r.status_code == 422 and r.json()["code"] == "idempotency.stream"
+    # Recherche aussi.
+    s1 = c.post(f"{API}/search", headers={**_auth(key), "Idempotency-Key": "r1"}, json={"query": "achat"})
+    s2 = c.post(f"{API}/search", headers={**_auth(key), "Idempotency-Key": "r1"}, json={"query": "achat"})
+    assert s1.json()["items"] == s2.json()["items"] and s2.headers["Idempotent-Replayed"] == "true"
+    assert c.get(f"{API}/usage", headers=_auth(key)).json()["key"]["searches"] == 1
+
+    # 2. Échec : la valeur est libérée, un nouvel essai est traité comme neuf.
+    env["model"].down = True
+    try:
+        r = c.post(
+            f"{API}/questions", headers={**_auth(key), "Idempotency-Key": "panne"}, json={"question": "Congés ?"}
+        )
+        assert r.status_code == 503
+    finally:
+        env["model"].down = False
+    r = c.post(f"{API}/questions", headers={**_auth(key), "Idempotency-Key": "panne"}, json={"question": "Congés ?"})
+    assert r.status_code == 200 and "Idempotent-Replayed" not in r.headers
+
+    # 3. Renouveler la clé : nouvelle valeur, mêmes réglages et consommation ; l'ancienne est refusée.
+    r = c.post(f"/api/v1/admin/api-keys/{key['id']}/rotate", headers=h)
+    assert r.status_code == 200, r.text
+    fresh = r.json()
+    assert fresh["key"] != key["key"] and fresh["id"] == key["id"] and fresh["name"] == "Idempotence"
+    assert fresh["usage_month"]["questions"] >= 2
+    assert c.get(f"{API}/me", headers=_auth(key)).status_code == 401
+    assert c.get(f"{API}/me", headers=_auth(fresh)).status_code == 200
+    assert _audit(env, "api.key.rotate")
+    c.delete(f"/api/v1/admin/api-keys/{key['id']}", headers=h)
+    assert c.post(f"/api/v1/admin/api-keys/{key['id']}/rotate", headers=h).status_code == 404
+
+    # 4. Alerte à 80 % du quota : champ et en-tête.
+    with env["admin"].begin() as db:
+        used = db.execute(
+            text(
+                "SELECT coalesce(sum(questions + searches), 0) FROM api_usage"
+                " WHERE org_id = :o AND month = date_trunc('month', now())::date"
+            ),
+            {"o": env["org"]},
+        ).scalar_one()
+    _plan(env, {"plan": "entreprise", "per_minute": 100, "monthly_requests": used + 1})
+    k2 = _key(env, name="Alerte")
+    r = c.post(f"{API}/search", headers=_auth(k2), json={"query": "achat"})
+    assert r.status_code == 200 and r.json()["usage"]["warning"] is True and r.headers["X-Quota-Warning"] == "80"
+    assert c.get("/api/v1/admin/api-keys", headers=h).json()["usage"]["warning"] is True
+    c.delete(f"/api/v1/admin/api-keys/{k2['id']}", headers=h)

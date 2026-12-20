@@ -58,6 +58,11 @@ toute l'administration, et son schéma OpenAPI n'est publié qu'en développemen
 6. **Une question qui n'aboutit pas est rendue** : modèle indisponible, erreur interne ou coupure du
    client avant la fin de la réponse, la requête est retirée du quota. On ne paie que les réponses
    reçues.
+6 bis. **Renvoi sans double décompte** : l'en-tête `Idempotency-Key` sur `POST /questions` et `POST /search`
+   (réponses JSON) rejoue pendant 24 heures la réponse déjà donnée, sans la recompter
+   (`api_idempotency`, migration 0033). Une valeur réservée par une requête qui échoue est libérée.
+   À partir de 80 % du quota, `X-Quota-Warning: 80` et `usage.warning` préviennent avant le refus. Une clé
+   se **renouvelle** (`POST /admin/api-keys/{id}/rotate`) sans perdre ses réglages ni sa consommation.
 7. **Touche propre à Ragoria : la portée avant de confier une clé**. Avant de créer une clé, l'écran
    montre ce qu'elle pourra lire : nombre de documents et espaces, avec les droits du compte choisi
    (`POST /admin/api-keys/reach`). Des nombres et des noms d'espaces seulement, jamais un titre de

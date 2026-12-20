@@ -77,6 +77,14 @@ Réponse :
 - `web: true` : recherche sur internet si les documents ne suffisent pas, seulement si l'organisation
   l'a autorisée.
 
+### Renvoyer une requête sans la payer deux fois
+
+Ajoutez l'en-tête `Idempotency-Key: <valeur unique>` (200 caractères au plus) à `POST /questions` ou
+`POST /search`. Si la connexion coupe et que votre logiciel renvoie la même requête avec la même valeur
+dans les 24 heures, il reçoit la même réponse (en-tête `Idempotent-Replayed: true`) et la requête n'est
+comptée qu'une fois. Même valeur pour une autre requête : `422 idempotency.mismatch` ; requête encore en
+cours : `409 idempotency.in_progress`. Non pris en charge avec `"stream": true`.
+
 ### Réponse progressive (SSE)
 
 Avec `"stream": true`, la réponse arrive en Server-Sent Events : `progression` (étape en cours),
@@ -153,7 +161,11 @@ L'offre de l'organisation est posée par l'exploitant de l'installation (command
 `urag-admin offre-api`), ou vient de la licence ; sinon, Gratuit.
 
 En-têtes renvoyés : `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (secondes avant la
-minute suivante), `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset` (date de remise à zéro).
+minute suivante), `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset` (date de remise à zéro), et
+`X-Quota-Warning: 80` à partir de 80 % du quota du mois (aussi `usage.warning` dans le corps).
+
+Une clé qui a pu fuiter se **renouvelle** dans l'onglet API : nouvelle valeur, mêmes réglages et même
+consommation ; l'ancienne valeur est refusée dès l'appel suivant.
 
 ## 8. Erreurs
 
@@ -165,7 +177,9 @@ Format `application/problem+json` : `{"type", "status", "code", "title"}`.
 | 403 | `api.scope` | La clé n'a pas la permission demandée |
 | 403 | `ai.policy` | La politique d'IA de l'organisation refuse l'opération |
 | 404 | `document.not_found`, `space.not_found`, `conversation.not_found` | Absent, ou hors de portée de la clé (on ne distingue pas) |
+| 409 | `idempotency.in_progress` | La même requête (même `Idempotency-Key`) est encore en cours |
 | 422 | `request.invalid` | Données invalides ; `fields` liste les champs en cause |
+| 422 | `idempotency.mismatch`, `idempotency.stream` | `Idempotency-Key` déjà utilisée pour une autre requête, ou avec un flux |
 | 429 | `api.rate_limited` | Trop d'appels dans la minute ; attendre `Retry-After` secondes |
 | 429 | `api.quota_exceeded` | Quota du mois atteint ; repart à `X-Quota-Reset` |
 | 503 | `ai.unavailable`, `search.busy` | IA ou recherche momentanément indisponible ; la question n'est pas décomptée |

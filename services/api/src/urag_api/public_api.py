@@ -16,7 +16,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Query, Request, Response
+from fastapi import Depends, FastAPI, Header, Query, Request, Response
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
@@ -84,6 +84,8 @@ class KeyContext:
                 "X-Quota-Reset": resets_at.isoformat().replace("+00:00", "Z"),
             }
         )
+        if used >= limit * 0.8:
+            self.headers["X-Quota-Warning"] = "80"
 
 
 def authenticate(
@@ -187,6 +189,7 @@ class Usage(BaseModel):
     limit: int
     remaining: int
     resets_at: datetime
+    warning: bool = Field(default=False, description="Vrai à partir de 80 % du quota du mois")
 
 
 class Answer(BaseModel):
@@ -297,7 +300,14 @@ class Me(BaseModel):
 
 
 def _usage(u) -> dict:
-    return {"used": u.used, "limit": u.limit, "remaining": u.remaining, "resets_at": u.resets_at}
+    # warning : 80 % du quota du mois atteints, pour prévenir avant le refus.
+    return {
+        "used": u.used,
+        "limit": u.limit,
+        "remaining": u.remaining,
+        "resets_at": u.resets_at,
+        "warning": u.used >= u.limit * 0.8,
+    }
 
 
 def _spaces(conn, key: ApiKey) -> dict[uuid.UUID, str]:
@@ -548,8 +558,16 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
         tags=["questions"],
         summary="Passages pertinents, sans génération de réponse",
     )
-    def search(body: SearchIn, ctx: KeyContext = Depends(needs("search")), state: AppState = Depends(get_state)):
+    def search(
+        body: SearchIn,
+        ctx: KeyContext = Depends(needs("search")),
+        state: AppState = Depends(get_state),
+        idempotency_key: str | None = IDEMPOTENCY,
+    ):
         key = ctx.key
+        replay = _idem_begin(state, ctx, idempotency_key, "search", body)
+        if replay is not None:
+            return replay
         try:
             with state.db.org(key.org_id) as conn:
                 filters = _filters(conn, key, body.space_ids, body.document_ids)
@@ -574,9 +592,16 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
         except SearchBusy:
             with state.db.org(key.org_id) as conn:
                 give_back(conn, key.id, "searches", month_start())
+            _idem_abort(state, ctx, idempotency_key)
             raise problem(503, "search.busy", "Serveur occupé : réessayez dans un instant") from None
+        except Exception:
+            _idem_abort(state, ctx, idempotency_key)
+            raise
         ctx.quota_headers(used.used, used.limit, used.resets_at)
-        return _with_headers(
+        return _idem_finish(
+            state,
+            ctx,
+            idempotency_key,
             {
                 "items": [
                     {
@@ -593,7 +618,6 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
                 ],
                 "usage": _usage(used),
             },
-            ctx,
         )
 
     @app.post(
@@ -603,9 +627,30 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
         summary="Poser une question : réponse citée depuis les documents",
         responses={200: {"content": {"text/event-stream": {}}, "description": "JSON, ou flux SSE si stream = true"}},
     )
-    def ask(body: QuestionIn, ctx: KeyContext = Depends(needs("questions")), state: AppState = Depends(get_state)):
+    def ask(
+        body: QuestionIn,
+        ctx: KeyContext = Depends(needs("questions")),
+        state: AppState = Depends(get_state),
+        idempotency_key: str | None = IDEMPOTENCY,
+    ):
         key = ctx.key
         month = month_start()
+        if idempotency_key and body.stream:
+            raise problem(
+                422,
+                "idempotency.stream",
+                "Idempotency-Key vaut pour une réponse JSON, pas pour un flux (stream = true)",
+            )
+        replay = _idem_begin(state, ctx, idempotency_key, "questions", body)
+        if replay is not None:
+            return replay
+        try:
+            return _ask(body, ctx, state, key, month, idempotency_key)
+        except Exception:
+            _idem_abort(state, ctx, idempotency_key)
+            raise
+
+    def _ask(body: QuestionIn, ctx: KeyContext, state: AppState, key: ApiKey, month, idempotency_key: str | None):
         with state.db.org(key.org_id) as conn:
             if body.conversation_id is not None:
                 conv = conn.execute(
@@ -653,7 +698,10 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
             code = run.error.get("code", "server.error")
             detail = run.error.get("message") or run.error.get("detail") or "La réponse n'a pas pu être produite."
             raise problem(ERRORS.get(code, 500), code, detail)
-        return _with_headers(
+        return _idem_finish(
+            state,
+            ctx,
+            idempotency_key,
             {
                 "id": run.meta.get("message_id", ""),
                 "conversation_id": run.meta.get("conversation_id", ""),
@@ -666,7 +714,6 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
                 "notices": notices + run.notices,
                 "usage": _usage(used),
             },
-            ctx,
         )
 
     return app
@@ -798,6 +845,81 @@ def _decode_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
         return datetime.fromisoformat(at), uuid.UUID(doc_id)
     except (ValueError, UnicodeDecodeError):
         raise problem(422, "request.bad_cursor", "Curseur de pagination invalide") from None
+
+
+# — idempotence (Idempotency-Key) —
+
+IDEMPOTENCY = Header(
+    default=None,
+    alias="Idempotency-Key",
+    max_length=200,
+    description="Renvoyer la même requête avec la même valeur (24 h) : même réponse, requête comptée une fois",
+)
+IDEM_TTL_HOURS = 24
+
+
+def _idem_hash(route: str, body: BaseModel) -> bytes:
+    import hashlib
+
+    raw = json.dumps({"route": route, "body": body.model_dump(mode="json")}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode()).digest()
+
+
+def _idem_begin(state: AppState, ctx: KeyContext, idem: str | None, route: str, body: BaseModel):
+    """Réponse déjà donnée pour cette valeur (rejouée sans décompte), ou ``None`` après avoir réservé la valeur."""
+    if not idem:
+        return None
+    from fastapi.responses import JSONResponse
+
+    key = ctx.key
+    digest = _idem_hash(route, body)
+    with state.db.org(key.org_id) as conn:
+        conn.execute(
+            text("DELETE FROM api_idempotency WHERE key_id = :k AND created_at < now() - make_interval(hours => :h)"),
+            {"k": key.id, "h": IDEM_TTL_HOURS},
+        )
+        row = conn.execute(
+            text("""INSERT INTO api_idempotency (org_id, key_id, idem_key, request_hash) VALUES (:o, :k, :i, :h)
+                    ON CONFLICT (key_id, idem_key) DO NOTHING RETURNING 1"""),
+            {"o": key.org_id, "k": key.id, "i": idem, "h": digest},
+        ).first()
+        if row is not None:
+            return None
+        kept = conn.execute(
+            text("SELECT request_hash, status, response FROM api_idempotency WHERE key_id = :k AND idem_key = :i"),
+            {"k": key.id, "i": idem},
+        ).first()
+    if kept is None:  # effacée entre-temps : on la traite comme neuve au prochain essai
+        raise problem(409, "idempotency.in_progress", "Requête en cours avec cette Idempotency-Key : réessayez")
+    if bytes(kept.request_hash) != digest:
+        raise problem(422, "idempotency.mismatch", "Cette Idempotency-Key a déjà servi pour une autre requête")
+    if kept.status is None:
+        raise problem(409, "idempotency.in_progress", "La même requête est encore en cours : réessayez dans un instant")
+    return JSONResponse(kept.response, status_code=kept.status, headers={**ctx.headers, "Idempotent-Replayed": "true"})
+
+
+def _idem_finish(state: AppState, ctx: KeyContext, idem: str | None, body: dict):
+    from fastapi.encoders import jsonable_encoder
+
+    payload = jsonable_encoder(body)
+    if idem:
+        with state.db.org(ctx.key.org_id) as conn:
+            conn.execute(
+                text("""UPDATE api_idempotency SET status = 200, response = CAST(:r AS jsonb)
+                        WHERE key_id = :k AND idem_key = :i"""),
+                {"k": ctx.key.id, "i": idem, "r": json.dumps(payload, ensure_ascii=False)},
+            )
+    return _with_headers(payload, ctx)
+
+
+def _idem_abort(state: AppState, ctx: KeyContext, idem: str | None) -> None:
+    """Requête en échec : la valeur est libérée, un nouvel essai est traité comme neuf."""
+    if idem:
+        with state.db.org(ctx.key.org_id) as conn:
+            conn.execute(
+                text("DELETE FROM api_idempotency WHERE key_id = :k AND idem_key = :i AND status IS NULL"),
+                {"k": ctx.key.id, "i": idem},
+            )
 
 
 def _with_headers(body: dict, ctx: KeyContext):

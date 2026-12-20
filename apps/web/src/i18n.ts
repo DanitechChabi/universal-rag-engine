@@ -1369,6 +1369,18 @@ export const t = {
     keyLabel: (name: string) => `Clé « ${name} »`,
     tryIt: "Essayez-la (commande à coller dans un terminal)",
     done: "C'est noté",
+    edit: "Modifier",
+    editTitle: (name: string) => `Modifier la clé « ${name} »`,
+    editAccount: (account: string) => `Droits de ${account}. Pour changer de compte, créez une nouvelle clé.`,
+    save: "Enregistrer",
+    cancel: "Annuler",
+    saved: "Clé mise à jour : le changement vaut dès l'appel suivant.",
+    rotate: "Renouveler",
+    rotateConfirm: (name: string) =>
+      `Donner une nouvelle valeur à la clé « ${name} » ? L'ancienne sera refusée dès le prochain appel : pensez à mettre la nouvelle dans vos logiciels.`,
+    rotated: "Mêmes réglages, même consommation : seule la valeur de la clé change. L'ancienne ne fonctionne plus.",
+    quotaWarning: (left: number, date: string) =>
+      `Plus que ${left.toLocaleString("fr-FR")} requête${left > 1 ? "s" : ""} ce mois-ci : au-delà, les appels seront refusés jusqu'au ${date}.`,
   },
   enterprise: {
     ssoTitle: "Annuaire de l'entreprise (connexion unique)",

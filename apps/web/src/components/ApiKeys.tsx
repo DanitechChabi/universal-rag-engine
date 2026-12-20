@@ -27,12 +27,12 @@ type Key = {
 type Overview = {
   base_url: string;
   plan: { plan: string; name: string; monthly_requests: number; per_minute: number; max_keys: number; source: string };
-  usage: { used: number; limit: number; remaining: number; resets_at: string };
+  usage: { used: number; limit: number; remaining: number; resets_at: string; warning?: boolean };
   active_keys: number;
   items: Key[];
 };
 type Reach = { account: { id: string; name: string }; spaces: { id: string; name: string }[]; documents: number; ready: number };
-type Created = Key & { key: string; base_url: string; reach: Reach };
+type Created = Key & { key: string; base_url: string; reach: Reach | null };
 type UserLite = { id: string; display_name: string; status: string; roles: string[] };
 type SpaceLite = { id: string; name: string; kind: string };
 
@@ -60,6 +60,16 @@ export function ApiKeys() {
     },
     onError: notice.error,
   });
+  const rotate = useMutation({
+    mutationFn: (id: string) => post<Created>(`/admin/api-keys/${id}/rotate`),
+    onSuccess: (c) => {
+      notice.clear();
+      setCreated({ ...c, reach: null });
+      void refresh();
+    },
+    onError: notice.error,
+  });
+  const [editing, setEditing] = useState<string | null>(null);
   const o = overview.data;
   if (overview.isError) return <div className="alert alert-error">{k.loadError}</div>;
   if (!o) return null;
@@ -81,6 +91,11 @@ export function ApiKeys() {
             <strong>{k.usage(o.usage.used, o.usage.limit)}</strong> · {k.resets(formatDate(o.usage.resets_at))} · {k.rate(o.plan.per_minute)}
           </p>
         </div>
+        {o.usage.warning && (
+          <p className="alert alert-info" role="status">
+            {k.quotaWarning(o.usage.remaining, formatDate(o.usage.resets_at))}
+          </p>
+        )}
         <CopyField label={k.baseUrl} value={o.base_url} testId="api-base" />
         <p className="small">
           <a href={`${o.base_url}/docs`} target="_blank" rel="noreferrer">
@@ -130,14 +145,27 @@ export function ApiKeys() {
                   <td className="small">{key.last_used_at ? formatDate(key.last_used_at, true) : k.never}</td>
                   <td>
                     {key.status === "active" && (
-                      <button
-                        className="btn btn-ghost btn-danger small"
-                        type="button"
-                        disabled={revoke.isPending}
-                        onClick={() => window.confirm(k.revokeConfirm(key.name)) && revoke.mutate(key.id)}
-                      >
-                        {k.revoke}
-                      </button>
+                      <div className="row-actions start">
+                        <button className="btn btn-ghost small" type="button" onClick={() => setEditing(editing === key.id ? null : key.id)}>
+                          {k.edit}
+                        </button>
+                        <button
+                          className="btn btn-ghost small"
+                          type="button"
+                          disabled={rotate.isPending}
+                          onClick={() => window.confirm(k.rotateConfirm(key.name)) && rotate.mutate(key.id)}
+                        >
+                          {k.rotate}
+                        </button>
+                        <button
+                          className="btn btn-ghost btn-danger small"
+                          type="button"
+                          disabled={revoke.isPending}
+                          onClick={() => window.confirm(k.revokeConfirm(key.name)) && revoke.mutate(key.id)}
+                        >
+                          {k.revoke}
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -146,6 +174,16 @@ export function ApiKeys() {
           </table>
         )}
       </section>
+      {editing && o.items.some((x) => x.id === editing) && (
+        <EditKey
+          item={o.items.find((x) => x.id === editing)!}
+          onDone={(msg) => {
+            setEditing(null);
+            if (msg) notice.ok(msg);
+            void refresh();
+          }}
+        />
+      )}
 
       {full ? (
         <p className="alert alert-info">{k.limitReached(o.plan.name, o.plan.max_keys)}</p>
@@ -168,7 +206,11 @@ function Reveal({ created, onDone }: { created: Created; onDone: () => void }) {
     <div className="secret-reveal stack" role="status" data-testid="api-key-created">
       <p className="secret-reveal-title">{k.shownOnce}</p>
       <CopyField label={k.keyLabel(created.name)} value={created.key} />
-      <p className="small">{k.reachSentence(created.reach.documents, created.reach.spaces.length, created.account.name)}</p>
+      {created.reach ? (
+        <p className="small">{k.reachSentence(created.reach.documents, created.reach.spaces.length, created.account.name)}</p>
+      ) : (
+        <p className="small">{k.rotated}</p>
+      )}
       <CopyField label={k.tryIt} value={example} />
       <div className="row-actions start">
         <button className="btn btn-primary small" type="button" onClick={onDone}>
@@ -176,6 +218,73 @@ function Reveal({ created, onDone }: { created: Created; onDone: () => void }) {
         </button>
       </div>
     </div>
+  );
+}
+
+function EditKey({ item, onDone }: { item: Key; onDone: (message?: string) => void }) {
+  const notice = useNotice();
+  const spaces = useQuery({ queryKey: ["spaces"], queryFn: () => api<{ items: SpaceLite[] }>("/spaces") });
+  const shared = useMemo(() => (spaces.data?.items ?? []).filter((s) => s.kind !== "personnel"), [spaces.data]);
+  const [name, setName] = useState(item.name);
+  const [chosen, setChosen] = useState<string[]>(item.spaces.map((s) => s.id));
+  const [scopes, setScopes] = useState<Scope[]>(item.scopes);
+  const save = useMutation({
+    mutationFn: () =>
+      api<Key>(`/admin/api-keys/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), space_ids: chosen, scopes }),
+      }),
+    onSuccess: () => onDone(k.saved),
+    onError: notice.error,
+  });
+  const toggle = <T,>(list: T[], value: T, on: boolean) => (on ? [...list, value] : list.filter((x) => x !== value));
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (name.trim() && scopes.length) save.mutate();
+  }
+  return (
+    <form className="card card-pad form-grid" onSubmit={submit} aria-labelledby="api-edit-title">
+      <h2 id="api-edit-title" className="span-all">
+        {k.editTitle(item.name)}
+      </h2>
+      {notice.view && <div className="span-all">{notice.view}</div>}
+      <label className="field">
+        <span>{k.name}</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+      </label>
+      <p className="field small muted">{k.editAccount(item.account.name)}</p>
+      <fieldset className="field span-all">
+        <legend>{k.spaces}</legend>
+        <span className="small muted">{k.spacesHint}</span>
+        <div className="check-grid">
+          {shared.map((s) => (
+            <label key={s.id} className="check">
+              <input type="checkbox" checked={chosen.includes(s.id)} onChange={(e) => setChosen(toggle(chosen, s.id, e.target.checked))} />{" "}
+              {s.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="field span-all">
+        <legend>{k.permissions}</legend>
+        <div className="check-grid">
+          {SCOPES.map((s) => (
+            <label key={s} className="check">
+              <input type="checkbox" checked={scopes.includes(s)} onChange={(e) => setScopes(toggle(scopes, s, e.target.checked))} /> {k.scopes[s]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="row-actions start span-all">
+        <button className="btn btn-primary" type="submit" disabled={save.isPending || !name.trim() || !scopes.length}>
+          {k.save}
+        </button>
+        <button className="btn btn-ghost" type="button" onClick={() => onDone()}>
+          {k.cancel}
+        </button>
+      </div>
+    </form>
   );
 }
 

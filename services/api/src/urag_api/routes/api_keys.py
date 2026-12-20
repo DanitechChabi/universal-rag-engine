@@ -142,6 +142,7 @@ def list_keys(request: Request, user: CurrentUser = Depends(require(*ORG_ADMIN))
             "limit": usage.limit,
             "remaining": usage.remaining,
             "resets_at": _iso(usage.resets_at),
+            "warning": usage.used >= usage.limit * 0.8,
         },
         "active_keys": sum(1 for i in items if i["status"] == "active"),
         "items": items,
@@ -249,6 +250,29 @@ def update_key(
                 details={"champs": sorted(changes)},
             )  # fmt: skip
         return _listing(conn, "WHERE k.id = :k", {"k": key_id})[0]
+
+
+@router.post("/admin/api-keys/{key_id}/rotate")
+def rotate_key(
+    key_id: uuid.UUID,
+    request: Request,
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Nouvelle valeur pour la même clé (nom, compte, espaces, permissions, consommation et conversations gardés) ;
+    l'ancienne valeur est refusée dès l'appel suivant. Utile quand une clé a pu fuiter."""
+    token = new_key()
+    with state.db.org(user.org_id) as conn:
+        done = conn.execute(
+            text("""UPDATE api_keys SET token_hash = :h, prefix = :p, last_used_at = NULL
+                    WHERE id = :k AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())"""),
+            {"k": key_id, "h": key_hash(token), "p": token[:12]},
+        ).rowcount
+        if not done:
+            raise problem(404, "api.key_not_found", "Clé introuvable, révoquée ou expirée")
+        record(conn, user.org_id, "api.key.rotate", actor=user.user_id, target_type="api_key", target_id=str(key_id))
+        item = _listing(conn, "WHERE k.id = :k", {"k": key_id})[0]
+    return {**item, "key": token, "base_url": public_base(request, state)}
 
 
 @router.delete("/admin/api-keys/{key_id}", status_code=204)

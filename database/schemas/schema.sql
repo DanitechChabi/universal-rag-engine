@@ -854,6 +854,21 @@ ALTER TABLE conversations
     ADD CONSTRAINT conversations_api_key_fk FOREIGN KEY (org_id, api_key_id)
     REFERENCES api_keys(org_id, id) ON DELETE SET NULL (api_key_id);
 
+-- API publique (ADR-0084, migration 0033) : une question ou une recherche renvoyée avec le même en-tête Idempotency-Key
+-- reçoit la même réponse sans être décomptée deux fois. Réponses gardées 24 heures.
+CREATE TABLE api_idempotency (
+    org_id       uuid NOT NULL,
+    key_id       uuid NOT NULL,
+    idem_key     text NOT NULL CHECK (length(idem_key) BETWEEN 1 AND 200),
+    request_hash bytea NOT NULL CHECK (length(request_hash) = 32),
+    status       smallint,
+    response     jsonb,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (key_id, idem_key),
+    FOREIGN KEY (org_id, key_id) REFERENCES api_keys(org_id, id) ON DELETE CASCADE
+);
+CREATE INDEX api_idempotency_age_idx ON api_idempotency (created_at);
+
 
 CREATE TABLE usage_records (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -1176,7 +1191,7 @@ BEGIN
         'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
         'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens', 'sign_in_tickets',
-        'api_keys', 'api_usage', 'api_rate'
+        'api_keys', 'api_usage', 'api_rate', 'api_idempotency'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
