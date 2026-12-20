@@ -36,3 +36,16 @@ describe("tableau de bord en mots simples", () => {
     expect(b.jobs).not.toContain("Tâches");
   });
 });
+
+describe("écran qui n'a pas pu charger", () => {
+  it("propose de réessayer", async () => {
+    const { render, screen, fireEvent } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const { LoadError } = await import("./components/ui");
+    let n = 0;
+    render(createElement(LoadError, { onRetry: () => (n += 1) }));
+    expect(screen.getByRole("alert").textContent).toContain("n'ont pas pu être chargées");
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    expect(n).toBe(1);
+  });
+});

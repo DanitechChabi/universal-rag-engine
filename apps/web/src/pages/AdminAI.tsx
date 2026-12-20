@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, del, post, put } from "../api";
-import { formatDate, Why } from "../components/ui";
+import { formatDate, LoadError, Why } from "../components/ui";
 import { IconGlobe } from "../components/icons";
 import { t } from "../i18n";
 
@@ -64,7 +64,7 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
     onError: (e: Error) => setNotice({ tone: "error", text: e.message }),
   });
   const d = data.data;
-  if (!d) return <div className="center">Chargement…</div>;
+  if (!d) return data.isError ? <LoadError onRetry={() => void data.refetch()} /> : <div className="center">Chargement…</div>;
   const providerName = (id: string) => d.providers.find((p) => p.id === id)?.name ?? "—";
   function saveConcurrency(x: Model, input: HTMLInputElement) {
     const v = Number(input.value);

@@ -1909,5 +1909,8 @@ export const t = {
     generic: "Une erreur est survenue.",
     forbidden: "Vous n'avez pas accès à cette page.",
     notFound: "Page introuvable.",
+    // Écran qui n'a pas pu charger ses données : un message et un bouton, plutôt qu'un chargement sans fin.
+    loadFailed: "Ces informations n'ont pas pu être chargées. Vérifiez votre connexion, puis réessayez.",
+    retry: "Réessayer",
   },
 };

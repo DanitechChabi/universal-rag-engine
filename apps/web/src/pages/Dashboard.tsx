@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api } from "../api";
-import { formatDate } from "../components/ui";
+import { formatDate, LoadError } from "../components/ui";
 import { t } from "../i18n";
 
 type Dash = {
@@ -23,7 +23,15 @@ const n = (v: number) => v.toLocaleString("fr-FR");
 export function Dashboard() {
   const q = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Dash>("/admin/dashboard"), refetchInterval: 10000 });
   const d = q.data;
-  if (!d) return <div className="center">Chargement…</div>;
+  if (!d) {
+    return q.isError ? (
+      <div className="page">
+        <LoadError onRetry={() => void q.refetch()} />
+      </div>
+    ) : (
+      <div className="center">Chargement…</div>
+    );
+  }
   const indexed = (d.documents.by_status.indexed ?? 0) + (d.documents.by_status.indexed_with_warning ?? 0);
   const errors = d.documents.failed + d.sources.error + d.jobs.failed_24h;
   const tiles = [

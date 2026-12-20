@@ -7,7 +7,7 @@ import { useAuth, ORG_ADMIN } from "../auth";
 import { DesktopOnlyCard } from "../components/DesktopOnly";
 import { IconCamera, IconDrive, IconTrash, IconUpload } from "../components/icons";
 import { ScanSheet } from "../components/ScanSheet";
-import { Status } from "../components/ui";
+import { LoadError, Status } from "../components/ui";
 import { t } from "../i18n";
 import { Proposals } from "./Renaming";
 
@@ -189,7 +189,14 @@ export function MyDocuments() {
     void sendFiles(Array.from(e.dataTransfer.files));
   }
 
-  if (!d) return <div className="page"><h1>{m.title}</h1></div>;
+  if (!d) {
+    return (
+      <div className="page">
+        <h1>{m.title}</h1>
+        {docs.isError && <LoadError onRetry={() => void docs.refetch()} />}
+      </div>
+    );
+  }
   const full = d.used >= d.max_documents;
   const accept = d.formats.map((f) => `.${f}`).join(",");
 

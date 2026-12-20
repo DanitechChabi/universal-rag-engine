@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, API } from "../api";
-import { formatDate } from "../components/ui";
+import { formatDate, LoadError } from "../components/ui";
 import { t } from "../i18n";
 
 const m = t.audit;
@@ -91,6 +91,7 @@ export function Audit() {
           <input className="input" type="date" value={filters.end} onChange={set("end")} />
         </label>
       </div>
+      {query.isError && !first && <LoadError onRetry={() => void query.refetch()} />}
       {first && (
         <p className="small muted">{first.total === 0 ? m.empty : m.count(entries.length, first.total)}</p>
       )}

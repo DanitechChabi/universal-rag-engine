@@ -10,6 +10,7 @@ import { AgentAvatar } from "../components/AgentAvatar";
 import { CATALOG, ConnectorLogo } from "../components/Connectors";
 import { IconBot, IconLock, IconSources, IconSparkle, IconTheme } from "../components/icons";
 import { useSpotlight } from "../components/SettingsSearch";
+import { LoadError } from "../components/ui";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { applyTheme, readTheme, type Theme } from "../theme";
@@ -128,7 +129,9 @@ function Personalisation() {
   // Choix affiché à l'instant même du clic (l'aperçu suit), avant la réponse du serveur.
   const [draft, setDraft] = useState<Preferences | null>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  if (!prefs.data) return <div className="settings-skeleton" aria-hidden />;
+  if (!prefs.data) {
+    return prefs.isError ? <LoadError onRetry={() => void prefs.refetch()} /> : <div className="settings-skeleton" aria-hidden />;
+  }
   const current = draft ?? prefs.data;
 
   async function save(change: Partial<Preferences>) {
