@@ -485,3 +485,48 @@ def test_idempotence_renouvellement_et_alerte(env):
     assert r.status_code == 200 and r.json()["usage"]["warning"] is True and r.headers["X-Quota-Warning"] == "80"
     assert c.get("/api/v1/admin/api-keys", headers=h).json()["usage"]["warning"] is True
     c.delete(f"/api/v1/admin/api-keys/{k2['id']}", headers=h)
+
+
+def test_client_python(env):
+    """Client officiel (clients/python/ragoria.py) contre le vrai serveur de test."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "clients" / "python"))
+    from ragoria import Ragoria, RagoriaError
+
+    c, h = env["client"], env["h"]
+    with env["admin"].begin() as db:
+        db.execute(
+            text("UPDATE api_keys SET revoked_at = now() WHERE org_id = :o AND revoked_at IS NULL"), {"o": env["org"]}
+        )
+    _plan(env, {"plan": "entreprise", "per_minute": 100, "monthly_requests": 100000})
+    key = _key(env, name="Client Python")
+    rg = Ragoria("http://testserver", key["key"], http_client=c)
+
+    assert rg.me()["organization"] == "Société Kpossi"
+    a = rg.ask("Combien de jours de congés annuels ?")
+    assert a["citations"][0]["title"].startswith("Ressources")
+    assert any(k.lower() == "x-quota-remaining" for k in rg.last_quota)
+    suite = rg.ask("Et pour un salarié ?", conversation_id=a["conversation_id"])
+    assert suite["conversation_id"] == a["conversation_id"]
+    events = list(rg.ask_stream("Congés annuels ?"))
+    assert events[-1][0] == "done" and any(n == "citations" for n, _ in events)
+    assert rg.search("demande d'achat", limit=2)[0]["title"] == "Achats"
+    docs = list(rg.documents(page_size=1))
+    assert {d["title"] for d in docs} == {"Ressources humaines", "Achats"}
+    content, link = rg.download(a["citations"][0]["document_id"])
+    assert link is None and b"trente jours" in content
+    assert len(rg.conversation(a["conversation_id"])["messages"]) == 4
+
+    try:
+        rg.document(str(uuid.uuid4()))
+        raise AssertionError("404 attendu")
+    except RagoriaError as e:
+        assert e.status == 404 and e.code == "document.not_found"
+    c.delete(f"/api/v1/admin/api-keys/{key['id']}", headers=h)
+    try:
+        rg.me()
+        raise AssertionError("401 attendu")
+    except RagoriaError as e:
+        assert e.code == "api.invalid_key"
