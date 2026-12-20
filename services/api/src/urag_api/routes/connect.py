@@ -15,6 +15,12 @@ Tout vient de la documentation officielle de chaque service, rappelée dans l'AD
   ``POST https://slack.com/api/oauth.v2.access``, authentification Basic, corps
   ``application/x-www-form-urlencoded``) ; ``ok`` vérifié, portées accordées comparées aux portées
   demandées ; l'espace de travail est ``team.id``. Les canaux lus sont ceux où l'application est invitée.
+- **M-Files** (ADR-0085) : pas d'application à déclarer chez Ragoria. L'extension OAuth du coffre
+  (``MFiles.AuthenticationProviders.OAuth`` : M-Files Login Service ou Microsoft Entra ID) est lue sans
+  session par ``IRPCLogin.GetAuthenticationConfiguration`` ; code d'autorisation avec PKCE auprès du
+  fournisseur d'identité qu'elle désigne, jeton de rafraîchissement exigé (``offline_access``), puis
+  ``LogIn`` avec le jeton pour vérifier le coffre. TLS obligatoire. L'administrateur du coffre doit
+  autoriser l'adresse de retour de Ragoria chez ce fournisseur.
 - **Google Workspace** : OAuth Google (``access_type=offline``, ``prompt=consent``, PKCE) par un
   administrateur, lecture seule de Drive et de l'annuaire ; tout ce que voit ce compte est lu.
 
@@ -71,7 +77,8 @@ NOTION_AUTHORIZE = "https://api.notion.com/v1/oauth/authorize"
 MS_CONSENT = "https://login.microsoftonline.com/organizations/v2.0/adminconsent"
 GOOGLE_EXTRA = "openid email"
 
-SPACES = {"notion": "Notion", "microsoft365": "Microsoft 365", "google_drive": "Google Drive", "slack": "Slack"}
+SPACES = {"notion": "Notion", "microsoft365": "Microsoft 365", "google_drive": "Google Drive", "slack": "Slack",
+          "mfiles": "M-Files"}  # fmt: skip
 
 
 def _setting_key(kind: str) -> str:
@@ -121,6 +128,9 @@ def connect_status(request: Request, user: CurrentUser = Depends(require(*DOC_AD
         items = [
             {"kind": k, "available": _available(state) and _app(conn, state, user.org_id, k) is not None} for k in KINDS
         ]
+    # M-Files : aucune application à déclarer ; l'adresse de retour est à autoriser chez le fournisseur du coffre.
+    items.append({"kind": "mfiles", "available": _available(state), "needs_address": True,
+                  "redirect_uri": redirect_uri(request, state, "mfiles")})  # fmt: skip
     return {"items": items, "possible": _available(state)}
 
 
@@ -217,6 +227,157 @@ def delete_app(kind: Kind, user: CurrentUser = Depends(require(*ORG_ADMIN)),
 
 def _challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+
+
+# ------------------------------------------------------------------ M-Files (ADR-0085)
+# Routes déclarées avant les routes génériques « {kind} » : M-Files n'a pas d'application chez Ragoria.
+
+
+def _mfiles():
+    import urag_connector_mfiles as mf
+
+    return mf
+
+
+def _mfiles_discover(address: str, vault: str) -> tuple[str, str, object]:
+    """(adresse, coffre, réglages OAuth) lus sans session ; ``Refused`` sinon."""
+    from mfiles_grpc import MFilesError, sso
+
+    mf = _mfiles()
+    vault = vault.strip()
+    if vault and not mf.GUID_RE.match(vault):
+        raise Refused("vault")
+    try:
+        address = mf.parse_address(address)
+        with mf.anonymous_client(address, vault) as client:
+            settings = sso.find_oauth_config(client, vault)
+    except mf.UnsupportedError as e:
+        raise Refused("address") from e
+    except sso.SsoError as e:
+        raise Refused("nooauth") from e  # coffre sans connexion d'entreprise : formulaire classique
+    except (MFilesError, OSError) as e:
+        raise Refused("unreachable") from e
+    vault = vault or settings.vault_guid
+    if not mf.GUID_RE.match(vault or ""):
+        raise Refused("vault")
+    for url in (settings.authorization_endpoint, settings.token_endpoint):
+        if urlsplit(url).scheme != "https":
+            raise Refused("nooauth")
+    return address, vault, settings
+
+
+def _mfiles_connect(address: str, vault: str, code: str, back: str, verifier: str) -> dict:
+    from mfiles import IRPCVault_pb2, IRPCVault_pb2_grpc
+    from mfiles_grpc import MFilesError, sso
+
+    mf = _mfiles()
+    address, vault, settings = _mfiles_discover(address, vault)
+    try:
+        tokens = mf.token_request(settings, settings.client_secret,
+                                  {"grant_type": "authorization_code", "code": code, "redirect_uri": back,
+                                   "client_id": settings.client_id, "code_verifier": verifier})  # fmt: skip
+    except mf.AuthenticationError as e:
+        raise Refused("refused") from e
+    except mf.ConnectorError as e:
+        raise Refused("error") from e
+    if not tokens.get("refresh_token"):
+        raise Refused("offline")  # sans « offline_access », les synchronisations s'arrêteraient vite
+    try:
+        with mf.anonymous_client(address, vault) as client:
+            client.config.vault = vault
+            session = client.log_in_with_token(sso.token_for_log_in(settings, tokens), settings.plugin_name,
+                                               settings.configuration_scope, settings.vault_guid)  # fmt: skip
+            name = client.stub(IRPCVault_pb2_grpc.IRPCVaultStub).GetVault(IRPCVault_pb2.GetVaultRequest()).vault
+    except (MFilesError, sso.SsoError, RuntimeError) as e:
+        raise Refused("refused") from e
+    account = session.account_name or ""
+    return {
+        "key": f"{address.lower()}|{vault.upper()}",
+        "name": f"M-Files · {name.display_name or vault}",
+        "config": {
+            "address": address,
+            "vault_guid": vault,
+            "tls": True,
+            "auth": "oauth",
+            "username": account,
+            "oauth": mf.oauth_settings(settings),
+        },  # fmt: skip
+        "secrets": {
+            "refresh_token": tokens["refresh_token"],
+            **({"client_secret": settings.client_secret} if settings.client_secret else {}),
+        },  # fmt: skip
+        "summary": {"compte": account},
+    }
+
+
+@router.get("/sources/connect/mfiles")
+def start_mfiles(request: Request, address: str = Query(min_length=1, max_length=300),
+                 vault: str = Query(default="", max_length=40), user: CurrentUser = Depends(require(*DOC_ADMIN)),
+                 state: AppState = Depends(get_state)) -> RedirectResponse:  # fmt: skip
+    from mfiles_grpc import sso
+
+    if not _available(state):
+        raise problem(404, "connect.unavailable", "Connexion par lien indisponible dans l'application de bureau")
+    try:
+        address, vault, settings = _mfiles_discover(address, vault)
+    except Refused as r:
+        return _back({"connexion": str(r), "service": "mfiles"})
+    payload = {
+        "k": "mfiles",
+        "u": str(user.user_id),
+        "o": str(user.org_id),
+        "s": secrets.token_urlsafe(24),
+        "v": secrets.token_urlsafe(48),
+        "a": address,
+        "g": vault,
+        "exp": int(time.time()) + oauth.STATE_TTL_S,
+    }
+    url = sso.authorization_url(settings, redirect_uri(request, state, "mfiles"), payload["s"],
+                                _challenge(payload["v"]))  # fmt: skip
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(COOKIE, oauth._sign(state, payload), max_age=oauth.STATE_TTL_S, httponly=True,
+                        secure=state.settings.cookie_secure, samesite="lax", path=PATH)  # fmt: skip
+    return response
+
+
+@router.get("/sources/connect/mfiles/callback")
+def callback_mfiles(
+    request: Request,
+    code: str | None = Query(default=None, max_length=4000),
+    state_param: str | None = Query(default=None, alias="state", max_length=200),
+    error: str | None = Query(default=None, max_length=200),
+    state: AppState = Depends(get_state),
+) -> RedirectResponse:
+    saved = oauth._unsign(state, request.cookies.get(COOKIE))
+    if (
+        saved is None
+        or saved.get("k") != "mfiles"
+        or not state_param
+        or not secrets.compare_digest(str(saved.get("s")), state_param)
+    ):
+        return _back({"connexion": "expired", "service": "mfiles"})
+    if error or not code:
+        return _back({"connexion": "refused", "service": "mfiles"})
+    org_id, user_id = uuid.UUID(saved["o"]), uuid.UUID(saved["u"])
+    if not _still_admin(state, org_id, user_id):
+        return _back({"connexion": "refused", "service": "mfiles"})
+    try:
+        found = _mfiles_connect(str(saved["a"]), str(saved["g"]), code, redirect_uri(request, state, "mfiles"),
+                                str(saved["v"]))  # fmt: skip
+    except Refused as r:
+        return _back({"connexion": str(r), "service": "mfiles"})
+    source_id, created = _save(state, org_id, user_id, "mfiles", found)
+    return _back({"connexion": "ok" if created else "updated", "service": "mfiles", "source": source_id})
+
+
+def _still_admin(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    with state.db.org(org_id) as conn:
+        person = conn.execute(
+            text("""SELECT u.status::text AS status, array_agg(r.role::text) AS roles FROM users u
+                    LEFT JOIN user_roles r ON r.user_id = u.id WHERE u.id = :u GROUP BY u.status"""),
+            {"u": user_id},
+        ).first()
+    return person is not None and person.status == "active" and bool(set(person.roles or []) & set(DOC_ADMIN))
 
 
 @router.get("/sources/connect/{kind}")

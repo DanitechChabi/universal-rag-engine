@@ -7,7 +7,7 @@ Ce paquet n'a aucune dépendance : le cœur et les connecteurs en dépendent.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from importlib.metadata import entry_points
@@ -179,6 +179,12 @@ class BaseConnector:
     def __init__(self, config: dict[str, JsonValue], secrets: dict[str, str] | None = None) -> None:
         self.config = config
         self.secrets = secrets or {}
+        # Posé par le cœur (``open_connector``) : ``refresh_secrets(update)`` relit les identifiants
+        # enregistrés sous un verrou propre à la source, applique ``update(actuels) -> nouveaux`` et
+        # enregistre le résultat *avant* de le rendre, dans sa propre transaction. Sert aux jetons de
+        # rafraîchissement qui changent à chaque usage : un seul processus les renouvelle à la fois et
+        # le nouveau jeton n'est jamais perdu. ``None`` : identifiants gardés en mémoire seulement.
+        self.refresh_secrets: Callable[[Callable[[dict[str, Any]], dict[str, Any]]], dict[str, Any]] | None = None
 
     def open(self) -> None:
         return None

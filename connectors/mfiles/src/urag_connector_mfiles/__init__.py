@@ -57,8 +57,10 @@ from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
 import grpc
+import httpx
 from mfiles import (
     IRPCLogin_pb2,
     IRPCLoginsAdmin_pb2,
@@ -78,7 +80,7 @@ from mfiles import (
     enums_pb2,
     structs_pb2,
 )
-from mfiles_grpc import Config, MFilesClient, MFilesError, decode_version
+from mfiles_grpc import Config, MFilesClient, MFilesError, decode_version, sso
 from mfiles_grpc.values import (
     integer,
     is_not_deleted,
@@ -164,6 +166,7 @@ EXTERNAL_ID_RE = re.compile(r"^(-?\d+)-(\d+)-(\d+)$")  # {type d'objet}-{objet}-
 CLOUD_SUFFIX = ".cloudvault.m-files.com"
 
 CLIENT_FACTORY: Callable[[Config], MFilesClient] | None = None  # tests : client vers le faux serveur
+TRANSPORT: httpx.BaseTransport | None = None  # tests : faux fournisseur d'identité (httpx.MockTransport)
 
 
 def parse_address(value: str) -> str:
@@ -220,6 +223,75 @@ def _format(value: structs_pb2.TypedValue) -> Any:
     return None
 
 
+def anonymous_client(address: str, vault: str = "") -> MFilesClient:
+    """Canal TLS sans session, pour les appels permis sans connexion (``QueryVersion``,
+    ``GetAuthenticationConfiguration``) : sert au départ de la connexion en un clic."""
+    cfg = Config(address=parse_address(address), vault=vault, tls=True)
+    return (CLIENT_FACTORY or (lambda c: MFilesClient(c, client_name="Ragoria")))(cfg)
+
+
+def oauth_config(values: dict[str, Any]) -> sso.OAuthConfig:
+    """Réglages de l'extension OAuth du coffre, gardés dans la configuration de la source (sans secret)."""
+    required = ("plugin_name", "client_id", "authorization_endpoint", "token_endpoint")
+    if not all(values.get(k) for k in required):
+        raise UnsupportedError("réglages de connexion M-Files incomplets : refaire la connexion en un clic")
+    for key in ("authorization_endpoint", "token_endpoint"):
+        if urlsplit(str(values[key])).scheme != "https":
+            raise UnsupportedError("adresse du fournisseur d'identité non sécurisée (https exigé)")
+    return sso.OAuthConfig(
+        plugin_name=str(values["plugin_name"]),
+        configuration_scope=str(values.get("configuration_scope") or ""),
+        vault_guid=str(values.get("vault_guid") or ""),
+        client_id=str(values["client_id"]),
+        authorization_endpoint=str(values["authorization_endpoint"]),
+        token_endpoint=str(values["token_endpoint"]),
+        scopes=tuple(str(x) for x in values.get("scopes") or ()),
+        redirect_uri=str(values.get("redirect_uri") or ""),
+        resource=str(values.get("resource") or ""),
+        use_id_token=values.get("use_id_token", True) is not False,
+    )
+
+
+def oauth_settings(config: sso.OAuthConfig) -> dict[str, Any]:
+    """Inverse de ``oauth_config`` : ce qui est gardé en clair (le secret client éventuel part à part)."""
+    return {
+        "plugin_name": config.plugin_name,
+        "configuration_scope": config.configuration_scope,
+        "vault_guid": config.vault_guid,
+        "client_id": config.client_id,
+        "authorization_endpoint": config.authorization_endpoint,
+        "token_endpoint": config.token_endpoint,
+        "scopes": list(config.scopes),
+        "resource": config.resource,
+        "use_id_token": config.use_id_token,
+    }
+
+
+def token_request(config: sso.OAuthConfig, client_secret: Any, form: dict[str, str]) -> dict[str, Any]:
+    """Appel au point de jeton du fournisseur d'identité (formulaire, réponse JSON)."""
+    if urlsplit(config.token_endpoint).scheme != "https":
+        raise AuthenticationError("point de jeton non sécurisé refusé")
+    if client_secret:
+        form = {**form, "client_secret": str(client_secret)}
+    try:
+        with httpx.Client(timeout=30, transport=TRANSPORT, follow_redirects=False) as http:
+            r = http.post(config.token_endpoint, data=form, headers={"Accept": "application/json"})
+    except httpx.HTTPError as e:
+        raise TransientError(f"fournisseur d'identité injoignable : {e}") from e
+    if r.status_code >= 500:
+        raise TransientError(f"fournisseur d'identité indisponible ({r.status_code})")
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    if r.status_code != 200 or not isinstance(body, dict):
+        code = body.get("error") if isinstance(body, dict) else None
+        if code == "invalid_grant":
+            raise AuthenticationError("connexion M-Files expirée : refaites la connexion en un clic")
+        raise AuthenticationError(f"fournisseur d'identité : refus ({code or r.status_code})")
+    return body
+
+
 class MFilesConnector(BaseConnector):
     kind: ClassVar[str] = "mfiles"
     capabilities: ClassVar[Capabilities] = Capabilities(incremental=True, access=True, late_check=True, browse=True)
@@ -233,11 +305,16 @@ class MFilesConnector(BaseConnector):
         self.tls = config.get("tls", True) is not False
         self.ca_certificate = str(config.get("ca_certificate") or "").strip()
         self.auth = str(config.get("auth") or "mfiles")
-        if self.auth not in ("mfiles", "windows"):
-            raise UnsupportedError("mode d'authentification M-Files inconnu (mfiles ou windows)")
+        if self.auth not in ("mfiles", "windows", "oauth"):
+            raise UnsupportedError("mode d'authentification M-Files inconnu (mfiles, windows ou oauth)")
+        self.oauth: sso.OAuthConfig | None = None
+        if self.auth == "oauth":  # connexion en un clic : extension OAuth du coffre (ADR-0085)
+            self.oauth = oauth_config(config.get("oauth") or {})
+            if not self.tls:
+                raise UnsupportedError("la connexion en un clic exige TLS (jetons jamais envoyés en clair)")
         self.username = str(config.get("username") or "").strip()
         self.domain = str(config.get("domain") or "").strip()
-        if not self.username:
+        if not self.username and self.auth != "oauth":
             raise UnsupportedError("compte technique M-Files manquant")
         self.object_types = [int(t) for t in config.get("object_types") or [0]]
         self.classes = [int(c) for c in config.get("classes") or []]
@@ -281,6 +358,9 @@ class MFilesConnector(BaseConnector):
                     os.unlink(cert_path)
 
     def _log_in(self, client: MFilesClient) -> None:
+        if self.auth == "oauth":
+            self._log_in_oauth(client)
+            return
         password = str(self.secrets.get("password") or "")
         if not password:
             raise AuthenticationError("mot de passe du compte technique M-Files absent")
@@ -303,10 +383,51 @@ class MFilesConnector(BaseConnector):
             raise self._translate(e, login=True) from None
         except RuntimeError as e:  # authentification en plusieurs étapes : non prise en charge ici
             raise AuthenticationError(f"connexion M-Files incomplète : {e}") from None
+        self._started(session)
+
+    def _started(self, session: structs_pb2.SessionData) -> None:
         self._session = session
         self._alive_every = float(session.keep_alive_interval_in_seconds or 450)
         self._alive_at = time.monotonic()
         self._connected_once = True
+
+    # ------------------------------------------------------------------ connexion en un clic (OAuth)
+
+    def _rotate(self, current: dict[str, Any]) -> dict[str, Any]:
+        """Jeton pour ``LogIn`` : celui déjà obtenu s'il vit encore 2 minutes, sinon un nouveau, obtenu
+        avec le jeton de rafraîchissement (page « Authentication » : le nouveau jeton de rafraîchissement
+        éventuel remplace l'ancien et doit être enregistré avant tout usage)."""
+        assert self.oauth is not None
+        if current.get("login_token") and float(current.get("login_token_expires") or 0) > time.time() + 120:
+            return current
+        refresh_token = str(current.get("refresh_token") or "")
+        if not refresh_token:
+            raise AuthenticationError("connexion M-Files à refaire : aucun jeton de rafraîchissement")
+        tokens = token_request(self.oauth, current.get("client_secret"),
+                               {"grant_type": "refresh_token", "refresh_token": refresh_token,
+                                "client_id": self.oauth.client_id})  # fmt: skip
+        return {
+            **current,
+            "refresh_token": tokens.get("refresh_token") or refresh_token,
+            "login_token": sso.token_for_log_in(self.oauth, tokens),
+            # durée lue à chaque fois dans la réponse, jamais supposée (page « Authentication »)
+            "login_token_expires": time.time() + max(60, int(tokens.get("expires_in") or 300)),
+        }
+
+    def _log_in_oauth(self, client: MFilesClient) -> None:
+        assert self.oauth is not None
+        if self.refresh_secrets is not None:
+            self.secrets = self.refresh_secrets(self._rotate)
+        else:
+            self.secrets = self._rotate(dict(self.secrets))
+        try:
+            session = client.log_in_with_token(str(self.secrets["login_token"]), self.oauth.plugin_name,
+                                               self.oauth.configuration_scope, self.oauth.vault_guid)  # fmt: skip
+        except MFilesError as e:
+            raise self._translate(e, login=True) from None
+        except RuntimeError as e:
+            raise AuthenticationError(f"connexion M-Files incomplète : {e}") from None
+        self._started(session)
 
     def open(self) -> None:
         if self._client is not None:
@@ -911,4 +1032,13 @@ class MFilesConnector(BaseConnector):
         return verdict
 
 
-__all__ = ["MFilesConnector", "object_key", "parse_address", "split_id"]
+__all__ = [
+    "MFilesConnector",
+    "anonymous_client",
+    "oauth_config",
+    "oauth_settings",
+    "object_key",
+    "parse_address",
+    "split_id",
+    "token_request",
+]

@@ -1769,12 +1769,14 @@ name = "urag-connector-mfiles"
 version = "0.1.0"
 source = { editable = "connectors/mfiles" }
 dependencies = [
+    { name = "httpx" },
     { name = "mfiles-grpc" },
     { name = "urag-connectors-base" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
     { name = "mfiles-grpc", specifier = ">=26.11.0,<27" },
     { name = "urag-connectors-base", editable = "connectors/base" },
 ]

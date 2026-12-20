@@ -9,13 +9,16 @@ documentation (ADR-0085).
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import os
+import secrets
 from concurrent import futures
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import grpc
+import httpx
 from google.protobuf.timestamp_pb2 import Timestamp
 from mfiles import (
     IRPCLogin_pb2,
@@ -47,6 +50,62 @@ E_LACKING_VAULT_RIGHTS = 0x800400A9
 E_UNKNOWN_VAULT = 0x80040020
 E_INVALIDARG = 0x80070057
 CLASSES = {0: "Document", 1: "Contrat", 2: "Note de service"}
+IDP = "https://login.exemple.test"
+OAUTH_ASSEMBLY = "MFiles.AuthenticationProviders.OAuth"
+PLUGIN = "MFLoginService.Default"
+
+
+class FakeIdP:
+    """Faux fournisseur d'identité (M-Files Login Service ou Entra ID) : code + PKCE, jetons de
+    rafraîchissement qui changent à chaque usage, l'ancien étant aussitôt refusé (invalid_grant)."""
+
+    def __init__(self) -> None:
+        self.client_id = "ragoria-client"
+        self.codes: dict[str, tuple[str, str]] = {}  # code -> (défi PKCE, adresse de retour)
+        self.refresh_tokens: set[str] = set()
+        self.id_tokens: set[str] = set()
+        self.refreshes = 0
+        self.with_refresh_token = True
+
+    def authorize(self, challenge: str, redirect_uri: str) -> str:
+        code = secrets.token_urlsafe(16)
+        self.codes[code] = (challenge, redirect_uri)
+        return code
+
+    def _issue(self) -> dict:
+        id_token = secrets.token_urlsafe(24)
+        self.id_tokens.add(id_token)
+        body = {"id_token": id_token, "access_token": secrets.token_urlsafe(24), "expires_in": 3600}
+        if self.with_refresh_token:
+            refresh = secrets.token_urlsafe(24)
+            self.refresh_tokens.add(refresh)
+            body["refresh_token"] = refresh
+        return body
+
+    def transport(self) -> httpx.MockTransport:
+        def handle(request: httpx.Request) -> httpx.Response:
+            if request.url != httpx.URL(f"{IDP}/token") or request.method != "POST":
+                return httpx.Response(404)
+            form = dict(httpx.QueryParams(request.content.decode()))
+            if form.get("client_id") != self.client_id:
+                return httpx.Response(400, json={"error": "invalid_client"})
+            if form.get("grant_type") == "authorization_code":
+                challenge, back = self.codes.pop(form.get("code", ""), ("", ""))
+                verifier = form.get("code_verifier", "")
+                digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+                if not challenge or digest != challenge or form.get("redirect_uri") != back:
+                    return httpx.Response(400, json={"error": "invalid_grant"})
+                return httpx.Response(200, json=self._issue())
+            if form.get("grant_type") == "refresh_token":
+                token = form.get("refresh_token", "")
+                if token not in self.refresh_tokens:
+                    return httpx.Response(400, json={"error": "invalid_grant"})
+                self.refresh_tokens.discard(token)  # rotation : l'ancien ne sert plus
+                self.refreshes += 1
+                return httpx.Response(200, json=self._issue())
+            return httpx.Response(400, json={"error": "unsupported_grant_type"})
+
+        return httpx.MockTransport(handle)
 
 
 def _ts(when: datetime) -> Timestamp:
@@ -105,6 +164,8 @@ class FakeMFiles:
         self.open_downloads: set[int] = set()
         self.corrupt_next_download = False
         self.calls: list[str] = []
+        self.idp = FakeIdP()
+        self.oauth_enabled = True
         self._next_id = 100
         self._next_file = 500
         self._next_download = 1
@@ -266,12 +327,22 @@ class _Login(IRPCLogin_pb2_grpc.IRPCLoginServicer):
         f.logins += 1
         if request.login_data.vault_guid != VAULT:
             f.fail(context, E_UNKNOWN_VAULT, "The vault was not found.")
+        if request.authentication_data.type == enums_pb2.AUTH_DATA_TYPE_PLUGIN:
+            plugin = request.authentication_data.data.plugin
+            token = next((v.value.data.text for v in plugin.auth_data if v.key == "Token"), "")
+            if plugin.plugin_name != PLUGIN or token not in f.idp.id_tokens:
+                f.fail(context, E_AUTHENTICATION_FAILED, "Authentication failed.")
+            return self._session(context, "alice")
         cred = request.authentication_data.data.credentials
         ok = cred.username == f.username and cred.password == f.password
         if cred.type == enums_pb2.CREDENTIALS_TYPE_WINDOWS:
             ok = ok and cred.domain == f.domain
         if request.authentication_data.type != enums_pb2.AUTH_DATA_TYPE_CREDENTIALS or not ok:
             f.fail(context, E_AUTHENTICATION_FAILED, "Authentication failed.")
+        return self._session(context, f.username)
+
+    def _session(self, context, account: str):
+        f = self.f
         session = os.urandom(48)
         f.sessions.add(session)
         access = structs_pb2.SessionAccess(
@@ -282,12 +353,45 @@ class _Login(IRPCLogin_pb2_grpc.IRPCLoginServicer):
         return IRPCLogin_pb2.LogInResponse(
             session_data=structs_pb2.SessionData(
                 session_id=session,
-                account_name=f.username,
+                account_name=account,
                 keep_alive_interval_in_seconds=450,
                 access_rights=access,
                 vault_data=structs_pb2.VaultData(user_id=f.technical_user),
             )
         )
+
+    def GetAuthenticationConfiguration(self, request, context):  # noqa: N802 - sans session
+        f = self.f
+        if not f.oauth_enabled:
+            return IRPCLogin_pb2.GetAuthenticationConfigurationResponse()
+
+        def values(**kv) -> structs_pb2.NamedValueArray:
+            return structs_pb2.NamedValueArray(
+                value=[
+                    structs_pb2.NamedValue(
+                        key=k,
+                        value=structs_pb2.TypedValue(
+                            type=enums_pb2.DATATYPE_TEXT, data=structs_pb2.TypedValueUnion(text=v)
+                        ),
+                    )
+                    for k, v in kv.items()
+                ]
+            )
+
+        plugin = structs_pb2.PluginInfo(
+            name=PLUGIN,
+            assembly_name=OAUTH_ASSEMBLY,
+            is_default=True,
+            system_configuration=values(Scope="MFLoginService", VaultGUID=VAULT),
+            plugin_configuration=values(
+                ClientID=f.idp.client_id,
+                AuthorizationEndpoint=f"{IDP}/authorize",
+                TokenEndpoint=f"{IDP}/token",
+                Scope="openid profile email offline_access",
+                RedirectURI="http://localhost",
+            ),
+        )
+        return IRPCLogin_pb2.GetAuthenticationConfigurationResponse(plugin_infos=[plugin])
 
     def KeepAlive(self, request, context):  # noqa: N802
         self.f.check(context, "KeepAlive")

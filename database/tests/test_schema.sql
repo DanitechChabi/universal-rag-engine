@@ -551,4 +551,17 @@ UPDATE sources SET last_sync_at = now() - interval '30 minutes', last_full_sync_
 SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
     WHERE s.kind = 'slack') = 0, 'Slack : pas avant 60 minutes');
 
+-- §26 Connecteur M-Files (ADR-0085)
+INSERT INTO sources (org_id, space_id, name, kind, config) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'Coffre M-Files synchronisé', 'mfiles',
+   '{"address": "archives.exemple.test:7766", "vault_guid": "{0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D}"}');
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.name = 'Coffre M-Files synchronisé') = 1, 'M-Files : synchronisée par défaut');
+UPDATE sources SET last_sync_at = now() - interval '10 minutes', last_full_sync_at = now() WHERE name = 'Coffre M-Files synchronisé';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.name = 'Coffre M-Files synchronisé') = 0, 'M-Files : pas avant 15 minutes');
+UPDATE sources SET last_sync_at = now() - interval '16 minutes' WHERE name = 'Coffre M-Files synchronisé';
+SELECT pg_temp.check((SELECT d.full_sync FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.name = 'Coffre M-Files synchronisé') IS FALSE, 'M-Files : incrémentale après 15 minutes, contrôle complet quotidien');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

@@ -295,6 +295,11 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
         if not re.fullmatch(r"xox[bp]-[A-Za-z0-9-]{10,500}", token):
             raise problem(422, "source.credentials", "Jeton Slack invalide (jeton de robot « xoxb-… » attendu)")
         return {"token": token}
+    if kind == "mfiles":
+        password = credentials.get("password")
+        if not isinstance(password, str) or not 1 <= len(password) <= 1024:
+            raise problem(422, "source.credentials", "Mot de passe du compte technique M-Files invalide")
+        return {"password": password}
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
 
 
@@ -317,7 +322,7 @@ def create_source(
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
     credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
-    if body.kind in ("local_files", "google_drive", "microsoft365", "notion", "slack"):
+    if body.kind in ("local_files", "google_drive", "microsoft365", "notion", "slack", "mfiles"):
         # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))

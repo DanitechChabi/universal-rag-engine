@@ -365,3 +365,79 @@ def test_curseur_json(fake):
 def test_erreur_inattendue_typee(fake):
     with connector(fake) as c, pytest.raises(ConnectorError):
         c.fetch_content(DocumentRef("pas-un-identifiant"), __import__("pathlib").Path("/tmp"))
+
+
+# ---------------------------------------------------------------------- connexion en un clic (OAuth)
+
+
+@pytest.fixture
+def oauth_fake(fake, monkeypatch):
+    """Faux coffre avec extension OAuth ; le canal reste en clair pour le test (TLS exigé par la config)."""
+    import urag_connector_mfiles as mf
+    from mfiles_grpc import Config, MFilesClient
+
+    monkeypatch.setattr(mf, "TRANSPORT", fake.idp.transport())
+    monkeypatch.setattr(
+        mf, "CLIENT_FACTORY", lambda cfg: MFilesClient(Config(**{**cfg.__dict__, "tls": False}), client_name="test")
+    )
+    return fake
+
+
+def _oauth_source(fake: FakeMFiles) -> tuple[dict, dict]:
+    """Ce que la connexion en un clic enregistre : réglages en clair, jeton de rafraîchissement chiffré."""
+    import urag_connector_mfiles as mf
+    from mfiles_grpc import Config, MFilesClient, sso
+
+    with MFilesClient(Config(address=fake.address, vault=VAULT, tls=False), client_name="test") as client:
+        settings = sso.find_oauth_config(client, VAULT)
+    verifier, challenge = sso.pkce_pair()
+    code = fake.idp.authorize(challenge, "https://ragoria.test/retour")
+    tokens = mf.token_request(settings, None, {"grant_type": "authorization_code", "code": code,
+                                               "redirect_uri": "https://ragoria.test/retour",
+                                               "client_id": settings.client_id, "code_verifier": verifier})  # fmt: skip
+    config = {"address": fake.address, "vault_guid": VAULT, "auth": "oauth", "oauth": mf.oauth_settings(settings)}
+    return config, {"refresh_token": tokens["refresh_token"]}
+
+
+def test_un_clic_jeton_tournant_enregistre_avant_usage(oauth_fake):
+    fake = oauth_fake
+    fake.add_document("Note", "Texte.", readers=(10, 20))
+    config, stored = _oauth_source(fake)
+
+    def refresher(update):  # comme le cœur : relire, appliquer, enregistrer, puis rendre
+        new = update(dict(stored))
+        stored.clear()
+        stored.update(new)
+        return new
+
+    c = MFilesConnector(config, dict(stored))
+    c.refresh_secrets = refresher
+    with c:
+        assert len(list(c.list_documents())) == 1
+    assert fake.idp.refreshes == 1 and stored["refresh_token"] in fake.idp.refresh_tokens
+    second = MFilesConnector(config, dict(stored))
+    second.refresh_secrets = refresher
+    with second:  # jeton encore valide : réutilisé, aucun renouvellement de plus
+        assert second.test_connection().ok
+    assert fake.idp.refreshes == 1
+
+
+def test_un_clic_ancien_jeton_refuse(oauth_fake):
+    config, stored = _oauth_source(oauth_fake)
+    with MFilesConnector(config, dict(stored)) as c:  # renouvelle (rotation) sans pouvoir enregistrer
+        c.list_principals()
+    stale = MFilesConnector(config, dict(stored))  # ancien jeton : refusé par le fournisseur
+    report = stale.test_connection()
+    assert not report.ok and "refaites la connexion en un clic" in report.message
+
+
+def test_un_clic_exige_tls(fake):
+    import urag_connector_mfiles as mf
+
+    with pytest.raises(UnsupportedError):
+        MFilesConnector({"address": fake.address, "vault_guid": VAULT, "auth": "oauth", "tls": False,
+                         "oauth": {"plugin_name": "p", "client_id": "c", "authorization_endpoint": "https://a",
+                                   "token_endpoint": "https://t"}}, {})  # fmt: skip
+    with pytest.raises(UnsupportedError):
+        mf.oauth_config({"plugin_name": "p", "client_id": "c", "authorization_endpoint": "https://a",
+                         "token_endpoint": "http://t"})  # fmt: skip
