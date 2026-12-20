@@ -1,6 +1,7 @@
 # ADR-0022 — M-Files : interface de programmation retenue (étude documentaire)
 
-- Statut : **proposée** — à confirmer sur un coffre de test (décision Q8 : aucun coffre disponible)
+- Statut : **remplacée par ADR-0085** (20 décembre 2026 : licence MIT du paquet officiel vérifiée, droits
+  effectifs lus par `GetEffectivePermissions`). Texte d'origine conservé ci-dessous.
 - Complète : docs/CONNECTORS.md §4 (étape 2 du plan de développement)
 - Règle appliquée : aucune interface ni méthode M-Files n'est supposée ; chaque fait ci-dessous
   vient d'une page officielle de developer.m-files.com, lue le 25 novembre 2026.

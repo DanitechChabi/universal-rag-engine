@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, type FormEvent } from "react";
-import { api, post, put } from "../api";
+import { API, api, post, put } from "../api";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 
@@ -27,13 +27,20 @@ type Detail = {
     root_pages?: string[];
     channels?: string[];
     days?: number;
+    address?: string;
+    vault_guid?: string;
+    tls?: boolean;
+    auth?: string;
+    username?: string;
+    domain?: string;
+    classes?: number[];
   };
   inherit_space_access: boolean;
   space: { id: string; name: string };
   handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
-type Kind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack";
+type Kind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack" | "mfiles";
 
 const toLines = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -97,9 +104,34 @@ export function SourceForm({
   const m365 = kind === "microsoft365";
   const notion = kind === "notion";
   const slack = kind === "slack";
+  const mfiles = kind === "mfiles";
+  // Connexion en un clic (ADR-0085) : adresse de retour à autoriser par l'administrateur du coffre.
+  const links = useQuery({
+    queryKey: ["sources-connect"],
+    queryFn: () =>
+      api<{ items: { kind: string; available: boolean; redirect_uri?: string }[]; possible?: boolean }>(
+        "/sources/connect",
+      ),
+    staleTime: 60_000,
+    enabled: mfiles && sourceId === null,
+  });
+  const oneClick = links.data?.items.find((i) => i.kind === "mfiles" && i.available);
+  const ocAddress = useRef<HTMLInputElement>(null);
+  const ocVault = useRef<HTMLInputElement>(null);
+  function connectMFiles() {
+    const address = ocAddress.current?.value.trim() ?? "";
+    if (!address) {
+      ocAddress.current?.focus();
+      return;
+    }
+    const q = new URLSearchParams({ address, vault: ocVault.current?.value.trim() ?? "" });
+    window.location.assign(`${API}/sources/connect/mfiles?${q.toString()}`);
+  }
   const save = useMutation({
     mutationFn: async (f: FormData) => {
-      const message = slack
+      const message = mfiles
+        ? await saveMFiles(f)
+        : slack
         ? await saveSlack(f)
         : notion
         ? await saveNotion(f)
@@ -277,12 +309,51 @@ export function SourceForm({
     return s.created;
   }
 
+  async function saveMFiles(f: FormData): Promise<string> {
+    const name = String(f.get("name") ?? "").trim();
+    const classes = toLines(f.get("classes")).flatMap((x) => x.split(/[\s,;]+/)).filter(Boolean).map(Number);
+    if (classes.some((n) => !Number.isInteger(n))) throw new Error(s.mfilesClassesInvalid);
+    const oauth = detail.data?.config.auth === "oauth";
+    const config = oauth
+      ? { ...(detail.data?.config ?? {}), classes } // connexion d'entreprise : seuls le nom et les classes changent
+      : {
+          address: String(f.get("address") ?? "").trim(),
+          vault_guid: String(f.get("vault") ?? "").trim(),
+          tls: Boolean(f.get("tls")),
+          auth: String(f.get("auth") ?? "mfiles"),
+          username: String(f.get("username") ?? "").trim(),
+          domain: String(f.get("domain") ?? "").trim(),
+          classes,
+          ...(String(f.get("ca") ?? "").trim() ? { ca_certificate: String(f.get("ca")).trim() } : {}),
+        };
+    const password = String(f.get("password") ?? "");
+    const credentials = password ? { password } : undefined;
+    if (sourceId) {
+      if (credentials) await put(`/sources/${sourceId}/credentials`, { credentials });
+      const r = await put<{ resync: boolean }>(`/sources/${sourceId}`, { name, config });
+      return r.resync ? s.updatedResync : s.updated;
+    }
+    if (!credentials) throw new Error(s.mfilesPasswordRequired);
+    const created = await post<{ id: string }>("/sources", {
+      kind: "mfiles",
+      name,
+      space_id: f.get("space"),
+      config,
+      credentials,
+      inherit_space_access: false, // droits donnés par M-Files pour chaque document
+    });
+    await post(`/sources/${created.id}/sync`, { mode: "full" });
+    return s.created;
+  }
+
   if (sourceId && !detail.data) return null;
   const d = detail.data;
 
   const title = d
     ? s.formEdit(d.name)
-    : slack
+    : mfiles
+      ? s.formNewMFiles
+      : slack
       ? s.formNewSlack
       : notion
       ? s.formNewNotion
@@ -307,6 +378,43 @@ export function SourceForm({
       {drive && <p className="small muted span-all">{s.driveIntro}</p>}
       {m365 && <p className="small muted span-all">{s.m365Intro}</p>}
       {notion && <p className="small muted span-all">{s.notionIntro}</p>}
+      {mfiles && (
+        <div className="span-all slack-intro">
+          <p className="small muted">{s.mfilesIntro}</p>
+          <p className="small span-all notion-rights" role="note">
+            {s.mfilesNotValidated}
+          </p>
+        </div>
+      )}
+      {mfiles && !d && oneClick && (
+        <fieldset className="span-all mfiles-oneclick">
+          <legend>{s.mfilesOneClick}</legend>
+          <p className="small muted">{s.mfilesOneClickHelp}</p>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="oc-address">{s.mfilesAddress}</label>
+              <input className="input mono" id="oc-address" ref={ocAddress} maxLength={300} spellCheck={false}
+                placeholder="afgc.cloudvault.m-files.com" />
+            </div>
+            <div className="field">
+              <label htmlFor="oc-vault">{s.mfilesVaultOptional}</label>
+              <input className="input mono" id="oc-vault" ref={ocVault} maxLength={40} spellCheck={false}
+                placeholder="{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}" />
+            </div>
+          </div>
+          <div className="row-actions start">
+            <button className="btn btn-primary" type="button" onClick={connectMFiles}>
+              {s.mfilesOneClickGo}
+            </button>
+          </div>
+          {oneClick.redirect_uri && (
+            <p className="small muted">
+              {s.mfilesRedirect} <code className="mono">{oneClick.redirect_uri}</code>
+            </p>
+          )}
+          <p className="small muted">{s.mfilesOrManual}</p>
+        </fieldset>
+      )}
       {slack && (
         <div className="span-all slack-intro">
           <p className="small muted">{s.slackIntro}</p>
@@ -354,7 +462,78 @@ export function SourceForm({
           </select>
         )}
       </div>
-      {slack ? (
+      {mfiles ? (
+        d?.config.auth === "oauth" ? (
+          <>
+            <p className="small span-all notion-rights" role="note">
+              {s.mfilesOauthSource(d.config.username ?? "")}
+            </p>
+            <div className="field span-all">
+              <label htmlFor="sf-classes">{s.mfilesClasses}</label>
+              <input className="input mono" id="sf-classes" name="classes" defaultValue={(d.config.classes ?? []).join(", ")} />
+              <span className="small muted">{s.mfilesClassesHelp}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="field">
+              <label htmlFor="sf-address">{s.mfilesAddress}</label>
+              <input className="input mono" id="sf-address" name="address" required maxLength={300} spellCheck={false}
+                defaultValue={d?.config.address ?? ""} placeholder="archives.entreprise.bj:7766" />
+              <span className="small muted">{s.mfilesAddressHelp}</span>
+            </div>
+            <div className="field">
+              <label htmlFor="sf-vault">{s.mfilesVault}</label>
+              <input className="input mono" id="sf-vault" name="vault" required maxLength={40} spellCheck={false}
+                defaultValue={d?.config.vault_guid ?? ""} placeholder="{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}" />
+              <span className="small muted">{s.mfilesVaultHelp}</span>
+            </div>
+            <div className="field">
+              <label htmlFor="sf-auth">{s.mfilesAuth}</label>
+              <select className="input" id="sf-auth" name="auth" defaultValue={d?.config.auth ?? "mfiles"}>
+                <option value="mfiles">{s.mfilesAuthMFiles}</option>
+                <option value="windows">{s.mfilesAuthWindows}</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="sf-domain">{s.mfilesDomain}</label>
+              <input className="input" id="sf-domain" name="domain" maxLength={200} defaultValue={d?.config.domain ?? ""} />
+            </div>
+            <div className="field">
+              <label htmlFor="sf-username">{s.mfilesUser}</label>
+              <input className="input" id="sf-username" name="username" required maxLength={200} autoComplete="off"
+                defaultValue={d?.config.username ?? ""} />
+              <span className="small muted">{s.mfilesUserHelp}</span>
+            </div>
+            <div className="field">
+              <label htmlFor="sf-password">{s.mfilesPassword}</label>
+              <input className="input" id="sf-password" name="password" type="password" required={!d} maxLength={1024}
+                autoComplete="new-password" />
+              <span className="small muted">{d?.credentials_configured ? s.mfilesPasswordKept : s.notionTokenHelp}</span>
+            </div>
+            <div className="field span-all">
+              <label htmlFor="sf-classes">{s.mfilesClasses}</label>
+              <input className="input mono" id="sf-classes" name="classes" defaultValue={(d?.config.classes ?? []).join(", ")} />
+              <span className="small muted">{s.mfilesClassesHelp}</span>
+            </div>
+            <label className="check span-all">
+              <input type="checkbox" name="tls" defaultChecked={d?.config.tls ?? true} />
+              {s.mfilesTls}
+            </label>
+            <div className="field span-all">
+              <label htmlFor="sf-ca">{s.mfilesCa}</label>
+              <textarea className="input mono" id="sf-ca" name="ca" rows={2} spellCheck={false}
+                placeholder="-----BEGIN CERTIFICATE-----" />
+            </div>
+          </>
+        )
+      ) : null}
+      {mfiles && (
+        <p className="small span-all notion-rights" role="note">
+          {s.mfilesRights}
+        </p>
+      )}
+      {mfiles ? null : slack ? (
         <>
           <div className="field span-all">
             <label htmlFor="sf-token">{s.slackToken}</label>
@@ -622,7 +801,7 @@ export function SourceForm({
           </span>
         </div>
       )}
-      {!slack && (
+      {!slack && !mfiles && (
         <>
           <label className="check span-all">
             <input

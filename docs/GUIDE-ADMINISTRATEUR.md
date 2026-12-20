@@ -107,6 +107,7 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Paramètres ») | visible de son propriétaire seul |
 | **Slack** (canaux où l'application est invitée) | **membres du canal**, reconnus par leur adresse (correspondances à confirmer dans « Identités ») ; un canal privé reste privé |
+| **M-Files** (un coffre ; en attente de validation sur un vrai coffre) | **ceux que M-Files autorise**, document par document, reconnus par leur adresse ; revérifié auprès de M-Files à chaque question |
 
 **Slack (ADR-0076).** Sur api.slack.com/apps, créez une application « Ragoria » ; dans « OAuth &
 Permissions », donnez au robot les portées `channels:read`, `channels:history`, `groups:read`,
@@ -117,6 +118,17 @@ Avec une application Slack distribuée déclarée dans Administration → Connex
 connecte en un clic (aucun jeton à recopier) ; Ragoria dit au retour combien de canaux il lit.
 Une application non publiée sur la Marketplace Slack ne lit qu'une page d'historique par minute : la
 première synchronisation d'un gros canal peut prendre plusieurs heures.
+
+**M-Files (ADR-0085).** Connecteur développé mais **pas encore validé sur un vrai coffre** : essayez-le
+d'abord sur un coffre de test. « Ajouter M-Files » propose deux voies :
+- **en un clic**, si le coffre utilise une connexion d'entreprise (M-Files Login Service ou Microsoft
+  Entra ID) : tapez l'adresse du serveur (443 pour M-Files Cloud), connectez-vous sur la page
+  habituelle ; l'administrateur du coffre doit avoir autorisé une fois l'adresse de retour affichée ;
+- **avec un compte technique** M-Files ou Windows : adresse (`hôte:port`, 7766 par défaut sur site),
+  identifiant du coffre (GUID, dans M-Files Admin), compte et mot de passe.
+Donnez au compte technique la lecture de tout le coffre ; avec le droit « gérer les utilisateurs »,
+Ragoria lit aussi les adresses électroniques et propose les correspondances. Le bouton « Tester » dit ce
+que le compte peut vraiment lire. Synchronisation toutes les 15 minutes, contrôle complet chaque nuit.
 
 **Connexion en un clic (ADR-0071).** Quand l'application d'un service est déclarée (Administration →
 Connexion → « Applications des connecteurs »), sa carte porte « En un clic » :

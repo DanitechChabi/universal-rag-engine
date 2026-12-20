@@ -221,7 +221,7 @@ export const HELP: HelpEntry[] = [
     id: "sources",
     title: "Brancher vos documents (dossier, Google Drive, SharePoint, Notion, Slack, GED)",
     steps: [
-      "Ouvrez « Connecteurs » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive », « Ajouter Notion » ou « Ajouter Slack ».",
+      "Ouvrez « Connecteurs » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive », « Ajouter Notion », « Ajouter Slack » ou « Ajouter M-Files » (coffre M-Files, en attente de validation sur un vrai coffre).",
       "Ragoria lit alors les documents ; suivez l'avancement dans « Documents ».",
       "Un document en erreur n'est pas consultable : ouvrez-le dans « Documents » pour savoir pourquoi.",
       "Des documents introuvables pour vos collègues ? « Radiographie » montre qui voit quoi, pourquoi, et comment corriger.",

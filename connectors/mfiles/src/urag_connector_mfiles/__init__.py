@@ -39,9 +39,12 @@ compte technique peut réellement lire.
 
 Configuration : ``address`` (``hôte:port`` ; port 443 pour M-Files Cloud, 7766 par défaut sur site),
 ``vault_guid`` (``{…}``), ``tls`` (vrai par défaut), ``ca_certificate`` (PEM, certificat interne),
-``auth`` (``mfiles`` | ``windows``), ``username``, ``domain`` (Windows), ``object_types`` (``[0]`` :
+``auth`` (``mfiles`` | ``windows`` | ``oauth`` : connexion en un clic par l'extension OAuth du coffre),
+``username``, ``domain`` (Windows), ``oauth`` (réglages de l'extension, sans secret), ``object_types`` (``[0]`` :
 documents), ``classes`` (identifiants ; vide = toutes), ``include_extensions``, ``max_bytes``,
-``page_size``. Identifiants (chiffrés) : ``{"password": …}``.
+``page_size``. Identifiants (chiffrés) : ``{"password": …}`` ou, en un clic,
+``{"refresh_token": …, "client_secret"?: …}`` (renouvelés sous verrou par ``refresh_secrets``,
+enregistrés avant usage).
 """
 
 from __future__ import annotations

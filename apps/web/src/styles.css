@@ -2913,3 +2913,7 @@ select.input, :where(select):not(.reglages-input) {
 .shop-done { border-color: var(--gold); }
 .shop .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .shop-done .btn { justify-self: start; }
+.mfiles-oneclick { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; display: grid; gap: 8px; }
+.mfiles-oneclick legend { font-weight: 600; padding: 0 4px; }
+.mfiles-oneclick p { margin: 0; }
+.mfiles-oneclick code { word-break: break-all; }

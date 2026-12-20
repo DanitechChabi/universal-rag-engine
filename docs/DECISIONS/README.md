@@ -25,7 +25,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0019](ADR-0019-qdrant-index-hnsw-par-organisation.md) | Qdrant : un index HNSW par organisation, pas de graphe global (mesuré) | acceptée |
 | [ADR-0020](ADR-0020-cles-de-refus.md) | Refus explicites des sources : clés de refus | acceptée |
 | [ADR-0021](ADR-0021-reclassement-et-contexte-du-document.md) | Reclassement des candidats et contexte du document (mesuré) | acceptée |
-| [ADR-0022](ADR-0022-m-files-interface-grpc.md) | M-Files : API gRPC (étude de la documentation officielle) | **proposée** — coffre de test requis |
+| [ADR-0022](ADR-0022-m-files-interface-grpc.md) | M-Files : API gRPC (étude de la documentation officielle) | remplacée par ADR-0085 |
 | [ADR-0023](ADR-0023-interface-web.md) | Interface web : React, sessions par cookies seulement, aucun HTML injecté | acceptée |
 | [ADR-0024](ADR-0024-modele-local-par-defaut.md) | Modèle de génération local recommandé : Qwen2.5 14B (mesuré sur GPU) | acceptée |
 | [ADR-0025](ADR-0025-deploiement-server.md) | Déploiement Server : images, réseaux, secrets, sauvegarde vérifiée, supervision | acceptée |
@@ -87,5 +87,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0081](ADR-0081-revue-securite-decembre-2026.md) | Revue de décembre 2026 : espaces personnels fermés, dossiers locaux réservés à une organisation, question jamais orpheline | acceptée |
 | [ADR-0082](ADR-0082-entree-directe-demo.md) | Démonstration : entrer en un geste par un ticket à usage unique, accès copiables d'un geste, mot de passe facile à taper | acceptée |
 | [ADR-0083](ADR-0083-passages-en-double.md) | Passages en double : une seule place parmi les extraits, les autres documents nommés (corroboration visible, droits relus dans l'historique) | acceptée |
+| [ADR-0085](ADR-0085-connecteur-m-files.md) | Connecteur M-Files : API gRPC officielle (paquet MIT), droits effectifs donnés par M-Files et revérifiés à chaque question, connexion en un clic par l'extension OAuth du coffre | acceptée (non validée sur un vrai coffre) |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

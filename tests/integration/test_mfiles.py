@@ -83,7 +83,8 @@ def test_mfiles_de_bout_en_bout(env, database):
         assert xray["documents"] == 2 and xray["audience"]["nobody"] == 2  # rien d'ouvert avant correspondance
         for item in c.get(f"/api/v1/sources/{source}/identities", headers=env["admin_a"]).json()["items"]:
             if item["kind"] == "user" and item["link"] and not item["link"]["verified"]:
-                assert c.post(f"/api/v1/principal-links/{item['id']}/confirm", headers=env["admin_a"]).status_code == 204
+                confirm = c.post(f"/api/v1/principal-links/{item['id']}/confirm", headers=env["admin_a"])
+                assert confirm.status_code == 204
         env["worker"].run_until_idle()
 
         def ask(headers, question: str) -> str:

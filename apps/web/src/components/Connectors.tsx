@@ -159,7 +159,7 @@ export const CATALOG: CatalogEntry[] = [
   { kind: "microsoft365", form: "new-m365", category: "cloud" },
   { kind: "notion", form: "new-notion", category: "wiki" },
   { kind: "slack", form: "new-slack", category: "messagerie" },
-  { kind: "mfiles", form: null, category: "ged" },
+  { kind: "mfiles", form: "new-mfiles", category: "ged" },
 ];
 
 /** Carte du catalogue : logo, nom, promesse, état (reliés, disponible, bientôt).
