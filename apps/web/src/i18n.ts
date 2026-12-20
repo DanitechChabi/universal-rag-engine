@@ -217,6 +217,8 @@ export const t = {
     ask: "Interroger l'assistant",
     privacy:
       "Ne déposez pas de document confidentiel si votre organisation ne l'autorise pas. Les questions peuvent être traitées par l'IA en ligne choisie par votre organisation.",
+    // IA locale uniquement : rien ne part en ligne, la phrase sur l'IA en ligne serait fausse.
+    privacyLocal: "Ne déposez pas de document confidentiel si votre organisation ne l'autorise pas. Vos questions restent traitées par l'IA locale de l'organisation.",
   },
   settings: {
     title: "Paramètres",
@@ -506,11 +508,17 @@ export const t = {
     preview: "Aperçu",
     identity: "Identité",
     name: "Nom",
-    namePlaceholder: "Ex. : Juriste baux commerciaux",
+    namePlaceholder: "Ex. : Assistant RH",
     description: "Description",
     descriptionPlaceholder: "À quoi sert cet agent, en une phrase.",
     icon: "Icône",
     color: "Couleur",
+    // Nom de chaque icône, lu par les lecteurs d'écran et au survol (au lieu de la clé anglaise).
+    iconNames: {
+      sparkle: "Étincelle", balance: "Balance", people: "Personnes", shield: "Bouclier", stamp: "Tampon",
+      archive: "Boîte d'archives", bank: "Banque", pen: "Stylo", chart: "Graphique", book: "Livre",
+      briefcase: "Mallette", chat: "Bulle", lightbulb: "Ampoule", globe: "Globe", heart: "Cœur", gear: "Engrenage",
+    } as Record<string, string>,
     colors: { or: "Or", bleu: "Bleu", vert: "Vert", rouge: "Rouge", violet: "Violet", turquoise: "Turquoise", orange: "Orange", ardoise: "Ardoise" } as Record<string, string>,
     behaviour: "Comportement",
     instructions: "Consignes",

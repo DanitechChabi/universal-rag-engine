@@ -285,7 +285,7 @@ export function MyDocuments() {
                 </Link>
               </div>
             )}
-            <p className="small muted">{m.privacy}</p>
+            <p className="small muted">{me?.ai_mode === "local_only" ? m.privacyLocal : m.privacy}</p>
           </section>
           {scanning !== null && d.enabled && !full && (
             <ScanSheet initial={scanning} maxSizeMb={d.max_size_mb} onSend={upload} onClose={() => setScanning(null)} />

@@ -416,8 +416,15 @@ function AgentEditor({
                 {ICON_KEYS.map((key) => {
                   const Icon = AGENT_ICONS[key]!;
                   return (
-                    <label key={key} className={`agent-icon-choice tint-${draft.color}`} title={key}>
-                      <input type="radio" name="agent-icon" value={key} checked={draft.icon === key} onChange={() => set("icon", key)} />
+                    <label key={key} className={`agent-icon-choice tint-${draft.color}`} title={g.iconNames[key] ?? key}>
+                      <input
+                        type="radio"
+                        name="agent-icon"
+                        value={key}
+                        aria-label={g.iconNames[key] ?? key}
+                        checked={draft.icon === key}
+                        onChange={() => set("icon", key)}
+                      />
                       <Icon />
                     </label>
                   );
