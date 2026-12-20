@@ -132,8 +132,9 @@ for c in data["citations"]:
     print(f"[{c['rank']}] {c['title']} ({c['pages'] or 'sans page'})")
 ```
 
-Un client Python prêt à l'emploi (un fichier, dépendance `httpx`) est dans `clients/python/` : il
-ajoute lui-même l'`Idempotency-Key` et attend `Retry-After` quand le débit est dépassé.
+Des clients prêts à l'emploi, d'un seul fichier, sont dans `clients/python/` (dépendance `httpx`) et
+`clients/javascript/` (aucune dépendance, Node 18 ou plus) : ils ajoutent eux-mêmes l'`Idempotency-Key`
+et attendent `Retry-After` quand le débit est dépassé.
 
 ### JavaScript (Node 18 ou plus)
 

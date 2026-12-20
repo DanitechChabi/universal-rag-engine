@@ -530,3 +530,53 @@ def test_client_python(env):
         raise AssertionError("401 attendu")
     except RagoriaError as e:
         assert e.code == "api.invalid_key"
+
+
+def test_client_javascript(env):
+    """Client officiel (clients/javascript/ragoria.mjs) avec Node, contre un vrai serveur HTTP."""
+    import json as _json
+    import shutil
+    import socket
+    import subprocess
+    import threading
+    from pathlib import Path
+
+    import uvicorn
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node absent")
+    c, h = env["client"], env["h"]
+    with env["admin"].begin() as db:
+        db.execute(
+            text("UPDATE api_keys SET revoked_at = now() WHERE org_id = :o AND revoked_at IS NULL"), {"o": env["org"]}
+        )
+    _plan(env, {"plan": "entreprise", "per_minute": 100, "monthly_requests": 100000})
+    key = _key(env, name="Client JavaScript")
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(create_app(env["state"]), host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    try:
+        for _ in range(100):
+            if server.started:
+                break
+            time.sleep(0.05)
+        script = Path(__file__).resolve().parent / "clients" / "essai_client_js.mjs"
+        run = subprocess.run(
+            [node, str(script), f"http://127.0.0.1:{port}", key["key"]], capture_output=True, text=True, timeout=120
+        )
+        assert run.returncode == 0, run.stderr
+        out = _json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+    assert out["organization"] == "Société Kpossi"
+    assert out["title"].startswith("Ressources") and out["quota"] and out["follow"]
+    assert out["events"][-1] == "done" and "citations" in out["events"]
+    assert out["search"] == "Achats" and out["documents"] == ["Achats", "Ressources humaines"]
+    assert out["download"] is True and out["notFound"] == "document.not_found"
+    c.delete(f"/api/v1/admin/api-keys/{key['id']}", headers=h)
