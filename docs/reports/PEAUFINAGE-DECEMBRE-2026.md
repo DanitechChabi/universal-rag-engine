@@ -40,3 +40,39 @@ Branche `claude/peaufinage`, partie de `claude/phase-9-assistant` (dc80b13), ani
 - `/metrics` sans authentification en mode hébergé ou bureau.
 - Documents exclus : leurs extraits restent visibles dans les anciennes réponses (intention à confirmer).
 - Mode (Discussion, Synthèse…) non conservé à la réouverture d'une conversation (le serveur ne l'enregistre pas).
+
+## Deuxième passe (nuit du 20 au 21 décembre) : écrans sur téléphone
+
+Méthode : chaque écran a été ouvert à taille téléphone (500 × 900) dans un aperçu jetable, alimenté
+par des réponses enregistrées sur une vraie instance de test (organisation, trois sources, six
+documents, trois conversations). L'API publique, traitée à part, n'a pas été touchée.
+
+Corrigé, du plus grave au plus léger :
+
+1. **Administration, utilisateurs** : donner ou retirer le rôle Administrateur et désactiver un compte
+   se faisaient d'un seul toucher, sans confirmation ; un doigt qui fait défiler la liste pouvait le faire.
+   Ces trois gestes demandent maintenant confirmation. Le nom passe avant l'identifiant.
+2. **Écrans qui ne chargent pas** : tableau de bord, IA (administration), Mes documents, journal d'audit
+   et préférences de réponse restaient sur « Chargement… » ou vides si le serveur ne répondait pas.
+   Ils affichent un message et « Réessayer » (composant commun `LoadError`).
+3. **Connecteurs** : sur téléphone, ses propres sources n'apparaissaient qu'après le bandeau de logos
+   et tout le catalogue. Elles passent en premier ; le bandeau est masqué sur téléphone.
+4. **Journal d'audit** : codes techniques (`ai.query`) et blocs JSON remplacés par des libellés
+   (« Question posée ») et des détails lisibles ; nombre d'entrées accordé ; adresse IP masquée sur
+   téléphone (toujours dans l'export CSV).
+5. **Tableau de bord** : « Tâches en cours » (confondu avec le menu Tâches) devient « Traitements en
+   cours » ; « Fragments » devient « Passages indexés » ; « postgres » et « qdrant » deviennent
+   « Base de données » et « Index de recherche » ; pluriels justes ; « Aucun avis sur 30 jours ».
+6. **Documents** : « Passages » au lieu de « Fragments » ; format et nombre de passages masqués sur
+   téléphone (classe `m-hide`), fiches plus compactes.
+7. **Réponses** : un renvoi cité deux fois ouvrait deux aperçus superposés, et l'aperçu restait par-dessus
+   le panneau des sources après un toucher ; Échap ne fermait pas le menu d'export.
+8. **Textes** : Mes documents ne parle plus d'IA en ligne quand l'organisation est en IA locale ; icônes
+   des agents nommées en français pour les lecteurs d'écran ; exemple « Assistant RH » au lieu d'un bail ;
+   accueil de l'assistant sans tiret.
+
+Écarté après examen : renuméroter à l'écran les renvois quand le serveur en retire un (l'export PDF et
+Word garderait l'ancienne numérotation) ; « Modèle local · Modèle local » (artefact du modèle de test).
+
+Tests : `ruff` propre ; Python hors intégration 372 réussis (1 échec OCR réseau connu) ; intégration
+169 réussis (2 échecs OCR réseau connus) ; `tsc`, 94 tests vitest et construction Vite réussis.
