@@ -72,7 +72,7 @@ export function Dashboard() {
             <dd className="detail-badges">
               {Object.entries(d.services).map(([k, v]) => (
                 <span key={k} className={`badge ${v === "ok" ? "badge-ok" : "badge-danger"}`}>
-                  {k} {v === "ok" ? "✓" : "✗"}
+                  {b.serviceNames[k] ?? k} {v === "ok" ? "✓" : "✗"}
                 </span>
               ))}
             </dd>

@@ -18,6 +18,19 @@ type Entry = {
   ip: string | null;
   details: Record<string, unknown>;
 };
+/** Libellé lisible d'une action (le code technique reste au survol et dans l'export CSV). */
+export function actionLabel(code: string): string {
+  return t.dashboard.actions[code] ?? code;
+}
+
+/** Détails d'une entrée, lisibles : « question : … · source : … » au lieu d'un bloc JSON. */
+export function detailsText(details: Record<string, unknown>): string {
+  return Object.entries(details)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => `${k.replace(/_/g, " ")} : ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+    .join(" · ");
+}
+
 type Page = { total: number; items: Entry[]; actions: string[] };
 
 export function Audit() {
@@ -53,7 +66,7 @@ export function Audit() {
             <option value="">{m.allActions}</option>
             {first?.actions.map((a) => (
               <option key={a} value={a}>
-                {a}
+                {actionLabel(a)}
               </option>
             ))}
           </select>
@@ -91,7 +104,7 @@ export function Audit() {
                 <th>{m.outcome}</th>
                 <th>{m.actor}</th>
                 <th>{m.target}</th>
-                <th>{m.ip}</th>
+                <th className="m-hide">{m.ip}</th>
                 <th>{m.details}</th>
               </tr>
             </thead>
@@ -99,7 +112,9 @@ export function Audit() {
               {entries.map((e) => (
                 <tr key={e.id}>
                   <td className="nowrap small">{formatDate(e.at, true)}</td>
-                  <td className="mono small">{e.action}</td>
+                  <td className="small" title={e.action}>
+                    {actionLabel(e.action)}
+                  </td>
                   <td>
                     <span className={`badge ${e.outcome === "success" ? "badge-ok" : "badge-warn"}`}>
                       {m.outcomes[e.outcome] ?? e.outcome}
@@ -107,10 +122,8 @@ export function Audit() {
                   </td>
                   <td>{e.actor ?? "—"}</td>
                   <td className="small">{e.target_type ?? ""}</td>
-                  <td className="mono small">{e.ip ?? ""}</td>
-                  <td className="mono small audit-details">
-                    {Object.keys(e.details).length ? JSON.stringify(e.details) : ""}
-                  </td>
+                  <td className="mono small m-hide">{e.ip ?? ""}</td>
+                  <td className="small audit-details">{detailsText(e.details)}</td>
                 </tr>
               ))}
             </tbody>

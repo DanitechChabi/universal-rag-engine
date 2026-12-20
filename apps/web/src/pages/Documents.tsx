@@ -124,11 +124,11 @@ export function Documents() {
               <tr>
                 <th>{d.name}</th>
                 <th className="col-optional">{d.source}</th>
-                <th>{d.format}</th>
+                <th className="m-hide">{d.format}</th>
                 <th className="col-optional">{d.modified}</th>
                 <th>{d.status}</th>
                 <th>{d.access}</th>
-                <th className="num">{d.chunks}</th>
+                <th className="num m-hide">{d.chunks}</th>
               </tr>
             </thead>
             <tbody>
@@ -152,7 +152,7 @@ export function Documents() {
                     {doc.filename && <div className="small muted">{doc.filename}</div>}
                   </td>
                   <td className="col-optional">{doc.source}</td>
-                  <td className="upper">{doc.extension ?? "—"}</td>
+                  <td className="upper m-hide">{doc.extension ?? "—"}</td>
                   <td className="col-optional">{formatDate(doc.source_modified_at)}</td>
                   <td>
                     <Status value={doc.status} />
@@ -161,7 +161,7 @@ export function Documents() {
                   <td>
                     <Status value={doc.acl_status} />
                   </td>
-                  <td className="num">{doc.chunk_count ?? "—"}</td>
+                  <td className="num m-hide">{doc.chunk_count ?? "—"}</td>
                 </tr>
               ))}
             </tbody>

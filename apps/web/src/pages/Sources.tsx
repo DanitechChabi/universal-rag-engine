@@ -129,8 +129,11 @@ export function Sources() {
     onError: (e: Error) => setNotice({ tone: "error", text: e.message || t.errors.generic }),
   });
 
+  // Une fois des sources reliées, ce qu'on a déjà passe avant le catalogue (sur téléphone, il fallait
+  // dérouler tout le catalogue pour retrouver ses propres sources).
+  const hasSources = form === null && (sources.data?.items.length ?? 0) > 0;
   return (
-    <div className="page">
+    <div className={`page sources-page${hasSources ? " has-sources" : ""}`}>
       <div className="page-head">
         <div>
           <h1>{s.title}</h1>
@@ -220,7 +223,7 @@ export function Sources() {
         <h2>{t.connectors.connectedTitle}</h2>
         <p className="small muted">{t.connectors.freshLegend}</p>
       </div>
-      <div className="card table-wrap">
+      <div className="card table-wrap connected-table">
         <table className="table">
           <thead>
             <tr>
