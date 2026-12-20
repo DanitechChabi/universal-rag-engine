@@ -56,3 +56,19 @@ Rien n'est fusionné ni déployé.
 - Mise en ligne sur son oui : avance de `claude/phase-9-assistant`, déploiement de la vitrine ; le
   serveur de démonstration ne prendra l'API qu'à la reconstruction de son image (minutes GitHub
   Actions disponibles le 1er janvier 2027).
+
+## Mise en ligne et deuxième nuit (20-21 décembre 2026)
+
+- Oui du porteur du projet (20 décembre, 23 h 10 UTC) : `claude/phase-9-assistant` avancée jusqu'à
+  `ecc22a2`, vitrine déployée en production (page `/developpeurs/api/` vérifiée à taille téléphone).
+- Améliorations sur `claude/api-publique`, **non mises en ligne** :
+  - `Idempotency-Key` sur les questions (JSON) et les recherches : même réponse rejouée 24 h, comptée
+    une fois (migration 0033) ;
+  - renouvellement d'une clé (nouvelle valeur, mêmes réglages et consommation) ;
+  - alerte à 80 % du quota (`usage.warning`, `X-Quota-Warning`, bandeau dans l'onglet API) ;
+  - modification d'une clé dans l'écran (nom, espaces, permissions) ;
+  - **revue de sécurité** : une clé au nom d'un autre compte ne peut plus lire un document que son créateur
+    ne lit pas (`403 api.account_wider`, signalé dans la portée avant création) ;
+  - client Python `clients/python/ragoria.py`, testé contre le serveur.
+- Tests : intégration 170 passés (+ client Python), 2 échecs OCR connus ; unitaires 360 ; vitest 87 ;
+  `tsc`, construction, schéma, migrations, `ruff` : verts.
