@@ -87,6 +87,7 @@ def env(database, tmp_path_factory):
     achats, _ = space(
         "Achats", "equipe", "Demande d'achat : bon signé par le chef de service puis visa du contrôle.", [awa]
     )
+    paie, _ = space("Paie", "equipe", "Grille des salaires : confidentiel, service paie seulement.", [bob["id"]])
     perso, _ = space("Carnet d'Awa", "equipe", "Congés annuels personnels : note privée d'Awa, quarante jours.", [awa])
     Worker(state.db, state.ingestion).run_until_idle()
     admin = create_engine(database["admin_url"])
@@ -94,7 +95,7 @@ def env(database, tmp_path_factory):
         c.execute(text("UPDATE spaces SET kind = 'personnel' WHERE id = :s"), {"s": perso})
     return {
         "client": client, "h": h, "bob": bob, "model": model, "admin": admin, "org": ids["org_id"], "awa": awa,
-        "rh": rh, "achats": achats, "perso": perso, "database": database, "state": state,
+        "rh": rh, "achats": achats, "perso": perso, "paie": paie, "database": database, "state": state,
     }  # fmt: skip
 
 
@@ -146,8 +147,8 @@ def test_cles_reponses_citees_et_perimetre(env):
 
     # 1. Portée avant création : espaces partagés seulement, aucun titre de document.
     reach = c.post("/api/v1/admin/api-keys/reach", headers=h, json={}).json()
-    assert {s["name"] for s in reach["spaces"]} == {"Ressources humaines", "Achats"}
-    assert reach["documents"] == 2 and reach["personal_included"] is False
+    assert {s["name"] for s in reach["spaces"]} >= {"Ressources humaines", "Achats"}
+    assert reach["documents"] == 2 and reach["personal_included"] is False and reach["beyond_yours"] == 0
     assert "Carnet" not in json.dumps(reach)
 
     # 2. Création : la clé n'est montrée qu'une fois.
@@ -175,7 +176,7 @@ def test_cles_reponses_citees_et_perimetre(env):
 
     # 5. Espaces et documents : jamais l'espace personnel.
     spaces = c.get(f"{API}/spaces", headers=_auth(key)).json()
-    assert {s["name"] for s in spaces} == {"Ressources humaines", "Achats"}
+    assert {s["name"] for s in spaces} == {"Ressources humaines", "Achats", "Paie"}
     docs = c.get(f"{API}/documents", headers=_auth(key)).json()
     assert len(docs["items"]) == 2 and all(d["ready"] for d in docs["items"])
     assert "Carnet" not in json.dumps(docs)
@@ -263,8 +264,13 @@ def test_cles_reponses_citees_et_perimetre(env):
     )
     assert r.status_code == 422 and r.json()["code"] == "api.bad_scope"
 
-    # 12. Clé au nom de Bob : elle ne voit que ce que Bob voit ; Bob désactivé, la clé s'arrête.
-    bob_key = _key(env, name="Bob", account_id=env["bob"]["id"])
+    # 12. Une clé ne contourne pas les droits de qui la crée : au nom de Bob, la Paie (que Bob seul lit) est refusée.
+    beyond = c.post("/api/v1/admin/api-keys/reach", headers=h, json={"account_id": env["bob"]["id"]}).json()
+    assert beyond["beyond_yours"] == 1
+    r = c.post("/api/v1/admin/api-keys", headers=h, json={"name": "Bob", "account_id": env["bob"]["id"]})
+    assert r.status_code == 403 and r.json()["code"] == "api.account_wider" and "Paie" not in r.text
+    # Limitée aux Ressources humaines, la clé au nom de Bob ne voit que ce que Bob voit ; Bob désactivé, elle s'arrête.
+    bob_key = _key(env, name="Bob", account_id=env["bob"]["id"], space_ids=[env["rh"]])
     docs = c.get(f"{API}/documents", headers=_auth(bob_key)).json()["items"]
     assert [d["title"] for d in docs] == ["Ressources humaines"]
     assert c.patch(f"/api/v1/users/{env['bob']['id']}", headers=h, json={"status": "disabled"}).status_code in (

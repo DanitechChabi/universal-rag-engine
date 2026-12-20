@@ -22,7 +22,7 @@ from urag_core.api_plans import (
 )
 from urag_core.audit import record
 
-from ..api_access import CAN_ASK, allowed_spaces, key_hash, new_key, reach
+from ..api_access import CAN_ASK, allowed_spaces, key_hash, new_key, reach, wider_than
 from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 
@@ -78,6 +78,18 @@ def _check_spaces(conn: Connection, account, space_ids: list[uuid.UUID]) -> list
                 "Un espace choisi n'est pas accessible au compte de la clé (ou c'est un espace personnel)",
             )
     return unique
+
+
+def _not_wider(conn: Connection, user: CurrentUser, account_id: uuid.UUID, spaces: list[uuid.UUID]) -> None:
+    beyond = wider_than(conn, user.org_id, account_id, user.user_id, spaces)
+    if beyond:
+        raise problem(
+            403,
+            "api.account_wider",
+            f"Ce compte lit {beyond} document{'s' if beyond > 1 else ''} que vous ne pouvez pas lire : "
+            "une clé ne sert pas à contourner vos propres droits. "
+            "Limitez les espaces ou demandez à ce compte de créer la clé.",
+        )
 
 
 def _plan(conn: Connection):
@@ -160,6 +172,7 @@ def preview_reach(
         return {
             "account": {"id": str(account.id), "name": account.display_name},
             **reach(conn, user.org_id, account.id, account.roles, spaces),
+            "beyond_yours": wider_than(conn, user.org_id, account.id, user.user_id, spaces),
         }
 
 
@@ -190,6 +203,7 @@ def create_key(
             )
         account = _account(conn, body.account_id or user.user_id)
         spaces = _check_spaces(conn, account, body.space_ids)
+        _not_wider(conn, user, account.id, spaces)
         expires = datetime.now(UTC) + timedelta(days=body.expires_in_days) if body.expires_in_days else None
         key_id = conn.execute(
             text("""INSERT INTO api_keys (org_id, name, token_hash, prefix, account_id, space_ids, scopes,
@@ -236,7 +250,9 @@ def update_key(
             changes["scopes"] = list(dict.fromkeys(body.scopes))
         if body.space_ids is not None:
             account = _account(conn, row.account_id)
-            changes["space_ids"] = [str(s) for s in _check_spaces(conn, account, body.space_ids)]
+            checked = _check_spaces(conn, account, body.space_ids)
+            _not_wider(conn, user, account.id, checked)
+            changes["space_ids"] = [str(s) for s in checked]
         if changes:
             conn.execute(
                 text("""UPDATE api_keys SET name = coalesce(:n, name),

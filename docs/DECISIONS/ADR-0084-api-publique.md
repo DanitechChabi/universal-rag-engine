@@ -32,6 +32,10 @@ toute l'administration, et son schéma OpenAPI n'est publié qu'en développemen
    (`questions`, `search`, `documents:read`). Un espace « Mes documents » (`kind = personnel`) n'est
    **jamais** lu par une clé, même au nom de son propriétaire : une clé sert un logiciel, pas une
    personne.
+   **Pas de contournement** : une clé au nom d'un autre compte est refusée (`403 api.account_wider`) si ce
+   compte lit, dans le périmètre de la clé, un seul document que la personne qui la crée ne peut pas lire
+   elle-même ; la portée affichée avant création le signale (`beyond_yours`). Vérifié à la création et à
+   chaque changement d'espaces.
 4. **Routes** : `GET /me`, `GET /usage`, `GET /spaces`, `GET /documents` (pagination par curseur),
    `GET /documents/{id}`, `GET /documents/{id}/content` (même ouverture que l'application : droits
    revérifiés, journal `document.open`), `POST /search` (passages sans réponse rédigée),

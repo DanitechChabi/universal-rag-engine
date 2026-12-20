@@ -31,7 +31,13 @@ type Overview = {
   active_keys: number;
   items: Key[];
 };
-type Reach = { account: { id: string; name: string }; spaces: { id: string; name: string }[]; documents: number; ready: number };
+type Reach = {
+  account: { id: string; name: string };
+  spaces: { id: string; name: string }[];
+  documents: number;
+  ready: number;
+  beyond_yours?: number;
+};
 type Created = Key & { key: string; base_url: string; reach: Reach | null };
 type UserLite = { id: string; display_name: string; status: string; roles: string[] };
 type SpaceLite = { id: string; name: string; kind: string };
@@ -411,13 +417,14 @@ function NewKey({ onCreated }: { onCreated: (c: Created) => void }) {
             <span className="small">{k.reachSentence(reach.documents, reach.spaces.length, reach.account.name)}</span>
             {reach.spaces.length > 0 && <span className="small muted">{reach.spaces.map((s) => s.name).join(", ")}</span>}
             <span className="small muted">{k.reachPersonal}</span>
+            {!!reach.beyond_yours && <span className="small api-reach-error">{k.beyond(reach.beyond_yours)}</span>}
           </>
         ) : (
           <span className="small muted">…</span>
         )}
       </div>
       <div className="row-actions start span-all">
-        <button className="btn btn-primary" type="submit" disabled={create.isPending || !name.trim() || !scopes.length || !!reachError}>
+        <button className="btn btn-primary" type="submit" disabled={create.isPending || !name.trim() || !scopes.length || !!reachError || !!reach?.beyond_yours}>
           {k.create}
         </button>
       </div>

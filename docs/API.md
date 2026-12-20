@@ -291,8 +291,8 @@ Routes publiques sous `/api/public/v1` (clé `rgr_…`, schéma OpenAPI toujours
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
 | GET | `/admin/api-keys` | OA | `{base_url, plan, usage: {used, limit, remaining, resets_at, warning}, active_keys, items}` (`warning` : 80 % du quota atteints) ; une clé : `{id, name, prefix, account, spaces, scopes, created_at, created_by, expires_at, last_used_at, revoked_at, status, usage_month}` (révoquées depuis moins de 90 jours comprises) ; jamais la clé |
-| POST | `/admin/api-keys/reach` | OA | `{account_id?, space_ids[]}` ⇒ `{account, spaces, documents, ready, personal_included: false}` : portée avant création, aucun titre de document |
-| POST | `/admin/api-keys` | OA | `{name, account_id?, space_ids[], scopes[], expires_in_days?}` ⇒ 201, la clé (`key`) montrée une seule fois et sa portée ; 409 `api.key_limit` (offre), 422 `api.bad_account` (compte inactif ou auditeur seul), 422 `api.bad_scope` (espace personnel ou inaccessible au compte) ; audit `api.key.create` |
+| POST | `/admin/api-keys/reach` | OA | `{account_id?, space_ids[]}` ⇒ `{account, spaces, documents, ready, personal_included: false, beyond_yours}` : portée avant création, aucun titre de document ; `beyond_yours` : documents que le compte lit et pas l'administrateur |
+| POST | `/admin/api-keys` | OA | `{name, account_id?, space_ids[], scopes[], expires_in_days?}` ⇒ 201, la clé (`key`) montrée une seule fois et sa portée ; 409 `api.key_limit` (offre), 422 `api.bad_account` (compte inactif ou auditeur seul), 422 `api.bad_scope` (espace personnel ou inaccessible au compte), 403 `api.account_wider` (le compte lit des documents que l'administrateur ne lit pas) ; audit `api.key.create` |
 | PATCH | `/admin/api-keys/{id}` | OA | `{name?, scopes?, space_ids?}` ; audit `api.key.update` |
 | POST | `/admin/api-keys/{id}/rotate` | OA | nouvelle valeur (montrée une fois), mêmes réglages, consommation et conversations ; l'ancienne refusée dès l'appel suivant ; 404 si révoquée ou expirée ; audit `api.key.rotate` |
 | DELETE | `/admin/api-keys/{id}` | OA | révocation immédiate ; 404 `api.key_not_found` ; audit `api.key.revoke` |

@@ -1364,6 +1364,8 @@ export const t = {
     reachSentence: (docs: number, spaces: number, account: string) =>
       `${docs.toLocaleString("fr-FR")} document${docs > 1 ? "s" : ""} dans ${spaces} espace${spaces > 1 ? "s" : ""}, avec les droits de ${account}.`,
     reachPersonal: "Les droits sont relus à chaque appel : un accès retiré au compte l'est aussi pour la clé.",
+    beyond: (n: number) =>
+      `Ce compte lit ${n} document${n > 1 ? "s" : ""} que vous ne pouvez pas lire : une clé ne sert pas à contourner vos propres droits. Limitez les espaces, ou demandez à ce compte de créer la clé.`,
     create: "Créer la clé",
     shownOnce: "Copiez cette clé maintenant : elle ne sera plus jamais affichée. Seule son empreinte est gardée.",
     keyLabel: (name: string) => `Clé « ${name} »`,

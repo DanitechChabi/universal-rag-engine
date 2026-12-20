@@ -138,3 +138,24 @@ def reach(conn: Connection, org_id: uuid.UUID, account_id: uuid.UUID, roles, spa
         "ready": ready,
         "personal_included": False,
     }
+
+
+def wider_than(
+    conn: Connection, org_id: uuid.UUID, account_id: uuid.UUID, creator_id: uuid.UUID, space_ids: list[uuid.UUID]
+) -> int:
+    """Documents que la clé lirait au nom de ``account_id`` et que ``creator_id`` ne peut pas lire lui-même.
+    Une clé ne sert jamais à contourner les droits de la personne qui la crée : au-delà de zéro, refus."""
+    if account_id == creator_id:
+        return 0
+    sources = key_sources(conn, space_ids)
+    if not sources:
+        return 0
+    theirs = AccessScope.for_user(conn, org_id, account_id)
+    mine = AccessScope.for_user(conn, org_id, creator_id)
+    if not theirs.keys:
+        return 0
+    return conn.execute(
+        text(f"""SELECT count(*) FROM documents d WHERE {VISIBLE_DOCS}
+                 AND NOT urag_doc_visible(d.access_keys, d.deny_keys, CAST(:mine AS text[]))"""),
+        {"keys": list(theirs.keys), "mine": list(mine.keys), "sources": [str(s) for s in sources]},
+    ).scalar_one()
