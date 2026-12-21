@@ -89,5 +89,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0083](ADR-0083-passages-en-double.md) | Passages en double : une seule place parmi les extraits, les autres documents nommés (corroboration visible, droits relus dans l'historique) | acceptée |
 | [ADR-0084](ADR-0084-api-publique.md) | API publique : clés par organisation qui restreignent les droits d'un compte sans jamais les élargir, quotas des offres, réponses citées, portée vue avant de confier une clé | proposée |
 | [ADR-0086](ADR-0086-productions.md) | Productions : texte rédigé, classeur Excel, présentation, page web (à publier et de relecture) et code, fabriqués au téléchargement avec les droits du moment ; chaque valeur garde son extrait source | proposée |
+| [ADR-0087](ADR-0087-apercu-des-productions.md) | Aperçu des productions dans l'application : données envoyées par le serveur (jamais de HTML), page web dans un cadre isolé, extrait source au toucher | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

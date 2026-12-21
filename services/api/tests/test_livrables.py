@@ -70,3 +70,34 @@ def test_noms_de_fichiers_de_code():
     assert _safe_name("passwd", used) == "passwd_2"
     z = zipfile.ZipFile(io.BytesIO(FORMATS["zip"][0](_m("Voici [1].\n```python\nprint(1)\n```\n```\nsans nom\n```"))))
     assert sorted(z.namelist()) == ["LISEZMOI.md", "SOURCES.md", "code_1.py", "code_2.txt"]
+
+
+def test_apercu_conforme_a_l_ecran():
+    """Les données d'aperçu restent celles que l'écran attend (apps/web, productionPreview.fixture.json)."""
+    import json
+    from pathlib import Path
+
+    from urag_api.livrables import preview
+
+    fixture = Path(__file__).resolve().parents[3] / "apps/web/src/components/productionPreview.fixture.json"
+    expected = json.loads(fixture.read_text(encoding="utf-8"))
+    cits = [
+        {"rank": 1, "title": "Procédure d'achat 2026", "pages": "page 3", "source": "Achats", "modified": "2026-09-14",
+         "excerpt": "Au-delà de 2 000 000 FCFA, trois devis sont obligatoires.", "accessible": True},
+        {"rank": 2, "title": "Tableau des seuils", "pages": "page 2", "source": "Direction", "modified": "2026-06-30",
+         "excerpt": "Seuil 1 : jusqu'à 500 000 FCFA, chef de service.", "accessible": True},
+    ]  # fmt: skip
+    answers = {
+        "classeur": ("tableur", "### Feuille : Seuils\n| Seuil | Montant (FCFA) | Qui valide |\n|---|---|---|\n"
+                     "| Seuil 1 | 500 000 [2] | Chef de service [2] |\n"
+                     "| Seuil 2 | 2 000 000 [1] | Directeur <b>admin</b> |\n\nSeuils de validation [2]."),
+        "diapositives": ("presentation", "# Achats\n## Qui valide\n- Le chef de service valide [2].\n## Seuils\n"
+                         "| Montant | Qui |\n|---|---|\n| 500 000 | Chef [2] |"),
+        "code": ("code", "Calcul du seuil [1].\n```python\n# fichier : seuils.py\nSEUIL = 2000000  # source 1\n"
+                 "print(liste[1])\n```"),
+        "document": ("redaction", "# Note de service\nObjet : **achats** [[date]] [1].\n- Trois devis [1]"),
+    }  # fmt: skip
+    for view, (forme, answer) in answers.items():
+        m = Material("Demande", answer, cits, forme, "Société Démo", "Daniel", datetime(2026, 12, 21, 10), "c1")
+        got = json.loads(json.dumps(preview(m, view), ensure_ascii=False))
+        assert got == expected[view], view

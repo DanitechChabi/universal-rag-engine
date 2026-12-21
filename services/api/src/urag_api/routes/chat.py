@@ -9,7 +9,7 @@ from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.agents import (
@@ -339,17 +339,10 @@ def export_conversation(
     )
 
 
-@router.get("/conversations/{conversation_id}/messages/{message_id}/fichier")
-def production_file(
-    conversation_id: uuid.UUID,
-    message_id: uuid.UUID,
-    format: Literal["xlsx", "pptx", "html", "html-relecture", "zip", "docx"],  # noqa: A002 - paramètre public
-    user: CurrentUser = Depends(require(*CAN_ASK)),
-    state: AppState = Depends(get_state),
-):
-    """Fichier d'une réponse (ADR-0086) : classeur, présentation, page web (à publier ou de relecture), code
-    ou texte rédigé, fabriqué maintenant à partir de la réponse telle que la personne a le droit de la voir."""
-    from ..livrables import FORMATS, filename, material
+def _production(state: AppState, user: CurrentUser, conversation_id: uuid.UUID, message_id: uuid.UUID, action: str,
+                details: dict):  # fmt: skip
+    """Réponse ``message_id`` prête à devenir un fichier ou un aperçu, avec les droits d'aujourd'hui ; audit."""
+    from ..livrables import material
 
     view = conversation_view(state, user, conversation_id)
     with state.db.org(user.org_id) as conn:
@@ -367,16 +360,72 @@ def production_file(
         record(
             conn,
             user.org_id,
-            "conversation.production",
+            action,
             actor=user.user_id,
             target_type="conversation",
             target_id=str(conversation_id),
-            details={"format": format, "message": str(message_id), "forme": found.forme or None},
+            details={**details, "message": str(message_id), "forme": found.forme or None},
         )
+    return found
+
+
+# Page web vue dans l'application : isolée (aucun script, aucune requête, origine opaque), encadrable par
+# l'application seulement.
+PREVIEW_PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; sandbox"
+
+
+@router.get("/conversations/{conversation_id}/messages/{message_id}/apercu")
+def production_preview(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    vue: Literal["classeur", "diapositives", "page", "code", "document"] | None = None,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Aperçu d'une production dans l'application (ADR-0087) : le contenu du fichier, en données, sans
+    téléchargement ; mêmes droits que le fichier. Par défaut, la vue de la forme demandée."""
+    from ..livrables import DEFAULT_VIEW, preview
+
+    found = _production(state, user, conversation_id, message_id, "conversation.preview", {"vue": vue})
+    chosen = vue or DEFAULT_VIEW.get(found.forme, "document")
+    return JSONResponse(preview(found, chosen), headers={"Cache-Control": "no-store"})
+
+
+@router.get("/conversations/{conversation_id}/messages/{message_id}/fichier")
+def production_file(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    format: Literal["xlsx", "pptx", "html", "html-relecture", "zip", "docx"],  # noqa: A002 - paramètre public
+    apercu: bool = False,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Fichier d'une réponse (ADR-0086) : classeur, présentation, page web (à publier ou de relecture), code
+    ou texte rédigé, fabriqué maintenant à partir de la réponse telle que la personne a le droit de la voir.
+    ``apercu`` (page web seulement, ADR-0087) : affichée dans l'application, isolée, au lieu d'être téléchargée."""
+    from ..livrables import FORMATS, filename
+
+    if apercu and not format.startswith("html"):
+        raise problem(422, "preview.unsupported", "Seule la page web s'affiche telle quelle dans l'application")
+    found = _production(
+        state, user, conversation_id, message_id,
+        "conversation.preview" if apercu else "conversation.production", {"format": format},
+    )  # fmt: skip
     build, media_type = FORMATS[format]
     content = build(found)
     name = filename(found, format)
     ext = name.rsplit(".", 1)[-1]
+    if apercu:
+        return Response(
+            content,
+            media_type=media_type,
+            headers={
+                "Content-Disposition": "inline",
+                "Content-Security-Policy": PREVIEW_PAGE_CSP,
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
     return Response(
         content,
         media_type=media_type,

@@ -72,11 +72,12 @@ export const HELP: HelpEntry[] = [
     steps: [
       "Choisissez un mode du groupe « Produire un fichier » sous la zone de saisie, ou demandez simplement : « Fais-moi un classeur Excel des fournisseurs », « Prépare une présentation de la procédure d'achat ».",
       "Ragoria rédige à partir de vos documents, en citant chaque information, puis propose le fichier sous la réponse.",
+      "« Aperçu » montre le classeur, les diapositives, la page web, le code ou le texte sans rien télécharger : touchez une valeur marquée d'un coin doré ou un renvoi pour voir l'extrait du document d'où elle vient.",
       "Dans le classeur, chaque valeur garde en commentaire l'extrait du document d'où elle vient ; dans la présentation, les extraits sont dans les notes de chaque diapositive.",
       "La page web existe en deux versions : à publier (sans aucune référence à vos documents internes) et de relecture (avec les sources).",
       "« Fais-en une présentation » transforme la réponse précédente. Le code n'est jamais exécuté par Ragoria : relisez-le et testez-le.",
     ],
-    keywords: ["excel", "classeur", "tableur", "powerpoint", "presentation", "diaporama", "diapositive", "site", "page web", "code", "script", "programme", "rediger", "lettre", "note", "compte rendu", "word", "fichier", "produire", "generer", "telecharger"],
+    keywords: ["excel", "classeur", "tableur", "powerpoint", "presentation", "diaporama", "diapositive", "site", "page web", "code", "script", "programme", "rediger", "lettre", "note", "compte rendu", "word", "fichier", "produire", "generer", "telecharger", "apercu", "voir", "visualiser", "ouvrir"],
   },
   {
     id: "taches",

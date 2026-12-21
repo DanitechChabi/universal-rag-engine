@@ -2929,3 +2929,96 @@ select.input, :where(select):not(.reglages-input) {
 .api-reach-error { color: var(--danger, #b42318); }
 .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin-top: 6px; }
 tr.is-muted td { opacity: .6; }
+
+/* Aperçu d'une production (ADR-0087) : classeur, diapositives, page web, code, texte rédigé. */
+dialog.agent-editor.preview-panel { width: min(980px, 100vw); }
+.preview-panel .agent-editor-body { gap: 16px; }
+.pv { display: grid; gap: 16px; min-width: 0; }
+.pv-hint { margin: 0; font-size: 12.5px; color: var(--text-2); }
+.pv-note { margin: 0; font-size: 14px; color: var(--text-2); }
+.pv-field { background: #fcefc7; color: #1c1a15; padding: 0 3px; border-radius: 3px; }
+
+/* Classeur : quadrillage, lettres de colonnes et numéros de lignes comme dans Excel. */
+.pv-workbook { display: grid; gap: 10px; min-width: 0; }
+.pv-grid-wrap { overflow: auto; max-height: 62dvh; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.pv-grid { border-collapse: separate; border-spacing: 0; font-size: 13.5px; min-width: 100%; }
+.pv-grid th, .pv-grid td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.pv-grid thead th { position: sticky; z-index: 2; }
+.pv-grid thead tr:first-child th { top: 0; }
+.pv-grid thead tr:nth-child(2) th { top: 29px; }
+.pv-col, .pv-corner, .pv-row { background: var(--surface-2); color: var(--text-3); font-weight: 500; font-size: 11.5px; text-align: center !important; }
+.pv-row { position: sticky; left: 0; z-index: 1; min-width: 34px; }
+.pv-corner { left: 0; z-index: 3 !important; }
+.pv-head { background: #1c1a15; color: #f4f0e6; font-weight: 600; }
+.pv-num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.pv-sourced { position: relative; }
+.pv-sourced::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 7px 7px 0; border-color: transparent var(--gold) transparent transparent; }
+.pv-sourced button { all: unset; cursor: pointer; display: block; width: 100%; }
+.pv-sourced button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pv-grid td.is-picked { box-shadow: inset 0 0 0 2px var(--gold); }
+.pv-total td { font-weight: 700; background: var(--surface-2); }
+.pv-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.pv-tabs button { border: 0; background: none; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text-2); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.pv-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--gold); font-weight: 600; }
+
+/* Diapositives : 16:9, tailles proportionnelles à la largeur (comme le fichier PowerPoint). */
+.pv-slides { display: grid; gap: 14px; }
+.pv-slide { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; background: #fffefb; color: #1c1a15; border: 1px solid var(--border); border-radius: 8px; padding: 4.5cqw 5.2cqw; overflow: hidden; box-shadow: var(--shadow-sm, 0 1px 3px rgb(0 0 0 / 8%)); }
+.pv-slide h3 { margin: 0; font-size: 3.4cqw; line-height: 1.15; font-weight: 700; }
+.pv-rule { width: 9cqw; height: .45cqw; background: #e9b949; margin: 1.6cqw 0 2.4cqw; border-radius: 2px; }
+.pv-slide ul { margin: 0; padding-left: 3cqw; display: grid; gap: 1.2cqw; font-size: 2.4cqw; line-height: 1.3; }
+.pv-slide ul.is-dense { font-size: 1.9cqw; gap: .8cqw; }
+.pv-slide li.is-sub { margin-left: 3cqw; font-size: .88em; list-style: "–  "; }
+.pv-slide-table { border-collapse: collapse; width: 100%; font-size: 1.7cqw; margin-bottom: 1.6cqw; }
+.pv-slide-table th { background: #1c1a15; color: #f4f0e6; text-align: left; padding: .8cqw 1.2cqw; }
+.pv-slide-table td { padding: .8cqw 1.2cqw; border-bottom: 1px solid #e7e2d8; }
+.pv-slide-table tbody tr:nth-child(odd) td { background: #f4f0e6; }
+.pv-slide-foot { all: unset; cursor: pointer; position: absolute; left: 5.2cqw; right: 8cqw; bottom: 2.6cqw; font-size: 1.25cqw; color: #6b6456; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-slide-foot:focus-visible { outline: 2px solid #e9b949; outline-offset: 3px; }
+.pv-slide-num { position: absolute; right: 3cqw; bottom: 2.6cqw; font-size: 1.25cqw; color: #a39b8b; }
+.pv-cover { background: #1c1a15; color: #f4f0e6; display: flex; flex-direction: column; justify-content: center; padding-left: 9cqw; }
+.pv-cover-bar { position: absolute; left: 6cqw; top: 31%; height: 30%; width: .9cqw; background: #e9b949; }
+.pv-cover h3 { font-size: 4.6cqw; }
+.pv-cover p { margin: 3cqw 0 0; font-size: 2cqw; }
+.pv-cover small { position: absolute; left: 9cqw; bottom: 5cqw; font-size: 1.2cqw; color: #a39b8b; }
+
+/* Page web : cadre isolé. */
+.pv-page { display: grid; gap: 10px; }
+.pv-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; width: fit-content; }
+.pv-switch button { border: 0; background: none; font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 999px; color: var(--text-2); cursor: pointer; }
+.pv-switch button[aria-checked="true"] { background: var(--text); color: var(--bg); }
+.pv-frame { width: 100%; height: 66dvh; border: 1px solid var(--border); border-radius: 10px; background: #fffefb; }
+
+/* Code. */
+.pv-code { display: grid; gap: 10px; min-width: 0; }
+.pv-warning { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--amber-soft, #fcefc7); color: var(--text); font-size: 13.5px; }
+.pv-code-file { margin: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pv-code-file figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 12px; background: var(--surface-2); font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pv-code-file pre { margin: 0; padding: 10px 0; overflow: auto; max-height: 58dvh; background: var(--surface); font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; counter-reset: line; }
+.pv-line { display: block; padding: 0 14px 0 0; white-space: pre; }
+.pv-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 3.2em; margin-right: 12px; text-align: right; color: var(--text-3); user-select: none; }
+
+/* Texte rédigé : une page. */
+.pv-doc { background: #fffefb; color: #1c1a15; border: 1px solid var(--border); border-radius: 6px; padding: clamp(18px, 6vw, 56px); box-shadow: var(--shadow-sm, 0 1px 3px rgb(0 0 0 / 8%)); font-size: 15px; line-height: 1.6; }
+.pv-doc h3 { margin: 0 0 14px; font-size: 22px; }
+.pv-doc h4 { margin: 18px 0 8px; font-size: 17px; }
+.pv-doc p { margin: 0 0 12px; }
+.pv-doc table { border-collapse: collapse; margin: 8px 0 14px; font-size: 14px; }
+.pv-doc th, .pv-doc td { border: 1px solid #e7e2d8; padding: 5px 9px; text-align: left; }
+.pv-refs { all: unset; cursor: pointer; color: #6b6456; }
+.pv-refs sup { margin-left: 1px; font-size: 11px; }
+.pv-refs:focus-visible { outline: 2px solid #e9b949; }
+
+/* Extrait source : reste visible en bas du panneau. */
+.pv-peek { position: sticky; bottom: 0; z-index: 4; display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-lg); animation: rise .2s var(--ease) both; max-height: 40dvh; overflow: auto; }
+.pv-peek-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.pv-peek figure { margin: 0; display: grid; gap: 4px; }
+.pv-peek figcaption { font-size: 13px; font-weight: 600; }
+.pv-peek blockquote { margin: 0; padding-left: 10px; border-left: 3px solid var(--gold); font-size: 13.5px; color: var(--text-2); }
+.pv-rank { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--surface-2); font-size: 11.5px; }
+.pv-trace summary { cursor: pointer; font-size: 13px; color: var(--text-2); }
+.pv-trace dl { margin: 8px 0 0; display: grid; gap: 6px; font-size: 13px; }
+.pv-trace dl div { display: grid; grid-template-columns: minmax(110px, 30%) 1fr; gap: 10px; }
+.pv-trace dt { color: var(--text-2); }
+.pv-trace dd { margin: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .pv-peek { animation: none; } }

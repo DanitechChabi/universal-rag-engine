@@ -279,6 +279,31 @@ def cell_value(text: str):
     return t, None
 
 
+def workbook_tables(m: Material) -> tuple[list[tuple[str, list[list[str]]]], list[str]]:
+    """Tableaux de la réponse avec le nom de leur feuille (titre « ### Feuille : … » qui précède), et le
+    reste du texte (remarques)."""
+    pending_name = ""
+    tables: list[tuple[str, list[list[str]]]] = []
+    notes: list[str] = []
+    for b in parse(m.answer):
+        if b.kind == "heading":
+            name = re.sub(r"^(feuille|onglet|sheet)\s*\d*\s*[:–—-]\s*", "", plain(b.text), flags=re.I)
+            pending_name = cites(name)[0]
+        elif b.kind == "table":
+            tables.append((pending_name or f"Tableau {len(tables) + 1}", b.rows))
+            pending_name = ""
+        elif b.kind == "para":
+            notes.append(plain(b.text))
+        elif b.kind == "bullets":
+            notes += [plain(t) for _, t in b.items]
+    return tables, notes
+
+
+def summed(header: str, numbers: int, rows: int) -> bool:
+    """Total par formule : colonne de montants ou de quantités, au moins deux nombres et deux lignes."""
+    return numbers >= 2 and rows >= 2 and bool(_TOTALS.search(header))
+
+
 def _sheet_name(raw: str, used: set[str]) -> str:
     name = re.sub(r"[\[\]:*?/\\]", " ", plain(raw)).strip()[:28] or "Feuille"
     base, n = name, 2
@@ -325,21 +350,7 @@ def to_xlsx(m: Material) -> bytes:
         return comment
 
     formulas: set[tuple[str, str]] = set()  # (feuille, cellule) : seules formules permises, les totaux
-    blocks = parse(m.answer)
-    pending_name = ""
-    tables: list[tuple[str, list[list[str]]]] = []
-    notes: list[str] = []
-    for b in blocks:
-        if b.kind == "heading":
-            name = re.sub(r"^(feuille|onglet|sheet)\s*\d*\s*[:–—-]\s*", "", plain(b.text), flags=re.I)
-            pending_name = cites(name)[0]
-        elif b.kind == "table":
-            tables.append((pending_name or f"Tableau {len(tables) + 1}", b.rows))
-            pending_name = ""
-        elif b.kind == "para":
-            notes.append(plain(b.text))
-        elif b.kind == "bullets":
-            notes += [plain(t) for _, t in b.items]
+    tables, notes = workbook_tables(m)
 
     for name, rows in tables:
         ws = wb.create_sheet(_sheet_name(name, used))
@@ -371,7 +382,7 @@ def to_xlsx(m: Material) -> bytes:
             if comment := comment_for(row_ranks):
                 src.comment = comment
         last = ws.max_row
-        totals = {c: n for c, n in numeric_cols.items() if n >= 2 and _TOTALS.search(header[c - 1]) and last > 2}
+        totals = {c: n for c, n in numeric_cols.items() if summed(header[c - 1], n, last - 1)}
         if totals:
             total_row = last + 1
             first_label = next((c for c in range(1, len(header)) if c not in totals), None)
@@ -929,6 +940,114 @@ def to_docx(m: Material) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+
+
+# --- Aperçu dans l'application -----------------------------------------------------------------------------
+
+VIEWS = ("classeur", "diapositives", "page", "code", "document")
+DEFAULT_VIEW = {
+    "tableur": "classeur",
+    "presentation": "diapositives",
+    "site": "page",
+    "code": "code",
+    "redaction": "document",
+}
+
+
+def _display(value, fmt: str | None) -> str:
+    """Valeur telle qu'Excel l'afficherait en français (espaces de milliers, virgule décimale)."""
+    if fmt == "DD/MM/YYYY" and isinstance(value, date):
+        return value.strftime("%d/%m/%Y")
+    if fmt == "0.##%":
+        return _number(value * 100) + " %"
+    if fmt:
+        return _number(value)
+    return str(value)
+
+
+def _number(value: float) -> str:
+    text = f"{value:,.2f}".rstrip("0").rstrip(".") if isinstance(value, float) else f"{value:,}"
+    return text.replace(",", "\u202f").replace(".", ",")
+
+
+def _cell(raw: str) -> dict:
+    text, ranks = cites(plain(raw))
+    value, fmt = cell_value(text)
+    shown = _display(value, fmt) if text else ""
+    return {"texte": shown, "nombre": bool(fmt and fmt != "DD/MM/YYYY"), "sources": ranks}
+
+
+def preview(m: Material, view: str) -> dict:
+    """Ce que l'application affiche sans téléchargement : le même contenu que le fichier, en données
+    (jamais de HTML venu de la réponse, sauf la page web, servie à part et isolée)."""
+    sources = [
+        {"rang": r, "document": c.get("title") or "document", "reference": source_label(c),
+         "extrait": _short(c.get("excerpt"), 900)}
+        for r, c in sorted(m.sources.items())
+    ]  # fmt: skip
+    out: dict = {"vue": view, "titre": m.title, "sources": sources, "tracabilite": traceability(m)}
+    if view == "classeur":
+        tables, notes = workbook_tables(m)
+        sheets = []
+        for name, rows in tables:
+            header = [cites(plain(h))[0] for h in rows[0]]
+            body = [[_cell(c) for c in row] for row in rows[1:]]
+            total = []
+            for k, head in enumerate(header):
+                values = [cell_value(cites(plain(r[k]))[0]) for r in rows[1:]]
+                numbers = [v for v, f in values if f and f not in ("DD/MM/YYYY", "0.##%")]
+                total.append(_number(sum(numbers)) if summed(head, len(numbers), len(body)) else None)
+            sheets.append({
+                "nom": name, "entetes": header, "lignes": body,
+                "total": total if any(t is not None for t in total) else None,
+            })  # fmt: skip
+        if not tables:
+            sheets.append({
+                "nom": "Contenu", "entetes": ["Contenu"], "total": None,
+                "lignes": [[{"texte": cites(n)[0], "nombre": False, "sources": cites(n)[1]}] for n in notes],
+            })  # fmt: skip
+            notes = []
+        out["feuilles"] = sheets
+        out["remarques"] = [cites(n)[0] for n in notes]
+    elif view == "diapositives":
+        title, slides = slides_of(m)
+        out["couverture"] = {"titre": title, "sous_titre": f"{m.organization} · {m.produced:%d/%m/%Y}"}
+        out["diapositives"] = [
+            {
+                "titre": cites(plain(sl.title))[0],
+                "puces": [{"niveau": lvl, "texte": cites(plain(t))[0]} for lvl, t in sl.bullets],
+                "tableau": [[cites(plain(c))[0] for c in row] for row in sl.table] if sl.table else None,
+                "sources": sl.ranks,
+            }
+            for sl in slides
+        ]
+    elif view == "code":
+        out["fichiers"] = [
+            {"nom": name, "langage": name.rsplit(".", 1)[-1] if "." in name else "", "contenu": content}
+            for name, content in code_files(m)
+        ]
+        out["explications"] = [
+            cites(plain(b.text))[0] if b.kind != "bullets" else " · ".join(cites(plain(t))[0] for _, t in b.items)
+            for b in parse(m.answer)
+            if b.kind in ("para", "bullets")
+        ]
+        out["avertissement"] = CODE_WARNING
+    elif view == "document":
+        blocks = []
+        for b in parse(m.answer):
+            if b.kind == "table":
+                blocks.append({"type": "tableau", "lignes": [[cites(plain(c))[0] for c in r] for r in b.rows]})
+            elif b.kind == "bullets":
+                items = [cites(t) for _, t in b.items]
+                blocks.append({"type": "liste", "elements": [{"texte": t, "sources": r} for t, r in items]})
+            elif b.kind == "code":
+                blocks.append({"type": "code", "texte": b.text})
+            else:
+                text, ranks = cites(b.text)
+                blocks.append({"type": "titre" if b.kind == "heading" else "paragraphe", "niveau": b.level,
+                               "texte": text, "sources": ranks})  # fmt: skip
+        out["blocs"] = blocks
+    return out
 
 
 # --- Catalogue des formats ---------------------------------------------------------------------------------

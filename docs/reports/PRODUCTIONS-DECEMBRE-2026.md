@@ -58,3 +58,16 @@ Pile locale : PostgreSQL 16, Qdrant 1.15.5, modèle factice (pas d'Ollama ni de 
 - Production par l'API publique (ADR-0084).
 - Charte graphique de l'organisation (modèle PowerPoint ou Word fourni par l'administrateur).
 - Images et graphiques dans les présentations et classeurs (graphique Excel natif depuis un tableau).
+
+## Suite le même jour : aperçu dans l'application (ADR-0087)
+
+Ajout des productions à la version principale le 21 décembre sur le oui du porteur du projet
+(`claude/phase-9-assistant` avancée de d4a3942 à 4c8e625). Puis, à sa demande, aperçu sans
+téléchargement (branche `claude/apercu-productions`) :
+
+- Bouton « Aperçu » sous chaque production : classeur façon Excel, diapositives 16:9, page web isolée
+  (à publier / relecture), code numéroté avec copie, texte rédigé en page ; toucher une valeur ou un
+  renvoi montre l'extrait source.
+- Route `GET …/messages/{mid}/apercu` (données) et `…/fichier?…&apercu=1` (page web isolée).
+- Tests : écran 7 (vitest, 94 au total), contrat de données vérifié côté serveur, intégration 8 (droits, page isolée) ; suite complète 563 passés, 2 échecs OCR réseau connus.
+- Non vérifié : rendu dans un vrai navigateur (aucun navigateur installable ici).

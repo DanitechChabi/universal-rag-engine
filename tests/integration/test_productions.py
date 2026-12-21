@@ -150,10 +150,10 @@ def _ask(env, question, headers=None, **body):
     return dict(events), events
 
 
-def _file(env, meta, fmt, headers=None):
+def _file(env, meta, fmt, headers=None, apercu=False):
     return env["client"].get(
         f"/api/v1/conversations/{meta['conversation_id']}/messages/{meta['message_id']}/fichier",
-        params={"format": fmt},
+        params={"format": fmt, **({"apercu": "true"} if apercu else {})},
         headers=headers or env["h"],
     )
 
@@ -268,12 +268,49 @@ def test_texte_redige_et_reprise(env):
     assert view["messages"][-1]["analysis"] == {"type": "livrable", "forme": "presentation"}
 
 
+def _preview(env, meta, headers=None, **params):
+    return env["client"].get(
+        f"/api/v1/conversations/{meta['conversation_id']}/messages/{meta['message_id']}/apercu",
+        params=params,
+        headers=headers or env["h"],
+    )
+
+
+def test_apercu_dans_l_application(env):
+    data, _ = _ask(env, "Fais un classeur Excel des montants des contrats de maintenance")
+    r = _preview(env, data["meta"])
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    view = r.json()
+    assert view["vue"] == "classeur" and view["feuilles"][0]["entetes"][:2] == ["Fournisseur", "Montant (FCFA)"]
+    cell = view["feuilles"][0]["lignes"][0][1]
+    assert cell["nombre"] is True and cell["texte"] == "1\u202f250\u202f000"
+    assert view["feuilles"][0]["total"][1] == "2\u202f050\u202f000"
+    assert {s["document"] for s in view["sources"]} == {"contrat-alpha", "contrat-beta"}
+    assert all(s["extrait"] for s in view["sources"])
+    # Une autre vue peut être demandée (toute réponse se voit aussi en diapositives).
+    slides = _preview(env, data["meta"], vue="diapositives").json()
+    assert slides["vue"] == "diapositives" and slides["couverture"]["sous_titre"].startswith("Cabinet Kossou")
+    assert _preview(env, data["meta"], vue="tableau").status_code == 422
+    assert _audit(env, "conversation.preview")[-1]["vue"] == "diapositives"
+
+    # Page web : servie telle quelle, isolée (aucun script, origine opaque), encadrable par l'application seule.
+    site, _ = _ask(env, "Crée une page web sur les délais de paiement de nos contrats")
+    assert _preview(env, site["meta"]).json()["vue"] == "page"
+    page = _file(env, site["meta"], "html", apercu=True)
+    assert page.status_code == 200 and page.headers["content-disposition"] == "inline"
+    csp = page.headers["content-security-policy"]
+    assert "default-src 'none'" in csp and "frame-ancestors 'self'" in csp and csp.endswith("sandbox")
+    assert "<h1>Nos contrats</h1>" in page.text
+    assert _file(env, site["meta"], "xlsx", apercu=True).status_code == 422  # seul le HTML s'affiche tel quel
+
+
 def test_droits_au_telechargement(env):
     data, _ = _ask(env, "Fais un classeur Excel des montants des contrats", env["bob"]["h"])
     meta = data["meta"]
     assert _file(env, meta, "xlsx", env["bob"]["h"]).status_code == 200
     # La conversation de Bob n'existe pas pour Awa (aucune révélation).
     assert _file(env, meta, "xlsx").status_code == 404
+    assert _preview(env, meta).status_code == 404
     assert _file(env, {**meta, "message_id": str(uuid.uuid4())}, "xlsx", env["bob"]["h"]).status_code == 404
     assert _file(env, meta, "exe", env["bob"]["h"]).status_code == 422
     # Accès aux contrats retiré à Bob : la réponse est masquée, aucun fichier ne sort.
@@ -284,6 +321,7 @@ def test_droits_au_telechargement(env):
         r = _file(env, meta, "xlsx", env["bob"]["h"])
         assert r.status_code == 409 and r.json()["code"] == "message.masked"
         assert _file(env, meta, "html-relecture", env["bob"]["h"]).status_code == 409
+        assert _preview(env, meta, env["bob"]["h"]).status_code == 409  # ni fichier ni aperçu
     finally:
         both = awa_only + [{"principal_type": "user", "principal_id": env["bob"]["id"]}]
         assert c.put(f"/api/v1/spaces/{env['contrats']}/grants", headers=env["h"], json=both).status_code == 200

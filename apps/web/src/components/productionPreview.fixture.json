@@ -1,0 +1,376 @@
+{
+ "classeur": {
+  "vue": "classeur",
+  "titre": "Demande",
+  "sources": [
+   {
+    "rang": 1,
+    "document": "Procédure d'achat 2026",
+    "reference": "Procédure d'achat 2026 — page 3 — Achats — modifié le 14/09/2026",
+    "extrait": "Au-delà de 2 000 000 FCFA, trois devis sont obligatoires."
+   },
+   {
+    "rang": 2,
+    "document": "Tableau des seuils",
+    "reference": "Tableau des seuils — page 2 — Direction — modifié le 30/06/2026",
+    "extrait": "Seuil 1 : jusqu'à 500 000 FCFA, chef de service."
+   }
+  ],
+  "tracabilite": [
+   [
+    "Intitulé",
+    "Demande"
+   ],
+   [
+    "Demande d'origine",
+    "Demande"
+   ],
+   [
+    "Producteur",
+    "Société Démo"
+   ],
+   [
+    "Établi par",
+    "Daniel, avec l'assistant Ragoria"
+   ],
+   [
+    "Date de production",
+    "21/12/2026 à 10:00"
+   ],
+   [
+    "Nature",
+    "Document de travail établi automatiquement à partir des documents de l'organisation"
+   ],
+   [
+    "Documents sources",
+    "2 : Procédure d'achat 2026 ; Tableau des seuils"
+   ],
+   [
+    "Contrôle d'accès",
+    "Établi avec les droits de la personne qui l'a téléchargé, vérifiés au téléchargement"
+   ],
+   [
+    "Avertissement",
+    "Réponses générées à partir des documents de l'organisation : vérifiez-les dans les sources citées."
+   ],
+   [
+    "Référence de la conversation",
+    "c1"
+   ]
+  ],
+  "feuilles": [
+   {
+    "nom": "Seuils",
+    "entetes": [
+     "Seuil",
+     "Montant (FCFA)",
+     "Qui valide"
+    ],
+    "lignes": [
+     [
+      {
+       "texte": "Seuil 1",
+       "nombre": false,
+       "sources": []
+      },
+      {
+       "texte": "500 000",
+       "nombre": true,
+       "sources": [
+        2
+       ]
+      },
+      {
+       "texte": "Chef de service",
+       "nombre": false,
+       "sources": [
+        2
+       ]
+      }
+     ],
+     [
+      {
+       "texte": "Seuil 2",
+       "nombre": false,
+       "sources": []
+      },
+      {
+       "texte": "2 000 000",
+       "nombre": true,
+       "sources": [
+        1
+       ]
+      },
+      {
+       "texte": "Directeur <b>admin</b>",
+       "nombre": false,
+       "sources": []
+      }
+     ]
+    ],
+    "total": [
+     null,
+     "2 500 000",
+     null
+    ]
+   }
+  ],
+  "remarques": [
+   "Seuils de validation."
+  ]
+ },
+ "diapositives": {
+  "vue": "diapositives",
+  "titre": "Achats",
+  "sources": [
+   {
+    "rang": 1,
+    "document": "Procédure d'achat 2026",
+    "reference": "Procédure d'achat 2026 — page 3 — Achats — modifié le 14/09/2026",
+    "extrait": "Au-delà de 2 000 000 FCFA, trois devis sont obligatoires."
+   },
+   {
+    "rang": 2,
+    "document": "Tableau des seuils",
+    "reference": "Tableau des seuils — page 2 — Direction — modifié le 30/06/2026",
+    "extrait": "Seuil 1 : jusqu'à 500 000 FCFA, chef de service."
+   }
+  ],
+  "tracabilite": [
+   [
+    "Intitulé",
+    "Achats"
+   ],
+   [
+    "Demande d'origine",
+    "Demande"
+   ],
+   [
+    "Producteur",
+    "Société Démo"
+   ],
+   [
+    "Établi par",
+    "Daniel, avec l'assistant Ragoria"
+   ],
+   [
+    "Date de production",
+    "21/12/2026 à 10:00"
+   ],
+   [
+    "Nature",
+    "Document de travail établi automatiquement à partir des documents de l'organisation"
+   ],
+   [
+    "Documents sources",
+    "2 : Procédure d'achat 2026 ; Tableau des seuils"
+   ],
+   [
+    "Contrôle d'accès",
+    "Établi avec les droits de la personne qui l'a téléchargé, vérifiés au téléchargement"
+   ],
+   [
+    "Avertissement",
+    "Réponses générées à partir des documents de l'organisation : vérifiez-les dans les sources citées."
+   ],
+   [
+    "Référence de la conversation",
+    "c1"
+   ]
+  ],
+  "couverture": {
+   "titre": "Achats",
+   "sous_titre": "Société Démo · 21/12/2026"
+  },
+  "diapositives": [
+   {
+    "titre": "Qui valide",
+    "puces": [
+     {
+      "niveau": 0,
+      "texte": "Le chef de service valide."
+     }
+    ],
+    "tableau": null,
+    "sources": [
+     2
+    ]
+   },
+   {
+    "titre": "Seuils",
+    "puces": [],
+    "tableau": [
+     [
+      "Montant",
+      "Qui"
+     ],
+     [
+      "500 000",
+      "Chef"
+     ]
+    ],
+    "sources": [
+     2
+    ]
+   }
+  ]
+ },
+ "code": {
+  "vue": "code",
+  "titre": "Demande",
+  "sources": [
+   {
+    "rang": 1,
+    "document": "Procédure d'achat 2026",
+    "reference": "Procédure d'achat 2026 — page 3 — Achats — modifié le 14/09/2026",
+    "extrait": "Au-delà de 2 000 000 FCFA, trois devis sont obligatoires."
+   },
+   {
+    "rang": 2,
+    "document": "Tableau des seuils",
+    "reference": "Tableau des seuils — page 2 — Direction — modifié le 30/06/2026",
+    "extrait": "Seuil 1 : jusqu'à 500 000 FCFA, chef de service."
+   }
+  ],
+  "tracabilite": [
+   [
+    "Intitulé",
+    "Demande"
+   ],
+   [
+    "Demande d'origine",
+    "Demande"
+   ],
+   [
+    "Producteur",
+    "Société Démo"
+   ],
+   [
+    "Établi par",
+    "Daniel, avec l'assistant Ragoria"
+   ],
+   [
+    "Date de production",
+    "21/12/2026 à 10:00"
+   ],
+   [
+    "Nature",
+    "Document de travail établi automatiquement à partir des documents de l'organisation"
+   ],
+   [
+    "Documents sources",
+    "2 : Procédure d'achat 2026 ; Tableau des seuils"
+   ],
+   [
+    "Contrôle d'accès",
+    "Établi avec les droits de la personne qui l'a téléchargé, vérifiés au téléchargement"
+   ],
+   [
+    "Avertissement",
+    "Réponses générées à partir des documents de l'organisation : vérifiez-les dans les sources citées."
+   ],
+   [
+    "Référence de la conversation",
+    "c1"
+   ]
+  ],
+  "fichiers": [
+   {
+    "nom": "seuils.py",
+    "langage": "py",
+    "contenu": "# fichier : seuils.py\nSEUIL = 2000000  # source 1\nprint(liste[1])\n"
+   }
+  ],
+  "explications": [
+   "Calcul du seuil."
+  ],
+  "avertissement": "Code préparé automatiquement à partir des documents : Ragoria ne l'a pas exécuté. Relisez-le, complétez les valeurs marquées « À COMPLÉTER » et testez-le avant tout usage."
+ },
+ "document": {
+  "vue": "document",
+  "titre": "Note de service",
+  "sources": [
+   {
+    "rang": 1,
+    "document": "Procédure d'achat 2026",
+    "reference": "Procédure d'achat 2026 — page 3 — Achats — modifié le 14/09/2026",
+    "extrait": "Au-delà de 2 000 000 FCFA, trois devis sont obligatoires."
+   },
+   {
+    "rang": 2,
+    "document": "Tableau des seuils",
+    "reference": "Tableau des seuils — page 2 — Direction — modifié le 30/06/2026",
+    "extrait": "Seuil 1 : jusqu'à 500 000 FCFA, chef de service."
+   }
+  ],
+  "tracabilite": [
+   [
+    "Intitulé",
+    "Note de service"
+   ],
+   [
+    "Demande d'origine",
+    "Demande"
+   ],
+   [
+    "Producteur",
+    "Société Démo"
+   ],
+   [
+    "Établi par",
+    "Daniel, avec l'assistant Ragoria"
+   ],
+   [
+    "Date de production",
+    "21/12/2026 à 10:00"
+   ],
+   [
+    "Nature",
+    "Document de travail établi automatiquement à partir des documents de l'organisation"
+   ],
+   [
+    "Documents sources",
+    "2 : Procédure d'achat 2026 ; Tableau des seuils"
+   ],
+   [
+    "Contrôle d'accès",
+    "Établi avec les droits de la personne qui l'a téléchargé, vérifiés au téléchargement"
+   ],
+   [
+    "Avertissement",
+    "Réponses générées à partir des documents de l'organisation : vérifiez-les dans les sources citées."
+   ],
+   [
+    "Référence de la conversation",
+    "c1"
+   ]
+  ],
+  "blocs": [
+   {
+    "type": "titre",
+    "niveau": 1,
+    "texte": "Note de service",
+    "sources": []
+   },
+   {
+    "type": "paragraphe",
+    "niveau": 0,
+    "texte": "Objet : **achats** [[date]].",
+    "sources": [
+     1
+    ]
+   },
+   {
+    "type": "liste",
+    "elements": [
+     {
+      "texte": "Trois devis",
+      "sources": [
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

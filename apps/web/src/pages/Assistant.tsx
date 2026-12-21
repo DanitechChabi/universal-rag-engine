@@ -27,6 +27,7 @@ import {
   IconSuggest,
   IconShare,
   IconDownload,
+  IconEye,
   IconFile,
   IconLock,
   IconModel,
@@ -48,6 +49,7 @@ import {
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
 import { Tour, tourSeen } from "../components/Tour";
+import { ProductionPreview } from "../components/ProductionPreview";
 import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, isProduction, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
@@ -1711,6 +1713,7 @@ function Answer({
   const [toast, setToast] = useState<string | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   // Actions suggérées (ADR-0062) : ouvertes à la demande, jamais créées sans validation.
   const [actions, setActions] = useState(false);
   const byRank = new Map(turn.citations.map((c) => [c.rank, c]));
@@ -1866,10 +1869,13 @@ function Answer({
         )}
         {done && turn.livrable && turn.messageId && conversationId && !turn.insufficient && (
           <div className="production-files" role="group" aria-label={a.files.title}>
+            <button type="button" className="btn btn-primary small" onClick={() => setPreviewing(true)}>
+              <IconEye /> {a.preview.open}
+            </button>
             {PRODUCTION_FILES[turn.livrable].map((format) => (
               <a
                 key={format}
-                className={`btn small ${format === "html-relecture" ? "btn-ghost" : "btn-primary"}`}
+                className="btn btn-ghost small"
                 href={`${API}/conversations/${conversationId}/messages/${turn.messageId}/fichier?format=${format}`}
                 download
                 title={a.files.hints[format]}
@@ -1879,6 +1885,14 @@ function Answer({
             ))}
             <p className="production-hint">{a.files.note[turn.livrable]}</p>
           </div>
+        )}
+        {previewing && turn.livrable && turn.messageId && conversationId && (
+          <ProductionPreview
+            conversationId={conversationId}
+            messageId={turn.messageId}
+            livrable={turn.livrable}
+            onClose={() => setPreviewing(false)}
+          />
         )}
         {done && (
           <div className="answer-foot">
