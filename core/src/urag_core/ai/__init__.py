@@ -94,6 +94,8 @@ class ChatResult:
     model: ModelSpec | None = None
     finish_reason: str | None = None  # ex. STOP, MAX_TOKENS, RECITATION, SAFETY (fournisseur)
     requester: Requester | None = None
+    # Passerelle Archivexa : questions restantes aujourd'hui pour cette personne ({restant, quota, recharge}).
+    quota: dict | None = None
 
     @property
     def incomplete(self) -> bool:
@@ -108,9 +110,10 @@ class ProviderError(Exception):
     """Échec d'un fournisseur. ``public`` : message destiné à l'utilisateur, fourni par la
     passerelle Archivexa (ex. « Quota du jour atteint… ») ; jamais un détail technique."""
 
-    def __init__(self, message: str = "", public: str | None = None) -> None:
+    def __init__(self, message: str = "", public: str | None = None, quota: dict | None = None) -> None:
         super().__init__(message)
         self.public = public
+        self.quota = quota  # questions restantes données par la passerelle avec le refus (quota du jour)
 
 
 class ProviderAdapter(Protocol):
@@ -315,6 +318,8 @@ class OpenAICompatibleAdapter:
                 json=body,
                 timeout=model.timeout_s,
             ) as r:
+                if self._identify:
+                    result.quota = _quota_headers(r) or result.quota
                 if r.status_code != 200:
                     r.read()
                     raise ProviderError(f"{model.name} : {_error_message(r)}", public=_gateway_notice(r))
@@ -335,6 +340,23 @@ class OpenAICompatibleAdapter:
                     raise ProviderError(f"{model.name} : flux interrompu avant la fin de la réponse")
         except httpx.HTTPError as e:
             raise ProviderError(f"{model.name} : {type(e).__name__}") from e
+
+    def question_quota(self, requester: Requester) -> dict | None:
+        """Questions restantes aujourd'hui pour cette personne (passerelle Archivexa, ``GET /quota``) ;
+        ``None`` si la passerelle ne le dit pas (version plus ancienne, jeton refusé, réseau)."""
+        if not self._identify:
+            return None
+        h = self._headers()
+        h["x-ragoria-personne"] = requester.person
+        h["x-ragoria-role"] = "admin" if requester.admin else "membre"
+        try:
+            r = self._client.get(f"{self.base_url}/quota", headers=h, timeout=10)
+            if r.status_code != 200:
+                return None
+            data = r.json()
+            return _quota_value(data.get("restant"), data.get("quota"), data.get("recharge"))
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return None
 
     def transcribe(self, audio: bytes, content_type: str, language: str, model: str) -> str:
         """Voix → texte, ``POST /audio/transcriptions`` au format OpenAI (multipart). Utilisé avec la
@@ -437,6 +459,26 @@ class BedrockAdapter(OpenAICompatibleAdapter):
         if r.status_code in (401, 403):
             return False, f"clé refusée ou accès au modèle non autorisé : {_error_message(r)}"
         return False, f"modèle refusé par Bedrock : {_error_message(r)}"
+
+
+def _quota_value(restant, quota, recharge) -> dict | None:
+    """Questions restantes, bornées et vérifiées : jamais un chiffre faux affiché à l'utilisateur."""
+    try:
+        restant, quota = int(restant), int(quota)
+    except (TypeError, ValueError):
+        return None
+    if quota <= 0 or restant < 0:
+        return None
+    return {"restant": min(restant, quota), "quota": quota, "recharge": str(recharge)[:40] if recharge else None}
+
+
+def _quota_headers(r: httpx.Response) -> dict | None:
+    """En-têtes ``x-ragoria-restant`` / ``x-ragoria-quota`` / ``x-ragoria-recharge`` de la passerelle."""
+    if "x-ragoria-quota" not in r.headers:
+        return None
+    return _quota_value(
+        r.headers.get("x-ragoria-restant"), r.headers.get("x-ragoria-quota"), r.headers.get("x-ragoria-recharge")
+    )
 
 
 def _gateway_notice(r: httpx.Response) -> str | None:
@@ -678,6 +720,6 @@ class ModelRouter:
                     public = public or e.public
                 finally:
                     sem.release()
-            raise ProviderError("; ".join(errors) or "aucun modèle disponible", public=public)
+            raise ProviderError("; ".join(errors) or "aucun modèle disponible", public=public, quota=result.quota)
 
         return result, stream()

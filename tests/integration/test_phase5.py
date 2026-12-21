@@ -197,6 +197,12 @@ def test_02_politique_locale_par_defaut(env, provider):
     assert provider.calls[-1]["auth"] is None  # aucune clé envoyée au serveur local
 
 
+def test_02b_indicateur_de_quota_sans_ia_en_ligne(env):
+    """Sans IA en ligne Archivexa, l'indicateur des questions restantes n'a rien à afficher."""
+    r = env["client"].get("/api/v1/chat/quota", headers=env["bob"])
+    assert r.status_code == 200 and r.json() == {"quota": None}
+
+
 def test_03_scenario_14_basculer_vers_le_modele_externe(env, provider, database):
     c, h = env["client"], env["admin_a"]
     r = c.put("/api/v1/admin/ai/policy", headers=h, json={"mode": "cloud_allowed", "allow_external_documents": True})
