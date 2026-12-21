@@ -41,7 +41,7 @@ Pile locale : PostgreSQL 16, Qdrant 1.15.5, modèle factice (pas d'Ollama ni de 
   passages successifs de la suite d'intégration sans échec.
 - Interface : `tsc -b` vert, 87 tests vitest verts, `vite build` vert.
 - `ruff check` vert ; fichiers modifiés formatés.
-- Suite complète : voir la section suivante.
+- Suite complète (`pytest`, pile locale) : 561 passés, 17 sautés, 2 échecs connus (OCR : modèle non téléchargeable ici, réseau).
 - Fichiers ouverts dans LibreOffice : présentation (couverture, diapositives, tableau, sources) et
   classeur (total recalculé par formule : 2 150 000,5).
 
