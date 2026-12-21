@@ -28,6 +28,11 @@ export function reglages(env) {
     licenceRecherchesParJour: Number(env.LICENCE_RECHERCHES_PAR_JOUR || 30),
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
+    // Longueur de réponse visée même si Ragoria demande moins (réglage de son modèle), dans la limite de
+    // MAX_JETONS_REPONSE et de la place laissée par la limite par minute du fournisseur (offres gratuites :
+    // la question et la réponse demandée comptent ensemble ; trop demander fait refuser la question).
+    planchJetonsReponse: Number(env.JETONS_REPONSE_PLANCHER || 0),
+    jetonsParMinute: Number(env.JETONS_PAR_MINUTE_FOURNISSEUR || 0),
     maxCaracteres: Number(env.MAX_CARACTERES_DEMANDE || 60000),
   };
 }
@@ -49,6 +54,16 @@ function identifier(auth, r, maintenant) {
   });
   if (qui.code === "essai_termine") console.warn(`essai terminé : installation ${qui.installation}`);
   return qui;
+}
+
+/** Longueur de réponse demandée au fournisseur : jamais moins qu'avant (demande de Ragoria bornée par
+ *  MAX_JETONS_REPONSE) ; allongée jusqu'au plancher s'il reste de la place sous la limite par minute,
+ *  estimée sans tokenizer à un jeton pour 3 caractères (prudent pour le français). */
+export function jetonsReponse(demande, caracteres, r) {
+  const avant = Math.min(demande, r.maxJetonsReponse);
+  if (!r.planchJetonsReponse || r.planchJetonsReponse <= avant) return avant;
+  const place = r.jetonsParMinute ? r.jetonsParMinute - Math.ceil(caracteres / 3) - 300 : Infinity;
+  return Math.max(avant, Math.min(r.planchJetonsReponse, r.maxJetonsReponse, place));
 }
 
 /** POST /v1/essai : jeton d'essai pour une installation (7 jours, inscriptions limitées par adresse). */
@@ -111,7 +126,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const demande = {
     messages: corps.messages,
     stream: corps.stream !== false,
-    max_tokens: Math.min(Number(corps.max_tokens) || r.maxJetonsReponse, r.maxJetonsReponse),
+    max_tokens: jetonsReponse(Number(corps.max_tokens) || r.maxJetonsReponse, taille, r),
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };

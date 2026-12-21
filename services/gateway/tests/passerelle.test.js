@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, lirePage, modeles, rechercher, transcrire } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, jetonsReponse, lirePage, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -445,4 +445,15 @@ test("démonstration publique : l'essai d'une installation listée ne se termine
   for (let i = 0; i < 2; i++) await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
   const quota = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
   assert.equal(quota.status, 429);
+});
+
+test("réponses plus longues : plancher dans la place laissée par la limite par minute du fournisseur", () => {
+  const sans = reglages({});
+  assert.equal(jetonsReponse(1000, 12000, sans), 1000); // réglage par défaut : rien ne change
+  assert.equal(jetonsReponse(99999, 12000, sans), 1024);
+  const r = reglages({ MAX_JETONS_REPONSE: "4096", JETONS_REPONSE_PLANCHER: "4096", JETONS_PAR_MINUTE_FOURNISSEUR: "8000" });
+  assert.equal(jetonsReponse(1000, 3000, r), 4096); // courte question : réponse longue
+  assert.equal(jetonsReponse(1000, 15000, r), 8000 - 5000 - 300); // longs extraits : ce qui reste de place
+  assert.equal(jetonsReponse(1000, 30000, r), 1000); // plus de place : jamais moins qu'avant
+  assert.equal(jetonsReponse(6000, 3000, r), 4096); // borne haute
 });
