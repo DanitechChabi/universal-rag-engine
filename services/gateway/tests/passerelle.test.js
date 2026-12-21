@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, jetonsReponse, lirePage, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, jetonsReponse, lirePage, lireQuota, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -456,4 +456,30 @@ test("réponses plus longues : plancher dans la place laissée par la limite par
   assert.equal(jetonsReponse(1000, 15000, r), 8000 - 5000 - 300); // longs extraits : ce qui reste de place
   assert.equal(jetonsReponse(1000, 30000, r), 1000); // plus de place : jamais moins qu'avant
   assert.equal(jetonsReponse(6000, 3000, r), 4096); // borne haute
+test("indicateur de quota : questions restantes lues sans rien compter, et données à chaque réponse ou refus", async () => {
+  const store = memoire();
+  const e = env({ ESSAI_QUESTIONS_PAR_JOUR: "3" });
+  const jeton = await jetonEssai(store, e);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const ctx = { env: e, store, fetchFn: f.fn, maintenant: T0 };
+  const alice = { authorization: `Bearer ${jeton}`, "x-ragoria-personne": "a".repeat(32), "x-ragoria-role": "membre" };
+  const lire = async () => (await lireQuota(new Request("https://passerelle.test/v1/quota", { headers: alice }), ctx)).json();
+  const recharge = new Date((Math.floor(T0 / 86400) + 1) * 86400 * 1000).toISOString();
+
+  assert.deepEqual(await lire(), { restant: 3, quota: 3, recharge });
+  assert.deepEqual(await lire(), { restant: 3, quota: 3, recharge }); // la lecture ne consomme rien
+  const premiere = await completer(req("/v1/chat/completions", question, alice), ctx);
+  assert.equal(premiere.headers.get("x-ragoria-restant"), "2");
+  assert.equal(premiere.headers.get("x-ragoria-quota"), "3");
+  assert.equal(premiere.headers.get("x-ragoria-recharge"), recharge);
+  assert.equal((await lire()).restant, 2);
+  for (let i = 0; i < 2; i++) await completer(req("/v1/chat/completions", question, alice), ctx);
+  const refus = await completer(req("/v1/chat/completions", question, alice), ctx);
+  assert.equal(refus.status, 429);
+  assert.equal(refus.headers.get("x-ragoria-restant"), "0");
+  assert.equal((await lire()).restant, 0);
+
+  // Jeton refusé : pas de chiffre inventé.
+  const mauvais = await lireQuota(new Request("https://passerelle.test/v1/quota", { headers: { authorization: "Bearer faux" } }), ctx);
+  assert.equal(mauvais.status, 401);
 });
