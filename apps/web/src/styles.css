@@ -545,6 +545,9 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .doc-chip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-ext { font: 700 9.5px/1 var(--font); letter-spacing: .03em; padding: 3px 4px; border-radius: 4px; background: var(--amber-soft); color: var(--amber); text-transform: uppercase; }
 .answer-foot { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-left: -6px; }
+.production-files { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
+.production-files .btn { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+.production-hint { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--text-2); }
 .answer-foot .sep { width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
 .answer-foot .badge { margin-left: auto; }
 .menu-wrap { position: relative; }
@@ -566,6 +569,9 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .menu a:hover, .menu button:hover { background: var(--surface-2); }
 .menu svg { width: 16px; height: 16px; color: var(--text-2); flex: none; }
 .menu-modes { min-width: 300px; }
+/* Productions (ADR-0086) : second groupe du menu des modes ; le menu défile sur un petit écran. */
+.menu-modes { max-height: min(70vh, 600px); overflow-y: auto; overscroll-behavior: contain; }
+.menu-group { padding: 10px 12px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); border-top: 1px solid var(--border); margin-top: 4px; }
 .menu-modes button { align-items: flex-start; }
 .menu-modes button > svg:first-child { color: var(--gold); margin-top: 2px; }
 .menu-modes button > svg:last-child { margin-left: auto; color: var(--gold); }

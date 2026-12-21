@@ -133,6 +133,12 @@ class ChatIn(BaseModel):
             "approfondie",
             "contradictions",
             "versions",
+            # Productions (ADR-0086) : le fichier se télécharge ensuite (GET …/messages/{id}/fichier).
+            "redaction",
+            "tableur",
+            "presentation",
+            "site",
+            "code",
         ]
         | None
     ) = None
@@ -329,6 +335,55 @@ def export_conversation(
         headers={
             "Content-Disposition": f"attachment; filename=\"export.{ext}\"; filename*=UTF-8''{quote(name)}",
             "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/conversations/{conversation_id}/messages/{message_id}/fichier")
+def production_file(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    format: Literal["xlsx", "pptx", "html", "html-relecture", "zip", "docx"],  # noqa: A002 - paramètre public
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Fichier d'une réponse (ADR-0086) : classeur, présentation, page web (à publier ou de relecture), code
+    ou texte rédigé, fabriqué maintenant à partir de la réponse telle que la personne a le droit de la voir."""
+    from ..livrables import FORMATS, filename, material
+
+    view = conversation_view(state, user, conversation_id)
+    with state.db.org(user.org_id) as conn:
+        who = conn.execute(
+            text("""SELECT u.display_name, o.name FROM users u JOIN organizations o ON o.id = u.org_id
+                    WHERE u.id = :u"""),
+            {"u": user.user_id},
+        ).one()
+        found = material(view, str(message_id), who.name, who.display_name)
+        if found is None:
+            masked = any(m["id"] == str(message_id) and m.get("masked") for m in view["messages"])
+            if masked:
+                raise problem(409, "message.masked", MASKED)
+            raise problem(404, "message.not_found", "Réponse introuvable")
+        record(
+            conn,
+            user.org_id,
+            "conversation.production",
+            actor=user.user_id,
+            target_type="conversation",
+            target_id=str(conversation_id),
+            details={"format": format, "message": str(message_id), "forme": found.forme or None},
+        )
+    build, media_type = FORMATS[format]
+    content = build(found)
+    name = filename(found, format)
+    ext = name.rsplit(".", 1)[-1]
+    return Response(
+        content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f"attachment; filename=\"production.{ext}\"; filename*=UTF-8''{quote(name)}",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
         },
     )
 

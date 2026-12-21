@@ -26,6 +26,15 @@ from ..audit import record
 from ..citations import INSUFFICIENT, Citation, build_context, neutralize, pages_label, sanitize, validate
 from ..extraction import detect_language
 from ..permissions import AccessScope, late_check
+from ..productions import (
+    CODE_RULE,
+    PRODUCTION_PASSAGES,
+    PRODUCTION_RULE,
+    PRODUCTIONS,
+    production_request,
+    production_subject,
+    refers_to_previous,
+)
 from ..retrieval import Passage, Retriever, SearchBusy, SearchFilters, lexical_query
 from ..retrieval.periodes import periods_in, sub_queries
 from ..storage import Database
@@ -38,7 +47,7 @@ logger = logging.getLogger("urag.rag")
 # « je » = l'utilisateur ; texte mal lu signalé ; catalogue joint aux questions d'inventaire.
 # p10 : ton naturel (ni « selon les extraits », ni formule d'introduction), mise en forme selon la longueur,
 # exemple sans bail (services variés) ; consigne web renumérotée (il y avait deux 4 et pas de 5).
-PROMPT_VERSION = "2026-12-p10"
+PROMPT_VERSION = "2026-12-p11"
 
 SYSTEM_PROMPT = f"""Tu es l'assistant documentaire d'une organisation. Tu réponds dans la langue indiquée \
 après la question (« LANGUE DE LA RÉPONSE »), même si les extraits sont dans une autre langue.
@@ -839,7 +848,10 @@ TASKS: dict[str, str] = {
     "versions": "Explique ce qui a changé entre la VERSION ANTÉRIEURE et la VERSION ACTUELLE du document : une "
     "phrase d'ensemble, puis les changements importants en liste à puces, au format « avant → maintenant », en "
     "citant l'extrait de chaque version. Ne mentionne aucun changement absent du RELEVÉ.",
+    # Productions (ADR-0086) : texte rédigé, classeur, présentation, page web, code.
+    **PRODUCTIONS,
 }
+PRODUCTION_OUTPUT_TOKENS = 3500  # une présentation ou du code dépasse vite la longueur d'une réponse
 MULTI_DOCUMENT_PASSAGES = 10
 CONTRADICTION_PASSAGES = 14
 DEEP_PER_QUERY = 6  # recherche approfondie : passages nouveaux gardés par recherche
@@ -1490,6 +1502,10 @@ class RagOrchestrator:
             yield from self._discuss(org_id, user_id, conversation_id, question, model_id, filters)
             return
         task = task if task in TASKS else None
+        if task is None and not (conversation_id is not None and rework_request(question)):
+            # « Fais-moi un Excel des fournisseurs » : la production est reconnue sans choisir de mode.
+            task = production_request(question)
+        production = task in PRODUCTIONS
         attached = bool(filters and filters.document_ids)
         # Avec une pièce jointe, « merci, résume-le » vise le document : jamais un simple échange.
         intent = None if task or attached else social_intent(question)
@@ -1499,7 +1515,9 @@ class RagOrchestrator:
         if intent is not None:
             yield from self._converse(org_id, user_id, conversation_id, question, intent, model_id)
             return
-        rework = task is None and conversation_id is not None and rework_request(question)
+        rework = conversation_id is not None and (
+            (task is None and rework_request(question)) or (production and refers_to_previous(question))
+        )
         # La reformulation n'appelle le modèle que pour une question de suite (voir standalone_question).
         if not rework and task != "versions" and conversation_id is not None and looks_like_follow_up(question):
             yield progress("reformulation")
@@ -1517,7 +1535,8 @@ class RagOrchestrator:
         plan = self._plan(org_id, user_id, asked, model_id) if task == "approfondie" else []
         if task == "approfondie":
             yield Event("etape", {"phase": "plan", "questions": plan})
-        analysis: dict | None = None  # démarche gardée avec la réponse (messages.analysis)
+        # Démarche gardée avec la réponse (messages.analysis) ; une production y garde sa forme (fichier proposé).
+        analysis: dict | None = {"type": "livrable", "forme": task} if production else None
         comparison: Comparison | None = None
         inventory = task is None and not attached and (inventory_request(question) or inventory_request(asked))
         catalogue: tuple[int, list[str]] | None = None
@@ -1600,6 +1619,19 @@ class RagOrchestrator:
                         )
                     )
                     n_passages = CONTRADICTION_PASSAGES
+                elif production:
+                    # Production : le sujet sans les mots de fabrication, extraits de documents différents.
+                    n_passages = max(n_passages, PRODUCTION_PASSAGES)
+                    found = diversify(
+                        self.retriever.search(
+                            conn,
+                            scope,
+                            production_subject(asked),
+                            limit=n_passages * 2,
+                            candidates=self.candidates,
+                            filters=filters,
+                        )
+                    )
                 elif inventory:
                     # Inventaire : catalogue des documents visibles et extraits de documents différents.
                     catalogue = document_catalogue(conn, scope, filters)
@@ -1760,13 +1792,17 @@ class RagOrchestrator:
             return
 
         system = SYSTEM_PROMPT + (RECONSTRUCTION_RULE if reconstruct else "") + (CATALOGUE_RULE if catalogue else "")
+        if production:
+            system += PRODUCTION_RULE + (CODE_RULE if task == "code" else "")
         if previous is not None:
             messages = [
                 ChatMessage("system", system + REWORK_RULE + agent_rules(self._agent)),
                 ChatMessage(
                     "user",
                     f"EXTRAITS :\n\n{build_context(passages)}\n\nRÉPONSE PRÉCÉDENTE :\n{_REFS.sub('', previous)}"
-                    f"\n\nDEMANDE : {question}\n\nLANGUE DE LA RÉPONSE : {target_language(question)}",
+                    f"\n\nDEMANDE : {question}\n\n"
+                    + (f"FORME DE LA RÉPONSE : {TASKS[task]}\n\n" if production else "")
+                    + f"LANGUE DE LA RÉPONSE : {target_language(question)}",
                 ),
             ]
         else:
@@ -1801,6 +1837,7 @@ class RagOrchestrator:
                 messages,
                 requested=model_id,
                 allow_external=allow_external,
+                **({"min_output_tokens": PRODUCTION_OUTPUT_TOKENS} if production else {}),
             )
         except PolicyError as e:
             yield Event("error", {"code": "ai.policy", "detail": str(e)})
@@ -1819,6 +1856,7 @@ class RagOrchestrator:
                     "question_reformulee": rewritten,
                     "reprise": previous is not None,
                     **({"periodes": periods} if periods else {}),
+                    **({"livrable": task} if production else {}),
                 },
             )
             yield Event("sources", {"candidates": len(passages)})
@@ -1831,7 +1869,7 @@ class RagOrchestrator:
             return
         generated = "".join(chunks)
         generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
-        validated = validate(generated, passages)
+        validated = validate(generated, passages, keep_code=task == "code")
         if previous is not None and not validated.citations and not validated.insufficient:
             # Reprise (traduction, résumé…) sans renvoi [n] : ses sources sont par construction les passages
             # de la réponse précédente (§8.3 : toute réponse affiche ses sources), marquées « déduites ».

@@ -1,0 +1,60 @@
+# Compte rendu — Productions (ADR-0086), 21 décembre 2026
+
+Demande du porteur du projet : « Je veux que l'application soit capable de faire du code, d'écrire et
+de créer un site en se servant des documents présents, de faire des classeurs Excel, des
+présentations, etc. »
+
+## Fonctions réalisées
+
+- Cinq productions : texte rédigé (Word), classeur Excel, présentation PowerPoint, page web (à publier
+  et de relecture), code (zip). Choix dans le menu des modes (groupe « Produire un fichier »), ou
+  demande reconnue en toutes lettres (« Fais-moi un classeur Excel des fournisseurs »).
+- « Fais-en une présentation » / « mets cette réponse dans un Excel » : la réponse précédente et ses
+  sources sont reprises, sans nouvelle recherche.
+- Fichier fabriqué au téléchargement avec les droits du moment ; toute réponse peut aussi être
+  téléchargée en Excel ou en PowerPoint depuis le menu d'export.
+- Traçabilité dans chaque fichier : extraits en commentaires de cellules et en notes de diapositives,
+  feuille ou fiche « Traçabilité », métadonnées du fichier.
+- Corrections faites en chemin : vérification des renvois ligne par ligne (une ligne de tableau ou une
+  puce sans point final n'est plus mêlée à la suivante) ; formule venue d'un document neutralisée dans
+  le classeur ; caractères de contrôle retirés.
+
+## Fichiers
+
+- `core/src/urag_core/productions.py` (formes, reconnaissance, sujet, reprise)
+- `core/src/urag_core/rag/__init__.py` (branchement, `PROMPT_VERSION` 2026-12-p11)
+- `core/src/urag_core/citations/__init__.py` (`validate(keep_code=…)`, `_pieces` par ligne, rattachement
+  d'une ligne de chiffres)
+- `core/src/urag_core/ai/__init__.py` (`min_output_tokens`)
+- `services/api/src/urag_api/livrables.py` (fabrication des fichiers), `routes/chat.py` (route `…/fichier`)
+- `apps/web/src/components/modes.tsx`, `icons.tsx`, `pages/Assistant.tsx`, `pages/Agents.tsx`,
+  `chat.ts`, `i18n.ts`, `help.ts`, `styles.css`
+- `docs/DECISIONS/ADR-0086-productions.md`, `docs/API.md`
+- Tests : `core/tests/test_productions.py` (17), `services/api/tests/test_livrables.py` (5),
+  `tests/integration/test_productions.py` (7)
+
+## Tests exécutés
+
+Pile locale : PostgreSQL 16, Qdrant 1.15.5, modèle factice (pas d'Ollama ni de modèle réel).
+
+- Productions : 17 unitaires, 5 fichiers sans base, 7 d'intégration (droits compris) : tous verts, 4
+  passages successifs de la suite d'intégration sans échec.
+- Interface : `tsc -b` vert, 87 tests vitest verts, `vite build` vert.
+- `ruff check` vert ; fichiers modifiés formatés.
+- Suite complète : voir la section suivante.
+- Fichiers ouverts dans LibreOffice : présentation (couverture, diapositives, tableau, sources) et
+  classeur (total recalculé par formule : 2 150 000,5).
+
+## Anomalies et limites
+
+- Non vérifié avec un vrai modèle : la qualité dépend du modèle (respect de la forme, tableaux bien
+  formés). La passerelle Archivexa peut avoir sa propre limite de longueur de sortie.
+- Rendu de l'interface non vérifié dans un navigateur (aucun compte de démonstration accessible ici).
+- Le serveur de démonstration (Altare) ne recevra ces changements qu'à la reconstruction de son image
+  (minutes GitHub Actions indisponibles : problème de paiement du compte GitHub).
+
+## Suite possible
+
+- Production par l'API publique (ADR-0084).
+- Charte graphique de l'organisation (modèle PowerPoint ou Word fourni par l'administrateur).
+- Images et graphiques dans les présentations et classeurs (graphique Excel natif depuis un tableau).

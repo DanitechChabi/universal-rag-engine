@@ -9,6 +9,7 @@ elle est interdite. Les modèles de chaque organisation sont décrits en base
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import threading
 import time
@@ -631,8 +632,12 @@ class ModelRouter:
         queue_timeout_s: float = 120.0,
         allow_external: bool = True,
         requester: Requester | None = None,
+        min_output_tokens: int | None = None,
     ) -> tuple[ChatResult, Iterator[str]]:
         """Choisit le modèle autorisé et renvoie (résultat, flux de texte).
+
+        ``min_output_tokens`` (productions, ADR-0086) : longueur de sortie minimale pour cet appel seulement,
+        bornée par la moitié de la fenêtre de contexte du modèle ; le réglage du modèle n'est pas modifié.
 
         Si le modèle préféré échoue avant d'avoir produit du texte, le suivant est
         essayé **uniquement** s'il est autorisé par la politique ; un modèle externe
@@ -657,6 +662,9 @@ class ModelRouter:
                 started = time.monotonic()
                 produced = False
                 try:
+                    if min_output_tokens and model.max_output_tokens < min_output_tokens:
+                        room = max(model.max_output_tokens, model.context_window // 2)
+                        model = dataclasses.replace(model, max_output_tokens=min(min_output_tokens, room))
                     result.model = model
                     for piece in strip_reasoning(self.adapters[model.provider].chat(model, messages, result)):
                         produced = True

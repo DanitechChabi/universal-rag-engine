@@ -44,7 +44,9 @@ export type VersionsSummary = {
   tronque?: boolean;
 };
 export type DeepSummary = { type: "approfondie"; questions: { question: string; trouves: number }[] };
-export type Analysis = VersionsSummary | DeepSummary;
+/** Production (ADR-0086) : forme demandée, d'où le fichier proposé sous la réponse. */
+export type LivrableSummary = { type: "livrable"; forme: string };
+export type Analysis = VersionsSummary | DeepSummary | LivrableSummary;
 
 /**
  * Lien d'ouverture d'un document cité, à la page de l'extrait quand elle est connue : le fragment
@@ -58,7 +60,7 @@ export function openHref(base: string, documentId: string, pages: string | null 
 export type ModelInfo = { id: string; name: string; locality: "local" | "external" } | null;
 
 export type ChatEvent =
-  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean; periodes?: string[]; web?: boolean; discussion?: boolean } }
+  | { name: "meta"; data: { message_id: string; conversation_id: string; model: ModelInfo; question_reformulee?: string | null; reprise?: boolean; periodes?: string[]; web?: boolean; discussion?: boolean; livrable?: string } }
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }

@@ -11,6 +11,7 @@ import {
   History, Split, Telescope,
   ArrowDown, Ban, CalendarDays, Circle, CircleCheck, ClipboardCheck, Flag, Hourglass, ListTodo, MessageCircle,
   Undo2, WandSparkles, Workflow,
+  AppWindow, FileCode2, FileSpreadsheet, Presentation,
 } from "lucide";
 
 type Node = readonly (readonly [string, Record<string, string | number | undefined>])[];
@@ -78,6 +79,12 @@ export const IconSuggest = icon(WandSparkles);
 export const IconDown = icon(ArrowDown);
 export const IconUp = icon(ArrowUp);
 export const IconTable = icon(Table);
+// Productions (ADR-0086).
+export const IconSheet = icon(FileSpreadsheet);
+export const IconSlides = icon(Presentation);
+export const IconWebPage = icon(AppWindow);
+export const IconCode = icon(FileCode2);
+export const IconPen = icon(PenLine);
 export const IconShield = icon(ShieldCheck);
 export const IconAnchor = icon(Anchor);
 export const IconLock = icon(Lock);

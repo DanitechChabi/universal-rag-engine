@@ -48,7 +48,7 @@ import {
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
 import { Tour, tourSeen } from "../components/Tour";
-import { MODES, MODE_ICONS, isMode, type Mode, type Task } from "../components/modes";
+import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, isProduction, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
@@ -97,6 +97,8 @@ type Turn = {
   actionsCount?: number;
   // Étape en cours annoncée par le serveur pendant l'attente (ADR-0080).
   progress?: ProgressStep;
+  // Production (ADR-0086) : forme reconnue par le serveur, fichiers proposés sous la réponse.
+  livrable?: Production;
 };
 
 type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
@@ -105,6 +107,7 @@ type DeepState = { plan: string[] | null; searches: { question: string; trouves:
 function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
   if (!analysis) return {};
   if (analysis.type === "versions") return { task: "versions", versions: analysis };
+  if (analysis.type === "livrable") return isProduction(analysis.forme) ? { task: analysis.forme, livrable: analysis.forme } : {};
   const searches = analysis.questions.map((q) => ({ ...q, done: true }));
   return { task: "approfondie", deep: { plan: searches.slice(1).map((q) => q.question), searches, writing: true } };
 }
@@ -264,7 +267,7 @@ export function Assistant() {
       if (!convRef.current) setWebOn(readWeb());
       return;
     }
-    setMode(isMode(pickedAgent.default_task) ? pickedAgent.default_task : "question");
+    setMode(isAgentMode(pickedAgent.default_task) ? pickedAgent.default_task : "question");
     setModelId(pickedAgent.model_id && models.some((x) => x.id === pickedAgent.model_id) ? pickedAgent.model_id : "");
     setWebOn(pickedAgent.web);
     setSpaceId(null);
@@ -467,6 +470,7 @@ export function Assistant() {
                 reworked: ev.data.reprise ?? false,
                 ...(ev.data.web ? { web: true, webPhase: "answer" as const } : {}),
                 ...(ev.data.discussion ? { discussion: true } : {}),
+                ...(isProduction(ev.data.livrable) ? { livrable: ev.data.livrable, task: ev.data.livrable } : {}),
               });
               if (!conversation) {
                 if (askedAgent) setConvAgent({ id: askedAgent.id, name: askedAgent.name, icon: askedAgent.icon, color: askedAgent.color });
@@ -1122,7 +1126,7 @@ export function Assistant() {
             )}
             {!pickedAgent?.starters.length && (
             <div className="starters">
-              {MODES.slice(1).map((m) => (
+              {([...MODES.slice(1), ...PRODUCTIONS] as Mode[]).map((m) => (
                 <button key={m} type="button" className="starter" aria-pressed={mode === m} title={a.modes[m].hint} onClick={() => chooseMode(m, true)}>
                   {MODE_ICONS[m]}
                   {a.modes[m].label}
@@ -1417,24 +1421,30 @@ function ModePicker({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
       </button>
       {menu.open && (
         <div className="menu menu-modes" role="menu" aria-label={a.modeLabel} style={menu.style}>
-          {MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="menuitemradio"
-              aria-checked={mode === m}
-              onClick={() => {
-                onChange(m);
-                menu.setOpen(false);
-              }}
-            >
-              {MODE_ICONS[m]}
-              <span className="menu-text">
-                <strong>{a.modes[m].label}</strong>
-                <span>{a.modes[m].hint}</span>
-              </span>
-              {mode === m && <IconCheck />}
-            </button>
+          {([...MODES, ...PRODUCTIONS] as Mode[]).map((m) => (
+            <Fragment key={m}>
+              {m === PRODUCTIONS[0] && (
+                <div className="menu-group" role="presentation">
+                  {a.produceGroup}
+                </div>
+              )}
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={mode === m}
+                onClick={() => {
+                  onChange(m);
+                  menu.setOpen(false);
+                }}
+              >
+                {MODE_ICONS[m]}
+                <span className="menu-text">
+                  <strong>{a.modes[m].label}</strong>
+                  <span>{a.modes[m].hint}</span>
+                </span>
+                {mode === m && <IconCheck />}
+              </button>
+            </Fragment>
           ))}
         </div>
       )}
@@ -1854,6 +1864,22 @@ function Answer({
             ))}
           </div>
         )}
+        {done && turn.livrable && turn.messageId && conversationId && !turn.insufficient && (
+          <div className="production-files" role="group" aria-label={a.files.title}>
+            {PRODUCTION_FILES[turn.livrable].map((format) => (
+              <a
+                key={format}
+                className={`btn small ${format === "html-relecture" ? "btn-ghost" : "btn-primary"}`}
+                href={`${API}/conversations/${conversationId}/messages/${turn.messageId}/fichier?format=${format}`}
+                download
+                title={a.files.hints[format]}
+              >
+                <IconDownload /> {a.files.labels[format]}
+              </a>
+            ))}
+            <p className="production-hint">{a.files.note[turn.livrable]}</p>
+          </div>
+        )}
         {done && (
           <div className="answer-foot">
             {turn.citations.length > 0 && (
@@ -1914,6 +1940,24 @@ function Answer({
                         key={format}
                         role="menuitem"
                         href={`${API}/conversations/${conversationId}/export?format=${format}&message_id=${turn.messageId}`}
+                        download
+                        title={a.exportTitle(label)}
+                        onClick={() => setMenu(false)}
+                      >
+                        <IconDownload /> {label}
+                      </a>
+                    ))}
+                    {/* Toute réponse peut aussi devenir un classeur ou une présentation (ADR-0086). */}
+                    {(
+                      [
+                        ["xlsx", "Excel"],
+                        ["pptx", "PowerPoint"],
+                      ] as const
+                    ).map(([format, label]) => (
+                      <a
+                        key={format}
+                        role="menuitem"
+                        href={`${API}/conversations/${conversationId}/messages/${turn.messageId}/fichier?format=${format}`}
                         download
                         title={a.exportTitle(label)}
                         onClick={() => setMenu(false)}

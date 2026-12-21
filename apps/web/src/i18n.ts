@@ -741,7 +741,60 @@ export const t = {
         placeholder: "Sur quel sujet chercher des contradictions ?",
       },
       versions: { label: "Ce qui a changé", hint: "Différences entre deux versions d'un document", placeholder: "Posez votre question…" },
+      // Productions (ADR-0086).
+      redaction: {
+        label: "Rédiger",
+        hint: "Lettre, note, compte rendu, procédure… prêt à relire, en Word",
+        placeholder: "Que faut-il rédiger, et à partir de quels documents ?",
+      },
+      tableur: {
+        label: "Classeur Excel",
+        hint: "Un tableau à télécharger, chaque valeur reliée à son document",
+        placeholder: "Que doit contenir le classeur ?",
+      },
+      presentation: {
+        label: "Présentation",
+        hint: "Des diapositives PowerPoint, sources dans les notes",
+        placeholder: "Sur quel sujet préparer la présentation ?",
+      },
+      site: {
+        label: "Page web",
+        hint: "Une page prête à publier, et sa version de relecture sourcée",
+        placeholder: "Que doit présenter la page ?",
+      },
+      code: {
+        label: "Code",
+        hint: "Un script ou un programme fondé sur vos règles et barèmes",
+        placeholder: "Quel code écrire, et à partir de quelles règles ?",
+      },
     } as Record<string, { label: string; hint: string; placeholder: string }>,
+    produceGroup: "Produire un fichier",
+    files: {
+      title: "Fichiers de cette réponse",
+      labels: {
+        docx: "Télécharger en Word",
+        xlsx: "Télécharger le classeur",
+        pptx: "Télécharger la présentation",
+        html: "Page à publier",
+        "html-relecture": "Version de relecture",
+        zip: "Télécharger le code",
+      } as Record<string, string>,
+      hints: {
+        docx: "Le texte rédigé, ses champs à compléter surlignés et ses sources",
+        xlsx: "Chaque valeur garde en commentaire l'extrait du document d'où elle vient",
+        pptx: "Les notes de chaque diapositive reprennent les extraits cités",
+        html: "Sans aucune référence aux documents internes : prête à mettre en ligne",
+        "html-relecture": "Avec les sources et leurs extraits, pour vérifier avant de publier",
+        zip: "Les fichiers de code, un LISEZMOI et la liste des sources",
+      } as Record<string, string>,
+      note: {
+        redaction: "Le fichier est fabriqué au moment du téléchargement, avec vos droits d'accès actuels. Les passages surlignés sont à compléter.",
+        tableur: "Le fichier est fabriqué au moment du téléchargement, avec vos droits d'accès actuels. Touchez une cellule pour voir l'extrait d'où vient la valeur.",
+        presentation: "Le fichier est fabriqué au moment du téléchargement, avec vos droits d'accès actuels. Les extraits cités sont dans les notes de chaque diapositive.",
+        site: "La page à publier ne contient aucune référence à vos documents internes ; la version de relecture, si.",
+        code: "Ragoria n'exécute jamais ce code : relisez-le et testez-le avant usage.",
+      } as Record<string, string>,
+    },
     examples: {
       question: "Quel est le délai de préavis prévu par le contrat ?",
       discussion: "Aide-moi à rédiger un courriel de relance",
@@ -751,6 +804,11 @@ export const t = {
       extraction: "Extrais les montants, dates et parties des contrats",
       approfondie: "Quelles sont nos obligations envers nos fournisseurs ?",
       contradictions: "Les délais de paiement sont-ils les mêmes partout ?",
+      redaction: "Rédige une note de service sur la procédure d'achat",
+      tableur: "Fais un classeur Excel des fournisseurs avec leurs montants et délais",
+      presentation: "Prépare une présentation de la procédure de recrutement",
+      site: "Crée une page web qui présente nos services",
+      code: "Écris un script Python qui calcule les congés selon le règlement intérieur",
     } as Record<string, string>,
     // Recherche approfondie (ADR-0061) : démarche affichée pendant et après la réponse.
     deep: {
@@ -1312,6 +1370,8 @@ export const t = {
       "identity.import": "Correspondances importées",
       "access.late_denied": "Accès refusé par la source",
       "ai.suspicious_excluded": "Passage suspect écarté",
+      "conversation.export": "Réponse exportée",
+      "conversation.production": "Fichier produit (Excel, présentation, page web, code, Word)",
       "install.bootstrap": "Installation",
     } as Record<string, string>,
   },

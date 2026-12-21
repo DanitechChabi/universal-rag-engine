@@ -1,6 +1,9 @@
 // Modes de réponse de l'assistant (§8.5, ADR-0058, ADR-0061) : partagés par l'assistant et l'éditeur d'agents.
 import type { ReactNode } from "react";
-import { IconChat, IconClock, IconCompare, IconDeep, IconHistory, IconLayers, IconQuestion, IconSplit, IconTable } from "./icons";
+import {
+  IconChat, IconClock, IconCode, IconCompare, IconDeep, IconHistory, IconLayers, IconPen, IconQuestion, IconSheet, IconSlides,
+  IconSplit, IconTable, IconWebPage,
+} from "./icons";
 
 export const MODES = [
   "question",
@@ -12,7 +15,21 @@ export const MODES = [
   "chronologie",
   "extraction",
 ] as const;
-export type Mode = (typeof MODES)[number];
+// Productions (ADR-0086) : Ragoria rédige, prépare un classeur, une présentation, une page web ou du code ;
+// le fichier se télécharge sous la réponse. Proposées dans l'assistant, pas comme mode par défaut d'un agent.
+export const PRODUCTIONS = ["redaction", "tableur", "presentation", "site", "code"] as const;
+export type Production = (typeof PRODUCTIONS)[number];
+export const isProduction = (x: string | null | undefined): x is Production =>
+  !!x && (PRODUCTIONS as readonly string[]).includes(x);
+/** Fichiers proposés sous une production : format demandé au serveur et libellé (i18n assistant.files). */
+export const PRODUCTION_FILES: Record<Production, readonly ("docx" | "xlsx" | "pptx" | "html" | "html-relecture" | "zip")[]> = {
+  redaction: ["docx"],
+  tableur: ["xlsx"],
+  presentation: ["pptx"],
+  site: ["html", "html-relecture"],
+  code: ["zip"],
+};
+export type Mode = (typeof MODES)[number] | Production;
 // « versions » n'est pas un mode à choisir : il porte sur un document précis (sources, « Pour aller plus loin »).
 export type Task = Mode | "versions";
 export const MODE_ICONS: Record<Task, ReactNode> = {
@@ -25,5 +42,14 @@ export const MODE_ICONS: Record<Task, ReactNode> = {
   chronologie: <IconClock />,
   extraction: <IconTable />,
   versions: <IconHistory />,
+  redaction: <IconPen />,
+  tableur: <IconSheet />,
+  presentation: <IconSlides />,
+  site: <IconWebPage />,
+  code: <IconCode />,
 };
-export const isMode = (x: string | null | undefined): x is Mode => !!x && (MODES as readonly string[]).includes(x);
+export const isMode = (x: string | null | undefined): x is Mode =>
+  !!x && ((MODES as readonly string[]).includes(x) || isProduction(x));
+/** Mode qu'un agent peut avoir par défaut (pas de production). */
+export const isAgentMode = (x: string | null | undefined): x is (typeof MODES)[number] =>
+  !!x && (MODES as readonly string[]).includes(x);

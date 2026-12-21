@@ -24,7 +24,7 @@ import {
 import { useAuth } from "../auth";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { AGENT_ICONS, IconFolder, IconGlobe, IconLock, IconPlus, IconSparkle, IconTrash, IconX, SPACE_ICONS } from "../components/icons";
-import { MODES, MODE_ICONS, isMode } from "../components/modes";
+import { MODES, MODE_ICONS, isAgentMode } from "../components/modes";
 import { t } from "../i18n";
 
 const g = t.agents;
@@ -158,7 +158,7 @@ export function Agents() {
 }
 
 function ModeBadge({ task }: { task: string }) {
-  if (!isMode(task)) return null;
+  if (!isAgentMode(task)) return null;
   return (
     <span className="agent-mode">
       {MODE_ICONS[task]}

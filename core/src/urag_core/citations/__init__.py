@@ -78,13 +78,22 @@ def sanitize(answer: str, keep_code: bool = False) -> str:
     return _RAW_URL.sub("[lien retiré]", answer)
 
 
-_SENTENCE = re.compile(r"(?<=[.!?])(\s+)(?=[A-ZÀÂÉÈÊÎÔÛÇ0-9«\"])")
+_SENTENCE = re.compile(r"(?<=[.!?])(\s+)(?=[A-ZÀÂÉÈÊÎÔÛÇ0-9«\"])|(\s*\n\s*)")
 
 
 def _pieces(answer: str) -> list[str]:
     """Phrases et séparateurs en alternance (phrase, blanc, phrase…) : les sauts de ligne, listes et
-    paragraphes de la réponse sont rendus tels quels après la vérification des citations."""
-    return _SENTENCE.split(answer)
+    paragraphes de la réponse sont rendus tels quels après la vérification des citations.
+
+    Chaque ligne est aussi une unité (ADR-0086) : une ligne de tableau ou une puce sans point final est
+    vérifiée avec ses propres renvois, pas avec ceux des lignes suivantes."""
+    parts = _SENTENCE.split(answer)
+    # split avec deux groupes : (texte, sép. phrase, sép. ligne, texte…) → (texte, séparateur, texte…)
+    out = [parts[0]]
+    for k in range(1, len(parts), 3):
+        out.append(parts[k] if parts[k] is not None else parts[k + 1])
+        out.append(parts[k + 2])
+    return out
 
 
 _NUMERIC = re.compile(r"\b[\w/.-]*\d[\w/.-]*\b")
@@ -158,14 +167,20 @@ def attribute(answer: str, passages: list[Passage]) -> tuple[str, list[int]]:
         numbers = _numbers(sentence)
         words = set(_WORD.findall(low))
         best, best_score = None, 0.0
-        for i, t in enumerate(texts):
-            if not numbers or not set(numbers) <= tokens[i]:
-                continue
-            score = len([w for w in words if w in t]) / max(1, len(words))
+        holders = [i for i, t in enumerate(texts) if numbers and set(numbers) <= tokens[i]]
+        for i in holders:
+            score = len([w for w in words if w in texts[i]]) / max(1, len(words))
             if score >= 0.5 and score > best_score:
                 best, best_score = i + 1, score
+        if best is None and not words and len(holders) == 1:
+            # Ligne faite de chiffres et de mots courts (ligne de tableau, ADR-0086) : rattachée seulement si
+            # un seul extrait contient tous ses chiffres.
+            best = holders[0] + 1
         if best is not None:
-            sentence = re.sub(r"([.!?]?)\s*$", lambda m, b=best: f" [{b}]{m.group(1)}", sentence, count=1)
+            if re.search(r"\|\s*$", sentence):  # ligne de tableau : le renvoi va dans la dernière cellule
+                sentence = re.sub(r"\s*\|\s*$", lambda m, b=best: f" [{b}] |", sentence, count=1)
+            else:
+                sentence = re.sub(r"([.!?]?)\s*$", lambda m, b=best: f" [{b}]{m.group(1)}", sentence, count=1)
             if best not in used:
                 used.append(best)
         out.append(sentence)
@@ -219,8 +234,36 @@ def verify_support(answer: str, passages: list[Passage]) -> tuple[str, int, set[
     return "".join(out), fixed, inferred
 
 
-def validate(answer: str, passages: list[Passage]) -> ValidatedAnswer:
-    """Garde les citations valides et justifiées, dans l'ordre de première apparition ; retire les autres."""
+_CODE_BLOCK = re.compile(r"```[\s\S]*?(?:```|$)")
+
+
+def _code_mark(i: int) -> str:
+    """Repère d'un bloc de code mis de côté : lettres seules, pour ne ressembler ni à un chiffre ni à [n]."""
+    letters = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        letters = chr(97 + r) + letters
+    return f"\u2063BLOCCODE{letters}\u2063"
+
+
+def validate(answer: str, passages: list[Passage], keep_code: bool = False) -> ValidatedAnswer:
+    """Garde les citations valides et justifiées, dans l'ordre de première apparition ; retire les autres.
+
+    ``keep_code`` (code demandé, ADR-0086) : les blocs ``` sont mis de côté avant la vérification puis remis
+    tels quels ; ``liste[1]`` dans du code n'est pas une citation, et le code n'est jamais réécrit."""
+    if keep_code:
+        blocks: list[str] = []
+
+        def put_aside(m: re.Match[str]) -> str:
+            blocks.append(m.group(0) if m.group(0).endswith("```") and len(m.group(0)) > 3 else m.group(0) + "\n```")
+            return _code_mark(len(blocks) - 1)
+
+        checked = validate(_CODE_BLOCK.sub(put_aside, answer), passages)
+        text_out = checked.text
+        for i, block in enumerate(blocks):
+            text_out = text_out.replace(_code_mark(i), block)
+        return ValidatedAnswer(text_out, checked.citations, checked.removed, checked.insufficient)
     used: list[int] = []
     removed = 0
 
