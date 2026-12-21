@@ -12,6 +12,7 @@ export function reglages(env) {
     secret: env.PASSERELLE_SECRET || "",
     clePubliqueEditeur: env.ARCHIVEXA_CLE_PUBLIQUE || "",
     essaiJours: Number(env.ESSAI_JOURS || 7),
+    essaiSansFin: new Set(String(env.ESSAI_INSTALLATIONS_SANS_FIN || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
     essaiParJour: Number(env.ESSAI_QUESTIONS_PAR_JOUR || 10),
     licenceParJour: Number(env.LICENCE_QUESTIONS_PAR_JOUR || 10),
     // ADR-0059 : quotas par personne ; administrateurs plus larges ; plafond commun à l'installation.
@@ -40,6 +41,16 @@ function erreurOpenAI(statut, message, code) {
   });
 }
 
+/** Appelant d'après son jeton. Un essai terminé est écrit dans le journal avec son identifiant
+ *  d'installation, pour que l'exploitant puisse prolonger sa propre démonstration (ESSAI_INSTALLATIONS_SANS_FIN). */
+function identifier(auth, r, maintenant) {
+  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), {
+    secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant, sansFin: r.essaiSansFin,
+  });
+  if (qui.code === "essai_termine") console.warn(`essai terminé : installation ${qui.installation}`);
+  return qui;
+}
+
 /** POST /v1/essai : jeton d'essai pour une installation (7 jours, inscriptions limitées par adresse). */
 export async function inscrireEssai(request, { env, store, maintenant }) {
   const r = reglages(env);
@@ -61,7 +72,7 @@ export async function inscrireEssai(request, { env, store, maintenant }) {
 export function modeles(request, { env, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.erreur, qui.code);
   return new Response(JSON.stringify({ object: "list", data: [{ id: "IA en ligne Archivexa", object: "model", owned_by: "archivexa" }] }), {
     status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
@@ -72,7 +83,7 @@ export function modeles(request, { env, maintenant }) {
 export async function completer(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   let corps;
@@ -144,7 +155,7 @@ const AUDIO_TYPES = /^audio\/(webm|ogg|wav|x-wav|wave|mpeg|mp3|mp4|m4a|x-m4a|fla
 export async function transcrire(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   const longueur = Number(request.headers.get("content-length") || 0);
@@ -208,7 +219,7 @@ const CONSIGNE_VISION =
 export async function lirePage(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   if (Number(request.headers.get("content-length") || 0) > IMAGE_MAX_OCTETS * 1.4 + 4096) return erreurOpenAI(413, "Page trop lourde.");
@@ -271,7 +282,7 @@ const nettoyer = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c
 export async function rechercher(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   let corps;

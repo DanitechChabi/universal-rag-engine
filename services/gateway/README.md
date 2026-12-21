@@ -30,6 +30,10 @@ tous les fournisseurs épuisés : `503` avec un message en français.
   passer au suivant pour cette question. La bascule a lieu avant le début de la réponse.
 - **Quotas** : par installation (essai) ou par licence, par jour. Une question qui échoue partout
   n'est pas décomptée. Longueur des réponses plafonnée (`MAX_JETONS_REPONSE`).
+- **Démonstration publique** : les installations listées dans `ESSAI_INSTALLATIONS_SANS_FIN`
+  (identifiants séparés par des virgules) gardent leur essai sans date de fin, avec les quotas de
+  l'essai. Pour retrouver l'identifiant de sa démonstration : poser une question une fois l'essai
+  terminé ; le journal de la passerelle (Vercel → Logs) affiche `essai terminé : installation <id>`.
 - **Rien n'est conservé** : ni question, ni extrait, ni réponse. Seuls des compteurs, dont les clés
   sont des empreintes (installation, licence, adresse IP jamais en clair), dans un magasin Vercel
   Blob **privé**.

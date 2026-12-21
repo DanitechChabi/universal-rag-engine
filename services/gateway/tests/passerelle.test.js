@@ -421,3 +421,28 @@ test("recherche web : jeton exigé, clé côté passerelle, résultats nettoyés
   r = await rechercher(req("/v1/recherche", { question: "a b" }, { authorization: `Bearer ${j2}` }), { ...ctx(f), store: store2, maintenant: T0 + 86400 });
   assert.equal(r.status, 200);
 });
+
+test("démonstration publique : l'essai d'une installation listée ne se termine pas, les autres si", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200, corps: "data: ok\n\n" } });
+  const apres = T0 + 30 * 86400;
+  // Non listée : essai terminé, et l'identifiant d'installation est écrit au journal pour l'exploitant.
+  const journal = [];
+  const warn = console.warn;
+  console.warn = (m) => journal.push(m);
+  try {
+    const fin = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: apres });
+    assert.equal(fin.status, 401);
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(journal, [`essai terminé : installation ${INSTALL}`]);
+  // Listée (casse et espaces indifférents) : la démonstration répond toujours, quotas d'essai inchangés.
+  const demo = env({ ESSAI_INSTALLATIONS_SANS_FIN: ` autre-id , ${INSTALL.toUpperCase()} ` });
+  const ok = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
+  assert.equal(ok.status, 200);
+  for (let i = 0; i < 2; i++) await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
+  const quota = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
+  assert.equal(quota.status, 429);
+});
