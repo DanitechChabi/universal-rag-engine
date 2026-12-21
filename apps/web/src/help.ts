@@ -75,9 +75,10 @@ export const HELP: HelpEntry[] = [
       "« Aperçu » montre le classeur, les diapositives, la page web, le code ou le texte sans rien télécharger : touchez une valeur marquée d'un coin doré ou un renvoi pour voir l'extrait du document d'où elle vient.",
       "Dans le classeur, chaque valeur garde en commentaire l'extrait du document d'où elle vient ; dans la présentation, les extraits sont dans les notes de chaque diapositive.",
       "La page web existe en deux versions : à publier (sans aucune référence à vos documents internes) et de relecture (avec les sources).",
-      "« Fais-en une présentation » transforme la réponse précédente. Le code n'est jamais exécuté par Ragoria : relisez-le et testez-le.",
+      "« Fais-en une présentation » transforme la réponse précédente.",
+      "Code HTML, CSS, JavaScript ou SVG : l'onglet « Résultat » de l'aperçu (ou « Voir le résultat » sous une réponse) l'exécute dans un espace fermé, sans réseau ni accès à vos données. Les autres langages ne sont jamais exécutés : relisez-les et testez-les.",
     ],
-    keywords: ["excel", "classeur", "tableur", "powerpoint", "presentation", "diaporama", "diapositive", "site", "page web", "code", "script", "programme", "rediger", "lettre", "note", "compte rendu", "word", "fichier", "produire", "generer", "telecharger", "apercu", "voir", "visualiser", "ouvrir"],
+    keywords: ["excel", "classeur", "tableur", "powerpoint", "presentation", "diaporama", "diapositive", "site", "page web", "code", "script", "programme", "rediger", "lettre", "note", "compte rendu", "word", "fichier", "produire", "generer", "telecharger", "apercu", "voir", "visualiser", "ouvrir", "resultat", "executer", "artefact", "html", "javascript"],
   },
   {
     id: "taches",

@@ -51,6 +51,15 @@ REPONSES = {
         "Ce script reprend le délai du contrat Alpha [1].\n\n```python\n# fichier : ../echeance.py\n"
         "DELAI_ALPHA = 30  # source 1\nliste = [0, 1]\nprint(liste[1])\n```\n\nÀ vérifier : le délai Beta [2]."
     ),
+    "minuteur": (
+        "Ce minuteur reprend le délai du contrat Alpha [1].\n\n```html\n<!-- fichier : index.html -->\n"
+        '<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css">'
+        '<script src="https://cdn.example.com/lib.js"></script></head><body><h1 id="t">30 jours</h1>'
+        '<script src="app.js"></script></body></html>\n```\n\n'
+        "```css\n/* fichier : style.css */\nh1 { color: #1c1a15 }\n```"
+        "\n\n```javascript\n// fichier : app.js\nconst DELAI = 30; // source 1\n"
+        'document.getElementById("t").textContent = DELAI + " jours </script> restants";\n```'
+    ),
     "document demandé": (
         "# Lettre de relance\nMadame, Monsieur [[nom du destinataire]],\nLe délai de paiement est de 30 jours [1].\n"
         "Montant dû : [[montant]]."
@@ -73,6 +82,9 @@ class Fabrique:
         user = messages[-1].content
         if "DEMANDE" in user and "FORME DE LA RÉPONSE" in user and "présentation" in user.split("FORME")[-1]:
             yield REPONSES["présentation"]
+            return
+        if "minuteur" in user.split("EXTRAITS")[-1].split("FORME")[0]:
+            yield REPONSES["minuteur"]
             return
         forme = user.split("FORME DE LA RÉPONSE :")[-1] if "FORME DE LA RÉPONSE" in user else ""
         for key, answer in REPONSES.items():
@@ -304,6 +316,34 @@ def test_apercu_dans_l_application(env):
     assert _file(env, site["meta"], "xlsx", apercu=True).status_code == 422  # seul le HTML s'affiche tel quel
 
 
+def _run(env, meta, headers=None):
+    url = f"/api/v1/conversations/{meta['conversation_id']}/messages/{meta['message_id']}/execution"
+    return env["client"].get(url, headers=headers or env["h"])
+
+
+def test_code_execute_comme_un_artefact(env):
+    data, _ = _ask(env, "Écris le code d'un minuteur en HTML et JavaScript pour le délai du contrat Alpha")
+    assert data["meta"]["livrable"] == "code"
+    assert _preview(env, data["meta"]).json()["executable"] is True
+    r = _run(env, data["meta"])
+    assert r.status_code == 200 and r.headers["content-disposition"] == "inline"
+    csp = r.headers["content-security-policy"]
+    # Origine opaque, aucun réseau, aucun formulaire : le code ne voit ni la session ni les données.
+    assert csp.endswith("sandbox allow-scripts") and "connect-src 'none'" in csp and "default-src 'none'" in csp
+    assert "frame-ancestors 'self'" in csp and "allow-same-origin" not in csp
+    page = r.text
+    assert "<style>/* fichier : style.css */" in page and "const DELAI = 30;" in page  # fichiers de la réponse intégrés
+    assert "cdn.example.com" not in page and 'src="' not in page  # rien de l'extérieur
+    assert "jours <\\/script> restants" in page  # le code ne peut pas refermer sa balise
+    assert _audit(env, "conversation.run")
+    # Code Python : rien à exécuter dans un navigateur.
+    python, _ = _ask(env, "Écris un script Python qui calcule l'échéance selon le contrat Alpha")
+    assert _preview(env, python["meta"]).json()["executable"] is False
+    assert _run(env, python["meta"]).json()["code"] == "code.not_runnable"
+    # Personne d'autre ne l'exécute.
+    assert _run(env, data["meta"], env["bob"]["h"]).status_code == 404
+
+
 def test_droits_au_telechargement(env):
     data, _ = _ask(env, "Fais un classeur Excel des montants des contrats", env["bob"]["h"])
     meta = data["meta"]
@@ -322,6 +362,7 @@ def test_droits_au_telechargement(env):
         assert r.status_code == 409 and r.json()["code"] == "message.masked"
         assert _file(env, meta, "html-relecture", env["bob"]["h"]).status_code == 409
         assert _preview(env, meta, env["bob"]["h"]).status_code == 409  # ni fichier ni aperçu
+        assert _run(env, meta, env["bob"]["h"]).status_code == 409
     finally:
         both = awa_only + [{"principal_type": "user", "principal_id": env["bob"]["id"]}]
         assert c.put(f"/api/v1/spaces/{env['contrats']}/grants", headers=env["h"], json=both).status_code == 200

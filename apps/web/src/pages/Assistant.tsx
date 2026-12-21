@@ -49,7 +49,7 @@ import {
 } from "../components/icons";
 import { GettingStarted } from "../components/GettingStarted";
 import { Tour, tourSeen } from "../components/Tour";
-import { ProductionPreview } from "../components/ProductionPreview";
+import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
 import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, isProduction, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
@@ -1886,11 +1886,20 @@ function Answer({
             <p className="production-hint">{a.files.note[turn.livrable]}</p>
           </div>
         )}
-        {previewing && turn.livrable && turn.messageId && conversationId && (
+        {/* Code exécutable dans une réponse ordinaire (discussion…) : son résultat, comme un artefact (ADR-0088). */}
+        {done && !turn.livrable && turn.messageId && conversationId && RUNNABLE_CODE.test(turn.content) && (
+          <div className="production-files">
+            <button type="button" className="btn btn-primary small" onClick={() => setPreviewing(true)}>
+              <IconEye /> {a.preview.seeResult}
+            </button>
+          </div>
+        )}
+        {previewing && turn.messageId && conversationId && (
           <ProductionPreview
             conversationId={conversationId}
             messageId={turn.messageId}
-            livrable={turn.livrable}
+            livrable={turn.livrable ?? "code"}
+            vue={turn.livrable ? undefined : "code"}
             onClose={() => setPreviewing(false)}
           />
         )}

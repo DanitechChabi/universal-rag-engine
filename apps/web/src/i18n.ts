@@ -793,6 +793,14 @@ export const t = {
       copy: "Copier",
       copied: "Copié",
       toComplete: "À compléter : les documents ne le précisent pas",
+      // Code exécuté (ADR-0088).
+      seeResult: "Voir le résultat",
+      codeView: "Résultat ou code",
+      result: "Résultat",
+      code: "Code",
+      rerun: "Relancer",
+      runTitle: "Résultat du code",
+      sandbox: "Exécuté dans un espace fermé : sans réseau, sans accès à vos données ni à votre session.",
       trace: "Fiche de traçabilité",
     },
     files: {
@@ -1399,6 +1407,7 @@ export const t = {
       "conversation.export": "Réponse exportée",
       "conversation.production": "Fichier produit (Excel, présentation, page web, code, Word)",
       "conversation.preview": "Aperçu d'un fichier produit",
+      "conversation.run": "Code d'une réponse exécuté dans l'aperçu",
       "install.bootstrap": "Installation",
     } as Record<string, string>,
   },

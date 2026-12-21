@@ -33,6 +33,7 @@ export type Preview = {
   fichiers?: { nom: string; langage: string; contenu: string }[];
   explications?: string[];
   avertissement?: string;
+  executable?: boolean;
   blocs?: Block[];
 };
 
@@ -274,10 +275,39 @@ export function Page({ conversationId, messageId }: { conversationId: string; me
   );
 }
 
-export function Code({ data }: { data: Preview }) {
+/** Code qu'un navigateur sait exécuter dans une réponse (HTML, SVG, CSS, JavaScript) : « Voir le résultat ». */
+export const RUNNABLE_CODE = /```(?:html?|svg|css|javascript|js|mjs)\b/i;
+
+/** Résultat du code, comme un artefact (ADR-0088) : exécuté dans un cadre fermé (origine opaque, aucun
+ * réseau, aucun formulaire ni fenêtre), doublé côté serveur par la CSP `sandbox allow-scripts`. */
+export function RunFrame({ conversationId, messageId }: { conversationId: string; messageId: string }) {
+  const [run, setRun] = useState(0);
+  return (
+    <div className="pv-run">
+      <div className="pv-run-bar">
+        <span className="pv-hint">{p.sandbox}</span>
+        <button type="button" className="btn btn-ghost small" onClick={() => setRun((n) => n + 1)}>
+          {p.rerun}
+        </button>
+      </div>
+      <iframe
+        key={run}
+        className="pv-frame"
+        src={`${API}/conversations/${conversationId}/messages/${messageId}/execution`}
+        sandbox="allow-scripts"
+        title={p.runTitle}
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  );
+}
+
+export function Code({ data, conversationId, messageId }: { data: Preview; conversationId?: string; messageId?: string }) {
   const files = data.fichiers ?? [];
   const [current, setCurrent] = useState(0);
   const [copied, setCopied] = useState(false);
+  const runnable = !!data.executable && !!conversationId && !!messageId;
+  const [tab, setTab] = useState<"resultat" | "code">(runnable ? "resultat" : "code");
   const file = files[current];
   async function copy() {
     if (!file) return;
@@ -291,6 +321,40 @@ export function Code({ data }: { data: Preview }) {
   }
   return (
     <div className="pv-code">
+      {runnable && (
+        <div className="pv-switch" role="tablist" aria-label={p.codeView}>
+          <button type="button" role="tab" aria-selected={tab === "resultat"} onClick={() => setTab("resultat")}>
+            {p.result}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "code"} onClick={() => setTab("code")}>
+            {p.code}
+          </button>
+        </div>
+      )}
+      {runnable && tab === "resultat" && <RunFrame conversationId={conversationId!} messageId={messageId!} />}
+      {tab === "code" && <CodeFiles data={data} files={files} current={current} setCurrent={setCurrent} copied={copied} copy={copy} />}
+    </div>
+  );
+}
+
+function CodeFiles({
+  data,
+  files,
+  current,
+  setCurrent,
+  copied,
+  copy,
+}: {
+  data: Preview;
+  files: NonNullable<Preview["fichiers"]>;
+  current: number;
+  setCurrent: (n: number) => void;
+  copied: boolean;
+  copy: () => Promise<void>;
+}) {
+  const file = files[current];
+  return (
+    <>
       <p className="pv-warning" role="note">
         {data.avertissement}
       </p>
@@ -327,7 +391,7 @@ export function Code({ data }: { data: Preview }) {
           </pre>
         </figure>
       )}
-    </div>
+    </>
   );
 }
 
@@ -376,18 +440,20 @@ export function ProductionPreview({
   conversationId,
   messageId,
   livrable,
+  vue,
   onClose,
 }: {
   conversationId: string;
   messageId: string;
   livrable: Production;
+  vue?: Preview["vue"];
   onClose: () => void;
 }) {
   const { closing, requestClose } = usePanelClose(onClose);
   const [peeked, setPeeked] = useState<number[] | null>(null);
   const query = useQuery({
-    queryKey: ["apercu", conversationId, messageId],
-    queryFn: () => api<Preview>(`/conversations/${conversationId}/messages/${messageId}/apercu`),
+    queryKey: ["apercu", conversationId, messageId, vue ?? ""],
+    queryFn: () => api<Preview>(`/conversations/${conversationId}/messages/${messageId}/apercu${vue ? `?vue=${vue}` : ""}`),
     staleTime: 0,
     gcTime: 0,
     retry: false,
@@ -435,7 +501,7 @@ export function ProductionPreview({
           {data.vue === "classeur" && <Workbook data={data} peek={setPeeked} />}
           {data.vue === "diapositives" && <Slides data={data} peek={setPeeked} />}
           {data.vue === "page" && <Page conversationId={conversationId} messageId={messageId} />}
-          {data.vue === "code" && <Code data={data} />}
+          {data.vue === "code" && <Code data={data} conversationId={conversationId} messageId={messageId} />}
           {data.vue === "document" && <Document data={data} peek={setPeeked} />}
           {peeked && <SourcePeek ranks={peeked} sources={data.sources} onClose={() => setPeeked(null)} />}
           <details className="pv-trace">

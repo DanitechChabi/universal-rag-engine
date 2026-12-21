@@ -284,7 +284,8 @@
   "explications": [
    "Calcul du seuil."
   ],
-  "avertissement": "Code préparé automatiquement à partir des documents : Ragoria ne l'a pas exécuté. Relisez-le, complétez les valeurs marquées « À COMPLÉTER » et testez-le avant tout usage."
+  "avertissement": "Code préparé automatiquement à partir des documents : Ragoria ne l'a pas exécuté. Relisez-le, complétez les valeurs marquées « À COMPLÉTER » et testez-le avant tout usage.",
+  "executable": false
  },
  "document": {
   "vue": "document",

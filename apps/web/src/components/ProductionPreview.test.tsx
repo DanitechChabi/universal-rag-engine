@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./productionPreview.fixture.json";
-import { Code, Document, Page, Slides, SourcePeek, Workbook, inline, type Preview } from "./ProductionPreview";
+import { Code, Document, Page, RUNNABLE_CODE, Slides, SourcePeek, Workbook, inline, type Preview } from "./ProductionPreview";
 
 const data = fixture as unknown as Record<string, Preview>;
 
@@ -50,6 +50,23 @@ describe("aperçu d'une production", () => {
     const lines = [...container.querySelectorAll(".pv-line")].map((l) => l.textContent);
     expect(lines).toContain("print(liste[1])");
     expect(container.textContent).toContain("ne l'a pas exécuté");
+  });
+
+  it("exécute le code comme un artefact, dans un cadre fermé", () => {
+    const runnable = { ...data.code, executable: true };
+    const { container } = render(<Code data={runnable} conversationId="c1" messageId="m1" />);
+    const frame = container.querySelector("iframe")!;
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts"); // jamais allow-same-origin : origine opaque
+    expect(frame.getAttribute("src")).toBe("/api/v1/conversations/c1/messages/m1/execution");
+    fireEvent.click(screen.getByRole("tab", { name: "Code" }));
+    expect(container.querySelector("iframe")).toBeNull();
+    expect([...container.querySelectorAll(".pv-line")].map((l) => l.textContent)).toContain("print(liste[1])");
+    // Code non exécutable (Python…) : le code seul, sans onglets.
+    const { container: other } = render(<Code data={data.code} conversationId="c1" messageId="m1" />);
+    expect(other.querySelector("iframe")).toBeNull();
+    expect(other.querySelector('[role="tablist"]')).toBeNull();
+    expect(RUNNABLE_CODE.test("Voici :\n```html\n<p>x</p>\n```")).toBe(true);
+    expect(RUNNABLE_CODE.test("```python\nprint(1)\n```")).toBe(false);
   });
 
   it("montre le texte rédigé avec ses champs à compléter et ses renvois", () => {

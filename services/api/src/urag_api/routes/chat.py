@@ -391,6 +391,37 @@ def production_preview(
     return JSONResponse(preview(found, chosen), headers={"Cache-Control": "no-store"})
 
 
+@router.get("/conversations/{conversation_id}/messages/{message_id}/execution")
+def production_run(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Résultat du code d'une réponse (ADR-0088), comme un artefact : la page HTML (avec ses feuilles de style
+    et scripts de la même réponse) ou le SVG et le JavaScript, exécutés dans le cadre de l'aperçu. Origine
+    opaque, aucun réseau, aucun formulaire ni fenêtre : le code ne voit ni la session ni les données."""
+    from ..livrables import RUN_CSP, runnable_page
+
+    found = _production(state, user, conversation_id, message_id, "conversation.run", {})
+    page = runnable_page(found)
+    if page is None:
+        raise problem(
+            422, "code.not_runnable", "Ce code ne s'exécute pas dans un navigateur (HTML, CSS, JavaScript, SVG)"
+        )
+    return Response(
+        page,
+        media_type="text/html; charset=utf-8",
+        headers={
+            "Content-Disposition": "inline",
+            "Content-Security-Policy": RUN_CSP,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin",
+        },
+    )
+
+
 @router.get("/conversations/{conversation_id}/messages/{message_id}/fichier")
 def production_file(
     conversation_id: uuid.UUID,

@@ -90,5 +90,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0084](ADR-0084-api-publique.md) | API publique : clés par organisation qui restreignent les droits d'un compte sans jamais les élargir, quotas des offres, réponses citées, portée vue avant de confier une clé | proposée |
 | [ADR-0086](ADR-0086-productions.md) | Productions : texte rédigé, classeur Excel, présentation, page web (à publier et de relecture) et code, fabriqués au téléchargement avec les droits du moment ; chaque valeur garde son extrait source | proposée |
 | [ADR-0087](ADR-0087-apercu-des-productions.md) | Aperçu des productions dans l'application : données envoyées par le serveur (jamais de HTML), page web dans un cadre isolé, extrait source au toucher | proposée |
+| [ADR-0088](ADR-0088-code-execute-dans-l-apercu.md) | Code exécuté dans l'aperçu, comme un artefact : HTML, CSS, JavaScript et SVG dans une origine opaque, sans réseau ni formulaire, erreurs affichées | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

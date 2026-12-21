@@ -71,3 +71,11 @@ téléchargement (branche `claude/apercu-productions`) :
 - Route `GET …/messages/{mid}/apercu` (données) et `…/fichier?…&apercu=1` (page web isolée).
 - Tests : écran 7 (vitest, 94 au total), contrat de données vérifié côté serveur, intégration 8 (droits, page isolée) ; suite complète 563 passés, 2 échecs OCR réseau connus.
 - Non vérifié : rendu dans un vrai navigateur (aucun navigateur installable ici).
+
+## Suite : code exécuté dans l'aperçu (ADR-0088)
+
+- Onglets « Résultat » / « Code » pour le HTML, CSS, JavaScript et SVG ; « Voir le résultat » sous toute
+  réponse qui contient un tel code ; erreurs affichées dans le résultat ; « Relancer ».
+- Route `GET …/messages/{mid}/execution` : origine opaque (`sandbox allow-scripts`), aucun réseau, rien
+  de l'extérieur ; fichiers CSS et JavaScript de la réponse intégrés.
+- Tests : intégration 9 (dont exécution, isolement, droits), écran 95 (vitest) ; suite complète 564 passés, 2 échecs OCR réseau connus.

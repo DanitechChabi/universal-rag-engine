@@ -799,7 +799,8 @@ def to_html(m: Material, review: bool) -> bytes:
 EXTENSIONS = {
     "python": "py", "py": "py", "javascript": "js", "js": "js", "typescript": "ts", "ts": "ts", "html": "html",
     "css": "css", "sql": "sql", "php": "php", "java": "java", "bash": "sh", "sh": "sh", "shell": "sh",
-    "json": "json", "yaml": "yaml", "yml": "yml", "csharp": "cs", "cs": "cs", "c": "c", "cpp": "cpp", "go": "go",
+    "json": "json", "yaml": "yaml", "yml": "yml", "svg": "svg", "csharp": "cs", "cs": "cs", "c": "c",
+    "cpp": "cpp", "go": "go", "htm": "html",
     "rust": "rs", "ruby": "rb", "vba": "bas", "vb": "vb", "powershell": "ps1", "r": "r", "kotlin": "kt",
     "dart": "dart", "xml": "xml", "markdown": "md", "md": "md", "jsx": "jsx", "tsx": "tsx",
 }  # fmt: skip
@@ -942,6 +943,95 @@ def to_docx(m: Material) -> bytes:
     return buf.getvalue()
 
 
+# --- Code exécuté dans l'aperçu (ADR-0088) ------------------------------------------------------------------
+
+# Le code s'exécute dans une origine opaque, sans réseau : ni cookies, ni stockage de Ragoria, ni requête vers
+# l'installation ou ailleurs (connect-src, img-src, font-src fermés), ni formulaire, ni fenêtre, ni navigation.
+_PAGE_CSP = (
+    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
+    "font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+)
+RUN_CSP = f"{_PAGE_CSP}; frame-ancestors 'self'; sandbox allow-scripts"  # en-tête HTTP (le <meta> ne peut pas tout)
+_RUN_META = f'<meta http-equiv="Content-Security-Policy" content="{_PAGE_CSP}">'
+_RUNNABLE_KIND = {"html": "html", "htm": "html", "svg": "svg", "css": "css", "js": "js", "mjs": "js"}
+# Erreurs du code montrées dans le résultat, comme la console d'un éditeur (texte seul, jamais interprété).
+_ERRORS = """<script>(function(){function show(m){var d=document.getElementById("__ragoria_erreurs");if(!d){\
+d=document.createElement("pre");d.id="__ragoria_erreurs";d.setAttribute("style","position:fixed;left:8px;right:8px;\
+bottom:8px;margin:0;padding:10px 12px;max-height:40%;overflow:auto;background:#3b1212;color:#ffd7d7;\
+font:12px/1.5 ui-monospace,monospace;border-radius:8px;white-space:pre-wrap;z-index:2147483647");\
+(document.body||document.documentElement).appendChild(d);}d.textContent+=m+"\\n";}\
+window.addEventListener("error",function(e){show("Erreur : "+e.message+(e.lineno?" (ligne "+e.lineno+")":""));});\
+window.addEventListener("unhandledrejection",function(e){show("Erreur : "+(e.reason&&e.reason.message||e.reason));});\
+})();</script>"""
+
+
+def _inline_safe(text: str, tag: str) -> str:
+    """Contenu placé dans une balise <script> ou <style> : il ne peut pas la refermer."""
+    return re.sub(rf"</(?={tag})", r"<\\/", text, flags=re.I)
+
+
+def _tag(tag: str, content: str) -> str:
+    return f"<{tag}>{_inline_safe(content, tag)}</{tag}>"
+
+
+def runnable_page(m: Material) -> bytes | None:
+    """Page qui exécute le code de la réponse : le fichier HTML (index.html d'abord) avec ses feuilles de
+    style et scripts de la même réponse intégrés ; sinon une page qui accueille le SVG, le CSS et le
+    JavaScript. None si la réponse ne contient rien d'exécutable dans un navigateur."""
+    files = {n: c for n, c in code_files(m) if n.rsplit(".", 1)[-1].lower() in _RUNNABLE_KIND}
+    if not files:
+        return None
+    by_kind: dict[str, list[tuple[str, str]]] = {}
+    for name, content in files.items():
+        by_kind.setdefault(_RUNNABLE_KIND[name.rsplit(".", 1)[-1].lower()], []).append((name, content))
+    used: set[str] = set()
+    pages = by_kind.get("html", [])
+    if pages:
+        name, page = next(((n, c) for n, c in pages if n.lower() == "index.html"), pages[0])
+        used.add(name)
+
+        def link(match: re.Match[str]) -> str:
+            target = match.group(1).split("/")[-1]
+            if target in files and target.endswith(".css"):
+                used.add(target)
+                return _tag("style", files[target])
+            return ""  # feuille de style extérieure : jamais chargée (aucun réseau)
+
+        def script(match: re.Match[str]) -> str:
+            target = match.group(2).split("/")[-1]
+            if target in files and target.rsplit(".", 1)[-1] in ("js", "mjs"):
+                used.add(target)
+                kind = ' type="module"' if "module" in match.group(1) else ""
+                return f"<script{kind}>{_inline_safe(files[target], 'script')}</script>"
+            return ""  # script extérieur (CDN) : jamais chargé
+
+        page = re.sub(r"<link\b[^>]*?href=[\"']([^\"']+)[\"'][^>]*>", link, page, flags=re.I)
+        page = re.sub(r"<script\b([^>]*?)src=[\"']([^\"']+)[\"'][^>]*>\s*</script>", script, page, flags=re.I)
+        # Fichiers de la réponse que la page n'appelle pas : ajoutés quand même (souvent oubliés par le modèle).
+        extra_css = "".join(_tag("style", c) for n, c in by_kind.get("css", []) if n not in used)
+        extra_js = "".join(_tag("script", c) for n, c in by_kind.get("js", []) if n not in used)
+        head = f"{_RUN_META}{_ERRORS}{extra_css}"
+        if re.search(r"<head[^>]*>", page, flags=re.I):
+            page = re.sub(r"(<head[^>]*>)", lambda x: x.group(1) + head, page, count=1, flags=re.I)
+        else:
+            page = head + page
+        if re.search(r"</body>", page, flags=re.I):
+            page = re.sub(r"</body>", lambda x: extra_js + x.group(0), page, count=1, flags=re.I)
+        else:
+            page += extra_js
+        return page.encode("utf-8")
+    svg = "".join(c for _, c in by_kind.get("svg", []))
+    css = "".join(_tag("style", c) for _, c in by_kind.get("css", []))
+    js = "".join(_tag("script", c) for _, c in by_kind.get("js", []))
+    base = "body{margin:16px;font:16px/1.5 system-ui,sans-serif}svg{max-width:100%;height:auto}"
+    shell = (
+        '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"{_RUN_META}{_ERRORS}<style>{base}</style>{css}</head><body>{svg}{js}</body></html>"
+    )
+    return shell.encode("utf-8")
+
+
 # --- Aperçu dans l'application -----------------------------------------------------------------------------
 
 VIEWS = ("classeur", "diapositives", "page", "code", "document")
@@ -1032,6 +1122,7 @@ def preview(m: Material, view: str) -> dict:
             if b.kind in ("para", "bullets")
         ]
         out["avertissement"] = CODE_WARNING
+        out["executable"] = runnable_page(m) is not None
     elif view == "document":
         blocks = []
         for b in parse(m.answer):
