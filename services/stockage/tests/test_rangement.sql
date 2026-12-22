@@ -28,7 +28,11 @@ select pg_temp.verifier('puis repart de un', pg_temp.un('passerelle', '{"op":"aj
 -- Fin d'une page partagée : le contenu disparaît, la raison reste
 select pg_temp.un('passerelle', '{"op":"ecrire","cle":"partages/p","valeur":{"contenu":"secret"},"fin":1000,"ensuite":{"arret":"fin"}}');
 select pg_temp.verifier('après la fin, le contenu n''est plus rendu', pg_temp.un('passerelle', '{"op":"lire","cle":"partages/p"}')->'valeur', '{"arret": "fin"}'::jsonb);
-select pg_temp.un('passerelle', '{"op":"ecrire","cle":"perime","valeur":1,"fin":1000}');
+-- Une écriture sur cent lance le ménage : on le fait d'abord, puis on range sans passer par « ecrire », pour un compte exact.
+select pg_temp.un('passerelle', '{"op":"menage"}');
+insert into rangement.fiches (espace, cle, valeur, octets, fin, ensuite) values
+  ('passerelle', 'perime', '1', 1, to_timestamp(1000), null),
+  ('passerelle', 'partages/r', '{"contenu":"secret"}', 20, to_timestamp(1000), '{"arret":"fin"}');
 select pg_temp.verifier('ménage', pg_temp.un('passerelle', '{"op":"menage"}'), '{"effaces": 2}'::jsonb);
 select pg_temp.verifier('contenu effacé pour de bon', (select count(*) from rangement.fiches where valeur::text like '%secret%'), 0::bigint);
 select pg_temp.verifier('raison gardée', pg_temp.un('passerelle', '{"op":"lire","cle":"partages/p"}')->'valeur', '{"arret": "fin"}'::jsonb);
