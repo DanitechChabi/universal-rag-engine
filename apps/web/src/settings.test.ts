@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cadenceMinutes, freshness } from "./components/Connectors";
 import { portrait, previewAnswer, type Preferences } from "./pages/Settings";
+import { plainSpaces } from "./typography";
 
 const none: Preferences = { longueur: null, presentation: null, ton: null, niveau: null, agent: null };
 
@@ -24,11 +25,11 @@ describe("aperçu vivant (ADR-0069)", () => {
 
 describe("portrait de réponse", () => {
   it("dit les réglages en une phrase", () => {
-    expect(portrait(none, null)).toBe("Réglages d'origine : vous n'avez rien changé.");
+    expect(plainSpaces(portrait(none, null))).toBe("Réglages d'origine : vous n'avez rien changé.");
     expect(portrait({ ...none, longueur: "courte", ton: "direct" }, null)).toBe(
       "L'assistant vous répond en allant à l'essentiel et sur un ton direct.",
     );
-    expect(portrait(none, "Juriste")).toContain("l'agent « Juriste »");
+    expect(plainSpaces(portrait(none, "Juriste"))).toContain("l'agent « Juriste »");
   });
 });
 

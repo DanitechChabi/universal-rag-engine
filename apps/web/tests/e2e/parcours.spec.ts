@@ -199,11 +199,10 @@ test("paramètres : personnalisation avec aperçu vivant, portrait, agent par d�
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("radio", { name: "Système" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /./);
-  // Connecteurs : catalogue avec logos ; un utilisateur ne fait que consulter.
+  // Connecteurs : chacun voit ses propres comptes ; ceux de l'organisation regardent l'administrateur.
   await page.getByRole("button", { name: /^Connecteurs/ }).first().click();
-  await expect(page.getByText("Connecteurs de l'organisation")).toBeVisible();
-  await expect(page.locator('.connector-rows .connector-logo[data-kind="notion"]')).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ajouter Notion" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Mes comptes" })).toBeVisible();
+  await expect(page.getByText("Connecteurs de l'organisation")).toHaveCount(0);
 });
 
 test("paramètres : agent par défaut proposé à chaque nouvelle conversation, retirable au cas par cas (ADR-0069)", async ({ page }) => {
@@ -219,7 +218,7 @@ test("paramètres : agent par défaut proposé à chaque nouvelle conversation, 
   await choice.getByRole("radio", { name: /Agent du matin/ }).click();
   await expect(choice.getByRole("radio", { name: /Agent du matin/ })).toHaveAttribute("aria-checked", "true");
   await page.goto("/parametres");
-  await expect(page.getByText(/s'ouvre avec l'agent « Agent du matin »/)).toBeVisible();
+  await expect(page.getByText(/s'ouvre avec l'agent «\sAgent du matin\s»/)).toBeVisible();
   await page.goto("/");
   await expect(page.locator(".agent-welcome")).toContainText("Agent du matin");
   await page.goto("/parametres?section=personnalisation");
@@ -260,7 +259,7 @@ test("thème Encre et or : ruban vivant, pause retenue, heure dorée, mouvement 
   await expect(ribbon).toHaveAttribute("aria-hidden", "true"); // décoratif : le catalogue porte les actions
   // Vivant : le dossier relié montre l'état réel de ses sources ; la feuille de route est « Prévu », jamais disponible.
   await expect(ribbon.locator(".ribbon-chip.is-on, .ribbon-chip.is-fresh").filter({ hasText: "Dossier de documents" }).first()).toBeVisible();
-  await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Nextcloud" }).first()).toContainText("Prévu");
+  await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Alfresco" }).first()).toContainText("Prévu");
   await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Disponible" })).toHaveCount(0);
   const track = ribbon.locator(".ribbon-track").first();
   await expect.poll(() => track.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
@@ -555,7 +554,7 @@ test("assistant : « Pour aller plus loin » propose une analyse des documents c
   const next = page.getByRole("navigation", { name: "Pour aller plus loin" });
   await expect(next).toBeVisible();
   const synthese = next.getByRole("button", { name: /^Synthèse de/ });
-  await expect(synthese).toHaveAttribute("title", /Fais la synthèse de « .+ »/);
+  await expect(synthese).toHaveAttribute("title", /Fais la synthèse de «\s.+\s»/);
   await synthese.click();
   await expect(next).toHaveCount(0); // masqué pendant la réponse
   const answer = page.locator(".msg-answer").last();
@@ -804,7 +803,7 @@ test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async
   const alice = await (await browser.newContext()).newPage();
   await login(alice, "alice");
   await alice.goto("/parametres?section=connecteurs");
-  await expect(alice.getByText("Aucun connecteur personnel n'est activé")).toBeVisible();
+  await expect(alice.getByRole("heading", { name: "Mes comptes" })).toBeVisible();
   await expect(alice.getByRole("region", { name: "Mon Google Drive" })).toHaveCount(0);
   await page.goto("/administration?onglet=connexion");
   const google = page.getByRole("region", { name: "Google" });
@@ -895,7 +894,7 @@ test("Notion : pages racines, jeton chiffré, fermé par défaut puis ouvert à 
   const row = page.getByRole("row", { name: /Wiki Notion/ });
   await expect(row.getByText("Notion", { exact: true })).toBeVisible();
   await plus(row, "Tester la connexion");
-  await expect(page.getByText(/Connexion à Notion réussie : 1 page racine \(Wiki interne\)/)).toBeVisible();
+  await expect(page.getByText(/Connexion à Notion réussie\s: 1 page racine \(Wiki interne\)/)).toBeVisible();
   // La radiographie dit pourquoi personne ne voit rien : la source n'est pas ouverte à l'espace.
   await plus(row, "Radiographie");
   const xray = page.getByRole("region", { name: /Radiographie des droits\s: Wiki Notion/ });
@@ -933,7 +932,7 @@ test("Slack : jeton du robot, canaux choisis, droits des membres du canal, fil c
   const row = page.getByRole("row", { name: /Slack direction/ });
   await expect(row.getByText("Slack", { exact: true })).toBeVisible();
   await plus(row, "Tester la connexion");
-  await expect(page.getByText(/Connexion à Slack réussie : 1 canal \(#direction\)/)).toBeVisible();
+  await expect(page.getByText(/Connexion à Slack réussie\s: 1 canal \(#direction\)/)).toBeVisible();
   // Aucun membre du canal n'est encore relié à un compte Ragoria : personne ne lit le fil.
   await plus(row, "Radiographie");
   const xray = page.getByRole("region", { name: /Radiographie des droits\s: Slack direction/ });
@@ -1126,11 +1125,11 @@ test("démonstration : fonctions de l'application de bureau montrées grisées (
   await login(page, "alice");
   const group = page.getByRole("group", { name: "Application de bureau" });
   await expect(group.getByRole("button")).toHaveCount(3);
-  await group.getByRole("button", { name: /^Renommage :/ }).click();
+  await group.getByRole("button", { name: /^Renommage\s:/ }).click();
   const note = page.getByRole("note");
   await expect(note).toContainText("Disponible dans l'application de bureau");
   await expect(note.getByRole("link", { name: "Découvrir l'application" })).toHaveAttribute("href", /#telecharger$/);
-  await group.getByRole("button", { name: /^Renommage :/ }).click();
+  await group.getByRole("button", { name: /^Renommage\s:/ }).click();
   await expect(note).toHaveCount(0);
 });
 
@@ -1240,7 +1239,7 @@ test("téléphone : partager une réponse avec ses sources (ADR-0048)", async ({
   await answer.getByRole("button", { name: "Partager" }).click();
   const shared = (await page.evaluate(() => (window as unknown as { __partage: { title: string; text: string }[] }).__partage))[0];
   expect(shared.title).toBe("Réponse de Ragoria");
-  expect(shared.text).toContain("Sources :");
+  expect(shared.text).toMatch(/Sources\s:/);
 });
 
 // Application Android (ADR-0050) : l'affichage web de l'application se signale dans l'agent
@@ -1630,7 +1629,7 @@ test("recherche web : bouton « Web » au choix de l'utilisateur, réponse tiré
   await expect(answer).not.toContainText("ne permettent pas de répondre");
   await expect(answer.locator(".web-note")).toContainText("Réponse tirée du web");
   await expect(answer.locator(".grounding")).toContainText("1 page web");
-  await expect(page.getByText(/Synthèse de « Taux de TVA/)).toHaveCount(0); // pas d'analyse d'une page web
+  await expect(page.getByText(/Synthèse de «\sTaux de TVA/)).toHaveCount(0); // pas d'analyse d'une page web
   await answer.getByRole("button", { name: /Source 1/ }).click();
   const sources = page.getByRole("complementary", { name: "Sources" });
   await expect(sources).toContainText("Source web");
@@ -1747,7 +1746,7 @@ test("agents : créer un agent depuis un modèle, discuter avec lui, choisir un 
   await page.getByRole("button", { name: `Choisir un agent : ${name}` }).click();
   await page.getByRole("menuitemradio", { name: /Assistant général/ }).click();
   await expect(general).toBeVisible();
-  await page.getByRole("button", { name: /^Dans : / }).click();
+  await page.getByRole("button", { name: /^Dans\s: / }).click();
   await page.getByRole("menuitemradio", { name: /Juridique/ }).click();
   await expect(page.getByRole("button", { name: "Dans : Juridique" })).toBeVisible();
   await expect(await ask(page, "Quel est le loyer mensuel du bail ?")).toContainText("450 000 FCFA");
@@ -1821,7 +1820,7 @@ test("analyses avancées : recherche approfondie, contradictions, ce qui a chang
   await expect(deep.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
   await expect(live).toHaveCount(0); // repliée une fois le rapport écrit
   const summary = deep.locator("details.deep-card summary");
-  await expect(summary).toContainText(/Démarche : 3 recherches · \d+ passages? retenus?/);
+  await expect(summary).toContainText(/Démarche\s: 3 recherches · \d+ passages? retenus?/);
   await summary.click();
   await expect(deep.locator(".deep-search")).toHaveCount(3);
   await expect(deep.locator(".deep-search").first()).toContainText("Votre question");
@@ -1849,7 +1848,7 @@ test("analyses avancées : recherche approfondie, contradictions, ce qui a chang
   await expect(asked.locator(".doc-chip")).toContainText("politique_teletravail");
   const changed = page.locator(".msg-answer").last();
   await expect(changed.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
-  const card = changed.getByRole("region", { name: /^Ce qui a changé : politique_teletravail/ });
+  const card = changed.getByRole("region", { name: /^Ce qui a changé\s: politique_teletravail/ });
   await expect(card).toBeVisible();
   await expect(card.locator(".vstat")).toHaveText(["1 ajout", "1 retrait", "1 modification"]);
   await expect(card.locator(".vchange-modification del")).toContainText("deux jours par semaine");
@@ -2210,7 +2209,7 @@ test("courriels : serveur réglé, essai, bienvenue sans mot de passe, mot de pa
   await form.getByLabel("Identifiant").fill(who);
   await form.getByRole("button", { name: "M'envoyer un lien" }).click();
   const sealLabel = await form.getByLabel(/^Mot-sceau/).getAttribute("aria-label");
-  const seal = sealLabel!.replace("Mot-sceau : ", "").replaceAll(" ", "");
+  const seal = sealLabel!.replace(/^Mot-sceau\s*:/, "").replace(/\s/g, "");
   await expect.poll(() => outbox().filter((x) => x.to === address).at(-1)?.subject).toBe(`Ragoria — mot de passe (${seal})`);
   await expect(visitor.getByRole("heading", { name: "Vous avez un code ?" })).toBeVisible();
 
@@ -2261,7 +2260,7 @@ test("visite guidée : l'écran réel pas à pas, puis une vraie première quest
   }
   await expect(card.getByRole("heading", { name: "À vous" })).toBeVisible();
   // Questions tirées des documents qu'Alice peut lire : jamais d'un document hors de ses droits.
-  const proposals = card.getByRole("button", { name: /^Résume le document « .+ »$/ });
+  const proposals = card.getByRole("button", { name: /^Résume le document «\s.+\s»$/ });
   await expect(proposals.first()).toBeVisible();
   await proposals.first().click();
   await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
@@ -2438,4 +2437,85 @@ test("menu court : la gestion est rangée à part, se déplie et s'en souvient",
   await expect(page.locator(".starter").first()).toBeHidden();
   await page.getByText("Voir tout ce que je sais faire").click();
   await expect(page.getByRole("button", { name: "Classeur Excel" })).toBeVisible();
+});
+
+test("mes comptes : boîte mail, Nextcloud en un geste, retrait (ADR-0092)", async ({ page, browser }) => {
+  // Fermé par défaut : l'administrateur ouvre d'un geste, là où il découvre la fonction.
+  await login(page, "admin");
+  await page.goto("/parametres?section=connecteurs");
+  await expect(page.getByRole("button", { name: /^Boîte mail/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Autoriser" }).click();
+  await expect(page.getByRole("button", { name: /^Boîte mail/ })).toBeEnabled();
+
+  const context = await browser.newContext({ locale: "fr-FR", viewport: { width: 390, height: 844 } });
+  const alice = await context.newPage();
+  await login(alice, "alice");
+  await alice.goto("/parametres?section=connecteurs&compte=imap");
+  const address = alice.getByLabel("Votre adresse mail");
+  await address.fill("alice@gmail.com"); // reconnu : le code d'application est expliqué, avec sa page
+  await expect(alice.getByText("Gmail reconnu")).toBeVisible();
+  await expect(alice.getByRole("link", { name: "Ouvrir la page Gmail" })).toHaveAttribute("href", /^https:\/\/myaccount\.google\.com\//);
+  await address.fill("alice@hotmail.fr"); // impossible : dit avant de demander un mot de passe
+  await expect(alice.getByText(/Microsoft n'accepte plus de mot de passe/)).toBeVisible();
+  await expect(alice.getByRole("button", { name: "Relier cette boîte" })).toHaveCount(0);
+  await address.fill("alice@exemple.test");
+  await alice.getByLabel("Le mot de passe de cette boîte").fill("mauvais");
+  await alice.getByRole("button", { name: "Relier cette boîte" }).click();
+  await expect(alice.getByRole("alert")).toBeVisible();
+  await alice.getByLabel("Le mot de passe de cette boîte").fill("abcd efgh ijkl mnop");
+  await alice.getByRole("button", { name: "Relier cette boîte" }).click();
+  await expect(alice.getByText("alice@exemple.test est relié.")).toBeInViewport();
+  await expect(alice.getByText("2 conversations et pièces jointes, à jour")).toBeVisible({ timeout: 30_000 });
+
+  await alice.getByRole("button", { name: /^Nextcloud/ }).click();
+  await alice.getByLabel("L'adresse de votre Nextcloud").fill("cloud.exemple.test");
+  await alice.getByRole("button", { name: "Continuer" }).click();
+  await expect(alice.getByRole("link", { name: "Ouvrir mon Nextcloud" })).toHaveAttribute("href", "https://cloud.exemple.test/login/v2/flow/abc");
+  await expect(alice.getByText("Votre Nextcloud est relié.")).toBeVisible({ timeout: 30_000 });
+  await expect(alice.getByText("1 document, à jour")).toBeVisible({ timeout: 30_000 });
+
+  // Le courriel répond aux questions de la personne.
+  await alice.goto("/");
+  await alice.getByLabel("Posez votre question…").fill("Quel est le montant du devis de la voiture ?");
+  await alice.keyboard.press("Enter");
+  await expect(alice.locator(".msg-answer").last()).toContainText("85 000", { timeout: 30_000 });
+
+  await alice.goto("/parametres?section=connecteurs");
+  await alice.getByRole("button", { name: "Retirer alice@exemple.test" }).click();
+  await alice.getByRole("alertdialog").getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(alice.getByText("alice@exemple.test n'est plus relié à Ragoria.")).toBeVisible();
+  await context.close();
+});
+
+test("discussion WhatsApp exportée : guide, reconnaissance, document lisible (ADR-0093)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/mes-documents");
+  const open = page.getByRole("button", { name: "Ouvrir le dépôt de documents" });
+  await expect(open.or(page.locator(".upload-zone"))).toBeVisible();
+  if (await open.count()) await open.click();
+  await page.getByRole("link", { name: "WhatsApp" }).click();
+  await expect(page.getByText("Touchez « Exporter discussion », puis « Sans médias »")).toBeVisible();
+  await page.getByRole("radio", { name: "iPhone" }).check();
+  await expect(page.getByText("Choisissez « Sans médias », puis « Enregistrer dans Fichiers »")).toBeVisible();
+  const chat = [
+    "03/03/2026, 10:12 - Marie Dossou: Bonjour, le devis est à 85 000 FCFA",
+    "03/03/2026, 10:15 - Awa: Pouvez-vous faire 80 000 ?",
+    "04/03/2026, 08:01 - Marie Dossou: D'accord pour 80 000, livraison le 12 mars",
+  ].join("\n");
+  await page.locator(".acc-form input[type=file]").setInputFiles({ name: "Discussion WhatsApp avec Marie Dossou.txt", mimeType: "text/plain", buffer: Buffer.from(chat) });
+  await expect(page.locator(".chat-summary")).toContainText("Marie Dossou");
+  await expect(page.locator(".chat-summary")).toContainText("3 messages, du 3 mars 2026 au 4 mars 2026");
+  await page.goto("/mes-documents");
+  await expect(page.getByText("WhatsApp — Marie Dossou.md")).toBeVisible();
+});
+
+test("connecteurs : boîte mail partagée ajoutée pour un espace (ADR-0092)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/connecteurs?ajouter=imap");
+  const form = page.getByRole("form", { name: "Ajouter une boîte mail" });
+  await form.getByLabel("Nom", { exact: true }).fill("Contact");
+  await form.getByLabel("Adresse de la boîte").fill("alice@exemple.test");
+  await form.getByLabel("Mot de passe de la boîte, ou code d'application").fill("abcd efgh ijkl mnop");
+  await form.getByRole("button", { name: "Créer et synchroniser" }).click();
+  await expect(page.getByRole("row", { name: /Contact/ })).toBeVisible();
 });

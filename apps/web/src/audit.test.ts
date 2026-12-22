@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { t } from "./i18n";
 import { actionLabel, detailsText } from "./pages/Audit";
+import { plainSpaces } from "./typography";
 
 describe("journal d'audit lisible", () => {
   it("dit l'action en clair, et garde le code inconnu tel quel", () => {
@@ -29,7 +30,7 @@ describe("tableau de bord en mots simples", () => {
   });
   it("dit qu'il n'y a pas encore d'avis plutôt que « 0 👍, 0 👎 »", () => {
     expect(b.satisfactionHint(0, 0)).toBe("Aucun avis sur 30 jours");
-    expect(b.satisfactionHint(2, 1)).toBe("30 jours : 2 utiles, 1 à revoir");
+    expect(plainSpaces(b.satisfactionHint(2, 1))).toBe("30 jours : 2 utiles, 1 à revoir");
   });
   it("nomme les services sans jargon", () => {
     expect(b.serviceNames.postgres).toBe("Base de données");

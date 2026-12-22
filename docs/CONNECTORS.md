@@ -311,8 +311,36 @@ D'après la documentation officielle de l'API Web Slack (docs.slack.dev).
 Statut : **développé et testé contre un faux Slack ; non déclaré opérationnel avant un essai sur un
 vrai espace de travail.**
 
+## 8 ter. Boîte mail (ADR-0092)
+
+| Point | Comportement |
+|---|---|
+| Protocole | IMAP chiffré (port 993, certificat vérifié), `EXAMINE` et `BODY.PEEK` : rien n'est marqué lu, déplacé ni supprimé |
+| Identifiants | mot de passe de la boîte ou code d'application, chiffré ; refusé une fois, plus aucun essai automatique |
+| Périmètre | `folders` (vide : tous les dossiers utiles, jamais indésirables, corbeille, brouillons), `days` (365), `max_messages` (10 000), `attachments`, `newsletters` (envois en nombre écartés par défaut) |
+| Contenu | une **conversation** = un document, sans le texte recopié, avec la dernière personne à avoir écrit ; une pièce jointe (25 Mo au plus) = un document |
+| Droits | boîte personnelle : son propriétaire seul ; boîte partagée : autorisations de l'espace, si la case est cochée |
+
+## 8 quater. Nextcloud et WebDAV (ADR-0092)
+
+| Point | Comportement |
+|---|---|
+| Connexion | *Login Flow v2* : accord dans la page Nextcloud, mot de passe d'application reçu puis révoqué au retrait ; ou identifiant et mot de passe d'application saisis |
+| Périmètre | `folder` (vide : tout), `include_extensions`, `max_size_bytes` |
+| Suivi | `oc:fileid` : un fichier renommé ou déplacé n'est pas relu ; version = `getetag` |
+| Droits | comme la boîte mail |
+
+Réseau des comptes personnels : adresses publiques seulement sur un serveur, connexion vers l'adresse
+vérifiée (`urag_connectors_base.net`).
+
+Statut des deux : **développés et testés contre de faux serveurs ; à essayer sur un vrai compte.**
+
+## 8 quinquies. Discussions WhatsApp (ADR-0093)
+
+Pas un connecteur : un export (`.txt` ou `.zip`) partagé à Ragoria ou déposé dans « Mes documents ».
+
 ## 9. Connecteurs futurs
 
-Alfresco, Nextcloud, SFTP, S3, bases SQL : même
+Alfresco, SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la
 traduction des droits ; la règle « incertain ⇒ invisible » s'applique à tous.

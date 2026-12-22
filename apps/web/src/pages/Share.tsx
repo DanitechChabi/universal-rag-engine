@@ -1,6 +1,7 @@
 import { PageHead } from "../components/PageHead";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { ConnectorLogo } from "../components/Connectors";
 import { IconFile, IconImages, IconQuestion } from "../components/icons";
 import { isAndroidApp } from "../android";
 import { t } from "../i18n";
@@ -50,6 +51,9 @@ async function clearShare() {
   else if ("caches" in window) await caches.delete(CACHE);
 }
 
+/** Discussion exportée depuis WhatsApp (ADR-0093) : le nom du fichier le dit, dans toutes les langues. */
+export const isChatExport = (f: { name: string }) => /(^|[\s_])whatsapp[\s_]|^_chat/i.test(f.name) && /\.(txt|zip)$/i.test(f.name);
+
 /** « Partager vers Ragoria » (ADR-0048) : ce que l'utilisateur a partagé, et ce qu'il veut en faire. */
 export function Share() {
   const navigate = useNavigate();
@@ -77,7 +81,10 @@ export function Share() {
     );
   }
 
-  const { meta, files } = state;
+  const { meta } = state;
+  const chat = state.files.find(isChatExport);
+  // Android joint aussi les dernières photos à une discussion : seuls le texte et les fichiers comptent.
+  const files = chat ? state.files.filter((f) => !/^(image|video|audio)\//.test(f.type)) : state.files;
   const text = [meta.title && meta.title !== meta.text ? meta.title : "", meta.text, meta.url && !meta.text.includes(meta.url) ? meta.url : ""]
     .filter(Boolean)
     .join("\n")
@@ -103,7 +110,17 @@ export function Share() {
       <section className="card card-pad stack share-card">
         {files.length > 0 && (
           <>
-            <p className="muted">{s.filesIntro(files.length)}</p>
+            {chat ? (
+              <div className="share-chat">
+                <ConnectorLogo kind="whatsapp" size="md" />
+                <div>
+                  <strong>{s.chat}</strong>
+                  <p className="small muted">{s.chatIntro}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="muted">{s.filesIntro(files.length)}</p>
+            )}
             <ul className="share-files">
               {files.map((f) => (
                 <li key={f.name}>
@@ -115,12 +132,12 @@ export function Share() {
               ))}
             </ul>
             <button className="btn btn-primary" type="button" onClick={() => void keep()}>
-              {images.length === files.length ? s.scanImages(images.length) : s.addFiles(files.length)}
+              {chat ? s.addChat : images.length === files.length ? s.scanImages(images.length) : s.addFiles(files.length)}
             </button>
             {images.length > 0 && images.length === files.length && <p className="small muted">{s.imagesHelp}</p>}
           </>
         )}
-        {text && (
+        {text && !chat && (
           <>
             <blockquote className="share-text">{text}</blockquote>
             <button className={`btn ${files.length ? "" : "btn-primary"}`} type="button" onClick={() => void ask()}>

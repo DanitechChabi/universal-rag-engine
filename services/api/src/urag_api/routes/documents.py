@@ -21,7 +21,7 @@ from urag_connectors_base import ConnectorError, DocumentRef, NotFoundError
 from urag_core.audit import record
 from urag_core.jobs import enqueue
 from urag_core.permissions import AccessScope, late_check
-from urag_core.sources import open_connector
+from urag_core.sources import open_connector, personal_sql
 from urag_core.versions import list_versions, visible_document
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
@@ -157,11 +157,11 @@ DOC_COLUMNS = """
     d.updated_at, s.id AS source_id, s.name AS source, v.chunk_count"""
 
 
-# Dépôts personnels (« Mes documents », Drive personnel) : jamais montrés à l'administration, sauf à leur
-# propriétaire (revue de sécurité, décembre 2026). Paramètre :me = utilisateur courant.
-NOT_OTHERS_PERSONAL = """NOT EXISTS (
+# Sources personnelles (« Mes documents », Drive, boîte mail, Nextcloud) : jamais montrées à
+# l'administration, sauf à leur propriétaire (revue de sécurité, décembre 2026). Paramètre :me = utilisateur courant.
+NOT_OTHERS_PERSONAL = f"""NOT EXISTS (
     SELECT 1 FROM sources ps WHERE ps.id = d.source_id
-      AND (ps.kind = 'user_upload' OR (ps.kind = 'google_drive' AND ps.config->>'mode' = 'personal'))
+      AND {personal_sql("ps")}
       AND coalesce(ps.config->>'owner_user_id', '') <> :me)"""
 
 

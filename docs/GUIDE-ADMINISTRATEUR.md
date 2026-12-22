@@ -106,8 +106,13 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Microsoft 365** (sites SharePoint, OneDrive) | partages de chaque fichier dans Microsoft 365, via l'annuaire Entra |
 | **Notion** (pages d'un espace de travail) | autorisations de l'espace, si la case est cochée ; sinon **personne** (Notion ne publie pas les droits de ses pages) |
 | **Google Drive personnel** (connecté par chaque utilisateur dans « Paramètres ») | visible de son propriétaire seul |
+| **Boîte mail** ou **Nextcloud** personnels (chacun, dans « Paramètres ») | visibles de leur propriétaire seul ; vous n'en voyez ni l'adresse ni les noms de fichiers |
+| **Boîte mail partagée** (contact@, factures@), **Nextcloud** d'équipe | autorisations de l'espace, si la case est cochée ; sinon **personne** |
 | **Slack** (canaux où l'application est invitée) | **membres du canal**, reconnus par leur adresse (correspondances à confirmer dans « Identités ») ; un canal privé reste privé |
 | **M-Files** (un coffre ; en attente de validation sur un vrai coffre) | **ceux que M-Files autorise**, document par document, reconnus par leur adresse ; revérifié auprès de M-Files à chaque question |
+
+**Comptes personnels (ADR-0092).** Paramètres → Connecteurs → « Autoriser » : chacun peut alors relier sa
+boîte mail et son Nextcloud (cinq comptes au plus). Fermé par défaut sur un serveur.
 
 **Slack (ADR-0076).** Sur api.slack.com/apps, créez une application « Ragoria » ; dans « OAuth &
 Permissions », donnez au robot les portées `channels:read`, `channels:history`, `groups:read`,

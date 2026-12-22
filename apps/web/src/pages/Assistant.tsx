@@ -60,6 +60,7 @@ import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, 
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
+import { plainSpaces } from "../typography";
 import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
 import { androidBridge, isAndroidApp, nativeScanner, nativeVoice, onAndroidEvent, takePendingScan } from "../android";
@@ -280,7 +281,7 @@ export function Assistant() {
     setAttachments([]);
     setConvAgent(null);
     setSpaceId(null);
-    if (draft) setQuestion(draft);
+    if (draft) setQuestion(plainSpaces(draft));
     inputRef.current?.focus();
   }, [fresh]);
 
@@ -446,7 +447,7 @@ export function Assistant() {
   /** Pose la question (tapée, ou dictée : `dictee`) ; renvoie le texte final de la réponse. */
   async function ask(e?: FormEvent, dictee?: string, forcedTask?: string | null, forcedDocs?: SuggestedDoc[]): Promise<string | null> {
     e?.preventDefault();
-    const text = (dictee ?? question).trim();
+    const text = plainSpaces(dictee ?? question).trim();
     if (!text || (streaming && dictee === undefined) || (attachBusy && !forcedDocs)) return null;
     if (dictee === undefined && needsPaper) return null; // rien à expliquer sans papier
     const key = crypto.randomUUID();
@@ -946,7 +947,7 @@ export function Assistant() {
 
   function chooseMode(m: Mode, example = false) {
     setMode(m);
-    if (example && m !== "papier" && !question.trim()) setQuestion(a.examples[m]);
+    if (example && m !== "papier" && !question.trim()) setQuestion(plainSpaces(a.examples[m]));
     inputRef.current?.focus();
   }
 
@@ -1030,7 +1031,7 @@ export function Assistant() {
                 type="file"
                 hidden
                 multiple
-                accept={uploads.data!.formats.map((f) => `.${f}`).join(",")}
+                accept={[...uploads.data!.formats, "zip"].map((f) => `.${f}`).join(",")}
                 onChange={(e) => {
                   Array.from(e.currentTarget.files ?? []).forEach((f) => void attach(f));
                   e.currentTarget.value = "";
@@ -1216,7 +1217,7 @@ export function Assistant() {
                     type="button"
                     className="agent-starter"
                     onClick={() => {
-                      setQuestion(q);
+                      setQuestion(plainSpaces(q));
                       inputRef.current?.focus();
                     }}
                   >

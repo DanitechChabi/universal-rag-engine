@@ -233,9 +233,9 @@ export const HELP: HelpEntry[] = [
   },
   {
     id: "sources",
-    title: "Brancher vos documents (dossier, Google Drive, SharePoint, Notion, Slack, GED)",
+    title: "Brancher les documents de l'organisation (dossier, Drive, SharePoint, Nextcloud, boîte mail partagée, GED)",
     steps: [
-      "Ouvrez « Connecteurs » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive », « Ajouter Notion », « Ajouter Slack » ou « Ajouter M-Files » (coffre M-Files, en attente de validation sur un vrai coffre).",
+      "Ouvrez « Connecteurs » et choisissez : « Ajouter un dossier », « Ajouter un Google Drive », « Ajouter SharePoint / OneDrive », « Ajouter Nextcloud », une boîte mail partagée, « Ajouter Notion », « Ajouter Slack » ou « Ajouter M-Files » (coffre M-Files, en attente de validation sur un vrai coffre).",
       "Ragoria lit alors les documents ; suivez l'avancement dans « Documents ».",
       "Un document en erreur n'est pas consultable : ouvrez-le dans « Documents » pour savoir pourquoi.",
       "Des documents introuvables pour vos collègues ? « Radiographie » montre qui voit quoi, pourquoi, et comment corriger.",
@@ -243,6 +243,19 @@ export const HELP: HelpEntry[] = [
     keywords: ["source", "dossier", "drive", "google drive", "sharepoint", "onedrive", "microsoft 365", "office 365", "notion", "wiki", "slack", "canal", "fil", "radiographie", "droits", "invisible", "ged", "m-files", "synchroniser", "indexer", "brancher", "connecter", "importer"],
     roles: DOC_ADMIN,
     link: { to: "/connecteurs", label: "Ouvrir Connecteurs" },
+  },
+  {
+    id: "mes-comptes",
+    title: "Relier ma boîte mail, mon Nextcloud ou une discussion WhatsApp",
+    steps: [
+      "Paramètres → Connecteurs → « Mes comptes ».",
+      "Boîte mail : tapez votre adresse. Ragoria reconnaît Gmail, Yahoo, iCloud ou La Poste et vous dit où créer le code à coller, étape par étape.",
+      "Nextcloud : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre. Votre mot de passe n'est jamais demandé.",
+      "WhatsApp : dans la discussion, « Exporter discussion », « Sans médias », puis choisissez Ragoria dans la liste de partage.",
+      "Tout reste visible de vous seul, et Ragoria ne fait que lire : il n'envoie, ne supprime et ne modifie jamais rien. « Retirer » efface ce qui a été lu.",
+    ],
+    keywords: ["mail", "e-mail", "email", "courriel", "boite mail", "gmail", "yahoo", "icloud", "la poste", "outlook", "hotmail", "messagerie", "imap", "nextcloud", "owncloud", "webdav", "whatsapp", "discussion", "chat", "compte", "relier"],
+    link: { to: "/parametres?section=connecteurs", label: "Ouvrir Mes comptes" },
   },
   {
     id: "annuaire",

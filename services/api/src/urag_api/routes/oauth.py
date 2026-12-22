@@ -86,17 +86,18 @@ def redirect_uri(request: Request, state: AppState, provider: str) -> str:
 # — état de l'échange : cookie signé (HMAC), jamais interprété sans vérification —
 
 
-def _sign(state: AppState, payload: dict) -> str:
+def _sign(state: AppState, payload: dict, purpose: str = "oauth-state") -> str:
+    """Ticket signé ; ``purpose`` sépare les usages : un ticket ne vaut que là où il a été donné."""
     body = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode().rstrip("=")
-    mac = hmac.new(state.tokens.derive("oauth-state"), body.encode(), hashlib.sha256).hexdigest()
+    mac = hmac.new(state.tokens.derive(purpose), body.encode(), hashlib.sha256).hexdigest()
     return f"{body}.{mac}"
 
 
-def _unsign(state: AppState, value: str | None) -> dict | None:
+def _unsign(state: AppState, value: str | None, purpose: str = "oauth-state") -> dict | None:
     if not value or "." not in value:
         return None
     body, mac = value.rsplit(".", 1)
-    expected = hmac.new(state.tokens.derive("oauth-state"), body.encode(), hashlib.sha256).hexdigest()
+    expected = hmac.new(state.tokens.derive(purpose), body.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(mac, expected):
         return None
     try:

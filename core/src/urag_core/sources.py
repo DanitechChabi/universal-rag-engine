@@ -18,6 +18,16 @@ from urag_connectors_base import BaseConnector, load_connector_class
 _BOX: Any = None  # SecretBox de l'installation, fixé au démarrage de l'API et du worker
 
 
+def personal_sql(alias: str = "s") -> str:
+    """Condition SQL « source personnelle » : dépôt « Mes documents » ou compte connecté par une personne
+    (Drive, boîte mail, Nextcloud ; ``mode = personal``). Ses titres ne sont montrés qu'à son propriétaire."""
+    return f"({alias}.kind = 'user_upload' OR coalesce({alias}.config->>'mode', '') = 'personal')"
+
+
+def is_personal(kind: str, config: dict[str, Any] | None) -> bool:
+    return kind == "user_upload" or str((config or {}).get("mode") or "") == "personal"
+
+
 def configure_secrets(box: Any) -> None:
     global _BOX
     _BOX = box

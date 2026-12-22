@@ -11,6 +11,7 @@ import { AgentAvatar } from "../components/AgentAvatar";
 import { CATALOG, ConnectorLogo } from "../components/Connectors";
 import { IconBot, IconLock, IconSources, IconSparkle, IconTheme } from "../components/icons";
 import { useSpotlight } from "../components/SettingsSearch";
+import { PersonalAccounts } from "../components/PersonalAccounts";
 import { LoadError } from "../components/ui";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
@@ -37,6 +38,7 @@ const SECTION_OF: Record<string, SectionId> = {
   preferences: "personnalisation",
   "agent-defaut": "personnalisation",
   drive: "connecteurs",
+  "mes-comptes": "connecteurs",
   theme: "apparence",
   "mot-de-passe": "securite",
 };
@@ -223,17 +225,13 @@ type SourceLite = { id: string; kind: string; status: string; enabled: boolean; 
 function Connections() {
   const { can } = useAuth();
   const admin = can(...DOC_ADMIN);
+  const asks = can(...CAN_ASK);
   const navigate = useNavigate();
   const sources = useQuery({
     queryKey: ["sources"],
     queryFn: () => api<{ items: SourceLite[] }>("/sources"),
     enabled: admin,
   });
-  const drive = useQuery({
-    queryKey: ["my-drive"],
-    queryFn: () => api<{ available: boolean; connected: unknown }>("/me/google-drive"),
-  });
-  const personal = !!drive.data && (drive.data.available || !!drive.data.connected);
   const counts: Record<string, { n: number; docs: number }> = {};
   for (const s of sources.data?.items ?? []) {
     const c = (counts[s.kind] ??= { n: 0, docs: 0 });
@@ -242,47 +240,44 @@ function Connections() {
   }
   return (
     <>
-      <div className="settings-group">
-        <h2>{p.personalConnectors}</h2>
-        <p className="small muted">{personal ? p.personalConnectorsIntro : p.personalConnectorsOff}</p>
-      </div>
+      {asks && <PersonalAccounts />}
       <PersonalDrive />
-      <section className="settings-card" aria-labelledby="org-conn">
-        <header className="settings-card-head with-action">
-          <div>
-            <h2 id="org-conn">{p.orgConnectors}</h2>
-            <p className="small muted">{admin ? p.orgConnectorsAdmin : p.orgConnectorsUser}</p>
-          </div>
-          {admin && (
+      {admin && (
+        <section className="settings-card" aria-labelledby="org-conn">
+          <header className="settings-card-head with-action">
+            <div>
+              <h2 id="org-conn">{p.orgConnectors}</h2>
+              <p className="small muted">{p.orgConnectorsAdmin}</p>
+            </div>
             <Link className="btn small" to="/connecteurs">
               {p.manage}
             </Link>
-          )}
-        </header>
-        <ul className="connector-rows">
-          {CATALOG.map((e) => {
-            const info = t.connectors.catalog[e.kind];
-            const c = counts[e.kind];
-            const soon = e.form === null;
-            return (
-              <li key={e.kind} className={soon ? "is-soon" : undefined}>
-                <ConnectorLogo kind={e.kind} size="md" />
-                <span className="connector-row-text">
-                  <strong>{info.name}</strong>
-                  <span className="small muted">
-                    {c ? p.connectorStat(c.n, c.docs) : soon ? t.connectors.soon : info.desc}
+          </header>
+          <ul className="connector-rows">
+            {CATALOG.map((e) => {
+              const info = t.connectors.catalog[e.kind];
+              const c = counts[e.kind];
+              const soon = e.form === null;
+              return (
+                <li key={e.kind} className={soon ? "is-soon" : undefined}>
+                  <ConnectorLogo kind={e.kind} size="md" />
+                  <span className="connector-row-text">
+                    <strong>{info.name}</strong>
+                    <span className="small muted">
+                      {c ? p.connectorStat(c.n, c.docs) : soon ? t.connectors.soon : info.desc}
+                    </span>
                   </span>
-                </span>
-                {admin && !soon && (
-                  <button type="button" className="btn btn-ghost small" onClick={() => navigate(`/connecteurs?ajouter=${e.kind}`)} aria-label={info.add}>
-                    {c ? p.addAnother : p.connect}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                  {!soon && (
+                    <button type="button" className="btn btn-ghost small" onClick={() => navigate(`/connecteurs?ajouter=${e.kind}`)} aria-label={info.add}>
+                      {c ? p.addAnother : p.connect}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

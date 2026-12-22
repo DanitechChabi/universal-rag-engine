@@ -185,7 +185,9 @@ Le contenu des documents est **toujours** une donnée non fiable.
    recherche, compté dans la réponse et journalisé (`ai.suspicious_excluded`). Motivation :
    la mesure de référence a montré qu'un petit modèle local reprenait le faux montant d'un
    document piégé (2 réponses sur 40).
-7. Jeu de tests d'injection (`docs/TESTING.md` §5) exécuté à chaque version.
+7. Les **courriels** (ADR-0092) sont le cas le plus exposé : n'importe qui peut en envoyer un. Ils passent
+   par la même détection, et ne sont visibles que de leur destinataire.
+8. Jeu de tests d'injection (`docs/TESTING.md` §5) exécuté à chaque version.
 
 ### Échanges ordinaires (ADR-0027)
 

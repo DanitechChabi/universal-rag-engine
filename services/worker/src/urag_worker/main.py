@@ -7,6 +7,7 @@ transactionnelles. Une tâche en échec est reprise avec attente croissante ; un
 
 from __future__ import annotations
 
+import json
 import logging
 import signal
 import tempfile
@@ -65,6 +66,14 @@ class Worker:
                 except AuthenticationError as e:
                     with self.db.org(org_id) as conn:
                         fail(conn, job, f"authentification refusée : {e}", retryable=False)
+                        if job.kind == "sync_source":
+                            # Plus aucun essai avant de nouveaux identifiants : un mot de passe refusé toutes
+                            # les minutes ferait bloquer le compte par son fournisseur (ADR-0092).
+                            conn.execute(
+                                text("""UPDATE sources SET status = 'error', last_sync_status = :e WHERE id = :s
+                                        AND status = 'active'"""),
+                                {"e": json.dumps({"error": str(e)[:500]}), "s": job.payload["source_id"]},
+                            )
                 except TransientError as e:
                     with self.db.org(org_id) as conn:
                         fail(conn, job, str(e))

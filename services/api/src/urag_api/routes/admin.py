@@ -27,7 +27,7 @@ from urag_core.audit import record
 from urag_core.ingestion import HANDWRITING_KEY
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
-from urag_core.sources import open_connector, store_source_secret
+from urag_core.sources import is_personal, open_connector, store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
@@ -252,7 +252,9 @@ def set_grants(
 
 
 class SourceIn(BaseModel):
-    kind: Literal["local_files", "mfiles", "simulator", "google_drive", "microsoft365", "notion", "slack"]
+    kind: Literal[
+        "local_files", "mfiles", "simulator", "google_drive", "microsoft365", "notion", "slack", "imap", "webdav"
+    ]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
     config: dict = Field(default_factory=dict)
@@ -300,7 +302,19 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
         if not isinstance(password, str) or not 1 <= len(password) <= 1024:
             raise problem(422, "source.credentials", "Mot de passe du compte technique M-Files invalide")
         return {"password": password}
+    if kind in ("imap", "webdav"):
+        password = credentials.get("password")
+        if not isinstance(password, str) or not 1 <= len(password.strip()) <= 1024:
+            raise problem(422, "source.credentials", "Mot de passe invalide")
+        return {"password": password.strip()}
     raise problem(422, "source.credentials", "Ce type de source n'utilise pas d'identifiants")
+
+
+def _refuse_personal(row, user: CurrentUser) -> None:
+    """Compte connecté par une personne (ADR-0092) : lui seul en change les réglages ou en voit le contenu.
+    L'administrateur peut le suspendre ou le retirer, jamais l'ouvrir."""
+    if is_personal(row.kind, row.config) and str((row.config or {}).get("owner_user_id") or "") != str(user.user_id):
+        raise problem(403, "source.personal", "Compte personnel d'une autre personne : elle seule peut l'ouvrir")
 
 
 def check_local_roots(conn, org_id: uuid.UUID, config: dict) -> None:
@@ -321,8 +335,10 @@ def create_source(
 ):
     if SECRET_FIELDS & {k.lower() for k in body.config}:
         raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
+    if is_personal(body.kind, body.config):
+        raise problem(422, "source.personal", "Un compte personnel se connecte depuis « Mon compte »")
     credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
-    if body.kind in ("local_files", "google_drive", "microsoft365", "notion", "slack", "mfiles"):
+    if body.kind in ("local_files", "google_drive", "microsoft365", "notion", "slack", "mfiles", "imap", "webdav"):
         # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))
@@ -428,16 +444,15 @@ def update_source(
     paramètres ou de droits relance une synchronisation complète : documents et droits recalculés."""
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
-    personal = row.kind == "user_upload" or (
-        row.kind == "google_drive" and str((row.config or {}).get("mode") or "") == "personal"
-    )
-    if personal and (body.config is not None or body.inherit_space_access is not None):
+    if is_personal(row.kind, row.config) and (body.config is not None or body.inherit_space_access is not None):
         # Racine et propriétaire fixés par l'API « Mes documents » (ADR-0038) : les changer exposerait
         # le dépôt d'une autre personne.
         raise problem(422, "source.personal", "Source personnelle : paramètres non modifiables")
     if body.config is not None:
         if SECRET_FIELDS & {k.lower() for k in body.config}:
             raise problem(422, "source.secret_in_config", "Les identifiants se saisissent à part (chiffrés)")
+        if is_personal(row.kind, body.config):
+            raise problem(422, "source.personal", "Une source partagée ne devient pas un compte personnel")
         body.config.pop(HANDWRITING_KEY, None)  # réglé par sa propre route (ADR-0046)
         try:
             load_connector_class(row.kind)(dict(body.config))  # dossiers autorisés, paramètres valides
@@ -512,7 +527,7 @@ def set_handwriting(
     relance une synchronisation complète : les pages déjà indexées sont relues."""
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
-        if row.kind == "user_upload":
+        if is_personal(row.kind, row.config):
             raise problem(422, "source.personal", "Source personnelle : paramètres non modifiables")
         if body.enabled:
             ok, reason = _handwriting_available(conn, state, user.org_id)
@@ -570,13 +585,16 @@ def source_detail(
         last = json.loads(r.last_sync_status) if r.last_sync_status else None
     except ValueError:
         last = None
+    config = {k: v for k, v in (r.config or {}).items() if k.lower() not in SECRET_FIELDS}
+    if is_personal(r.kind, r.config) and config.get("owner_user_id") != str(user.user_id):
+        config = {"mode": "personal"}  # adresse et dossiers choisis : l'affaire de la personne
     return {
         "id": str(r.id),
         "name": r.name,
         "kind": r.kind,
         "status": r.status,
         "enabled": r.enabled,
-        "config": {k: v for k, v in (r.config or {}).items() if k.lower() not in SECRET_FIELDS},
+        "config": config,
         "credentials_configured": r.secret_id is not None,
         "inherit_space_access": r.inherit_space_access,
         "space": {"id": str(r.space_id), "name": r.space},
@@ -845,6 +863,7 @@ def test_source(
     try:
         with state.db.org(user.org_id) as conn:
             row = _source_row(conn, source_id)
+            _refuse_personal(row, user)
             connector = open_connector(conn, user.org_id, row.id, row.kind, row.config, row.secret_id)
         with connector:
             report = connector.test_connection()
@@ -1075,6 +1094,8 @@ def set_credentials(
     """Remplace les identifiants chiffrés de la source ; ils ne sont jamais renvoyés."""
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
+        if is_personal(row.kind, row.config):
+            raise problem(422, "source.personal", "Un compte personnel se reconnecte depuis « Mon compte »")
         value = _check_credentials(row.kind, row.config, body.credentials)
         store_source_secret(conn, user.org_id, source_id, value)
         conn.execute(text("UPDATE sources SET status = 'active' WHERE id = :s AND status = 'error'"), {"s": source_id})

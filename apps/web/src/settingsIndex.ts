@@ -74,6 +74,7 @@ export const SETTINGS: Setting[] = [
   { id: "agent-defaut", family: "compte", title: "Mon agent par défaut", hint: "L'agent de chaque nouvelle conversation", words: "agent defaut accueil assistant choisir nouvelle conversation" },
   { id: "theme", family: "compte", title: "Thème clair ou sombre", hint: "Apparence de Ragoria sur cet appareil", words: "theme apparence clair sombre nuit couleur mode" },
   { id: "mot-de-passe", family: "compte", title: "Changer mon mot de passe", hint: "Ferme vos autres sessions", words: "mot de passe changer modifier securite" },
+  { id: "mes-comptes", family: "compte", title: "Mes comptes", hint: "Boîte mail, Nextcloud, discussions WhatsApp", words: "courriel mail email gmail yahoo icloud imap messagerie nextcloud owncloud webdav whatsapp discussion relier connecter" },
   { id: "drive", family: "compte", title: "Mon Google Drive", hint: "Ajouter vos fichiers Drive à vos documents", words: "google drive synchronisation fichiers connecter" },
 ];
 

@@ -9,7 +9,7 @@ import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
 import { CATALOG, ConnectorCard, ConnectorRibbon, FreshLogo, ribbonLive } from "../components/Connectors";
-import { SourceForm } from "./SourceForm";
+import { SourceForm, type SourceKind } from "./SourceForm";
 import { ORG_ADMIN, useAuth } from "../auth";
 import { isAndroidApp } from "../android";
 
@@ -26,7 +26,7 @@ type Source = {
 
 const s = t.sources;
 
-const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion", "new-slack", "new-mfiles"]);
+const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion", "new-slack", "new-mfiles", "new-imap", "new-webdav"]);
 
 /** Retour d'une connexion par lien (ADR-0071) : « /connecteurs?connexion=ok&service=notion&source=… ». */
 type Back = { reason: string; service: string; source: string | null; channels: string | null };
@@ -183,19 +183,7 @@ export function Sources() {
         <SourceForm
           key={form}
           sourceId={NEW_FORMS.has(form) ? null : form}
-          kind={
-            form === "new-mfiles"
-              ? "mfiles"
-              : form === "new-slack"
-              ? "slack"
-              : form === "new-notion"
-              ? "notion"
-              : form === "new-m365"
-                ? "microsoft365"
-                : form === "new-drive"
-                  ? "google_drive"
-                  : "local_files"
-          }
+          kind={CATALOG.find((e) => e.form === form)?.kind as SourceKind | undefined}
           allowedRoots={sources.data?.local_roots ?? []}
           onCancel={() => setForm(null)}
           onDone={(text) => {

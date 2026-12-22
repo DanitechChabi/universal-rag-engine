@@ -313,6 +313,21 @@ l'organisation (12 mois par défaut).
 (les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
 retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 
+### Mes comptes : boîte mail, Nextcloud, WhatsApp
+
+**Paramètres** → **Connecteurs** → « Mes comptes » (l'administrateur l'autorise sur un serveur).
+
+- **Boîte mail** : tapez votre adresse. Ragoria reconnaît Gmail, Yahoo, iCloud ou La Poste et vous
+  guide pour créer le code à coller. Outlook.com, Hotmail et Live ne l'acceptent plus : transférez vos
+  courriels vers une autre boîte.
+- **Nextcloud** : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre.
+- **WhatsApp** : ouvrez la discussion, « Exporter discussion », « Sans médias », puis choisissez Ragoria.
+  Exportez-la de nouveau plus tard : elle est mise à jour, sans doublon.
+
+Demandez ensuite « À qui n'ai-je pas encore répondu ? » ou « Quel prix ai-je convenu avec Marie ? ».
+Tout reste **visible de vous seul**, et Ragoria ne fait que lire. La corbeille retire le compte et efface
+ce qui a été lu.
+
 ### Mes documents (si l'administrateur l'a ouvert)
 
 Menu **Mes documents** → « Déposer un document », ou glissez un fichier dans le cadre. Formats :

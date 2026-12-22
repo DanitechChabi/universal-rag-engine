@@ -48,6 +48,7 @@
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
                 <data android:mimeType="application/msword" />
+                <data android:mimeType="application/zip" />
                 <data android:mimeType="text/*" />
             </intent-filter>
             <intent-filter>
@@ -57,6 +58,7 @@
                 <data android:mimeType="image/*" />
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
                 <data android:mimeType="text/*" />
+                <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
 

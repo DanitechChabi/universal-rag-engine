@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-imap"
+version = "0.1.0"
+description = "Connecteur de boîte mail (IMAP), lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base"]
+
+[project.entry-points."urag.connectors"]
+imap = "urag_connector_imap:ImapConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

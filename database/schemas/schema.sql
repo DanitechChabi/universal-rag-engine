@@ -52,7 +52,7 @@ CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys
 CREATE TYPE user_role       AS ENUM ('super_admin', 'org_admin', 'doc_admin', 'user', 'auditor');
 CREATE TYPE account_status  AS ENUM ('active', 'disabled');
 CREATE TYPE principal_kind  AS ENUM ('user', 'group');
-CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload', 'microsoft365', 'notion', 'slack');  -- user_upload : migration 0016 (ADR-0038) ; microsoft365 : 0026 (ADR-0066) ; notion : 0027 (ADR-0068) ; slack : 0028 (ADR-0076)
+CREATE TYPE source_kind     AS ENUM ('local_files', 'mfiles', 'simulator', 'google_drive', 'user_upload', 'microsoft365', 'notion', 'slack', 'imap', 'webdav');  -- user_upload : migration 0016 (ADR-0038) ; microsoft365 : 0026 (ADR-0066) ; notion : 0027 (ADR-0068) ; slack : 0028 (ADR-0076)
 CREATE TYPE source_status   AS ENUM ('active', 'disabled', 'error');
 CREATE TYPE index_status    AS ENUM ('pending', 'processing', 'indexed', 'indexed_with_warning',
                                      'failed', 'excluded', 'deleted');
@@ -1099,20 +1099,22 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
 $$;
 
 -- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
--- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive, Microsoft 365 et
--- M-Files, 60 min pour Notion et Slack ;
--- contrôle complet une fois par jour (migrations 0015, 0026 et 0034, ADR-0032, ADR-0066 et ADR-0085).
+-- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive, Microsoft 365,
+-- M-Files et la boîte mail, 30 min pour Nextcloud / WebDAV, 60 min pour Notion et Slack ;
+-- contrôle complet une fois par jour (migrations 0015, 0026, 0034 et 0035, ADR-0032, ADR-0066, ADR-0085, ADR-0092).
 CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, full_sync boolean)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT s.org_id, s.id, (s.last_full_sync_at IS NULL OR s.last_full_sync_at < now() - interval '24 hours')
     FROM sources s
     WHERE s.enabled AND s.status <> 'error'
       AND coalesce((s.config->>'sync_minutes')::integer,
-                   CASE WHEN s.kind::text IN ('google_drive', 'microsoft365', 'mfiles') THEN 15
+                   CASE WHEN s.kind::text IN ('google_drive', 'microsoft365', 'mfiles', 'imap') THEN 15
+                        WHEN s.kind::text = 'webdav' THEN 30
                         WHEN s.kind::text IN ('notion', 'slack') THEN 60 END) > 0
       AND (s.last_sync_at IS NULL OR s.last_sync_at < now() - make_interval(
             mins => coalesce((s.config->>'sync_minutes')::integer,
-                             CASE WHEN s.kind::text IN ('google_drive', 'microsoft365', 'mfiles') THEN 15
+                             CASE WHEN s.kind::text IN ('google_drive', 'microsoft365', 'mfiles', 'imap') THEN 15
+                                  WHEN s.kind::text = 'webdav' THEN 30
                                   WHEN s.kind::text IN ('notion', 'slack') THEN 60 END)))
 $$;
 

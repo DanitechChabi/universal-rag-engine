@@ -1,8 +1,13 @@
-// Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure.
-export const t = {
+// Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure. Les espaces insécables
+// ne s'écrivent pas à la main : « typeset » les pose (typography.ts).
+import { typeset } from "./typography";
+
+export const t = typeset({
   common: {
     more: "Plus d'actions",
     moreFor: (n: string) => `Plus d'actions pour « ${n} »`,
+    cancel: "Annuler",
+    close: "Fermer",
   },
   product: "Ragoria",
   productLong: "Universal RAG Engine",
@@ -249,11 +254,7 @@ export const t = {
     sendingMany: (i: number, n: number) => `Envoi ${i} sur ${n}…`,
     sentMany: (n: number) => `${n} documents déposés : ils seront interrogeables dans quelques instants.`,
     stoppedFull: (n: number) => `${n} document${n > 1 ? "s" : ""} déposé${n > 1 ? "s" : ""} ; plus de place pour les suivants.`,
-    driveTitle: "Google Drive",
-    driveOff: "Retrouvez aussi les documents de votre Drive dans vos réponses, en lecture seule.",
-    driveOn: (n: number) => `Connecté : ${n} document${n > 1 ? "s" : ""} interrogeable${n > 1 ? "s" : ""}.`,
-    driveConnect: "Connecter mon Drive",
-    driveManage: "Gérer",
+    elsewhere: "Vos papiers sont aussi ailleurs ?",
     limits: (formats: string, mb: number) => `${formats} · ${mb} Mo au plus`,
     sending: "Envoi en cours…",
     sent: (name: string) => `« ${name} » déposé : il sera interrogeable dans quelques instants.`,
@@ -306,12 +307,8 @@ export const t = {
     agentDefaultHint: "Tous vos documents, sans consigne particulière",
     agentNone: "Aucun agent n'est encore disponible pour vous.",
     agentCreate: "Créer un agent",
-    personalConnectors: "Mes connecteurs",
-    personalConnectorsIntro: "Vos propres services, visibles de vous seul.",
-    personalConnectorsOff: "Aucun connecteur personnel n'est activé par votre organisation pour l'instant.",
     orgConnectors: "Connecteurs de l'organisation",
     orgConnectorsAdmin: "Les services partagés que Ragoria lit pour tous, selon les droits de chacun.",
-    orgConnectorsUser: "Les services que votre organisation peut relier à Ragoria. Seul un administrateur documentaire les ajoute.",
     manage: "Gérer les connecteurs",
     connect: "Connecter",
     addAnother: "Ajouter",
@@ -358,7 +355,7 @@ export const t = {
     driveIntro:
       "Connectez votre Google Drive pour interroger aussi vos propres documents. Ragoria les lit en lecture seule et ne les modifie jamais.",
     drivePrivacy:
-      "Ces documents ne sont visibles que de vous dans les réponses. Les administrateurs documentaires voient leur liste (titres), jamais leur contenu.",
+      "Ces documents ne sont visibles que de vous : un administrateur n'en voit ni le contenu, ni les titres.",
     driveConnect: "Connecter mon Google Drive",
     driveDisconnect: "Déconnecter et retirer de l'index",
     driveConfirm: "Retirer votre Google Drive et tous ses documents de l'index de Ragoria ? Votre Drive lui-même ne sera pas touché.",
@@ -659,6 +656,9 @@ export const t = {
     imagesHelp: "Les photos sont assemblées en un PDF dans « Mes documents » : vous pourrez réordonner les pages avant l'envoi.",
     addFiles: (n: number) => (n > 1 ? `Ajouter les ${n} fichiers à Mes documents` : "Ajouter à Mes documents"),
     ask: "En faire une question",
+    chat: "Discussion WhatsApp",
+    chatIntro: "Ragoria en fait un document lisible : qui a dit quoi, et quand. Les fichiers échangés sont gardés, les photos laissées de côté. Si vous l'aviez déjà ajoutée, elle est mise à jour.",
+    addChat: "Ajouter cette discussion",
     cancel: "Ignorer",
   },
   pwa: {
@@ -1158,7 +1158,7 @@ export const t = {
     complete: "Droits complets",
     uncertain: "Droits incertains",
   } as Record<string, string>,
-  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack" } as Record<string, string>,
+  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack", imap: "Boîte mail", webdav: "Nextcloud", whatsapp: "WhatsApp" } as Record<string, string>,
   xray: {
     open: "Radiographie",
     title: (n: string) => `Radiographie des droits\u00a0: ${n}`,
@@ -1194,6 +1194,114 @@ export const t = {
     footNever: "Aucune synchronisation terminée.",
     partial: "Source très hétérogène : seules les 20 000 premières combinaisons de droits sont examinées.",
   },
+  accounts: {
+    title: "Mes comptes",
+    intro: "Vos courriels, vos fichiers et vos discussions, réunis dans vos réponses.",
+    promise:
+      "Visibles de vous seul, même pour un administrateur. Ragoria lit, c'est tout : il n'envoie, ne supprime et ne modifie jamais rien.",
+    connected: "Comptes reliés",
+    add: "Relier un compte",
+    tiles: {
+      imap: { name: "Boîte mail", desc: "Gmail, Yahoo, iCloud, La Poste…", title: "Relier ma boîte mail" },
+      webdav: { name: "Nextcloud", desc: "Vos fichiers en ligne", title: "Relier mon Nextcloud" },
+      whatsapp: { name: "WhatsApp", desc: "Une discussion à la fois", title: "Ajouter une discussion WhatsApp" },
+    } as Record<"imap" | "webdav" | "whatsapp", { name: string; desc: string; title: string }>,
+    state: {
+      opening: "Première lecture en cours…",
+      reading: (done: number, total: number) => `Lecture en cours : ${done} sur ${total}`,
+      ready: (kind: string, n: number) =>
+        n === 0
+          ? "Relié. Rien à lire pour l'instant."
+          : kind === "imap"
+            ? `${n.toLocaleString("fr-FR")} conversation${n > 1 ? "s" : ""} et pièce${n > 1 ? "s" : ""} jointe${n > 1 ? "s" : ""}, à jour`
+            : `${n.toLocaleString("fr-FR")} document${n > 1 ? "s" : ""}, à jour`,
+      refused: "Le mot de passe n'est plus accepté.",
+    },
+    refresh: "Actualiser",
+    refreshOf: (a: string) => `Actualiser ${a}`,
+    reconnect: "Reconnecter",
+    remove: "Retirer",
+    removeOf: (a: string) => `Retirer ${a}`,
+    removeConfirm: "Ragoria oubliera ce compte et tout ce qu'il y a lu. Le compte lui-même ne change pas.",
+    removed: (a: string) => `${a} n'est plus relié à Ragoria.`,
+    checking: "Vérification…",
+    closed: "Relier une boîte mail ou un Nextcloud n'est pas ouvert dans votre organisation. Votre administrateur peut l'autoriser ici même.",
+    closedAdmin: "Chacun pourra relier sa boîte mail et son Nextcloud. Ce qu'il y range reste visible de lui seul, y compris pour vous.",
+    allow: "Autoriser",
+    full: (n: number) => `Vous avez relié ${n} comptes, le maximum. Retirez-en un pour en ajouter un autre.`,
+    tryIt: "Demandez par exemple :",
+    questions: {
+      imap: ["À qui n'ai-je pas encore répondu ?", "Quelles factures ai-je reçues par courriel ?", "Résume mes derniers échanges importants"],
+      webdav: ["Quels sont mes documents les plus récents ?", "Retrouve mon dernier contrat"],
+    },
+    mail: {
+      title: "Relier ma boîte mail",
+      address: "Votre adresse mail",
+      addressExample: "prenom.nom@gmail.com",
+      known: (n: string) => `${n} reconnu`,
+      why: "Lire l'explication de Microsoft",
+      appPassword: (n: string) => `Créez un code pour Ragoria chez ${n}`,
+      appPasswordWhy: (id: string) =>
+        ({
+          gmail:
+            "Google donne un code de 16 lettres réservé à une application : votre vrai mot de passe ne sert pas. Donnez-lui le nom « Ragoria ». Si la page n'apparaît pas, activez d'abord la validation en deux étapes.",
+          icloud: "Dans « Connexion et sécurité », choisissez « Mots de passe pour application », puis créez « Ragoria ». Votre vrai mot de passe ne sert pas.",
+          yahoo: "Dans « Sécurité », choisissez « Générer un mot de passe d'application », puis créez « Ragoria ». Votre vrai mot de passe ne sert pas.",
+        })[id] ?? "Ce fournisseur demande un code réservé à une application : votre vrai mot de passe ne sert pas.",
+      appPasswordOpen: (n: string) => `Ouvrir la page ${n}`,
+      pasteCode: "Collez ce code ici",
+      password: "Le mot de passe de cette boîte",
+      passwordKept: "Chiffré, jamais affiché, et retiré dès que vous retirez le compte.",
+      options: "Choisir ce qui est lu",
+      days: "Remonter jusqu'à",
+      dayOptions: { "90": "3 mois", "365": "1 an", "1095": "3 ans", "3650": "10 ans" } as Record<string, string>,
+      customDays: (n: number) => `${n} jours`,
+      host: "Serveur de réception (IMAP)",
+      hostExample: "imap.exemple.com",
+      hostHelp: "Seulement si Ragoria ne le trouve pas seul : votre hébergeur l'indique dans son aide.",
+      newsletters: "Lire aussi les publicités et les lettres d'information",
+      submit: "Relier cette boîte",
+      done: (a: string) => `${a} est relié. Ragoria lit vos courriels ; vous pouvez déjà poser vos questions, les réponses s'enrichissent au fil de la lecture.`,
+    },
+    cloud: {
+      title: "Relier mon Nextcloud",
+      url: "L'adresse de votre Nextcloud",
+      urlExample: "cloud.exemple.com",
+      next: "Continuer",
+      manual: "Saisir un mot de passe",
+      approve: "Donnez votre accord dans Nextcloud",
+      approveHint: "Une page de votre Nextcloud s'ouvre. Connectez-vous, acceptez, puis revenez ici.",
+      open: "Ouvrir mon Nextcloud",
+      waiting: "En attente de votre accord. Cet écran avance tout seul.",
+      login: "Identifiant",
+      password: "Mot de passe d'application",
+      folder: "Un seul dossier (facultatif)",
+      folderExample: "Documents/Maison",
+      submit: "Relier",
+      back: "Revenir à la connexion simple",
+      done: "Votre Nextcloud est relié. Ragoria lit vos fichiers ; les réponses s'enrichissent au fil de la lecture.",
+    },
+    whatsapp: {
+      why: "WhatsApp ne laisse aucune application lire vos discussions. Vous choisissez donc laquelle confier à Ragoria : un prix convenu, une adresse, une promesse s'y retrouvent ensuite en une question.",
+      phone: "Votre téléphone",
+      phones: { android: "Android", iphone: "iPhone" },
+      steps: {
+        android: ["Dans WhatsApp, ouvrez la discussion", "Touchez ⋮ en haut à droite, puis « Plus »", "Touchez « Exporter discussion », puis « Sans médias »"],
+        iphone: ["Dans WhatsApp, ouvrez la discussion", "Touchez le nom en haut, puis « Exporter discussion »", "Choisissez « Sans médias », puis « Enregistrer dans Fichiers »"],
+      },
+      last: { android: "Choisissez Ragoria dans la liste. S'il n'y est pas, enregistrez le fichier, puis :", iphone: "Revenez ici et choisissez ce fichier" },
+      choose: "Choisir le fichier exporté",
+      sending: "Lecture de la discussion…",
+      closed: "Le dépôt de documents n'est pas encore ouvert :",
+      summary: (n: number, a: string, b: string) => `${n.toLocaleString("fr-FR")} messages, du ${a} au ${b}`,
+      added: "Discussion ajoutée.",
+      replaced: "Discussion mise à jour : l'ancienne version est remplacée.",
+      files: (n: number) => (n > 1 ? `${n} fichiers échangés sont devenus des documents.` : "Un fichier échangé est devenu un document."),
+      leftOut: (n: number) => (n > 1 ? `${n} photos, vidéos ou messages vocaux laissés de côté.` : "Une photo, une vidéo ou un message vocal laissé de côté."),
+      overQuota: (n: number) => (n > 1 ? `${n} fichiers n'ont pas pu entrer : vous avez atteint votre maximum de documents.` : "Un fichier n'a pas pu entrer : vous avez atteint votre maximum de documents."),
+      notAChat: (n: string) => `« ${n} » a été ajouté à vos documents, mais ce n'est pas une discussion WhatsApp exportée.`,
+    },
+  },
   connectors: {
     catalogTitle: "Ajouter un connecteur",
     catalogIntro: "Branchez un service : Ragoria ne lit que ce que vous nommez, en lecture seule, et applique ses droits.",
@@ -1209,6 +1317,8 @@ export const t = {
       notion: { name: "Notion", desc: "Pages et sous-pages d'un wiki Notion ; blocs synchronisés lus une seule fois.", add: "Ajouter Notion" },
       slack: { name: "Slack", desc: "Canaux où l'application est invitée, fils compris. Un canal privé reste privé.", add: "Ajouter Slack" },
       mfiles: { name: "M-Files", desc: "Coffres M-Files : M-Files dit qui voit chaque document, revérifié à chaque question. En attente de validation sur un vrai coffre.", add: "Ajouter M-Files" },
+      imap: { name: "Boîte mail partagée", desc: "Contact, secrétariat, factures : une conversation, un document, pièces jointes comprises.", add: "Ajouter une boîte mail" },
+      webdav: { name: "Nextcloud", desc: "Les fichiers d'un compte Nextcloud, ownCloud ou d'un autre serveur WebDAV.", add: "Ajouter Nextcloud" },
     } as Record<string, { name: string; desc: string; add: string }>,
     freshness: (level: string, minutes: number | null, cadence: number | null) => {
       const ago = minutes === null ? "" : minutes < 1 ? "à l'instant" : minutes < 60 ? `il y a ${minutes} min` : minutes < 1440 ? `il y a ${Math.round(minutes / 60)} h` : `il y a ${Math.round(minutes / 1440)} j`;
@@ -1219,7 +1329,7 @@ export const t = {
       if (level === "fresh") return `À jour : synchronisée ${ago} · prochaine dans ${left} min`;
       return level === "aging" ? `Synchronisée ${ago} · mise à jour imminente` : `En retard : synchronisée ${ago}`;
     },
-    roadmap: { alfresco: "Alfresco", nextcloud: "Nextcloud", sftp: "SFTP", s3: "Stockage S3", sql: "Bases SQL" } as Record<string, string>,
+    roadmap: { alfresco: "Alfresco", sftp: "SFTP", s3: "Stockage S3", sql: "Bases SQL" } as Record<string, string>,
     planned: "Prévu",
     ribbonPause: "Mettre le défilement en pause",
     ribbonPlay: "Reprendre le défilement",
@@ -1368,6 +1478,28 @@ export const t = {
       "Les droits suivent M-Files : un document n'est visible que des personnes à qui M-Files l'ouvre, reconnues par leur adresse électronique (correspondances à confirmer dans « Identités »). Si un droit est retiré dans M-Files, Ragoria le voit dès la question suivante.",
     addSlack: "Ajouter Slack",
     formNewSlack: "Nouvelle source : Slack",
+    mailIntro:
+      "Pour une boîte commune (contact, secrétariat, factures). Chaque conversation devient un document, visible des personnes autorisées sur l'espace. Pour votre boîte à vous, passez plutôt par Paramètres, Connecteurs, « Mes comptes ».",
+    mailAddress: "Adresse de la boîte",
+    mailPassword: "Mot de passe de la boîte, ou code d'application",
+    mailPasswordHelp: "Gmail, Yahoo et iCloud demandent un code d'application, créé dans la page de sécurité du compte. Il est chiffré et ne sera plus jamais affiché.",
+    mailPasswordRequired: "Le mot de passe de la boîte est requis.",
+    mailHost: "Serveur de réception (IMAP, facultatif)",
+    mailHostHelp: "Vide : Ragoria le trouve d'après l'adresse.",
+    mailFolders: "Dossiers à lire (un par ligne, facultatif)",
+    mailFoldersHelp: "Vide : tout, sauf indésirables, corbeille et brouillons.",
+    mailNewsletters: "Lire aussi les publicités et les lettres d'information",
+    cloudIntro:
+      "Les fichiers que voit ce compte deviennent interrogeables par les personnes autorisées sur l'espace. Créez de préférence un compte réservé à Ragoria, avec les seuls dossiers utiles partagés.",
+    cloudUrl: "Adresse du serveur",
+    cloudUrlHelp: "Nextcloud : l'adresse du site suffit. Autre serveur WebDAV : l'adresse complète du dossier.",
+    cloudLogin: "Identifiant",
+    cloudPassword: "Mot de passe d'application",
+    cloudPasswordHelp: "Dans Nextcloud : Paramètres, Sécurité, « Créer un nouveau mot de passe d'application ». Il est chiffré et ne sera plus jamais affiché.",
+    cloudPasswordRequired: "Le mot de passe d'application est requis.",
+    cloudFolder: "Dossier à lire (facultatif)",
+    cloudFolderHelp: "Vide : tous les fichiers du compte.",
+    keptPassword: "Mot de passe enregistré (chiffré). Remplissez seulement pour le remplacer.",
     slackIntro:
       "Ragoria lit en lecture seule les canaux Slack où vous invitez son application. Chaque fil de discussion devient un document, et les messages hors fil d'une même journée en forment un autre : une réponse cite le fil où la décision a été prise.",
     slackSteps: [
@@ -2150,4 +2282,4 @@ export const t = {
     loadFailed: "Ces informations n'ont pas pu être chargées. Vérifiez votre connexion, puis réessayez.",
     retry: "Réessayer",
   },
-};
+});

@@ -83,7 +83,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | PUT | `/spaces/{id}/grants` | OA, SA | utilisateurs et groupes autorisés |
 | GET | `/me/spaces` | U et + | espaces dont on est membre (le sien s'appelle « Mes documents », `kind: personnel`) ; un administrateur des documents voit aussi les autres espaces partagés (`member: false`), jamais l'espace personnel d'autrui |
 | GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur |
-| POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion`, `slack`, `mfiles` (ADR-0066, ADR-0068, ADR-0076, ADR-0085 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}` ; Slack : `{token}` de la forme `xoxb-…`, `config` = `{channels?, days?}` ; M-Files : `{password}`, `config` = `{address, vault_guid, auth, username, domain?, classes?, tls?}`) ; `credentials` chiffrés, jamais renvoyés |
+| POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion`, `slack`, `mfiles`, `imap`, `webdav` (ADR-0066, ADR-0068, ADR-0076, ADR-0085 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}` ; Slack : `{token}` de la forme `xoxb-…`, `config` = `{channels?, days?}` ; M-Files : `{password}`, `config` = `{address, vault_guid, auth, username, domain?, classes?, tls?}`) ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
 | GET | `/sources/connect` | DA, OA, SA | connexion par lien (ADR-0071) : `{items: [{kind, available}], possible}` ; `kind` ∈ `notion`, `slack`, `microsoft365`, `google_drive`, `mfiles` (M-Files : `needs_address`, `redirect_uri` à autoriser chez le fournisseur d'identité du coffre) ; `available` : une application est déclarée ; `possible` : faux dans l'application de bureau |
@@ -100,6 +100,21 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | GET | `/sources/connect/{kind}/callback` | DA, OA, SA (revérifié) | crée ou met à jour la source (fermée par défaut), lance la synchronisation, audit `source.connect` ; 302 vers `/connecteurs?connexion=ok\|updated\|expired\|refused\|pending\|scope\|unverified\|empty\|error&service=…&source=…` |
 | GET | `/admin/connect/apps` | OA | `{items: [{kind, configured, origin, client_id, redirect_uri}]}` ; `origin` ∈ `organisation`, `connexion`, `installation` ; le secret n'est jamais renvoyé |
 | PUT/DELETE | `/admin/connect/apps/{kind}` | OA | `{client_id, client_secret?}` (secret chiffré, requis la première fois : 422 `connect.incomplete`) ; audit `connect.app_update` |
+
+### Comptes personnels (ADR-0092)
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| PUT | `/admin/settings/personal-connections` | OA | `{enabled}` ; fermé par défaut sur un serveur |
+| GET | `/me/connections` | U et + | `{allowed, can_allow, max, items: [{id, kind, account, status, error, last_sync_at, documents, waiting}]}` |
+| GET | `/me/connections/mail/provider?address=` | U et + | service reconnu, page où créer le code d'application, ou raison du refus |
+| POST | `/me/connections/mail` | U et + | identifiants vérifiés avant d'être chiffrés ; 12 essais par 10 minutes |
+| POST | `/me/connections/nextcloud/start`, `/wait` | U et + | `{login_url, ticket}`, puis `{state}` tant que l'accord n'est pas donné |
+| POST | `/me/connections/nextcloud` | U et + | identifiant et mot de passe d'application saisis |
+| POST / DELETE | `/me/connections/{id}/sync`, `/me/connections/{id}` | propriétaire | relire ; retirer et effacer ce qui a été lu |
+
+`POST /me/documents` accepte aussi un export WhatsApp (`.txt`, `.zip`) et répond alors `chat: {title,
+messages, people, first, last, files, files_over_quota, left_out, updated}` (ADR-0093).
 
 ### Identités externes (ADR-0016)
 

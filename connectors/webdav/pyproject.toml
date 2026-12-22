@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-webdav"
+version = "0.1.0"
+description = "Connecteur Nextcloud et WebDAV, lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "httpx>=0.28"]
+
+[project.entry-points."urag.connectors"]
+webdav = "urag_connector_webdav:WebdavConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

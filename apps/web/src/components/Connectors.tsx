@@ -60,6 +60,38 @@ function Slack() {
   );
 }
 
+function Mail() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <rect x="5" y="10" width="38" height="28" rx="6" fill="#3B6EA8" />
+      <path d="m9 16 13 10.2a3.2 3.2 0 0 0 4 0L39 16" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Nextcloud() {
+  // Trois anneaux reliés, comme le signe du service.
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden fill="none" stroke="#0082C9" strokeWidth="4">
+      <circle cx="24" cy="24" r="8.6" />
+      <circle cx="8.4" cy="24" r="4.6" />
+      <circle cx="39.6" cy="24" r="4.6" />
+    </svg>
+  );
+}
+
+function WhatsApp() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path fill="#25D366" d="M24 5a19 19 0 0 0-16.3 28.7L5 43l9.6-2.6A19 19 0 1 0 24 5z" />
+      <path
+        fill="#fff"
+        d="M17.6 14.6c-.5-1-.9-1-1.4-1-1.5 0-3.9 1.6-3.9 5 0 3.3 2.5 6.6 5.5 9.5 3.7 3.5 7 5.2 10.2 5.2 3 0 5.1-1.7 5.5-3.3.3-1.3.1-1.7-.5-2l-4.5-2.2c-.6-.3-1.1-.2-1.5.4l-1.6 2c-.3.4-.7.5-1.2.2-2.5-1.1-5-3.2-6.6-5.9-.3-.5-.2-.9.2-1.3l1.3-1.6c.4-.4.4-.9.2-1.4z"
+      />
+    </svg>
+  );
+}
+
 function Monogram({ letter, color }: { letter: string; color: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden>
@@ -77,12 +109,14 @@ const LOGOS: Record<string, () => ReactNode> = {
   microsoft365: Microsoft,
   notion: Notion,
   slack: Slack,
+  imap: Mail,
+  webdav: Nextcloud,
+  whatsapp: WhatsApp,
   mfiles: () => <Monogram letter="M" color="#2F5D8C" />,
   simulator: () => <Monogram letter="S" color="#5B6470" />,
   user_upload: () => <Monogram letter="D" color="#8A6A1A" />,
   // Feuille de route (CONNECTORS §9) : simples initiales sur un fond neutre, jamais présentées comme disponibles.
   alfresco: () => <Monogram letter="A" color="#4A4F57" />,
-  nextcloud: () => <Monogram letter="N" color="#4A4F57" />,
   sftp: () => <Monogram letter="S" color="#4A4F57" />,
   s3: () => <Monogram letter="S3" color="#4A4F57" />,
   sql: () => <Monogram letter="DB" color="#4A4F57" />,
@@ -100,7 +134,8 @@ export function ConnectorLogo({ kind, size = "md" }: { kind: string; size?: "sm"
 
 /** Cadence de synchronisation automatique, en minutes (même règle que la base : urag_sources_due). */
 export function cadenceMinutes(kind: string): number | null {
-  if (kind === "google_drive" || kind === "microsoft365") return 15;
+  if (kind === "google_drive" || kind === "microsoft365" || kind === "mfiles" || kind === "imap") return 15;
+  if (kind === "webdav") return 30;
   if (kind === "notion" || kind === "slack") return 60;
   return null;
 }
@@ -157,6 +192,8 @@ export const CATALOG: CatalogEntry[] = [
   { kind: "local_files", form: "new", category: "fichiers" },
   { kind: "google_drive", form: "new-drive", category: "cloud" },
   { kind: "microsoft365", form: "new-m365", category: "cloud" },
+  { kind: "webdav", form: "new-webdav", category: "cloud" },
+  { kind: "imap", form: "new-imap", category: "messagerie" },
   { kind: "notion", form: "new-notion", category: "wiki" },
   { kind: "slack", form: "new-slack", category: "messagerie" },
   { kind: "mfiles", form: "new-mfiles", category: "ged" },
@@ -236,7 +273,7 @@ export function ConnectorCard({
 }
 
 /** Connecteurs annoncés dans la feuille de route (CONNECTORS §9), affichés « Prévu » dans le ruban. */
-export const ROADMAP = ["alfresco", "nextcloud", "sftp", "s3", "sql"];
+export const ROADMAP = ["alfresco", "sftp", "s3", "sql"];
 
 export type RibbonLive = "fresh" | "on" | "error";
 

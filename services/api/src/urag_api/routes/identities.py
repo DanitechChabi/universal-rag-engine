@@ -81,15 +81,15 @@ def _link(conn, org_id: uuid.UUID, user_id: uuid.UUID, external_id: uuid.UUID) -
         raise problem(404, "identity.not_found", "Compte ou identité externe introuvable")
     if ok.kind != "user":
         raise problem(422, "identity.not_a_user", "Seul un utilisateur externe peut être lié à un compte")
-    # Drive personnel (ADR-0066) : ses identités ne se rattachent qu'à son propriétaire ; les lier à un autre
-    # compte lui ouvrirait les fichiers de la personne.
+    # Source personnelle (ADR-0066, ADR-0092) : ses identités ne se rattachent qu'à son propriétaire ; les
+    # lier à un autre compte lui ouvrirait les fichiers de la personne.
     owner = conn.execute(
         text("""SELECT s.config->>'owner_user_id' FROM external_principals x JOIN sources s ON s.id = x.source_id
-                WHERE x.id = :x AND s.kind = 'google_drive' AND s.config->>'mode' = 'personal'"""),
+                WHERE x.id = :x AND s.config->>'mode' = 'personal'"""),
         {"x": external_id},
     ).scalar()
     if owner is not None and owner != str(user_id):
-        raise problem(409, "identity.personal", "Cette identité appartient au Drive personnel d'une autre personne")
+        raise problem(409, "identity.personal", "Cette identité appartient au compte personnel d'une autre personne")
     conn.execute(
         text("""
         INSERT INTO principal_links (org_id, user_id, external_principal_id, verified) VALUES (:o, :u, :x, true)

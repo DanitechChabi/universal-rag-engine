@@ -307,6 +307,34 @@ def main() -> int:
     thread = fake_slack.post(direction, awa, "Quel budget pour le séminaire ?")
     fake_slack.reply(direction, thread, awa, "Décision : 4 000 euros, validés en comité.")
     slack.TRANSPORT = fake_slack.transport()
+    # Boîte mail et Nextcloud (ADR-0092) : faux serveurs ; l'accord Nextcloud est donné au troisième essai.
+    for kind in ("imap", "webdav"):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / kind))
+    import imaplib
+
+    import urag_connector_imap as imap
+    import urag_connector_webdav as webdav
+    from fake_imap import FakeImap
+    from fake_nextcloud import FakeNextcloud
+
+    mailbox = FakeImap(login="alice@exemple.test", password="abcd efgh ijkl mnop").start()
+    mailbox.message("Garage Koffi <koffi@garage.test>", "Devis pour la voiture", "Le devis est de 85 000 FCFA.")
+    mailbox.message("École <ecole@exemple.test>", "Réunion des parents", "La réunion a lieu le 14 mars à 17 heures.")
+    imap.CONNECT = lambda host, port, public_only: imaplib.IMAP4("127.0.0.1", mailbox.port, 10)
+
+    class ApprovedLater(FakeNextcloud):
+        polls = 0
+
+        def handle(self, request):
+            if request.url.path == "/login/v2/poll":
+                self.polls += 1
+                self.approved = self.polls % 3 == 0
+            return super().handle(request)
+
+    nextcloud = ApprovedLater(login="alice")
+    nextcloud.user_id = "alice"
+    nextcloud.put("Maison/Bail.txt", b"Le loyer de la maison est de 60 000 FCFA par mois.")
+    webdav.TRANSPORT = nextcloud.transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 

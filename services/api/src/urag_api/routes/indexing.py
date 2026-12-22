@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
+from urag_core.sources import personal_sql
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, require
 from ..state import AppState
@@ -22,12 +23,15 @@ NAMES = 3
 def indexing_status(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     admin = user.has(*DOC_ADMIN)
     # Portée : toute l'organisation (administrateurs) ou les sources de dépôt de l'utilisateur.
-    scope = "TRUE" if admin else """s.kind = 'user_upload' AND s.config->>'owner_user_id' = :u"""
+    mine = "coalesce(s.config->>'owner_user_id', '') = :u"
+    scope = "TRUE" if admin else f"{personal_sql()} AND {mine}"
     with state.db.org(user.org_id) as conn:
         params = {"u": str(user.user_id)}
         docs = conn.execute(
             text(f"""
-                SELECT j.status::text AS status, j.progress, j.finished_at, d.filename
+                SELECT j.status::text AS status, j.progress, j.finished_at,
+                       CASE WHEN {personal_sql()} AND NOT {mine} THEN 'Document personnel' ELSE d.filename END
+                           AS filename  -- le nom d'un courriel ou d'un fichier personnel ne se montre à personne
                 FROM jobs j
                 JOIN documents d ON d.id = (j.payload->>'document_id')::uuid
                 JOIN sources s ON s.id = d.source_id

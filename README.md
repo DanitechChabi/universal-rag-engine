@@ -21,7 +21,7 @@ Démarrage : [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | [Architecture](docs/ARCHITECTURE.md) | modules, flux, organisation du dépôt, choix techniques |
 | [Base de données](docs/DATABASE.md) | schéma, isolation, clés d'accès, correspondance Qdrant |
 | [Sécurité](docs/SECURITY.md) | menaces, contrôle d'accès, sessions, secrets, injection de prompt, audit |
-| [Connecteurs](docs/CONNECTORS.md) | interface commune, fichiers locaux, M-Files |
+| [Connecteurs](docs/CONNECTORS.md) | interface commune, fichiers locaux, boîte mail, Nextcloud, Drive, SharePoint, Notion, Slack, M-Files |
 | [Modèles d'IA](docs/AI_MODELS.md) | routeur, politiques, embeddings, licences |
 | [Contrats d'API](docs/API.md) | conventions, routes, rôles, flux de réponse |
 | [API publique](docs/API_PUBLIQUE.md) | clés d'API, questions citées, quotas des offres, exemples curl, Python, JavaScript |

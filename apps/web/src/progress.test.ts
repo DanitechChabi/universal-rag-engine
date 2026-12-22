@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stageOf } from "./progress";
+import { plainSpaces } from "./typography";
 
 describe("progression d'une réponse (ADR-0080)", () => {
   it("attend la première étape du serveur", () => {
@@ -33,7 +34,7 @@ describe("progression d'une réponse (ADR-0080)", () => {
   });
 
   it("recherche web, puis lecture des pages", () => {
-    expect(stageOf({ writing: false, progress: { etape: "lecture", passages: 2 }, webPhase: "searching", webQuery: { text: "taux directeur", asked: true } }).label).toBe(
+    expect(plainSpaces(stageOf({ writing: false, progress: { etape: "lecture", passages: 2 }, webPhase: "searching", webQuery: { text: "taux directeur", asked: true } }).label)).toBe(
       "Recherche sur le web : « taux directeur »",
     );
     expect(stageOf({ writing: false, webPhase: "answer" }).label).toBe("Lecture des pages web");

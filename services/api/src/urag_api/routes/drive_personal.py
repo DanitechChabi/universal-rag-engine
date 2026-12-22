@@ -31,7 +31,7 @@ from urag_core.sources import store_source_secret
 from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
 from ..state import AppState
 from . import oauth
-from .me_documents import personal_space
+from .connections import create_personal, prove_account, remove_personal
 
 router = APIRouter(tags=["sources"])
 COOKIE = "urag_gdrive"
@@ -177,17 +177,10 @@ def _complete(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, verifier: 
                 {"c": json.dumps({"account_email": email}), "s": source_id},
             )
         else:
-            space = personal_space(conn, org_id, f"Drive personnel · {person.display_name} · {str(user_id)[:8]}")
-            source_id = conn.execute(
-                text("""INSERT INTO sources (org_id, space_id, kind, name, config, inherit_space_access)
-                        VALUES (:o, :sp, 'google_drive', :n, CAST(:c AS jsonb), false) RETURNING id"""),
-                {
-                    "o": org_id,
-                    "sp": space,
-                    "n": f"Google Drive de {person.display_name}",
-                    "c": json.dumps({"mode": "personal", "owner_user_id": str(user_id), "account_email": email}),
-                },
-            ).scalar_one()
+            source_id = create_personal(
+                conn, org_id, user_id, "google_drive", f"Drive personnel · {person.display_name}",
+                f"Google Drive de {person.display_name}", {"account_email": email},
+            )  # fmt: skip
         store_source_secret(
             conn,
             org_id,
@@ -200,19 +193,7 @@ def _complete(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, verifier: 
             },
         )
         # L'utilisateur vient de prouver qu'il contrôle ce compte Google : correspondance confirmée.
-        principal = conn.execute(
-            text("""INSERT INTO external_principals (org_id, source_id, kind, external_id, display_name, login, email)
-                    VALUES (:o, :s, 'user', :e, :e, :e, :e)
-                    ON CONFLICT (source_id, kind, external_id) DO UPDATE SET email = EXCLUDED.email
-                    RETURNING id"""),
-            {"o": org_id, "s": source_id, "e": email},
-        ).scalar_one()
-        conn.execute(
-            text("""INSERT INTO principal_links (org_id, user_id, external_principal_id, verified)
-                    VALUES (:o, :u, :x, true)
-                    ON CONFLICT (external_principal_id) DO UPDATE SET user_id = EXCLUDED.user_id, verified = true"""),
-            {"o": org_id, "u": user_id, "x": principal},
-        )
+        prove_account(conn, org_id, user_id, source_id, email)
         enqueue(conn, org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
                 dedup_key=f"sync:{source_id}", priority=20)  # fmt: skip
         record(conn, org_id, "drive.connect", actor=user_id, target_type="source", target_id=str(source_id))
@@ -248,16 +229,7 @@ def disconnect(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState =
         mine = _mine(conn, user.user_id)
         if mine is None:
             raise problem(404, "drive.not_connected", "Aucun Drive personnel connecté")
-        collection = state.ingestion.profile(conn).collection
-        conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": str(mine.id)})
-        space = conn.execute(text("SELECT space_id FROM sources WHERE id = :s"), {"s": mine.id}).scalar_one()
-        conn.execute(text("DELETE FROM sources WHERE id = :s"), {"s": mine.id})
-        if mine.secret_id is not None:
-            conn.execute(text("DELETE FROM secrets WHERE id = :k"), {"k": mine.secret_id})
-        conn.execute(
-            text("DELETE FROM spaces WHERE id = :sp AND NOT EXISTS (SELECT 1 FROM sources WHERE space_id = :sp)"),
-            {"sp": space},
-        )
+        collection = remove_personal(conn, state, mine.id, mine.secret_id)
         record(conn, user.org_id, "drive.disconnect", actor=user.user_id, target_type="source", target_id=str(mine.id))
     state.vectors.delete_where(collection, user.org_id, "source_id", mine.id)
     return Response(status_code=204)

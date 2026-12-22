@@ -11,12 +11,14 @@ members = [
     "universal-rag-engine",
     "urag-api",
     "urag-connector-google-drive",
+    "urag-connector-imap",
     "urag-connector-local-files",
     "urag-connector-mfiles",
     "urag-connector-microsoft365",
     "urag-connector-notion",
     "urag-connector-simulator",
     "urag-connector-slack",
+    "urag-connector-webdav",
     "urag-connectors-base",
     "urag-core",
     "urag-desktop",
@@ -1655,11 +1657,13 @@ source = { virtual = "." }
 dependencies = [
     { name = "urag-api" },
     { name = "urag-connector-google-drive" },
+    { name = "urag-connector-imap" },
     { name = "urag-connector-local-files" },
     { name = "urag-connector-mfiles" },
     { name = "urag-connector-microsoft365" },
     { name = "urag-connector-notion" },
     { name = "urag-connector-slack" },
+    { name = "urag-connector-webdav" },
     { name = "urag-connectors-base" },
     { name = "urag-core" },
     { name = "urag-desktop" },
@@ -1680,11 +1684,13 @@ dev = [
 requires-dist = [
     { name = "urag-api", editable = "services/api" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
+    { name = "urag-connector-imap", editable = "connectors/imap" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-mfiles", editable = "connectors/mfiles" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connector-notion", editable = "connectors/notion" },
     { name = "urag-connector-slack", editable = "connectors/slack" },
+    { name = "urag-connector-webdav", editable = "connectors/webdav" },
     { name = "urag-connectors-base", editable = "connectors/base" },
     { name = "urag-core", editable = "core" },
     { name = "urag-desktop", editable = "services/desktop" },
@@ -1711,11 +1717,13 @@ dependencies = [
     { name = "python-docx" },
     { name = "reportlab" },
     { name = "urag-connector-google-drive" },
+    { name = "urag-connector-imap" },
     { name = "urag-connector-local-files" },
     { name = "urag-connector-mfiles" },
     { name = "urag-connector-microsoft365" },
     { name = "urag-connector-notion" },
     { name = "urag-connector-slack" },
+    { name = "urag-connector-webdav" },
     { name = "urag-core" },
     { name = "uvicorn" },
 ]
@@ -1727,11 +1735,13 @@ requires-dist = [
     { name = "python-docx", specifier = ">=1.1" },
     { name = "reportlab", specifier = ">=4.2" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
+    { name = "urag-connector-imap", editable = "connectors/imap" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-mfiles", editable = "connectors/mfiles" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connector-notion", editable = "connectors/notion" },
     { name = "urag-connector-slack", editable = "connectors/slack" },
+    { name = "urag-connector-webdav", editable = "connectors/webdav" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
@@ -1752,6 +1762,17 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "urag-connectors-base", editable = "connectors/base" },
 ]
+
+[[package]]
+name = "urag-connector-imap"
+version = "0.1.0"
+source = { editable = "connectors/imap" }
+dependencies = [
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "urag-connectors-base", editable = "connectors/base" }]
 
 [[package]]
 name = "urag-connector-local-files"
@@ -1826,6 +1847,21 @@ requires-dist = [{ name = "urag-connectors-base", editable = "connectors/base" }
 name = "urag-connector-slack"
 version = "0.1.0"
 source = { editable = "connectors/slack" }
+dependencies = [
+    { name = "httpx" },
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "urag-connectors-base", editable = "connectors/base" },
+]
+
+[[package]]
+name = "urag-connector-webdav"
+version = "0.1.0"
+source = { editable = "connectors/webdav" }
 dependencies = [
     { name = "httpx" },
     { name = "urag-connectors-base" },
@@ -1918,22 +1954,26 @@ version = "0.1.0"
 source = { editable = "services/worker" }
 dependencies = [
     { name = "urag-connector-google-drive" },
+    { name = "urag-connector-imap" },
     { name = "urag-connector-local-files" },
     { name = "urag-connector-mfiles" },
     { name = "urag-connector-microsoft365" },
     { name = "urag-connector-notion" },
     { name = "urag-connector-slack" },
+    { name = "urag-connector-webdav" },
     { name = "urag-core" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
+    { name = "urag-connector-imap", editable = "connectors/imap" },
     { name = "urag-connector-local-files", editable = "connectors/local_files" },
     { name = "urag-connector-mfiles", editable = "connectors/mfiles" },
     { name = "urag-connector-microsoft365", editable = "connectors/microsoft365" },
     { name = "urag-connector-notion", editable = "connectors/notion" },
     { name = "urag-connector-slack", editable = "connectors/slack" },
+    { name = "urag-connector-webdav", editable = "connectors/webdav" },
     { name = "urag-core", editable = "core" },
 ]
 

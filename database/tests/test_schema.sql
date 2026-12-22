@@ -564,4 +564,22 @@ UPDATE sources SET last_sync_at = now() - interval '16 minutes' WHERE name = 'Co
 SELECT pg_temp.check((SELECT d.full_sync FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
     WHERE s.name = 'Coffre M-Files synchronisé') IS FALSE, 'M-Files : incrémentale après 15 minutes, contrôle complet quotidien');
 
+-- §27 Boîte mail et Nextcloud (ADR-0092)
+INSERT INTO sources (org_id, space_id, name, kind, config) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'Boîte du secrétariat', 'imap',
+   '{"address": "secretariat@exemple.test"}'),
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'Nuage de l''équipe', 'webdav',
+   '{"url": "https://cloud.exemple.test", "login": "equipe"}');
+CREATE TEMP VIEW dues_27 AS SELECT s.name FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+  WHERE s.kind::text IN ('imap', 'webdav');
+SELECT pg_temp.check((SELECT count(*) FROM dues_27) = 2, 'boîte mail et Nextcloud : synchronisés par défaut');
+UPDATE sources SET last_sync_at = now() - interval '10 minutes', last_full_sync_at = now() WHERE kind::text IN ('imap', 'webdav');
+SELECT pg_temp.check((SELECT count(*) FROM dues_27) = 0, 'boîte mail : pas avant 15 minutes ; Nextcloud : pas avant 30');
+UPDATE sources SET last_sync_at = now() - interval '16 minutes' WHERE kind::text IN ('imap', 'webdav');
+SELECT pg_temp.check((SELECT string_agg(name, ',') FROM dues_27) = 'Boîte du secrétariat', 'boîte mail relue après 15 minutes, Nextcloud pas encore');
+UPDATE sources SET last_sync_at = now() - interval '31 minutes' WHERE kind::text IN ('imap', 'webdav');
+SELECT pg_temp.check((SELECT count(*) FROM dues_27) = 2, 'Nextcloud relu après 30 minutes');
+UPDATE sources SET status = 'error' WHERE name = 'Boîte du secrétariat';
+SELECT pg_temp.check((SELECT string_agg(name, ',') FROM dues_27) = 'Nuage de l''équipe', 'mot de passe refusé : plus aucun essai avant de nouveaux identifiants');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

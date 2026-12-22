@@ -3,6 +3,7 @@ import { useRef, type FormEvent } from "react";
 import { API, api, post, put } from "../api";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
+import { SharedAccountForm } from "./SharedAccountForm";
 
 const s = t.sources;
 
@@ -40,7 +41,7 @@ type Detail = {
   handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
-type Kind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack" | "mfiles";
+export type SourceKind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack" | "mfiles" | "imap" | "webdav";
 
 const toLines = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -73,7 +74,7 @@ export function SourceForm({
   onCancel,
 }: {
   sourceId: string | null;
-  kind?: Kind;
+  kind?: SourceKind;
   allowedRoots: string[];
   onDone: (message: string) => void;
   onCancel: () => void;
@@ -348,6 +349,10 @@ export function SourceForm({
 
   if (sourceId && !detail.data) return null;
   const d = detail.data;
+  if (kind === "imap" || kind === "webdav") {
+    if (!spaces.data) return null;
+    return <SharedAccountForm kind={kind} sourceId={sourceId} detail={d} spaces={spaces.data.items} onDone={onDone} onCancel={onCancel} />;
+  }
 
   const title = d
     ? s.formEdit(d.name)

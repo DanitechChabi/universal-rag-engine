@@ -5,10 +5,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, del, raw } from "../api";
 import { androidBridge, nativeScanner, onAndroidEvent, takePendingScan } from "../android";
 import { useAuth, ORG_ADMIN } from "../auth";
+import { ConnectorLogo } from "../components/Connectors";
 import { DesktopOnlyCard } from "../components/DesktopOnly";
-import { IconCamera, IconDrive, IconTrash, IconUpload } from "../components/icons";
+import { IconCamera, IconTrash, IconUpload } from "../components/icons";
 import { OpenUploads } from "../components/OpenUploads";
 import { UpcomingDeadlines } from "../components/PaperCard";
+import { ChatSummary, type ChatResult } from "../components/PersonalAccounts";
 import { ScanSheet } from "../components/ScanSheet";
 import { LoadError, Status } from "../components/ui";
 import { t } from "../i18n";
@@ -36,6 +38,31 @@ function size(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 }
 
+/** Vos papiers sont aussi ailleurs : un geste vers la boîte mail, le Nextcloud, WhatsApp ou le Drive. */
+function Elsewhere({ drive }: { drive: boolean }) {
+  const places = [
+    { kind: "imap", to: "/parametres?section=connecteurs&compte=imap" },
+    { kind: "whatsapp", to: "/parametres?section=connecteurs&compte=whatsapp" },
+    { kind: "webdav", to: "/parametres?section=connecteurs&compte=webdav" },
+    ...(drive ? [{ kind: "google_drive", to: "/parametres?section=connecteurs#drive" }] : []),
+  ];
+  return (
+    <section className="elsewhere" aria-labelledby="elsewhere-title">
+      <h2 id="elsewhere-title">{m.elsewhere}</h2>
+      <ul>
+        {places.map((x) => (
+          <li key={x.kind}>
+            <Link to={x.to}>
+              <ConnectorLogo kind={x.kind} size="sm" />
+              {t.kinds[x.kind]}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** « Mes documents » (ADR-0038) : dépôt personnel, visible de la seule personne. */
 export function MyDocuments() {
   const qc = useQueryClient();
@@ -43,6 +70,7 @@ export function MyDocuments() {
   const desktopOnly = !!me?.demo && !can(...ORG_ADMIN); // démonstration publique (ADR-0047)
   const input = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [chat, setChat] = useState<ChatResult | null>(null); // discussion WhatsApp qui vient d'être ajoutée
   const [sending, setSending] = useState(false);
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -123,7 +151,9 @@ export function MyDocuments() {
   /** Dépose un fichier ; vrai si accepté. */
   async function upload(file: File): Promise<boolean> {
     if (!d) return false;
-    if (file.size > d.max_size_mb * 1024 * 1024) {
+    // Une discussion WhatsApp exportée (archive) porte surtout des photos, laissées de côté : plus de place.
+    const limit = d.max_size_mb * (/\.zip$/i.test(file.name) ? 4 : 1);
+    if (file.size > limit * 1024 * 1024) {
       setNotice({ tone: "error", text: `${file.name} : ${m.limits(d.formats.join(", ").toUpperCase(), d.max_size_mb)}` });
       return false;
     }
@@ -133,8 +163,9 @@ export function MyDocuments() {
         body: file,
         headers: { "Content-Type": "application/octet-stream" },
       });
-      const { name } = (await r.json()) as { name: string };
-      setNotice({ tone: "ok", text: m.sent(name) });
+      const { name, chat } = (await r.json()) as { name: string; chat?: ChatResult };
+      setChat(chat ?? null);
+      setNotice(chat ? null : { tone: "ok", text: m.sent(name) });
       return true;
     } catch (e) {
       setNotice({ tone: "error", text: e instanceof ApiError ? e.message : String(e) });
@@ -219,6 +250,7 @@ export function MyDocuments() {
                 {notice.text}
               </div>
             )}
+            {chat && <ChatSummary chat={chat} />}
             {d.enabled && (
               <div
                 className={`upload-zone ${over ? "over" : ""} ${full ? "full" : ""}`}
@@ -240,7 +272,7 @@ export function MyDocuments() {
                       ref={input}
                       id="upload-input"
                       type="file"
-                      accept={`${accept},image/*`}
+                      accept={`${accept},.zip,image/*`}
                       multiple
                       hidden
                       onChange={(e) => void sendFiles(Array.from(e.currentTarget.files ?? []))}
@@ -300,22 +332,7 @@ export function MyDocuments() {
           {scanning !== null && d.enabled && !full && (
             <ScanSheet initial={scanning} maxSizeMb={d.max_size_mb} onSend={upload} onClose={() => setScanning(null)} />
           )}
-          {drive.data?.available && (
-            <section className="card card-pad drive-row" aria-label={m.driveTitle}>
-              <span className="drive-ico" aria-hidden>
-                <IconDrive />
-              </span>
-              <div>
-                <strong>{m.driveTitle}</strong>
-                <p className="small muted">
-                  {drive.data.connected ? m.driveOn(drive.data.connected.documents) : m.driveOff}
-                </p>
-              </div>
-              <Link className={`btn ${drive.data.connected ? "" : "btn-primary"}`} to="/parametres?section=connecteurs#drive">
-                {drive.data.connected ? m.driveManage : m.driveConnect}
-              </Link>
-            </section>
-          )}
+          <Elsewhere drive={!!drive.data && (drive.data.available || !!drive.data.connected)} />
           {desktopOnly && d.naming_rule && d.items.length > 0 && (
             <DesktopOnlyCard label={t.desktopOnly.renaming} why={t.desktopOnly.renamingWhy} />
           )}

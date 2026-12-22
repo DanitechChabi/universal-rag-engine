@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.audit import record
 from urag_core.licensing import LicenseError, LicenseState, shop_public_key, state_from, vendor_public_key, verify
+from urag_core.sources import personal_sql
 
 from ..deps import ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
@@ -19,12 +20,9 @@ from ..state import AppState
 router = APIRouter(tags=["administration"])
 
 
-# Sources comptées par la licence : les Drive personnels des utilisateurs n'en font pas partie (ADR-0032).
-# Sources personnelles (Drive personnel, « Mes documents ») hors limite de la licence (ADR-0032, ADR-0038).
-COUNTED_SOURCES = (
-    "SELECT count(*) FROM sources WHERE NOT (kind = 'google_drive' AND config->>'mode' = 'personal')"
-    " AND kind <> 'user_upload'"
-)
+# Sources comptées par la licence : les sources personnelles (Drive, boîte mail, Nextcloud, « Mes
+# documents ») n'en font pas partie (ADR-0032, ADR-0038, ADR-0092).
+COUNTED_SOURCES = f"SELECT count(*) FROM sources s WHERE NOT {personal_sql()}"
 
 
 def current_license(conn) -> LicenseState:
