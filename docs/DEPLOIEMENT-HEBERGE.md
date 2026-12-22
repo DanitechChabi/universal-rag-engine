@@ -103,6 +103,7 @@ Google Workspace ; avec un simple compte Gmail, utiliser « Mon Google Drive » 
 | `URAG_ORG_NAME` | nom de l'organisation créée au premier démarrage | `Ragoria` |
 | `URAG_PUBLIC_URL` | adresse publique https (sinon `ALTARE_URL`) ; avec le relais, `https://ragoria-demo.vercel.app` | — |
 | `URAG_CONNECT_NOTION_CLIENT_ID`, `…_SECRET` (et `MICROSOFT365`, `GOOGLE_DRIVE`) | applications des connecteurs en un clic pour toute l'installation (facultatif : l'administrateur peut les saisir dans Administration → Connexion) | — |
+| `URAG_SHARE_SITE` | page de lecture des sites partagés par un lien (ADR-0101) ; vide : partage éteint | `https://ragoria-partage.vercel.app` |
 | `URAG_RERANK_BACKEND` | reclassement des passages (`onnx`) : 11 s par recherche sur 1,25 CPU | `none` |
 | `URAG_OCR_ENGINE` | OCR des pages scannées | `tesseract` |
 | `URAG_OCR_THREADS` | pages scannées lues en même temps (selon le quota de CPU, au plus 4) | automatique |

@@ -34,7 +34,7 @@ au cinquième contrôle, environ une minute après l'arrêt. C'est le délai du 
 | Python, unitaires | 402 réussis, 5 ignorés (PostgreSQL embarqué, lancement en root) |
 | Python, intégration | 243 réussis, 1 ignoré (pas de modèle local) ; 2 essais corrigés puis rejoués, voir plus bas |
 | Interface, unitaires | 146 réussis |
-| Parcours dans le navigateur | 81 réussis, dont 2 nouveaux pour le partage, avec le vrai code de la passerelle et la vraie page de lecture |
+| Parcours dans le navigateur | 82 réussis, dont 3 nouveaux pour le partage, avec le vrai code de la passerelle et la vraie page de lecture |
 | Passerelle ; page de lecture ; site ; Windows (Rust) | 40 ; 6 ; 33 ; 4 réussis |
 | Schéma de la base, licences | passés |
 
@@ -46,6 +46,7 @@ au cinquième contrôle, environ une minute après l'arrêt. C'est le délai du 
 | Une demande servait de titre : « Crée un site web sur les congés » | Le titre est le sujet : « Les congés » |
 | Deux alertes rouges sur le menu fourni par Ragoria quand la page n'a pas d'en-tête | Ce code n'est plus signalé |
 | La page demandait de compléter « année actuelle » | L'année est écrite |
+| Échap fermait aussi l'aperçu placé derrière le partage | Seul le panneau du dessus se ferme |
 | Un essai de partage prenait le document d'une autre organisation quand les suites tournent ensemble | Essai limité à son organisation |
 | L'essai du compte de démonstration ignorait le partage ouvert à tous | Essai mis à jour |
 

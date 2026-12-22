@@ -128,3 +128,23 @@ test("partage : fermé aux utilisateurs au départ, ouvert puis refermé par l'a
   await card.getByText("Les administrateurs", { exact: true }).click();
   await context.close();
 });
+
+test("partage depuis l'aperçu : la palette choisie part avec la page, Échap ne ferme que le partage", async ({ page, browser }) => {
+  await login(page, "admin");
+  const answer = await askSite(page);
+  await answer.getByRole("button", { name: "Voir le résultat" }).click();
+  const preview = page.getByRole("dialog").first();
+  await preview.locator('.pv-palette input[type="color"]').first().fill("#0a6b4f");
+  await preview.locator("> .agent-editor-panel > .agent-editor-foot").getByRole("button", { name: "Partager", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Partager par un lien" });
+  await panel.getByRole("button", { name: "Créer le lien" }).click();
+  const url = await panel.getByLabel("Lien de la page").inputValue();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(preview).toBeVisible();
+  const seen = await open(browser, url);
+  const inside = seen.page.frameLocator("#page");
+  await expect(inside.getByRole("heading", { name: "Notre règlement" })).toBeVisible();
+  expect(await inside.locator("html").innerHTML()).toContain("rgb(10, 107, 79)");
+  await seen.close();
+});

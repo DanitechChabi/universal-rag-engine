@@ -47,6 +47,7 @@ export function Panel({
       className={`agent-editor ${className} ${closing ? "is-closing" : ""}`}
       aria-label={label}
       onCancel={(e) => {
+        if (e.target !== ref.current) return; // Échap dans un panneau ouvert par-dessus : lui seul se ferme
         e.preventDefault();
         onRequestClose();
       }}
