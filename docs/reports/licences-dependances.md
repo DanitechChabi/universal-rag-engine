@@ -3,7 +3,7 @@
 Généré par `tools/verifier_licences.py` (ne pas modifier à la main). Explications et
 obligations : `docs/LICENCES.md`.
 
-95 dépendances ; 4 sous copyleft faible ; 0 refusées ou inconnues.
+100 dépendances ; 4 sous copyleft faible ; 0 refusées ou inconnues.
 
 | Écosystème | Paquet | Version | Licence | Classe |
 |---|---|---|---|---|
@@ -58,12 +58,17 @@ obligations : `docs/LICENCES.md`.
 | Python | lxml | 6.1.3 | BSD-3-Clause | permissive |
 | Python | Mako | 1.4.3 | MIT | permissive |
 | Python | MarkupSafe | 3.0.4 | BSD-3-Clause | permissive |
+| Python | mfiles-grpc | 26.11.0 | MIT | permissive |
 | Python | numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | permissive |
 | Python | omegaconf | 2.4.0 | BSD License | permissive |
 | Python | onnxruntime | 1.32.0 | MIT License | permissive |
 | Python | opencv-python-headless | 5.1.0.95 | Apache Software License | permissive |
 | Python | openpyxl | 3.1.5 | MIT License | permissive |
 | Python | opentelemetry-api | 1.45.2 | Apache-2.0 | permissive |
+| Python | openvino | 2026.5.1 | Apache-2.0 | permissive |
+| Python | openvino-genai | 2026.5.1.0 | Apache-2.0 | permissive |
+| Python | openvino-telemetry | 2026.5.1 | Apache-2.0 | permissive |
+| Python | openvino-tokenizers | 2026.5.1.0 | Apache-2.0 | permissive |
 | Python | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | permissive |
 | Python | pillow | 13.0.0 | MIT-CMU | permissive |
 | Python | portalocker | 3.2.0 | BSD-3-Clause | permissive |

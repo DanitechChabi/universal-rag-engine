@@ -39,6 +39,9 @@ pour des gens lambda ». Une relecture complète a montré l'inverse sur plusieu
 9. **Sauvegarde chaque semaine**, trois copies gardées. Si la base ne s'ouvre plus, l'écran de démarrage propose
    de remettre la dernière, avec sa date ; la base abîmée est mise de côté, jamais effacée.
 10. **Les réglages de la fenêtre s'appliquent à l'instant**, et un refus de Windows remet l'interrupteur à sa place.
+11. **L'IA en ligne ne répond plus** (connexion coupée, questions du jour épuisées) et celle de l'ordinateur n'est pas
+    installée : elle est proposée sous le message d'erreur. L'installation avance sur place, puis « Reposer ma question »
+    reprend là où la personne s'était arrêtée. Muet si l'ordinateur n'a pas assez de mémoire.
 
 ## Touche propre à Ragoria
 

@@ -456,6 +456,8 @@ test("réponses plus longues : plancher dans la place laissée par la limite par
   assert.equal(jetonsReponse(1000, 15000, r), 8000 - 5000 - 300); // longs extraits : ce qui reste de place
   assert.equal(jetonsReponse(1000, 30000, r), 1000); // plus de place : jamais moins qu'avant
   assert.equal(jetonsReponse(6000, 3000, r), 4096); // borne haute
+});
+
 test("indicateur de quota : questions restantes lues sans rien compter, et données à chaque réponse ou refus", async () => {
   const store = memoire();
   const e = env({ ESSAI_QUESTIONS_PAR_JOUR: "3" });

@@ -20,7 +20,7 @@ export const t = typeset({
     sessionError: "Ouverture impossible : le service local ne répond pas. Redémarrez-le depuis l'icône de la zone de notification.",
     browse: "Parcourir…",
     noModel:
-      "Aucun modèle de réponse ne répond sur ce poste. Installez Ollama (ollama.com, gratuit) puis relancez Ragoria, ou configurez un fournisseur externe dans Administration → IA.",
+      "Aucune IA ne peut répondre pour l'instant. Vérifiez votre connexion Internet, puis réessayez.",
     cardTitle: "La fenêtre Ragoria",
     cardIntro: "Vos documents et tout ce que Ragoria en a lu restent sur cet ordinateur, dans votre session Windows.",
     optionsLabel: "Réglages de la fenêtre",
@@ -2265,6 +2265,17 @@ export const t = typeset({
     lastError: "Dernière erreur",
     jobKinds: { sync_source: "Synchronisation", ingest_document: "Indexation d'un document", restore_vectors: "Remise en place d'un document" } as Record<string, string>,
     jobStatus: { queued: "En attente", running: "En cours", succeeded: "Réussie", failed: "Échec", cancelled: "Annulée" } as Record<string, string>,
+  },
+  localOffer: {
+    title: "Ragoria peut aussi répondre sans Internet",
+    text: "Installez une fois l'IA de cet ordinateur : elle prendra le relais dès que l'IA en ligne ne répond pas. Ses réponses sont moins fines, mais rien ne sort d'ici.",
+    later: "Il suffit d'installer une fois l'IA de cet ordinateur. Internet est nécessaire pour ce téléchargement : revenez dès que la connexion est là.",
+    more: "En savoir plus",
+    downloading: "Installation de l'IA de cet ordinateur",
+    testing: "Dernière vérification sur cet ordinateur…",
+    ready: "L'IA de cet ordinateur est prête",
+    readyText: "Elle peut répondre à la question que vous venez de poser.",
+    ask: "Reposer ma question",
   },
   aiChoice: {
     title: "Qui répond à vos questions ?",

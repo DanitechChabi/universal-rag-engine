@@ -105,7 +105,10 @@ Rien sous AGPL ni SSPL. Ces mentions figurent dans l'écran « À propos » de l
    autonome (python-build-standalone, PSF-2.0 et licences des bibliothèques jointes), Tauri et
    ses greffons officiels (MIT ou Apache-2.0), WebView2 (composant Windows, installé par le
    programme d'amorçage de Microsoft). IA de cet ordinateur : `openvino`, `openvino-genai`, `openvino-tokenizers` et
-   `openvino-telemetry` (Apache-2.0 d'après leurs métadonnées). Aucun composant AGPL/SSPL. Les textes de licence de
+   `openvino-telemetry` (Apache-2.0 d'après leurs métadonnées). La notice de oneTBB, livré avec OpenVINO, cite un
+   correctif pour libstdc++ sous GPL 3.0 **avec l'exception GCC Runtime Library 3.1**, qui permet la livraison dans un
+   logiciel propriétaire. Relevé dans le paquet Linux ; à relire dans le paquet Windows avant la vente. Aucun composant
+   AGPL/SSPL. Les textes de licence de
    `pgsql/share` et de Python sont livrés tels quels dans l'installateur.
 4. Licence de notre propre logiciel et contrat de licence client : à décider par le porteur du
    projet (hors de ce document).

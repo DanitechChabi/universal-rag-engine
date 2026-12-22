@@ -159,3 +159,38 @@ test("« Cet ordinateur » : l'état, la réparation, la sauvegarde et les régl
   await expect(demarrage).toBeChecked(); // un refus ne laisse jamais croire que c'est fait
   await expect(page.getByText("Mot de passe", { exact: true })).toHaveCount(0); // la session Windows en tient lieu
 });
+
+test("IA en ligne muette : l'IA de l'ordinateur s'installe sous l'erreur, puis reprend la question", async ({ page }) => {
+  await ordinateur(page);
+  const model = { id: "legere", size: 1_200_000_000, done: 0, right: 7, memory: 6e9, fits: true };
+  const ai = { available: true, state: "absent", message: null, pct: null as number | null, model: null as string | null, speed: null, memory: 8e9, recommended: "legere", choices: [model] };
+  await page.route("**/api/v1/admin/ai/local", (route) => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ model: "legere" });
+      Object.assign(ai, { state: "downloading", pct: 42 });
+      return route.fulfill({ status: 202, json: ai });
+    }
+    return route.fulfill({ json: ai });
+  });
+  let asked = 0;
+  await page.route("**/api/v1/chat", (route) => {
+    asked++;
+    if (asked > 1) return route.continue();
+    const data = { code: "ai.unavailable", detail: "", message: "Vos questions du jour sont épuisées." };
+    return route.fulfill({ contentType: "text/event-stream", body: `event: error\ndata: ${JSON.stringify(data)}\n\n` });
+  });
+  await page.goto("/");
+  const box = page.getByRole("textbox", { name: /Posez votre question/ });
+  await box.fill("Quel est le montant du loyer ?");
+  await box.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("Vos questions du jour sont épuisées."); // aucun renvoi vers un administrateur
+  const offer = page.getByRole("region", { name: "Ragoria peut aussi répondre sans Internet" });
+  await expect(offer.getByRole("link", { name: "En savoir plus" })).toBeVisible();
+  await offer.getByRole("button", { name: /Installer \(1,2\sGo\)/ }).click();
+  await expect(offer.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "42");
+  Object.assign(ai, { state: "ready", model: "legere", pct: 100 });
+  await offer.getByRole("button", { name: "Reposer ma question" }).click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(offer).toHaveCount(0);
+  expect(asked).toBe(2);
+});

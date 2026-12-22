@@ -1,9 +1,9 @@
 """Contrôle des licences des dépendances livrées (cahier des charges, livrable 29 ; CLAUDE.md).
 
-Dépendances **livrées** seulement : paquets Python de production de l'API et du worker (d'après
-uv.lock, sans les outils de développement) et paquets JavaScript intégrés à l'interface
-construite (`pnpm licenses list --prod`). Les licences sont lues dans les métadonnées des
-paquets installés.
+Dépendances **livrées** seulement : paquets Python de production de l'API, du worker et de l'application Windows
+avec son IA locale (d'après uv.lock, sans les outils de développement), et paquets JavaScript intégrés à
+l'interface construite (`pnpm licenses list --prod`). Les licences sont lues dans les métadonnées des paquets
+installés.
 
 - permissives (MIT, BSD, Apache…) : acceptées ;
 - copyleft faible (LGPL, MPL) : acceptées, listées à part (bibliothèques non modifiées,
@@ -27,7 +27,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ("urag-api", "urag-worker")
+PACKAGES = ("urag-api", "urag-worker", "urag-desktop")
+EXTRAS = ("local-ai",)  # livrées dans l'installateur Windows seulement (ADR-0094)
 OWN = {"urag-api", "urag-worker", "urag-core", "urag-connectors-base", "urag-connector-local-files"}
 
 FORBIDDEN = re.compile(
@@ -41,8 +42,14 @@ PERMISSIVE = re.compile(
     r"MIT|BSD|Apache|ISC|PSF|Python Software Foundation|Zlib|0BSD|CC0|Unlicense|HPND|Public Domain|OFL",
     re.IGNORECASE,
 )
-# Métadonnées incomplètes : licence vérifiée à la main dans le dépôt du projet.
-EXCEPTIONS: dict[str, str] = {}
+# Licence vérifiée à la main : métadonnées incomplètes, ou paquet absent de l'environnement de développement (les
+# paquets OpenVINO ne sont installés que par l'installateur ; licence lue dans les paquets publiés, version 2026.5.1).
+EXCEPTIONS: dict[str, str] = {
+    "openvino": "Apache-2.0",
+    "openvino-genai": "Apache-2.0",
+    "openvino-telemetry": "Apache-2.0",
+    "openvino-tokenizers": "Apache-2.0",
+}
 
 
 def classify(text: str) -> str:
@@ -70,6 +77,8 @@ def python_rows() -> list[dict]:
     ]
     for p in PACKAGES:
         args += ["--package", p]
+    for e in EXTRAS:
+        args += ["--extra", e]
     # Commandes fixes (uv, pnpm), sans entrée extérieure.
     out = subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True).stdout  # noqa: S603
     from packaging.markers import Marker
@@ -96,7 +105,13 @@ def python_rows() -> list[dict]:
             meta = md.metadata(name)
         except md.PackageNotFoundError:
             rows.append(
-                {"ecosysteme": "Python", "nom": name, "version": "?", "licence": "non installé", "classe": "inconnue"}
+                {
+                    "ecosysteme": "Python",
+                    "nom": name,
+                    "version": version,
+                    "licence": "non installé",
+                    "classe": "inconnue",
+                }
             )
             continue
         classifiers = [

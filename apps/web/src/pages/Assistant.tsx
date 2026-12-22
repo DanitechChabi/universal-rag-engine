@@ -54,6 +54,7 @@ import { PaperAlert, PaperCard, UpcomingDeadlines } from "../components/PaperCar
 import { ScanSheet } from "../components/ScanSheet";
 import { OpenUploads } from "../components/OpenUploads";
 import { GettingStarted } from "../components/GettingStarted";
+import { LocalAiOffer } from "../components/LocalAiOffer";
 import { MyFolders, useFirstFolders } from "../components/MyFolders";
 import { Tour, tourSeen } from "../components/Tour";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
@@ -86,6 +87,7 @@ type Turn = {
   periods?: string[];
   status: "streaming" | "done" | "stopped" | "error";
   error?: string;
+  aiDown?: boolean; // aucune IA n'a pu répondre : l'application Windows propose celle de l'ordinateur
   messageId?: string;
   unread?: number;
   incomplete?: boolean; // génération arrêtée par la limite de longueur (« done ».reponse_incomplete)
@@ -609,18 +611,19 @@ export function Assistant() {
               if (ev.data.quota_ia) queryClient.setQueryData(["chat-quota"], { quota: ev.data.quota_ia });
               patch(key, {
                 status: "error",
+                aiDown: !["versions.unavailable", "search.busy", "server.error"].includes(ev.data.code ?? ""),
                 // La passerelle Archivexa donne la raison en clair (quota du jour, essai terminé…) : on l'affiche.
                 error:
                   ev.data.code === "versions.unavailable"
                     ? ev.data.detail
                     : ev.data.code === "ai.policy"
-                    ? a.noModel
+                    ? isDesktop() ? t.desktop.noModel : a.noModel
                     : ev.data.code === "search.busy"
                       ? a.busy
                       : ev.data.code === "server.error"
                         ? a.serverError
                       : ev.data.message
-                        ? `${ev.data.message} ${a.unavailableHint}`
+                        ? isDesktop() ? ev.data.message : `${ev.data.message} ${a.unavailableHint}`
                         : isDesktop()
                           ? t.desktop.noModel
                           : a.unavailable,
@@ -2057,6 +2060,7 @@ function Answer({
         )}
         {turn.status === "stopped" && <div className="alert alert-warn small">{a.stopped}</div>}
         {turn.status === "error" && <div className="alert alert-error small" role="alert">{turn.error}</div>}
+        {turn.status === "error" && turn.aiDown && isDesktop() && <LocalAiOffer onRetry={onRetry} />}
         {done && turn.incomplete && (
           <div className="alert alert-warn small" role="note">
             {a.incomplete}
