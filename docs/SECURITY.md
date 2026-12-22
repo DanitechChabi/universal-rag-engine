@@ -52,7 +52,8 @@ d'indexation des documents (écran Documents), pas leur contenu.
   `sp:<espace>` **seulement si** la source est configurée pour hériter de
   l'espace (`inherit_space_access`). Par défaut : aucune clé, document invisible
   jusqu'à décision de l'administrateur.
-- **M-Files** : les droits sont lus depuis la source et traduits en clés
+- **M-Files** (ADR-0085) : M-Files donne lui-même la liste des utilisateurs qui voient chaque document
+  (`GetEffectivePermissions`), traduite en clés `xu:` ; revérifiée à chaque question. Les droits sont lus depuis la source et traduits en clés
   `xu:` / `xg:`. Si une partie des droits ne peut pas être traduite fidèlement
   (permission dépendant de métadonnées non résolue, refus explicite, objet
   inaccessible au compte technique), le document passe en `acl_status =

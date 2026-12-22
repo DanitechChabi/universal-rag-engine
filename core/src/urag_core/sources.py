@@ -66,4 +66,25 @@ def open_connector(
     """Instancie le connecteur de la source avec sa configuration et ses identifiants déchiffrés."""
     cls = load_connector_class(kind)
     secrets = load_source_secret(conn, org_id, source_id, secret_id)
-    return cls(dict(config), secrets) if secrets else cls(dict(config))
+    connector = cls(dict(config), secrets) if secrets else cls(dict(config))
+    connector.refresh_secrets = _refresher(conn.engine, org_id, source_id)
+    return connector
+
+
+def _refresher(engine: Any, org_id: uuid.UUID, source_id: uuid.UUID) -> Any:
+    """Renouvellement d'identifiants sous verrou, enregistré dans une transaction à part (ADR-0085) :
+    le nouveau jeton est sauvegardé même si la transaction de l'appelant est ensuite annulée, et deux
+    processus ne renouvellent jamais le même jeton en même temps."""
+
+    def run(update: Any) -> dict[str, Any]:
+        with engine.begin() as c:
+            c.execute(text("SELECT set_config('urag.org_id', :o, true)"), {"o": str(org_id)})
+            c.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"source-secret:{source_id}"})
+            secret_id = c.execute(text("SELECT secret_id FROM sources WHERE id = :s"), {"s": source_id}).scalar()
+            current = load_source_secret(c, org_id, source_id, secret_id) or {}
+            new = update(dict(current))
+            if new != current:
+                store_source_secret(c, org_id, source_id, new)
+            return new
+
+    return run

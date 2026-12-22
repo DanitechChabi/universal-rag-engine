@@ -1130,7 +1130,7 @@ export const t = {
       microsoft365: { name: "SharePoint / OneDrive", desc: "Sites SharePoint et OneDrive de Microsoft 365, droits de l'annuaire Entra.", add: "Ajouter SharePoint / OneDrive" },
       notion: { name: "Notion", desc: "Pages et sous-pages d'un wiki Notion ; blocs synchronisés lus une seule fois.", add: "Ajouter Notion" },
       slack: { name: "Slack", desc: "Canaux où l'application est invitée, fils compris. Un canal privé reste privé.", add: "Ajouter Slack" },
-      mfiles: { name: "M-Files", desc: "Coffres M-Files et leurs droits. Validation sur un coffre de test en cours.", add: "Ajouter M-Files" },
+      mfiles: { name: "M-Files", desc: "Coffres M-Files : M-Files dit qui voit chaque document, revérifié à chaque question. En attente de validation sur un vrai coffre.", add: "Ajouter M-Files" },
     } as Record<string, { name: string; desc: string; add: string }>,
     freshness: (level: string, minutes: number | null, cadence: number | null) => {
       const ago = minutes === null ? "" : minutes < 1 ? "à l'instant" : minutes < 60 ? `il y a ${minutes} min` : minutes < 1440 ? `il y a ${Math.round(minutes / 60)} h` : `il y a ${Math.round(minutes / 1440)} j`;
@@ -1171,6 +1171,12 @@ export const t = {
       unverified: "Le compte Google utilisé n'a pas d'adresse vérifiée : la connexion est refusée.",
       empty: (svc: string) => `${svc} n'a partagé aucun contenu lisible. Recommencez en choisissant au moins une page ou un site.`,
       error: (svc: string) => `${svc} n'a pas répondu comme prévu. Réessayez ; si cela persiste, consultez le journal d'audit.`,
+      mfilesNoOauth:
+        "Ce coffre M-Files n'a pas de connexion d'entreprise (M-Files Login Service ou Microsoft Entra ID). Utilisez le formulaire avec un compte technique.",
+      mfilesUnreachable: "Le serveur M-Files ne répond pas en TLS à cette adresse. Vérifiez l'adresse et le port (443 pour M-Files Cloud, 7766 sur site).",
+      mfilesAddress: "L'adresse du serveur ou l'identifiant du coffre M-Files n'est pas valide.",
+      mfilesOffline:
+        "La connexion d'entreprise n'a pas donné d'accès renouvelable (autorisation « offline_access »). Demandez à l'administrateur du coffre de l'ajouter, puis recommencez.",
       dismiss: "Fermer",
     },
     apps: {
@@ -1247,6 +1253,41 @@ export const t = {
     notionRootsRequired: "Indiquez au moins une page Notion.",
     notionRights:
       "Notion ne dit pas qui peut lire chaque page : ces documents ne s'ouvrent qu'aux personnes autorisées sur l'espace, et seulement si la case ci-dessous est cochée. Choisissez donc un espace réservé aux bonnes personnes.",
+    formNewMFiles: "Nouvelle source : M-Files",
+    mfilesIntro:
+      "Ragoria lit en lecture seule un coffre M-Files par l'interface officielle de M-Files (gRPC). Chaque fichier devient un document, avec sa classe et ses propriétés. M-Files indique lui-même qui peut voir chaque document, et Ragoria le lui redemande à chaque question.",
+    mfilesNotValidated:
+      "Connecteur en développement : testé contre une simulation fidèle de M-Files, il n'est pas encore validé sur un vrai coffre. Essayez-le d'abord sur un coffre de test.",
+    mfilesOneClick: "Connexion en un clic",
+    mfilesOneClickHelp:
+      "Si votre coffre utilise une connexion d'entreprise (M-Files Login Service ou Microsoft Entra ID), tapez l'adresse du serveur : vous vous connectez sur la page habituelle et Ragoria garde un accès qui se renouvelle seul.",
+    mfilesOneClickGo: "Se connecter à M-Files",
+    mfilesRedirect: "L'administrateur du coffre doit autoriser une fois cette adresse de retour chez le fournisseur d'identité :",
+    mfilesOrManual: "Sinon, remplissez le formulaire ci-dessous avec un compte technique.",
+    mfilesOauthSource: (account: string) =>
+      `Source reliée par la connexion d'entreprise${account ? ` (compte ${account})` : ""}. Pour renouveler l'accès, refaites la connexion en un clic : la même source est mise à jour.`,
+    mfilesAddress: "Adresse du serveur",
+    mfilesAddressHelp: "hôte:port. Sans port : 443 pour M-Files Cloud, 7766 sur site.",
+    mfilesVault: "Identifiant du coffre (GUID)",
+    mfilesVaultOptional: "Identifiant du coffre (facultatif)",
+    mfilesVaultHelp: "Dans M-Files Admin : propriétés du coffre. Avec les accolades.",
+    mfilesAuth: "Type de compte",
+    mfilesAuthMFiles: "Compte M-Files",
+    mfilesAuthWindows: "Compte Windows (domaine)",
+    mfilesDomain: "Domaine Windows (comptes Windows seulement)",
+    mfilesUser: "Compte technique",
+    mfilesUserHelp:
+      "Un compte en lecture qui voit tout le coffre. Avec le droit « gérer les utilisateurs », Ragoria lit aussi les adresses électroniques pour proposer les correspondances.",
+    mfilesPassword: "Mot de passe",
+    mfilesPasswordKept: "Mot de passe enregistré (chiffré). Saisissez-en un seulement pour le remplacer.",
+    mfilesPasswordRequired: "Le mot de passe du compte technique est requis.",
+    mfilesClasses: "Classes à indexer (identifiants, facultatif)",
+    mfilesClassesHelp: "Par exemple 1, 2. Vide : toutes les classes de documents.",
+    mfilesClassesInvalid: "Les classes s'écrivent avec leurs identifiants numériques, séparés par des virgules.",
+    mfilesTls: "Connexion chiffrée (TLS) — à décocher seulement pour un serveur interne sans certificat",
+    mfilesCa: "Certificat de l'autorité interne (PEM, facultatif)",
+    mfilesRights:
+      "Les droits suivent M-Files : un document n'est visible que des personnes à qui M-Files l'ouvre, reconnues par leur adresse électronique (correspondances à confirmer dans « Identités »). Si un droit est retiré dans M-Files, Ragoria le voit dès la question suivante.",
     addSlack: "Ajouter Slack",
     formNewSlack: "Nouvelle source : Slack",
     slackIntro:
@@ -1442,7 +1483,6 @@ export const t = {
       "agent.delete": "Agent supprimé",
       "agent.share": "Agent partagé",
       "conversation.delete": "Conversation supprimée",
-      "conversation.export": "Conversation exportée",
       "conversation.rewind": "Question modifiée",
       "document.rename": "Document renommé",
       "document.rename_revert": "Renommage annulé",

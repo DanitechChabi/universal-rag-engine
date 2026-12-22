@@ -1099,20 +1099,20 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
 $$;
 
 -- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
--- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive et Microsoft 365,
--- 60 min pour Notion et Slack ;
--- contrôle complet une fois par jour (migrations 0015 et 0026, ADR-0032 et ADR-0066).
+-- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive, Microsoft 365 et
+-- M-Files, 60 min pour Notion et Slack ;
+-- contrôle complet une fois par jour (migrations 0015, 0026 et 0034, ADR-0032, ADR-0066 et ADR-0085).
 CREATE FUNCTION urag_sources_due() RETURNS TABLE (org_id uuid, source_id uuid, full_sync boolean)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     SELECT s.org_id, s.id, (s.last_full_sync_at IS NULL OR s.last_full_sync_at < now() - interval '24 hours')
     FROM sources s
     WHERE s.enabled AND s.status <> 'error'
       AND coalesce((s.config->>'sync_minutes')::integer,
-                   CASE WHEN s.kind::text IN ('google_drive', 'microsoft365') THEN 15
+                   CASE WHEN s.kind::text IN ('google_drive', 'microsoft365', 'mfiles') THEN 15
                         WHEN s.kind::text IN ('notion', 'slack') THEN 60 END) > 0
       AND (s.last_sync_at IS NULL OR s.last_sync_at < now() - make_interval(
             mins => coalesce((s.config->>'sync_minutes')::integer,
-                             CASE WHEN s.kind::text IN ('google_drive', 'microsoft365') THEN 15
+                             CASE WHEN s.kind::text IN ('google_drive', 'microsoft365', 'mfiles') THEN 15
                                   WHEN s.kind::text IN ('notion', 'slack') THEN 60 END)))
 $$;
 

@@ -1,7 +1,7 @@
 # Connecteurs — Universal RAG Engine
 
 Statut : **contrat de phase 0**. Aucun connecteur n'est implémenté. Le connecteur
-M-Files ne sera déclaré opérationnel qu'après des tests sur un vrai coffre
+M-Files (développé, ADR-0085) ne sera déclaré opérationnel qu'après des tests sur un vrai coffre
 (directive 27.5).
 
 ---
@@ -177,77 +177,33 @@ produit.
 
 ---
 
-## 4. Connecteur M-Files
+## 4. Connecteur M-Files (ADR-0085)
 
-### 4.1 Ce qui est certain
+**Développé, non déclaré opérationnel** : testé contre un faux serveur gRPC qui répond avec les
+messages du paquet officiel ; il attend une validation sur un vrai coffre (directive 27.5, Q8).
+Tous les appels viennent du paquet officiel `mfiles-grpc` (MIT) et de developer.m-files.com
+(ADR-0085, sources) ; aucun n'est déduit.
 
-M-Files propose plusieurs interfaces officielles de programmation, dont la
-disponibilité dépend de la **version** du serveur et de son **installation** :
-
-- le service web REST (M-Files Web Service) ;
-- l'API COM / .NET (bibliothèque cliente sous Windows) ;
-- une API gRPC dans les versions récentes.
-
-**Aucun point d'accès ni aucune méthode M-Files n'est supposé dans ce document.**
-Le choix de l'interface et la liste exacte des appels seront établis à partir de
-la documentation officielle correspondant à la version du client, puis vérifiés
-sur un coffre de test.
-
-### 4.2 Ce que le connecteur doit couvrir
-
-| Besoin | Remarque |
+| Besoin | Réalisation |
 |---|---|
-| Connexion à un serveur et un coffre ; authentification | compte technique à droits limités en lecture ; TLS |
-| Classes documentaires, sélection de ce qu'il faut indexer | `browse()` + `Scope` |
-| Objets, fichiers (un objet M-Files peut contenir plusieurs fichiers) | chaque fichier → un `SourceDocument` ; identifiant externe = objet + fichier |
-| Métadonnées (propriétés) | normalisées + copie brute dans `source_metadata` |
-| Versions | nouvelle version ⇒ nouvelle `document_versions`, ancienne invalidée |
-| Suppressions, objets détruits ou rendus inaccessibles | `Change(kind="delete")` |
-| Changements incrémentaux | selon les possibilités de l'interface retenue (date de modification, journal) |
-| Droits | listes de contrôle d'accès des objets, listes nommées, **permissions dépendant des métadonnées (pseudo-utilisateurs)**, refus explicites |
-| Utilisateurs et groupes du coffre, appartenances | `list_principals()` ; groupes souvent synchronisés depuis Active Directory |
-| Revérification au moment de la question | `check_access()` si l'interface permet de connaître les droits effectifs d'un utilisateur donné |
+| Connexion | `IRPCLogin.LogIn` : compte M-Files ou Windows (mot de passe chiffré), ou connexion en un clic (extension OAuth du coffre, TLS obligatoire) ; `KeepAlive` ; une reconnexion si la session expire ; jamais de nouvel essai sur identifiants refusés ; `LogOut` à la fermeture |
+| Périmètre | types d'objets (`[0]` : documents) et classes (`classes`, OU par valeur à choix multiple) ; `browse()` liste les classes |
+| Liste | `SearchObjects` paginé par identifiant (tri -102), « non supprimé », puis `GetObjectVersionAndPropertiesOfMultipleObjects` |
+| Documents | un par fichier, identifiant `type-objet-fichier`, version = version de l'objet ; classe, auteur, création et propriétés nommées en métadonnées |
+| Contenu | `DownloadFile_Begin` / `ReadBlock` (4 Mio) / `Stop` ; empreinte MD5 vérifiée |
+| Droits | `GetEffectivePermissions` : M-Files liste qui voit (listes nommées, groupes, pseudo-utilisateurs, refus compris) ; liste vide ou illisible ⇒ `complete=False` |
+| Revérification | `check_access()` à chaque question, sur la version actuelle (`late_check = True`) |
+| Identités | `GetUsersAndUserContainers` ; adresses par `GetUsers` + `GetLogins` si le compte a le droit « gérer les utilisateurs » (sinon correspondances manuelles) |
+| Changements | propriété 21 ≥ repère − 10 min, mémoire des versions vues, repère sur l'horloge du serveur ; objets supprimés si visibles ; contrôle complet quotidien pour le reste |
 
-### 4.3 Stratégie pour les droits
+Configuration : `address`, `vault_guid`, `tls`, `ca_certificate`, `auth` (`mfiles` | `windows` |
+`oauth`), `username`, `domain`, `object_types`, `classes`, `include_extensions`, `max_bytes`,
+`page_size`. Identifiants : `{password}` ou, en un clic, `{refresh_token, client_secret?}`.
 
-1. Lire les droits de chaque objet et les traduire en `AccessEntry`.
-2. Résoudre les permissions dépendant des métadonnées vers des utilisateurs ou
-   groupes concrets **au moment de l'indexation** ; si la résolution échoue ou est
-   ambiguë ⇒ `complete=False`.
-3. Resynchroniser les droits à intervalle régulier (paramétrable) et à chaque
-   modification d'objet détectée.
-4. À chaque question, `check_access()` sur les documents retenus si possible.
-5. Relier les utilisateurs M-Files aux comptes locaux (`principal_links`) :
-   import manuel ou par fichier dans le MVP, Active Directory ensuite (ADR-0016).
-   Un utilisateur local sans lien ne voit **aucun** document M-Files.
+Compte technique conseillé : lecture seule, droit de coffre « voir et lire tout le contenu », et
+« gérer les utilisateurs » pour les adresses (sinon le test de connexion le signale).
 
-### 4.4 Informations nécessaires avant l'implémentation
-
-- Version exacte de M-Files Server et mode d'installation (sur site, cloud).
-- Interfaces activées (service web REST, gRPC) et méthode d'authentification
-  (compte M-Files, Windows, fédérée).
-- Un **coffre de test** avec : plusieurs classes, des documents à plusieurs
-  versions, des fichiers multiples par objet, des droits variés (dont une
-  permission dépendant d'une métadonnée et un refus explicite), au moins trois
-  utilisateurs et deux groupes.
-- Un compte technique de lecture et deux comptes utilisateurs de test.
-- La documentation officielle de l'API pour cette version.
-
-### 4.5 Plan de développement
-
-Décision Q8 : **aucun coffre M-Files n'est disponible pour l'instant.** Les étapes
-1 et 2 avancent ; les étapes 3 et 4 attendent un coffre de test. D'ici là, le
-connecteur M-Files est présenté comme « en développement, non validé ».
-
-
-1. ~~Tester le cœur contre un **simulateur** qui respecte le contrat~~ : fait en
-   phase 3 (§2.5, `tests/integration/test_phase3.py`).
-2. Étude de l'API sur la documentation officielle : faite en phase 3 (ADR-0022,
-   **proposée**) ; l'API gRPC est retenue sous réserve de vérifications sur un coffre
-   (licence du paquet, refus explicites, droits effectifs d'un autre utilisateur).
-3. Implémentation réelle, suite de conformité sur le coffre de test.
-4. Tests de droits spécifiques : chaque utilisateur de test pose les mêmes
-   questions ; les réponses ne doivent citer que ce qu'il peut ouvrir dans M-Files.
+Restent à vérifier sur un coffre : voir ADR-0085, « À vérifier sur un vrai coffre ».
 
 ---
 

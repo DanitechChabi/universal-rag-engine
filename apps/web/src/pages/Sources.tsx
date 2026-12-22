@@ -23,7 +23,7 @@ type Source = {
 
 const s = t.sources;
 
-const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion", "new-slack"]);
+const NEW_FORMS = new Set(["new", "new-drive", "new-m365", "new-notion", "new-slack", "new-mfiles"]);
 
 /** Retour d'une connexion par lien (ADR-0071) : « /connecteurs?connexion=ok&service=notion&source=… ». */
 type Back = { reason: string; service: string; source: string | null; channels: string | null };
@@ -52,6 +52,15 @@ function backText(b: Back): { tone: "ok" | "error" | "warn"; text: string } {
       return { tone: "error", text: c.unverified };
     case "empty":
       return { tone: "warn", text: c.empty(svc) };
+    case "nooauth":
+      return { tone: "warn", text: c.mfilesNoOauth };
+    case "unreachable":
+      return { tone: "error", text: c.mfilesUnreachable };
+    case "address":
+    case "vault":
+      return { tone: "error", text: c.mfilesAddress };
+    case "offline":
+      return { tone: "warn", text: c.mfilesOffline };
     default:
       return { tone: "error", text: c.error(svc) };
   }
@@ -80,11 +89,13 @@ export function Sources() {
   // Application Android : la page du service s'ouvre dans le navigateur, sans le cookie de départ
   // posé dans l'application ; le retour échouerait. La connexion par lien se fait donc dans Chrome.
   const inApp = isAndroidApp();
-  const ready = links.data?.items.filter((i) => i.available).map((i) => i.kind) ?? [];
+  // M-Files : l'adresse du serveur se tape d'abord, dans le formulaire (pas de lien direct sur la carte).
+  const ready = links.data?.items.filter((i) => i.available && i.kind !== "mfiles").map((i) => i.kind) ?? [];
   const linkable = new Set(inApp ? [] : ready);
   const { can } = useAuth();
   // Aucune application déclarée pour un service : l'administrateur de l'organisation sait où le faire.
-  const setup = !!links.data?.possible && can(...ORG_ADMIN) && links.data.items.some((i) => !i.available);
+  const setup =
+    !!links.data?.possible && can(...ORG_ADMIN) && links.data.items.some((i) => !i.available && i.kind !== "mfiles");
   useEffect(() => {
     const entry = CATALOG.find((e) => e.kind === wanted && e.form);
     if (entry) {
@@ -175,7 +186,9 @@ export function Sources() {
           key={form}
           sourceId={NEW_FORMS.has(form) ? null : form}
           kind={
-            form === "new-slack"
+            form === "new-mfiles"
+              ? "mfiles"
+              : form === "new-slack"
               ? "slack"
               : form === "new-notion"
               ? "notion"

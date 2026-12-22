@@ -222,10 +222,16 @@ test("connecteurs : catalogue à logos, ancienne adresse, ajout depuis Paramètr
   await expect(page).toHaveURL(/\/connecteurs$/);
   await expect(page.getByRole("link", { name: "Connecteurs" }).first()).toHaveAttribute("aria-current", "page");
   const catalog = page.getByRole("region", { name: "Ajouter un connecteur" });
-  for (const name of ["Ajouter un dossier", "Ajouter un Google Drive", "Ajouter SharePoint / OneDrive", "Ajouter Notion", "Ajouter Slack"]) {
+  for (const name of ["Ajouter un dossier", "Ajouter un Google Drive", "Ajouter SharePoint / OneDrive", "Ajouter Notion", "Ajouter Slack", "Ajouter M-Files"]) {
     await expect(catalog.getByRole("button", { name })).toBeVisible();
   }
-  await expect(catalog.getByRole("button", { name: "Ajouter M-Files" })).toHaveCount(0); // bientôt : pas d'action
+  // M-Files (ADR-0085) : formulaire avec la mise en garde « pas encore validé sur un vrai coffre ».
+  await catalog.getByRole("button", { name: "Ajouter M-Files" }).click();
+  const mfiles = page.getByRole("form", { name: /M-Files/ });
+  await expect(mfiles).toBeVisible();
+  await expect(mfiles.getByText(/pas encore validé sur un vrai coffre/)).toBeVisible();
+  await expect(mfiles.getByLabel("Identifiant du coffre (GUID)")).toBeVisible();
+  await mfiles.getByRole("button", { name: "Annuler" }).click();
   await expect(catalog.getByText(/reliés?$/).first()).toBeVisible();
   // Anneau de fraîcheur : chaque source dit l'âge de ses données.
   await expect(page.getByRole("img", { name: /Fichiers locaux — Synchronisée .* à la demande/ }).first()).toBeVisible();
