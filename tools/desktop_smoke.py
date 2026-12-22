@@ -61,7 +61,7 @@ class App:
             self.proc.kill()
             raise Failure(f"démarrage en échec : {last}")
         self.web = httpx.Client(base_url=last["url"], trust_env=False, timeout=60)
-        self.token_at = 0.0
+        self.token_at = float("-inf")  # l'horloge part de l'allumage : zéro serait récent
 
     def _read(self) -> None:
         assert self.proc.stdout is not None

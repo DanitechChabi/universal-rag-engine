@@ -513,7 +513,7 @@ test("écran de connexion et récupération de compte par code (§10.2)", async 
   await admin.goto("/administration?onglet=utilisateurs");
   const name = `essai.recup.${Date.now() % 100000}`;
   await admin.getByLabel("Identifiant").fill(name);
-  await admin.getByLabel("Nom").fill("Essai Récupération");
+  await admin.getByLabel("Nom", { exact: true }).fill("Essai Récupération");
   await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
   await admin.getByRole("button", { name: "Créer" }).click();
   const row = admin.getByRole("row").filter({ hasText: name });
@@ -586,7 +586,7 @@ test("mon compte : changer son mot de passe (§11.3)", async ({ browser }) => {
   await admin.goto("/administration?onglet=utilisateurs");
   const name = `essai.mdp.${Date.now() % 100000}`;
   await admin.getByLabel("Identifiant").fill(name);
-  await admin.getByLabel("Nom").fill("Essai Mot de passe");
+  await admin.getByLabel("Nom", { exact: true }).fill("Essai Mot de passe");
   await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
   await admin.getByRole("button", { name: "Créer" }).click();
   await expect(admin.getByRole("row").filter({ hasText: name })).toBeVisible();
@@ -630,7 +630,7 @@ test("journal d'audit : un auditeur arrive sur le journal et le filtre (§12.5)"
   await admin.goto("/administration?onglet=utilisateurs");
   const name = `essai.audit.${Date.now() % 100000}`;
   await admin.getByLabel("Identifiant").fill(name);
-  await admin.getByLabel("Nom").fill("Essai Auditeur");
+  await admin.getByLabel("Nom", { exact: true }).fill("Essai Auditeur");
   await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe auditeur 2026");
   const form = admin.locator("form").filter({ hasText: "Nouvel utilisateur" });
   await form.getByLabel("Utilisateur").uncheck();
