@@ -150,3 +150,10 @@ class VectorStore:
 
     def count(self, collection: str, org_id: uuid.UUID) -> int:
         return self.client.count(collection, count_filter=self._org_filter(org_id), exact=True).count
+
+    def version_counts(self, collection: str, org_id: uuid.UUID, limit: int = 1_000_000) -> dict[str, int]:
+        """Nombre de points par version de document : dit d'un coup ce qui manque à l'index (ADR-0095)."""
+        found = self.client.facet(
+            collection, key="version_id", facet_filter=self._org_filter(org_id), limit=limit, exact=True
+        )
+        return {str(h.value): h.count for h in found.hits}

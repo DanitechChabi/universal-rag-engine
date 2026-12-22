@@ -34,6 +34,8 @@ class AppState:
 
     # IA de cet ordinateur (ADR-0094) : gestionnaire du lanceur (``urag_desktop.local_ai.LocalAI``), poste seulement.
     local_ai: Any = None
+    # L'ordinateur de la personne (ADR-0095, ``urag_desktop.poste.Poste``) : ses dossiers, son disque.
+    poste: Any = None
 
     @cached_property
     def encoder(self) -> Encoder:

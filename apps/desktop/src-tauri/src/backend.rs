@@ -25,6 +25,26 @@ pub struct Status {
     pub step: String,
     pub message: String,
     pub pct: Option<f64>,
+    /// Geste proposé avec une panne (« restore » : remettre la dernière sauvegarde) et texte de son bouton.
+    pub action: Option<String>,
+    pub label: Option<String>,
+}
+
+impl Status {
+    fn starting(step: &str, message: &str) -> Self {
+        Status { state: "starting".into(), step: step.into(), message: message.into(), ..Default::default() }
+    }
+
+    fn error(message: impl Into<String>) -> Self {
+        Status { state: "error".into(), message: message.into(), ..Default::default() }
+    }
+}
+
+/// Rappel du matin : une échéance proche trouvée dans les papiers de la personne (ADR-0095).
+pub struct Reminder {
+    pub day: String,
+    pub title: String,
+    pub body: String,
 }
 
 #[derive(Default)]
@@ -76,7 +96,7 @@ impl Backend {
     }
 
     /// Commande du lanceur : Python embarqué de l'installateur, ou RAGORIA_PYTHON en développement.
-    fn command(&self, app: &AppHandle) -> Result<Command, String> {
+    fn command(&self, app: &AppHandle, restore: bool) -> Result<Command, String> {
         let resources = chemin_simple(
             app.path()
                 .resource_dir()
@@ -97,12 +117,14 @@ impl Backend {
             cmd = Command::new(python);
             cmd.args(["-m", "urag_desktop", "serve"]);
         } else {
-            return Err(format!(
-                "Python embarqué introuvable ({}). Réinstallez Ragoria.",
-                python_bundled.display()
-            ));
+            return Err("Un composant de Ragoria a disparu. Un antivirus l'a peut-être mis en quarantaine. Réinstallez \
+                        Ragoria par-dessus : vos documents et vos conversations sont conservés."
+                .into());
         }
         cmd.arg("--data").arg(&self.data_dir);
+        if restore {
+            cmd.arg("--restore");
+        }
         cmd.env("URAG_DESKTOP_SECRET", &self.secret)
             .env("PYTHONUTF8", "1")
             .env("PYTHONNOUSERSITE", "1")
@@ -123,15 +145,21 @@ impl Backend {
     }
 
     pub fn start(&'static self, app: AppHandle) {
+        self.launch(app, false);
+    }
+
+    /// Repart de la dernière sauvegarde : seulement à la demande de la personne, depuis l'écran de démarrage.
+    pub fn restore(&'static self, app: AppHandle) {
+        self.launch(app, true);
+    }
+
+    fn launch(&'static self, app: AppHandle, restore: bool) {
         self.stop();
-        self.set_status(
-            &app,
-            Status { state: "starting".into(), step: "launch".into(), message: "Démarrage des services".into(), pct: None },
-        );
-        let mut child = match self.command(&app).and_then(|mut c| c.spawn().map_err(|e| e.to_string())) {
+        self.set_status(&app, Status::starting("launch", "Démarrage des services"));
+        let mut child = match self.command(&app, restore).and_then(|mut c| c.spawn().map_err(|e| e.to_string())) {
             Ok(c) => c,
             Err(e) => {
-                self.set_status(&app, Status { state: "error".into(), message: e, ..Default::default() });
+                self.set_status(&app, Status::error(e));
                 return;
             }
         };
@@ -169,15 +197,11 @@ impl Backend {
                 (inner.generation == generation, inner.status.state == "ready")
             };
             if current && !crate::is_quitting() {
-                let status = self.status();
-                let message = if status.state == "error" {
-                    status.message
-                } else {
-                    "Le service local s'est arrêté de façon inattendue.".into()
-                };
-                self.set_status(&app, Status { state: "error".into(), message: message.clone(), ..Default::default() });
+                if self.status().state != "error" {
+                    self.set_status(&app, Status::error("Ragoria s'est arrêté de façon inattendue."));
+                }
                 if ready {
-                    crate::on_backend_crash(&app, &message);
+                    crate::on_backend_crash(&app, &self.status().message);
                 }
             }
         });
@@ -193,6 +217,7 @@ impl Backend {
                     step: text("step"),
                     message: text("message"),
                     pct: event.get("pct").and_then(|v| v.as_f64()),
+                    ..Default::default()
                 },
             ),
             "ready" => {
@@ -201,7 +226,9 @@ impl Backend {
                 crate::on_backend_ready(app);
             }
             "error" => {
-                self.set_status(app, Status { state: "error".into(), message: text("message"), ..Default::default() })
+                let given = |k: &str| Some(text(k)).filter(|v| !v.is_empty());
+                let status = Status { action: given("action"), label: given("label"), ..Status::error(text("message")) };
+                self.set_status(app, status)
             }
             _ => {}
         }
@@ -227,6 +254,31 @@ impl Backend {
         let value: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
         let code = value.get("code").and_then(|c| c.as_str()).ok_or("réponse inattendue du service local")?;
         Ok(format!("{base}/api/v1/desktop/session?code={code}"))
+    }
+
+    /// Annonce les fichiers choisis dans Windows. La page n'apprend que leur nom : elle ne peut lire que ceux-là.
+    pub fn announce(&self, paths: &[String]) -> bool {
+        let Some(base) = self.url() else { return false };
+        let body = serde_json::json!({ "paths": paths }).to_string();
+        Self::agent()
+            .post(&format!("{base}/api/v1/desktop/opened"))
+            .header("X-Urag-Desktop-Secret", &self.secret)
+            .header("Content-Type", "application/json")
+            .send(body)
+            .is_ok()
+    }
+
+    /// Échéance à rappeler aujourd'hui, s'il y en a une.
+    pub fn reminder(&self) -> Option<Reminder> {
+        let base = self.url()?;
+        let mut response = Self::agent()
+            .get(&format!("{base}/api/v1/desktop/reminder"))
+            .header("X-Urag-Desktop-Secret", &self.secret)
+            .call()
+            .ok()?;
+        let value: serde_json::Value = serde_json::from_str(&response.body_mut().read_to_string().ok()?).ok()?;
+        let text = |k: &str| value.get(k).and_then(|v| v.as_str()).map(str::to_string);
+        Some(Reminder { day: text("day")?, title: text("title")?, body: text("body")? })
     }
 
     /// Arrêt propre : fermeture de l'entrée standard, attente (60 s au plus), puis arrêt forcé.

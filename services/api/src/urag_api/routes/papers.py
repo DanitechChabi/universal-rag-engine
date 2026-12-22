@@ -25,6 +25,7 @@ router = APIRouter(tags=["mes papiers"])
 
 MAX_PASSAGES = 120  # un papier : les premières dizaines de pages suffisent
 MAX_PAPERS = 200
+SHORT_PAPER = 12  # passages : une facture ou une convocation, pas un contrat de cent pages
 RECENT_DAYS = 60  # une échéance dépassée depuis plus longtemps n'est plus montrée
 # Passages qui peuvent contenir une échéance : évite de relire tout le texte de tous les papiers.
 _MAYBE = (
@@ -106,17 +107,29 @@ def paper(document_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK))
 def my_deadlines(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     """Échéances trouvées dans ses propres papiers (« Mes documents »), de la plus proche à la plus lointaine.
 
-    Seulement ses dépôts : les dates des documents de l'organisation ne sont pas les siennes."""
+    Seulement ses dépôts : les dates des documents de l'organisation ne sont pas les siennes. Dans l'application
+    de bureau, tout est à la même personne : ses dossiers comptent aussi, pour les papiers courts (une facture,
+    une convocation ; pas un livre ni un contrat de cent pages, dont les dates ne sont pas des échéances)."""
     with state.db.org(user.org_id) as conn:
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         rows = conn.execute(
             text("""SELECT c.document_id, c.title, string_agg(c.text, E'\n\n' ORDER BY c.ordinal) AS content
                     FROM searchable_chunks c JOIN sources s ON s.id = c.source_id
-                    WHERE s.kind = 'user_upload' AND s.config->>'owner_user_id' = :u
+                    WHERE ((s.kind = 'user_upload' AND s.config->>'owner_user_id' = :u)
+                           OR (:mine AND s.kind = 'local_files' AND c.document_id IN (
+                               SELECT v.document_id FROM document_versions v
+                               WHERE v.superseded_at IS NULL AND v.chunk_count <= :short)))
                       AND urag_doc_visible(c.access_keys, c.deny_keys, CAST(:keys AS text[]))
                       AND (c.ordinal = 0 OR c.text ~* :maybe)
                     GROUP BY c.document_id, c.title ORDER BY max(c.source_modified_at) DESC NULLS LAST LIMIT :n"""),
-            {"u": str(user.user_id), "keys": list(scope.keys), "maybe": _MAYBE, "n": MAX_PAPERS},
+            {
+                "u": str(user.user_id),
+                "keys": list(scope.keys),
+                "maybe": _MAYBE,
+                "n": MAX_PAPERS,
+                "mine": state.settings.mode == "desktop",
+                "short": SHORT_PAPER,
+            },
         ).all()
         today = date.today()
         followed = _followed(conn, user, [r.document_id for r in rows])

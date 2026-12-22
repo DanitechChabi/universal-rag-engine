@@ -28,7 +28,7 @@ from urag_connectors_base import (
     UnsupportedError,
 )
 
-from ..chunking import ChunkingProfile, chunk_document
+from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
 from ..extraction import ExtractionError, UnsupportedFormatError, detect_language, extract
 from ..injection import suspicious_reason
@@ -715,3 +715,89 @@ class IngestionService:
         if doc.current_version_id is not None:
             self.vectors.delete_where(profile.collection, org_id, "version_id", doc.current_version_id)
         return IngestReport(document_id, status, len(drafts))
+
+    # -------------------------------------------------------------- remise en état de l'index (ADR-0095)
+
+    def index_gaps(self, org_id: uuid.UUID) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+        """Compare la base et l'index : arrêt brutal, disque abîmé, base remise depuis une sauvegarde.
+
+        Renvoie les documents lus dont des passages manquent à l'index, et les versions que l'index garde alors
+        que la base ne les connaît plus. Le texte est toujours en base : rien n'est à relire, tout se reconstruit."""
+        with self.db.org(org_id) as conn:
+            profile = self.profile(conn)
+        self.vectors.ensure_collection(profile.collection, self.encoder.dimension)
+        # L'index d'abord, la base ensuite : une version indexée entre les deux est déjà en base (elle y est
+        # écrite avant ses vecteurs), elle n'est donc jamais prise pour un reste.
+        present = self.vectors.version_counts(profile.collection, org_id)
+        with self.db.org(org_id) as conn:
+            rows = conn.execute(
+                text("""SELECT d.id, v.id AS version_id, count(c.id) AS n
+                        FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+                        JOIN chunks c ON c.version_id = v.id
+                        WHERE d.deleted_at IS NULL AND v.embedding_profile_id = :p
+                          AND d.status IN ('indexed', 'indexed_with_warning')
+                        GROUP BY d.id, v.id"""),
+                {"p": profile.id},
+            ).all()
+            known = {str(v) for v in conn.execute(text("SELECT id FROM document_versions")).scalars()}
+        lost = [r.id for r in rows if present.get(str(r.version_id), 0) < r.n]
+        return lost, [uuid.UUID(v) for v in present if v not in known]
+
+    def restore_vectors(self, org_id: uuid.UUID, document_id: uuid.UUID) -> int:
+        """Recalcule les vecteurs d'un document à partir de ses passages en base, à l'identique : même version,
+        mêmes passages, mêmes droits. Renvoie le nombre de passages remis."""
+        with self.db.org(org_id) as conn:
+            profile = self.profile(conn)
+            doc = conn.execute(
+                text("""SELECT d.title, d.source_id, d.doc_class, d.access_keys, d.deny_keys, s.space_id,
+                               v.id AS version_id, v.context, v.language
+                        FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+                        JOIN sources s ON s.id = d.source_id
+                        WHERE d.id = :d AND d.deleted_at IS NULL AND v.embedding_profile_id = :p"""),
+                {"d": document_id, "p": profile.id},
+            ).first()
+            if doc is None:
+                return 0
+            chunks = conn.execute(
+                text("SELECT id, ordinal, text, kind, section_path FROM chunks WHERE version_id = :v ORDER BY ordinal"),
+                {"v": doc.version_id},
+            ).all()
+        drafts = [ChunkDraft(c.ordinal, c.text, c.kind, tuple(c.section_path or ()), None, None) for c in chunks]
+        vectors = self.encoder.encode([d.embedding_text(doc.title, doc.context) for d in drafts]) if drafts else []
+        payload = {
+            "org_id": str(org_id),
+            "document_id": str(document_id),
+            "version_id": str(doc.version_id),
+            "source_id": str(doc.source_id),
+            "space_id": str(doc.space_id),
+            "doc_class": doc.doc_class or "",
+            "language": doc.language,
+            "access_keys": list(doc.access_keys or []),
+            "deny_keys": list(doc.deny_keys or []),
+        }
+        points = [VectorPoint(c.id, v, payload) for c, v in zip(chunks, vectors, strict=True)]
+        self.vectors.upsert(profile.collection, org_id, points)
+        return len(points)
+
+    def repair(self, org_id: uuid.UUID) -> dict[str, int]:
+        """Met en file ce qui manque : passages absents de l'index, documents dont la lecture a échoué.
+        Retire aussi de l'index les restes de documents que la base ne connaît plus."""
+        lost, strays = self.index_gaps(org_id)
+        with self.db.org(org_id) as conn:
+            collection = self.profile(conn).collection
+            for version_id in strays:
+                self.vectors.delete_where(collection, org_id, "version_id", version_id)
+            failed = conn.execute(
+                text("SELECT id FROM documents WHERE status = 'failed' AND deleted_at IS NULL LIMIT 5000")
+            ).scalars().all()  # fmt: skip
+            for document_id in lost:
+                enqueue(
+                    conn, org_id, "restore_vectors", {"document_id": str(document_id)},
+                    dedup_key=f"restore:{document_id}", priority=20,
+                )  # fmt: skip
+            for document_id in failed:
+                enqueue(
+                    conn, org_id, "ingest_document", {"document_id": str(document_id)},
+                    dedup_key=f"ingest:{document_id}", priority=60,
+                )  # fmt: skip
+        return {"restored": len(lost), "retried": len(failed), "removed": len(strays)}

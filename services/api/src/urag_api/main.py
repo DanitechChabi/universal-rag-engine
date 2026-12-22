@@ -30,6 +30,7 @@ from .routes import (
     desktop,
     documents,
     drive_personal,
+    entretien,
     identities,
     indexing,
     license,
@@ -196,6 +197,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         workflows.router,
         scim.router,
         tour.router,
+        entretien.router,
         api_keys.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

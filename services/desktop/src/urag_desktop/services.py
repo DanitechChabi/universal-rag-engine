@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -27,7 +28,14 @@ def free_port() -> int:
 
 def _run(args: list[str], env: dict[str, str] | None = None, timeout: float = 300) -> str:
     proc = subprocess.run(  # noqa: S603 - binaires embarqués, arguments construits ici
-        args, capture_output=True, text=True, env=env, timeout=timeout, creationflags=NO_WINDOW, check=False
+        args,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        env=env,
+        timeout=timeout,
+        creationflags=NO_WINDOW,
+        check=False,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"{Path(args[0]).name} a échoué ({proc.returncode}) : {proc.stderr.strip()[-2000:]}")
@@ -69,6 +77,68 @@ def pg_env(extra: dict[str, str] | None = None) -> dict[str, str] | None:
     return env
 
 
+def process_name(pid: int) -> str:
+    """Nom du programme d'un processus (« postgres »), vide s'il n'existe pas."""
+    if pid <= 0:
+        return ""
+    if sys.platform == "win32":
+        try:
+            out = _run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], timeout=30)
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            return ""
+        first = out.strip().split(",", 1)[0].strip('"').lower() if out.strip().startswith('"') else ""
+        return first.removesuffix(".exe")
+    try:
+        return Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip().lower()
+    except OSError:
+        return ""
+
+
+def kill_process(pid: int) -> None:
+    if sys.platform == "win32":
+        subprocess.run(  # noqa: S603 - outil de Windows, numéro vérifié par l'appelant
+            ["taskkill", "/PID", str(pid), "/F"],  # noqa: S607
+            capture_output=True,
+            creationflags=NO_WINDOW,
+            check=False,
+            timeout=30,
+        )
+    else:
+        import signal
+
+        os.kill(pid, signal.SIGKILL)
+
+
+def move(source: Path, target: Path) -> None:
+    """Renomme un dossier. Sous Windows, un antivirus qui vient d'y jeter un œil peut le retenir un instant."""
+    for attempt in range(20):
+        try:
+            source.rename(target)
+            return
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(0.5)
+
+
+def put_aside(folder: Path, why: str) -> Path:
+    """Met un dossier abîmé de côté sous un nom daté. Un seul exemplaire est gardé par motif."""
+    prefix = f"{folder.name}-{why}-"
+    target = folder.with_name(prefix + time.strftime("%Y%m%d-%H%M%S"))
+    move(folder, target)
+    for old in folder.parent.glob(prefix + "*"):
+        if old != target:
+            shutil.rmtree(old, ignore_errors=True)
+    return target
+
+
+def _read_pid(path: Path) -> int:
+    try:
+        return int(path.read_text(encoding="utf-8", errors="replace").split()[0])
+    except (OSError, ValueError, IndexError):
+        return 0
+
+
 class Postgres:
     def __init__(self, bin_dir: Path, data_dir: Path, log_file: Path) -> None:
         self.bin = bin_dir
@@ -87,17 +157,21 @@ class Postgres:
         return (self.data / "PG_VERSION").is_file()
 
     def init(self, superuser_password: str) -> None:
-        self.data.mkdir(parents=True, exist_ok=True)
+        """Crée la base dans un dossier provisoire, renommé une fois complet : un ordinateur éteint pendant le
+        premier lancement ne laisse jamais une moitié de base que Ragoria prendrait pour la bonne."""
+        building = self.data.with_name(self.data.name + ".creation")
+        shutil.rmtree(building, ignore_errors=True)
+        building.mkdir(parents=True)
         # Mot de passe passé par un fichier privé, jamais en argument.
         fd, pwfile = tempfile.mkstemp(prefix="pw", dir=self.data.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(superuser_password)
-            _run([self.tool("initdb"), "-D", str(self.data), "-U", "postgres", f"--pwfile={pwfile}",
+            _run([self.tool("initdb"), "-D", str(building), "-U", "postgres", f"--pwfile={pwfile}",
                   "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"], env=pg_env())  # fmt: skip
         finally:
             os.unlink(pwfile)
-        with (self.data / "postgresql.conf").open("a", encoding="utf-8") as f:
+        with (building / "postgresql.conf").open("a", encoding="utf-8") as f:
             f.write(
                 "\n# Ragoria Desktop (ADR-0033)\n"
                 "listen_addresses = '127.0.0.1'\n"
@@ -106,6 +180,52 @@ class Postgres:
                 "unix_socket_directories = ''\n"  # TCP local seulement, aucun fichier de socket
                 "logging_collector = off\n"
             )
+        if self.data.exists():  # reste d'une création interrompue : mis de côté, jamais effacé
+            put_aside(self.data, "incomplet")
+        move(building, self.data)
+
+    def release(self, password: str) -> str | None:
+        """Après un arrêt forcé, la base laisse un fichier « déjà en marche » qui empêche de la rouvrir.
+
+        Numéro de processus éteint : PostgreSQL s'en occupe seul, en vérifiant qu'aucun de ses morceaux ne tourne
+        encore. Numéro repris par un autre programme : le fichier est retiré. Notre serveur, resté seul en marche :
+        on l'arrête proprement. Jamais deux serveurs sur les mêmes fichiers, jamais celui de quelqu'un d'autre."""
+        lock = self.data / "postmaster.pid"
+        pid = _read_pid(lock)
+        name = process_name(pid)
+        if not name:
+            return None
+        if name.startswith("postgres") and self._is_ours(lock, password):
+            self.stop()
+            if lock.exists() and process_name(pid).startswith("postgres"):
+                kill_process(pid)
+                time.sleep(2)
+            return "stopped"
+        lock.unlink(missing_ok=True)
+        return "cleared"
+
+    def _is_ours(self, lock: Path, password: str, patience: float = 60) -> bool:
+        """Le serveur annoncé par ce fichier est-il bien celui de nos données ?"""
+        import psycopg
+
+        try:
+            port = int(lock.read_text(encoding="utf-8", errors="replace").splitlines()[3])
+        except (OSError, ValueError, IndexError):
+            return False
+        deadline = time.monotonic() + patience
+        while True:
+            try:
+                with psycopg.connect(host="127.0.0.1", port=port, user="postgres", password=password,
+                                     dbname="postgres", connect_timeout=5) as conn:  # fmt: skip
+                    where = conn.execute("SHOW data_directory").fetchone()
+                return where is not None and Path(where[0]).resolve() == self.data.resolve()
+            except psycopg.Error as e:
+                # Port muet : ce n'est pas lui. « the database system is starting up » : il répond, on attend.
+                if "the database system is" not in str(e):
+                    return False
+                if time.monotonic() > deadline:
+                    return True
+                time.sleep(0.5)
 
     def start(self, timeout: float = 60) -> None:
         self.port = free_port()
@@ -135,6 +255,11 @@ class Postgres:
         _run([self.tool("pg_dump"), "-h", "127.0.0.1", "-p", str(self.port), "-U", "postgres", "-Fc",
               "-f", str(target), "urag"], env=env, timeout=3600)  # fmt: skip
 
+    def restore(self, password: str, source: Path) -> None:
+        env = pg_env({"PGPASSWORD": password})
+        _run([self.tool("pg_restore"), "-h", "127.0.0.1", "-p", str(self.port), "-U", "postgres", "-d", "urag",
+              "--exit-on-error", str(source)], env=env, timeout=3600)  # fmt: skip
+
 
 class Qdrant:
     def __init__(self, exe: Path, storage: Path, api_key: str, log_file: Path) -> None:
@@ -144,6 +269,31 @@ class Qdrant:
         self.log_file = log_file
         self.port = 0
         self.proc: subprocess.Popen | None = None
+        self._pid_file = storage.parent / "qdrant.pid"
+
+    def release(self) -> bool:
+        """Arrête l'index resté seul en marche après un arrêt forcé de Ragoria : il garderait ses fichiers."""
+        try:
+            pid, port = (int(v) for v in self._pid_file.read_text(encoding="utf-8").split()[:2])
+        except (OSError, ValueError):
+            return False
+        self._pid_file.unlink(missing_ok=True)
+        if process_name(pid) != "qdrant" or not self._is_ours(port):
+            return False
+        kill_process(pid)  # sans risque : l'index rejoue son journal d'écriture au démarrage
+        time.sleep(1)
+        return True
+
+    def _is_ours(self, port: int) -> bool:
+        """Seul notre index accepte notre clé, propre à cet ordinateur."""
+        try:
+            r = httpx.get(f"http://127.0.0.1:{port}/collections", headers={"api-key": self.api_key},
+                          timeout=5, trust_env=False)  # fmt: skip
+        except httpx.TimeoutException:
+            return True  # il tient bien ce port, mais ne répond plus
+        except httpx.HTTPError:
+            return False
+        return r.status_code == 200
 
     @property
     def url(self) -> str:
@@ -173,6 +323,7 @@ class Qdrant:
             stdin=subprocess.DEVNULL, creationflags=NO_WINDOW,
         )  # fmt: skip
         out.close()
+        self._pid_file.write_text(f"{self.proc.pid} {self.port}", encoding="utf-8")
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:
@@ -197,3 +348,4 @@ class Qdrant:
             self.proc.wait(30)
         except subprocess.TimeoutExpired:
             self.proc.kill()
+        self._pid_file.unlink(missing_ok=True)

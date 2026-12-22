@@ -4,6 +4,8 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "backend_status",
             "restart_backend",
+            "restore_backup",
+            "set_option",
             "open_session",
             "pick_folder",
             "open_data_dir",

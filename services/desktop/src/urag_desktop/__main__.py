@@ -13,6 +13,7 @@ import sys
 import threading
 from pathlib import Path
 
+from .doctor import explain
 from .launcher import Launcher, Resources, configure_logging, default_data_dir
 
 
@@ -46,7 +47,8 @@ def serve(args) -> int:
         print('{"event": "error", "message": "secret de d\\u00e9marrage absent ou trop court"}', flush=True)
         return 2
     launcher = Launcher(data, Resources.locate(chemin_simple(args.resources) if args.resources else None), secret,
-                        models_from=chemin_simple(args.models_from) if args.models_from else None)  # fmt: skip
+                        models_from=chemin_simple(args.models_from) if args.models_from else None,
+                        restore=args.restore)  # fmt: skip
     done = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: done.set())
@@ -56,13 +58,13 @@ def serve(args) -> int:
         import logging
 
         logging.getLogger("urag.desktop").exception("démarrage en échec")
-        launcher.emit("error", message=str(e))
+        launcher.emit("error", **explain(e, data))
         launcher.stop()
         return 1
     threading.Thread(target=_watch_stdin, args=(launcher, done), daemon=True).start()
     while not done.wait(1):
         if launcher.server is not None and launcher.threads and not launcher.threads[0].is_alive():
-            launcher.emit("error", message="le service de l'API s'est arrêté ; voir logs/backend.log")
+            launcher.emit("error", message="Ragoria s'est arrêté de façon inattendue.")
             break
     launcher.stop()
     return 0
@@ -79,6 +81,7 @@ def main(argv: list[str] | None = None) -> None:
         default=os.environ.get("URAG_DESKTOP_MODELS_FROM"),
         help="copie locale des modèles (édition hors ligne ; ou URAG_DESKTOP_MODELS_FROM)",
     )
+    s.add_argument("--restore", action="store_true", help="repartir de la dernière sauvegarde de la base")
     s.set_defaults(func=serve)
     args = p.parse_args(argv)
     sys.exit(args.func(args))

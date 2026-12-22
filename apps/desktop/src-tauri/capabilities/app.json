@@ -10,6 +10,7 @@
     "allow-pick-folder",
     "allow-open-data-dir",
     "allow-open-logs",
-    "allow-app-info"
+    "allow-app-info",
+    "allow-set-option"
   ]
 }

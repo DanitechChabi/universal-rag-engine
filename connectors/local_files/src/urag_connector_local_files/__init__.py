@@ -70,6 +70,25 @@ def allowed_roots() -> list[Path]:
     return [Path(r).expanduser().resolve() for r in raw.split(os.pathsep) if r.strip()]
 
 
+EXCLUDED_ENV = "URAG_LOCAL_FILES_EXCLUDED"
+
+
+def excluded_folders() -> set[Path]:
+    """Dossiers jamais lus, même à l'intérieur d'un dossier autorisé (ADR-0095) : sur un ordinateur personnel,
+    ceux de Windows, des logiciels et de Ragoria lui-même."""
+    raw = os.environ.get(EXCLUDED_ENV, "")
+    return {Path(r).expanduser().resolve() for r in raw.split(os.pathsep) if r.strip()}
+
+
+# Fichier OneDrive ou iCloud « en ligne seulement » : le lire le téléchargerait (documentation Microsoft,
+# FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS). Lire un dossier entier viderait un forfait internet.
+RECALL_ON_DATA_ACCESS = 0x400000
+
+
+def online_only(st: os.stat_result) -> bool:
+    return bool(getattr(st, "st_file_attributes", 0) & RECALL_ON_DATA_ACCESS)
+
+
 IGNORED_NAMES = {"thumbs.db", "desktop.ini", ".ds_store"}
 IGNORED_PREFIXES = ("~$", ".~lock.", "._")
 IGNORED_SUFFIXES = (".tmp", ".temp", ".swp", ".part", ".crdownload")
@@ -99,19 +118,24 @@ class LocalFilesConnector(BaseConnector):
         self.roots = [Path(r).expanduser().resolve() for r in roots]
         permitted = allowed_roots()
         depots = uploads_dir()
+        self.never = excluded_folders()
+        aside = depots is not None and any(depots.is_relative_to(e) for e in self.never)  # jamais parcouru
         outside = [
             str(r)
             for r in self.roots
             if not any(r.is_relative_to(a) for a in permitted)
             # Le dossier de dépôt « Mes documents » n'est jamais indexable par une source ordinaire
             # (ADR-0038), même si un dossier autorisé le contient.
-            or (depots is not None and (r.is_relative_to(depots) or depots.is_relative_to(r)))
+            or (depots is not None and (r.is_relative_to(depots) or (depots.is_relative_to(r) and not aside)))
         ]
         if outside:
             raise AccessDeniedError(
                 f"dossier non autorisé par l'installation : {', '.join(outside)} "
                 f"(dossiers autorisés : {', '.join(map(str, permitted)) or 'aucun'} ; {ALLOWED_ROOTS_ENV})"
             )
+        system = [str(r) for r in self.roots if any(r.is_relative_to(e) for e in self.never)]
+        if system:
+            raise AccessDeniedError(f"dossier du système ou d'un logiciel, jamais lu : {', '.join(system)}")
         self.extensions = tuple(e.lower() for e in config.get("include_extensions") or DEFAULT_EXTENSIONS)
         self.exclude_globs = tuple(config.get("exclude_globs") or ())
         self.max_size = int(config.get("max_size_bytes") or 200 * 1024 * 1024)
@@ -156,6 +180,7 @@ class LocalFilesConnector(BaseConnector):
                     for d in dirnames
                     if d.lower() not in IGNORED_DIRS
                     and not d.startswith(".")
+                    and (current / d) not in self.never
                     and not self._excluded((current / d).relative_to(root).as_posix() + "/")
                 )
                 for name in sorted(filenames):
@@ -198,6 +223,11 @@ class LocalFilesConnector(BaseConnector):
             raise NotFoundError(ref.external_id)
         if not os.access(path, os.R_OK):
             raise AccessDeniedError(ref.external_id)
+        if online_only(path.stat()):
+            raise UnsupportedError(
+                "ce fichier est resté dans le cloud : dans l'Explorateur, clic droit puis « Toujours conserver sur "
+                "cet appareil ». Ragoria ne le télécharge pas à votre place."
+            )
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest = dest_dir / f"content{path.suffix.lower()}"
         shutil.copyfile(path, dest)

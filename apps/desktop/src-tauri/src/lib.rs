@@ -2,17 +2,22 @@
 //! Windows, notifications, sélection de dossiers, mises à jour ; les services sont confiés au lanceur.
 
 mod backend;
+mod options;
 
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use backend::{Backend, Status};
+use options::Options;
 use serde::Serialize;
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -21,6 +26,18 @@ static QUITTING: AtomicBool = AtomicBool::new(false);
 static HIDE_NOTICE_SHOWN: AtomicBool = AtomicBool::new(false);
 static UPDATER_ON: AtomicBool = AtomicBool::new(false);
 const HIDDEN_ARG: &str = "--hidden";
+/// Fichiers et dossiers choisis dans Windows avant que le service local soit prêt.
+static WAITING: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static LAST_CRASH: Mutex<Option<Instant>> = Mutex::new(None);
+/// Raccourci obtenu : un autre logiciel peut déjà tenir le premier choix.
+static SHORTCUT: Mutex<Option<usize>> = Mutex::new(None);
+const REMINDER_ID: i32 = 95;
+
+/// R comme Ragoria ; sinon la barre d'espace.
+fn shortcuts() -> [(Shortcut, &'static str); 2] {
+    let keys = Some(Modifiers::CONTROL | Modifiers::ALT);
+    [(Shortcut::new(keys, Code::KeyR), "Ctrl + Alt + R"), (Shortcut::new(keys, Code::Space), "Ctrl + Alt + Espace")]
+}
 
 fn backend() -> &'static Backend {
     BACKEND.get().expect("lanceur non initialisé")
@@ -42,6 +59,94 @@ fn show(app: &AppHandle) {
     }
 }
 
+/// Prévient la page ouverte, sans la recharger : la personne ne perd jamais ce qu'elle écrit.
+fn tell_page(app: &AppHandle, event: &str) {
+    if let Some(w) = main_window(app) {
+        let _ = w.eval(format!("window.dispatchEvent(new Event('{event}'))"));
+    }
+}
+
+/// Fichiers et dossiers reçus de Windows (« Ouvrir avec », « Envoyer vers », menu de l'Explorateur).
+fn paths_in(args: &[String], cwd: &str) -> Vec<String> {
+    args.iter()
+        .skip(1) // le programme lui-même
+        .filter(|a| !a.starts_with("--"))
+        .map(|a| Path::new(cwd).join(a)) // chemin complet : join le garde tel quel
+        .filter(|p| p.exists())
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect()
+}
+
+fn receive(app: &AppHandle, paths: Vec<String>) {
+    if paths.is_empty() {
+        return;
+    }
+    WAITING.lock().unwrap().extend(paths);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if deliver() {
+            tell_page(&app, "ragoria-ouvrir");
+        }
+    });
+}
+
+/// Confie au service local ce qui attend ; vrai si quelque chose a été remis.
+fn deliver() -> bool {
+    let paths = std::mem::take(&mut *WAITING.lock().unwrap());
+    if paths.is_empty() {
+        return false;
+    }
+    let done = backend().announce(&paths);
+    if !done {
+        WAITING.lock().unwrap().extend(paths); // service pas encore prêt : remis à son ouverture
+    }
+    done
+}
+
+fn ask(app: &AppHandle) {
+    show(app);
+    tell_page(app, "ragoria-question");
+}
+
+/// Prend le premier raccourci libre. Sans raccourci libre, Ragoria s'en passe : rien ne casse.
+fn apply_shortcut(app: &AppHandle, on: bool) {
+    let mut held = SHORTCUT.lock().unwrap();
+    let keys = shortcuts();
+    if let Some(i) = held.take() {
+        let _ = app.global_shortcut().unregister(keys[i].0);
+    }
+    if on {
+        *held = keys.iter().position(|(key, _)| {
+            app.global_shortcut()
+                .on_shortcut(*key, |app, _, event| {
+                    if event.state == ShortcutState::Pressed {
+                        ask(app);
+                    }
+                })
+                .is_ok()
+        });
+    }
+}
+
+/// Une notification par jour au plus, quand une échéance approche ; jamais avant 8 h (l'API en décide).
+fn watch_deadlines(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(120));
+        let mut options = Options::load(&backend().data_dir);
+        if !options.reminders {
+            continue;
+        }
+        if let Some(r) = backend().reminder().filter(|r| r.day != options.last_reminder) {
+            let shown = app.notification().builder().id(REMINDER_ID).title(r.title).body(r.body).show();
+            if shown.is_ok() {
+                options.last_reminder = r.day;
+                options.save(&backend().data_dir);
+            }
+        }
+        std::thread::sleep(Duration::from_secs(1200));
+    });
+}
+
 /// Seules les pages du service local (127.0.0.1) et l'écran de démarrage s'ouvrent dans la fenêtre ;
 /// tout autre lien part dans le navigateur par défaut.
 fn is_internal(url: &Url) -> bool {
@@ -59,6 +164,7 @@ fn open_session_in(app: &AppHandle) -> Result<(), String> {
 }
 
 pub(crate) fn on_backend_ready(app: &AppHandle) {
+    deliver(); // avant d'ouvrir la page : elle les trouve en arrivant
     if let Err(e) = open_session_in(app) {
         let _ = app.dialog().message(e).title("Ragoria").kind(MessageDialogKind::Error).blocking_show();
         return;
@@ -69,6 +175,7 @@ pub(crate) fn on_backend_ready(app: &AppHandle) {
     }
 }
 
+/// Arrêt inattendu : Ragoria redémarre seul. S'il s'arrête encore dans les dix minutes, la personne choisit.
 pub(crate) fn on_backend_crash(app: &AppHandle, message: &str) {
     let app = app.clone();
     let message = message.to_string();
@@ -76,10 +183,15 @@ pub(crate) fn on_backend_crash(app: &AppHandle, message: &str) {
         if let Some(w) = main_window(&app) {
             let _ = w.navigate(splash_url(&app));
         }
+        let first = LAST_CRASH.lock().unwrap().replace(Instant::now()).is_none_or(|t| t.elapsed() > Duration::from_secs(600));
+        if first {
+            backend().start(app);
+            return;
+        }
         show(&app);
         let restart = app
             .dialog()
-            .message(format!("{message}\n\nRedémarrer le service local ?"))
+            .message(format!("{message}\n\nVoulez-vous le redémarrer ?"))
             .title("Ragoria")
             .kind(MessageDialogKind::Error)
             .buttons(MessageDialogButtons::OkCancelCustom("Redémarrer".into(), "Plus tard".into()))
@@ -110,13 +222,18 @@ fn restart_backend(app: AppHandle) {
 }
 
 #[tauri::command]
+fn restore_backup(app: AppHandle) {
+    std::thread::spawn(move || backend().restore(app));
+}
+
+#[tauri::command]
 fn open_session(app: AppHandle) -> Result<(), String> {
     open_session_in(&app)
 }
 
 #[tauri::command]
 async fn pick_folder(app: AppHandle) -> Option<String> {
-    let picked = app.dialog().file().set_title("Choisir un dossier à indexer").blocking_pick_folder();
+    let picked = app.dialog().file().set_title("Choisir un dossier à lire").blocking_pick_folder();
     picked.and_then(|p| p.into_path().ok()).map(|p| p.to_string_lossy().into_owned())
 }
 
@@ -139,15 +256,48 @@ struct AppInfo {
     version: String,
     data_dir: String,
     autostart: bool,
+    /// Rappels du matin avant une échéance.
+    reminders: bool,
+    /// Raccourci clavier voulu, et touches réellement obtenues (absentes : prises par un autre logiciel).
+    shortcut: bool,
+    shortcut_keys: Option<&'static str>,
 }
 
 #[tauri::command]
 fn app_info(app: AppHandle) -> AppInfo {
+    let options = Options::load(&backend().data_dir);
     AppInfo {
         version: app.package_info().version.to_string(),
         data_dir: backend().data_dir.to_string_lossy().into_owned(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        reminders: options.reminders,
+        shortcut: options.shortcut,
+        shortcut_keys: SHORTCUT.lock().unwrap().map(|i| shortcuts()[i].1),
     }
+}
+
+/// Réglages de la fenêtre, un par un : « demarrage », « raccourci » ou « rappels ». Tout autre nom est refusé.
+/// Hors du fil principal (async) : le raccourci s'enregistre sur celui-ci, qui ne doit pas l'attendre lui-même.
+#[tauri::command]
+async fn set_option(app: AppHandle, name: String, on: bool) -> Result<AppInfo, String> {
+    let mut options = Options::load(&backend().data_dir);
+    match name.as_str() {
+        "demarrage" => {
+            let manager = app.autolaunch();
+            (if on { manager.enable() } else { manager.disable() }).map_err(|e| e.to_string())?;
+            if let Some(item) = app.try_state::<CheckMenuItem<tauri::Wry>>() {
+                let _ = item.set_checked(on);
+            }
+        }
+        "raccourci" => {
+            options.shortcut = on;
+            apply_shortcut(&app, on);
+        }
+        "rappels" => options.reminders = on,
+        _ => return Err("réglage inconnu".into()),
+    }
+    options.save(&backend().data_dir);
+    Ok(app_info(app))
 }
 
 // ------------------------------------------------------------------ mises à jour
@@ -218,18 +368,18 @@ fn check_updates(app: AppHandle, manual: bool) {
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Ouvrir Ragoria", true, None::<&str>)?;
-    let data = MenuItem::with_id(app, "data", "Dossier des données", true, None::<&str>)?;
-    let logs = MenuItem::with_id(app, "logs", "Journal", true, None::<&str>)?;
+    let question = MenuItem::with_id(app, "question", "Poser une question", true, None::<&str>)?;
     let enabled = app.autolaunch().is_enabled().unwrap_or(false);
     let autostart = CheckMenuItem::with_id(app, "autostart", "Démarrer avec Windows", true, enabled, None::<&str>)?;
     let updates = MenuItem::with_id(app, "updates", "Rechercher des mises à jour", true, None::<&str>)?;
-    let restart = MenuItem::with_id(app, "restart", "Redémarrer le service local", true, None::<&str>)?;
+    let restart = MenuItem::with_id(app, "restart", "Redémarrer Ragoria", true, None::<&str>)?;
+    let data = MenuItem::with_id(app, "data", "Dossier des données", true, None::<&str>)?;
+    let logs = MenuItem::with_id(app, "logs", "Journal", true, None::<&str>)?;
+    let help = Submenu::with_items(app, "En cas de souci", true, &[&restart, &logs, &data])?;
     let quit = MenuItem::with_id(app, "quit", "Quitter Ragoria", true, None::<&str>)?;
     let sep = || PredefinedMenuItem::separator(app);
-    let menu = Menu::with_items(
-        app,
-        &[&open, &sep()?, &data, &logs, &autostart, &updates, &restart, &sep()?, &quit],
-    )?;
+    let menu = Menu::with_items(app, &[&open, &question, &sep()?, &autostart, &updates, &help, &sep()?, &quit])?;
+    app.manage(autostart.clone()); // sa coche suit aussi le réglage fait dans l'application
     let autostart_item = autostart.clone();
     TrayIconBuilder::with_id("ragoria")
         .tooltip("Ragoria")
@@ -238,6 +388,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "open" => show(app),
+            "question" => ask(app),
             "data" => {
                 let _ = open_data_dir(app.clone());
             }
@@ -277,17 +428,25 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 pub fn run() {
     let hidden = std::env::args().any(|a| a == HIDDEN_ARG);
     let app = tauri::Builder::default()
-        // En premier : une seconde instance ne fait que ramener la fenêtre existante.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show(app)))
+        // En premier : une seconde instance ramène la fenêtre existante et lui confie ses fichiers.
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            if !args.iter().any(|a| a == HIDDEN_ARG) {
+                show(app);
+            }
+            receive(app, paths_in(&args, &cwd));
+        }))
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN_ARG])))
         .invoke_handler(tauri::generate_handler![
             backend_status,
             restart_backend,
+            restore_backup,
             open_session,
+            set_option,
             pick_folder,
             open_data_dir,
             open_logs,
@@ -309,6 +468,8 @@ pub fn run() {
                 .min_inner_size(900.0, 600.0)
                 .center()
                 .visible(!hidden)
+                // Sous Windows, sans cela, déposer un fichier dans la page ne fait rien (documentation de Tauri).
+                .disable_drag_drop_handler()
                 .on_navigation(move |url| {
                     if is_internal(url) {
                         return true;
@@ -320,6 +481,15 @@ pub fn run() {
                 })
                 .build()?;
             build_tray(&handle)?;
+            let cwd = std::env::current_dir().unwrap_or_default().to_string_lossy().into_owned();
+            WAITING.lock().unwrap().extend(paths_in(&std::env::args().collect::<Vec<_>>(), &cwd));
+            apply_shortcut(&handle, Options::load(&backend().data_dir).shortcut);
+            let clicked = handle.clone();
+            let _ = handle.notification().on_action(move |_| {
+                show(&clicked);
+                tell_page(&clicked, "ragoria-echeances");
+            });
+            watch_deadlines(handle.clone());
             std::thread::spawn(move || backend().start(handle));
             Ok(())
         })
@@ -334,7 +504,7 @@ pub fn run() {
                             .notification()
                             .builder()
                             .title("Ragoria reste disponible")
-                            .body("Ragoria continue d'indexer en arrière-plan. Quittez depuis l'icône de la zone de notification.")
+                            .body("Votre assistant reste à portée de main, près de l'horloge. Pour le fermer : clic droit sur son icône, Quitter.")
                             .show();
                     }
                 }
@@ -351,4 +521,34 @@ pub fn run() {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_internal, paths_in};
+    use tauri::Url;
+
+    #[test]
+    fn fichiers_recus_de_windows() {
+        let dir = std::env::temp_dir().join(format!("ragoria-essai-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("facture d'eau.pdf");
+        std::fs::write(&file, b"x").unwrap();
+        let args = |v: &[&str]| v.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        let cwd = dir.to_string_lossy().into_owned();
+        let full = file.to_string_lossy().into_owned();
+        // Le programme, les options et les fichiers disparus sont écartés ; un nom seul suit le dossier courant.
+        assert_eq!(paths_in(&args(&["ragoria.exe", "--hidden", &full, "absent.pdf"]), &cwd), vec![full.clone()]);
+        assert_eq!(paths_in(&args(&["ragoria.exe", "facture d'eau.pdf"]), &cwd), vec![full]);
+        assert!(paths_in(&args(&["ragoria.exe"]), &cwd).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn seules_les_pages_locales_s_ouvrent_dans_la_fenetre() {
+        let inside = |u: &str| is_internal(&Url::parse(u).unwrap());
+        assert!(inside("http://127.0.0.1:50123/documents") && inside("http://tauri.localhost/"));
+        assert!(!inside("https://ragoria.vercel.app/") && !inside("http://127.0.0.1.exemple.com/"));
+        assert!(!inside("file:///C:/Windows/system.ini"));
+    }
 }

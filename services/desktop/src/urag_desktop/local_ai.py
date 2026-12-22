@@ -15,7 +15,6 @@ import logging
 import os
 import secrets
 import shutil
-import socket
 import subprocess
 import sys
 import threading
@@ -23,7 +22,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import httpx
 
@@ -116,7 +114,7 @@ CHOICES = (
             ("openvino_model.bin",
              "074214fa29ab1b479536fc7184ef3036e7b355a5835e8590b61b70a8de1df2f9", 2_263_625_445),
         ),
-        memory=14 * GO, context_window=12288, right=0,
+        memory=14 * GO, context_window=12288, right=8,
     ),
 )  # fmt: skip
 
@@ -385,14 +383,16 @@ class LocalAI:
 
     def _alive(self) -> bool:
         """Processus vraiment à l'écoute ? Juste après une panne, il figure encore quelques instants parmi les
-        processus alors que son adresse ne répond déjà plus."""
+        processus et Windows accepte encore l'appel à sa place : seule une vraie réponse fait foi."""
         if self._proc is None or self._proc.poll() is not None:
             return False
-        address = urlsplit(self._url)
         try:
-            socket.create_connection((address.hostname or "", address.port or 0), 2).close()
+            headers = {"authorization": f"Bearer {self._key}"}
+            httpx.get(f"{self._url}/models", headers=headers, timeout=2, trust_env=False)
             return True
-        except OSError:
+        except httpx.TimeoutException:
+            return True  # occupé par une autre réponse : surtout ne pas l'interrompre
+        except httpx.HTTPError:
             _end(self._proc)
             return False
 

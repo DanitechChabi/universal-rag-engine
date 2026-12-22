@@ -44,6 +44,9 @@ class Worker:
         elif job.kind == "ingest_document":
             report = self.ingestion.ingest_document(job.org_id, uuid.UUID(payload["document_id"]))
             log.info("document %s : %s", payload["document_id"], report.status)
+        elif job.kind == "restore_vectors":
+            n = self.ingestion.restore_vectors(job.org_id, uuid.UUID(payload["document_id"]))
+            log.info("document %s : %s passage(s) remis dans l'index", payload["document_id"], n)
         else:
             raise ValueError(f"type de tâche inconnu : {job.kind}")
 

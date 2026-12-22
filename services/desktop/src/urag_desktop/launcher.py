@@ -8,12 +8,14 @@
 
 from __future__ import annotations
 
+import errno
 import getpass
 import json
 import logging
 import logging.handlers
 import os
 import secrets
+import shutil
 import sys
 import threading
 import time
@@ -24,11 +26,14 @@ from pathlib import Path
 import httpx
 
 from . import models, profile
+from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
-from .services import Postgres, Qdrant, free_port
+from .maintenance import KEPT, Maintenance, dump_date, dumps
+from .poste import Poste, drives, private_folders
+from .services import Postgres, Qdrant, free_port, move, put_aside
 
 log = logging.getLogger("urag.desktop")
-BACKUPS_KEPT = 3
+DISK_FLOOR = 300_000_000  # en dessous, une panne au démarrage vient du disque, pas des fichiers
 
 
 def default_data_dir() -> Path:
@@ -62,8 +67,6 @@ class Resources:
         repo = _repo_root()
         if repo is None:
             raise FileNotFoundError("dossier des ressources introuvable (--resources)")
-        import shutil
-
         qdrant = os.environ.get("URAG_QDRANT_EXE") or shutil.which("qdrant") or "qdrant"
         web = repo / "apps" / "web" / "dist"
         return cls(Path(os.environ.get("URAG_PG_BIN", "/usr/lib/postgresql/16/bin")), Path(qdrant),
@@ -77,6 +80,7 @@ class Launcher:
     desktop_secret: str
     emit_stream: object = field(default_factory=lambda: sys.stdout)
     models_from: Path | None = None
+    restore: bool = False  # base qui ne s'ouvre plus : repartir de la dernière sauvegarde (ADR-0095)
     skip_models: bool = False  # tests : encodeur fourni par le test
     encoder_override: object = None
     # Mode hébergé (ADR-0045) : adresse d'écoute fixe et organisation nommée ; poste : 127.0.0.1, port libre.
@@ -96,6 +100,9 @@ class Launcher:
         self.stopping = threading.Event()
         self.url = ""
         self.local_ai: LocalAI | None = None
+        self.maintenance: Maintenance | None = None
+        self._rebuild = False  # index abîmé ou base restaurée : vecteurs à recalculer
+        self._restored = False
         self._emit_lock = threading.Lock()
 
     # ------------------------------------------------------------ événements
@@ -120,19 +127,10 @@ class Launcher:
         self.progress("profile", "Ouverture du profil local")
         secrets_ = self._profile()
 
-        first = not self.pg.initialized
-        if first:
-            self.progress("database", "Création de la base locale (premier lancement)")
-            self.pg.init(secrets_.pg_superuser_password)
-        self.progress("database", "Démarrage de la base de données")
-        self.pg.start()
+        self._start_database(secrets_)
         superuser = self.pg.url("postgres", secrets_.pg_superuser_password)
         self._prepare_database(secrets_, superuser)
-
-        self.progress("vectors", "Démarrage de l'index vectoriel")
-        self.qdrant = Qdrant(self.resources.qdrant_exe, self.data / "qdrant", secrets_.qdrant_api_key,
-                             self.data / "logs" / "qdrant.log")  # fmt: skip
-        self.qdrant.start()
+        self._start_index(secrets_)
 
         if not self.skip_models:
             self._models()
@@ -140,30 +138,157 @@ class Launcher:
         self.progress("api", "Chargement des modèles et démarrage du service")
         self._local_ai(superuser)
         self._serve(secrets_)
+        if self.bind_port is None:  # poste ; un serveur hébergé a ses propres sauvegardes
+            self.maintenance = Maintenance(superuser, self.data / "backups", lambda: self._backup(secrets_))
+            self.maintenance.start()
+        if self._rebuild:
+            threading.Thread(target=self._rebuild_index, args=(superuser,), name="reconstruction", daemon=True).start()
         log.info("service prêt", extra={"step": "ready"})
         self.emit("ready", url=self.url)
         return self.url
+
+    # ------------------------------------------------------------ base et index : se relever d'une panne
+
+    def _start_database(self, s: profile.ProfileSecrets) -> None:
+        if self.restore:
+            self._restore_database(s)
+            return
+        if not self.pg.initialized:
+            self.progress("database", "Création de la base locale (premier lancement)")
+            self.pg.init(s.pg_superuser_password)
+        self.progress("database", "Démarrage de la base de données")
+        if state := self.pg.release(s.pg_superuser_password):
+            log.warning("Ragoria ne s'était pas arrêté normalement ; reprise", extra={"etat": state})
+        try:
+            self.pg.start()
+        except (RuntimeError, TimeoutError) as e:
+            if self.pg.release(s.pg_superuser_password):  # serveur à moitié démarré
+                log.warning("base arrêtée après un démarrage incomplet")
+            saved = dumps(self.data / "backups")
+            if not saved or self.bind_port is not None:
+                raise
+            when = day(dump_date(saved[-1]).astimezone())
+            raise StartupError(
+                f"La base de Ragoria ne s'ouvre plus, sans doute après une coupure. Réessayez d'abord. Si cela ne "
+                f"change rien, Ragoria peut remettre sa sauvegarde du {when}. Vos fichiers ne sont pas concernés : "
+                "seuls les conversations et les réglages faits depuis cette date seraient à refaire.",
+                action="restore", label=f"Remettre la sauvegarde du {when}",
+            ) from e  # fmt: skip
+
+    def _restore_database(self, s: profile.ProfileSecrets) -> None:
+        """Repart de la sauvegarde la plus récente qui s'ouvre. Tout se prépare à côté : la base en place n'est
+        remplacée qu'une fois la nouvelle complète, et elle est mise de côté, jamais effacée."""
+        saved = dumps(self.data / "backups")
+        if not saved:
+            raise StartupError("Aucune sauvegarde n'a été trouvée sur cet ordinateur.")
+        self.pg.release(s.pg_superuser_password)
+        place = self.pg.data
+        side = place.with_name("pgdata.restauration")
+        for dump in reversed(saved):
+            self.progress("restore", f"Remise de la sauvegarde du {day(dump_date(dump).astimezone())}")
+            self.pg.data = side
+            try:
+                shutil.rmtree(side, ignore_errors=True)
+                self.pg.init(s.pg_superuser_password)
+                self.pg.start()
+                superuser = self.pg.url("postgres", s.pg_superuser_password)
+                self._create_database(superuser)
+                self._migrate(superuser)  # crée le rôle de l'application, propre au serveur, absent de la sauvegarde
+                self._create_database(superuser, again=True)
+                self.pg.restore(s.pg_superuser_password, dump)
+            except (RuntimeError, TimeoutError):
+                log.exception("cette sauvegarde ne s'ouvre pas ; essai de la précédente", extra={"fichier": dump.name})
+                continue
+            finally:
+                self.pg.stop()
+                self.pg.data = place
+            if place.exists():
+                put_aside(place, "abimee")
+            move(side, place)
+            self.pg.start()
+            self._rebuild = self._restored = True
+            log.info("sauvegarde remise", extra={"fichier": dump.name})
+            return
+        shutil.rmtree(side, ignore_errors=True)
+        raise StartupError(
+            "Aucune des sauvegardes de cet ordinateur ne s'ouvre. Rien n'a été effacé. Écrivez-nous avec le journal : "
+            "nous vous aiderons à retrouver votre base. Vos fichiers ne sont pas concernés."
+        )
+
+    def _start_index(self, s: profile.ProfileSecrets) -> None:
+        self.progress("vectors", "Démarrage de l'index")
+        self.qdrant = Qdrant(self.resources.qdrant_exe, self.data / "qdrant", s.qdrant_api_key,
+                             self.data / "logs" / "qdrant.log")  # fmt: skip
+        if self.qdrant.release():
+            log.warning("index resté en marche après un arrêt forcé : arrêté")
+        try:
+            try:
+                self.qdrant.start()
+            except RuntimeError:  # port pris entre-temps, antivirus : un second essai suffit
+                self.qdrant.start()
+        except RuntimeError:  # il s'arrête deux fois de suite : ses fichiers ne se relisent plus
+            if shutil.disk_usage(self.data).free < DISK_FLOOR:
+                raise OSError(errno.ENOSPC, "disque plein") from None  # rien n'est abîmé : il manque de la place
+            log.exception("index illisible : mis de côté, il sera reconstruit à partir du texte en base")
+            self.progress("vectors", "L'index a été abîmé par un arrêt brutal : Ragoria le reconstruit")
+            put_aside(self.qdrant.storage, "abime")
+            self.qdrant.start()
+            self._rebuild = True
+
+    def _rebuild_index(self, superuser: str) -> None:
+        """Remet dans l'index ce qui lui manque, en arrière-plan : Ragoria reste utilisable pendant ce temps."""
+        from sqlalchemy import create_engine, text
+        from urag_core.jobs import enqueue
+
+        assert self.state is not None
+        engine = create_engine(superuser)
+        try:
+            with engine.connect() as conn:
+                orgs = conn.execute(text("SELECT id FROM organizations")).scalars().all()
+            for org_id in orgs:
+                log.info("index à compléter", extra=self.state.ingestion.repair(org_id))
+                if not self._restored:
+                    continue
+                with self.state.db.org(org_id) as conn:  # ce qui a changé depuis la sauvegarde est relu
+                    for source in conn.execute(text("SELECT id FROM sources WHERE enabled")).scalars().all():
+                        enqueue(conn, org_id, "sync_source", {"source_id": str(source), "mode": "full"},
+                                dedup_key=f"sync:{source}", priority=30)  # fmt: skip
+        except Exception:  # noqa: BLE001 - « Réparer » reste possible depuis l'application
+            log.exception("reconstruction de l'index impossible")
+        finally:
+            engine.dispose()
 
     def _profile(self) -> profile.ProfileSecrets:
         path = self.data / "profile.json"
         value = profile.load(path)
         if value is None:
             if self.pg.initialized:
-                raise RuntimeError("profil absent mais base présente : restaurer profile.json depuis une sauvegarde")
+                raise StartupError(
+                    "Le fichier qui ouvre votre base (profile.json) a disparu du dossier de Ragoria. Remettez-le "
+                    "depuis la corbeille ou une copie de ce dossier, puis réessayez. Vos fichiers ne sont pas "
+                    "concernés."
+                )
             value = profile.ProfileSecrets.new()
             profile.save(path, value)
         return value
 
+    def _create_database(self, superuser: str, again: bool = False) -> None:
+        from sqlalchemy import create_engine, text
+
+        engine = create_engine(superuser.rsplit("/", 1)[0] + "/postgres", isolation_level="AUTOCOMMIT")
+        try:
+            with engine.connect() as conn:
+                if again:
+                    conn.exec_driver_sql("DROP DATABASE IF EXISTS urag WITH (FORCE)")
+                if not conn.execute(text("SELECT 1 FROM pg_database WHERE datname = 'urag'")).first():
+                    conn.exec_driver_sql("CREATE DATABASE urag ENCODING 'UTF8' TEMPLATE template0")
+        finally:
+            engine.dispose()
+
     def _prepare_database(self, s: profile.ProfileSecrets, superuser: str) -> None:
         from sqlalchemy import create_engine, text
 
-        maintenance = superuser.rsplit("/", 1)[0] + "/postgres"
-        engine = create_engine(maintenance, isolation_level="AUTOCOMMIT")
-        with engine.connect() as conn:
-            if not conn.execute(text("SELECT 1 FROM pg_database WHERE datname = 'urag'")).first():
-                conn.exec_driver_sql("CREATE DATABASE urag ENCODING 'UTF8' TEMPLATE template0")
-        engine.dispose()
-
+        self._create_database(superuser)
         current, head = self._revisions(superuser)
         if current != head:
             if current is not None:
@@ -274,8 +399,13 @@ class Launcher:
     def _backup(self, s: profile.ProfileSecrets) -> Path:
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         target = self.data / "backups" / f"urag-{stamp}.dump"
-        self.pg.dump(s.pg_superuser_password, target)
-        for old in sorted((self.data / "backups").glob("urag-*.dump"))[:-BACKUPS_KEPT]:
+        part = target.with_suffix(".part")  # une sauvegarde interrompue ne doit jamais passer pour bonne
+        try:
+            self.pg.dump(s.pg_superuser_password, part)
+            part.replace(target)
+        finally:
+            part.unlink(missing_ok=True)
+        for old in dumps(target.parent)[:-KEPT]:
             old.unlink()
         return target
 
@@ -295,7 +425,7 @@ class Launcher:
         try:
             models.ensure(dest, step, source=self.models_from or self.resources.bundled_models)
         except OSError as e:
-            if e.errno == 28:  # ENOSPC
+            if e.errno == errno.ENOSPC:
                 raise RuntimeError(
                     "Espace disque insuffisant pour les modèles d'analyse (≈ 1,2 Go nécessaires). "
                     "Libérez de la place puis réessayez."
@@ -342,7 +472,9 @@ class Launcher:
         from urag_core.storage import Database, VectorStore
         from urag_worker.main import build
 
-        os.environ.setdefault("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(Path.home()))
+        # Tous les disques de la personne, sauf Windows, les logiciels et Ragoria lui-même (ADR-0095).
+        os.environ.setdefault("URAG_LOCAL_FILES_ALLOWED_ROOTS", os.pathsep.join(map(str, drives())))
+        os.environ.setdefault("URAG_LOCAL_FILES_EXCLUDED", os.pathsep.join(map(str, private_folders(self.data))))
         # Fichiers joints et « Mes documents » (ADR-0038, ADR-0090) : gardés dans le profil, sur ce poste.
         os.environ.setdefault("URAG_UPLOADS_DIR", str(self.data / "depots"))
         port = self.bind_port or free_port()
@@ -354,7 +486,8 @@ class Launcher:
                               timedelta(hours=settings.refresh_token_ttl_hours))  # fmt: skip
         state = AppState(settings, Database(settings.database_url), VectorStore(settings.qdrant_url, s.qdrant_api_key),
                          tokens, secrets=box, encoder_override=self.encoder_override,
-                         local_ai=self.local_ai)  # fmt: skip
+                         local_ai=self.local_ai,
+                         poste=Poste(self.data) if self.bind_port is None else None)  # fmt: skip
         self.state = state
         app = create_app(state, warm=self.encoder_override is None)
         config = uvicorn.Config(app, host=self.bind_host, port=port, access_log=False, log_config=None,
@@ -386,6 +519,8 @@ class Launcher:
             return
         self.stopping.set()
         log.info("arrêt demandé")
+        if self.maintenance is not None:
+            self.maintenance.stopping.set()
         if self.worker is not None:
             self.worker.stop()
         if self.server is not None:

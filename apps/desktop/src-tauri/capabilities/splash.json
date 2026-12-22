@@ -8,6 +8,7 @@
     "core:event:default",
     "allow-backend-status",
     "allow-restart-backend",
+    "allow-restore-backup",
     "allow-open-logs",
     "allow-open-data-dir",
     "allow-app-info"
