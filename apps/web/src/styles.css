@@ -211,6 +211,7 @@ select.input {
 /* Messages et petits éléments */
 .alert { border-radius: var(--radius-sm); padding: 10px 12px; font-size: 14px; }
 .alert-error { background: var(--danger-soft); color: var(--danger); }
+.load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .alert-ok { background: var(--ok-soft); color: var(--ok); }
 .alert-warn { background: var(--warn-soft); color: var(--warn); }
 .alert-info { background: var(--surface-2); color: var(--text-2); display: flex; gap: 10px; align-items: center; }
@@ -1273,14 +1274,16 @@ dialog.permission h2 { margin-top: 0; }
   .table-wrap { overflow: visible; }
   .table, .table tbody { display: block; width: 100%; }
   .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
   .table tbody tr:last-child { border-bottom: 0; }
-  .table td { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .table td { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 0; border: 0; overflow-wrap: anywhere; }
   .table td[data-label]::before { content: attr(data-label); overflow-wrap: normal; word-break: normal; hyphens: auto; line-height: 1.35; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--text-3); }
   .table td:not([data-label]) { grid-template-columns: minmax(0, 1fr); }
   .table td:first-child { grid-template-columns: minmax(0, 1fr); font-weight: 600; font-size: 15px; }
   .table td:first-child::before { display: none; }
   .table td:empty { display: none; }
+  /* Colonnes secondaires (format, nombre de passages…) : utiles sur grand écran, du bruit sur téléphone. */
+  .table .m-hide { display: none; }
   .table .num { text-align: left; }
   .table .row-actions { justify-content: flex-start; }
   .table-click tbody tr:active { background: var(--surface-2); }
@@ -2649,6 +2652,12 @@ body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 
 /* Ruban des connecteurs */
 .ribbon-wrap { position: relative; margin: -4px 0 6px; }
+/* Connecteurs : ses sources d'abord, puis le catalogue pour en ajouter. */
+.sources-page.has-sources > .page-head { order: -3; }
+.sources-page.has-sources > .alert { order: -2; }
+.sources-page.has-sources > .connected-head, .sources-page.has-sources > .connected-table { order: -1; }
+/* Sur téléphone, le bandeau de logos qui défile n'apporte rien de plus que le catalogue. */
+@media (max-width: 640px) { .sources-page .ribbon-wrap { display: none; } }
 .ribbon {
   position: relative; display: grid; gap: 10px; padding: 6px 0; overflow: hidden;
 }

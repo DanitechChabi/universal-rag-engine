@@ -79,3 +79,16 @@ export function Why({ on, off }: { on: string; off: string }) {
     </span>
   );
 }
+
+/** Données qui n'ont pas pu être chargées : message clair et bouton pour réessayer (jamais un écran vide
+ *  ni un « Chargement… » qui ne finit pas). */
+export function LoadError({ onRetry, text }: { onRetry: () => void; text?: string }) {
+  return (
+    <div className="alert alert-error load-error" role="alert">
+      <span>{text ?? t.errors.loadFailed}</span>
+      <button className="btn small" type="button" onClick={onRetry}>
+        {t.errors.retry}
+      </button>
+    </div>
+  );
+}

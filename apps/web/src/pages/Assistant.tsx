@@ -1711,7 +1711,8 @@ function Answer({
   onRetry?: () => void;
 }) {
   const [toast, setToast] = useState<string | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
+  // Aperçu au survol, propre à chaque renvoi : un même numéro cité deux fois n'ouvre qu'un aperçu.
+  const [hover, setHover] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   // Actions suggérées (ADR-0062) : ouvertes à la demande, jamais créées sans validation.
@@ -1763,18 +1764,21 @@ function Answer({
         </sup>
       ) : null;
     return (
-      <span key={key} className="cite-wrap" onMouseEnter={() => setHover(rank)} onMouseLeave={() => setHover(null)}>
+      <span key={key} className="cite-wrap" onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(null)}>
         <button
           type="button"
           className="cite"
-          onClick={() => onCite(rank)}
-          onFocus={() => setHover(rank)}
+          onClick={() => {
+            setHover(null); // le panneau des sources s'ouvre : l'aperçu ne reste pas par-dessus
+            onCite(rank);
+          }}
+          onFocus={() => setHover(key)}
           onBlur={() => setHover(null)}
           aria-label={`${a.source} ${rank}${c.title ? ` : ${c.title}` : ""}`}
         >
           {rank}
         </button>
-        {hover === rank && <CitePreview citation={c} />}
+        {hover === key && <CitePreview citation={c} />}
       </span>
     );
   };
@@ -1937,7 +1941,17 @@ function Answer({
               </button>
             )}
             {turn.messageId && conversationId && (
-              <div className="menu-wrap">
+              <div
+                className="menu-wrap"
+                onKeyDown={(e) => {
+                  // Échap ferme le menu d'export (sans quitter la conversation), et rend la main au bouton.
+                  if (e.key === "Escape" && menu) {
+                    e.stopPropagation();
+                    setMenu(false);
+                    (e.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus();
+                  }
+                }}
+              >
                 <button
                   type="button"
                   className="icon-btn"

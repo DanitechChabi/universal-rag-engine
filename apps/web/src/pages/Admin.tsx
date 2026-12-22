@@ -202,8 +202,8 @@ function Users() {
         <table className="table">
           <thead>
             <tr>
-              <th>{m.login}</th>
               <th>{m.name}</th>
+              <th>{m.login}</th>
               <th>{m.roles}</th>
               <th>{m.status}</th>
               <th />
@@ -212,7 +212,6 @@ function Users() {
           <tbody>
             {users.data?.items.map((u) => (
               <tr key={u.id}>
-                <td className="mono">{u.login}</td>
                 <td>
                   <span className="user-name-cell">
                     {u.display_name}
@@ -228,6 +227,7 @@ function Users() {
                     )}
                   </span>
                 </td>
+                <td className="mono">{u.login}</td>
                 <td>
                   <div className="checks">
                     {ROLES.map((r) => (
@@ -236,9 +236,12 @@ function Users() {
                           type="checkbox"
                           checked={u.roles.includes(r)}
                           disabled={patch.isPending || (u.id === me?.user_id && r === "org_admin")}
-                          onChange={(e) =>
-                            patch.mutate({ id: u.id, body: { roles: e.target.checked ? [...u.roles, r] : u.roles.filter((x) => x !== r) } })
-                          }
+                          onChange={(e) => {
+                            const on = e.target.checked;
+                            const who = u.display_name || u.login;
+                            if (r === "org_admin" && !window.confirm(on ? m.confirmGrantAdmin(who) : m.confirmRevokeAdmin(who))) return;
+                            patch.mutate({ id: u.id, body: { roles: on ? [...u.roles, r] : u.roles.filter((x) => x !== r) } });
+                          }}
                         />
                         {t.roles[r]}
                       </label>
@@ -254,7 +257,11 @@ function Users() {
                     <button
                       className="btn btn-ghost small"
                       type="button"
-                      onClick={() => patch.mutate({ id: u.id, body: { status: u.status === "active" ? "disabled" : "active" } })}
+                      onClick={() => {
+                        const off = u.status === "active";
+                        if (off && !window.confirm(m.confirmDisable(u.display_name || u.login))) return;
+                        patch.mutate({ id: u.id, body: { status: off ? "disabled" : "active" } });
+                      }}
                     >
                       {u.status === "active" ? m.disable : m.enable}
                     </button>
