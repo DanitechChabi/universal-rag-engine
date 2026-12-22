@@ -5,6 +5,7 @@
 //   d'un autre site). Les clés ne sont jamais renvoyées : seulement leurs 4 derniers caractères.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cleRecherche, enregistrerCleRecherche, enregistrerFournisseurs, fournisseurs } from "./config.js";
+import { retirer } from "./partages.js";
 
 const COOKIE = "ragoria_admin";
 const DUREE_SESSION = 2 * 3600;
@@ -202,4 +203,15 @@ export async function recherche(request, { env, store, maintenant, fetchFn }) {
   if (r.status === 401) return json({ ok: false, message: "Clé refusée par le moteur de recherche." });
   if (r.status === 432 || r.status === 433) return json({ ok: false, message: "Crédits du mois épuisés pour cette clé." });
   return json({ ok: false, message: `Réponse du moteur de recherche : HTTP ${r.status}.` });
+}
+
+/** POST /api/admin/partages {lien} : retire une page partagée signalée (ADR-0101). Archivexa ne peut pas la lire
+ *  sans le lien entier : c'est la personne qui signale qui le donne. */
+export async function retirerPartage(request, { env, store, maintenant }) {
+  const refus = garde(request, env, maintenant, true);
+  if (refus) return refus;
+  let corps;
+  try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
+  if (!(await retirer(corps?.lien, { env, store }))) return json({ message: "Aucune page partagée ne correspond à ce lien." }, 404);
+  return json({ ok: true, message: "Page retirée : le lien ne s'ouvre plus." });
 }

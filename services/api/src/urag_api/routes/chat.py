@@ -344,9 +344,10 @@ def export_conversation(
     )
 
 
-def _production(state: AppState, user: CurrentUser, conversation_id: uuid.UUID, message_id: uuid.UUID, action: str,
-                details: dict):  # fmt: skip
-    """Réponse ``message_id`` prête à devenir un fichier ou un aperçu, avec les droits d'aujourd'hui ; audit."""
+def _production(state: AppState, user: CurrentUser, conversation_id: uuid.UUID, message_id: uuid.UUID,
+                action: str | None, details: dict):  # fmt: skip
+    """Réponse ``message_id`` prête à devenir un fichier ou un aperçu, avec les droits d'aujourd'hui ; audit de
+    ``action`` (``None`` : lecture sans suite, rien à tracer)."""
     from ..livrables import material
 
     view = conversation_view(state, user, conversation_id)
@@ -362,6 +363,8 @@ def _production(state: AppState, user: CurrentUser, conversation_id: uuid.UUID, 
             if masked:
                 raise problem(409, "message.masked", MASKED)
             raise problem(404, "message.not_found", "Réponse introuvable")
+        if action is None:
+            return found
         record(
             conn,
             user.org_id,

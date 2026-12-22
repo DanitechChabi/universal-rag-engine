@@ -70,6 +70,18 @@
         <span class="test" id="recherche-test"></span>
       </div>
     </div>
+
+    <div class="carte" id="partages">
+      <h2 style="font-size:1.05rem;margin:0 0 4px">Retirer une page partagée</h2>
+      <p>Pour une page signalée : collez le lien reçu. Le lien cesse de s'ouvrir en une minute au plus, et son contenu est effacé.
+         Sans le lien entier, personne chez Archivexa ne peut lire une page partagée.</p>
+      <label for="partage-lien">Lien de la page</label>
+      <input id="partage-lien" type="url" autocomplete="off" placeholder="https://ragoria-partage.vercel.app/…">
+      <div class="actions">
+        <button id="partage-retirer" class="principal" type="button">Retirer la page</button>
+        <span class="test" id="partage-etat"></span>
+      </div>
+    </div>
   </section>
 
   <p id="message" role="status"></p>
@@ -212,6 +224,16 @@
     message(corps.message || (r.ok ? "Enregistré." : "Enregistrement refusé."), r.ok);
     $("recherche-cle").value = "";
     chargerRecherche();
+  });
+
+  $("partage-retirer").addEventListener("click", async () => {
+    const lien = $("partage-lien").value.trim();
+    const t = $("partage-etat");
+    if (!lien || !confirm("Retirer cette page ? Son lien ne s'ouvrira plus, et c'est définitif.")) return;
+    t.textContent = "Retrait…"; t.className = "test";
+    const { r, corps } = await appel("/api/admin/partages", { method: "POST", headers: ENTETES, body: JSON.stringify({ lien }) });
+    t.textContent = corps.message || "Échec."; t.className = `test ${r.ok ? "ok" : "ko"}`;
+    if (r.ok) $("partage-lien").value = "";
   });
 
   async function charger() {

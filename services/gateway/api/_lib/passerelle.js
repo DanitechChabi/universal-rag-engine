@@ -38,13 +38,19 @@ export function reglages(env) {
     // (reprise d'un code coupé, correction) : une même demande, comptée une seule fois, mais bornée à part.
     maxJetonsCode: Number(env.MAX_JETONS_CODE || 6000),
     suitesParQuestion: Number(env.SUITES_PAR_QUESTION || 3),
+    // Pages partagées par un lien (ADR-0101) : créations et mises à jour comptées ensemble.
+    essaiPartagesParJour: Number(env.ESSAI_PARTAGES_PAR_JOUR || 20),
+    licencePartagesParJour: Number(env.LICENCE_PARTAGES_PAR_JOUR || 100),
+    essaiPartageJours: Number(env.ESSAI_PARTAGE_JOURS || 30),
+    licencePartageJours: Number(env.LICENCE_PARTAGE_JOURS || 365),
+    partageMaxCaracteres: Number(env.PARTAGE_MAX_CARACTERES || 2_800_000), // 2 Mo une fois écrits en base64
   };
 }
 
-const jour = (t) => new Date(t * 1000).toISOString().slice(0, 10);
-const empreinte = (secret, v) => createHash("sha256").update(`${secret}|${v}`).digest("hex").slice(0, 32);
+export const jour = (t) => new Date(t * 1000).toISOString().slice(0, 10);
+export const empreinte = (secret, v) => createHash("sha256").update(`${secret}|${v}`).digest("hex").slice(0, 32);
 
-function erreurOpenAI(statut, message, code, enTetes = {}) {
+export function erreurOpenAI(statut, message, code, enTetes = {}) {
   return new Response(JSON.stringify({ error: { message, type: "ragoria_passerelle", code: code || null } }), {
     status: statut, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...enTetes },
   });
@@ -52,7 +58,7 @@ function erreurOpenAI(statut, message, code, enTetes = {}) {
 
 /** Appelant d'après son jeton. Un essai terminé est écrit dans le journal avec son identifiant
  *  d'installation, pour que l'exploitant puisse prolonger sa propre démonstration (ESSAI_INSTALLATIONS_SANS_FIN). */
-function identifier(auth, r, maintenant) {
+export function identifier(auth, r, maintenant) {
   const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), {
     secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant, sansFin: r.essaiSansFin,
   });

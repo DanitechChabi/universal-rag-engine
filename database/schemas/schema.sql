@@ -763,6 +763,31 @@ CREATE TABLE user_identities (
 );
 CREATE INDEX user_identities_user_idx ON user_identities (user_id);
 
+-- Pages partagées par un lien (ADR-0101) : la page est hébergée chiffrée par Archivexa ; la clé du lien et la clé de
+-- gestion restent ici, dans « secrets ». Le lien survit à la conversation, pas aux droits qui l'ont permis.
+CREATE TABLE shared_pages (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id          uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+    user_id         uuid NOT NULL,
+    conversation_id uuid,                         -- réponse montrée ; peut avoir été supprimée depuis
+    message_id      uuid,
+    title           text NOT NULL CHECK (length(title) BETWEEN 1 AND 200),
+    remote_id       text NOT NULL UNIQUE CHECK (remote_id ~ '^[A-Za-z0-9_-]{22}$'),
+    secret_id       uuid,                         -- NULL une fois le lien arrêté
+    fingerprint     bytea NOT NULL CHECK (length(fingerprint) = 32),
+    documents       jsonb NOT NULL DEFAULT '[]'::jsonb,   -- [{"document": uuid, "version": uuid}]
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    updated_at      timestamptz NOT NULL DEFAULT now(),
+    expires_at      timestamptz NOT NULL,
+    stop_reason     text CHECK (stop_reason IN ('auteur', 'admin', 'document', 'compte', 'regle', 'fin')),
+    stopped_at      timestamptz,                  -- arrêt confirmé par l'hébergement
+    CHECK (stopped_at IS NULL OR stop_reason IS NOT NULL),
+    FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE RESTRICT,
+    FOREIGN KEY (org_id, secret_id) REFERENCES secrets(org_id, id) ON DELETE RESTRICT
+);
+CREATE INDEX shared_pages_user_idx ON shared_pages (user_id, created_at DESC);
+CREATE INDEX shared_pages_open_idx ON shared_pages (org_id) WHERE stopped_at IS NULL;
+
 -- Tickets d'entrée (ADR-0082) : connexion en un geste au compte de démonstration que le site vient de créer.
 -- Seul le hachage SHA-256 est gardé ; usage unique ; 30 minutes au plus.
 CREATE TABLE sign_in_tickets (
@@ -1098,6 +1123,12 @@ CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS S
     WHERE status = 'running' AND heartbeat_at < now() - make_interval(secs => stale_after_seconds)
 $$;
 
+-- Organisations qui ont des liens ouverts : leurs droits sont revus régulièrement par le worker.
+CREATE FUNCTION urag_orgs_with_shared_pages() RETURNS SETOF uuid
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT DISTINCT org_id FROM shared_pages WHERE stopped_at IS NULL
+$$;
+
 -- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
 -- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive, Microsoft 365,
 -- M-Files et la boîte mail, 30 min pour Nextcloud / WebDAV, 60 min pour Notion et Slack ;
@@ -1195,7 +1226,7 @@ BEGIN
         'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
         'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens', 'sign_in_tickets',
-        'api_keys', 'api_usage', 'api_rate', 'api_idempotency'
+        'api_keys', 'api_usage', 'api_rate', 'api_idempotency', 'shared_pages'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
@@ -1254,5 +1285,7 @@ REVOKE EXECUTE ON FUNCTION urag_local_roots_elsewhere(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION urag_local_roots_elsewhere(uuid) TO urag_app;
 ALTER FUNCTION urag_sources_due() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_sources_due() FROM PUBLIC;
+ALTER FUNCTION urag_orgs_with_shared_pages() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_orgs_with_shared_pages() FROM PUBLIC;
 
 COMMIT;

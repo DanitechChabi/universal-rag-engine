@@ -1,0 +1,7 @@
+{
+  "name": "ragoria-partage",
+  "private": true,
+  "type": "module",
+  "description": "Page de lecture des sites partagés par un lien (ADR-0101) : déchiffrés dans le navigateur, montrés dans un cadre fermé",
+  "scripts": { "test": "node --test tests/*.test.mjs" }
+}

@@ -99,6 +99,8 @@ class Settings(BaseSettings):
     # Connexion en un clic (ADR-0096) : relais où Archivexa a déclaré ses applications chez Microsoft, Google,
     # Dropbox, Notion et Slack. Vide : fonction éteinte, aucun appel ne part.
     connect_relay: str = "https://ragoria.vercel.app"
+    # Pages partagées par un lien (ADR-0101) : adresse de la page de lecture d'Archivexa. Vide : fonction éteinte.
+    share_site: str = "https://ragoria-partage.vercel.app"
 
     # Courriels automatiques (ADR-0075) : serveur SMTP de l'installation, utilisé quand l'organisation
     # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).

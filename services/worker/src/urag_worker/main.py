@@ -17,6 +17,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 from urag_connectors_base import AuthenticationError, AwayError, TransientError, relais
+from urag_core import sharing
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
@@ -28,8 +29,12 @@ log = logging.getLogger("urag.worker")
 
 
 class Worker:
-    def __init__(self, db: Database, ingestion: IngestionService, name: str | None = None) -> None:
+    def __init__(
+        self, db: Database, ingestion: IngestionService, name: str | None = None, box=None, share_site: str = ""
+    ) -> None:
         self.db = db
+        self.box = box
+        self.share_site = share_site
         self.ingestion = ingestion
         self.name = name or new_worker_name()
         self._stop = False
@@ -122,6 +127,7 @@ class Worker:
             signal.signal(signal.SIGTERM, lambda *_: self.stop())
         last_stale_check = 0.0
         last_purge = -self.PURGE_EVERY_S  # première purge dès le démarrage
+        last_review = -self.REVIEW_EVERY_S
         while not self._stop:
             self._heartbeat()
             if time.monotonic() - last_stale_check > 60:
@@ -131,6 +137,12 @@ class Worker:
                 except Exception:  # noqa: BLE001 - la planification ne doit jamais arrêter l'indexation
                     log.exception("planification des synchronisations en échec")
                 last_stale_check = time.monotonic()
+            if time.monotonic() - last_review > self.REVIEW_EVERY_S:
+                try:
+                    self.review_shares()
+                except Exception:  # noqa: BLE001 - la revue des liens ne doit jamais arrêter l'indexation
+                    log.exception("revue des pages partagées en échec")
+                last_review = time.monotonic()
             if time.monotonic() - last_purge > self.PURGE_EVERY_S:
                 try:
                     self.purge_retention()
@@ -156,6 +168,18 @@ class Worker:
 
     STALE_AFTER_S = 600
     PURGE_EVERY_S = 24 * 3600
+    REVIEW_EVERY_S = 300
+
+    def review_shares(self, transport=None) -> int:
+        """Pages partagées par un lien (ADR-0101) : arrête celles que plus aucun droit ne permet."""
+        if self.box is None:
+            return 0
+        with self.db.anonymous() as conn:
+            orgs = conn.execute(text("SELECT * FROM urag_orgs_with_shared_pages()")).scalars().all()
+        stopped = sum(sharing.review(self.db, self.box, o, bool(self.share_site), transport) for o in orgs)
+        if stopped:
+            log.info("%s page(s) partagée(s) arrêtée(s)", stopped)
+        return stopped
 
     def purge_retention(self) -> dict[str, int]:
         """Durées de conservation (décisions Q3, Q4) : conversations et audit au-delà de la durée de
@@ -236,7 +260,7 @@ def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
         tika_url=settings.tika_url,
         vision_for=lambda conn, org_id: vision_reader(conn, org_id, box),  # manuscrit (ADR-0046)
     )
-    return Worker(db, ingestion)
+    return Worker(db, ingestion, box=box, share_site=settings.share_site)
 
 
 def run() -> None:

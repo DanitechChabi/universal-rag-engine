@@ -9,7 +9,8 @@ le mot de passe du compte est alors donné par une variable de l'hébergeur, la 
   rôle d'administrateur de l'organisation assuré ;
 - groupe « Démonstration » créé s'il manque, et ouvert aux espaces dont toutes les sources sont des
   dossiers du serveur (jamais aux espaces personnels) ;
-- « Mes documents » ouvert à 2 documents de 10 Mo si l'administrateur n'a encore rien réglé.
+- « Mes documents » ouvert à 2 documents de 10 Mo si l'administrateur n'a encore rien réglé ;
+- partage d'un site par lien ouvert à tous les comptes, dans les mêmes conditions (ADR-0101).
 
 Idempotent : un démarrage sans changement n'écrit rien. Le mot de passe n'est jamais journalisé.
 """
@@ -115,6 +116,14 @@ def ensure_demo_service(url: str, org_slug: str, login: str, password: str | Non
             ).rowcount
             if uploads:
                 changes["mes_documents"] = "ouvert (2 documents de 10 Mo)"
+
+            sharing = conn.execute(
+                text("""INSERT INTO settings (org_id, key, value) VALUES (:o, 'sharing', CAST(:v AS jsonb))
+                        ON CONFLICT DO NOTHING"""),
+                {"o": org, "v": json.dumps({"qui": "tous"})},
+            ).rowcount
+            if sharing:
+                changes["partage_par_lien"] = "ouvert à tous les comptes"
 
             if changes:
                 conn.execute(

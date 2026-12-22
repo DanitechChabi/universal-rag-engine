@@ -1135,16 +1135,63 @@ def runnable_page(m: Material) -> bytes | None:
     page = _assembled(files, f"{_RUN_META}{_BRIDGE}")
     if page is not None:
         return _bridge(_marked(page) if m.forme == "site" else page, scripts).encode("utf-8")
+    return _bridge(_shell(files, f"{_RUN_META}{_BRIDGE}"), scripts).encode("utf-8")
+
+
+def _shell(files: dict[str, str], head: str) -> str:
+    """Page d'accueil d'un code sans page HTML : dessin, style et script."""
     svg = "".join(c for n, c in files.items() if _kind(n) == "svg")
     css = "".join(_tag("style", c) for n, c in files.items() if _kind(n) == "css")
-    js = "".join(_tag("script", c) for _, c in scripts)
+    js = "".join(_tag("script", c) for n, c in files.items() if _kind(n) == "js")
     base = "body{margin:16px;font:16px/1.5 system-ui,sans-serif}svg{max-width:100%;height:auto}"
-    shell = (
+    return (
         '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"{_RUN_META}{_BRIDGE}<style>{base}</style>{css}</head><body>{svg}{js}</body></html>"
+        f"{head}<style>{base}</style>{css}</head><body>{svg}{js}</body></html>"
     )
-    return _bridge(shell, scripts).encode("utf-8")
+
+
+def shared_page(m: Material) -> bytes | None:
+    """Page montrée derrière un lien (ADR-0101) : la page à publier d'un site, ou le code qui s'exécute, sans
+    aucune référence aux documents internes. ``None`` si la réponse n'est pas une page."""
+    if m.forme == "site":
+        return to_html(m, review=False)
+    files = dict(_numbered([(n, c) for n, c in code_files(m) if _kind(n)], publish=True))
+    if not files:
+        return None
+    page = _assembled(files, _RUN_META)
+    if page is not None:
+        return page.encode("utf-8")
+    return _shell(files, _RUN_META).encode("utf-8")
+
+
+def revealed(m: Material) -> list[tuple[str, int]]:
+    """Ce qu'un lien donne à lire : chaque document et le nombre d'informations de la page qui en viennent."""
+    ranks = [
+        int(n)
+        for tag in re.findall(r"<[a-z][^<>]*\sdata-source=\"[^\"]+\"[^<>]*>", m.answer)
+        if 'data-origine="a-verifier"' not in tag  # aucun document ne la confirme
+        for n in re.findall(r"\d+", re.search(r"data-source=\"([^\"]+)\"", tag).group(1))
+    ]
+    if not ranks:
+        ranks = [r for b in parse(m.answer) for t in _texts(b) for r in cites(t)[1]]
+    sources, counts = m.sources, {}
+    for r in ranks:
+        if r in sources and not sources[r].get("web"):
+            title = sources[r].get("title") or "document"
+            counts[title] = counts.get(title, 0) + 1
+    for c in sources.values():
+        if not c.get("web"):
+            counts.setdefault(c.get("title") or "document", 0)
+    return sorted(counts.items(), key=lambda x: (-x[1], x[0]))
+
+
+def _texts(b: Block) -> list[str]:
+    if b.kind == "table":
+        return [c for row in b.rows for c in row]
+    if b.kind == "code":  # « t[1] » y est du code, pas un renvoi
+        return []
+    return [t for _, t in b.items] if b.kind == "bullets" else [b.text]
 
 
 _REVIEW_CSS = (

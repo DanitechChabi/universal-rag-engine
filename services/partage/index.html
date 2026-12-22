@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page partagée</title>
+<meta name="description" content="Une page partagée avec Ragoria. Ouvrez le lien pour la voir.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Une page partagée avec vous">
+<meta property="og:description" content="Ouvrez le lien pour la voir.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/lecteur.css">
+</head>
+<body>
+<main id="attente">
+  <div class="mot" role="status">
+    <img src="/logo.svg" alt="" width="56" height="56">
+    <h1 id="titre">Ouverture de la page</h1>
+    <p id="texte"></p>
+    <button id="encore" type="button" hidden>Réessayer</button>
+  </div>
+  <noscript><p class="mot">Cette page a besoin de JavaScript pour s'ouvrir.</p></noscript>
+</main>
+<iframe id="page" title="Page partagée" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
+<footer id="pied" hidden>
+  <a id="ragoria" href="https://ragoria.vercel.app" target="_blank" rel="noopener"><img src="/logo.svg" alt="" width="18" height="18"><span id="origine"></span></a>
+  <span id="fin"></span><span id="fin-courte"></span>
+  <a id="signaler" href="#"></a>
+</footer>
+<script src="/lecteur.js"></script>
+</body>
+</html>

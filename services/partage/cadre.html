@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page partagée</title>
+</head>
+<body>
+<script>
+// Cadre fermé (en-tête « sandbox » et « connect-src 'none' ») : reçoit la page déchiffrée et l'affiche. Ce qu'elle
+// exécute ne voit ni le lien, ni la clé, ni le réseau.
+addEventListener("message", (e) => {
+  if (e.source !== parent || !e.data || typeof e.data.page !== "string") return;
+  const d = document;
+  d.open(); d.write(e.data.page); d.close();
+  d.addEventListener("click", (c) => {
+    const a = c.target instanceof Element && c.target.closest("a[href], area[href]");
+    if (!a || !/^https?:$/.test(a.protocol)) return; // tel: et mailto: s'ouvrent dans leur application
+    const ici = a.origin === location.protocol + "//" + location.host;
+    if (ici && a.pathname === location.pathname) return; // ancre de la même page
+    if (ici) c.preventDefault(); // page voisine absente du partage : rien, plutôt qu'une erreur
+    else { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  }, true);
+});
+parent.postMessage({ ragoria: "cadre" }, "*");
+</script>
+</body>
+</html>

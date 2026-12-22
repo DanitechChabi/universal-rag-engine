@@ -17,11 +17,12 @@ export const blobStore = {
     return v.ok ? (await v.json()).n : null;
   },
   async ecrire(cle, n) {
-    await fetch(`${API}/?pathname=${encodeURIComponent(`${cle}.json`)}`, {
+    const r = await fetch(`${API}/?pathname=${encodeURIComponent(`${cle}.json`)}`, {
       method: "PUT",
       headers: entetes({ "x-vercel-blob-access": "private", "x-content-type": "application/json",
                          "x-allow-overwrite": "1", "x-cache-control-max-age": "0" }),
       body: JSON.stringify({ n }),
     });
+    return r.ok;
   },
 };

@@ -582,4 +582,15 @@ SELECT pg_temp.check((SELECT count(*) FROM dues_27) = 2, 'Nextcloud relu après 
 UPDATE sources SET status = 'error' WHERE name = 'Boîte du secrétariat';
 SELECT pg_temp.check((SELECT string_agg(name, ',') FROM dues_27) = 'Nuage de l''équipe', 'mot de passe refusé : plus aucun essai avant de nouveaux identifiants');
 
+-- §28 Pages partagées par un lien (ADR-0101)
+INSERT INTO shared_pages (org_id, user_id, title, remote_id, fingerprint, expires_at)
+  SELECT u.org_id, u.id, 'Nos formations', 'AAAAAAAAAAAAAAAAAAAAAA', sha256('page'), now() + interval '30 days'
+  FROM users u WHERE u.org_id = 'a0000000-0000-0000-0000-000000000001' LIMIT 1;
+SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_shared_pages()) = 1, 'lien ouvert : son organisation est revue');
+SELECT pg_temp.check((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE relname = 'shared_pages'),
+    'pages partagées : isolées par organisation');
+SELECT pg_temp.expect_error($$UPDATE shared_pages SET stopped_at = now()$$, '23514');
+UPDATE shared_pages SET stopped_at = now(), stop_reason = 'auteur';
+SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_shared_pages()) = 0, 'lien arrêté : plus rien à revoir');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'
