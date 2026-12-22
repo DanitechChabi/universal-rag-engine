@@ -43,7 +43,12 @@ Jusqu'ici, le mode « Code » était une réponse ordinaire avec une autre consi
    choisir une couleur change la page aussitôt, et le fichier téléchargé la garde.
 8. **Le code se modifie en le disant.** « Change la palette », « ça ne marche pas » : seules les parties touchées sont
    réécrites, et une modification impossible à placer est annoncée au lieu d'abîmer le fichier.
-9. **La page à publier ne garde aucune trace interne** (numéros d'extraits, commentaires de source) ; la version de
+9. **Rien de cassé n'est livré.** Sans exécuter le code, on relève les accolades jamais refermées, les fichiers appelés
+   mais absents, les noms employés sans être définis. « carteVisibles » écrit pour « cartesVisibles » est réparé
+   sur-le-champ quand un seul nom lui ressemble (`code_names.py`). Un script arrêté au milieu est réécrit plus court ; s'il
+   échoue encore, la page garde son menu et annonce que son filtre reste à écrire. Une modification qui ne se termine pas
+   laisse la version d'avant. Ce qui échoue seulement à l'exécution s'affiche au-dessus du résultat, avec « Corriger ».
+10. **La page à publier ne garde aucune trace interne** (numéros d'extraits, commentaires de source) ; la version de
    relecture les montre.
 
 ## Touche propre à Ragoria
@@ -59,6 +64,7 @@ entier avant de le publier.
 | Laisser le modèle écrire tout le style | Un modèle qui repart d'une feuille blanche oublie le téléphone, l'impression ou le contraste |
 | Un seul appel pour tout le site | Dépasse la limite par minute des offres gratuites ; une coupure perdait tout |
 | Exécuter le Python produit sur le serveur | Un document piégé pourrait faire écrire un programme malveillant (ADR-0088) |
+| Un analyseur JavaScript complet (`tree-sitter`) | Trois paquets binaires de plus à livrer sous Windows, et il ne voit pas un nom mal écrit, la faute la plus gênante rencontrée |
 | Bibliothèques depuis un CDN | La page dépendrait d'Internet et d'un tiers ; le cadre d'exécution n'a pas de réseau |
 | Envoyer un extrait au moteur de recherche pour mieux chercher | Les documents ne sortent pas (ADR-0056) |
 

@@ -35,8 +35,10 @@ from ..atelier import (
     Join,
     Origin,
     apply_edits,
+    broken,
     change_request,
     cite_examples,
+    closed_rules,
     code_files,
     code_ranks,
     controls,
@@ -67,12 +69,13 @@ from ..atelier import (
 )
 from ..audit import record
 from ..citations import INSUFFICIENT, Citation, build_context, neutralize, validate
+from ..code_names import check_names
 from ..extraction import detect_language
 from ..injection import suspicious_reason
 from ..permissions import AccessScope, late_check
 from ..productions import PRODUCTIONS, production_subject
 from ..retrieval import Passage, SearchBusy
-from ..site_socle import VOCABULARY, dress, enliven, repaint
+from ..site_socle import VOCABULARY, asleep, dress, enliven, repaint
 from ..usage import external_allowed
 from ..versions import version_counts
 
@@ -192,6 +195,8 @@ Réponds par un seul bloc ```javascript dont la première ligne est // fichier :
 - Déjà écrits, à ne pas refaire : le menu sur téléphone et la section en cours dans le menu.
 - Écris ce que cette page promet : filtre ou recherche avec le nombre de résultats (« Aucun résultat » compris), \
 calcul, tri d'un tableau. Rien d'autre : pas de retour en haut, d'impression ni d'effet si la page n'en a pas l'élément.
+- Un filtre montre, cache et compte ; il n'additionne pas de prix. Une règle des DONNÉES (remise, seuil) ne sert que \
+si la page a un champ pour ce qu'elle compte : « à partir de 5 inscrits » parle d'inscrits, jamais du nombre de cartes.
 - Emploie seulement les identifiants, classes et attributs de la STRUCTURE.
 - Un calcul prend ses montants dans la page (value, data-*, champ) et ses règles (taux, seuils) dans les DONNÉES, \
 recopiées exactement dans une constante nommée. N'invente aucun taux, seuil, prix ni monnaie : si une règle manque, le \
@@ -762,13 +767,21 @@ class Workshop:
             rule = system + (EXAMPLES_RULE if helped else "")
             samples = self._examples_block(self.room.chars(rule, matter)) if helped else ""
             yield Event("token", {"text": "\n\n"})
+            whole, kind = self.incomplete, name.rsplit(".", 1)[-1]
             try:
                 said = yield from self._write(rule, samples + matter, matter)
+                made = next((f.text for f in code_files(said) if f.name.rsplit(".", 1)[-1] == kind), "")
+                if broken(name, made):  # arrêté au milieu, reprises comprises : plus court, et depuis le début
+                    self.incomplete = whole
+                    said = yield from self._write(rule, f"{matter}\n\n{SHORTER}", shown=False)
             except ProviderError:
                 said = ""  # le socle suffit à une page nette et à un menu qui marche
-            kind = name.rsplit(".", 1)[-1]
+            self.incomplete = whole  # ce fichier est entier, ou réduit à ce qui marche : la page n'est pas coupée
             made = next((f.text for f in code_files(said) if f.name.rsplit(".", 1)[-1] == kind), "")
-            waiting = controls(html.text) if kind == "js" and not has_code(made) else []
+            halted = broken(name, made)
+            if halted:
+                made = closed_rules(made) if kind == "css" else ""
+            waiting = controls(html.text) if kind == "js" and not has_code(made) and not halted else []
             if waiting:  # « aucune » interaction, alors que la page a un filtre ou un calcul
                 try:
                     asked = f"{matter}\n\nCHAMPS QUI ATTENDENT LEUR INTERACTION : {', '.join(waiting[:12])}"
@@ -776,6 +789,7 @@ class Workshop:
                 except ProviderError:
                     said = ""
                 made = next((f.text for f in code_files(said) if f.name.rsplit(".", 1)[-1] == kind), "")
+                self.incomplete, made = whole, "" if broken(name, made) else made
             done += "\n\n" + fenced(name, dress(made) if kind == "css" else enliven(made if has_code(made) else ""))
         return done
 
@@ -891,15 +905,52 @@ class Workshop:
         left = self._defects(blocks)
         gained = len(found) + len(doubts) - len(left) - len(self._doubts(blocks))
         if touched and len(left) <= len(found) and gained > 0:
-            self.corrected = gained
+            self.corrected += gained
             return fixed, left
         return answer, found
 
+    def _names(self, files: list[CodeFile]) -> tuple[dict[str, str], list[tuple[str, str, int]]]:
+        page = "\n".join(f.text for f in files if f.name.lower().endswith((".html", ".htm")))
+        # Un fichier coupé ne dit rien de fiable sur ses noms.
+        return check_names([(f.name, f.text) for f in files if not broken(f.name, f.text)], page)
+
+    def _mend_names(self, answer: str) -> str:
+        """« carteVisibles » pour « cartesVisibles » : réparé sur-le-champ, sans rappeler l'IA."""
+        for name, body in self._names(code_files(answer))[0].items():
+            answer = replace_file(answer, name, body)
+            self.corrected += 1
+            if self.changed is not None and name not in self.changed:
+                self.changed.append(name)
+        return answer
+
     def _defects(self, files: list[CodeFile]) -> list[Defect]:
         found = defects(files, self.site)
+        found += [Defect(f, f"« {n} » est employé sans être défini", at) for f, n, at in self._names(files)[1][:4]]
         if self.site:
-            return found + invented(files, self.passages) + missing_targets(files)
+            return found + invented(files, self.passages) + missing_targets(files) + asleep(files)
         return found + misquoted(files, self.passages)
+
+    def _keep_running(self, answer: str, left: list[Defect]) -> tuple[str, list[Defect]]:
+        """Un script ou un style qui ne se referme pas bloque toute la page : sa version d'avant, ou le socle."""
+        before = {f.name: f.text for f in code_files(self.base.content)} if self.base else {}
+        for f in code_files(answer):
+            if not broken(f.name, f.text):
+                continue
+            old = before.get(f.name, "")
+            if old and not broken(f.name, old):
+                answer = replace_file(answer, f.name, old)
+                self.changed = [n for n in self.changed or [] if n != f.name]
+                if not self.changed:
+                    self.incomplete = False
+                    return NOT_FINISHED, []
+                left = [d for d in left if d.file != f.name] + [
+                    Defect(f.name, "la modification s'arrêtait au milieu : la version d'avant est gardée")
+                ]
+            elif self.site and f.name in ("script.js", "style.css"):
+                kept = enliven("") if f.name == "script.js" else closed_rules(f.text)
+                answer = replace_file(answer, f.name, kept)
+                left = [d for d in left if d.file != f.name] + asleep(code_files(answer))
+        return answer, left
 
     def _doubts(self, files: list[CodeFile]) -> list[Defect]:
         """Phrases d'un site que les documents ne disent pas : réécrites avec leurs mots, ou retirées."""
@@ -930,7 +981,10 @@ class Workshop:
                 for f in code_files(answer):
                     if (text := recite(f.text, self.passages)) != f.text:
                         answer = replace_file(answer, f.name, text)
+            answer = self._mend_names(answer)
             answer, left = yield from self._repair(answer)
+            answer, left = self._keep_running(self._mend_names(answer), left)
+            coded = bool(code_files(answer))
         if coded and self.site:
             for f in code_files(answer):
                 if f.name.lower().endswith((".html", ".htm")):
@@ -1012,6 +1066,14 @@ class Workshop:
         )
 
 
+NOT_FINISHED = (
+    "Je n'ai pas pu terminer cette modification : votre code reste comme avant. Réessayez, ou demandez un changement "
+    "plus court."
+)
+SHORTER = (
+    "ATTENTION : l'essai précédent s'est arrêté avant la fin. Écris un fichier court (60 lignes au plus) et complet, "
+    "sans commentaire, en commençant tout de suite par le code."
+)
 NOT_PLACED = (
     "Je n'ai pas réussi à placer cette modification dans le code, qui reste inchangé. Précisez l'endroit "
     "(le fichier, le bouton, le titre…) ou décrivez le résultat attendu."

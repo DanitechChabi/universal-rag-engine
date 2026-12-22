@@ -616,6 +616,24 @@ def _unclosed(text: str, css: bool = False) -> int:
     return stack[0][1] if stack else 0
 
 
+def broken(name: str, text: str) -> bool:
+    """Script ou style arrêté au milieu d'un bloc : le navigateur ignorerait tout le fichier, menu compris."""
+    kind = name.rsplit(".", 1)[-1].lower()
+    return kind in ("js", "mjs", "css") and _unclosed(text, css=kind == "css") > 0
+
+
+def closed_rules(css: str) -> str:
+    """Feuille de style coupée : ses règles entières."""
+    at = len(css)
+    for _ in range(100):
+        at = css.rfind("}", 0, at)
+        if at < 0:
+            break
+        if not _unclosed(css[: at + 1], css=True):
+            return css[: at + 1] + "\n"
+    return ""
+
+
 def _after_word(text: str, i: int) -> bool:
     return bool(
         re.search(r"\b(?:return|typeof|case|in|of|delete|void|throw|new|else|do)\s*$", text[max(0, i - 12) : i])

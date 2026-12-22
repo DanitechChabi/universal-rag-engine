@@ -8,9 +8,9 @@ ce qui est propre au sujet. Les couleurs sont en rgb(), déclarées une seule fo
 from __future__ import annotations
 
 import re
-from collections.abc import Container
+from collections.abc import Container, Iterable
 
-from .atelier import _COLOR, rgb
+from .atelier import _COLOR, CodeFile, Defect, controls, has_code, rgb
 
 SOCLE_CSS = """/* fichier : style.css */
 :root {
@@ -624,3 +624,19 @@ def enliven(custom: str) -> str:
     """Script du site : le menu du socle, puis les interactions écrites pour cette page."""
     custom = re.sub(r"^\s*//\s*fichier\s*:[^\n]*\n", "", custom, count=1, flags=re.I).strip()
     return f"{SOCLE_JS}\n\n{custom}" if custom else SOCLE_JS
+
+
+def asleep(files: Iterable[CodeFile]) -> list[Defect]:
+    """Page dont le filtre ou le calcul attend toujours son script : elle s'affiche, mais ne réagit pas."""
+    files = list(files)
+    page = next((f for f in files if f.name.lower().endswith((".html", ".htm"))), None)
+    script = next((f for f in files if f.name.lower() == "script.js"), None)
+    menu = SOCLE_JS.split("\n", 2)[-1].strip()
+    if page is None or script is None or menu not in script.text or has_code(script.text.split(menu, 1)[1]):
+        return []
+    # Un formulaire envoyé ailleurs et un script écrit dans la page se passent de script.js.
+    if not controls(page.text) or re.search(r"<form\b[^>]*\baction=|\son\w+=|<script>", page.text, re.I):
+        return []
+    return [
+        Defect(script.name, f"le filtre ou le calcul de {page.name} n'est pas encore écrit : la page n'y réagit pas")
+    ]

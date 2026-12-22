@@ -6,7 +6,17 @@ import re
 
 import pytest
 from urag_core.atelier import CodeFile, defects, rgb
-from urag_core.site_socle import SOCLE_CSS, SOCLE_JS, VOCABULARY, contrast, dress, enliven, in_rgb, repaint
+from urag_core.site_socle import (
+    SOCLE_CSS,
+    SOCLE_JS,
+    VOCABULARY,
+    asleep,
+    contrast,
+    dress,
+    enliven,
+    in_rgb,
+    repaint,
+)
 
 VALUES = re.compile(r"(--[\w-]+): ([^;]+);")
 
@@ -87,3 +97,13 @@ def test_palette_modifiee_reste_lisible():
     seen = {n: rgb(v) for n, v in values(repaint(pale, "Mets l'accent en rgb(120, 190, 230)")).items()}
     assert seen["--accent"] == (120, 190, 230) and contrast(seen["--sur-accent"], seen["--accent"]) >= 4.5
     assert repaint("a { color: red }") == "a { color: red }"
+
+
+def test_page_dont_le_filtre_attend_son_script():
+    page = CodeFile("index.html", "html", '<select id="duree"><option>2</option></select><button class="menu-bouton">')
+    seen = lambda js, html=page: [d.file for d in asleep([html, CodeFile("script.js", "js", js)])]  # noqa: E731
+    assert seen(enliven("")) == ["script.js"] and seen(enliven("// rien")) == ["script.js"]
+    assert seen(enliven("document.title = 'x';")) == []
+    plain = CodeFile("index.html", "html", '<button class="menu-bouton"></button><p>Texte</p>')
+    form = CodeFile("index.html", "html", '<form action="mailto:a@b.c"><input id="nom"></form>')
+    assert seen(enliven(""), plain) == [] == seen(enliven(""), form)

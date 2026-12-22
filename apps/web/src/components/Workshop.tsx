@@ -166,6 +166,10 @@ export function RunFrame({
           )}
         </span>
       </div>
+      {/* Au-dessus du résultat : dessous, une page qui ne marche pas semblerait en ordre. */}
+      {errors.map((e) => (
+        <Defect key={e.message} defect={e} title={w.error} onAsk={onAsk} />
+      ))}
       {origin && <p className="pv-hint">{w.originHint}</p>}
       <div className={`pv-stage ${site && !desktop ? "is-phone" : ""}`} style={desktop && scale < 1 ? { aspectRatio: "16 / 11" } : undefined}>
         <iframe
@@ -180,9 +184,6 @@ export function RunFrame({
         />
       </div>
       <p className="pv-hint">{p.sandbox}</p>
-      {errors.map((e) => (
-        <Defect key={e.message} defect={e} title={w.error} onAsk={onAsk} />
-      ))}
     </div>
   );
 }

@@ -17,7 +17,7 @@ que les couleurs `rgb` du code soient visibles.
 | Ce que les documents ne disent pas | Champs « À compléter » dans l'aperçu, repris mot pour mot, sans IA |
 | Les couleurs `rgb` | Code en couleurs, pastille devant chaque valeur, palette modifiable sous le résultat ; le fichier téléchargé garde le choix |
 
-Fichiers principaux : `core/src/urag_core/rag/workshop.py`, `atelier.py`, `site_socle.py` ; `apps/web/src/components/Workshop.tsx`,
+Fichiers principaux : `core/src/urag_core/rag/workshop.py`, `atelier.py`, `code_names.py`, `site_socle.py` ; `apps/web/src/components/Workshop.tsx`,
 `ProductionPreview.tsx`, `CodeText.tsx`, `CodeAi.tsx` ; `services/gateway/api/_lib/passerelle.js`.
 
 ## Mesuré dans l'application, avec l'IA en ligne
@@ -29,14 +29,17 @@ Fichiers principaux : `core/src/urag_core/rag/workshop.py`, `atelier.py`, `site_
 | Page avec un graphique | 3,5 s |
 | Changement de palette | 2,1 s, textes toujours lisibles |
 
+Contrôle des noms, mesuré sur du code réel : 354 fautes de frappe provoquées, 328 réparées, 7 signalées, 19 manquées, aucune
+mal réparée. Sur 1 025 fichiers JavaScript justes, 2 signalés à tort (deux copies du même fichier).
+
 Écrans regardés un par un : ordinateur, téléphone, thème sombre, carte d'administration.
 
 ## Tests exécutés
 
 | Suite | Résultat |
 |---|---|
-| Python : moteur, API, bureau, licences | 375 réussis, 5 ignorés |
-| Python : intégration, avec PostgreSQL et Qdrant | 235 réussis, 1 ignoré |
+| Python : moteur, API, bureau, licences | 394 réussis, 5 ignorés |
+| Python : intégration, avec PostgreSQL et Qdrant | 238 réussis, 1 ignoré |
 | Interface : `tsc`, vitest, construction | propre ; 142 réussis |
 | Parcours dans un vrai navigateur (Playwright) | 79 réussis ; ils ne passent pas encore par l'atelier, contrôlé à la main dans l'application |
 | Passerelle | 30 réussis |
@@ -55,6 +58,11 @@ Ignorés : quatre demandent un modèle ou un service absent de cette machine, de
 | Deux demandes dans la même minute : la seconde échouait aussitôt | La passerelle annonce l'attente, l'atelier patiente puis reprend |
 | Après un changement de palette, un texte pouvait devenir illisible | Contraste réglé de nouveau après chaque modification |
 | Sur ordinateur, l'aperçu s'ouvrait au format téléphone | La largeur mesurée est celle du cadre |
+| L'IA s'est arrêtée au milieu du script d'un site : la page a été livrée avec un menu bloqué | Second essai plus court, sinon le menu seul et l'avis que le filtre reste à écrire |
+| Un nom mal écrit par l'IA (`carteVisibles`) arrêtait le filtre | Réparé sans IA quand un seul nom lui ressemble, sinon signalé et corrigé |
+| L'erreur d'une page s'affichait sous le résultat, hors de vue | Elle est au-dessus, avec « Corriger » |
+| Un filtre additionnait les prix et appliquait la remise au nombre de cartes | Consigne précisée : une règle ne sert que si la page a un champ pour ce qu'elle compte |
+| À côté du résultat, l'onglet « Code » disait que le code n'avait pas été exécuté | Phrase différente pour une page et pour un programme |
 | Graphique : des libellés passaient sur les barres | Consigne d'écriture précisée, essai refait |
 
 ## Ce qui n'est pas prouvé
@@ -65,6 +73,8 @@ Ignorés : quatre demandent un modèle ou un service absent de cette machine, de
   un site a été refusé (« offres gratuites épuisées ») ; il passe une minute plus tard. L'attente annoncée, les sites techniques d'abord et le décompte
   d'une demande entière comme une seule question ne serviront qu'après sa publication.
 - Aucun compte payant n'a été relié pour le code. Le chemin est testé, la qualité d'écriture d'un tel modèle ne l'est pas.
+- Le contrôle lit le code, il ne le comprend pas : un calcul faux mais bien écrit passe. D'où « Origine des informations » et
+  la relecture avant de publier.
 - Le Python produit est relu et contrôlé, jamais exécuté par Ragoria.
 
 ## Décisions

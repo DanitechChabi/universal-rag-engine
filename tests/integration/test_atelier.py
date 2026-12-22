@@ -468,3 +468,51 @@ def test_petit_modele_local_garde_la_mise_en_page(env):
         assert _get(env, data["meta"], "apercu").json()["codee"] is False
     finally:
         router.models = models
+
+
+FILTRE = (
+    PAGE.replace("<nav class", '<button class="menu-bouton"></button><nav class')
+    .replace("<p>Contact", '<select id="duree"><option>30</option></select>\n<p>Contact')
+    .replace('<p data-source="1">Une remise de 15 % est accordée aux clients fidèles.</p>\n', "")
+)
+COUPE = "```javascript\n// fichier : script.js\ndocument.addEventListener('x', () => {\n  const a = 1;\n"
+ENTIER = "```javascript\n// fichier : script.js\ndocument.querySelector('#duree').onchange = () => {};\n```"
+
+
+def test_script_arrete_au_milieu_reecrit_plus_court(env):
+    env["coder"].play(page=FILTRE, style=STYLE, script=[(COUPE, "length"), ("", "length"), ("", "length"), ENTIER])
+    data, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
+    assert "plus court" not in data["done"]["answer"] and "onchange" in data["done"]["answer"]
+    assert "const a = 1;\n" not in data["done"]["answer"]
+    assert "defauts" not in data["done"]["analyse"], data["done"]["analyse"]["defauts"]
+    assert "s'est arrêté avant la fin" in [c[1] for c in env["coder"].calls if c[0] == "script"][-1]
+
+
+def test_script_jamais_fini_ne_bloque_pas_la_page(env):
+    env["coder"].play(page=FILTRE, style=STYLE, script=(COUPE.replace("  const a = 1;\n", "") + "```"), change="Rien.")
+    env["coder"].replies["script"] *= 2
+    data, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
+    answer, analyse = data["done"]["answer"], data["done"]["analyse"]
+    assert "menu-pret" in answer and "addEventListener('x'" not in answer  # le menu du socle marche toujours
+    assert [d["fichier"] for d in analyse["defauts"]] == ["script.js"]
+    assert "n'est pas encore écrit" in analyse["defauts"][0]["message"]
+
+    # Une modification qui s'arrête au milieu laisse la version d'avant en place, et le dit.
+    casse = "Voici.\n\nfichier : script.js\n<<<<<<< AVANT\n// Menu\n=======\nif (x) {\n// Menu\n>>>>>>> APRÈS"
+    env["coder"].play(change=[casse, "Rien."])
+    r, _ = _ask(env, "Ajoute une animation au menu", conversation_id=data["meta"]["conversation_id"])
+    assert "votre code reste comme avant" in r["done"]["answer"] and "```" not in r["done"]["answer"]
+
+
+def test_nom_mal_ecrit_repare_sans_ia(env):
+    faute = "```javascript\n// fichier : script.js\nconst cartesVisibles = document.querySelector('#duree');\n"
+    faute += "carteVisibles.onchange = () => {};\n```"
+    env["coder"].play(page=FILTRE, style=STYLE, script=faute)
+    data, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
+    assert "\ncartesVisibles.onchange" in data["done"]["answer"] and "carteVisibles" not in data["done"]["answer"]
+    assert data["done"]["analyse"]["corriges"] == 1 and "change" not in env["coder"].stages()
+
+    env["coder"].play(code="```python\n# fichier : a.py\nprint(delai_inconnu)\n```", change="Rien.")
+    data, _ = _ask(env, "Écris un script Python qui affiche le délai")
+    assert "« delai_inconnu » est employé sans être défini" in data["done"]["analyse"]["defauts"][0]["message"]
+    assert "delai_inconnu" in env["coder"].calls[-1][1]  # la correction demandée à l'IA nomme le défaut

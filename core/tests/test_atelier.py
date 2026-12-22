@@ -9,8 +9,10 @@ from urag_core.atelier import (
     CodeFile,
     Join,
     apply_edits,
+    broken,
     change_request,
     cite_examples,
+    closed_rules,
     code_files,
     code_ranks,
     controls,
@@ -378,3 +380,12 @@ def test_ce_que_la_personne_a_ecrit_n_est_pas_a_verifier():
     html, origin = prove(page, [CATALOGUE], ["+229 01 02 03"])
     assert origin.typed == 1 and origin.unsure == 1 and origin.data()["saisies"] == 1
     assert "<p>Téléphone" in html and html.count("data-origine") == 1
+
+
+def test_fichier_arrete_au_milieu():
+    cut = "const a = 1;\ndocument.addEventListener('x', () => {\n  // la suite manque\n"
+    assert broken("script.js", cut) and not broken("script.js", cut + "});")
+    assert not broken("index.html", "<p>(") and not broken("notes.md", "(")
+    css = ".a { color: red; }\n@media print {\n  .b { color: red; }\n"
+    assert broken("style.css", css) and closed_rules(css) == ".a { color: red; }\n"
+    assert closed_rules(".a { color") == ""
