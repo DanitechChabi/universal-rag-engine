@@ -62,7 +62,14 @@ export type LivrableSummary = {
   sans_document?: boolean;
 };
 /** Origine des informations d'un site : éléments tirés des documents, à vérifier, sans information, à compléter. */
-export type Origin = { sourcees: number; a_verifier: number; libres: number; a_completer: number };
+export type Origin = {
+  sourcees: number;
+  a_verifier: number;
+  libres: number;
+  a_completer: number;
+  /** Informations écrites par la personne elle-même dans les champs du site. */
+  saisies?: number;
+};
 /** Page d'Internet consultée pour la technique ; ``repris`` : le code s'en sert et la cite. */
 export type Example = { titre: string; url: string; site: string; repris?: boolean };
 export type CodeDefect = { fichier: string; message: string; ligne?: number };

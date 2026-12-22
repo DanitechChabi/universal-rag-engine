@@ -213,6 +213,30 @@ test("limite par minute (Retry-After) : pause brève, pas toute la journée", as
   assert.equal(f.appels.filter((a) => a.url.startsWith("https://un")).length, 2);
 });
 
+test("tous les fournisseurs à leur limite par minute : la durée d'attente est annoncée", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({
+    "https://un.exemple/v1/chat/completions": { statut: 429, entetes: { "retry-after": "42" } },
+    "https://deux.exemple/v1/chat/completions": { statut: 429, entetes: { "retry-after": "7" } },
+  });
+  const ctx = (t) => ({ env: env(), store, fetchFn: f.fn, maintenant: t });
+  const demander = (t) => completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), ctx(t));
+  const refus = await demander(T0);
+  assert.equal(refus.status, 503);
+  assert.equal(refus.headers.get("retry-after"), "7");
+  assert.match((await refus.json()).error.message, /revient dans 7 secondes/);
+  assert.equal((await demander(T0 + 6)).headers.get("retry-after"), "1"); // pauses connues, aucun nouvel appel
+  assert.equal(f.appels.length, 2);
+  // Offre du jour épuisée partout : aucune durée promise.
+  const vide = faux({
+    "https://un.exemple/v1/chat/completions": { statut: 402 }, "https://deux.exemple/v1/chat/completions": { statut: 402 },
+  });
+  const fini = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store: memoire(), fetchFn: vide.fn, maintenant: T0 });
+  assert.equal(fini.status, 503);
+  assert.equal(fini.headers.get("retry-after"), null);
+});
+
 test("réglages propres au modèle transmis ; /v1/models contrôle le jeton", async () => {
   const store = memoire();
   const jeton = await jetonEssai(store);

@@ -3,7 +3,7 @@
 Généré par `tools/verifier_licences.py` (ne pas modifier à la main). Explications et
 obligations : `docs/LICENCES.md`.
 
-100 dépendances ; 4 sous copyleft faible ; 0 refusées ou inconnues.
+106 dépendances ; 4 sous copyleft faible ; 0 refusées ou inconnues.
 
 | Écosystème | Paquet | Version | Licence | Classe |
 |---|---|---|---|---|
@@ -12,10 +12,16 @@ obligations : `docs/LICENCES.md`.
 | JavaScript | @tanstack/query-core | 5.108.4 | MIT | permissive |
 | JavaScript | @tanstack/react-query | 5.108.4 | MIT | permissive |
 | JavaScript | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | permissive |
+| JavaScript | @types/hast | 3.0.5 | MIT | permissive |
 | JavaScript | @types/react | 19.3.3 | MIT | permissive |
 | JavaScript | @types/react-dom | 19.3.0 | MIT | permissive |
+| JavaScript | @types/unist | 3.0.3 | MIT | permissive |
 | JavaScript | cookie-es | 3.1.1 | MIT | permissive |
 | JavaScript | csstype | 3.2.4 | MIT | permissive |
+| JavaScript | dequal | 2.0.3 | MIT | permissive |
+| JavaScript | devlop | 1.1.0 | MIT | permissive |
+| JavaScript | highlight.js | 11.11.1 | BSD-3-Clause | permissive |
+| JavaScript | lowlight | 3.3.0 | MIT | permissive |
 | JavaScript | lucide | 1.76.0 | ISC | permissive |
 | JavaScript | react | 19.3.1 | MIT | permissive |
 | JavaScript | react-dom | 19.3.1 | MIT | permissive |

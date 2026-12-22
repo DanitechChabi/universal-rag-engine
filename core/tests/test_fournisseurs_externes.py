@@ -178,6 +178,26 @@ def test_raison_de_la_passerelle_transmise_a_l_utilisateur():
         assert event["code"] == "ai.unavailable" and event.get("message") == attendu
 
 
+def test_attente_annoncee_par_le_fournisseur():
+    """Limite par minute : la durée à patienter remonte jusqu'à l'appelant ; une attente en heures, non."""
+    import httpx
+    from urag_core.ai import DataKind, ModelRouter, OpenAICompatibleAdapter, Policy
+
+    policy = Policy(mode="cloud_allowed", allow_external_questions=True, allow_external_documents=True)
+    for status, said, attendu in (
+        (503, "7", 7), (429, "6.2", 7), (429, "3600", None), (503, None, None), (500, "7", None),
+        (429, "Wed, 21 Oct 2026 07:28:00 GMT", None), (429, "nan", None),
+    ):  # fmt: skip
+        adapter = OpenAICompatibleAdapter("http://passerelle/v1", "jeton")
+        reply = httpx.Response(status, headers={"retry-after": said} if said else {}, json={})
+        adapter._client = httpx.Client(transport=httpx.MockTransport(lambda _, reply=reply: reply))
+        router = ModelRouter({"archivexa": adapter}, [ModelSpec("a", "IA en ligne Archivexa", "archivexa", "external")])
+        _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")])
+        with pytest.raises(ProviderError) as e:
+            list(stream)
+        assert e.value.retry_after == attendu, (status, said)
+
+
 def test_personne_et_role_envoyes_a_la_seule_passerelle_archivexa(monkeypatch):
     """ADR-0059 : la passerelle Archivexa reçoit une empreinte de la personne et son rôle (quotas par
     personne) ; un autre service compatible OpenAI ne reçoit rien de tel, même pour la même demande."""

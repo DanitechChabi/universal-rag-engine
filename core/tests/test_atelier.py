@@ -17,6 +17,8 @@ from urag_core.atelier import (
     defects,
     doubtful,
     example_queries,
+    fill,
+    fill_request,
     has_code,
     in_block,
     invented,
@@ -351,3 +353,28 @@ def test_un_extrait_de_fichier_ne_remplace_pas_le_fichier():
 def test_plusieurs_renvois_ecrits_d_un_coup():
     said = validate("Les règles sont là [1-2].", [CATALOGUE, INSCRIPTION])
     assert "[1][2]" in said.text and len(said.citations) == 2
+
+
+def test_champs_completes_mot_pour_mot():
+    page = '<p>Appelez le <a href="tel:[[téléphone]]">[[téléphone]]</a></p><p>[[adresse : rue]]</p>'
+    files = [
+        CodeFile("index.html", "html", page),
+        CodeFile("script.js", "javascript", "const a = '[[adresse : rue]]';"),
+    ]
+    said = "Complète le site :\n- Téléphone : +229 01 02 03\n- adresse : rue : 12, rue <b>de l'Étoile</b>"
+    values = fill_request(said, files)
+    assert values == {"téléphone": "+229 01 02 03", "adresse : rue": "12, rue <b>de l'Étoile</b>"}
+    done = fill(files, values)
+    assert '<a href="tel:+229010203">+229 01 02 03</a>' in done["index.html"]
+    assert "<b>" not in done["index.html"] and "12, rue &lt;b&gt;" in done["index.html"]
+    assert done["script.js"] == "const a = '12, rue <b>de l\\'Étoile</b>';"
+    # Une demande ordinaire, ou une ligne qui n'est pas un champ : l'IA s'en charge.
+    assert not fill_request("Complète le site avec les tarifs", files)
+    assert not fill_request("Complète le site :\n- téléphone : 12\n- une page sur les tarifs", files)
+
+
+def test_ce_que_la_personne_a_ecrit_n_est_pas_a_verifier():
+    page = "<main><p>Téléphone : +229 01 02 03</p><p>Remise de 40 % pour tous les inscrits</p></main>"
+    html, origin = prove(page, [CATALOGUE], ["+229 01 02 03"])
+    assert origin.typed == 1 and origin.unsure == 1 and origin.data()["saisies"] == 1
+    assert "<p>Téléphone" in html and html.count("data-origine") == 1

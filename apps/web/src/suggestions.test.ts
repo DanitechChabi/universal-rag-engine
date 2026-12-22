@@ -39,6 +39,16 @@ describe("suggestions « Pour aller plus loin »", () => {
     expect(s.every((x) => x.docs[0]!.id === "a")).toBe(true);
   });
 
+  it("après un site ou un code : le faire évoluer ou le comprendre, sans restreindre les documents", () => {
+    for (const task of ["site", "code"]) {
+      const s = suggestions([cite(1, "a", "Catalogue"), cite(2, "b", "Tarifs")], task);
+      expect(s).toHaveLength(3);
+      expect(s.every((x) => x.task === null && x.docs.length === 0)).toBe(true);
+      expect(s.some((x) => x.question.startsWith("Explique ce code"))).toBe(true);
+    }
+    expect(suggestions([], "code")).toHaveLength(3); // un code écrit sans document garde ses suites
+  });
+
   it("plusieurs documents : la comparaison d'abord, au plus 5 documents", () => {
     const many = ["A", "B", "C", "D", "E", "F"].map((n, i) => cite(i + 1, n, `Doc ${n}`));
     const s = suggestions(many);

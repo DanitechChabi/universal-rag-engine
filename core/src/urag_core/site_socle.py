@@ -8,6 +8,7 @@ ce qui est propre au sujet. Les couleurs sont en rgb(), déclarées une seule fo
 from __future__ import annotations
 
 import re
+from collections.abc import Container
 
 from .atelier import _COLOR, rgb
 
@@ -576,7 +577,16 @@ def dress(custom: str) -> str:
         chosen = {}
     base = dict(_VAR.findall(_ROOT.search(SOCLE_CSS).group(1)))
     # Une couleur du socle est une vraie couleur : « color-mix(…) » ou « var(…) » échapperait au contrôle de lecture.
-    values = base | {n: v for n, v in chosen.items() if n not in _COLORS or (_COLOR.fullmatch(v) and rgb(v))}
+    values = _legible(base | {n: v for n, v in chosen.items() if n not in _COLORS or (_COLOR.fullmatch(v) and rgb(v))})
+    root = ":root {\n" + "\n".join(f"  {n}: {v};" for n, v in values.items()) + "\n}"
+    out = _ROOT.sub(lambda _: root, SOCLE_CSS, count=1)
+    custom = re.sub(r"\n{3,}", "\n\n", _character(custom)).strip()
+    return f"{out}\n\n/* Propre à ce site */\n{custom}" if custom else out
+
+
+def _legible(values: dict[str, str], keep: Container[tuple[int, int, int]] = ()) -> dict[str, str]:
+    """Variables dont chaque texte se lit sur son fond. ``keep`` : couleurs que la personne a écrites elle-même."""
+    values = dict(values)
     colors = {n: rgb(v) for n, v in values.items() if _COLOR.fullmatch(v)}
     if contrast(colors["--voile"], colors["--fond"]) > 1.35:  # trop marqué : les textes posés dessus se liraient mal
         end = 0 if _light(colors["--fond"]) > 0.18 else 255
@@ -585,17 +595,29 @@ def dress(custom: str) -> str:
     ground = min((colors["--fond"], colors["--voile"]), key=lambda c: contrast(c, colors["--texte"]))
     for name in ("--texte", "--discret", "--accent"):
         c = colors.get(name)
-        if c and contrast(c, ground) < _MIN_CONTRAST:
+        if c and c not in keep and contrast(c, ground) < _MIN_CONTRAST:
             colors[name] = _readable(c, ground)
             values[name] = f"rgb({', '.join(map(str, colors[name]))})"
     accent = colors.get("--accent")
     if accent and contrast(colors.get("--sur-accent") or ground, accent) < _MIN_CONTRAST:
         best = max(((255, 255, 255), (20, 20, 24)), key=lambda c: contrast(c, accent))
         values["--sur-accent"] = f"rgb({', '.join(map(str, best))})"
-    root = ":root {\n" + "\n".join(f"  {n}: {v};" for n, v in values.items()) + "\n}"
-    out = _ROOT.sub(lambda _: root, SOCLE_CSS, count=1)
-    custom = re.sub(r"\n{3,}", "\n\n", _character(custom)).strip()
-    return f"{out}\n\n/* Propre à ce site */\n{custom}" if custom else out
+    return values
+
+
+def repaint(css: str, asked: str = "") -> str:
+    """Feuille d'un site dont la palette vient d'être modifiée : ses textes restent lisibles. Une couleur écrite
+    dans la demande est gardée telle quelle ; seul le texte posé dessus s'y adapte."""
+    first = _ROOT.search(css)
+    values = {n: v.strip() for n, v in _VAR.findall(first.group(1))} if first else {}
+    if not {"--fond", "--voile", "--texte", "--accent"} <= {n for n, v in values.items() if _COLOR.fullmatch(v)}:
+        return css
+    kept = {c for m in _COLOR.finditer(asked) if (c := rgb(m.group(0)))}
+    body = first.group(1)
+    for name, value in _legible(values, kept).items():
+        if value != values[name]:
+            body = re.sub(rf"({re.escape(name)}\s*:\s*)[^;{{}}]+", lambda m, v=value: m.group(1) + v, body, count=1)
+    return css[: first.start(1)] + body + css[first.end(1) :]
 
 
 def enliven(custom: str) -> str:

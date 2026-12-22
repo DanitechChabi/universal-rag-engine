@@ -20,7 +20,8 @@ type P = { title?: string };
 const icon = (node: Node) =>
   function Icon({ title }: P) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
+      // Taille par défaut : la feuille de style l'emporte, mais une icône oubliée ne remplit jamais sa carte.
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"
         strokeLinejoin="round" aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
         {title && <title>{title}</title>}
         {/* pathLength : chaque trait se retrace au clic (animation .clic). */}

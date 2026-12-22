@@ -7,7 +7,7 @@ import { plainSpaces } from "../typography";
 import { CodeText } from "./CodeText";
 import fixture from "./productionPreview.fixture.json";
 import { Site, type Preview } from "./ProductionPreview";
-import { WorkshopNotes, readMessage } from "./Workshop";
+import { Doubts, WorkshopNotes, readMessage } from "./Workshop";
 
 const page = (fixture as unknown as Record<string, Preview>).page;
 
@@ -80,6 +80,16 @@ describe("atelier de code", () => {
     expect(container.querySelector(".pv-code-file")?.textContent).toContain("--accent: rgb(20, 60, 160)");
     fireEvent.click(screen.getByRole("button", { name: "Remettre les couleurs d'origine" }));
     expect(container.querySelector(".pv-code-file")?.textContent).toContain("--accent: rgb(138, 98, 12)");
+  });
+
+  it("champs à compléter : la personne écrit ce que ses documents ne disent pas", () => {
+    const onAsk = vi.fn();
+    render(<Doubts doubts={[]} blanks={["téléphone", "adresse"]} onAsk={onAsk} />);
+    const send = screen.getByRole("button", { name: "Compléter le site" });
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("téléphone"), { target: { value: "  +229 01  02 03 " } });
+    fireEvent.click(send);
+    expect(asked(onAsk)).toBe("Complète le site :\n- téléphone : +229 01 02 03");
   });
 
   it("sous la réponse : exemples repris, recherche envoyée, défaut restant", () => {

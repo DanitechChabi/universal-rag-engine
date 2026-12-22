@@ -19,9 +19,14 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 Jeton de licence : `licence.` suivi du fichier de licence signé (`{payload, signature}`) encodé en
 base64url ; la signature Ed25519 est vérifiée avec `ARCHIVEXA_CLE_PUBLIQUE`.
 
+En-têtes facultatifs de `/v1/chat/completions` (ADR-0100) : `x-ragoria-usage: code` demande une longue réponse et le modèle
+de code du fournisseur ; `x-ragoria-suite: 1` désigne une autre étape de la même demande (reprise, correction).
+`/v1/recherche` accepte `"usage": "code"` : sites techniques d'abord, extraits réduits aux exemples de code.
+
 Réponse : en-têtes `x-ragoria-fournisseur` (fournisseur qui a répondu) et `x-ragoria-restant`
 (questions restantes aujourd'hui). Quota atteint : `429` ; essai terminé ou jeton invalide : `401` ;
-tous les fournisseurs épuisés : `503` avec un message en français.
+tous les fournisseurs épuisés : `503` avec un message en français. Si l'un d'eux revient dans moins de 90 secondes (limite
+par minute), l'en-tête `retry-after` donne l'attente en secondes, et Ragoria patiente au lieu d'échouer.
 
 ## Fonctionnement
 
@@ -30,6 +35,9 @@ tous les fournisseurs épuisés : `503` avec un message en français.
   passer au suivant pour cette question. La bascule a lieu avant le début de la réponse.
 - **Quotas** : par installation (essai) ou par licence, par jour. Une question qui échoue partout
   n'est pas décomptée. Longueur des réponses plafonnée (`MAX_JETONS_REPONSE`).
+- **Code** (ADR-0100) : les fournisseurs dont le « Modèle de code » (`modele_code`) est renseigné passent
+  d'abord. Réponse de `MAX_JETONS_CODE` jetons au plus (6 000 par défaut). Les étapes `suite` ne comptent
+  pas comme des questions, dans la limite de `SUITES_PAR_QUESTION` (3) fois le quota de l'installation.
 - **Démonstration publique** : les installations listées dans `ESSAI_INSTALLATIONS_SANS_FIN`
   (identifiants séparés par des virgules) gardent leur essai sans date de fin, avec les quotas de
   l'essai. Pour retrouver l'identifiant de sa démonstration : poser une question une fois l'essai
@@ -70,7 +78,8 @@ Ajouter, modifier, retirer et ordonner les fournisseurs sans passer par Vercel.
 2. Ouvrir `https://<passerelle>/admin`, se connecter. « Tester la clé » interroge `GET <adresse>/models`
    du fournisseur : le modèle se choisit dans la liste renvoyée, jamais au hasard. Le « Modèle de
    vision » (lecture du manuscrit) se renseigne de même, d'après la documentation du fournisseur ;
-   vide, le fournisseur ne reçoit aucune page.
+   vide, le fournisseur ne reçoit aucune page. Le « Modèle de code », vide, laisse le modèle habituel
+   écrire le code.
 3. « Enregistrer » : la liste est stockée **chiffrée** (AES-256-GCM, clé dérivée de
    `PASSERELLE_SECRET`) dans le magasin Blob privé et remplace `PASSERELLE_FOURNISSEURS`. Prise en
    compte en moins d'une minute.

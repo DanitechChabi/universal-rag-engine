@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import threading
 import time
 from collections.abc import Iterator
@@ -117,10 +118,18 @@ class PolicyError(Exception):
 
 class ProviderError(Exception):
     """Échec d'un fournisseur. ``public`` : message destiné à l'utilisateur, fourni par la
-    passerelle Archivexa (ex. « Quota du jour atteint… ») ; jamais un détail technique."""
+    passerelle Archivexa (ex. « Quota du jour atteint… ») ; jamais un détail technique.
+    ``retry_after`` : secondes à attendre, annoncées par le fournisseur (limite par minute)."""
 
-    def __init__(self, message: str = "", public: str | None = None, quota: dict | None = None) -> None:
+    def __init__(
+        self,
+        message: str = "",
+        public: str | None = None,
+        quota: dict | None = None,
+        retry_after: int | None = None,
+    ) -> None:
         super().__init__(message)
+        self.retry_after = retry_after
         self.public = public
         self.quota = quota  # questions restantes données par la passerelle avec le refus (quota du jour)
 
@@ -365,7 +374,9 @@ class OpenAICompatibleAdapter:
                     result.quota = _quota_headers(r) or result.quota
                 if r.status_code != 200:
                     r.read()
-                    raise ProviderError(f"{model.name} : {_error_message(r)}", public=_gateway_notice(r))
+                    raise ProviderError(
+                        f"{model.name} : {_error_message(r)}", public=_gateway_notice(r), retry_after=_retry_after(r)
+                    )
                 for line in r.iter_lines():
                     if not line.startswith("data: ") or line == "data: [DONE]":
                         continue
@@ -523,6 +534,15 @@ def _quota_headers(r: httpx.Response) -> dict | None:
     return _quota_value(
         r.headers.get("x-ragoria-restant"), r.headers.get("x-ragoria-quota"), r.headers.get("x-ragoria-recharge")
     )
+
+
+def _retry_after(r: httpx.Response) -> int | None:
+    """Attente annoncée avec un refus pour cadence ; ``None`` si elle manque ou se compte en heures."""
+    try:
+        seconds = float(r.headers.get("retry-after", ""))
+    except ValueError:  # absente, ou écrite comme une date
+        return None
+    return math.ceil(seconds) if r.status_code in (429, 503) and 0 < seconds <= 90 else None
 
 
 def _gateway_notice(r: httpx.Response) -> str | None:
@@ -762,6 +782,7 @@ class ModelRouter:
         def stream() -> Iterator[str]:
             errors = []
             public = None
+            waits: list[int] = []
             for model in models:
                 sem = self._semaphores[model.id]
                 if not sem.acquire(timeout=queue_timeout_s):
@@ -784,8 +805,14 @@ class ModelRouter:
                         raise
                     errors.append(f"{model.name} : {e}")
                     public = public or e.public
+                    waits += [e.retry_after] if e.retry_after else []
                 finally:
                     sem.release()
-            raise ProviderError("; ".join(errors) or "aucun modèle disponible", public=public, quota=result.quota)
+            raise ProviderError(
+                "; ".join(errors) or "aucun modèle disponible",
+                public=public,
+                quota=result.quota,
+                retry_after=min(waits, default=None),
+            )
 
         return result, stream()

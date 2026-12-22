@@ -120,23 +120,26 @@ export function RunFrame({
   const desktop = site && (wide ?? width >= 700);
   const scale = desktop && width > 0 ? Math.min(1, width / DESKTOP) : 1;
   return (
-    <div className="pv-run">
+    <div ref={box} className="pv-run">
       <div className="pv-run-bar">
         {site && (
           <button
             type="button"
             className="pv-toggle"
             aria-pressed={origin}
+            aria-label={w.origin}
             onClick={() => {
               setOrigin(!origin);
               onPick?.(null);
             }}
           >
-            <IconAnchor /> {w.origin}
+            <IconAnchor />
+            <span className="pv-long">{w.origin}</span>
+            <span className="pv-short">{w.originShort}</span>
           </button>
         )}
         {site && (
-          <div className="pv-switch" role="radiogroup" aria-label={w.viewer}>
+          <div className="pv-switch pv-screens" role="radiogroup" aria-label={w.viewer}>
             {([false, true] as const).map((v) => (
               <button key={String(v)} type="button" role="radio" aria-checked={desktop === v} onClick={() => setWide(v)}>
                 {v ? w.desktop : w.phone}
@@ -153,7 +156,7 @@ export function RunFrame({
               setRun((n) => n + 1);
             }}
           >
-            <IconRefresh /> {p.rerun}
+            <IconRefresh /> <span>{p.rerun}</span>
           </button>
           {/* Dans les applications, un nouvel onglet s'ouvrirait dans le navigateur, sans la session. */}
           {!isDesktop() && !isAndroidApp() && (
@@ -164,7 +167,7 @@ export function RunFrame({
         </span>
       </div>
       {origin && <p className="pv-hint">{w.originHint}</p>}
-      <div ref={box} className={`pv-stage ${site && !desktop ? "is-phone" : ""}`} style={desktop && scale < 1 ? { aspectRatio: "16 / 11" } : undefined}>
+      <div className={`pv-stage ${site && !desktop ? "is-phone" : ""}`} style={desktop && scale < 1 ? { aspectRatio: "16 / 11" } : undefined}>
         <iframe
           key={`${run}-${painted}`}
           ref={frame}
@@ -291,14 +294,56 @@ export function Doubts({ doubts, blanks, onAsk }: { doubts: string[]; blanks: st
       {blanks.length > 0 && (
         <section>
           <h3>{w.blanks}</h3>
-          <ul>
-            {blanks.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
+          {onAsk ? (
+            <Blanks names={blanks} onAsk={onAsk} />
+          ) : (
+            <ul>
+              {blanks.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </div>
+  );
+}
+
+/** Champs que les documents ne renseignent pas : la personne les écrit, la page les reprend tels quels. */
+function Blanks({ names, onAsk }: { names: string[]; onAsk: (question: string) => void }) {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const rows = names.flatMap((n): [string, string][] => {
+    const said = (values[n] ?? "").replace(/\s+/g, " ").trim();
+    return said ? [[n, said]] : [];
+  });
+  return (
+    <form
+      className="pv-blanks"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (rows.length) onAsk(w.fillAsk(rows));
+      }}
+    >
+      <p className="pv-hint">{w.blanksHint}</p>
+      <div className="pv-blanks-grid">
+        {names.map((n) => (
+          <label key={n}>
+            <span>{n}</span>
+            <input
+              className="input"
+              type={/mail|courriel/i.test(n) ? "email" : /t[ée]l[ée]?ph|portable|mobile/i.test(n) ? "tel" : "text"}
+              value={values[n] ?? ""}
+              maxLength={300}
+              autoComplete="off"
+              onChange={(e) => setValues((all) => ({ ...all, [n]: e.target.value }))}
+            />
+          </label>
+        ))}
+      </div>
+      <button type="submit" className="btn btn-primary small" disabled={!rows.length}>
+        {w.fill}
+      </button>
+    </form>
   );
 }
 

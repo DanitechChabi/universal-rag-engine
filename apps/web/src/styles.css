@@ -2753,7 +2753,7 @@ html { scrollbar-color: var(--border-strong) transparent; }
   background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px rgb(var(--tone) / 6%);
 }
 :where(label.check, label.check-block):not(:where(.checks *, td *, th *)) > :where(input[type="checkbox"]):checked::before,
-:where(input[type="checkbox"][role="switch"]):checked::before { transform: translateX(16px); background: var(--gold); }
+:where(input[type="checkbox"][role="switch"]):checked::before { transform: translateX(16px); background: var(--accent-text); }
 :where(label.check, label.check-block):not(:where(.checks *, td *, th *)) > :where(input[type="checkbox"]):hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--amber), 0 0 0 4px rgb(var(--tone) / 6%); }
 .check { gap: 9px; cursor: pointer; line-height: 1.35; }
 .check:has(input:disabled) { cursor: not-allowed; }
@@ -3268,8 +3268,10 @@ div.acc-closed .btn { flex: none; }
 /* ---------- Choisir l'IA (ADR-0094) ---------- */
 .ai-choice { display: grid; gap: 18px; scroll-margin-top: 72px; }
 .ai-choice.is-loading { min-height: 420px; }
-.ai-choice svg { flex: none; width: 20px; height: 20px; }
-.ai-choice h2, .ai-choice h3, .ai-choice p { margin: 0; }
+.ai-choice svg, .ai-account-row svg, .ai-account svg { flex: none; width: 20px; height: 20px; }
+.ai-choice h2, .ai-choice h3, .ai-choice p, .ai-account-row p, .ai-account h3 { margin: 0; }
+.card-pad > h2:has(> svg) { display: flex; align-items: center; gap: 9px; }
+.card-pad > h2 > svg { flex: none; width: 20px; height: 20px; color: var(--text-2); }
 .ai-choice h2 + p { margin-top: 4px; }
 .ai-choice h3 { font-size: 1rem; }
 .ai-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -3350,7 +3352,7 @@ div.acc-closed .btn { flex: none; }
 .advanced > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; list-style: none; }
 .advanced > summary::-webkit-details-marker { display: none; }
 .advanced > summary > span { display: grid; gap: 1px; }
-.advanced > summary svg { flex: none; color: var(--text-3); transition: transform .2s var(--ease); }
+.advanced > summary svg { flex: none; width: 20px; height: 20px; color: var(--text-3); transition: transform .2s var(--ease); }
 .advanced[open] > summary svg { transform: rotate(180deg); }
 .advanced-body { display: grid; gap: 16px; margin-top: 16px; }
 
@@ -3485,6 +3487,8 @@ details.md-code > summary:focus-visible { outline: 2px solid var(--focus); outli
 
 /* Résultat. */
 .pv-run-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+.pv-run-actions .btn, .pv-toggle { white-space: nowrap; }
+.pv-short { display: none; }
 .pv-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-2); font: 500 13.5px var(--font); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .pv-toggle svg { width: 15px; height: 15px; }
 .pv-toggle:hover { color: var(--text); }
@@ -3531,3 +3535,18 @@ details.md-code > summary:focus-visible { outline: 2px solid var(--focus); outli
 .ws-examples .doc-chip { text-decoration: none; }
 .ws-reused svg { width: 13px; height: 13px; color: var(--ok); }
 @media (prefers-reduced-motion: reduce) { details.md-code > summary::before { transition: none; } }
+.pv-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  /* Au téléphone, la page se montre déjà en format téléphone : une seule rangée de commandes. */
+  .pv-screens { display: none; }
+  .pv-run-bar { flex-wrap: nowrap; }
+  .pv-long { display: none; }
+  .pv-short { display: inline; }
+  .pv-run-actions .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.pv-blanks { display: grid; gap: 12px; justify-items: start; width: 100%; }
+.pv-blanks .pv-hint { margin: 0; }
+.pv-blanks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; width: 100%; }
+.pv-blanks-grid label { display: grid; gap: 5px; font-size: 13.5px; font-weight: 500; }
+.pv-blanks-grid label span::first-letter { text-transform: uppercase; }

@@ -20,6 +20,7 @@ import unicodedata
 import warnings
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from html import escape
 from html.parser import HTMLParser
 
 from .citations import _norm, _numbers, _support_tokens, _supporting_text
@@ -735,6 +736,7 @@ class Origin:
     unsure: int = 0
     free: int = 0  # texte de liaison sans chiffre ni source (accroche, libellé)
     blanks: int = 0
+    typed: int = 0  # informations écrites par la personne elle-même (coordonnées…)
     ranks: list[int] = field(default_factory=list)
 
     def data(self) -> dict:
@@ -743,15 +745,55 @@ class Origin:
             "a_verifier": self.unsure,
             "libres": self.free,
             "a_completer": self.blanks,
+            **({"saisies": self.typed} if self.typed else {}),
         }
 
 
-def prove(html: str, passages: list[Passage]) -> tuple[str, Origin]:
+def fill_request(request: str, files: Iterable[CodeFile]) -> dict[str, str]:
+    """« Complète le site :\n- téléphone : +229 … » : valeurs tapées pour les champs [[…]] de la page.
+
+    Vide dès qu'une ligne n'est pas un champ connu : la demande est alors une modification ordinaire."""
+    lines = [x for x in request.replace("\r", "").strip().split("\n") if x.strip()]
+    if len(lines) < 2 or not re.match(r"\s*compl[eè]te\b[^\n]*:\s*$", lines[0], re.I):
+        return {}
+    names = {_flat(n).strip().lower(): n for f in files for n in PLACEHOLDER.findall(f.text)}
+    out: dict[str, str] = {}
+    for line in lines[1:]:
+        said = re.sub(r"^\s*[-•*]\s*", "", line)
+        # Le nom d'un champ peut lui-même contenir « : » : la coupe la plus longue qui désigne un champ l'emporte.
+        cuts = [m.start() for m in re.finditer(":", said) if _flat(said[: m.start()]).strip().lower() in names]
+        value = said[cuts[-1] + 1 :].strip()[:300] if cuts else ""
+        if not value:
+            return {}
+        out[names[_flat(said[: cuts[-1]]).strip().lower()]] = value
+    return out
+
+
+def fill(files: Iterable[CodeFile], values: dict[str, str]) -> dict[str, str]:
+    """Champs remplacés tels quels, échappés selon le fichier ; un lien « tel: » ne garde que les chiffres."""
+    out: dict[str, str] = {}
+    for f in files:
+        kind = f.name.rsplit(".", 1)[-1].lower()
+        text = f.text
+        for name, value in values.items():
+            slot = f"[[{name}]]"
+            safe = escape(value) if kind in ("html", "htm") else json.dumps(value, ensure_ascii=False)[1:-1]
+            if kind in ("js", "mjs"):
+                safe = re.sub(r"(['`$])", r"\\\1", safe)
+            text = text.replace(f"tel:{slot}", "tel:" + re.sub(r"[^\d+]", "", value)).replace(slot, safe)
+        if text != f.text:
+            out[f.name] = text
+    return out
+
+
+def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tuple[str, Origin]:
     """Compare chaque information du site aux extraits qu'elle cite.
 
     Un chiffre, une date ou une référence doit figurer dans un des extraits cités ; sinon l'extrait qui le
     contient est cité à la place, et à défaut l'élément porte ``data-origine="a-verifier"``. Une phrase citée
-    qui ne partage presque aucun mot avec son extrait est marquée de même."""
+    qui ne partage presque aucun mot avec son extrait est marquée de même. ``typed`` : valeurs écrites par la
+    personne (coordonnées), qui n'ont pas à figurer dans les documents."""
+    typed = sorted({re.sub(r"\s+", " ", v).strip() for v in typed} - {""}, key=len, reverse=True)
     texts = [_norm(_supporting_text(p)) for p in passages]
     plain = [_flat(t) for t in texts]
     tokens = [_support_tokens(t) for t in texts]
@@ -768,6 +810,10 @@ def prove(html: str, passages: list[Passage]) -> tuple[str, Origin]:
                 marks.append((e, [], False))
             continue
         said = PLACEHOLDER.sub(" ", content)
+        given = [v for v in typed if v in said]
+        for v in given:
+            said = said.replace(v, " ")
+        origin.typed += bool(given)
         words, numbers = set(_SAID.findall(_norm(said))), set(_numbers(said))
         if re.search(r"©|copyright", said, re.I):
             numbers = {n for n in numbers if not re.fullmatch(r"(?:19|20)\d\d", n)}

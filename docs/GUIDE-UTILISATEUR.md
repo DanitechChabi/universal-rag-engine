@@ -146,6 +146,26 @@ tout le reste est une **réponse générale**, signalée sous la réponse : vér
 Le code s'affiche dans un cadre, avec un bouton **Copier**. Pour une réponse prouvée par vos
 documents uniquement, revenez au mode **Question**.
 
+### Créer un site web ou un programme
+
+Modes **Site web** et **Code**, dans le groupe « Produire un fichier ». Décrivez ce que vous voulez avec vos mots :
+« Crée le site du cabinet, avec le catalogue, un filtre par durée et un calculateur de prix ».
+
+- **Chaque information du site vient de vos documents.** Dans « Voir le résultat », le bouton **Origine des
+  informations** entoure chaque élément : trait plein, il est tiré d'un document ; pointillé, il reste à vérifier.
+  Touchez l'élément pour lire l'extrait.
+- **À compléter** : ce que vos documents ne disent pas (téléphone, adresse) devient un champ. Écrivez la valeur, la page
+  la reprend mot pour mot, sans passer par l'IA.
+- **Palette du code** : toutes les couleurs, avec leur valeur `rgb()`. Changez-en une, le résultat suit aussitôt et le
+  fichier téléchargé la garde.
+- **Modifier** : dites-le dans la même conversation (« Change la palette », « Ajoute une section sur les tarifs »).
+- **Exemples** : ce bouton permet à l'IA de regarder sur Internet comment d'autres ont codé la même chose, si
+  l'administrateur a autorisé la recherche web. Seule la demande technique part ; elle s'affiche sous la réponse.
+- **Page à publier** ne garde aucune référence à vos documents internes. **Version de relecture** les montre toutes.
+
+Une page web s'exécute dans un espace fermé, sans réseau. Un programme Python, lui, n'est jamais exécuté par Ragoria :
+relisez-le et essayez-le avant de vous en servir.
+
 ### Pour aller plus loin
 
 Sous la dernière réponse, Ragoria propose deux ou trois analyses des documents qu'elle vient de
@@ -153,7 +173,7 @@ citer : voir **ce qui a changé** depuis sa version précédente (un seul docume
 **comparer** ces documents et chercher leurs **contradictions** (s'il y en a plusieurs), en faire la
 **synthèse**, en extraire les **dates, montants et parties**, ou retracer leur **chronologie**. Un clic pose la question : elle
 porte sur ces documents seulement, qui s'affichent dans votre bulle. L'analyse que vous venez de
-faire n'est pas reproposée.
+faire n'est pas reproposée. Après un site ou un code, Ragoria propose de le faire évoluer ou de l'expliquer.
 
 ### Chercher aussi sur internet (si l'administrateur l'a autorisé)
 

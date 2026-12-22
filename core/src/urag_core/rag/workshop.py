@@ -18,11 +18,11 @@ from __future__ import annotations
 
 import logging
 import re
-import time
 import uuid
 from collections.abc import Generator, Iterator
 from dataclasses import dataclass, replace
 from datetime import date
+from time import sleep
 from typing import TYPE_CHECKING
 
 from sqlalchemy import text
@@ -44,6 +44,8 @@ from ..atelier import (
     doubtful,
     example_queries,
     fenced,
+    fill,
+    fill_request,
     has_code,
     in_block,
     invented,
@@ -70,7 +72,7 @@ from ..injection import suspicious_reason
 from ..permissions import AccessScope, late_check
 from ..productions import PRODUCTIONS, production_subject
 from ..retrieval import Passage, SearchBusy
-from ..site_socle import VOCABULARY, dress, enliven
+from ..site_socle import VOCABULARY, dress, enliven, repaint
 from ..usage import external_allowed
 from ..versions import version_counts
 
@@ -112,6 +114,9 @@ demande, sans mélange. Un montant se calcule en entiers ou en décimal exact, j
 - Un calcul est livré avec un essai qu'on peut lancer, sur un cas chiffré des documents et un cas limite.
 - Une page web marche sans Internet : ni CDN, ni police, ni image extérieure. HTML sémantique, utilisable au clavier, \
 lisible sur téléphone ; couleurs écrites en rgb() et déclarées dans :root.
+- Cette page est soignée : police system-ui, marges généreuses, fond clair, une seule couleur d'accent. Un graphique \
+en barres se lit à l'horizontale : libellé à gauche, barre, valeur à droite. Aucun texte ne chevauche une forme ni un \
+autre texte, même avec un libellé long ou sur 360 px de large.
 - Les commentaires disent pourquoi, pas quoi.
 
 RÉPONSE
@@ -337,6 +342,9 @@ class Workshop:
         self.brief = ""  # réponse précédente reprise
         self.examples: list[dict] = []
         self.queries: list[str] = []
+        # Valeurs écrites par la personne dans les champs du site, gardées d'une version à l'autre.
+        self.typed: list[str] = list((base.analysis if base else {}).get("saisies") or [])
+        self.values = fill_request(question, code_files(base.content)) if base else {}
         self.search_notice = ""  # pourquoi la recherche d'exemples n'a rien donné (quota du jour…)
         self.excluded: list[uuid.UUID] = []
         self.total: ChatResult | None = None
@@ -368,7 +376,9 @@ class Workshop:
             if self.want_examples and self.search_ok and (self.base is None or explicit_web(self.question)):
                 yield from self._look_for_examples()
             yield progress("lecture", self.passages) if self.passages else progress("reflexion")
-            if self.base is not None:
+            if self.values:
+                answer = yield from self._fill()
+            elif self.base is not None:
                 answer = yield from self._change()
             elif self.site:
                 answer = yield from self._site()
@@ -422,7 +432,7 @@ class Workshop:
                      if m.role == "assistant"), "",
                 )  # fmt: skip
             limit = SITE_PASSAGES if self.site else CODE_PASSAGES
-            if not found or (self.base is not None and _ADDS_CONTENT.search(self.question)):
+            if not self.values and (not found or (self.base is not None and _ADDS_CONTENT.search(self.question))):
                 known = {p.chunk_id for p in found}
                 hits = rag.retriever.search(
                     conn,
@@ -570,8 +580,15 @@ class Workshop:
                     vain += 1
                     raise ProviderError("réponse vide")
             except ProviderError as e:
+                known = e.retry_after + 1 if e.retry_after else None
                 if not self.announced:
-                    raise
+                    # Rien n'est encore écrit : on patiente seulement si le fournisseur dit combien de temps.
+                    if known is None or self.waited >= len(WAITS):
+                        raise
+                    yield progress("attente")
+                    sleep(known)
+                    self.waited += 1
+                    continue
                 logger.info("atelier : étape interrompue (%s)", type(e).__name__)
                 if self.waited >= len(WAITS) or vain > 1:  # attendre encore ne changerait rien
                     self.incomplete = True
@@ -580,7 +597,7 @@ class Workshop:
                 else:
                     cut = True
                     yield progress("attente")
-                    time.sleep(WAITS[self.waited])
+                    sleep(known or WAITS[self.waited])
                     self.waited += 1
             if result is not None:
                 self._count(result)
@@ -796,6 +813,8 @@ class Workshop:
                 "depuis CODE ACTUEL, et ne redonne pas les modifications déjà faites.\n\n"
             )
         final = changed if touched else current
+        if self.site and "style.css" in touched:
+            final["style.css"] = repaint(final["style.css"], self.question)
         original = {f.name: f.text for f in code_files(self.base.content)}
         moved = [n for n, t in final.items() if t.strip() != original.get(n, "").strip()]
         if not moved:
@@ -808,6 +827,23 @@ class Workshop:
         for name in moved:
             content = replace_file(content, name, final[name])
         self.changed = moved
+        yield Event("token", {"text": content})
+        return content
+
+    def _fill(self) -> Generator[Event, None, str]:
+        """Coordonnées tapées par la personne : écrites telles quelles, sans appel à l'IA."""
+        from . import Event
+
+        yield from self._announce(ChatResult())
+        content = self.base.content
+        blocks = code_files(content)
+        self.typed += [v for v in self.values.values() if v not in self.typed]
+        texts = fill(blocks, self.values)
+        self.changed = list(texts)
+        names = ", ".join(f"« {n} »" for n in self.values)
+        content = f"C'est complété : {names}.\n\n{content[blocks[0].start :]}"
+        for name, body in texts.items():
+            content = replace_file(content, name, body)
         yield Event("token", {"text": content})
         return content
 
@@ -824,7 +860,7 @@ class Workshop:
         # Une modification ne reprend que ce qu'elle vient d'abîmer : le reste est déjà signalé à l'écran.
         before = code_files(self.base.content) if self.base else []
         seen = {(d.file, d.message) for d in self._defects(before) + self._doubts(before)} if before else set()
-        if self.incomplete or all((d.file, d.message) in seen for d in found + doubts):
+        if self.incomplete or self.values or all((d.file, d.message) in seen for d in found + doubts):
             return answer, found
         yield progress("correction")
         named = " ".join(d.file for d in found + doubts)
@@ -869,7 +905,11 @@ class Workshop:
         """Phrases d'un site que les documents ne disent pas : réécrites avec leurs mots, ou retirées."""
         if not self.site:
             return []
-        pages = [(f.name, prove(f.text, self.passages)[0]) for f in files if f.name.lower().endswith((".html", ".htm"))]
+        pages = [
+            (f.name, prove(f.text, self.passages, self.typed)[0])
+            for f in files
+            if f.name.lower().endswith((".html", ".htm"))
+        ]
         return [
             Defect(name, f"« {said[:160]} » ne figure pas dans les documents")
             for name, page in pages
@@ -894,7 +934,7 @@ class Workshop:
         if coded and self.site:
             for f in code_files(answer):
                 if f.name.lower().endswith((".html", ".htm")):
-                    page, found = prove(f.text, self.passages)
+                    page, found = prove(f.text, self.passages, self.typed)
                     answer = replace_file(answer, f.name, page)
                     origin = origin or found
         reused: set[int] = set()
@@ -923,12 +963,13 @@ class Workshop:
             **({"defauts": [d.data() for d in left]} if left else {}),
             **({"corriges": self.corrected} if self.corrected else {}),
             **({"modifies": self.changed} if self.changed else {}),
+            **({"saisies": self.typed} if self.typed else {}),
             **({"sans_document": True} if coded and not citations and not self.base else {}),
         }
         with self.rag.db.org(self.org_id) as conn:
             counts = version_counts(conn, [c.passage.document_id for c in citations])
         yield Event("citations", {"items": [citation_item(c, counts.get(c.passage.document_id, 1)) for c in citations]})
-        result = replace(self.total, finish_reason="length" if self.incomplete else "stop")
+        result = replace(self.total or ChatResult(), finish_reason="length" if self.incomplete else "stop")
         yield from self.rag._finish(
             self.org_id,
             self.user_id,

@@ -345,6 +345,21 @@ en « local uniquement »). Seule la question est envoyée, par la passerelle Ar
 recherche ; jamais un document. Chaque recherche est inscrite au journal d'activité
 (`ai.web_search`, sans contenu) ; l'activation l'est aussi (`settings.web_search`).
 
+### 6.2 ter IA pour le code (ADR-0100)
+
+Carte « IA pour le code » : l'IA qui écrit les scripts et les sites. Trois choix :
+
+- **Votre IA habituelle** (par défaut) : rien à faire ;
+- **un modèle déjà installé**, à choisir dans la liste, et que l'on peut réserver au code ;
+- **un compte relié seulement pour le code** : Mistral, Claude, OpenAI, Gemini, Groq ou OpenRouter. La clé est essayée,
+  puis chiffrée ; elle n'est jamais réaffichée. Un compte de ce type est facturé par le service, selon son tarif.
+
+Si cette IA est en panne, l'IA habituelle prend le relais. Les règles d'envoi à l'extérieur s'appliquent comme partout.
+Un petit modèle local n'a pas la place d'écrire un site complet : il garde alors la mise en page automatique.
+
+Les exemples cherchés sur Internet avant d'écrire suivent la carte « Recherche sur internet » ci-dessus et comptent dans
+le même quota du jour.
+
 ### 6.3 Fournisseurs et modèles
 
 - **Fournisseurs** : Ollama (toujours local), serveur compatible OpenAI (vLLM, LM Studio… ; local

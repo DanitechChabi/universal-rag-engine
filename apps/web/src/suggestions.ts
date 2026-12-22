@@ -32,7 +32,23 @@ export function citedDocuments(citations: Citation[]): SuggestedDoc[] {
   return [...seen.values()].slice(0, MAX_DOCS);
 }
 
+/** Un site ou un code vient d'être écrit (ADR-0100) : la suite, c'est de le faire évoluer ou de le comprendre. */
+const CODED: Record<string, [label: string, question: string][]> = {
+  site: [
+    ["Changer la palette", "Change la palette de couleurs du site, avec une autre teinte d'accent"],
+    ["Ajouter un tableau récapitulatif", "Ajoute au site un tableau récapitulatif tiré des documents"],
+    ["Expliquer le code", "Explique ce code simplement, fichier par fichier"],
+  ],
+  code: [
+    ["Expliquer ce code", "Explique ce code simplement, étape par étape"],
+    ["Ajouter des essais", "Ajoute à ce code des essais, avec un cas limite"],
+    ["Mieux vérifier les saisies", "Améliore ce code : vérifie chaque saisie et explique l'erreur"],
+  ],
+};
+
 export function suggestions(citations: Citation[], task?: string | null, max = 3): Suggestion[] {
+  const coded = task ? CODED[task] : undefined;
+  if (coded) return coded.map(([label, question]) => ({ task: null, label, question, docs: [] }));
   const docs = citedDocuments(citations);
   if (docs.length === 0) return [];
   const names = docs.map((d) => d.name);

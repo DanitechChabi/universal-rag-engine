@@ -386,6 +386,26 @@ def test_modification_du_code_precedent(env):
     assert said["meta"].get("discussion") is True and not env["coder"].calls
 
 
+def test_champs_a_completer_ecrits_sans_ia(env):
+    env["coder"].play(page=PAGE, style=STYLE, script="aucune", change="Rien à changer.")
+    first, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
+    assert first["done"]["analyse"]["origine"]["a_completer"] == 1
+    conv = first["meta"]["conversation_id"]
+    env["coder"].play()
+    data, _ = _ask(env, "Complète le site :\n- téléphone : +229 01 90 00 00 01", conversation_id=conv)
+    assert not env["coder"].calls and data["meta"]["model"] is None
+    answer, made = data["done"]["answer"], data["done"]["analyse"]
+    assert "Contact : +229 01 90 00 00 01" in answer and "[[" not in answer
+    assert made["origine"]["a_completer"] == 0 and made["origine"]["saisies"] == 1
+    assert made["modifies"] == ["index.html"] and made["origine"]["sourcees"] == 2
+    # La version suivante se souvient que cette valeur vient de la personne.
+    env["coder"].play(
+        change="fichier : style.css\n<<<<<<< AVANT\n.chiffre {\n=======\n.chiffre { margin: 0;\n>>>>>>> APRÈS"
+    )
+    after, _ = _ask(env, "Enlève la marge des chiffres", conversation_id=conv)
+    assert after["done"]["analyse"]["origine"]["saisies"] == 1
+
+
 def test_code_sans_document_annonce_comme_tel(env):
     env["coder"].play(code="Un minuteur.\n\n```js\n// fichier : minuteur.js\nlet t = 0;\n```")
     data, _ = _ask(env, "Écris le code d'un minuteur en JavaScript", env["bob"]["h"])
@@ -414,6 +434,24 @@ def test_etape_en_panne_sans_rien_perdre(env):
         model.play(code=ProviderError("panne", public="Quota du jour atteint."))
     data, _ = _ask(env, "Écris un script Python d'échéance")
     assert data["error"]["message"] == "Quota du jour atteint."
+
+
+def test_limite_par_minute_des_le_premier_appel(env, monkeypatch):
+    """Le fournisseur dit combien de temps patienter : la demande attend et aboutit, au lieu d'échouer."""
+    pauses: list[int] = []
+    monkeypatch.setattr(workshop, "sleep", pauses.append)
+    busy = ProviderError("limite", public="Elle revient dans 7 secondes.", retry_after=7)
+    env["usual"].play(code=ProviderError("absent"))
+    env["coder"].play(code=[busy, CALCUL])
+    data, events = _ask(env, "Écris un script Python d'échéance")
+    assert "DELAI = 30" in data["done"]["answer"] and pauses == [8]
+    assert any(name == "progression" and said["etape"] == "attente" for name, said in events)
+    # Elle ne patiente pas sans fin : la raison finit par être dite.
+    pauses.clear()
+    for model in (env["coder"], env["usual"]):
+        model.play(code=[busy] * 5)
+    data, _ = _ask(env, "Écris un script Python d'échéance")
+    assert data["error"]["message"] == "Elle revient dans 7 secondes." and pauses == [8, 8, 8]
 
 
 def test_petit_modele_local_garde_la_mise_en_page(env):

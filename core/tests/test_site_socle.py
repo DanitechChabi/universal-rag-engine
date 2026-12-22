@@ -6,7 +6,7 @@ import re
 
 import pytest
 from urag_core.atelier import CodeFile, defects, rgb
-from urag_core.site_socle import SOCLE_CSS, SOCLE_JS, VOCABULARY, contrast, dress, enliven, in_rgb
+from urag_core.site_socle import SOCLE_CSS, SOCLE_JS, VOCABULARY, contrast, dress, enliven, in_rgb, repaint
 
 VALUES = re.compile(r"(--[\w-]+): ([^;]+);")
 
@@ -75,3 +75,15 @@ def test_script_du_socle_puis_celui_de_la_page():
     js = enliven("// fichier : script.js\nconst a = 1;")
     assert js.startswith(SOCLE_JS) and js.endswith("const a = 1;") and js.count("fichier :") == 1
     assert enliven("") == SOCLE_JS
+
+
+def test_palette_modifiee_reste_lisible():
+    css = dress(":root { --accent: rgb(20, 90, 60); }\n.frise { display: grid; }")
+    pale = css.replace("--accent: rgb(20, 90, 60)", "--accent: rgb(120, 190, 230)")
+    seen = {n: rgb(v) for n, v in values(repaint(pale, "Change la palette")).items()}
+    assert contrast(seen["--accent"], seen["--fond"]) >= 4.4
+    assert repaint(css, "Change la palette") == css  # rien à reprendre : rien ne bouge
+    # Une couleur demandée noir sur blanc est respectée ; le texte posé dessus s'y adapte.
+    seen = {n: rgb(v) for n, v in values(repaint(pale, "Mets l'accent en rgb(120, 190, 230)")).items()}
+    assert seen["--accent"] == (120, 190, 230) and contrast(seen["--sur-accent"], seen["--accent"]) >= 4.5
+    assert repaint("a { color: red }") == "a { color: red }"

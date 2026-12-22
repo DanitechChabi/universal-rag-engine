@@ -69,17 +69,30 @@ export const HELP: HelpEntry[] = [
   },
   {
     id: "productions",
-    title: "Faire produire un fichier : Word, Excel, présentation, page web, code",
+    title: "Faire produire un fichier : Word, Excel, présentation, site web, code",
     steps: [
       "Choisissez un mode du groupe « Produire un fichier » sous la zone de saisie, ou demandez simplement : « Fais-moi un classeur Excel des fournisseurs », « Prépare une présentation de la procédure d'achat ».",
       "Ragoria rédige à partir de vos documents, en citant chaque information, puis propose le fichier sous la réponse.",
-      "« Aperçu » montre le classeur, les diapositives, la page web, le code ou le texte sans rien télécharger : touchez une valeur marquée d'un coin doré ou un renvoi pour voir l'extrait du document d'où elle vient.",
+      "« Aperçu » montre le classeur, les diapositives, le code ou le texte sans rien télécharger : touchez une valeur marquée d'un coin doré ou un renvoi pour voir l'extrait du document d'où elle vient.",
       "Dans le classeur, chaque valeur garde en commentaire l'extrait du document d'où elle vient ; dans la présentation, les extraits sont dans les notes de chaque diapositive.",
-      "La page web existe en deux versions : à publier (sans aucune référence à vos documents internes) et de relecture (avec les sources).",
       "« Fais-en une présentation » transforme la réponse précédente.",
       "Code HTML, CSS, JavaScript ou SVG : l'onglet « Résultat » de l'aperçu (ou « Voir le résultat » sous une réponse) l'exécute dans un espace fermé, sans réseau ni accès à vos données. Les autres langages ne sont jamais exécutés : relisez-les et testez-les.",
     ],
     keywords: ["excel", "classeur", "tableur", "powerpoint", "presentation", "diaporama", "diapositive", "site", "page web", "code", "script", "programme", "rediger", "lettre", "note", "compte rendu", "word", "fichier", "produire", "generer", "telecharger", "apercu", "voir", "visualiser", "ouvrir", "resultat", "executer", "artefact", "html", "javascript"],
+  },
+  {
+    id: "site-et-code",
+    title: "Créer un site web ou un programme à partir de vos documents",
+    steps: [
+      "Sous la zone de saisie, choisissez « Site web » ou « Code », puis décrivez ce que vous voulez : « Crée un site qui présente nos formations, avec un filtre par durée ».",
+      "« Voir le résultat » ouvre la page. « Origine des informations » entoure chaque élément : trait plein, il vient de vos documents ; pointillé, il reste à vérifier. Touchez-le pour lire l'extrait.",
+      "« À compléter » : écrivez le téléphone ou l'adresse que vos documents ne donnent pas. La page les reprend mot pour mot, sans passer par l'IA.",
+      "« Palette du code » : chaque couleur est montrée avec sa valeur rgb. Changez-la, le résultat suit aussitôt et le fichier téléchargé la garde.",
+      "Pour modifier, dites-le dans la même conversation : « Change la palette », « Ajoute un tableau des tarifs ». Une erreur pendant l'exécution se corrige avec le bouton « Corriger ».",
+      "« Page à publier » ne contient aucune référence à vos documents internes ; « Version de relecture » les montre toutes.",
+      "Bouton « Exemples » : avant d'écrire, l'IA cherche sur Internet comment d'autres ont codé la même chose. Seule la demande technique part, jamais vos documents.",
+    ],
+    keywords: ["site", "site web", "page web", "site internet", "vitrine", "code", "coder", "programmer", "programme", "script", "python", "javascript", "html", "css", "couleur", "couleurs", "palette", "rgb", "calculateur", "formulaire", "publier", "origine", "completer", "bug", "erreur", "ia pour le code"],
   },
   {
     id: "taches",

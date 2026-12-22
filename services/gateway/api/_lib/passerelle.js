@@ -155,6 +155,8 @@ export async function lireQuota(request, { env, store, maintenant }) {
   });
 }
 
+const ATTENTE_COURTE = 90; // secondes : au-delà, mieux vaut dire « plus tard »
+
 /** POST /v1/chat/completions : interface compatible OpenAI, relais vers le premier fournisseur disponible. */
 export async function completer(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
@@ -189,9 +191,11 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   // Pour du code : d'abord les fournisseurs qui ont un modèle de code, puis les autres dans l'ordre du relais.
   const tous = await fournisseurs(env, store);
   const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : tous;
+  const reprises = []; // heure où chaque fournisseur écarté peut répondre de nouveau
   for (const f of relais) {
     const clePause = `pause/${f.nom}`;
-    if (((await store.lire(clePause)) || 0) > maintenant) continue; // fournisseur mis de côté jusqu'à cette heure
+    const pause = (await store.lire(clePause)) || 0;
+    if (pause > maintenant) { reprises.push(pause); continue; } // fournisseur mis de côté jusqu'à cette heure
     let longueur = demande.max_tokens;
     for (let essai = 0; essai < 2 && longueur; essai += 1) {
       let rep;
@@ -223,9 +227,18 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
       // par Ragoria). Seul le message d'erreur du fournisseur est lu ; il n'est ni conservé ni renvoyé.
       longueur = code && essai === 0 && rep.status === 413 ? longueurQuiTient(await rep.text().catch(() => ""), longueur) : 0;
       if (longueur) continue;
-      if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
+      if (rep.status === 429 || rep.status === 402) {
+        const fin = finDePause(rep, maintenant);
+        await store.ecrire(clePause, fin);
+        reprises.push(fin);
+      }
       try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
     }
+  }
+  const attente = Math.min(...reprises) - maintenant;
+  if (attente > 0 && attente <= ATTENTE_COURTE) {
+    // Limite par minute : Ragoria sait combien de temps patienter, et la personne aussi.
+    return erreurOpenAI(503, `L'IA en ligne est très demandée. Elle revient dans ${attente} seconde${attente > 1 ? "s" : ""}.`, "patientez", { "retry-after": String(attente) });
   }
   return erreurOpenAI(503, "L'IA en ligne est momentanément indisponible (offres gratuites épuisées). Réessayez plus tard ou utilisez l'IA locale.", "indisponible");
 }

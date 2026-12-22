@@ -363,8 +363,10 @@ export function Site({
   }
   return (
     <div className="pv-code">
-      {data.origine && <OriginLine origin={data.origine} />}
-      <Tabs tab={tab} onPick={setTab} />
+      <div className="pv-head-row">
+        <Tabs tab={tab} onPick={setTab} />
+        {data.origine && <OriginLine origin={data.origine} />}
+      </div>
       {tab === "resultat" ? (
         <RunFrame conversationId={conversationId} messageId={messageId} files={files} changes={changes} site onPick={pick} onAsk={onAsk} />
       ) : (
@@ -537,10 +539,10 @@ export function ProductionPreview({
       onRequestClose={() => requestClose(true)}
       foot={
         <div className="agent-editor-actions">
-          {productionFiles(livrable, !!data?.codee).map((format) => (
+          {productionFiles(livrable, !!data?.codee).map((format, i) => (
             <a
               key={format}
-              className={`btn small ${format === "html-relecture" ? "btn-ghost" : "btn-primary"}`}
+              className={`btn small ${i === 0 ? "btn-primary" : "btn-ghost"}`}
               href={`${API}/conversations/${conversationId}/messages/${messageId}/fichier?format=${format}${colors ? `&couleurs=${encodeURIComponent(colors)}` : ""}`}
               download
               title={f.hints[format]}

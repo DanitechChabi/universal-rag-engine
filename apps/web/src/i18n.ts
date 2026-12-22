@@ -928,9 +928,10 @@ export const t = typeset({
     },
     // Atelier de code (ADR-0100) : résultat, origine des informations, palette.
     workshop: {
-      counts: (o: { sourcees: number; a_verifier: number; a_completer: number }) =>
+      counts: (o: { sourcees: number; a_verifier: number; a_completer: number; saisies?: number }) =>
         [
           `${o.sourcees} ${o.sourcees > 1 ? "informations tirées" : "information tirée"} de vos documents`,
+          o.saisies ? `${o.saisies} ${o.saisies > 1 ? "écrites" : "écrite"} par vous` : "",
           o.a_verifier ? `${o.a_verifier} à vérifier` : "",
           o.a_completer ? `${o.a_completer} à compléter` : "",
         ].filter(Boolean).join(" · "),
@@ -947,6 +948,7 @@ export const t = typeset({
       line: (n: number) => `ligne ${n}`,
       error: "Erreur pendant l'exécution",
       origin: "Origine des informations",
+      originShort: "Origine",
       originHint: "Trait plein : tiré de vos documents. Pointillé : à vérifier. Touchez un élément pour voir l'extrait.",
       unsure: "À vérifier",
       unsureText: (said: string) => `« ${said} » ne figure pas dans les documents cités.`,
@@ -955,6 +957,10 @@ export const t = typeset({
       remove: "Les retirer du site",
       removeAsk: "Retire du site les informations marquées à vérifier : elles ne figurent pas dans les documents.",
       blanks: "À compléter",
+      blanksHint: "Vos documents ne le disent pas. Écrivez-le ici : la page le reprend mot pour mot, sans passer par l'IA.",
+      fill: "Compléter le site",
+      fillAsk: (rows: [name: string, value: string][]) =>
+        `Complète le site :\n${rows.map(([name, value]) => `- ${name} : ${value}`).join("\n")}`,
       palette: "Palette du code",
       paletteHint: "Choisissez une couleur : le résultat change aussitôt, et le fichier téléchargé la garde.",
       paletteOnly: "Touchez une valeur pour la copier.",
