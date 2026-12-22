@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { PAYS } from "../api/_prospects.js";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pages = readdirSync(SITE, { recursive: true })
@@ -41,6 +42,14 @@ test("ponctuation : ni tiret cadratin, ni point d'exclamation, ni emoji", () => 
 
 test("apostrophes : une seule forme sur tout le site", () => {
   refuser(/\p{L}'\p{L}/u);
+});
+
+test("textes affichés par les scripts : mêmes règles de ponctuation", () => {
+  const fautes = [];
+  for (const f of ["app.js", "download.js", "acheter/acheter.js"])
+    for (const ligne of readFileSync(join(SITE, f), "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)))
+      for (const [, texte] of ligne.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (/\p{L}'\p{L}|—|\p{L} ?!(\s|$)/u.test(texte)) fautes.push(`${f} : ${texte}`);
+  assert.deepEqual(fautes, []);
 });
 
 test("pas de fausse opposition (« pas X, mais Y », « plutôt que »)", () => {
@@ -94,5 +103,14 @@ test("titres : un seul h1, aucun niveau sauté", () => {
     const niveaux = [...p.html.slice(p.html.indexOf("<main"), p.html.indexOf("</main>")).matchAll(/<h([1-6])\b/g)].map((m) => +m[1]);
     assert.equal(niveaux.filter((n) => n === 1).length, 1, p.nom);
     niveaux.reduce((avant, n) => (assert.ok(n <= avant + 1, `${p.nom} : h${avant} suivi de h${n}`), n), 0);
+  }
+});
+
+test("formulaire : chaque pays proposé est accepté par le serveur", () => {
+  for (const p of pages.filter((p) => p.html.includes('name="pays"'))) {
+    const liste = p.html.match(/<select[^>]*name="pays"[\s\S]*?<\/select>/)[0];
+    const valeurs = [...liste.matchAll(/<option(?: value="([^"]*)")?[^>]*>([^<]*)/g)].map((m) => m[1] ?? m[2]).filter(Boolean);
+    assert.ok(valeurs.length > 5, p.nom);
+    assert.deepEqual(valeurs.filter((v) => !PAYS.includes(v)), [], p.nom);
   }
 });

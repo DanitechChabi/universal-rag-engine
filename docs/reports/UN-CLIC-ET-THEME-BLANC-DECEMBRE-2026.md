@@ -62,7 +62,7 @@ sur le thème, l'animation. Travaille aussi sur l'animation du début. » Puis :
 | Dessins du site | Tous remis, avec leurs mouvements ; coloriés en or ; visibles aussi sur téléphone (ADR-0099) |
 | Couleur | Fond blanc, or, bandes très claires, bouton principal doré ; plus de beige ni de gris brun |
 | Ouverture | RAGORIA s'écrit, quatre documents plongent dans le O, l'or coule en un trait qui va souligner « page à l'appui » |
-| Installateur Windows | Publié par sa propre fabrication, sans secret (ADR-0098) ; version 0.2.0 |
+| Installateur Windows | 0.2.0 en ligne le 22 décembre : 253 Mo, envoyé en 16 parties par sa propre fabrication, sans secret (ADR-0098) ; lien signé vérifié (206, bon nom de fichier) |
 | Passerelle et site | Lectures directes : les opérations limitées de l'offre gratuite ne sont plus gaspillées |
 | Android 0.4.0 | Construite et testée, **non publiée** : les secrets de signature manquent dans le dépôt GitHub |
 
@@ -99,6 +99,6 @@ Anomalies trouvées en chemin : les douze pages de connecteurs disaient que la d
 qu'ils sont fictifs ; une réponse de la FAQ et la page des connecteurs laissaient croire que les droits sont repris de toutes les sources, alors
 que l'administrateur les choisit pour un dossier ou des pages Notion. Corrigé.
 
-Essais : 31 réussis, dont 8 nouveaux sur l'écriture. Pages relues à l'écran sur ordinateur et téléphone.
+Essais : 33 réussis, dont 10 nouveaux sur l'écriture et le formulaire. Pages relues à l'écran sur ordinateur et téléphone.
 
 Reste au porteur du projet : ce qu'aucune réécriture ne remplace, son histoire, une photo, un client qui accepte d'être cité.

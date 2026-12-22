@@ -17,17 +17,17 @@
   var MODES = {
     telechargement: {
       eyebrow: "Ragoria pour Windows", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement",
-      accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
+      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
     android: {
       eyebrow: "Ragoria pour Android", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement", plateforme: "android",
-      accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
+      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
     demo: {
       eyebrow: "Démonstration en ligne", title: "Essayer Ragoria", last: "Créer mon accès", endpoint: "/api/demande-demo",
-      accord: "J'accepte qu'Archivexa, éditeur de Ragoria, conserve ces informations pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
+      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour ouvrir un compte de démonstration.",
     },
   };

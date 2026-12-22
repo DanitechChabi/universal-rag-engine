@@ -3,11 +3,11 @@
 import { application, connu, cookieHotes, hotesConfirmes, lireDemande, ORIGINE, page, pageAccord, pageConfirmation, pageExpiree, SERVICES, versAdresse } from "./_connexion.js";
 
 const indisponible = () =>
-  page("Bientôt disponible", "<h1>Cette connexion n'est pas encore ouverte</h1><p>Revenez dans Ragoria : les autres services restent disponibles.</p>", 503);
+  page("Bientôt disponible", "<h1>Cette connexion n’est pas encore ouverte</h1><p>Revenez dans Ragoria : les autres services restent disponibles.</p>", 503);
 
 async function erreur(e) {
   console.error("connexion/depart :", e.message);
-  return page("Indisponible", "<h1>La connexion est momentanément indisponible</h1><p>Réessayez dans quelques minutes. Rien n'a été partagé.</p>", 503);
+  return page("Indisponible", "<h1>La connexion est momentanément indisponible</h1><p>Réessayez dans quelques minutes. Rien n’a été partagé.</p>", 503);
 }
 
 export async function GET(request) {

@@ -45,7 +45,7 @@ export function adresseDemo(valeur) {
 export async function GET() {
   const cible = adresseDemo(process.env.RAGORIA_DEMO_URL);
   if (!cible) {
-    return page("Démonstration bientôt en ligne", "La démonstration en ligne n'est pas encore ouverte.", 503);
+    return page("Démonstration bientôt en ligne", "La démonstration en ligne n’est pas encore ouverte.", 503);
   }
   // Démonstration allumée et publique ? (point de santé de l'API, sans compte)
   try {
@@ -61,7 +61,7 @@ export async function GET() {
   }
   return page(
     "Démonstration arrêtée pour le moment",
-    "La démonstration en ligne de Ragoria n'est pas allumée en ce moment. Écrivez-nous : nous l'ouvrons pour vous.",
+    "La démonstration en ligne de Ragoria n’est pas allumée en ce moment. Écrivez-nous : nous l’ouvrons pour vous.",
     503,
   );
 }

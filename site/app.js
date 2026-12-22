@@ -557,7 +557,7 @@
           ["h4", "Devis n° KI-2025-118"],
           ["p", "Objet : fourniture de douze (12) ordinateurs portables pour le service administratif."],
           ["p", "**Prix unitaire : 570 000 FCFA. Total : 6 840 000 FCFA TTC.**"],
-          ["p", "**Livraison sous trois (3) semaines** après réception du bon de commande. **Garantie constructeur d’un (1) an**, pièces et main-d'œuvre."]
+          ["p", "**Livraison sous trois (3) semaines** après réception du bon de commande. **Garantie constructeur d’un (1) an**, pièces et main-d’œuvre."]
         ]
       }, {
         file: "devis_lagune_bureautique.pdf", page: 2, pages: 3, date: "Reçu le 21 novembre 2025",

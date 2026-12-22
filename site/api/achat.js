@@ -8,7 +8,7 @@ import { creerSession } from "./_saspay.js";
 
 export async function POST(request) {
   const reglages = reglagesBoutique();
-  if (!reglages.ouvert) return json({ erreur: "La boutique n'est pas encore ouverte." }, 503);
+  if (!reglages.ouvert) return json({ erreur: "La boutique n’est pas encore ouverte." }, 503);
   let corps;
   try {
     corps = await request.json();

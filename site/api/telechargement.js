@@ -41,7 +41,7 @@ const tracer = (request, c, prospect) =>
   putPrivate(`telechargements/${new Date().toISOString().slice(0, 10)}/${c.compte ? "windows-" : ""}${crypto.randomUUID()}.json`,
     JSON.stringify({ prospect, ...contexte(request, c) }));
 
-const COMPLET = { message: "Trop de téléchargements ce mois-ci. Écrivez-nous : nous vous envoyons l'installateur." };
+const COMPLET = { message: "Trop de téléchargements ce mois-ci. Écrivez-nous : nous vous envoyons l’installateur." };
 
 export async function POST(request) {
   let corps;

@@ -41,7 +41,7 @@ export const SERVICES = {
   gmail: { nom: "Gmail", fournisseur: "google", lit: "vos courriels", portees: ["openid", "email", `${G}/gmail.readonly`] },
   google_drive: { nom: "Google Drive", fournisseur: "google", lit: "vos fichiers Google Drive", portees: ["openid", "email", `${G}/drive.readonly`] },
   google_workspace: {
-    nom: "Google Workspace", fournisseur: "google", lit: "les fichiers partagés et l'annuaire de votre organisation",
+    nom: "Google Workspace", fournisseur: "google", lit: "les fichiers partagés et l’annuaire de votre organisation",
     portees: ["openid", "email", `${G}/drive.readonly`, `${G}/admin.directory.user.readonly`, `${G}/admin.directory.group.readonly`, `${G}/admin.directory.group.member.readonly`],
   },
   dropbox: { nom: "Dropbox", fournisseur: "dropbox", lit: "vos fichiers Dropbox", portees: ["account_info.read", "files.metadata.read", "files.content.read"] },
@@ -273,7 +273,7 @@ button:focus-visible{outline:3px solid var(--or);outline-offset:2px}.s{font-size
 }
 
 export const pageExpiree = () =>
-  page("Demande expirée", "<h1>Cette demande a expiré</h1><p>Revenez dans Ragoria et touchez de nouveau « Relier ». Rien n'a été partagé.</p>", 400);
+  page("Demande expirée", "<h1>Cette demande a expiré</h1><p>Revenez dans Ragoria et touchez de nouveau « Relier ». Rien n’a été partagé.</p>", 400);
 
 export function pageConfirmation(d) {
   const s = SERVICES[d.service];

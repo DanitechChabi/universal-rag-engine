@@ -73,7 +73,7 @@ export function validerAchat(b, aujourdhui = jour()) {
   const email = String(b?.email ?? "").trim().toLowerCase();
   const utilisateurs = Number(b?.utilisateurs);
   const mois = Number(b?.mois);
-  if (organisation.length < 2) erreurs.organisation = "Indiquez le nom de l'organisation, tel qu'il apparaît dans Ragoria.";
+  if (organisation.length < 2) erreurs.organisation = "Indiquez le nom de l’organisation, tel qu’il apparaît dans Ragoria.";
   if (nom.length < 2) erreurs.nom = "Indiquez votre nom.";
   if (!EMAIL.test(email)) erreurs.email = "Adresse électronique invalide.";
   if (!Number.isInteger(utilisateurs) || utilisateurs < 1 || utilisateurs > MAX_UTILISATEURS)
@@ -247,7 +247,7 @@ export async function envoyerLicence(c, reglages) {
     `Merci pour votre paiement. Voici la licence Ragoria de « ${c.organisation} » :`,
     `${c.utilisateurs} utilisateur(s), du ${p.starts_at} au ${p.expires_at}.`,
     "",
-    "Pour l'activer : Ragoria → Administration → Licence → Importer, puis choisissez le fichier joint.",
+    "Pour l’activer : Ragoria → Administration → Licence → Importer, puis choisissez le fichier joint.",
     "",
     "Archivexa — envoi automatique après votre achat sur le site Ragoria.",
   ].join("\n");

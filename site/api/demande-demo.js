@@ -189,7 +189,7 @@ async function enAttente(request, valeur, cause) {
 export async function POST(request) {
   const cfg = reglages();
   if (!cfg.url) {
-    return json({ message: "La démonstration en ligne n'est pas encore ouverte. Écrivez-nous pour une démonstration.", ferme: true }, 503);
+    return json({ message: "La démonstration en ligne n’est pas encore ouverte. Écrivez-nous pour une démonstration.", ferme: true }, 503);
   }
   let corps;
   try {
@@ -204,7 +204,7 @@ export async function POST(request) {
   const ip = await empreinte(`${jour}|${ipDe(request)}`);
   const parIp = await listPage(`demo/ip/${jour}/${ip}/`);
   if ((parIp.blobs || []).length >= cfg.parIp) {
-    return json({ message: "Trop de demandes depuis cette connexion aujourd'hui. Réessayez demain ou écrivez-nous." }, 429);
+    return json({ message: "Trop de demandes depuis cette connexion aujourd’hui. Réessayez demain ou écrivez-nous." }, 429);
   }
   // Une adresse = un compte par serveur de démonstration. Un compte ouvert sur un ancien serveur
   // (trace sans « serveur » ou avec un autre) ou expiré n'existe plus : on en ouvre un nouveau.
@@ -251,7 +251,7 @@ export async function POST(request) {
       const t = await r.appel("/auth/entry-tickets", { method: "POST", corps: { user_id: cree } });
       if (t.statut === 201 && typeof t.donnees?.ticket === "string") entree = t.donnees.ticket;
     } catch (e) {
-      console.error("demande-demo, lien d'accès :", e.message);
+      console.error("demande-demo, lien d’accès :", e.message);
     }
   } catch (e) {
     console.error("demande-demo :", e.message);

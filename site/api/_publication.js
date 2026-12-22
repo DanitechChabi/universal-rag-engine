@@ -67,7 +67,7 @@ export async function annoncer({ version, taille, sha256 }) {
   const d = await derniere();
   if (d && comparer(version, d.version) < 0) return { statut: 409, corps: { message: `La version ${d.version} est déjà publiée.` } };
   const recu = ((await listPage(chemin(version))).blobs || []).find((b) => b.pathname === chemin(version));
-  if (!recu || recu.size !== taille) return { statut: 422, corps: { message: "Le fichier reçu n'est pas complet." } };
+  if (!recu || recu.size !== taille) return { statut: 422, corps: { message: "Le fichier reçu n’est pas complet." } };
   const lien = await lienSigne(chemin(version), 600);
   await putPrivate(DERNIERE, JSON.stringify({ version, taille, sha256, date: new Date().toISOString().slice(0, 10) }), "application/json", { remplacer: true });
   return { statut: 200, corps: { version, lien } };
