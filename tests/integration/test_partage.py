@@ -251,7 +251,10 @@ def test_un_lien_ne_survit_pas_aux_droits_qui_l_ont_permis(env, host):  # noqa: 
     lien = _share(env, _site(env))
     assert _review(env) == 0
     with env["admin"].begin() as c:  # nouvelle version du contrat : le lien reste, et le signale
-        doc = c.execute(text("SELECT id, current_version_id FROM documents WHERE title = 'contrat-beta'")).one()
+        doc = c.execute(
+            text("SELECT id, current_version_id FROM documents WHERE title = 'contrat-beta' AND org_id = :o"),
+            {"o": env["org"]},
+        ).one()
         c.execute(text("UPDATE documents SET current_version_id = NULL WHERE id = :d"), {"d": doc.id})
     seen = _mine(env)["liens"][0]
     assert seen["modifies"] == ["contrat-beta"] and seen["etat"] == "ouvert" and _review(env) == 0
@@ -260,7 +263,9 @@ def test_un_lien_ne_survit_pas_aux_droits_qui_l_ont_permis(env, host):  # noqa: 
             text("UPDATE documents SET current_version_id = :v, access_keys = '{}' WHERE id = :d"),
             {"v": doc.current_version_id, "d": doc.id},
         )
-        keys = c.execute(text("SELECT access_keys FROM documents WHERE title = 'contrat-alpha'")).scalar_one()
+        keys = c.execute(
+            text("SELECT access_keys FROM documents WHERE title = 'contrat-alpha' AND org_id = :o"), {"o": env["org"]}
+        ).scalar_one()
     try:
         assert _review(env) == 1
         after = _mine(env)["liens"][0]

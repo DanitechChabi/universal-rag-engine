@@ -26,6 +26,7 @@ import uuid
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import create_engine, text
@@ -78,6 +79,11 @@ class DemoAdapter:
             subject = re.findall(r"\w+", previous[-1])[-1]
             yield f"Quelle est la {noun} du {subject} ?"
             return
+        site = demo_site(messages[0].content, content)
+        if site is not None:  # site codé (ADR-0100), pour le partage par un lien (ADR-0101)
+            result.finish_reason = "STOP"
+            yield site
+            return
         blocks = re.findall(r"<<<EXTRAIT\n(.*?)\nEXTRAIT>>>", content, flags=re.S)
         asked = content.rsplit("QUESTION :", 1)[-1].lower()
         if "capitale" in asked and GENERAL_MARK in messages[0].content:
@@ -113,6 +119,40 @@ class DemoAdapter:
         for i, word in enumerate(words):
             time.sleep(self.delay)
             yield word if i == 0 else f" {word}"
+
+
+def demo_site(system: str, content: str) -> str | None:
+    """Étapes de l'atelier : une page qui reprend la première phrase du premier extrait."""
+    from urag_core.rag import workshop
+
+    if system.startswith(workshop.SITE_SYSTEM[:120]):
+        block = re.search(r"<<<EXTRAIT\n(.*?)\nEXTRAIT>>>", content, flags=re.S)
+        said = re.split(r"(?<=[.!?])\s", " ".join((block.group(1) if block else "Aucun document.").split()))
+        said = next((x for x in said if len(x) > 30), said[0])
+        return (
+            "Voici le site [1].\n\n```html\n<!-- fichier : index.html -->\n<!DOCTYPE html>\n"
+            '<html lang="fr"><head><meta charset="utf-8"><title>Notre règlement</title>\n'
+            '<link rel="stylesheet" href="style.css"></head>\n<body><header><h1>Notre règlement</h1></header>\n'
+            f'<main><p class="texte" data-source="1">{said}</p>\n<p>Contact : [[téléphone]]</p></main>\n'
+            "</body></html>\n```"
+        )
+    if system.startswith(workshop.STYLE_SYSTEM[:120]):
+        return "```css\n/* fichier : style.css */\nbody { margin: 0; color: rgb(16, 16, 16); }\n```"
+    if system.startswith(workshop.SCRIPT_SYSTEM[:120]):
+        return "aucune"
+    return "Rien à changer." if system.startswith(workshop.EDIT_SYSTEM[:120]) else None
+
+
+def forward_to(host: str):
+    """Hébergement des pages partagées : le vrai code de la passerelle, servi par services/partage/tests."""
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        path = request.url.path.removeprefix("/v1")
+        headers = {k: v for k, v in request.headers.items() if k == "x-ragoria-gestion"}
+        r = httpx.request(request.method, f"{host}/v1{path}", content=request.content, headers=headers, timeout=10)
+        return httpx.Response(r.status_code, content=r.content, headers={"content-type": "application/json"})
+
+    return httpx.MockTransport(handle)
 
 
 MONTHS = "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre"
@@ -174,7 +214,6 @@ FAKE_ISSUER = "https://annuaire.exemple.test"
 
 def fake_directory_transport():
     """Annuaire d'entreprise fictif (ADR-0064) : seul son document de découverte répond, rien ne sort."""
-    import httpx
 
     def handle(request: httpx.Request) -> httpx.Response:
         if str(request.url) == f"{FAKE_ISSUER}/.well-known/openid-configuration":
@@ -202,8 +241,6 @@ RELAIS = "https://relais.exemple.test"
 def fake_one_click() -> None:
     """Connexion en un clic (ADR-0096) : faux relais, faux Outlook et faux Dropbox. Le parcours joue lui-même la page
     d'accord du fournisseur ; Google Drive et SharePoint ne sont pas encore proposés par ce relais."""
-    import httpx
-
     for kind in ("messagerie", "dropbox"):
         sys.path.insert(0, str(ROOT / "connectors" / kind))
     import urag_connector_dropbox as dbx
@@ -238,7 +275,6 @@ def fake_local_ai(work: Path, admin_db: str, org_id, state):
     """Le vrai gestionnaire de l'IA du poste : téléchargement (faux site, volontairement lent), essai, activation."""
     import hashlib
 
-    import httpx
     from urag_core.ai import local
     from urag_desktop import local_ai
 
@@ -294,6 +330,7 @@ def main() -> int:
         ),
     )
     p.add_argument("--qdrant-url", default=os.environ.get("URAG_TEST_QDRANT_URL", "http://127.0.0.1:6333"))
+    p.add_argument("--partage", default="", help="adresse de la page de lecture d'essai (ADR-0101)")
     p.add_argument("--qdrant-key", default=os.environ.get("URAG_TEST_QDRANT_KEY", "dev-qdrant-key"))
     args = p.parse_args()
 
@@ -338,9 +375,10 @@ def main() -> int:
         context_passages=4,
         boutique_url=None,  # aucun appel réseau en test ; le test Playwright simule la boutique
         connect_relay=RELAIS,  # faux relais de connexion (ADR-0096) : jamais le vrai site
+        share_site=args.partage,  # page de lecture servie sur ce poste (ADR-0101) ; vide : partage éteint
     )
     tokens = TokenService(secrets.token_bytes(32), timedelta(minutes=15), timedelta(hours=12))
-    model = ModelSpec("local-demo", "modèle de démonstration", "demo", "local")
+    model = ModelSpec("local-demo", "modèle de démonstration", "demo", "local", context_window=32_000)
     state = AppState(
         settings,
         Database(app_url),
@@ -351,6 +389,8 @@ def main() -> int:
         secrets=SecretBox(secrets.token_bytes(32)),  # clé maîtresse jetable (démonstration)
     )
     state.oauth_transport = fake_directory_transport()
+    if args.partage:
+        state.share_transport = forward_to(args.partage)
     # Microsoft 365 (ADR-0066) : faux Microsoft Graph, rien ne sort vers Microsoft.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "microsoft365"))
     import urag_connector_microsoft365 as m365

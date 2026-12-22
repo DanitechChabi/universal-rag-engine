@@ -163,6 +163,24 @@ Modes **Site web** et **Code**, dans le groupe « Produire un fichier ». Décri
   l'administrateur a autorisé la recherche web. Seule la demande technique part ; elle s'affiche sous la réponse.
 - **Page à publier** ne garde aucune référence à vos documents internes. **Version de relecture** les montre toutes.
 
+#### Partager le site par un lien
+
+Bouton **Partager**, sous la réponse ou dans « Voir le résultat ». Le lien s'ouvre dans n'importe quel navigateur, sans
+compte. Au départ, seuls les administrateurs peuvent partager ; votre administrateur peut l'ouvrir à tous.
+
+1. **Relisez ce que le lien donne à lire** : chaque document et le nombre d'informations qui en viennent, ce qui reste à
+   compléter, ce qui reste à vérifier. Le titre des documents n'apparaît pas dans la page.
+2. Choisissez la durée (30 jours au plus pendant l'essai), puis **Créer le lien**. Il est copié ; vous pouvez aussi
+   l'envoyer par courriel ou depuis la feuille de partage du téléphone.
+3. **Le site a changé ?** « Mettre à jour la page » remplace la page à la même adresse : ceux qui ont déjà le lien voient la
+   nouvelle version.
+
+**Paramètres → Liens partagés** réunit tous vos liens : copier, changer la durée, arrêter. Un lien arrêté se ferme en une
+minute environ. Il s'arrête aussi tout seul à sa date de fin, et si vous n'avez plus accès à l'un des documents de la page.
+
+La page est chiffrée avant de partir : Archivexa l'héberge sans pouvoir la lire. Mais toute personne qui a le lien peut la
+voir et l'enregistrer. Envoyez le lien entier : sans la partie après « # », la page ne s'ouvre pas.
+
 Une page web s'exécute dans un espace fermé, sans réseau. Un programme Python, lui, n'est jamais exécuté par Ragoria :
 relisez-le et essayez-le avant de vous en servir.
 

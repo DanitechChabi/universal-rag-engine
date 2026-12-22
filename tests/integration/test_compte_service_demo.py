@@ -57,6 +57,7 @@ def test_compte_de_service_remis_en_etat(database, tmp_path):
         "groupe": "créé",
         "espaces_ouverts": 1,
         "mes_documents": "ouvert (2 documents de 10 Mo)",
+        "partage_par_lien": "ouvert à tous les comptes",
     }
     assert _connexion(client, "site-demo", MDP) == 200
     with engine.connect() as c:

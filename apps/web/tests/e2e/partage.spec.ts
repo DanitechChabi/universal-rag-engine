@@ -1,0 +1,130 @@
+// Partage d'un site par un lien (ADR-0101), de bout en bout : l'application, le vrai code de la passerelle (stockage
+// en mémoire) et la vraie page de lecture, avec ses règles de sécurité.
+import { readFileSync } from "node:fs";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+type Info = { password: string; admin: string; alice: string; base_url: string };
+const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
+
+async function login(page: Page, who: "admin" | "alice") {
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem("ragoria-intro", "1");
+      localStorage.setItem("ragoria.menu-gestion", "1");
+    } catch {
+      /* cadre fermé */
+    }
+  });
+  await page.goto("/connexion");
+  await page.getByLabel("Identifiant").fill(info()[who]);
+  await page.getByLabel("Mot de passe").fill(info().password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+}
+
+async function askSite(page: Page) {
+  const box = page.getByLabel("Posez votre question…");
+  await box.fill("Crée un site web sur les congés du règlement intérieur");
+  await box.press("Enter");
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  return answer;
+}
+
+/** La personne qui reçoit le lien : autre navigateur, sans compte. */
+async function open(browser: Browser, url: string) {
+  const context = await browser.newContext({ locale: "fr-FR", viewport: { width: 390, height: 780 } });
+  await context.route("https://ragoria-ia.vercel.app/**", async (route) => {
+    const r = await fetch(route.request().url().replace("https://ragoria-ia.vercel.app", new URL(url).origin));
+    await route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() });
+  });
+  const page = await context.newPage();
+  await page.goto(url);
+  return { page, close: () => context.close() };
+}
+
+test("un site se partage par un lien, se met à jour à la même adresse, puis s'arrête", async ({ page, browser, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await login(page, "admin");
+  const answer = await askSite(page);
+  await answer.getByRole("button", { name: "Partager", exact: true }).first().click();
+  const panel = page.getByRole("dialog", { name: "Partager par un lien" });
+  // Avant l'envoi : ce que le lien donne à lire, ce qui manque, et la promesse exacte.
+  await expect(panel.getByRole("region", { name: "Ce que ce lien donne à lire" }).getByRole("listitem")).toHaveCount(1);
+  await expect(panel).toContainText("1 information");
+  await expect(panel).toContainText(/1 élément reste à compléter\s: téléphone/);
+  await expect(panel).toContainText("Archivexa l'héberge sans pouvoir la lire");
+  await panel.getByText("7 jours").click();
+  await panel.getByRole("button", { name: "Créer le lien" }).click();
+  await expect(panel.getByText("Le lien est créé et copié.")).toBeVisible();
+  const url = await panel.getByLabel("Lien de la page").inputValue();
+  expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/[\w-]{22}#[1-9A-HJ-NP-Za-km-z]{20,22}$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+  await expect(panel.getByRole("link", { name: "Par courriel" })).toHaveAttribute("href", new RegExp(encodeURIComponent(url).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  // La personne qui le reçoit voit la page, sans compte et sans référence aux documents internes.
+  const seen = await open(browser, url);
+  const inside = seen.page.frameLocator("#page");
+  await expect(inside.getByRole("heading", { name: "Notre règlement" })).toBeVisible();
+  expect(await inside.locator("html").innerHTML()).not.toMatch(/data-source|data-origine/);
+  await expect(seen.page.getByText("Page partagée avec Ragoria")).toBeVisible();
+  await seen.close();
+
+  // Une nouvelle version du site dans la même conversation propose de mettre à jour le lien déjà envoyé.
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  const second = await askSite(page);
+  await second.getByRole("button", { name: "Partager", exact: true }).first().click();
+  await expect(panel.getByText("Le site a changé depuis l'envoi du lien.")).toBeVisible();
+  await panel.getByRole("button", { name: "Mettre à jour la page" }).click();
+  await expect(panel.getByText("La page est à jour, à la même adresse.")).toBeVisible();
+  await expect(panel.getByLabel("Lien de la page")).toHaveValue(url);
+  await page.keyboard.press("Escape");
+
+  // Tous ses liens au même endroit ; un lien arrêté ne montre plus rien.
+  await page.goto("/parametres?section=partage");
+  const mine = page.getByRole("region", { name: "Mes liens partagés" });
+  await expect(mine.getByText("Notre règlement").first()).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
+  await mine.getByRole("button", { name: "Arrêter" }).click();
+  await expect(mine.getByText("Le partage est arrêté et la page effacée")).toBeVisible();
+  await mine.getByText("1 lien fermé").click();
+  await expect(mine.getByText("Arrêté par vous")).toBeVisible();
+  const after = await open(browser, url);
+  await expect(after.page.getByRole("heading", { name: "Cette page n'est plus partagée" })).toBeVisible();
+  await after.close();
+});
+
+test("partage : fermé aux utilisateurs au départ, ouvert puis refermé par l'administrateur", async ({ page, browser }) => {
+  const context = await browser.newContext({ locale: "fr-FR", baseURL: test.info().project.use.baseURL });
+  const alice = await context.newPage();
+  await login(alice, "alice");
+  const answer = await askSite(alice);
+  await answer.getByRole("button", { name: "Partager", exact: true }).first().click();
+  const panel = alice.getByRole("dialog", { name: "Partager par un lien" });
+  await expect(panel.getByText("seuls les administrateurs partagent")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Créer le lien" })).toHaveCount(0);
+  await alice.keyboard.press("Escape");
+
+  await login(page, "admin");
+  await page.goto("/administration?onglet=parametres&reglage=partage");
+  const card = page.getByRole("region", { name: "Partage d'un site par un lien" });
+  await expect(card.getByRole("radio", { name: /Les administrateurs/ })).toBeChecked();
+  await card.getByText("Tous les utilisateurs").click();
+  await expect(card.getByRole("radio", { name: /Tous les utilisateurs/ })).toBeChecked();
+  await expect(card.getByRole("status")).toBeVisible();
+
+  await answer.getByRole("button", { name: "Partager", exact: true }).first().click();
+  await panel.getByRole("button", { name: "Créer le lien" }).click();
+  const url = await panel.getByLabel("Lien de la page").inputValue();
+  await page.reload();
+  await expect(card.getByText("1 lien ouvert")).toBeVisible(); // l'auteur et les dates, jamais l'adresse
+  expect(await card.innerHTML()).not.toContain(new URL(url).pathname.slice(1));
+  await card.getByText("Personne", { exact: true }).click();
+  await expect(card.getByText("Aucun lien ouvert")).toBeVisible({ timeout: 10_000 });
+  const seen = await open(browser, url);
+  await expect(seen.page.getByRole("heading", { name: "Cette page n'est plus partagée" })).toBeVisible();
+  await seen.close();
+  await card.getByText("Les administrateurs", { exact: true }).click();
+  await context.close();
+});

@@ -94,6 +94,11 @@ export function useInstallOffer(): InstallOffer {
   return null;
 }
 
+/** Téléphones et tablettes : une feuille de partage du système existe (ADR-0048). */
+export function canShare(): boolean {
+  return isAndroidApp() || ("share" in navigator && (window.matchMedia?.("(pointer: coarse)").matches ?? false));
+}
+
 /** Feuille de partage du téléphone (courriel, messagerie…) ; faux si elle n'existe pas. */
 export async function shareText(title: string, text: string): Promise<"shared" | "cancelled" | "unsupported"> {
   const bridge = androidBridge(); // application Android : feuille de partage du téléphone

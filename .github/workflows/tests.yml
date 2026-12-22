@@ -57,6 +57,8 @@ jobs:
         working-directory: apps/web
         # Trace conservée pour les seuls tests en échec : diagnostic d'un échec intermittent (réponse inachevée).
         run: pnpm exec playwright install --with-deps chromium && pnpm exec playwright test --trace retain-on-failure
+      - name: Page de lecture des liens partagés (ADR-0101), dans le même navigateur
+        run: node --test services/partage/tests/*.test.mjs
       - name: Traces Playwright (en cas d'échec)
         if: failure()
         uses: actions/upload-artifact@v4

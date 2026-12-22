@@ -12,7 +12,8 @@ import { t } from "../i18n";
 import { copyText } from "../markdown";
 import { CodeText } from "./CodeText";
 import { Panel, usePanelClose } from "./Panel";
-import { IconCheck, IconCopy, IconDownload } from "./icons";
+import { ShareLink } from "./ShareLink";
+import { IconCheck, IconCopy, IconDownload, IconShare } from "./icons";
 import { MODE_ICONS, productionFiles, type Production } from "./modes";
 import { Doubts, Examples, OriginLine, Palette, RunFrame, type Picked } from "./Workshop";
 
@@ -508,6 +509,7 @@ export function ProductionPreview({
   const { closing, requestClose } = usePanelClose(onClose);
   const [peeked, setPeeked] = useState<number[] | null>(null);
   const [changes, setChanges] = useState<Changes>({});
+  const [sharing, setSharing] = useState(false);
   const query = useQuery({
     queryKey: ["apercu", conversationId, messageId, vue ?? ""],
     queryFn: () => api<Preview>(`/conversations/${conversationId}/messages/${messageId}/apercu${vue ? `?vue=${vue}` : ""}`),
@@ -539,6 +541,11 @@ export function ProductionPreview({
       onRequestClose={() => requestClose(true)}
       foot={
         <div className="agent-editor-actions">
+          {(data?.vue === "page" || data?.executable) && (
+            <button type="button" className="btn small btn-ghost" onClick={() => setSharing(true)} title={t.partage.hint}>
+              <IconShare /> {t.partage.button}
+            </button>
+          )}
           {productionFiles(livrable, !!data?.codee).map((format, i) => (
             <a
               key={format}
@@ -606,6 +613,7 @@ export function ProductionPreview({
           </details>
         </div>
       )}
+      {sharing && <ShareLink conversationId={conversationId} messageId={messageId} colors={colors} onClose={() => setSharing(false)} />}
     </Panel>
   );
 }

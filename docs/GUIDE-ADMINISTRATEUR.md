@@ -425,6 +425,18 @@ dans **Intelligence artificielle → Qualité des réponses** (§6.5) ; « Mot d
 
 L'effacement au-delà des durées est automatique, chaque jour.
 
+**Partage d'un site par un lien** (ADR-0101) : un site écrit par l'assistant peut être envoyé hors de l'organisation. Vous
+choisissez qui peut le faire : personne, les administrateurs (réglage de départ) ou tous les utilisateurs. Resserrer la règle
+arrête aussitôt les liens qu'elle ne permet plus. La carte montre les liens ouverts, leur auteur, leur date de fin et le
+nombre de documents dont ils viennent ; « Arrêter » ferme un lien. Vous ne voyez pas l'adresse, qui donne la page à lire.
+
+- La page est chiffrée par votre installation avant de partir vers la passerelle d'Archivexa, qui ne peut pas la lire.
+- Un lien s'arrête seul à sa date de fin, quand le compte de son auteur est désactivé, ou quand l'auteur n'a plus accès à
+  l'un des documents de la page. Le service de fond le vérifie toutes les cinq minutes.
+- Création, mise à jour, prolongation et arrêt sont au journal d'audit (`share.*`, `settings.sharing`).
+- Pour éteindre le partage sur toute l'installation : `URAG_SHARE_SITE=` (vide) dans la configuration, puis redémarrage. Les
+  liens ouverts s'arrêtent.
+
 **Mes documents** (ADR-0038) : chaque utilisateur dépose ses fichiers dans un espace « Mes documents ·
 nom » qu'il est seul à voir ; il apparaît dans les espaces et les sources, mais n'est pas modifiable
 (ni dossier ni héritage des droits) et ne compte pas dans la licence. Ne donnez pas d'autres

@@ -203,7 +203,30 @@ class Material:
         for b in parse(self.answer):
             if b.kind == "heading" and b.level == 1:
                 return cites(plain(b.text))[0][:120]
-        return (self.question.strip() or "Production Ragoria")[:120]
+        return (subject(self.question) or "Production Ragoria")[:120]
+
+
+# « Crée-moi un site web sur … », « Peux-tu écrire une présentation des … » : la demande n'est pas un titre.
+_ASKED = re.compile(
+    r"^(?:s'il (?:te|vous) pla[iî]t,?\s+)?(?:peux-tu |pouvez-vous |je veux |je voudrais |il me faut )?"
+    r"(?:(?:me |nous )?(?:cr[ée]+(?:er|ez|e)|fais|faites|faire|écri(?:s|vez|re)|rédige[rz]?|génère|générez|générer"
+    r"|prépare[rz]?|produi(?:s|sez|re)|construi(?:s|sez|re)|code[rz]?|développe[rz]?)(?:-moi|-nous)?\s+)?"
+    r"(?:un|une|le|la)\s+(?!tableau de bord\b)(?:petite?\s+|nouve(?:au|lle)\s+)?(?:site"
+    r"(?:\s+(?:web|internet|vitrine))?|page(?:\s+(?:web|internet))?"
+    r"|présentation|tableau|document|rapport|texte)\s+(?:qui\s+(?:présente|explique|montre|résume)\s+"
+    r"|(?:sur|pour|à propos)\s+|(?=d(?:e|es|u|')\b))",
+    re.I,
+)
+
+
+def subject(question: str) -> str:
+    """Sujet d'une demande, pour titrer une production sans titre : « Crée un site web sur les congés » donne « Les
+    congés ». Une demande qui n'a pas cette forme est gardée telle quelle."""
+    question = re.sub(r"\s+", " ", question).strip()
+    said = _ASKED.sub("", question)
+    if said != question:
+        said = re.sub(r"^(?:de la |de l'|des |du |de |d')", "", said, flags=re.I).rstrip(" .?!")
+    return said[:1].upper() + said[1:] if said else question
 
 
 def material(view: dict, message_id: str, organization: str, author: str) -> Material | None:

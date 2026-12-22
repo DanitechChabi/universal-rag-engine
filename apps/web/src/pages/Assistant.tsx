@@ -59,6 +59,7 @@ import { LocalAiOffer } from "../components/LocalAiOffer";
 import { MyFolders, useFirstFolders } from "../components/MyFolders";
 import { Tour, tourSeen } from "../components/Tour";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
+import { ShareLink } from "../components/ShareLink";
 import { WorkshopNotes } from "../components/Workshop";
 import { MODES, MODE_ICONS, PRODUCTIONS, isAgentMode, isMode, isProduction, productionFiles, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
@@ -68,11 +69,7 @@ import { plainSpaces } from "../typography";
 import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
 import { androidBridge, isAndroidApp, nativeScanner, nativeVoice, onAndroidEvent, takePendingScan } from "../android";
-import { shareText } from "../pwa";
-
-// Feuille de partage du système : téléphones et tablettes (ADR-0048).
-const canShare =
-  isAndroidApp() || (typeof navigator !== "undefined" && "share" in navigator && (window.matchMedia?.("(pointer: coarse)").matches ?? false));
+import { canShare, shareText } from "../pwa";
 
 // « Prendre en photo » : seulement là où un appareil photo se tient dans la main (pas sur un ordinateur de bureau).
 const canPhotograph = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
@@ -1980,6 +1977,7 @@ function Answer({
   // S'ouvre du côté où il tient : sous une réponse courte, le menu vers le haut perdait ses premières lignes.
   const menu = useMenu(250);
   const [previewing, setPreviewing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // Actions suggérées (ADR-0062) : ouvertes à la demande, jamais créées sans validation.
   const [actions, setActions] = useState(false);
   const byRank = new Map(turn.citations.map((c) => [c.rank, c]));
@@ -2168,6 +2166,11 @@ function Answer({
             <button type="button" className="btn btn-primary small" onClick={() => setPreviewing(true)}>
               <IconEye /> {isWorkshop(turn.livrable) && RUNNABLE_CODE.test(turn.content) ? a.preview.seeResult : a.preview.open}
             </button>
+            {(turn.livrable === "site" || (turn.livrable === "code" && RUNNABLE_CODE.test(turn.content))) && (
+              <button type="button" className="btn btn-ghost small" onClick={() => setSharing(true)} title={t.partage.hint}>
+                <IconShare /> {t.partage.button}
+              </button>
+            )}
             {productionFiles(turn.livrable, turn.content.includes("```")).map((format) => (
               <a
                 key={format}
@@ -2190,6 +2193,9 @@ function Answer({
               <IconEye /> {a.preview.seeResult}
             </button>
           </div>
+        )}
+        {sharing && turn.messageId && conversationId && (
+          <ShareLink conversationId={conversationId} messageId={turn.messageId} onClose={() => setSharing(false)} />
         )}
         {previewing && turn.messageId && conversationId && (
           <ProductionPreview
@@ -2216,7 +2222,7 @@ function Answer({
                 {reading ? <IconStop /> : <IconListen />}
               </button>
             )}
-            {canShare && (
+            {canShare() && (
               <button type="button" className="icon-btn" onClick={() => void share()} title={a.share} aria-label={a.share}>
                 <IconShare />
               </button>

@@ -95,6 +95,20 @@ export const HELP: HelpEntry[] = [
     keywords: ["site", "site web", "page web", "site internet", "vitrine", "code", "coder", "programmer", "programme", "script", "python", "javascript", "html", "css", "couleur", "couleurs", "palette", "rgb", "calculateur", "formulaire", "publier", "origine", "completer", "bug", "erreur", "ia pour le code"],
   },
   {
+    id: "partager-un-site",
+    title: "Partager un site par un lien",
+    steps: [
+      "Sous le site, ou dans « Voir le résultat », touchez « Partager ».",
+      "Relisez « Ce que ce lien donne à lire » : chaque document, le nombre d'informations qui en viennent, et ce qui reste à compléter ou à vérifier.",
+      "Choisissez la durée, puis « Créer le lien ». Il est copié : collez-le dans un message, ou envoyez-le par courriel.",
+      "La personne qui le reçoit ouvre la page dans son navigateur, sans compte. Envoyez le lien entier : sans la fin, après « # », la page ne s'ouvre pas.",
+      "Vous corrigez le site ? « Mettre à jour la page » remplace la page à la même adresse.",
+      "Paramètres → Liens partagés : copier, changer la durée ou arrêter un lien.",
+      "Au départ, seuls les administrateurs peuvent partager. L'administrateur l'ouvre à tous dans Administration → Dépôt et conservation.",
+    ],
+    keywords: ["partager", "partage", "lien", "url", "envoyer", "site", "page", "client", "externe", "publier", "heberger", "hebergement", "en ligne", "arreter", "prolonger", "expire"],
+  },
+  {
     id: "taches",
     title: "Tâches, validations et circuits",
     steps: [

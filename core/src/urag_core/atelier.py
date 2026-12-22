@@ -509,6 +509,10 @@ def missing_targets(files: Iterable[CodeFile]) -> list[Defect]:
         re.findall(r"[\w-]+", " ".join(re.findall(r"\b(?:id|class|name|data-[\w-]+)\s*=\s*\"([^\"]*)\"", pages)))
     )
     ids = set(re.findall(r"\bid\s*=\s*\"([^\"]+)\"", pages))
+    from .site_socle import SOCLE_JS
+
+    # Le menu du socle se passe de l'en-tête quand la page n'en a pas : rien à corriger.
+    base = {line.strip() for line in SOCLE_JS.splitlines()}
     out: list[Defect] = []
     for f in files:
         if f.name.lower().endswith((".html", ".htm")):
@@ -529,7 +533,8 @@ def missing_targets(files: Iterable[CodeFile]) -> list[Defect]:
         ):
             names = [m.group(1)] if m.group(1) else re.findall(r"[#.]([A-Za-z_][\w-]*)", m.group(2))
             lost = [n for n in names if n not in held and n not in made]
-            if lost:
+            line = f.text[f.text.rfind("\n", 0, m.start()) + 1 :].split("\n", 1)[0].strip()
+            if lost and line not in base:
                 out.append(
                     Defect(
                         f.name,
@@ -889,7 +894,11 @@ def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tupl
 
 
 def this_year(html: str, year: int) -> str:
-    """« © 2024 » écrit de mémoire par le modèle : l'année est celle d'aujourd'hui."""
+    """« © 2024 » écrit de mémoire par le modèle, ou « [[année actuelle]] » laissé à compléter : l'année est celle
+    d'aujourd'hui."""
+    html = re.sub(
+        r"\[\[\s*(?:l')?année(?:\s+(?:actuelle|en cours|courante|du copyright))?\s*\]\]", str(year), html, flags=re.I
+    )
     return re.sub(r"((?:©|&copy;|copyright)\s*(?:©\s*)?)(?:19|20)\d\d\b(?!\s*[-–])", rf"\g<1>{year}", html, flags=re.I)
 
 

@@ -12,6 +12,9 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 | `POST` | `/v1/chat/completions` | question, avec `Authorization: Bearer <jeton d'essai ou licence>` |
 | `POST` | `/v1/vision/transcription` | page manuscrite mal lue par l'OCR local (ADR-0046) : `{image (base64), type: image/png\|image/jpeg, langue}` → `{text}` |
 | `POST` | `/v1/recherche` | recherche web de l'assistant (ADR-0056) : `{question (400 caractères au plus), langue}` → `{resultats: [{titre, url, extrait, date?}]}` (5 au plus) |
+| `POST` | `/v1/partages` | page partagée par un lien (ADR-0101) : `{contenu (chiffré, base64url), jours}` → `201 {id, gestion, fin}` |
+| `GET` | `/v1/partages/<id>` | public : `{contenu, fin}` ; `404` inconnu, `410` `fin`, `arrete` ou `retire` |
+| `PUT`, `DELETE` | `/v1/partages/<id>` | avec l'en-tête `x-ragoria-gestion` : nouvelle page ou nouvelle durée ; arrêt (possible même après la fin de l'essai) |
 | `GET` | `/v1/etat` | passerelle prête, fournisseurs actifs (aucun secret) |
 | `GET` | `/v1/models` | modèle présenté à Ragoria (jeton exigé) |
 | — | `/admin` | page d'administration des clés (voir plus bas) |
@@ -42,10 +45,14 @@ par minute), l'en-tête `retry-after` donne l'attente en secondes, et Ragoria pa
   (identifiants séparés par des virgules) gardent leur essai sans date de fin, avec les quotas de
   l'essai. Pour retrouver l'identifiant de sa démonstration : poser une question une fois l'essai
   terminé ; le journal de la passerelle (Vercel → Logs) affiche `essai terminé : installation <id>`.
-- **Rien n'est conservé** : ni question, ni extrait, ni réponse. Seuls des compteurs, dont les clés
+- **Rien n'est conservé** : ni question, ni extrait, ni réponse, à part les pages partagées, chiffrées. Seuls des compteurs, dont les clés
   sont des empreintes (installation, licence, adresse IP jamais en clair), dans un magasin Vercel
   Blob **privé**.
 
+- **Pages partagées** (ADR-0101) : Ragoria chiffre la page avant l'envoi et la clé reste dans le lien, après « # ». La
+  passerelle garde un texte illisible jusqu'à la date de fin. Réglages : `ESSAI_PARTAGES_PAR_JOUR` (20), `LICENCE_PARTAGES_PAR_JOUR`
+  (100), `ESSAI_PARTAGE_JOURS` (30), `LICENCE_PARTAGE_JOURS` (365), `PARTAGE_MAX_CARACTERES` (2 800 000, soit 2 Mo). Une lecture
+  est gardée une minute au plus par le réseau de Vercel. Un contenu signalé se retire dans `/admin`, à partir de son adresse.
 - **Manuscrit** (ADR-0046) : seuls les fournisseurs dont le « Modèle de vision » (`modele_vision`)
   est renseigné reçoivent les pages, avec une consigne de transcription fidèle (`[illisible]` plutôt
   qu'une invention). Image de 3 Mo au plus (PNG ou JPEG vérifiés). Quota de pages par jour :

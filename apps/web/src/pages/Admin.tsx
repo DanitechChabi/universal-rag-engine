@@ -1,3 +1,4 @@
+import { SharingSettings } from "../components/ShareLink";
 import { IconChevron, IconKey, IconPower } from "../components/icons";
 import { MoreMenu } from "../components/MoreMenu";
 import { PageHead } from "../components/PageHead";
@@ -135,6 +136,7 @@ export function Admin() {
       {tab === "parametres" && (
         <>
           <UploadSettings />
+          <SharingSettings />
           <RetentionSettings />
         </>
       )}

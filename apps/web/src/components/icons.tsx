@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import {
   Anchor, ArrowLeft, ArrowRight, ArrowUp, Camera, HardDrive, Images, ScanLine, Share, Share2, Smartphone, Check, ChevronDown, CircleHelp, Clock, Columns2, Copy, Cpu, Database, Download,
-  ExternalLink, File, FileText, Globe, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageSquare, Mic,
+  ExternalLink, File, FileText, Globe, Layers, LayoutDashboard, Lock, LogOut, Mail, Menu, MessageSquare, Mic,
   Moon, PanelLeft, Paperclip, Pencil, Plus, RefreshCw, ScrollText, Search, Settings, ShieldCheck,
   Square, Table, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Upload, X,
   Archive, BookOpen, Bot, Briefcase, Building2, ChartColumn, Folder, FolderKanban, Heart, Landmark, Lightbulb,
@@ -108,6 +108,7 @@ export const IconImages = icon(Images);
 export const IconScan = icon(ScanLine);
 export const IconShareIos = icon(Share);
 export const IconShare = icon(Share2);
+export const IconMail = icon(Mail);
 export const IconPhone = icon(Smartphone);
 export const IconDrive = icon(HardDrive);
 export const IconDesktop = icon(Monitor);

@@ -10,9 +10,10 @@ import { CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { CATALOG, ConnectorLogo } from "../components/Connectors";
 import { HealthCard } from "../components/HealthCard";
-import { IconBot, IconDesktop, IconLock, IconSources, IconSparkle, IconTheme } from "../components/icons";
+import { IconBot, IconDesktop, IconLock, IconShare, IconSources, IconSparkle, IconTheme } from "../components/icons";
 import { useSpotlight } from "../components/SettingsSearch";
 import { PersonalAccounts, useAccounts } from "../components/PersonalAccounts";
+import { SharedLinks } from "../components/ShareLink";
 import { LoadError } from "../components/ui";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
@@ -32,7 +33,7 @@ export type Preferences = {
 type StyleKey = "longueur" | "presentation" | "ton" | "niveau";
 const STYLE_KEYS: StyleKey[] = ["longueur", "presentation", "ton", "niveau"];
 
-type SectionId = "profil" | "personnalisation" | "connecteurs" | "apparence" | "securite" | "ordinateur";
+type SectionId = "profil" | "personnalisation" | "connecteurs" | "partage" | "apparence" | "securite" | "ordinateur";
 
 /** Réglage cherché (« ?reglage= ») → section qui le porte. */
 const SECTION_OF: Record<string, SectionId> = {
@@ -40,6 +41,7 @@ const SECTION_OF: Record<string, SectionId> = {
   "agent-defaut": "personnalisation",
   drive: "connecteurs",
   "mes-comptes": "connecteurs",
+  "liens-partages": "partage",
   theme: "apparence",
   "mot-de-passe": "securite",
   fenetre: "ordinateur",
@@ -493,6 +495,7 @@ export function Settings() {
       { id: "profil", icon: <span className="nav-initial">{(me?.display_name ?? "?")[0]}</span>, show: true },
       { id: "personnalisation", icon: <IconSparkle />, show: asks },
       { id: "connecteurs", icon: <IconSources />, show: true },
+      { id: "partage", icon: <IconShare />, show: asks },
       { id: "apparence", icon: <IconTheme />, show: true },
       { id: "securite", icon: <IconLock />, show: !isDesktop() },
       { id: "ordinateur", icon: <IconDesktop />, show: isDesktop() }, // la session Windows tient lieu de mot de passe
@@ -527,6 +530,7 @@ export function Settings() {
           {section === "profil" && <Profile go={go} />}
           {section === "personnalisation" && <Personalisation />}
           {section === "connecteurs" && <Connections />}
+          {section === "partage" && <SharedLinks />}
           {section === "apparence" && <Appearance />}
           {(section === "securite" || section === "ordinateur") && <Security />}
         </div>

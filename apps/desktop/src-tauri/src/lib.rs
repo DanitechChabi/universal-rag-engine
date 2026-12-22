@@ -13,6 +13,7 @@ use backend::{Backend, Status};
 use options::Options;
 use serde::Serialize;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::webview::NewWindowResponse;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
@@ -145,6 +146,13 @@ fn watch_deadlines(app: AppHandle) {
         }
         std::thread::sleep(Duration::from_secs(1200));
     });
+}
+
+/// Adresse extérieure : navigateur ou messagerie de la personne. Tout autre protocole est refusé.
+fn open_outside(app: &AppHandle, url: &Url) {
+    if matches!(url.scheme(), "http" | "https" | "mailto") {
+        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+    }
 }
 
 /// Seules les pages du service local (127.0.0.1) et l'écran de démarrage s'ouvrent dans la fenêtre ;
@@ -461,7 +469,7 @@ pub fn run() {
                 handle.plugin(tauri_plugin_updater::Builder::new().build())?;
                 UPDATER_ON.store(true, Ordering::SeqCst);
             }
-            let opener = handle.clone();
+            let (opener, tabs) = (handle.clone(), handle.clone());
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Ragoria")
                 .inner_size(1280.0, 820.0)
@@ -470,14 +478,18 @@ pub fn run() {
                 .visible(!hidden)
                 // Sous Windows, sans cela, déposer un fichier dans la page ne fait rien (documentation de Tauri).
                 .disable_drag_drop_handler()
-                .on_navigation(move |url| {
-                    if is_internal(url) {
-                        return true;
-                    }
-                    if matches!(url.scheme(), "http" | "https" | "mailto") {
-                        let _ = opener.opener().open_url(url.as_str(), None::<&str>);
-                    }
+                .on_navigation(move |url| is_internal(url) || {
+                    open_outside(&opener, url);
                     false
+                })
+                // Lien vers l'extérieur ouvert dans un nouvel onglet (page partagée, source web) : le navigateur de la
+                // personne, pas une fenêtre sans barre d'adresse.
+                .on_new_window(move |url, _| {
+                    if is_internal(&url) || url.scheme() == "blob" {
+                        return NewWindowResponse::Allow;
+                    }
+                    open_outside(&tabs, &url);
+                    NewWindowResponse::Deny
                 })
                 .build()?;
             build_tray(&handle)?;

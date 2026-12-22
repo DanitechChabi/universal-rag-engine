@@ -10,7 +10,19 @@ from datetime import date, datetime
 
 import pytest
 from openpyxl import load_workbook
-from urag_api.livrables import FORMATS, Material, cell_value, cites, parse, parse_colors, preview, runnable_page
+from urag_api.livrables import (
+    FORMATS,
+    Material,
+    cell_value,
+    cites,
+    parse,
+    parse_colors,
+    preview,
+    revealed,
+    runnable_page,
+    shared_page,
+    subject,
+)
 from urag_core.atelier import safe_name as _safe_name
 
 SOURCES = [
@@ -221,3 +233,28 @@ def test_couleurs_choisies():
     for bad in ("138,98,12", "1,2,3:1,2,256", "x", ";".join(["1,2,3:4,5,6"] * 31), "1,2,3:4,5,6<script>"):
         with pytest.raises(ValueError):
             parse_colors(bad)
+
+
+@pytest.mark.parametrize(
+    ("demande", "titre"),
+    [
+        ("Crée un site web sur les congés du règlement intérieur", "Les congés du règlement intérieur"),
+        ("Peux-tu me créer un petit site internet pour notre école ?", "Notre école"),
+        ("Rédige un rapport sur l'audit", "L'audit"),
+        ("Crée un tableau de bord des ventes", "Crée un tableau de bord des ventes"),
+        ("Quel est le délai du contrat Alpha ?", "Quel est le délai du contrat Alpha ?"),
+        ("Crée un site web", "Crée un site web"),
+        ("", ""),
+    ],
+)
+def test_une_demande_n_est_pas_un_titre(demande, titre):
+    assert subject(demande) == titre
+
+
+def test_page_partagee_et_ce_qu_elle_revele():
+    m = _site()
+    page = shared_page(m)
+    page = page.decode() if isinstance(page, bytes) else page
+    assert "24 jours" in page and "data-source" not in page and "Règlement intérieur" not in page
+    counts = dict(revealed(m))
+    assert set(counts) == {"Règlement intérieur"} and counts["Règlement intérieur"] >= 1

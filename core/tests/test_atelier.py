@@ -45,6 +45,7 @@ from urag_core.atelier import (
 )
 from urag_core.citations import validate
 from urag_core.retrieval import Passage
+from urag_core.site_socle import SOCLE_JS
 
 REPONSE = """Voici le calcul [1].
 
@@ -288,6 +289,8 @@ def test_elements_cherches_et_liens_sans_destination():
         "le lien « #contact » ne mène à aucune section",
         "le script cherche « absent », absent de la page",
     ]
+    # Le script du socle se passe de l'en-tête quand la page n'en a pas : pas d'alerte sur le code de Ragoria.
+    assert missing_targets([CodeFile("index.html", "html", "<p>Texte</p>"), script(SOCLE_JS)]) == []
     mended = mend_links(page.text)
     assert '<footer id="contact">' in mended and missing_targets([CodeFile("index.html", "html", mended)]) == []
     menu = '<ul><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul><h2 id="a">A</h2>'
@@ -343,6 +346,10 @@ def test_reponse_en_boucle_et_fichier_vide():
 def test_annee_du_pied_de_page():
     assert this_year("<p>© 2024 Horizon</p><p>Créé en 2011</p>", 2026) == "<p>© 2026 Horizon</p><p>Créé en 2011</p>"
     assert this_year("© 2011-2024", 2026) == "© 2011-2024"
+    assert (
+        this_year("© [[année actuelle]] Horizon, [[année de création]]", 2026)
+        == "© 2026 Horizon, [[année de création]]"
+    )
 
 
 def test_un_extrait_de_fichier_ne_remplace_pas_le_fichier():

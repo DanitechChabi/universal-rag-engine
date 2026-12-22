@@ -10,6 +10,8 @@ process.env.URAG_E2E_INFO = INFO;
 // Ports réglables : plusieurs lots de parcours tournent côte à côte, chacun avec sa base.
 const API_PORT = Number(process.env.URAG_E2E_API_PORT ?? 8011);
 const WEB_PORT = Number(process.env.URAG_E2E_WEB_PORT ?? 5181);
+// Page de lecture des liens partagés et passerelle d'essai (ADR-0101), sur le port de l'API + 500.
+const SHARE_URL = `http://127.0.0.1:${API_PORT + 500}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -21,12 +23,19 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${WEB_PORT}`, locale: "fr-FR", trace: "off" },
   webServer: [
     {
-      command: `uv run python tests/e2e/serveur_de_test.py --port ${API_PORT} --info ${INFO} --delay 0.03`,
+      command: `uv run python tests/e2e/serveur_de_test.py --port ${API_PORT} --info ${INFO} --delay 0.03 --partage ${SHARE_URL}`,
       cwd: "../..",
       url: `http://127.0.0.1:${API_PORT}/api/v1/admin/health`,
       timeout: 240_000,
       reuseExistingServer: false,
       stdout: "pipe",
+    },
+    {
+      command: `node services/partage/tests/serveur.mjs ${API_PORT + 500}`,
+      cwd: "../..",
+      url: SHARE_URL,
+      timeout: 30_000,
+      reuseExistingServer: false,
     },
     {
       command: `pnpm exec vite --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
