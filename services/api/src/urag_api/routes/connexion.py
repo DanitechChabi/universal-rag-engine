@@ -345,15 +345,15 @@ _TICKET = re.compile(r"[A-Za-z0-9_-]{16,8000}")
 
 
 def _document(ok: bool, title: str, body: str, status: int = 200) -> Response:
-    mark, back, front = ("✓", "#1f3a26", "#5cc27e") if ok else ("!", "#3a2a14", "#e9b949")
+    mark = "✓" if ok else "!"
     page = f"""<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Ragoria — {html.escape(title)}</title>
-<style>body{{margin:0;min-height:100dvh;display:grid;place-items:center;background:#0f0f0f;color:#f2f1ee;
+<style>body{{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fff;color:#0f0f11;
 font:16px/1.55 system-ui,"Segoe UI",sans-serif}}main{{max-width:440px;padding:32px 24px;text-align:center}}
 .m{{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;font-size:28px;
-background:{back};color:{front}}}h1{{font-size:22px;line-height:1.3;margin:0 0 8px;text-wrap:balance}}
-p{{color:#b4b1aa;margin:0 0 20px}}a{{display:block;padding:15px 20px;border-radius:12px;background:#f2f1ee;
-color:#101010;font-weight:600;text-decoration:none}}a:focus-visible{{outline:3px solid #e9b949;outline-offset:3px}}
+border:1px solid #dddde1}}h1{{font-size:22px;line-height:1.3;margin:0 0 8px;text-wrap:balance}}
+p{{color:#4c4d54;margin:0 0 20px}}a{{display:block;padding:15px 20px;border-radius:12px;background:#0f0f11;
+color:#fff;font-weight:600;text-decoration:none}}a:focus-visible{{outline:2px solid #0f0f11;outline-offset:3px}}
 </style><main><div class="m" aria-hidden="true">{mark}</div><h1>{html.escape(title)}</h1>{body}</main></html>"""
     headers = {"Content-Security-Policy": _CSP, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
     return Response(page, media_type="text/html; charset=utf-8", status_code=status, headers=headers)

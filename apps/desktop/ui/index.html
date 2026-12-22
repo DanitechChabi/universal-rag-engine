@@ -8,7 +8,10 @@
 </head>
 <body>
   <main class="splash" aria-live="polite">
-    <img class="intro" src="logo-intro.svg" alt="Ragoria" width="380" height="160">
+    <picture>
+      <source srcset="logo-intro-nuit.svg" media="(prefers-color-scheme: dark)">
+      <img class="intro" src="logo-intro.svg" alt="Ragoria" width="380" height="160">
+    </picture>
 
     <section id="starting" class="panel">
       <div class="bar" role="progressbar" aria-label="Démarrage" aria-valuemin="0" aria-valuemax="100">

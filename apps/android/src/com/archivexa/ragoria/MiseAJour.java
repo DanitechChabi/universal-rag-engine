@@ -52,7 +52,7 @@ final class MiseAJour {
     private static final String CANAL = "mises-a-jour";
     private static final int TRAVAIL = 52;
     private static final int NOTIFICATION = 52;
-    private static final int OR = 0xFFE9B949;
+    private static final int OR = 0xFF0F0F11;
 
     // Préférences (fichier séparé : rien à voir avec le serveur choisi)
     static final String PREFS = "ragoria-maj";

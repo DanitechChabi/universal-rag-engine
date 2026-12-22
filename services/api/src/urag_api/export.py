@@ -85,12 +85,70 @@ def to_markdown(view: dict, organization: str, author: str) -> bytes:
     return "\n".join(lines).encode("utf-8")
 
 
-def to_docx(view: dict, organization: str, author: str) -> bytes:
+INK, MUTED, LINE, TINT, MARK = "0F0F11", "5D5E66", "DCDDE1", "F6F6F7", "FFE9A3"
+
+
+def _xml(tag: str, **attributes: str):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    element = OxmlElement(tag)
+    for name, value in attributes.items():
+        element.set(qn(f"w:{name}"), value)
+    return element
+
+
+def word_document():
+    """Document Word à la charte (ADR-0097) : encre sur blanc, une seule police, ni bleu ni filet décoratif."""
     from docx import Document
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+
+    doc = Document()
+    sizes = {"Normal": 11, "Title": 24, "Heading 1": 16, "Heading 2": 13.5, "Heading 3": 11.5}
+    for name, size in sizes.items():
+        style = doc.styles[name]
+        style.font.name, style.font.size = "Calibri", Pt(size)
+        fonts = style.element.get_or_add_rPr().get_or_add_rFonts()
+        for slot in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+            fonts.attrib.pop(qn(f"w:{slot}"), None)  # sinon la police du thème l'emporte
+        if name != "Normal":
+            style.font.color.rgb, style.font.bold = RGBColor.from_string(INK), True
+    title = doc.styles["Title"].element.get_or_add_pPr()
+    for border in title.findall(qn("w:pBdr")):
+        title.remove(border)
+    doc.styles["Normal"].paragraph_format.space_after = Pt(8)
+    return doc
+
+
+def word_mark(run) -> None:
+    """Le surligneur de Ragoria : la même teinte que dans l'application."""
+    run._r.get_or_add_rPr().append(_xml("w:shd", val="clear", color="auto", fill=MARK))
+
+
+def word_table(table) -> None:
+    """Filets gris fins et en-tête légèrement teinté."""
+    from docx.shared import Pt
+
+    borders = _xml("w:tblBorders")
+    for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        borders.append(_xml(f"w:{side}", val="single", sz="4", space="0", color=LINE))
+    properties = table._tbl.tblPr
+    after = [e for e in properties if e.tag.rsplit("}", 1)[-1] in ("shd", "tblLayout", "tblCellMar", "tblLook")]
+    after[0].addprevious(borders) if after else properties.append(borders)  # ordre imposé par le format
+    for cell in table.rows[0].cells:
+        cell._tc.get_or_add_tcPr().append(_xml("w:shd", val="clear", color="auto", fill=TINT))
+    for row in table.rows:
+        for cell in row.cells:
+            for p in cell.paragraphs:
+                p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(3)
+
+
+def to_docx(view: dict, organization: str, author: str) -> bytes:
     from docx.shared import Pt, RGBColor
 
     title, meta, note = header(view, organization, author)
-    doc = Document()
+    doc = word_document()
     doc.core_properties.title = title
     doc.core_properties.author = author
     doc.add_heading(title, level=0)
@@ -98,7 +156,7 @@ def to_docx(view: dict, organization: str, author: str) -> bytes:
     p.runs[0].italic = True
     p = doc.add_paragraph(note)
     p.runs[0].font.size = Pt(9)
-    p.runs[0].font.color.rgb = RGBColor(0x55, 0x60, 0x6E)
+    p.runs[0].font.color.rgb = RGBColor.from_string(MUTED)
     for question, answer in turns(view):
         if question:
             doc.add_heading(question, level=2)
@@ -137,12 +195,12 @@ def to_pdf(view: dict, organization: str, author: str) -> bytes:
     base = getSampleStyleSheet()
     styles = {
         "title": ParagraphStyle("t", parent=base["Title"], fontSize=17, spaceAfter=4),
-        "meta": ParagraphStyle("m", parent=base["Normal"], fontSize=8.5, textColor=HexColor("#55606E")),
-        "q": ParagraphStyle("q", parent=base["Heading3"], spaceBefore=12, textColor=HexColor("#1E4A72")),
+        "meta": ParagraphStyle("m", parent=base["Normal"], fontSize=8.5, textColor=HexColor(f"#{MUTED}")),
+        "q": ParagraphStyle("q", parent=base["Heading3"], spaceBefore=12, textColor=HexColor(f"#{INK}")),
         "a": ParagraphStyle("a", parent=base["Normal"], fontSize=10.5, leading=15),
         "src": ParagraphStyle("s", parent=base["Normal"], fontSize=8.5, leading=11, leftIndent=8, spaceBefore=3),
         "ex": ParagraphStyle(
-            "e", parent=base["Italic"], fontSize=8, leading=10.5, leftIndent=16, textColor=HexColor("#55606E")
+            "e", parent=base["Italic"], fontSize=8, leading=10.5, leftIndent=16, textColor=HexColor(f"#{MUTED}")
         ),
     }
     story = [

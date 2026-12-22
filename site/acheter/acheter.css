@@ -9,16 +9,16 @@
 .buy-form { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 32px; align-items: start; }
 @media (max-width: 860px) { .buy-form { grid-template-columns: 1fr; } }
 .buy-fields { display: grid; gap: 14px; }
-.buy-sandbox { padding: 10px 14px; border-radius: 12px; background: rgb(233 185 73 / .16); font-size: 14.5px; }
+.buy-sandbox { padding: 10px 14px; border-radius: 12px; background: var(--bg-2); font-size: 14.5px; }
 .buy-durees { border: 0; padding: 0; margin: 4px 0 0; min-width: 0; }
 .buy-durees legend { font-size: 14px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
 .buy-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--border); }
 .buy-seg label { flex: 1; position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 10px; font-size: 15px; color: var(--text-2); cursor: pointer; }
 .buy-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.buy-seg label:has(input:checked) { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(23 21 15 / .1); }
-.buy-seg label:has(input:focus-visible) { outline: 2px solid var(--gold-deep); outline-offset: 1px; }
+.buy-seg label:has(input:checked) { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(15 15 17 / .1); }
+.buy-seg label:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 1px; }
 .buy-err { color: #b42318; font-size: 14.5px; margin: 0; }
-.buy-recu { position: sticky; top: 96px; display: grid; gap: 12px; padding: 22px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--gold); box-shadow: var(--shadow); }
+.buy-recu { position: sticky; top: 96px; display: grid; gap: 12px; padding: 22px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border);  box-shadow: var(--shadow); }
 .buy-recu p { margin: 0; }
 .buy-recu-k { font-size: 12.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .buy-recu-periode { font-weight: 600; }
@@ -29,6 +29,8 @@
 .buy-keep a { word-break: break-all; }
 .buy-wait, .buy-done, .buy-closed { max-width: 640px; }
 .buy h2 { margin-bottom: 12px; }
+.buy-closed p { color: var(--text-2); }
+.buy-closed .btn { margin-top: 20px; }
 .buy-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
 .buy-steps { margin: 0 0 16px; padding-left: 22px; list-style: decimal; display: grid; gap: 6px; color: var(--text-2); }
 .buy-msg { color: var(--muted); }

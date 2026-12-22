@@ -70,12 +70,12 @@ final class PanneauMaj {
     /** Vérification à l'ouverture ou au retour dans l'application, au plus une fois par heure. */
     private static final long INTERVALLE = 3600L * 1000;
 
-    private static final int OR = 0xFFE9B949;
-    private static final int OR_FONCE = 0xFF8A6A1C;
-    private static final int ARDOISE = 0xFF131313;
-    private static final int CRAIE = 0xFFF2F1EE;
-    private static final int GRIS = 0xFF9C9992;
-    private static final int TRAIT = 0xFF3B3B3B;
+    private static final int OR = 0xFFF4F4F5;
+    private static final int OR_FONCE = 0xFF0F0F11;
+    private static final int ARDOISE = 0xFF0F0F11;
+    private static final int CRAIE = 0xFFF4F4F5;
+    private static final int GRIS = 0xFF9C9DA5;
+    private static final int TRAIT = 0xFF3A3A40;
     private static final int ROUGE = 0xFFF2716B;
 
     private enum Etat { AUCUN, PROPOSE, TELECHARGE, VERIFIE, AUTORISER, PRET, INSTALLE, ERREUR, A_JOUR, NOTIFS }
@@ -415,11 +415,11 @@ final class PanneauMaj {
     }
 
     private int encre() {
-        return sombre() ? CRAIE : 0xFF1A1A18;
+        return sombre() ? CRAIE : 0xFF0F0F11;
     }
 
     private int doux() {
-        return sombre() ? GRIS : 0xFF6B6862;
+        return sombre() ? GRIS : 0xFF6B6C74;
     }
 
     private int accent() {
@@ -457,8 +457,8 @@ final class PanneauMaj {
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         boolean nuit = surArdoise || sombre();
-        b.setTextColor(principal ? ARDOISE : nuit ? CRAIE : 0xFF1A1A18);
-        b.setBackground(principal ? fond(OR, 0, 14) : fond(Color.TRANSPARENT, nuit ? TRAIT : 0xFFD9D6CF, 14));
+        b.setTextColor(principal ? ARDOISE : nuit ? CRAIE : 0xFF0F0F11);
+        b.setBackground(principal ? fond(OR, 0, 14) : fond(Color.TRANSPARENT, nuit ? TRAIT : 0xFFD6D7DB, 14));
         b.setStateListAnimator(null);
         b.setMinHeight(dp(52));
         return b;
@@ -494,7 +494,7 @@ final class PanneauMaj {
         p.setMax(1000);
         p.setProgressTintList(ColorStateList.valueOf(OR));
         p.setIndeterminateTintList(ColorStateList.valueOf(OR));
-        p.setProgressBackgroundTintList(ColorStateList.valueOf(sombre() ? 0xFF2E2E2E : 0xFFE6E3DC));
+        p.setProgressBackgroundTintList(ColorStateList.valueOf(sombre() ? 0xFF26262A : 0xFFE4E4E8));
         return p;
     }
 
@@ -677,14 +677,14 @@ final class PanneauMaj {
         carte.setOrientation(LinearLayout.VERTICAL);
         carte.setClickable(true); // un toucher sur la carte ne ferme pas le panneau
         GradientDrawable g = new GradientDrawable();
-        g.setColor(sombre() ? 0xFF1B1B1A : 0xFFFFFFFF);
+        g.setColor(sombre() ? 0xFF1B1B1E : 0xFFFFFFFF);
         float r = dp(26);
         g.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
         carte.setBackground(g);
         carte.setElevation(dp(12));
         carte.setPadding(dp(24), dp(10), dp(24), dp(24));
         View poignee = new View(a);
-        poignee.setBackground(fond(sombre() ? 0xFF3A3A38 : 0xFFDAD7D0, 0, 2));
+        poignee.setBackground(fond(sombre() ? 0xFF3A3A40 : 0xFFD6D7DB, 0, 2));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(40), dp(4));
         pp.gravity = Gravity.CENTER_HORIZONTAL;
         pp.bottomMargin = dp(18);
@@ -752,7 +752,7 @@ final class PanneauMaj {
         actionAPropos = bouton("Rechercher une mise à jour", false, true);
         maj.addView(actionAPropos, ligne(14));
         View sep = new View(a);
-        sep.setBackgroundColor(0xFF2A2A2A);
+        sep.setBackgroundColor(0xFF26262A);
         LinearLayout.LayoutParams ps = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
         ps.topMargin = dp(18);
         maj.addView(sep, ps);
@@ -764,8 +764,8 @@ final class PanneauMaj {
         txt.addView(texte("Une notification, avec les nouveautés.", 13, GRIS, false));
         rangee.addView(txt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         interrupteur = new Switch(a);
-        interrupteur.setThumbTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {OR, 0xFFBDBAB3}));
-        interrupteur.setTrackTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {0x80E9B949, 0xFF3B3B3B}));
+        interrupteur.setThumbTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {OR, 0xFFB9BAC1}));
+        interrupteur.setTrackTintList(new ColorStateList(new int[][] {{android.R.attr.state_checked}, {}}, new int[] {0x80F4F4F5, 0xFF3A3A40}));
         interrupteur.setChecked(MiseAJour.notificationsAutorisees(a));
         interrupteur.setContentDescription("Me prévenir des nouvelles versions");
         interrupteur.setOnClickListener(v -> {
@@ -808,7 +808,7 @@ final class PanneauMaj {
             lic.addView(texte(x[0], 14, CRAIE, true), ligne(lic.getChildCount() == 0 ? 0 : 10));
             lic.addView(texte(x[1], 13, GRIS, false));
         }
-        TextView pied = texte("Ragoria · Archivexa. Vos documents restent sur le serveur de votre organisation.", 12, 0xFF6E6B65, false);
+        TextView pied = texte("Ragoria · Archivexa. Vos documents restent sur le serveur de votre organisation.", 12, 0xFF8F9099, false);
         pied.setGravity(Gravity.CENTER);
         col.addView(pied, ligne(28));
 
@@ -831,7 +831,7 @@ final class PanneauMaj {
         col.addView(etiquette(titre, OR), ligne(30));
         LinearLayout s = new LinearLayout(a);
         s.setOrientation(LinearLayout.VERTICAL);
-        s.setBackground(fond(0xFF1B1B1A, 0xFF262626, 18));
+        s.setBackground(fond(0xFF1B1B1E, 0xFF262626, 18));
         s.setPadding(dp(18), dp(16), dp(18), dp(18));
         col.addView(s, ligne(10));
         return s;

@@ -1,11 +1,11 @@
 // Service worker de Ragoria (ADR-0048) : démarrage rapide de l'application installée, écran hors
 // connexion et réception du « Partager vers Ragoria ». Ne met JAMAIS en cache /api (réponses,
 // documents, comptes) : seules les ressources de l'interface le sont.
-const VERSION = "ragoria-2026-12-10";
+const VERSION = "ragoria-2026-12-22";
 const SHELL = `${VERSION}-interface`;
 const SHARE = "ragoria-partage"; // partage reçu, en attente de la confirmation de l'utilisateur
 const OFFLINE = "/hors-ligne.html";
-const PRECACHE = [OFFLINE, "/hors-ligne.css", "/logo.svg", "/wordmark.svg", "/icons/icon-192.png"];
+const PRECACHE = [OFFLINE, "/hors-ligne.css", "/logo.svg", "/wordmark.svg", "/wordmark-encre.svg", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

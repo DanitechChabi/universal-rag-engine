@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ardoise">#131313</color>
-    <color name="papier">#F3F2EE</color>
+    <color name="ardoise">#0B0B0C</color>
+    <color name="papier">#FFFFFF</color>
     <!-- Thème clair : l'affichage web annonce « prefers-color-scheme: light » à l'interface. -->
     <style name="Ragoria" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/papier</item>
-        <item name="android:colorAccent">#8A6A1C</item>
+        <item name="android:colorAccent">#0F0F11</item>
         <item name="android:statusBarColor">@color/papier</item>
         <item name="android:navigationBarColor">@color/papier</item>
         <item name="android:windowLightStatusBar">true</item>

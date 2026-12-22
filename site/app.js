@@ -85,29 +85,6 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
   }
 
-  /* ——— Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible ——— */
-  var scenes = $$(".scene");
-  scenes.forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
-  function sceneClock(sc, run) {
-    if (!sc.pauseAnimations) return;
-    if (run) { sc.setCurrentTime(0); sc.unpauseAnimations(); } else { sc.pauseAnimations(); }
-  }
-  scenes.forEach(function (sc) { sceneClock(sc, false); });
-  if (reduce || !("IntersectionObserver" in window)) {
-    scenes.forEach(function (sc) {
-      sc.classList.add("on");
-      if (reduce && sc.setCurrentTime) { sc.setCurrentTime(3.1); } else { sceneClock(sc, true); }
-    });
-  } else {
-    var so = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        e.target.classList.toggle("on", e.isIntersecting);
-        sceneClock(e.target, e.isIntersecting);
-      });
-    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.3 });
-    scenes.forEach(function (sc) { so.observe(sc); });
-  }
-
   /* ——— Navigation ——— */
   var nav = $("#nav");
   function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
@@ -247,33 +224,6 @@
     reveals.forEach(function (el) { ro.observe(el); });
   }
 
-  /* ——— Traits dessinés à la main ——— */
-  var NS = "http://www.w3.org/2000/svg";
-  var MARKS = {
-    underline: { vb: "0 0 200 20", d: ["M3 12 C 46 5, 120 3, 197 8", "M18 17 C 70 12, 132 12, 182 14"] },
-    circle: { vb: "0 0 200 80", d: ["M34 10 C 90 0, 186 4, 196 36 C 204 70, 70 84, 16 62 C -6 46, 16 14, 78 7"] },
-    ring: { vb: "0 0 60 60", d: ["M33 6 C 50 7, 56 22, 54 34 C 52 48, 38 56, 26 54 C 12 52, 5 40, 7 27 C 9 14, 20 6, 36 8"] },
-    highlight: { vb: "0 0 200 30", d: ["M4 17 C 52 13, 132 12, 196 15", "M10 21 C 70 18, 130 18, 190 19"] },
-    scribble: { vb: "0 0 200 20", d: ["M2 11 C 10 3, 20 3, 28 10 S 46 17, 54 10 S 72 3, 80 10 S 98 17, 106 10 S 124 3, 132 10 S 150 17, 158 10 S 176 3, 184 10 S 196 14, 198 9"] },
-    box: { vb: "0 0 200 80", d: ["M10 9 C 70 5, 140 4, 193 7 C 196 30, 195 52, 192 73 C 130 76, 66 77, 9 74 C 5 52, 6 30, 7 12 C 30 8, 52 6, 70 6"] }
-  };
-  $$(".hand[data-mark]").forEach(function (el) {
-    var m = MARKS[el.getAttribute("data-mark")];
-    if (!m) return;
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "mark mark-" + el.getAttribute("data-mark"));
-    svg.setAttribute("viewBox", m.vb);
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("aria-hidden", "true");
-    m.d.forEach(function (d) {
-      var path = document.createElementNS(NS, "path");
-      path.setAttribute("d", d);
-      path.setAttribute("pathLength", "1");
-      svg.appendChild(path);
-    });
-    el.appendChild(svg);
-  });
-
   /* Les mots du titre d'en-tête montent un par un */
   var heroTitle = $(".hero-title"), heroCopy = $(".hero-copy");
   if (heroTitle && !reduce) {
@@ -296,76 +246,10 @@
       }
     });
   }
-  function draw(el, delay) { setTimeout(function () { el.classList.add("drawn"); }, delay || 0); }
-  var heroHand = heroTitle ? $(".hand", heroTitle) : null;
-  var heroDoodles = $$(".hero-doodles .doodle, .hero-copy .doodle");
-
-  /* Coches dessinées dans les listes */
-  $$(".ticks li").forEach(function (li) {
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "tick-draw");
-    svg.setAttribute("viewBox", "0 0 20 20");
-    svg.setAttribute("aria-hidden", "true");
-    var path = document.createElementNS(NS, "path");
-    path.setAttribute("d", "M3 10.5 C 5 12, 6.5 13.5, 8 15.5 C 10.5 11, 13.5 7, 17.5 3.5");
-    path.setAttribute("pathLength", "1");
-    svg.appendChild(path);
-    li.insertBefore(svg, li.firstChild);
-  });
-  var tickLists = $$(".ticks");
-  if (reduce || !("IntersectionObserver" in window)) {
-    tickLists.forEach(function (ul) { ul.classList.add("ticked"); });
-  } else {
-    var tio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        $$("li", e.target).forEach(function (li, i) { li.style.setProperty("--k", i); });
-        setTimeout(function () { e.target.classList.add("ticked"); }, 250);
-        tio.unobserve(e.target);
-      });
-    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.3 });
-    tickLists.forEach(function (ul) { tio.observe(ul); });
-  }
-  if (reduce) {
-    $$(".hand, .doodle").forEach(function (el) { el.classList.add("drawn"); });
-  } else {
+  if (!reduce) {
     whenIntroDone(function () {
       if (heroTitle) heroTitle.classList.add("go");
       if (heroCopy) heroCopy.classList.add("go");
-      if (heroHand) draw(heroHand, 900);
-      heroDoodles.forEach(function (d, i) { draw(d, d.classList.contains("hero-arrow") ? 1700 : 700 + i * 350); });
-    });
-    var others = $$(".hand, .doodle").filter(function (el) { return el !== heroHand && heroDoodles.indexOf(el) < 0; });
-    if ("IntersectionObserver" in window) {
-      var dro = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          var el = e.target, li = el.closest(".flow li");
-          var step = li ? Array.prototype.indexOf.call(li.parentNode.children, li) : 0;
-          draw(el, 350 + step * 260 + (el.classList.contains("flow-arrow") ? 180 : 0));
-          dro.unobserve(el);
-        });
-      }, { rootMargin: "0px 0px -15% 0px", threshold: 0.4 });
-      others.forEach(function (el) { dro.observe(el); });
-    } else {
-      others.forEach(function (el) { el.classList.add("drawn"); });
-    }
-  }
-
-  /* Les traits se retracent quand on passe sur le titre */
-  if (!reduce) {
-    $$(".hand").forEach(function (el) {
-      var host = el.closest("h1, h2, li") || el;
-      host.addEventListener("mouseenter", function () {
-        if (!el.classList.contains("drawn") || el.dataset.busy) return;
-        el.dataset.busy = "1";
-        el.classList.remove("drawn");
-        void el.getBoundingClientRect();
-        requestAnimationFrame(function () {
-          el.classList.add("drawn");
-          setTimeout(function () { delete el.dataset.busy; }, 1300);
-        });
-      });
     });
   }
 
@@ -451,7 +335,7 @@
       conv: "Timeline of file 2041",
       q: "Trace the timeline of loan file no. 2041.",
       found: 6,
-      a: { type: "tl", text: "Here is the file's timeline, based on the three documents that mention it.",
+      a: { type: "tl", text: "Here is the file’s timeline, based on the three documents that mention it.",
         items: [["12 Jan", "Loan application filed[1]"], ["3 Feb", "Credit committee approval[2]"], ["10 Feb", "Agreement signed[3]"], ["1 Mar", "First disbursement[3]"]] },
       src: [{
         file: "demande_credit_2041.pdf", page: 1, pages: 3, date: "Received 12 January 2026",
@@ -473,10 +357,10 @@
         ]
       }, {
         file: "convention_2041.pdf", page: 6, pages: 6, date: "Signed 10 February 2026",
-        quote: "Done in two copies, on 10 February 2026. The first disbursement will take place on 1 March 2026, on presentation of the supplier's invoice.",
+        quote: "Done in two copies, on 10 February 2026. The first disbursement will take place on 1 March 2026, on presentation of the supplier’s invoice.",
         doc: [
           ["h5", "Article 11 – Release of funds"],
-          ["p", "**The first disbursement will take place on 1 March 2026**, on presentation of the supplier's final invoice."],
+          ["p", "**The first disbursement will take place on 1 March 2026**, on presentation of the supplier’s final invoice."],
           ["h5", "Article 12 – Signatures"],
           ["p", "**Done in two original copies, on 10 February 2026**, each party acknowledging receipt of one."]
         ]
@@ -484,9 +368,9 @@
     },
     {
       conv: "Management pay",
-      q: "What is the managing director's salary?",
+      q: "What is the managing director’s salary?",
       found: 0,
-      a: { type: "refuse", text: "The documents you have access to don't allow this question to be answered." },
+      a: { type: "refuse", text: "The documents you have access to don’t allow this question to be answered." },
       src: []
     }
   ];
@@ -495,15 +379,15 @@
       conv: "Originaux des titres fonciers",
       q: "Où sont conservés les originaux des titres fonciers ?",
       found: 3,
-      a: { type: "p", text: "D'après le plan de classement, les originaux des titres fonciers sont conservés au **local d'archives du rez-de-chaussée, armoire forte n° 2**[1]. Ils ne sortent pas du local : on les consulte sur place, sur demande écrite au service des archives[1]." },
+      a: { type: "p", text: "D’après le plan de classement, les originaux des titres fonciers sont conservés au **local d’archives du rez-de-chaussée, armoire forte n° 2**[1]. Ils ne sortent pas du local : on les consulte sur place, sur demande écrite au service des archives[1]." },
       src: [{
         file: "plan_de_classement.pdf", page: 5, pages: 12, date: "Version du 6 janvier 2026",
-        quote: "Série F – Patrimoine. Les originaux des titres fonciers sont conservés au local d'archives du rez-de-chaussée, armoire forte n° 2.",
+        quote: "Série F – Patrimoine. Les originaux des titres fonciers sont conservés au local d’archives du rez-de-chaussée, armoire forte n° 2.",
         doc: [
           ["h5", "Série E – Contrats"],
-          ["p", "Les contrats signés sont classés par année puis par cocontractant, dans les rayonnages R3 à R6 du local d'archives."],
+          ["p", "Les contrats signés sont classés par année puis par cocontractant, dans les rayonnages R3 à R6 du local d’archives."],
           ["h5", "Série F – Patrimoine"],
-          ["p", "**Les originaux des titres fonciers sont conservés au local d'archives du rez-de-chaussée, armoire forte n° 2.** Seules des copies certifiées circulent dans les services."],
+          ["p", "**Les originaux des titres fonciers sont conservés au local d’archives du rez-de-chaussée, armoire forte n° 2.** Seules des copies certifiées circulent dans les services."],
           ["p", "**Ils ne quittent pas le local : la consultation se fait sur place, sur demande écrite adressée au service des archives**, qui tient le registre des consultations."]
         ]
       }]
@@ -516,12 +400,12 @@
         rows: [["Critère", "Kora Informatique", "Lagune Bureautique"], ["Prix total (12 postes)", "6 840 000 FCFA[1]", "7 260 000 FCFA[2]"], ["Livraison", "3 semaines[1]", "10 jours[2]"], ["Garantie", "1 an[1]", "2 ans[2]"]] },
       src: [{
         file: "devis_kora_informatique.pdf", page: 1, pages: 2, date: "Reçu le 18 novembre 2025",
-        quote: "12 ordinateurs portables, 570 000 FCFA l'unité, soit 6 840 000 FCFA TTC. Livraison sous trois semaines. Garantie constructeur d'un an.",
+        quote: "12 ordinateurs portables, 570 000 FCFA l’unité, soit 6 840 000 FCFA TTC. Livraison sous trois semaines. Garantie constructeur d’un an.",
         doc: [
           ["h4", "Devis n° KI-2025-118"],
           ["p", "Objet : fourniture de douze (12) ordinateurs portables pour le service administratif."],
           ["p", "**Prix unitaire : 570 000 FCFA. Total : 6 840 000 FCFA TTC.**"],
-          ["p", "**Livraison sous trois (3) semaines** après réception du bon de commande. **Garantie constructeur d'un (1) an**, pièces et main-d'œuvre."]
+          ["p", "**Livraison sous trois (3) semaines** après réception du bon de commande. **Garantie constructeur d’un (1) an**, pièces et main-d'œuvre."]
         ]
       }, {
         file: "devis_lagune_bureautique.pdf", page: 2, pages: 3, date: "Reçu le 21 novembre 2025",
@@ -538,25 +422,25 @@
       conv: "Chronologie du dossier 2041",
       q: "Retrace la chronologie du dossier de crédit n° 2041.",
       found: 6,
-      a: { type: "tl", text: "Voici la chronologie du dossier, d'après les trois pièces qui le mentionnent.",
+      a: { type: "tl", text: "Voici la chronologie du dossier, d’après les trois pièces qui le mentionnent.",
         items: [["12 janv.", "Dépôt de la demande de crédit[1]"], ["3 févr.", "Avis favorable du comité de crédit[2]"], ["10 févr.", "Signature de la convention[3]"], ["1er mars", "Premier décaissement[3]"]] },
       src: [{
         file: "demande_credit_2041.pdf", page: 1, pages: 3, date: "Reçue le 12 janvier 2026",
         quote: "Demande de financement déposée le 12 janvier 2026 par les Établissements Koffi & Fils, pour un montant de 25 000 000 FCFA.",
         doc: [
           ["h4", "Demande de financement n° 2041"],
-          ["p", "**Demande déposée le 12 janvier 2026** à l'agence principale par les Établissements Koffi & Fils, représentés par leur gérant."],
-          ["p", "Objet : acquisition de matériel d'impression. Montant sollicité : 25 000 000 FCFA, sur une durée de 36 mois."],
+          ["p", "**Demande déposée le 12 janvier 2026** à l’agence principale par les Établissements Koffi & Fils, représentés par leur gérant."],
+          ["p", "Objet : acquisition de matériel d’impression. Montant sollicité : 25 000 000 FCFA, sur une durée de 36 mois."],
           ["p", "Pièces jointes : statuts, états financiers des deux derniers exercices, devis du fournisseur."]
         ]
       }, {
         file: "pv_comite_credit.docx", page: 3, pages: 5, date: "Séance du 3 février 2026",
-        quote: "Dossier n° 2041 : après examen, le comité émet un avis favorable, sous réserve de la constitution d'une garantie sur le matériel financé.",
+        quote: "Dossier n° 2041 : après examen, le comité émet un avis favorable, sous réserve de la constitution d’une garantie sur le matériel financé.",
         doc: [
           ["h4", "Procès-verbal du comité de crédit"],
           ["p", "Présents : la directrice des engagements, le responsable des risques, deux analystes crédit."],
           ["h5", "Point 4 – Dossier n° 2041"],
-          ["p", "Après examen, **le comité émet un avis favorable le 3 février 2026**, sous réserve de la constitution d'une garantie sur le matériel financé."]
+          ["p", "Après examen, **le comité émet un avis favorable le 3 février 2026**, sous réserve de la constitution d’une garantie sur le matériel financé."]
         ]
       }, {
         file: "convention_2041.pdf", page: 6, pages: 6, date: "Signée le 10 février 2026",

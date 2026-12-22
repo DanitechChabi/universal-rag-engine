@@ -70,12 +70,12 @@ public final class ScanActivity extends Activity {
     private static final int MAX_PAGE = 2000; // page redressée : assez pour l'OCR, légère à envoyer
     private static final String TESSDATA = "tesseract-best-1";
 
-    private static final int ARDOISE = 0xFF131313;
-    private static final int CARTE = 0xFF1E1E1E;
-    private static final int OR = 0xFFE9B949;
-    private static final int CRAIE = 0xFFF2F1EE;
-    private static final int GRIS = 0xFF9C9992;
-    private static final int TRAIT = 0xFF3B3B3B;
+    private static final int ARDOISE = 0xFF0F0F11;
+    private static final int CARTE = 0xFF1B1B1E;
+    private static final int OR = 0xFFF4F4F5;
+    private static final int CRAIE = 0xFFF4F4F5;
+    private static final int GRIS = 0xFF9C9DA5;
+    private static final int TRAIT = 0xFF3A3A40;
 
     private static final String[] RENDUS = {"Document", "Couleur", "Noir et blanc"};
     private static final String[] LANGUES = {"Français", "Anglais", "Les deux"};
@@ -290,7 +290,7 @@ public final class ScanActivity extends Activity {
     }
 
     private void styler(TextView p, boolean actif) {
-        p.setBackground(actif ? fond(0x33E9B949, OR, 12) : fond(CARTE, TRAIT, 12));
+        p.setBackground(actif ? fond(0x33F4F4F5, OR, 12) : fond(CARTE, TRAIT, 12));
         p.setTextColor(actif ? OR : CRAIE);
         p.setSelected(actif);
     }

@@ -21,7 +21,7 @@ final class CoinsVue extends View {
         void coins(boolean valide);
     }
 
-    private static final int OR = 0xFFE9B949;
+    private static final int OR = 0xFFF4F4F5;
     private static final int ROUGE = 0xFFE5484D;
 
     private Bitmap image;

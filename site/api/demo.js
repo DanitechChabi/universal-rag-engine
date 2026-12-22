@@ -9,8 +9,8 @@ function page(titre, texte, statut) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${titre} — Ragoria</title>
 <meta name="robots" content="noindex"><link rel="icon" href="/logo.svg">
 <style>
-:root{--ink:#141414;--text-2:#57554f;--bg:#fafaf8;--gold:#b08a2e;--line:#e8e6e1}
-@media (prefers-color-scheme:dark){:root{--ink:#f3f2ee;--text-2:#b4b1a9;--bg:#0b0b0b;--line:#2b2b2b}}
+:root{--ink:#0f0f11;--text-2:#4c4d54;--bg:#fff;--line:#e4e4e8}
+@media (prefers-color-scheme:dark){:root{--ink:#f4f4f5;--text-2:#b4b5bc;--bg:#0b0b0c;--line:#2c2c31}}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);
 font:16px/1.6 Inter,system-ui,sans-serif;padding:24px 16px;box-sizing:border-box}
 main{max-width:520px;text-align:center}
@@ -19,7 +19,7 @@ h1{font-size:26px;line-height:1.25;margin:0 0 12px}
 p{color:var(--text-2);margin:0 0 24px}
 a.btn{display:inline-block;padding:11px 20px;border-radius:999px;border:1px solid var(--line);color:var(--ink);
 text-decoration:none;font-weight:600;margin:4px}
-a.btn.main{background:var(--gold);border-color:var(--gold);color:#fff}
+a.btn.main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 </style></head><body><main>
 <picture><source srcset="/wordmark.svg" media="(prefers-color-scheme: dark)"><img src="/wordmark-encre.svg" alt="Ragoria"></picture>
 <h1>${titre}</h1><p>${texte}</p>

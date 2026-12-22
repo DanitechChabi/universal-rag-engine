@@ -256,11 +256,11 @@ export function page(titre, contenu, statut = 200) {
   return new Response(
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${html(titre)}</title><style>
-:root{--fond:#f7f4ec;--carte:#fffefa;--encre:#101010;--doux:#5d5a52;--trait:#e4dfd2;--or:#e9b949}
-@media(prefers-color-scheme:dark){:root{--fond:#121110;--carte:#1b1a18;--encre:#f3efe6;--doux:#a9a498;--trait:#2f2d29}}
+:root{--fond:#fff;--carte:#fff;--encre:#0f0f11;--doux:#4c4d54;--trait:#e4e4e8;--marque:#ffe9a3}
+@media(prefers-color-scheme:dark){:root{--fond:#0b0b0c;--carte:#141416;--encre:#f4f4f5;--doux:#b4b5bc;--trait:#2c2c31;--marque:#5a4a17}}
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--fond);color:var(--encre);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{width:100%;max-width:440px;background:var(--carte);border:1px solid var(--trait);border-radius:20px;padding:32px 28px;box-shadow:0 20px 50px -30px rgb(0 0 0/35%)}
-.m{font-weight:700;letter-spacing:.22em;font-size:13px;margin:0 0 22px}.m::after{content:"";display:block;width:34px;height:3px;border-radius:2px;background:var(--or);margin-top:10px}
+main{width:100%;max-width:440px;background:var(--carte);border:1px solid var(--trait);border-radius:20px;padding:32px 28px;box-shadow:0 24px 60px -40px rgb(15 15 17/30%)}
+.m{font-weight:700;letter-spacing:.22em;font-size:13px;margin:0 0 22px}
 h1{font-size:22px;line-height:1.3;margin:0 0 10px;text-wrap:balance}p{margin:0 0 14px;color:var(--doux)}
 .h{display:block;padding:12px 14px;border:1px solid var(--trait);border-radius:12px;color:var(--encre);font-weight:600;overflow-wrap:anywhere;margin:0 0 14px}
 button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--encre);color:var(--carte);font:600 16px/1 inherit;font-family:inherit;cursor:pointer}

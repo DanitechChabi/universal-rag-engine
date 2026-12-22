@@ -266,7 +266,7 @@ def test_texte_redige_et_reprise(env):
     from docx import Document
 
     doc = Document(io.BytesIO(r.content))
-    highlighted = [run.text for p in doc.paragraphs for run in p.runs if run.font.highlight_color is not None]
+    highlighted = [run.text for p in doc.paragraphs for run in p.runs if run._r.xpath('.//w:shd[@w:fill="FFE9A3"]')]
     assert "nom du destinataire" in highlighted and "montant" in highlighted
     assert doc.paragraphs[0].text == "Lettre de relance"
     # Reprise : « fais-en une présentation » reprend la réponse précédente et ses sources, sans nouvelle recherche.

@@ -27,6 +27,7 @@ from fake_notion import FakeNotion  # noqa: E402
 pytestmark = pytest.mark.integration
 RELAIS = "https://relais.exemple.fr"
 SITE = "https://ragoria.exemple.fr"
+BACK_OK = "/parametres?section=connecteurs&connexion=ok&service=outlook"
 
 
 @pytest.fixture
@@ -140,7 +141,7 @@ def test_outlook_en_un_clic(env, database, world):
     q = _start(env, ama, "outlook")
     assert (q["service"], q["retour"]) == ("outlook", f"{SITE}/api/v1/connexion/retour")
     out = _return(env, q, billet="outlook|billet-scelle-000000")
-    assert out.status_code == 303 and out.headers["location"].startswith("/parametres?section=connecteurs&connexion=ok&service=outlook")
+    assert out.status_code == 303 and out.headers["location"].startswith(BACK_OK)
     # Le relais n'a reçu au départ que l'empreinte du secret ; le secret lui-même ne part qu'avec le billet.
     (sent,) = relay.exchanged
     digest = hashlib.sha256(sent["verificateur"].encode()).digest()
@@ -307,5 +308,5 @@ def test_application_de_bureau(env, world, monkeypatch):
     assert page.status_code == 200 and "Outlook est relié" in page.text
     assert browser.get("/api/v1/connexion/retour", params={"etat": r["etat"], **billet}).status_code == 400
     done = c.get("/api/v1/connexion/suivi", **follow).json()
-    assert done["state"] == "done" and done["to"].startswith("/parametres?section=connecteurs&connexion=ok&service=outlook")
+    assert done["state"] == "done" and done["to"].startswith(BACK_OK)
     assert c.get("/api/v1/connexion/suivi", **follow).json() == {"state": "expired"}

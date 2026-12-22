@@ -93,11 +93,11 @@ public final class MainActivity extends Activity {
     private static final int REQ_SCAN = 3;
     private static final int REQ_MICRO_NATIF = 4;
 
-    private static final int ARDOISE = 0xFF131313;
-    private static final int OR = 0xFFE9B949;
-    private static final int CRAIE = 0xFFF2F1EE;
-    private static final int GRIS = 0xFF9C9992;
-    private static final int TRAIT = 0xFF3B3B3B;
+    private static final int ARDOISE = 0xFF0F0F11;
+    private static final int OR = 0xFFF4F4F5;
+    private static final int CRAIE = 0xFFF4F4F5;
+    private static final int GRIS = 0xFF9C9DA5;
+    private static final int TRAIT = 0xFF3A3A40;
 
     private final ExecutorService fond = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -130,7 +130,7 @@ public final class MainActivity extends Activity {
         super.onCreate(etat);
         racine = new FrameLayout(this);
         setContentView(racine);
-        appliquerBarres(nuit() ? 0xFF0A0A0A : 0xFFF3F2EE);
+        appliquerBarres(nuit() ? 0xFF09090A : 0xFFFAFAFA);
         installerMarges();
         nettoyerPhotos();
         nettoyerScans();
@@ -346,13 +346,13 @@ public final class MainActivity extends Activity {
         col.addView(etiquette, ligne(30));
         EditText adresse = new EditText(this);
         adresse.setHint("ragoria.votre-organisation.com");
-        adresse.setHintTextColor(0xFF6E6B65);
+        adresse.setHintTextColor(0xFF8F9099);
         adresse.setTextColor(CRAIE);
         adresse.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         adresse.setSingleLine(true);
         adresse.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         adresse.setImeOptions(EditorInfo.IME_ACTION_GO);
-        adresse.setBackground(fond(0xFF1C1C1C, TRAIT, 14));
+        adresse.setBackground(fond(0xFF1B1B1E, TRAIT, 14));
         adresse.setPadding(dp(16), dp(14), dp(16), dp(14));
         adresse.setContentDescription("Adresse du serveur");
         if (changement && serveur != null) adresse.setText(serveur);
@@ -369,10 +369,10 @@ public final class MainActivity extends Activity {
         LinearLayout sep = new LinearLayout(this);
         sep.setGravity(Gravity.CENTER_VERTICAL);
         View t1 = new View(this);
-        t1.setBackgroundColor(0xFF2A2A2A);
+        t1.setBackgroundColor(0xFF26262A);
         View t2 = new View(this);
-        t2.setBackgroundColor(0xFF2A2A2A);
-        TextView ou = texte("ou", 13, 0xFF6E6B65, false);
+        t2.setBackgroundColor(0xFF26262A);
+        TextView ou = texte("ou", 13, 0xFF8F9099, false);
         ou.setPadding(dp(12), 0, dp(12), 0);
         sep.addView(t1, new LinearLayout.LayoutParams(0, dp(1), 1));
         sep.addView(ou);
@@ -382,7 +382,7 @@ public final class MainActivity extends Activity {
         Button demo = bouton("Essayer la démonstration", false);
         col.addView(demo, ligne(22));
 
-        TextView note = texte("Connexion chiffrée uniquement (https). Ragoria · Archivexa", 12, 0xFF6E6B65, false);
+        TextView note = texte("Connexion chiffrée uniquement (https). Ragoria · Archivexa", 12, 0xFF8F9099, false);
         note.setGravity(Gravity.CENTER);
         col.addView(note, ligne(28));
 
@@ -545,7 +545,7 @@ public final class MainActivity extends Activity {
         if (demarrage != null) return;
         FrameLayout f = new FrameLayout(this);
         boolean sombre = nuit();
-        f.setBackgroundColor(sombre ? 0xFF0F0F0F : 0xFFFAFAF8);
+        f.setBackgroundColor(sombre ? 0xFF0B0B0C : 0xFFFFFFFF);
         ImageView logo = new ImageView(this);
         logo.setImageResource(sombre ? R.drawable.wordmark_craie : R.drawable.wordmark_encre);
         logo.setAdjustViewBounds(true);
@@ -576,8 +576,8 @@ public final class MainActivity extends Activity {
 
     private void creerWeb() {
         web = new WebView(this);
-        couleurBarres = nuit() ? 0xFF0A0A0A : 0xFFF3F2EE;
-        web.setBackgroundColor(nuit() ? 0xFF0F0F0F : 0xFFFAFAF8);
+        couleurBarres = nuit() ? 0xFF09090A : 0xFFFAFAFA;
+        web.setBackgroundColor(nuit() ? 0xFF0B0B0C : 0xFFFFFFFF);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

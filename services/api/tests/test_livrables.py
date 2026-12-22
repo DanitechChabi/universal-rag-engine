@@ -101,3 +101,23 @@ def test_apercu_conforme_a_l_ecran():
         m = Material("Demande", answer, cits, forme, "Société Démo", "Daniel", datetime(2026, 12, 21, 10), "c1")
         got = json.loads(json.dumps(preview(m, view), ensure_ascii=False))
         assert got == expected[view], view
+
+
+def test_champs_a_completer_surlignes_sans_crochets():
+    """Le trou laissé par l'assistant se voit au premier coup d'œil, et jamais avec sa notation interne."""
+    answer = "# Bail\nMontant : [[à confirmer]] par mois [1].\n\n| Poste | Prix |\n|---|---|\n| Loyer | [[montant]] |"
+    for fmt, part, mark in (("pptx", "ppt/slides/slide2.xml", "a:highlight"), ("docx", "word/document.xml", "FFE9A3")):
+        with zipfile.ZipFile(io.BytesIO(FORMATS[fmt][0](_m(answer)))) as z:
+            folder = part.rsplit("/", 1)[0] + "/"
+            names = [n for n in z.namelist() if n.startswith(folder) and n.endswith(".xml")]
+            xml = "".join(z.read(n).decode() for n in names)
+            assert part in z.namelist() and "[[" not in xml and mark in xml and "à confirmer" in xml
+
+
+def test_word_a_la_charte_sans_bleu():
+    from docx import Document
+
+    doc = Document(io.BytesIO(FORMATS["docx"][0](_m("# Titre\nTexte.\n\n## Partie\n| a | b |\n|---|---|\n| 1 | 2 |"))))
+    assert {str(doc.styles[n].font.color.rgb) for n in ("Title", "Heading 1", "Heading 2", "Heading 3")} == {"0F0F11"}
+    tags = [e.tag.rsplit("}", 1)[-1] for e in doc.tables[0]._tbl.tblPr]
+    assert tags.index("tblBorders") < tags.index("tblLook")  # Word refuse un autre ordre

@@ -275,13 +275,6 @@ test("thème Encre et or : ruban vivant, pause retenue, heure dorée, mouvement 
   await expect(page.getByRole("button", { name: "Mettre le défilement en pause" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Mettre le défilement en pause" }).click();
   await expect(page.getByRole("button", { name: "Mettre le défilement en pause" })).toHaveAttribute("aria-pressed", "false");
-  // Heure dorée : la lumière de la page suit l'heure locale.
-  const sun = await page.evaluate(() => ({
-    x: document.documentElement.style.getPropertyValue("--sun-x"),
-    phase: document.documentElement.dataset.daylight,
-  }));
-  expect(sun.x).toMatch(/^\d+%$/);
-  expect(["aube", "jour", "soir", "nuit"]).toContain(sun.phase);
   // Mouvement réduit : le ruban s'immobilise en une rangée sage, sans bouton de pause.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => track.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
@@ -1290,7 +1283,7 @@ test("application Android : connexion, barre d'état, partage reçu, serveur dan
   await page.getByLabel("Mot de passe").fill(info().password);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page.getByLabel("Posez votre question…")).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __barres: string[] }).__barres.at(-1))).toBe("#f1eee7");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __barres: string[] }).__barres.at(-1))).toBe("#fafafa");
   await expect(page.locator(".install-banner")).toHaveCount(0); // déjà installée : pas d'invitation
 
   // Partage reçu d'une autre application : même page qu'au navigateur, puis vidé.

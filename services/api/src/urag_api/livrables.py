@@ -24,11 +24,11 @@ import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from .export import NOTE, readable
+from .export import INK, LINE, MARK, MUTED, NOTE, TINT, readable, word_document, word_mark, word_table
 
 CITE = re.compile(r"\s?\[(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\]")
 FIELD = re.compile(r"\[\[([^\[\]\n]{1,80})\]\]")
-INK, IVORY, GOLD, MUTED, LINE = "1C1A15", "F4F0E6", "E9B949", "6B6456", "E7E2D8"
+PAPER = "FFFFFF"
 PRODUCER = "Ragoria"
 CODE_WARNING = (
     "Code préparé automatiquement à partir des documents : Ragoria ne l'a pas exécuté. Relisez-le, complétez les "
@@ -332,8 +332,8 @@ def to_xlsx(m: Material) -> bytes:
     wb = Workbook()
     wb.remove(wb.active)
     used: set[str] = set()
-    head_font = Font(bold=True, color=IVORY)
-    head_fill = PatternFill("solid", fgColor=INK)
+    head_font = Font(bold=True, color=INK)
+    head_fill = PatternFill("solid", fgColor=TINT)
     thin = Side(style="thin", color=LINE)
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
     sources = m.sources
@@ -512,9 +512,10 @@ def to_pptx(m: Material) -> bytes:
     from pptx import Presentation
     from pptx.dml.color import RGBColor
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+    from pptx.oxml.ns import qn
     from pptx.util import Emu, Inches, Pt
 
-    ink, ivory, gold, muted = (RGBColor.from_string(c) for c in (INK, IVORY, GOLD, MUTED))
+    ink, paper, tint, muted = (RGBColor.from_string(c) for c in (INK, PAPER, TINT, MUTED))
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
     blank = prs.slide_layouts[6]
@@ -526,13 +527,25 @@ def to_pptx(m: Material) -> bytes:
         fill.solid()
         fill.fore_color.rgb = color
 
+    def write(p, text: str, size, color, bold=False) -> None:
+        """Texte d'un paragraphe, morceau par morceau : les champs à compléter sont surlignés, sans crochets."""
+        for k, piece in enumerate(FIELD.split(text)):
+            if not piece:
+                continue
+            run = p.add_run()
+            run.text = piece
+            run.font.size, run.font.bold, run.font.color.rgb = Pt(size), bold, color
+            if k % 2:  # la partie capturée par FIELD
+                mark = run._r.get_or_add_rPr().makeelement(qn("a:highlight"), {})
+                mark.append(mark.makeelement(qn("a:srgbClr"), {"val": MARK}))
+                run._r.rPr.find(qn("a:solidFill")).addnext(mark)
+
     def text_box(slide, left, top, width, height, text, size, color, bold=False, align=None):
         box = slide.shapes.add_textbox(left, top, width, height)
         frame = box.text_frame
         frame.word_wrap = True
         p = frame.paragraphs[0]
-        p.text = text
-        p.font.size, p.font.bold, p.font.color.rgb = Pt(size), bold, color
+        write(p, text, size, color, bold)
         if align:
             p.alignment = align
         return box
@@ -547,31 +560,31 @@ def to_pptx(m: Material) -> bytes:
 
     # Couverture.
     cover = prs.slides.add_slide(blank)
-    background(cover, ink)
-    bar = cover.shapes.add_shape(1, Inches(0.8), Inches(2.3), Inches(0.12), Inches(2.2))
+    background(cover, paper)
+    bar = cover.shapes.add_shape(1, Inches(0.8), Inches(2.3), Inches(0.04), Inches(2.6))
     bar.fill.solid()
-    bar.fill.fore_color.rgb = gold
+    bar.fill.fore_color.rgb = ink
     bar.line.fill.background()
     bar.shadow.inherit = False
-    text_box(cover, Inches(1.2), Inches(2.1), Inches(11), Inches(2), title, 40, ivory, bold=True)
+    text_box(cover, Inches(1.2), Inches(2.1), Inches(11), Inches(2), title, 40, ink, bold=True)
     text_box(
         cover, Inches(1.2), Inches(4.4), Inches(11), Inches(0.8),
-        f"{m.organization} · {m.produced:%d/%m/%Y}", 18, ivory,
+        f"{m.organization} · {m.produced:%d/%m/%Y}", 18, muted,
     )  # fmt: skip
     text_box(
         cover, Inches(1.2), Inches(6.5), Inches(11.5), Inches(0.5),
         f"Établi avec {PRODUCER} à partir des documents de l'organisation : vérifiez les sources citées.", 11,
-        RGBColor.from_string("A39B8B"),
+        muted,
     )  # fmt: skip
     notes(cover, [], "Fiche de traçabilité\n" + "\n".join(f"{k} : {v}" for k, v in traceability(m)))
 
     for s in slides:
         slide = prs.slides.add_slide(blank)
-        background(slide, RGBColor.from_string("FFFEFB"))
+        background(slide, paper)
         text_box(slide, Inches(0.7), Inches(0.45), Inches(11.9), Inches(1.0), cites(plain(s.title))[0], 30, ink, True)
-        rule = slide.shapes.add_shape(1, Inches(0.7), Inches(1.4), Inches(1.2), Emu(38100))
+        rule = slide.shapes.add_shape(1, Inches(0.7), Inches(1.4), Inches(11.9), Emu(9525))
         rule.fill.solid()
-        rule.fill.fore_color.rgb = gold
+        rule.fill.fore_color.rgb = RGBColor.from_string(LINE)
         rule.line.fill.background()
         rule.shadow.inherit = False
         top, height = Inches(1.75), Inches(4.7)
@@ -581,16 +594,11 @@ def to_pptx(m: Material) -> bytes:
             for r, row in enumerate(s.table):
                 for c, raw in enumerate(row):
                     cell = shape.table.cell(r, c)
-                    cell.text = cites(plain(raw))[0]
-                    for p in cell.text_frame.paragraphs:
-                        p.font.size = Pt(14 if rows <= 6 else 11)
-                        if r == 0:
-                            p.font.bold, p.font.color.rgb = True, ivory
+                    write(
+                        cell.text_frame.paragraphs[0], cites(plain(raw))[0], 14 if rows <= 6 else 11, ink, bold=r == 0
+                    )
                     cell.fill.solid()
-                    cell.fill.fore_color.rgb = ink if r == 0 else (ivory if r % 2 else RGBColor.from_string("FFFEFB"))
-                    if r:
-                        for p in cell.text_frame.paragraphs:
-                            p.font.color.rgb = ink
+                    cell.fill.fore_color.rgb = tint if r == 0 else paper
             top = top + Inches(0.45) * rows + Inches(0.25)
             height = max(Inches(0.5), Inches(6.5) - top)
         if s.bullets:
@@ -605,9 +613,8 @@ def to_pptx(m: Material) -> bytes:
             for k, (level, raw) in enumerate(s.bullets):
                 p = frame.paragraphs[0] if k == 0 else frame.add_paragraph()
                 text, _ = cites(plain(raw))
-                p.text = ("•  " if level == 0 else "–  ") + text
+                write(p, ("•  " if level == 0 else "–  ") + text, size - 3 * level, ink)
                 p.level = level
-                p.font.size, p.font.color.rgb = Pt(size - 3 * level), ink
                 p.space_after = Pt(10)
         if s.ranks:
             known = [r for r in s.ranks if r in sources]
@@ -622,7 +629,7 @@ def to_pptx(m: Material) -> bytes:
 
     if sources:
         slide = prs.slides.add_slide(blank)
-        background(slide, RGBColor.from_string("FFFEFB"))
+        background(slide, paper)
         text_box(slide, Inches(0.7), Inches(0.45), Inches(11.9), Inches(1.0), "Sources", 30, ink, True)
         box = slide.shapes.add_textbox(Inches(0.7), Inches(1.6), Inches(11.9), Inches(5.4))
         frame = box.text_frame
@@ -630,8 +637,7 @@ def to_pptx(m: Material) -> bytes:
         size = 16 if len(sources) <= 8 else 12
         for k, (rank, c) in enumerate(sorted(sources.items())):
             p = frame.paragraphs[0] if k == 0 else frame.add_paragraph()
-            p.text = f"[{rank}] {source_label(c)}"
-            p.font.size, p.font.color.rgb = Pt(size), ink
+            write(p, f"[{rank}] {source_label(c)}", size, ink)
             p.alignment = PP_ALIGN.LEFT
         notes(slide, sorted(sources))
 
@@ -684,28 +690,27 @@ def _slug(text: str, used: set[str]) -> str:
 
 
 SITE_CSS = """
-:root{--ink:#1C1A15;--paper:#FFFEFB;--ivory:#F4F0E6;--gold:#E9B949;--muted:#6B6456;--line:#E7E2D8}
+:root{--ink:#0F0F11;--paper:#FFFFFF;--tint:#F6F6F7;--mark:#FFE9A3;--muted:#5D5E66;--line:#E6E7EA}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
 background:var(--paper)}
-header.hero{background:var(--ink);color:var(--ivory);padding:72px 24px 56px}
+header.hero{padding:88px 24px 48px}
 .wrap{max-width:880px;margin:0 auto;padding:0 24px}
 .hero h1{font-size:clamp(30px,6vw,48px);line-height:1.1;margin:0 0 16px;letter-spacing:-.01em}
-.hero p{font-size:19px;opacity:.88;margin:0;max-width:680px}
-.hero .bar{width:56px;height:4px;background:var(--gold);margin-bottom:24px}
+.hero p{font-size:19px;color:var(--muted);margin:0;max-width:680px}
 nav{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--line);z-index:2}
 nav .wrap{display:flex;gap:18px;overflow-x:auto;padding:12px 24px;white-space:nowrap}
 nav a{color:var(--muted);text-decoration:none;font-size:15px}nav a:hover{color:var(--ink)}
 main section{padding:40px 0;border-bottom:1px solid var(--line)}
 h2{font-size:clamp(22px,4vw,30px);margin:0 0 14px}h3{font-size:20px;margin:24px 0 8px}
 table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px;display:block;overflow-x:auto}
-th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--ivory)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--tint)}
 sup a{color:var(--muted);text-decoration:none;font-size:12px;margin-left:1px}
-mark{background:#FCEFC7;padding:0 3px;border-radius:3px}
-code{background:var(--ivory);padding:1px 5px;border-radius:4px;font-size:.92em}
-pre{background:var(--ivory);padding:14px;border-radius:8px;overflow-x:auto}
+mark{background:var(--mark);padding:0 3px;border-radius:3px}
+code{background:var(--tint);padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:var(--tint);padding:14px;border-radius:8px;overflow-x:auto}
 .sources{font-size:15px}.sources li{margin:8px 0}.sources details{color:var(--muted)}
-.review{background:#FCEFC7;color:var(--ink);padding:10px 24px;font-size:14px;text-align:center}
+.review{background:var(--tint);color:var(--ink);padding:10px 24px;font-size:14px;text-align:center}
 footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
 """
 
@@ -871,11 +876,9 @@ def to_zip(m: Material) -> bytes:
 
 
 def to_docx(m: Material) -> bytes:
-    from docx import Document
-    from docx.enum.text import WD_COLOR_INDEX
     from docx.shared import Pt, RGBColor
 
-    doc = Document()
+    doc = word_document()
     sources = m.sources
     muted = RGBColor.from_string(MUTED)
 
@@ -888,8 +891,7 @@ def to_docx(m: Material) -> bytes:
             if piece.startswith("**") and piece.endswith("**"):
                 paragraph.add_run(plain(piece[2:-2])).bold = True
             elif FIELD.fullmatch(piece):
-                run = paragraph.add_run(piece[2:-2])
-                run.font.highlight_color = WD_COLOR_INDEX.YELLOW
+                word_mark(paragraph.add_run(piece[2:-2]))
             elif CITE.fullmatch(piece):
                 run = paragraph.add_run("[" + piece.strip()[1:-1].replace(" ", "") + "]")
                 run.font.superscript = True
@@ -907,7 +909,7 @@ def to_docx(m: Material) -> bytes:
                 runs(doc.add_paragraph(style="List Bullet" if level == 0 else "List Bullet 2"), text)
         elif b.kind == "table":
             table = doc.add_table(rows=len(b.rows), cols=len(b.rows[0]))
-            table.style = "Table Grid"
+            word_table(table)
             for r, row in enumerate(b.rows):
                 for c, raw in enumerate(row):
                     cell = table.cell(r, c)
@@ -916,6 +918,7 @@ def to_docx(m: Material) -> bytes:
                     if r == 0:
                         for run in cell.paragraphs[0].runs:
                             run.bold = True
+            doc.add_paragraph().paragraph_format.space_after = Pt(2)
         elif b.kind == "code":
             p = doc.add_paragraph(b.text)
             for run in p.runs:
