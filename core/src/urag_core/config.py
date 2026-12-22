@@ -96,6 +96,9 @@ class Settings(BaseSettings):
     connect_microsoft365_client_secret: SecretStr | None = None
     connect_google_drive_client_id: str | None = None
     connect_google_drive_client_secret: SecretStr | None = None
+    # Connexion en un clic (ADR-0096) : relais où Archivexa a déclaré ses applications chez Microsoft, Google,
+    # Dropbox, Notion et Slack. Vide : fonction éteinte, aucun appel ne part.
+    connect_relay: str = "https://ragoria.vercel.app"
 
     # Courriels automatiques (ADR-0075) : serveur SMTP de l'installation, utilisé quand l'organisation
     # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).

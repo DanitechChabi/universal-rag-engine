@@ -57,6 +57,7 @@ from urag_connectors_base import (
     SourceDocument,
     TransientError,
     UnsupportedError,
+    relais,
 )
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - adresse, pas un secret
@@ -185,6 +186,8 @@ class GoogleDriveConnector(BaseConnector):
         return f"{signing_input}.{_b64(signature)}"
 
     def _access_token(self) -> str:
+        if self.secrets.get("relais"):  # relié en un clic : jeton renouvelé par le relais (ADR-0096)
+            return relais.token(self)
         if self._token and self._token[1] > time.time() + 60:
             return self._token[0]
         if not self.oauth:

@@ -42,6 +42,9 @@ class AppState:
         return self.encoder_override or build_encoder(self.settings, api_onnx_threads(self.settings))
 
     def __post_init__(self) -> None:
+        from urag_connectors_base import relais
+
+        relais.configure(self.settings.connect_relay)  # connexion en un clic (ADR-0096)
         if self.secrets is not None:
             from urag_core.sources import configure_secrets
 

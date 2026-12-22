@@ -13,6 +13,8 @@ dependencies = [
     "urag-connector-slack",
     "urag-connector-mfiles",
     "urag-connector-imap",
+    "urag-connector-messagerie",
+    "urag-connector-dropbox",
     "urag-connector-webdav",
     "urag-api",
     "urag-worker",
@@ -30,7 +32,7 @@ dev = [
 ]
 
 [tool.uv.workspace]
-members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "connectors/microsoft365", "connectors/notion", "connectors/slack", "connectors/mfiles", "connectors/imap", "connectors/webdav", "services/api", "services/worker", "services/desktop"]
+members = ["core", "connectors/base", "connectors/local_files", "connectors/simulator", "connectors/google_drive", "connectors/microsoft365", "connectors/notion", "connectors/slack", "connectors/mfiles", "connectors/imap", "connectors/messagerie", "connectors/dropbox", "connectors/webdav", "services/api", "services/worker", "services/desktop"]
 
 [tool.uv.sources]
 urag-core = { workspace = true }
@@ -43,6 +45,8 @@ urag-connector-notion = { workspace = true }
 urag-connector-slack = { workspace = true }
 urag-connector-mfiles = { workspace = true }
 urag-connector-imap = { workspace = true }
+urag-connector-messagerie = { workspace = true }
+urag-connector-dropbox = { workspace = true }
 urag-connector-webdav = { workspace = true }
 urag-api = { workspace = true }
 urag-worker = { workspace = true }

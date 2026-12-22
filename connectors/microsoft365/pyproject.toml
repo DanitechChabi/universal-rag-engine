@@ -7,6 +7,7 @@ dependencies = ["urag-connectors-base", "httpx>=0.28"]
 
 [project.entry-points."urag.connectors"]
 microsoft365 = "urag_connector_microsoft365:Microsoft365Connector"
+onedrive = "urag_connector_microsoft365.personnel:OneDriveConnector"
 
 [build-system]
 requires = ["hatchling"]

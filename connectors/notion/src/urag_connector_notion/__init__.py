@@ -58,6 +58,7 @@ from urag_connectors_base import (
     SourceDocument,
     TransientError,
     UnsupportedError,
+    relais,
 )
 
 API = "https://api.notion.com/v1"
@@ -161,7 +162,8 @@ class NotionConnector(BaseConnector):
         url = f"{API}{path}"
         if not url.startswith(ORIGIN):
             raise ConnectorError("adresse hors de l'API Notion refusée")  # le jeton ne part jamais ailleurs
-        token = str(self.secrets.get("token") or "")
+        by_relay = bool(self.secrets.get("relais"))  # relié en un clic (ADR-0096)
+        token = relais.token(self) if by_relay else str(self.secrets.get("token") or "")
         if not token:
             raise AuthenticationError("jeton d'intégration Notion absent")
         headers = {"Authorization": f"Bearer {token}", "Notion-Version": VERSION, "Accept": "application/json"}
@@ -173,6 +175,10 @@ class NotionConnector(BaseConnector):
             except httpx.HTTPError as e:
                 raise TransientError(f"Notion injoignable : {e}") from e
             last = attempt == 3
+            if r.status_code == 401 and by_relay:
+                by_relay, token = False, relais.token(self, stale=token)  # jeton expiré : renouvelé une fois
+                headers["Authorization"] = f"Bearer {token}"
+                continue
             if r.status_code in (429, 529) and not last:
                 wait = r.headers.get("Retry-After", "")
                 if wait.isdigit() and int(wait) <= MAX_RETRY_AFTER:

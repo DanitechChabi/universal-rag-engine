@@ -1,0 +1,14 @@
+[project]
+name = "urag-connector-messagerie"
+version = "0.1.0"
+description = "Connecteurs Outlook et Gmail reliés en un clic, lecture seule"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "urag-connector-imap", "httpx>=0.28"]
+
+[project.entry-points."urag.connectors"]
+outlook = "urag_connector_messagerie:OutlookConnector"
+gmail = "urag_connector_messagerie:GmailConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

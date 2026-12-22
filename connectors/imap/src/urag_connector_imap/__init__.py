@@ -32,7 +32,6 @@ Configuration : ``address``, ``host`` (facultatif), ``port`` (993), ``login`` (l
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import imaplib
 import mimetypes
 import re
@@ -40,39 +39,45 @@ import socket
 import ssl
 import threading
 import time
-import unicodedata
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from email.utils import getaddresses, parsedate_to_datetime
+from email.utils import getaddresses
 from pathlib import Path
 from typing import Any, ClassVar
 
 from urag_connectors_base import (
     AccessDeniedError,
-    AccessEntry,
     AuthenticationError,
-    BaseConnector,
     BrowseItem,
     Capabilities,
     ChangeBatch,
     ConnectionReport,
     ConnectorError,
-    DocumentAccess,
     DocumentRef,
-    ExternalPrincipalRef,
     FetchedFile,
     NotFoundError,
-    PrincipalInfo,
-    PrincipalSnapshot,
     SourceDocument,
     TransientError,
     UnsupportedError,
 )
 from urag_connectors_base.net import is_hostname, resolve
 
+from .mails import (
+    IMAGES,
+    KEPT,
+    MAX_ATTACHMENT,
+    MAX_THREAD,
+    MSGID,
+    Mail,
+    MailConnector,
+    Thread,
+    clean_filename,
+    digest,
+    is_bulk,
+    parse_date,
+)  # fmt: skip
 from .protocol import (
-    Part,
     alternatives,
     decode_folder,
     decode_part,
@@ -82,25 +87,12 @@ from .protocol import (
     parse_fetch,
     tidy,
     walk,
-    without_quote,
 )
 from .providers import candidates, provider_for
 
 TIMEOUT_S = 40
 BATCH = 200  # messages par requête FETCH
-MAX_THREAD = 150  # messages lus dans une conversation (les plus récents)
-MAX_ATTACHMENT = 25 * 1024 * 1024
-MIN_IMAGE = 40_000  # en dessous : logo, pictogramme de signature
-KEPT = {".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".odt", ".md"}
-IMAGES = {".jpg", ".jpeg", ".png"}
-MONTHS = (
-    "janvier", "février", "mars", "avril", "mai", "juin",
-    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
-)  # fmt: skip
 HEADERS = "MESSAGE-ID IN-REPLY-TO REFERENCES SUBJECT FROM TO CC DATE LIST-UNSUBSCRIBE LIST-ID PRECEDENCE"
-ADDRESS = re.compile(r"^[^@\s\"<>]{1,64}@[^@\s\"<>]{1,253}$")
-MSGID = re.compile(r"<([^<>\s]{1,400})>")
-REPLY = re.compile(r"^\s*(?:(?:re|ref|rép|fwd?|tr|aw|wg)\s*(?:\[\d+\])?\s*:\s*)+", re.IGNORECASE)
 # Dossiers jamais lus : attributs normalisés (RFC 6154), puis noms courants quand le serveur n'en donne pas.
 SKIP_FLAGS = {"\\junk", "\\trash", "\\drafts", "\\flagged", "\\noselect", "\\nonexistent"}
 SKIP_NAMES = re.compile(
@@ -131,63 +123,25 @@ _pool_lock = threading.Lock()
 IDLE_S = 60
 
 
-def _hash(value: str) -> str:
-    return hashlib.sha256(value.encode()).hexdigest()
-
-
-def _date_label(d: datetime) -> str:
-    return f"{d.day}{'er' if d.day == 1 else ''} {MONTHS[d.month - 1]} {d.year}"
-
-
 def _quote(name: str) -> str:
     return '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def _filename(value: str) -> str:
-    value = unicodedata.normalize("NFC", value).replace("\\", "/").rsplit("/", 1)[-1]
-    return re.sub(r"\s+", " ", re.sub(r'[\x00-\x1f\x7f:*?"<>|]', "", value)).strip(" .")
-
-
-@dataclass
-class _Mail:
-    key: str  # Message-ID, ou empreinte des en-têtes s'il manque
-    place: tuple[str, int, int]  # dossier, UIDVALIDITY, UID
-    subject: str
-    sender: tuple[str, str]  # nom, adresse
-    recipients: list[tuple[str, str]]
-    date: datetime
-    parents: list[str]
-    bulk: bool
-    files: list[Part]
-
-
-@dataclass
-class _Thread:
-    id: str
-    mails: list[_Mail]
-
-
 @dataclass
 class _Scan:
-    threads: dict[str, _Thread] = field(default_factory=dict)
+    threads: dict[str, Thread] = field(default_factory=dict)
     folders: list[str] = field(default_factory=list)
     messages: int = 0
     skipped_bulk: int = 0
     truncated: bool = False
 
 
-class ImapConnector(BaseConnector):
+class ImapConnector(MailConnector):
     kind: ClassVar[str] = "imap"
     capabilities: ClassVar[Capabilities] = Capabilities(incremental=False, access=True, browse=True)
 
     def __init__(self, config, secrets=None) -> None:
         super().__init__(config, secrets)
-        self.address = str(config.get("address") or "").strip().lower()
-        if not ADDRESS.match(self.address):
-            raise UnsupportedError("adresse électronique invalide")
-        self.mode = str(config.get("mode") or "shared")
-        if self.mode not in ("shared", "personal"):
-            raise UnsupportedError("mode inconnu (shared ou personal)")
         self.provider = provider_for(self.address)
         self.host = str(config.get("host") or "").strip().lower().rstrip(".")
         if self.host and not is_hostname(self.host):
@@ -198,11 +152,8 @@ class ImapConnector(BaseConnector):
         if not 1 <= self.port <= 65535 or self.port == 143:
             raise UnsupportedError("port refusé : la connexion doit être chiffrée (993)")
         self.login = str(config.get("login") or "").strip() or self.address
+        self.own.add(self.login.lower())
         self.folders = [str(f) for f in config.get("folders") or [] if str(f).strip()]
-        self.days = max(1, min(int(config.get("days") or 365), 3650))
-        self.max_messages = max(1, min(int(config.get("max_messages") or 10_000), 50_000))
-        self.attachments = bool(config.get("attachments", True))
-        self.newsletters = bool(config.get("newsletters", False))
         self.public_only = bool(config.get("public_only", self.mode == "personal"))
         self._imap: imaplib.IMAP4 | None = None
         self._selected: tuple[str, int] | None = None
@@ -211,7 +162,7 @@ class ImapConnector(BaseConnector):
     # ------------------------------------------------------------------ connexion
 
     def _pool_key(self) -> str:
-        return _hash(
+        return digest(
             "\0".join([self.address, self.login, self.host, str(self.port), str(self.secrets.get("password"))])
         )
 
@@ -374,7 +325,7 @@ class ImapConnector(BaseConnector):
         since = datetime.now(UTC) - timedelta(days=self.days)
         months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
         criteria = f"SINCE {since.day}-{months[since.month - 1]}-{since.year} UNDELETED UNDRAFT"
-        mails: dict[str, _Mail] = {}
+        mails: dict[str, Mail] = {}
         for folder in self._useful_folders():
             try:
                 validity = self._select(folder)
@@ -406,7 +357,7 @@ class ImapConnector(BaseConnector):
         self._scan = scan
         return scan
 
-    def _mail(self, row: dict[str, Any], folder: str, validity: int) -> _Mail | None:
+    def _mail(self, row: dict[str, Any], folder: str, validity: int) -> Mail | None:
         uid, raw = row.get("UID"), row.get("BODY[HEADER]")
         if not uid or not isinstance(raw, bytes):
             return None
@@ -418,9 +369,9 @@ class ImapConnector(BaseConnector):
         people = [(decode_words(n), a.lower()) for n, a in getaddresses([headers.get("from", "")]) if a]
         own = MSGID.findall(headers.get("message-id", ""))
         parents = MSGID.findall(headers.get("references", "")) + MSGID.findall(headers.get("in-reply-to", ""))
-        date = _parse_date(headers.get("date")) or _internal_date(row.get("INTERNALDATE"))
-        return _Mail(
-            key=own[0] if own else "sans-id-" + _hash(raw.decode("utf-8", "replace"))[:32],
+        date = parse_date(headers.get("date")) or _internal_date(row.get("INTERNALDATE"))
+        return Mail(
+            key=own[0] if own else "sans-id-" + digest(raw.decode("utf-8", "replace"))[:32],
             place=(folder, validity, int(uid)),
             subject=decode_words(headers.get("subject", "")),
             sender=people[0] if people else ("", ""),
@@ -431,68 +382,14 @@ class ImapConnector(BaseConnector):
             ],
             date=date,
             parents=parents[-50:],
-            bulk=bool(headers.get("list-unsubscribe") or headers.get("list-id"))
-            or headers.get("precedence", "").lower() in ("bulk", "list", "junk"),
+            bulk=is_bulk(headers),
             files=[p for p in walk(row.get("BODYSTRUCTURE")) if self._keep(p)] if self.attachments else [],
         )
 
-    @staticmethod
-    def _keep(p: Part) -> bool:
-        if not p.filename or p.size > MAX_ATTACHMENT * 4 // 3:
-            return False
-        ext = Path(_filename(p.filename)).suffix.lower()
-        if ext in KEPT:
-            return True
-        # Image : gardée si c'est une vraie pièce jointe, pas le logo d'une signature.
-        return ext in IMAGES and p.size >= MIN_IMAGE and not (p.disposition == "inline" and p.content_id)
-
-    @staticmethod
-    def _threads(mails: dict[str, _Mail]) -> list[_Thread]:
-        root: dict[str, str] = {}
-
-        def find(k: str) -> str:
-            while root.setdefault(k, k) != k:
-                root[k] = root[root[k]]
-                k = root[k]
-            return k
-
-        for mail in mails.values():
-            for parent in mail.parents:
-                a, b = find(mail.key), find(parent)
-                if a != b:
-                    root[a] = b
-        groups: dict[str, list[_Mail]] = {}
-        for mail in mails.values():
-            groups.setdefault(find(mail.key), []).append(mail)
-        threads = []
-        for group in groups.values():
-            group.sort(key=lambda m: (m.date, m.place[2]))
-            # Identifiant stable : le premier message cité par la conversation, même s'il n'est plus dans la
-            # période lue ; le document garde donc son identité quand l'échange vieillit.
-            first = next((m.parents[0] for m in group if m.parents), None) or group[0].key
-            threads.append(_Thread(_hash(first)[:32], group))
-        threads.sort(key=lambda t: t.mails[-1].date, reverse=True)
-        return threads
-
-    def _mine(self, mail: _Mail) -> bool:
-        return mail.sender[1] in (self.address, self.login.lower())
-
-    def _is_noise(self, thread: _Thread) -> bool:
-        return all(m.bulk and not m.files for m in thread.mails) and not any(self._mine(m) for m in thread.mails)
-
     # ------------------------------------------------------------------ documents
 
-    def _title(self, thread: _Thread) -> str:
-        subject = next((REPLY.sub("", m.subject).strip() for m in thread.mails if m.subject), "")
-        return subject or f"Message de {self._name(thread.mails[0])}"
-
-    def _name(self, mail: _Mail) -> str:
-        if self._mine(mail):
-            return "Vous" if self.mode == "personal" else self.address
-        return mail.sender[0] or mail.sender[1] or "Expéditeur inconnu"
-
     @staticmethod
-    def _places(mails: list[_Mail]) -> str:
+    def _places(mails: list[Mail]) -> str:
         """Où relire les messages : gardé dans la version, car l'indexation rouvre le connecteur par document."""
         by_folder: dict[tuple[str, int], list[int]] = {}
         for m in mails[-MAX_THREAD:]:
@@ -501,50 +398,15 @@ class ImapConnector(BaseConnector):
 
     def list_documents(self) -> Iterator[SourceDocument]:
         for thread in self.scan().threads.values():
-            title, last = self._title(thread), thread.mails[-1]
             keys = "\n".join(m.key for m in thread.mails)
-            folder = decode_folder(last.place[0])
-            meta = {"correspondants": sorted({m.sender[1] for m in thread.mails if m.sender[1]})[:20]}
-            yield SourceDocument(
-                ref=DocumentRef(f"c:{thread.id}", f"{_hash(keys)[:16]}\n{self._places(thread.mails)}"),
-                title=title,
-                filename=f"{_filename(title)[:120] or 'conversation'}.md",
-                extension="md",
-                mime_type="text/markdown",
-                created_at=thread.mails[0].date,
-                modified_at=last.date,
-                author=thread.mails[0].sender[0] or thread.mails[0].sender[1] or None,
-                doc_class="Courriel",
-                location=f"Courriels › {folder}",
-                source_metadata=meta,
-            )
-            seen: set[tuple[str, int]] = set()
-            for mail in thread.mails:
-                for part in mail.files:
-                    name = _filename(part.filename or "") or "piece-jointe"
-                    if (name, part.size) in seen:
-                        continue  # même fichier renvoyé dans la conversation
-                    seen.add((name, part.size))
-                    ext = Path(name).suffix.lower()
-                    yield SourceDocument(
-                        ref=DocumentRef(
-                            f"p:{_hash(mail.key)[:32]}:{part.number}",
-                            f"{part.size}\n{self._places([mail])}",
-                        ),
-                        title=f"{Path(name).stem} — de {self._name(mail)}, {_date_label(mail.date)}",
-                        filename=name,
-                        extension=ext.lstrip("."),
-                        mime_type=mimetypes.guess_type(name)[0],
-                        size_bytes=part.size * 3 // 4 if part.encoding == "base64" else part.size,
-                        created_at=mail.date,
-                        modified_at=mail.date,
-                        author=mail.sender[0] or mail.sender[1] or None,
-                        doc_class="Pièce jointe",
-                        location=f"Courriels › {title}",
-                        source_metadata={"courriel": title, "expediteur": mail.sender[1]},
-                    )
+            folder = decode_folder(thread.mails[-1].place[0])
+            version = f"{digest(keys)[:16]}\n{self._places(thread.mails)}"
+            yield self._conversation(thread, version, f"Courriels › {folder}", {})
+            for mail, part, name in self._files(thread):
+                ref = DocumentRef(f"p:{digest(mail.key)[:32]}:{part.number}", f"{part.size}\n{self._places([mail])}")
+                yield self._attachment(thread, mail, part, name, ref)
 
-    def _reload(self, version: str | None) -> list[tuple[_Mail, Any]]:
+    def _reload(self, version: str | None) -> list[tuple[Mail, Any]]:
         """Relit les messages d'un document à partir de sa version (dossier, UIDVALIDITY, UID)."""
         found = []
         for line in (version or "").split("\n")[1:]:
@@ -564,7 +426,7 @@ class ImapConnector(BaseConnector):
         found.sort(key=lambda x: (x[0].date, x[0].place[2]))
         return found
 
-    def _section(self, mail: _Mail, number: str) -> bytes:
+    def _section(self, mail: Mail, number: str) -> bytes:
         self._select(mail.place[0])
         rows = parse_fetch(self._command("uid", "FETCH", str(mail.place[2]), f"(UID BODY.PEEK[{number}])"))
         for row in rows:
@@ -573,7 +435,7 @@ class ImapConnector(BaseConnector):
                 return value
         return b""
 
-    def _text(self, mail: _Mail, structure: Any) -> str:
+    def _text(self, mail: Mail, structure: Any) -> str:
         pieces = []
         for plain, html in alternatives(structure):
             text = ""
@@ -600,52 +462,27 @@ class ImapConnector(BaseConnector):
         if kind == "p":
             return self._fetch_attachment(rest, mails, dest_dir)
         dest = dest_dir / "conversation.md"
-        dest.write_text(self._render(mails), encoding="utf-8")
+        structures = {id(m): structure for m, structure in mails}
+        text = self._render([m for m, _ in mails], lambda m: self._text(m, structures[id(m)]))
+        dest.write_text(text, encoding="utf-8")
         return FetchedFile(dest, "text/markdown", dest.stat().st_size)
 
-    def _fetch_attachment(self, rest: str, mails: list[tuple[_Mail, Any]], dest_dir: Path) -> FetchedFile:
+    def _fetch_attachment(self, rest: str, mails: list[tuple[Mail, Any]], dest_dir: Path) -> FetchedFile:
         key, _, number = rest.partition(":")
         for mail, structure in mails:
             part = next((p for p in walk(structure) if p.number == number), None)
-            if part is None or _hash(mail.key)[:32] != key:
+            if part is None or digest(mail.key)[:32] != key:
                 continue
             content = decode_part(self._section(mail, number), part.encoding)
             if not content:
                 break
             if len(content) > MAX_ATTACHMENT:
                 raise UnsupportedError("pièce jointe trop volumineuse")
-            ext = Path(_filename(part.filename or "")).suffix.lower()
+            ext = Path(clean_filename(part.filename or "")).suffix.lower()
             dest = dest_dir / f"piece{ext if ext in KEPT | IMAGES else '.bin'}"
             dest.write_bytes(content)
             return FetchedFile(dest, mimetypes.guess_type(dest.name)[0], len(content))
         raise NotFoundError(rest)
-
-    def _render(self, mails: list[tuple[_Mail, Any]]) -> str:
-        only = [m for m, _ in mails]
-        thread = _Thread("", only)
-        present = {m.key for m in only}
-        out = [f"# {self._title(thread)}"]
-        last = only[-1]
-        when = _date_label(last.date)
-        if self._mine(last):
-            out.append(f"Dernier message : envoyé par {self._name(last)} le {when}.")
-        elif not last.bulk:
-            who = "vous n'avez pas encore répondu" if self.mode == "personal" else "pas encore de réponse"
-            out.append(f"Dernier message : reçu de {self._name(last)} le {when} ; {who}.")
-        for mail, structure in mails:
-            text = self._text(mail, structure)
-            if any(p in present for p in mail.parents):
-                text = without_quote(text)
-            to = ", ".join(n or a for n, a in mail.recipients[:6])
-            out.append(f"## {self._name(mail)}, le {_date_label(mail.date)} à {mail.date:%H:%M}")
-            if to:
-                out.append(f"À : {to}")
-            # Un message ne doit pas créer de titres dans le document.
-            out.append(re.sub(r"^#", r"\\#", text, flags=re.MULTILINE) or "(message sans texte)")
-            names = [_filename(p.filename or "") for p in mail.files]
-            if names:
-                out.append("Pièces jointes : " + ", ".join(names))
-        return "\n\n".join(out) + "\n"
 
     def list_changes(self, cursor) -> ChangeBatch:
         raise UnsupportedError("une boîte mail n'a pas de journal de changements commun : comparaison complète")
@@ -683,24 +520,6 @@ class ImapConnector(BaseConnector):
             "tronque": scan.truncated,
         }
 
-    # ------------------------------------------------------------------ droits
-
-    def _account(self) -> ExternalPrincipalRef:
-        return ExternalPrincipalRef("user", self.address)
-
-    def list_principals(self) -> PrincipalSnapshot:
-        if self.mode != "personal":
-            return PrincipalSnapshot()
-        me = self._account()
-        return PrincipalSnapshot((me,), (), {me: PrincipalInfo(self.address, self.address, self.address)})
-
-    def get_access(self, refs: Sequence[DocumentRef]) -> list[DocumentAccess]:
-        if self.mode == "personal":
-            entry, raw = AccessEntry(self._account()), {"compte": self.address}
-        else:
-            entry, raw = AccessEntry("space"), {"regle": "boîte partagée : membres de l'espace"}
-        return [DocumentAccess(r, (entry,), True, None, raw) for r in refs]
-
 
 # ------------------------------------------------------------------ outils
 
@@ -715,21 +534,6 @@ def _header(raw: bytes) -> str:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw.decode("cp1252", "replace")
-
-
-def _aware(d: datetime) -> datetime:
-    return d if d.tzinfo else d.replace(tzinfo=UTC)
-
-
-def _parse_date(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        d = _aware(parsedate_to_datetime(value))
-    except (TypeError, ValueError):
-        return None
-    # Date d'en-tête farfelue (horloge fausse) : celle du serveur est préférée.
-    return d if datetime(1990, 1, 1, tzinfo=UTC) < d < datetime.now(UTC) + timedelta(days=2) else None
 
 
 def _internal_date(raw: Any) -> datetime:

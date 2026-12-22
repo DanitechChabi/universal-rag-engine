@@ -60,6 +60,7 @@ class SyncReport:
     mode: str = "full"
     batches: int = 0  # lots de changements appliqués (synchronisation incrémentale)
     principals: int = 0  # identités externes (utilisateurs et groupes) synchronisées
+    remaining: int = 0  # conversations anciennes pas encore lues : la suite arrive au passage suivant
     deferred: int = 0  # restés chez un service en ligne, jamais lus : ignorés tant qu'ils n'ont pas été téléchargés
     waiting: str | None = None  # emplacement absent ou vide : rien n'a été retiré
     link_proposals: int = 0  # correspondances proposées, à confirmer par un administrateur
@@ -272,6 +273,25 @@ class IngestionService:
         lines = sorted(f"{d.ref.external_id}|{d.ref.version}|{d.deferred}" for d in documents)
         return hashlib.sha256("\n".join([json.dumps(abilities), *lines]).encode()).hexdigest()
 
+    def _known(self, conn: Connection, source_id: uuid.UUID) -> dict[str, Any]:
+        """Documents présents de la source. ``healthy`` : lu, écarté, ou lecture déjà en file ; un document en échec
+        ou d'un traitement dépassé est redonné en entier par le connecteur, pour être repris."""
+        from urag_connectors_base import Known
+
+        rows = conn.execute(
+            text("""
+            SELECT d.external_id, d.source_version, d.source_metadata, (
+                d.excluded OR d.status = 'excluded'
+                OR (d.status IN ('indexed', 'indexed_with_warning') AND coalesce(v.pipeline_version >= :p, false)
+                    AND NOT (d.status = 'indexed_with_warning' AND v.ocr_engine IS NULL AND :ocr))
+                OR EXISTS (SELECT 1 FROM jobs j WHERE j.dedup_key = 'ingest:' || d.id
+                           AND j.status IN ('queued', 'running'))) AS healthy
+            FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
+            WHERE d.source_id = :s AND d.deleted_at IS NULL"""),
+            {"s": source_id, "p": PIPELINE_VERSION, "ocr": self.ocr is not None},
+        )
+        return {r.external_id: Known(r.source_version, dict(r.source_metadata or {}), r.healthy) for r in rows}
+
     EMPTY_GRACE = timedelta(hours=24)
 
     def _emptied(self, conn: Connection, source: Any) -> str | None:
@@ -305,7 +325,13 @@ class IngestionService:
         with connector:
             head = connector.current_cursor() if incremental else None
             principals = connector.list_principals() if connector.capabilities.access else None
+            if connector.economical:
+                with self.db.org(org_id) as conn:
+                    connector.known = self._known(conn, source_id)
+                    memory = conn.execute(text("SELECT sync_cursor FROM sources WHERE id = :s"), {"s": source_id})
+                    connector.memory = dict(memory.scalar() or {})
             documents = list(connector.list_documents())
+            report.remaining = connector.remaining
             listing = self._listing(source, documents) if source.kind in FILE_SHARES else None
             if listing is not None and listing == known:
                 report.mode, report.seen, report.unchanged = "quick", len(documents), len(documents)
@@ -335,6 +361,9 @@ class IngestionService:
             for doc in documents:
                 report.seen += 1
                 seen.append(doc.ref.external_id)
+                if doc.same:
+                    report.unchanged += 1
+                    continue
                 self._upsert(conn, org_id, source, profile, doc, accesses[doc.ref.external_id], external_ids, report)
 
             # Disparus de la source : retirés de l'index (jamais supprimés de la source).
@@ -353,6 +382,8 @@ class IngestionService:
                 self.vectors.delete_where(profile.collection, org_id, "document_id", doc_id)
             report.deleted = len(gone)
             mark = head if incremental else {"empreinte": listing} if listing else None
+            if connector.economical:
+                mark = connector.memory
             self._finish_sync(conn, source_id, report, mark)
         return report
 

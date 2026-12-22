@@ -74,6 +74,17 @@ class SourceDocument:
     content_hash: str | None = None
     # Contenu resté chez un service en ligne : gardé s'il est déjà connu, sinon ignoré (jamais téléchargé d'office).
     deferred: bool = False
+    # Déjà connu et inchangé (``known``) : gardé tel quel, sans relire ses détails chez le service.
+    same: bool = False
+
+
+@dataclass(frozen=True)
+class Known:
+    """Ce que le cœur sait déjà d'un document de la source : sa version et les métadonnées du connecteur."""
+
+    version: str | None
+    source_metadata: dict[str, JsonValue] = field(default_factory=dict)
+    healthy: bool = True  # lu, ou lecture déjà en file ; sinon à redonner en entier pour être repris
 
 
 @dataclass(frozen=True)
@@ -181,10 +192,18 @@ class BaseConnector:
 
     kind: ClassVar[str] = "base"
     capabilities: ClassVar[Capabilities] = Capabilities()
+    # Service en ligne qui compte chaque demande : le cœur donne avant la liste ce qu'il connaît déjà
+    # (``known``) et un carnet propre au connecteur (``memory``, rendu à la synchronisation suivante). Le
+    # connecteur ne demande alors que les détails nouveaux, les plus récents d'abord, et annonce dans
+    # ``remaining`` ce qu'il reste à lire : le cœur relance une synchronisation dans la foulée.
+    economical: ClassVar[bool] = False
 
     def __init__(self, config: dict[str, JsonValue], secrets: dict[str, str] | None = None) -> None:
         self.config = config
         self.secrets = secrets or {}
+        self.known: dict[str, Known] = {}
+        self.memory: dict[str, Any] = {}
+        self.remaining = 0
         # Posé par le cœur (``open_connector``) : ``refresh_secrets(update)`` relit les identifiants
         # enregistrés sous un verrou propre à la source, applique ``update(actuels) -> nouveaux`` et
         # enregistre le résultat *avant* de le rendre, dans sa propre transaction. Sert aux jetons de
@@ -258,6 +277,7 @@ __all__ = [
     "DocumentRef",
     "ExternalPrincipalRef",
     "FetchedFile",
+    "Known",
     "NotFoundError",
     "PrincipalInfo",
     "PrincipalSnapshot",

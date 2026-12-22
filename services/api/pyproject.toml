@@ -16,6 +16,8 @@ dependencies = [
     "urag-connector-slack",
     "urag-connector-mfiles",
     "urag-connector-imap",
+    "urag-connector-messagerie",
+    "urag-connector-dropbox",
     "urag-connector-webdav",
     "urag-connector-local-files",
 ]

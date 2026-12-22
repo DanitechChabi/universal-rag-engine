@@ -16,12 +16,12 @@ import uuid
 from pathlib import Path
 
 from sqlalchemy import text
-from urag_connectors_base import AuthenticationError, AwayError, TransientError
+from urag_connectors_base import AuthenticationError, AwayError, TransientError, relais
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
 from urag_core.ingestion import IngestionService
-from urag_core.jobs import Job, complete, fail, new_worker_name, requeue_stale, take
+from urag_core.jobs import Job, complete, enqueue, fail, new_worker_name, requeue_stale, take
 from urag_core.storage import Database, VectorStore
 
 log = logging.getLogger("urag.worker")
@@ -34,13 +34,15 @@ class Worker:
         self.name = name or new_worker_name()
         self._stop = False
 
-    def handle(self, job: Job) -> None:
+    def handle(self, job: Job) -> object | None:
+        """Exécute une tâche ; rend le compte rendu d'une synchronisation."""
         payload = job.payload
         if job.kind == "sync_source":
             report = self.ingestion.sync_source(
                 job.org_id, uuid.UUID(payload["source_id"]), payload.get("mode", "auto")
             )
             log.info("synchronisation %s : %s", payload["source_id"], report)
+            return report
         elif job.kind == "ingest_document":
             report = self.ingestion.ingest_document(job.org_id, uuid.UUID(payload["document_id"]))
             log.info("document %s : %s", payload["document_id"], report.status)
@@ -49,6 +51,7 @@ class Worker:
             log.info("document %s : %s passage(s) remis dans l'index", payload["document_id"], n)
         else:
             raise ValueError(f"type de tâche inconnu : {job.kind}")
+        return None
 
     def stop(self) -> None:
         self._stop = True
@@ -65,7 +68,7 @@ class Worker:
                 if job is None:
                     break
                 try:
-                    self.handle(job)
+                    report = self.handle(job)
                 except AuthenticationError as e:
                     with self.db.org(org_id) as conn:
                         fail(conn, job, f"authentification refusée : {e}", retryable=False)
@@ -95,6 +98,11 @@ class Worker:
                 else:
                     with self.db.org(org_id) as conn:
                         complete(conn, job.id)
+                        if report is not None and getattr(report, "remaining", 0):
+                            # Boîte en ligne lue par passages (ADR-0096) : ce qui vient d'être trouvé est d'abord
+                            # indexé (priorité 50), puis les messages plus anciens sont demandés.
+                            enqueue(conn, org_id, "sync_source", {**job.payload, "mode": "full"},
+                                    dedup_key=f"sync:{job.payload['source_id']}", priority=60)  # fmt: skip
                 done += 1
         return done
 
@@ -171,8 +179,6 @@ class Worker:
 
     def schedule_syncs(self) -> int:
         """Synchronisations planifiées (ADR-0032) : incrémentale à intervalle, contrôle complet quotidien."""
-        from urag_core.jobs import enqueue
-
         with self.db.anonymous() as conn:
             due = conn.execute(text("SELECT * FROM urag_sources_due()")).all()
         queued = 0
@@ -208,6 +214,7 @@ class Worker:
 
 def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
     box = None
+    relais.configure(settings.connect_relay)  # jetons des comptes reliés en un clic (ADR-0096)
     if settings.master_key_file is not None:
         from urag_core.security import SecretBox, load_master_key
         from urag_core.sources import configure_secrets

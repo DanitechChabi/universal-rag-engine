@@ -477,10 +477,23 @@ def _notion_connect(client_id: str, secret: str, code: str, back: str) -> dict:
             if r.status_code != 200:
                 raise Refused("refused" if r.status_code in (400, 401) else "error")
             tokens = r.json()
-            token = tokens.get("access_token")
-            if not token:
-                raise Refused("error")
-            auth = {**headers, "Authorization": f"Bearer {token}"}
+    except (httpx.HTTPError, ValueError) as e:
+        raise Refused("error") from e
+    token = str(tokens.get("access_token") or "")
+    refresh = {"refresh_token": tokens["refresh_token"]} if tokens.get("refresh_token") else {}
+    return _notion_found(tokens, {"token": token, **refresh})
+
+
+def _notion_found(tokens: dict, kept: dict) -> dict:
+    """Pages que la personne a choisies dans la fenêtre de Notion ; ``kept`` : identifiants à garder."""
+    n = _notion()
+    token = tokens.get("access_token")
+    if not token:
+        raise Refused("error")
+    auth = {"Notion-Version": n.VERSION, "Content-Type": "application/json", "Accept": "application/json",
+            "Authorization": f"Bearer {token}"}  # fmt: skip
+    try:
+        with _client(n.TRANSPORT) as client:
             pages: list[dict] = []
             cursor = None
             while len(pages) < 5000:
@@ -509,10 +522,7 @@ def _notion_connect(client_id: str, secret: str, code: str, back: str) -> dict:
         "key": workspace,
         "name": f"Notion · {tokens.get('workspace_name') or 'espace de travail'}",
         "config": {"root_pages": roots},
-        "secrets": {
-            "token": token,
-            **({"refresh_token": tokens["refresh_token"]} if tokens.get("refresh_token") else {}),
-        },
+        "secrets": kept,
         "summary": {"pages": len(roots)},
     }
 
@@ -525,15 +535,24 @@ def _slack_connect(client_id: str, secret: str, code: str, back: str) -> dict:
             r = client.post(f"{sl.API}oauth.v2.access", data={"code": code, "redirect_uri": back},
                             headers={"Authorization": f"Basic {basic}", "Accept": "application/json"})  # fmt: skip
             tokens = r.json() if r.status_code == 200 else {}
-            if not tokens.get("ok"):
-                raise Refused("refused" if r.status_code in (200, 400, 401) else "error")
-            token = str(tokens.get("access_token") or "")
-            team = tokens.get("team") or {}
-            granted = set(str(tokens.get("scope") or "").split(","))
-            if not token.startswith("xoxb-") or not team.get("id"):
-                raise Refused("error")
-            if not set(sl.SCOPES) <= granted:
-                raise Refused("scope")
+    except (httpx.HTTPError, ValueError) as e:
+        raise Refused("error") from e
+    if not tokens.get("ok"):
+        raise Refused("refused" if r.status_code in (200, 400, 401) else "error")
+    return _slack_found(tokens)
+
+
+def _slack_found(tokens: dict) -> dict:
+    sl = _slack()
+    token = str(tokens.get("access_token") or "")
+    team = tokens.get("team") or {}
+    granted = set(str(tokens.get("scope") or "").split(","))
+    if not token.startswith("xoxb-") or not team.get("id"):
+        raise Refused("error")
+    if not set(sl.SCOPES) <= granted:
+        raise Refused("scope")
+    try:
+        with _client(sl.TRANSPORT) as client:
             # Canaux déjà rejoints : seulement pour le dire à l'administrateur (jamais bloquant).
             listing = client.get(f"{sl.API}conversations.list", headers={"Authorization": f"Bearer {token}"},
                                  params={"types": "public_channel,private_channel", "exclude_archived": "true",
@@ -605,8 +624,6 @@ def _m365_connect(client_id: str, secret: str, tenant: str) -> dict:
 
 
 def _google_connect(state: AppState, client_id: str, secret: str, code: str, back: str, verifier: str) -> dict:
-    g = _google()
-    needed = (g.SCOPE_DRIVE, g.SCOPE_USERS, g.SCOPE_GROUPS, g.SCOPE_MEMBERS)
     try:
         with _client(state.oauth_transport) as client:
             r = client.post(
@@ -624,9 +641,19 @@ def _google_connect(state: AppState, client_id: str, secret: str, code: str, bac
             if r.status_code != 200:
                 raise Refused("refused")
             tokens = r.json()
-            granted = set(str(tokens.get("scope", "")).split())
-            if not tokens.get("refresh_token") or not set(needed) <= granted:
-                raise Refused("scope")
+    except (httpx.HTTPError, ValueError) as e:
+        raise Refused("error") from e
+    kept = {"client_id": client_id, "client_secret": secret, "refresh_token": tokens.get("refresh_token")}
+    return _google_found(state.oauth_transport, tokens, kept)
+
+
+def _google_found(transport, tokens: dict, kept: dict) -> dict:
+    g = _google()
+    needed = {g.SCOPE_DRIVE, g.SCOPE_USERS, g.SCOPE_GROUPS, g.SCOPE_MEMBERS}
+    if not tokens.get("refresh_token") or not needed <= set(str(tokens.get("scope", "")).split()):
+        raise Refused("scope")
+    try:
+        with _client(transport) as client:
             info = client.get(oauth.PROVIDERS["google"]["userinfo"],
                               headers={"Authorization": f"Bearer {tokens['access_token']}",
                                        "Accept": "application/json"}).raise_for_status().json()  # fmt: skip
@@ -640,14 +667,20 @@ def _google_connect(state: AppState, client_id: str, secret: str, code: str, bac
         "key": domain,
         "name": f"Google Drive · {domain}",
         "config": {"mode": "workspace", "auth": "oauth", "admin_email": email},
-        "secrets": {
-            "client_id": client_id,
-            "client_secret": secret,
-            "refresh_token": tokens["refresh_token"],
-            "account_email": email,
-        },  # fmt: skip
+        "secrets": {**kept, "account_email": email},
         "summary": {"account": email},
     }
+
+
+def found_by_relay(service: str, kept: dict, received: dict) -> dict:
+    """Espace de travail relié par l'application d'Archivexa (ADR-0096) : même découverte que les nôtres."""
+    if service == "notion":
+        return _notion_found(received, kept)
+    if service == "slack":  # jeton de robot sans expiration : le connecteur le lit tel quel
+        return _slack_found(received)
+    from . import connexion
+
+    return _google_found(connexion.TRANSPORT, received, kept)
 
 
 def _save(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, kind: str, found: dict) -> tuple[str, bool]:

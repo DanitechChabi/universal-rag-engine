@@ -78,7 +78,7 @@ class ImapHarness(Harness):
         return connector(self.f)
 
     def external_id(self, name: str) -> str:
-        return f"c:{imap._hash(self.ids.get(name, '<absent>').strip('<>'))[:32]}"
+        return f"c:{imap.digest(self.ids.get(name, '<absent>').strip('<>'))[:32]}"
 
     def modify(self, name: str, text: str) -> None:
         _, uid = self.f.message("Koffi <koffi@x.test>", f"Re: {name}", text, reply_to=self.ids[name], days_ago=0.5)

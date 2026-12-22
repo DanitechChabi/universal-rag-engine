@@ -1,4 +1,5 @@
-"""Comptes connectés par chacun : sa boîte mail, son Nextcloud (ADR-0092).
+"""Comptes connectés par chacun : boîte mail, Nextcloud (ADR-0092), et ceux qui se relient en un clic, Outlook,
+Gmail, OneDrive, SharePoint, Google Drive, Dropbox (ADR-0096, départ et retour dans ``connexion.py``).
 
 Même promesse que le Drive personnel (ADR-0032) : un compte connecté devient une source dans un espace
 qui n'est qu'à la personne ; ses documents ne sont visibles que d'elle, administrateurs compris.
@@ -37,11 +38,12 @@ from . import oauth
 router = APIRouter(tags=["comptes personnels"])
 
 SETTING = "personal_connections"
-KINDS = ("imap", "webdav")
-MAX_ACCOUNTS = 5
+KINDS = ("imap", "webdav", "outlook", "gmail", "onedrive", "google_drive", "dropbox")
+MAX_ACCOUNTS = 8
 ATTEMPTS, WINDOW_S = 12, 600
 TICKET = "nextcloud-login"
-LABELS = {"imap": "Boîte mail", "webdav": "Nextcloud"}
+LABELS = {"imap": "Boîte mail", "webdav": "Nextcloud", "outlook": "Outlook", "gmail": "Gmail", "onedrive": "OneDrive",
+          "google_drive": "Google Drive", "dropbox": "Dropbox", "sharepoint": "SharePoint"}  # fmt: skip
 
 _attempts: dict[str, list[float]] = {}
 _attempts_lock = threading.Lock()
@@ -167,6 +169,24 @@ def _mine(conn, user_id: uuid.UUID, source_id: uuid.UUID | None = None):
     ).all()
 
 
+def _address(config: dict | None) -> str:
+    c = config or {}
+    return str(c.get("address") or c.get("account") or c.get("account_email") or "")
+
+
+def _service(kind: str, config: dict | None) -> str:
+    """Ce que la personne a relié : OneDrive et SharePoint sont deux services pour un même type de source."""
+    return "sharepoint" if kind == "onedrive" and (config or {}).get("service") == "sharepoint" else kind
+
+
+def _older(row) -> int:
+    """Conversations plus anciennes qui restent à lire (lecture par passages d'une boîte en ligne)."""
+    try:
+        return int(json.loads(row.last_sync_status or "{}").get("remaining") or 0)
+    except (ValueError, AttributeError, TypeError):
+        return 0
+
+
 def _error(row) -> str | None:
     if row.status != "error":
         return None
@@ -189,12 +209,14 @@ def my_connections(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppSta
             {
                 "id": str(r.id),
                 "kind": r.kind,
-                "account": (r.config or {}).get("address") or (r.config or {}).get("account"),
+                "service": _service(r.kind, r.config),
+                "account": _address(r.config),
                 "status": r.status,
                 "error": _error(r),
                 "last_sync_at": r.last_sync_at,
                 "documents": r.documents,
                 "waiting": r.waiting,
+                "older": _older(r),
             }
             for r in rows
         ],
@@ -202,8 +224,14 @@ def my_connections(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppSta
 
 
 def _connect(state: AppState, user: CurrentUser, kind: str, config: dict, secrets: dict, account: str) -> dict:
+    done = connect_account(state, user.org_id, user.user_id, kind, config, secrets, account)
+    return {"id": done["id"], "message": done["message"]}
+
+
+def connect_account(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, kind: str, config: dict, secrets: dict,
+                    account: str) -> dict:  # fmt: skip
     """Essaie la connexion, puis enregistre (ou met à jour) le compte et lance la première lecture."""
-    config = {**config, "mode": "personal", "public_only": state.settings.mode != "desktop"}
+    config = {**config, "account": account, "mode": "personal", "public_only": state.settings.mode != "desktop"}
     try:
         connector = load_connector_class(kind)(config, secrets)
         with connector:
@@ -213,15 +241,18 @@ def _connect(state: AppState, user: CurrentUser, kind: str, config: dict, secret
     except ConnectorError as e:
         raise problem(422, "connections.failed", str(e)) from None
     if not report.ok:
-        raise problem(422, "connections.failed", report.message)
+        failed = problem(422, "connections.failed", report.message)
+        failed.detail = {**failed.detail, **report.details}  # « motif » lu par l'écran (connexion en un clic)
+        raise failed
     if kind == "imap" and connector.host:
         config["host"] = connector.host  # serveur trouvé : plus besoin de le chercher
-    with state.db.org(user.org_id) as conn:
-        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"connections:{user.user_id}"})
-        rows = _mine(conn, user.user_id)
-        name = conn.execute(text("SELECT display_name FROM users WHERE id = :u"), {"u": user.user_id}).scalar_one()
-        old = next((r for r in rows if r.kind == kind and (r.config or {}).get("account") == account), None)
-        config = {**config, "account": account, "owner_user_id": str(user.user_id)}
+    service = _service(kind, config)
+    with state.db.org(org_id) as conn:
+        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"connections:{user_id}"})
+        rows = _mine(conn, user_id)
+        name = conn.execute(text("SELECT display_name FROM users WHERE id = :u"), {"u": user_id}).scalar_one()
+        old = next((r for r in rows if _service(r.kind, r.config) == service and _address(r.config) == account), None)
+        config = {**config, "owner_user_id": str(user_id)}
         if old is not None:  # même compte : nouveaux identifiants ou nouveaux réglages, documents gardés
             source_id = old.id
             conn.execute(
@@ -232,17 +263,15 @@ def _connect(state: AppState, user: CurrentUser, kind: str, config: dict, secret
         else:
             if len(rows) >= MAX_ACCOUNTS:
                 raise problem(409, "connections.max", f"Vous avez déjà connecté {MAX_ACCOUNTS} comptes")
-            source_id = create_personal(
-                conn, user.org_id, user.user_id, kind, f"{LABELS[kind]} · {name}", f"{LABELS[kind]} · {name}",
-                config,
-            )  # fmt: skip
-        store_source_secret(conn, user.org_id, source_id, secrets)
-        prove_account(conn, user.org_id, user.user_id, source_id, account)
-        enqueue(conn, user.org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
+            label = f"{LABELS[service]} · {name}"
+            source_id = create_personal(conn, org_id, user_id, kind, label, label, config)
+        store_source_secret(conn, org_id, source_id, secrets)
+        prove_account(conn, org_id, user_id, source_id, account)
+        enqueue(conn, org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
                 dedup_key=f"sync:{source_id}", priority=20)  # fmt: skip
-        record(conn, user.org_id, f"{kind}.connect", actor=user.user_id, target_type="source",
+        record(conn, org_id, f"{service}.connect", actor=user_id, target_type="source",
                target_id=str(source_id))  # fmt: skip
-    return {"id": str(source_id), "message": report.message}
+    return {"id": str(source_id), "message": report.message, "updated": old is not None}
 
 
 # ------------------------------------------------------------------ boîte mail
