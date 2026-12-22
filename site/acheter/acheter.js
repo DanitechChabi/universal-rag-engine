@@ -108,7 +108,7 @@
       setTimeout(() => suivre(id, jeton, essais + 1), 4000);
     } else {
       $("[data-attente-texte]").textContent =
-        "Aucun paiement confirmé pour l'instant. Si vous avez payé, la confirmation de l'opérateur peut prendre quelques minutes : revenez sur cette page.";
+        "Aucun paiement confirmé pour l’instant. Si vous avez payé, la confirmation de l’opérateur peut prendre quelques minutes : revenez sur cette page.";
     }
   }
 

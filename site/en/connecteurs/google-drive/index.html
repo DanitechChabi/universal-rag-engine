@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Google Drive connector · Ragoria</title>
-<meta name="description" content="How and why to connect Google Drive to Ragoria: Google Workspace shared drives, access rights respected.">
+<meta name="description" content="Connect Google Workspace shared drives to Ragoria: which files are read, how sharing is applied, and the two ways to set it up.">
 <link rel="canonical" href="https://ragoria.vercel.app/en/connecteurs/google-drive/">
 <link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/connecteurs/google-drive/">
 <link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/connecteurs/google-drive/">
@@ -16,13 +16,13 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://ragoria.vercel.app/en/connecteurs/google-drive/">
 <meta property="og:title" content="Google Drive connector · Ragoria">
-<meta property="og:description" content="How and why to connect Google Drive to Ragoria: Google Workspace shared drives, access rights respected.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=31">
+<meta property="og:description" content="Connect Google Workspace shared drives to Ragoria: which files are read, how sharing is applied, and the two ways to set it up.">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=32">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=31">
-<link rel="stylesheet" href="/pages.css?v=31">
+<link rel="stylesheet" href="/style.css?v=32">
+<link rel="stylesheet" href="/pages.css?v=32">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
@@ -86,7 +86,7 @@
     <div class="pg-hero-copy">
       <p class="kicker">Connector</p>
       <div class="pg-title"><span class="pg-logo"><img src="/media/logos/google-drive.png" alt="" width="40" height="40"></span><h1>Ragoria and Google Drive</h1></div>
-      <p class="lead">Your Google Workspace shared drives become searchable. Google Docs, Sheets and Slides included, with each file’s sharing.</p>
+      <p class="lead">Ragoria reads the shared drives of your Google Workspace, including Google Docs, Sheets and Slides, and uses the sharing set on each file.</p>
       <nav class="pg-chips" aria-label="Connectors"><a class="pg-chip" href="/en/connecteurs/dossiers-partages/"><span class="pg-chip-logo"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span>Shared folders</a><a class="pg-chip" href="/en/connecteurs/sharepoint/"><span class="pg-chip-logo"><img src="/media/logos/sharepoint.png" alt="" width="40" height="40"></span>SharePoint</a><a class="pg-chip" href="/en/connecteurs/onedrive/"><span class="pg-chip-logo"><img src="/media/logos/onedrive.png" alt="" width="40" height="40"></span>OneDrive</a><a class="pg-chip" href="/en/connecteurs/google-drive/" aria-current="page"><span class="pg-chip-logo"><img src="/media/logos/google-drive.png" alt="" width="40" height="40"></span>Google Drive</a><a class="pg-chip" href="/en/connecteurs/notion/"><span class="pg-chip-logo"><img src="/media/logos/notion.png" alt="" width="40" height="40"></span>Notion</a></nav>
     </div>
     <svg class="doodle pg-doodle" viewBox="0 0 240 170" aria-hidden="true">
@@ -98,8 +98,8 @@
 <path pathLength="1" class="gold" d="M148 70 L 140 58 M 158 64 L 160 48 M 168 70 L 180 60"/>
 </svg>
   </div>
-</section><section class="pg-sec"><div class="wrap"><h2>Why use it</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><h3>Docs, Sheets and Slides read</h3><p>They are converted to Word, Excel and PowerPoint to be read, up to 10 MB per file.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Google sharing applied</h3><p>Person, group or domain: Ragoria follows each file’s sharing.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>Changes tracked</h3><p>New changes are picked up every 15 minutes, with a full check every day.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>How to connect it</h2><div class="pg-two"><div class="pg-how"><h3><span class="tag tag-gold">In one click</span>The simplest</h3><ol class="pg-steps"><li>In the menu <b>Connectors</b>, tap the card <b>Google Drive</b>, then <b>In one click</b>.</li><li>Sign in with a Google Workspace administrator account.</li><li>Ragoria reads what this account sees, applies the sharing and starts the first read.</li></ol></div><div class="pg-how"><h3><span class="tag">Manually</span>Add Google Drive manually</h3><ol class="pg-steps"><li>In Google Cloud, create a service account with domain-wide delegation.</li><li>In Ragoria, enter the delegated Google Workspace administrator and upload the JSON key file. It is encrypted and never shown again.</li><li>Choose the shared drives to read. Leave empty for everything the delegated account sees.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Who sees what</h2><div class="pg-who"><p>Google sharing is applied: person, group or the whole domain. Public links are ignored by default. When someone opens a cited document, Google opens it, with its own permissions.</p><a class="pg-more" href="/en/#droits">The rights X-ray<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Good to know</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Each user can also connect their own Google Drive from <b>Settings</b>. Those documents are visible to them only.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Ragoria never changes anything in Google Drive.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>On Ragoria for Windows, only manual setup is offered.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
-  <div><h2>Want to try it?</h2><p>The online demo shows Ragoria at work on real documents.</p></div>
+</section><section class="pg-sec"><div class="wrap"><h2>Why use it</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><h3>Google files</h3><p>Docs, Sheets and Slides are converted to Word, Excel and PowerPoint before reading. The limit is 10 MB per file.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Sharing</h3><p>A file can be shared with a person, a group or the whole domain. Ragoria applies the same rule in its answers.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>Updates</h3><p>Ragoria checks Google Drive every 15 minutes and runs a full check every day.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>How to connect it</h2><div class="pg-two"><div class="pg-how"><h3><span class="tag tag-gold">In one click</span>The simplest</h3><ol class="pg-steps"><li>In the menu <b>Connectors</b>, tap the card <b>Google Drive</b>, then <b>In one click</b>.</li><li>Sign in with a Google Workspace administrator account.</li><li>Ragoria reads what this account sees, applies the sharing and starts the first read.</li></ol></div><div class="pg-how"><h3><span class="tag">Manually</span>Add Google Drive manually</h3><ol class="pg-steps"><li>In Google Cloud, create a service account with domain-wide delegation.</li><li>In Ragoria, enter the delegated Google Workspace administrator and upload the JSON key file. It is encrypted and never shown again.</li><li>Choose the shared drives to read. Leave empty for everything the delegated account sees.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Who sees what</h2><div class="pg-who"><p>In Ragoria, a person sees the files shared with them in Google. Public links are ignored by default. When someone opens a cited document, Google opens it and checks their rights a second time.</p><a class="pg-more" href="/en/#droits">The rights X-ray<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Good to know</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Each user can also connect their own Google Drive from <b>Settings</b>. Those documents are visible to them only.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>The permission requested from Google is read-only.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>On Ragoria for Windows, only manual setup is offered.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
+  <div><h2>Try it without installing anything</h2><p>The online demo contains sample documents, and you can add two of your own.</p></div>
   <div class="pg-cta-btns"><a class="btn btn-line" href="/en/#offres">See pricing</a><a class="btn btn-ink" href="/en/#essayer">Try the demo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 </div></section>
 </main>
@@ -115,6 +115,6 @@
   </div>
   <div class="wrap foot-base"><span>© 2026 Ragoria</span><a href="#top">Back to top</a></div>
 </footer>
-<script src="/pages.js?v=31" defer></script>
+<script src="/pages.js?v=32" defer></script>
 </body>
 </html>

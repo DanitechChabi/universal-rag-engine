@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Notion connector · Ragoria</title>
-<meta name="description" content="How and why to connect Notion to Ragoria: Notion pages and wikis, access rights respected.">
+<meta name="description" content="Connect a Notion wiki to Ragoria: which pages and sub-pages are read, how to set it up, and how to choose who can query them.">
 <link rel="canonical" href="https://ragoria.vercel.app/en/connecteurs/notion/">
 <link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/connecteurs/notion/">
 <link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/connecteurs/notion/">
@@ -16,13 +16,13 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://ragoria.vercel.app/en/connecteurs/notion/">
 <meta property="og:title" content="Notion connector · Ragoria">
-<meta property="og:description" content="How and why to connect Notion to Ragoria: Notion pages and wikis, access rights respected.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=31">
+<meta property="og:description" content="Connect a Notion wiki to Ragoria: which pages and sub-pages are read, how to set it up, and how to choose who can query them.">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=32">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=31">
-<link rel="stylesheet" href="/pages.css?v=31">
+<link rel="stylesheet" href="/style.css?v=32">
+<link rel="stylesheet" href="/pages.css?v=32">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
@@ -86,7 +86,7 @@
     <div class="pg-hero-copy">
       <p class="kicker">Connector</p>
       <div class="pg-title"><span class="pg-logo"><img src="/media/logos/notion.png" alt="" width="40" height="40"></span><h1>Ragoria and Notion</h1></div>
-      <p class="lead">Your Notion wiki answers the team’s questions. Procedures, meeting notes, internal guides: Ragoria reads them and cites the page.</p>
+      <p class="lead">If your procedures and meeting notes are in Notion, your team can query them from Ragoria. Each answer links back to the original page.</p>
       <nav class="pg-chips" aria-label="Connectors"><a class="pg-chip" href="/en/connecteurs/dossiers-partages/"><span class="pg-chip-logo"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span>Shared folders</a><a class="pg-chip" href="/en/connecteurs/sharepoint/"><span class="pg-chip-logo"><img src="/media/logos/sharepoint.png" alt="" width="40" height="40"></span>SharePoint</a><a class="pg-chip" href="/en/connecteurs/onedrive/"><span class="pg-chip-logo"><img src="/media/logos/onedrive.png" alt="" width="40" height="40"></span>OneDrive</a><a class="pg-chip" href="/en/connecteurs/google-drive/"><span class="pg-chip-logo"><img src="/media/logos/google-drive.png" alt="" width="40" height="40"></span>Google Drive</a><a class="pg-chip" href="/en/connecteurs/notion/" aria-current="page"><span class="pg-chip-logo"><img src="/media/logos/notion.png" alt="" width="40" height="40"></span>Notion</a></nav>
     </div>
     <svg class="doodle pg-doodle" viewBox="0 0 240 170" aria-hidden="true">
@@ -98,8 +98,8 @@
 <path pathLength="1" class="gold" d="M148 70 L 140 58 M 158 64 L 160 48 M 168 70 L 180 60"/>
 </svg>
   </div>
-</section><section class="pg-sec"><div class="wrap"><h2>Why use it</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h3>Ask the wiki in plain language</h3><p>No need to know the page’s exact title. Ask the question, and the answer comes with its source.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><h3>Sub-pages follow</h3><p>Share a root page and its sub-pages are read with it.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><h3>No duplicates</h3><p>A synced block repeated across several pages is read only once, in its original page.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>How to connect it</h2><div class="pg-two"><div class="pg-how"><h3><span class="tag tag-gold">In one click</span>The simplest</h3><ol class="pg-steps"><li>In the menu <b>Connectors</b>, tap the card <b>Notion</b>, then <b>In one click</b>.</li><li>In the Notion window, tick the pages to share. Their sub-pages follow.</li><li>Back in Ragoria, tap <b>Choose who sees these pages</b> in the banner.</li></ol></div><div class="pg-how"><h3><span class="tag">Manually</span>Add Notion manually</h3><ol class="pg-steps"><li>In Notion, create an internal integration with only the “Read content” capability.</li><li>Copy the integration token.</li><li>Share each root page to read with the integration, from the page menu.</li><li>In Ragoria, enter a name, the space, the token and the root page links, one per line.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Who sees what</h2><div class="pg-who"><p>Notion doesn’t say who can read each page. So Ragoria opens these documents to no one until you have chosen the space and ticked the box “People allowed in the space see these documents”.</p><a class="pg-more" href="/en/#droits">The rights X-ray<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Good to know</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Pages are re-read every hour.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Notion databases and tables are not read yet.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Up to 5,000 pages per source.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Ragoria never changes anything in Notion.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
-  <div><h2>Want to try it?</h2><p>The online demo shows Ragoria at work on real documents.</p></div>
+</section><section class="pg-sec"><div class="wrap"><h2>Why use it</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h3>Search without knowing the title</h3><p>You ask your question in plain language and Ragoria finds the page, even if you no longer remember what it was called.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><h3>Sub-pages</h3><p>When you share a root page, Ragoria also reads everything underneath it.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><h3>No duplicates</h3><p>A block repeated across several pages is read once, in its original page.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>How to connect it</h2><div class="pg-two"><div class="pg-how"><h3><span class="tag tag-gold">In one click</span>The simplest</h3><ol class="pg-steps"><li>In the menu <b>Connectors</b>, tap the card <b>Notion</b>, then <b>In one click</b>.</li><li>In the Notion window, tick the pages to share. Their sub-pages follow.</li><li>Back in Ragoria, tap <b>Choose who sees these pages</b> in the banner.</li></ol></div><div class="pg-how"><h3><span class="tag">Manually</span>Add Notion manually</h3><ol class="pg-steps"><li>In Notion, create an internal integration with only the “Read content” capability.</li><li>Copy the integration token.</li><li>Share each root page to read with the integration, from the page menu.</li><li>In Ragoria, enter a name, the space, the token and the root page links, one per line.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Who sees what</h2><div class="pg-who"><p>Notion doesn’t say who can read each page. So Ragoria opens these documents to no one until you have chosen the space and ticked the box “People allowed in the space see these documents”.</p><a class="pg-more" href="/en/#droits">The rights X-ray<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Good to know</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Pages are re-read every hour.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Notion databases and tables are not read yet.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Up to 5,000 pages per source.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Ragoria reads your pages and writes nothing to Notion.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
+  <div><h2>Try it without installing anything</h2><p>The online demo contains sample documents, and you can add two of your own.</p></div>
   <div class="pg-cta-btns"><a class="btn btn-line" href="/en/#offres">See pricing</a><a class="btn btn-ink" href="/en/#essayer">Try the demo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 </div></section>
 </main>
@@ -115,6 +115,6 @@
   </div>
   <div class="wrap foot-base"><span>© 2026 Ragoria</span><a href="#top">Back to top</a></div>
 </footer>
-<script src="/pages.js?v=31" defer></script>
+<script src="/pages.js?v=32" defer></script>
 </body>
 </html>

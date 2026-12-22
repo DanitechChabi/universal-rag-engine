@@ -107,3 +107,16 @@ Sans clé ni prix, la boutique est fermée (« bientôt disponible »). Dans le 
 
 Le paiement n'est accepté que sur `GET /checkout-sessions/{id}/status/` = `PAID` ; la notification sert
 seulement à déclencher cette vérification. Tests : `node --test site/tests/*.test.mjs`.
+
+## Écrire pour le site
+
+Source : [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), la page où Wikipédia décrit
+les tournures qui trahissent un texte de machine. `site/tests/ecriture.test.mjs` vérifie ce qui peut l'être.
+
+- Dire ce que Ragoria fait, avec un fait vérifiable. Pas de « pas X, mais Y » ni de « plutôt que ».
+- Mélanger phrases courtes et phrases longues. Expliquer la raison quand elle est utile.
+- Employer « est » et « a ». Éviter « devient une base de réponses » et les mots de réclame.
+- Trois arguments seulement s'il y en a trois.
+- Ne pas recopier une phrase d'une page à l'autre. Chaque page a sa description, écrite pour elle.
+- Ni point d'exclamation, ni tiret cadratin, ni émoji. Apostrophe typographique (’) partout.
+- Ne rien inventer : ni chiffre, ni client, ni témoignage.

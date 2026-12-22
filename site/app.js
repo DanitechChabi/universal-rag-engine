@@ -9,7 +9,7 @@
   var body = document.body;
   var EN = document.documentElement.lang === "en";
 
-  /* ——— Ouverture : une fois par session, passable, jamais bloquante ———
+  /* Ouverture : une fois par session, passable, jamais bloquante
      Les documents plongent dans le O de RAGORIA, qui se remplit d'encre d'or ; l'encre coule en un trait
      sous le mot, puis ce même trait part souligner « page à l'appui » dans le titre. */
   var introReady = !body.classList.contains("intro-on");
@@ -121,7 +121,7 @@
     }
   }
 
-  /* ——— Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible ——— */
+  /* Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible */
   var scenes = $$(".scene");
   scenes.forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
   function sceneClock(sc, run) {
@@ -144,7 +144,7 @@
     scenes.forEach(function (sc) { so.observe(sc); });
   }
 
-  /* ——— Navigation ——— */
+  /* Navigation */
   var nav = $("#nav");
   function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -176,7 +176,7 @@
     Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
   }
 
-  /* ——— Menus en colonnes (Produit, Développeurs) ———
+  /* Menus en colonnes (Produit, Développeurs)
      Ordinateur : s'ouvrent au clic ou au survol, sous la barre du haut ; un seul à la fois.
      Téléphone et tablette : chaque bloc est déplacé dans le menu et s'ouvre comme un accordéon. */
   var megas = $$(".mega");
@@ -265,7 +265,7 @@
     });
   }
 
-  /* ——— Apparition douce des blocs ——— */
+  /* Apparition douce des blocs */
   var reveals = $$(".reveal");
   if (reduce || !("IntersectionObserver" in window)) {
     reveals.forEach(function (el) { el.classList.add("in"); });
@@ -283,7 +283,7 @@
     reveals.forEach(function (el) { ro.observe(el); });
   }
 
-  /* ——— Traits dessinés à la main ——— */
+  /* Traits dessinés à la main */
   var NS = "http://www.w3.org/2000/svg";
   var MARKS = {
     underline: { vb: "0 0 200 20", d: ["M3 12 C 46 5, 120 3, 197 8", "M18 17 C 70 12, 132 12, 182 14"] },
@@ -405,7 +405,7 @@
     });
   }
 
-  /* ——— Onglets accessibles (flèches, Début, Fin) ——— */
+  /* Onglets accessibles (flèches, Début, Fin) */
   function tabs(list, onSelect) {
     var items = $$('[role="tab"]', list);
     function select(i, focus) {
@@ -431,14 +431,14 @@
     return select;
   }
 
-  /* ——— Modes d'analyse ——— */
+  /* Modes d'analyse */
   var modesList = $(".modes-list");
   if (modesList) {
     var panels = $$(".mpanel");
     tabs(modesList, function (i) { panels.forEach(function (p, k) { p.hidden = k !== i; }); });
   }
 
-  /* ——— Démonstration : documents fictifs, mêmes règles que le produit ——— */
+  /* Démonstration : documents fictifs, mêmes règles que le produit */
   var SCENARIOS_EN = [
     {
       conv: "Original land titles",
@@ -669,7 +669,7 @@
     if (!sc.src.length) {
       viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' + (EN ? "None of the documents you can read covers this question.<br>Documents closed to you are never used to answer you." : "Aucun document que vous pouvez lire ne traite de cette question.<br>Les documents qui vous sont fermés ne sont jamais utilisés pour vous répondre.") + '</div></div>';
     } else {
-      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>' + (EN ? "Sources appear here." : "Les sources s'affichent ici.") + '</div></div>';
+      viewEl.innerHTML = '<div class="doc-empty"><div><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>' + (EN ? "Sources appear here." : "Les sources s’affichent ici.") + '</div></div>';
     }
   }
 
@@ -683,7 +683,7 @@
       return b[0] === "h4" ? "<h4>" + inner + "</h4>" : b[0] === "h5" ? "<h5>" + inner + "</h5>" : "<p>" + inner + "</p>";
     }).join("");
     viewEl.innerHTML = '<article class="doc-page" aria-label="' + esc(s.file) + ", page " + s.page + '"><header><span>' + esc(s.file) + "</span><span>Page " + s.page + (EN ? " of " : " sur ") + s.pages + "</span></header>" + html +
-      "<footer>— " + s.page + " —</footer></article>" +
+      "<footer>" + s.page + "</footer></article>" +
       '<div class="doc-meta"><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>' + esc(s.date) + '</span><span><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>' + (EN ? "You have access" : "Vous avez accès") + '</span></div>';
     var mark = $("mark", viewEl);
     if (mark && scroll !== false) {
@@ -808,7 +808,7 @@
   renderDocTabs(SCENARIOS[0]);
   showDoc(0, false);
 
-  /* ——— Contact ——— */
+  /* Contact */
   var mail = $("#mail-btn");
   if (mail && window.RAGORIA_CONTACT) mail.href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent(EN ? "Ragoria demo" : "Démonstration de Ragoria");
 })();

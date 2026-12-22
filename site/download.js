@@ -1,4 +1,4 @@
-/* Ragoria — formulaire en trois étapes, enregistrement privé, puis selon le bouton :
+/* Ragoria : formulaire en trois étapes, enregistrement privé, puis selon le bouton :
    téléchargement de l'installateur, ou compte de démonstration en ligne (ADR-0037). */
 (function () {
   "use strict";
@@ -183,7 +183,7 @@
       b.onclick = function () { copier(j[b.getAttribute("data-copy")]).then(function (ok) { marquer(b, ok, libelle); }); };
     });
     var all = doneDemo.querySelector(".dlm-copy-all");
-    var libelleTout = L("Copier l'identifiant et le mot de passe", "Copy username and password");
+    var libelleTout = L("Copier l’identifiant et le mot de passe", "Copy username and password");
     all.textContent = libelleTout; all.classList.remove("done");
     all.onclick = function () {
       var texte = L("Identifiant : ", "Username: ") + j.login + "\n" + L("Mot de passe : ", "Password: ") + j.password;
@@ -215,7 +215,7 @@
     send({ retour_id: known.id, plateforme: MODES[mode].plateforme || "windows" }).then(function (res) {
       if (res.ok) finish(res.j.url, known.nom);
       else { store(false, null); form.hidden = false; show(0); if (!res.j.formulaire && res.j.message) fail(res.j.message); }
-    }).catch(function () { form.hidden = false; show(0); fail(L("Connexion impossible. Réessayez dans un instant.", "Can't connect. Try again in a moment.")); });
+    }).catch(function () { form.hidden = false; show(0); fail(L("Connexion impossible. Réessayez dans un instant.", "Can’t connect. Try again in a moment.")); });
   }
 
   form.addEventListener("submit", function (e) {
@@ -230,12 +230,12 @@
       site: data.get("site") || "", ouvert_depuis_ms: Date.now() - openedAt, plateforme: MODES[mode].plateforme || "windows",
     };
     send(payload).then(function (res) {
-      if (!res.ok) { fail(res.j.message || L("Envoi impossible.", "Couldn't send."), res.j.champ); return; }
+      if (!res.ok) { fail(res.j.message || L("Envoi impossible.", "Couldn’t send."), res.j.champ); return; }
       if (mode === "demo" && res.j.en_attente) { showPending(res.j, payload.nom); return; }
       if (mode === "demo") { showAccess(res.j, payload.nom); return; }
       store(false, { id: res.j.id, nom: payload.nom });
       finish(res.j.url, payload.nom);
-    }).catch(function () { fail(L("Connexion impossible. Réessayez dans un instant.", "Can't connect. Try again in a moment.")); });
+    }).catch(function () { fail(L("Connexion impossible. Réessayez dans un instant.", "Can’t connect. Try again in a moment.")); });
   });
   back.addEventListener("click", function () { if (step > 0) show(step - 1); });
   [].slice.call(document.querySelectorAll("[data-download]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "telechargement"); }); });

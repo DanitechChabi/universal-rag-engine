@@ -78,3 +78,27 @@ Anomalies trouvées et corrigées :
   `NON-SIGNE-…`.
 - Sur une connexion lente, deux logos manquaient pendant l'ouverture : ils sont maintenant dans la page.
 - Des points apparaissaient avant le tracé des dessins.
+
+## Textes du site : retirer les signes d'écriture automatique
+
+Demande : « Va sur Wikipedia et cherche tous les éléments qui prouvent qu'un site est fait par IA. Et corrige. »
+Référence : *Signs of AI writing* et sa sous-page *Style*, lues en entier le 22 décembre 2026.
+
+| Signe décrit par Wikipédia | Trouvé sur le site | Correction |
+|---|---|---|
+| Phrases courtes au rythme régulier | Écart de 5,1 mots en français, 4,8 en anglais | 6,2 et 5,8 ; explications ajoutées là où il n'y avait qu'une affirmation |
+| Texte de modèle à trous | Descriptions « drive partagés google workspace », même plan de phrase sur chaque page | 24 descriptions écrites une par une |
+| Fausse opposition | « plutôt que de deviner », « des données, jamais des instructions » | Le fait seul |
+| Règle de trois | « ne modifie, ne déplace et ne supprime jamais », répété de page en page | Une phrase propre à chaque page |
+| Listes à titre gras | « Ce que montre une réponse » | Cinq phrases ordinaires |
+| Éviter « est » et « a », ton de réclame | « deviennent interrogeables », « enfin », « fait le reste ! », « outils éprouvés » | Verbes simples |
+| Sous-titre qui répète le titre | Section Sécurité | Supprimé |
+| Tirets cadratins, apostrophes mélangées | Commentaires, tableau, descriptions | Une seule forme |
+
+Anomalies trouvées en chemin : les douze pages de connecteurs disaient que la démo tourne « sur de vrais documents » alors
+qu'ils sont fictifs ; deux réponses de la FAQ laissaient croire que les droits sont repris de toutes les sources, alors
+que l'administrateur les choisit pour un dossier ou des pages Notion. Corrigé.
+
+Essais : 31 réussis, dont 8 nouveaux sur l'écriture. Pages relues à l'écran sur ordinateur et téléphone.
+
+Reste au porteur du projet : ce qu'aucune réécriture ne remplace, son histoire, une photo, un client qui accepte d'être cité.

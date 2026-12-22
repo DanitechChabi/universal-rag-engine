@@ -1289,6 +1289,7 @@ html, body { overflow-x: clip; }
 .cmp-table thead .cmp-main { box-shadow: inset 0 2px 0 var(--gold-deep); }
 .cmp-table .i { width: 18px; height: 18px; color: var(--gold-deep); vertical-align: middle; }
 .cmp-no { color: var(--muted); }
+.cmp-table td > .i { display: block; margin-inline: auto; }
 .cmp-group th { padding: 18px 18px 8px !important; font-size: 12.5px; font-weight: 560 !important; letter-spacing: .02em; color: var(--muted) !important; text-align: left; background: var(--bg); }
 .cmp-table tbody tr.cmp-group + tr th, .cmp-table tbody tr.cmp-group + tr td { border-top: 0; }
 @media (max-width: 640px) {
