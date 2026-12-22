@@ -1,5 +1,8 @@
+import { IconChevron, IconKey, IconPower } from "../components/icons";
+import { MoreMenu } from "../components/MoreMenu";
+import { PageHead } from "../components/PageHead";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
@@ -61,26 +64,27 @@ function useNotice() {
 export function Admin() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("onglet") ?? "utilisateurs";
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const [choosing, setChoosing] = useState(false);
   useSpotlight();
-  useEffect(() => {
-    // Sur téléphone, la rangée défile : l'onglet ouvert reste en vue.
-    const row = tabsRef.current;
-    const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (row && active && (active.offsetLeft < row.scrollLeft || active.offsetLeft + active.offsetWidth > row.scrollLeft + row.clientWidth)) {
-      row.scrollTo({ left: active.offsetLeft - 8, behavior: "smooth" });
-    }
-  }, [tab]);
   // Chaque réglage a une seule place : quatre familles, dans l'ordre où l'on s'en sert (ADR-0057).
   const current = ADMIN_TABS.find((x) => x.id === tab);
   return (
     <div className="page">
-      <div className="admin-head">
-        <h1>{t.nav.admin}</h1>
+      <PageHead title={t.nav.admin} intro={m.intro}>
         <SettingsSearch />
-      </div>
-      <div className="tabs" ref={tabsRef}>
-        <div className="tablist" role="tablist" aria-label={t.nav.admin}>
+      </PageHead>
+      <div className="admin-layout">
+      <div className={`admin-nav${choosing ? " is-open" : ""}`} data-family={current?.family}>
+        {/* Téléphone : la section ouverte tient sur une ligne ; un appui montre toutes les autres, rangées. */}
+        <button type="button" className="admin-switch" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          <span className="reglages-dot" />
+          <span className="admin-switch-text">
+            <small>{m.section}</small>
+            {current ? m.tabs[current.key] : t.nav.admin}
+          </span>
+          <IconChevron />
+        </button>
+        <div className="tablist" role="tablist" aria-label={t.nav.admin} aria-orientation="vertical">
           {FAMILIES.filter((f) => ADMIN_TABS.some((x) => x.family === f.id)).map((f) => (
             <div key={f.id} role="presentation" className="tab-group" data-family={f.id}>
               <span className="tab-group-label" aria-hidden>
@@ -95,7 +99,10 @@ export function Admin() {
                     type="button"
                     aria-selected={tab === x.id}
                     className="tab"
-                    onClick={() => setParams({ onglet: x.id })}
+                    onClick={() => {
+                      setChoosing(false);
+                      setParams({ onglet: x.id });
+                    }}
                   >
                     {m.tabs[x.key]}
                   </button>
@@ -105,6 +112,7 @@ export function Admin() {
           ))}
         </div>
       </div>
+      <div className="admin-body">
       {current && (
         <p className="tab-help" key={tab}>
           {m.tabHelp[current.key]}
@@ -134,6 +142,8 @@ export function Admin() {
       {tab === "sauvegardes" && <Backups />}
       {tab === "licence" && <License />}
       {tab === "api" && <ApiKeys />}
+      </div>
+      </div>
     </div>
   );
 }
@@ -203,7 +213,6 @@ function Users() {
           <thead>
             <tr>
               <th>{m.name}</th>
-              <th>{m.login}</th>
               <th>{m.roles}</th>
               <th>{m.status}</th>
               <th />
@@ -214,7 +223,7 @@ function Users() {
               <tr key={u.id}>
                 <td>
                   <span className="user-name-cell">
-                    {u.display_name}
+                    <strong>{u.display_name}</strong>
                     {u.managed_by === "scim" && (
                       <span className="badge badge-accent" title={t.enterprise.badgeScimHint}>
                         {t.enterprise.badgeScim}
@@ -226,8 +235,8 @@ function Users() {
                       </span>
                     )}
                   </span>
+                  <div className="small muted mono">{u.login}</div>
                 </td>
-                <td className="mono">{u.login}</td>
                 <td>
                   <div className="checks">
                     {ROLES.map((r) => (
@@ -253,29 +262,24 @@ function Users() {
                 </td>
                 <td>
                   <div className="row-actions">
-                  {u.id !== me?.user_id && (
-                    <button
-                      className="btn btn-ghost small"
-                      type="button"
-                      onClick={() => {
-                        const off = u.status === "active";
-                        if (off && !window.confirm(m.confirmDisable(u.display_name || u.login))) return;
-                        patch.mutate({ id: u.id, body: { status: off ? "disabled" : "active" } });
-                      }}
-                    >
-                      {u.status === "active" ? m.disable : m.enable}
-                    </button>
-                  )}
-                  {u.id !== me?.user_id && (
-                    <button
-                      className="btn btn-ghost small"
-                      type="button"
-                      disabled={issue.isPending}
-                      onClick={() => issue.mutate(u)}
-                    >
-                      {m.issueCode}
-                    </button>
-                  )}
+                    {u.id !== me?.user_id && (
+                      <MoreMenu
+                        label={u.display_name || u.login}
+                        items={[
+                          { label: m.issueCode, icon: <IconKey />, disabled: issue.isPending, onSelect: () => issue.mutate(u) },
+                          {
+                            label: u.status === "active" ? m.disable : m.enable,
+                            icon: <IconPower />,
+                            danger: u.status === "active",
+                            onSelect: () => {
+                              const off = u.status === "active";
+                              if (off && !window.confirm(m.confirmDisable(u.display_name || u.login))) return;
+                              patch.mutate({ id: u.id, body: { status: off ? "disabled" : "active" } });
+                            },
+                          },
+                        ]}
+                      />
+                    )}
                 </div>
                 </td>
               </tr>

@@ -92,5 +92,8 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0086](ADR-0086-productions.md) | Productions : texte rédigé, classeur Excel, présentation, page web (à publier et de relecture) et code, fabriqués au téléchargement avec les droits du moment ; chaque valeur garde son extrait source | proposée |
 | [ADR-0087](ADR-0087-apercu-des-productions.md) | Aperçu des productions dans l'application : données envoyées par le serveur (jamais de HTML), page web dans un cadre isolé, extrait source au toucher | proposée |
 | [ADR-0088](ADR-0088-code-execute-dans-l-apercu.md) | Code exécuté dans l'aperçu, comme un artefact : HTML, CSS, JavaScript et SVG dans une origine opaque, sans réseau ni formulaire, erreurs affichées | proposée |
+| [ADR-0089](ADR-0089-deuxieme-lecture-et-reponse-generale.md) | Deuxième lecture quand les passages ne suffisent pas ; réponse générale étiquetée « Vos documents n'en parlent pas », réglable | proposée |
+| [ADR-0090](ADR-0090-comprendre-un-papier.md) | Comprendre un papier : photo expliquée simplement, dates à ne pas rater, sommes et signes d'arnaque relevés sans IA | proposée |
+| [ADR-0091](ADR-0091-interface-simple.md) | Interface simple et cohérente : quatre gestes, menu court, dépôt partout, en-tête et menus communs, administration en colonne | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

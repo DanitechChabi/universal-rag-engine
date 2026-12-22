@@ -13,8 +13,15 @@ export function ThemedLogo({ className, thinking = false }: { className?: string
 export function ChalkWordmark({ className }: { className?: string }) {
   return (
     <>
-      <img className={`${className ?? ""} only-light`} src="/wordmark-trace-encre.svg" alt="Ragoria" width={340} height={100} />
-      <img className={`${className ?? ""} only-dark`} src="/wordmark-trace-clair.svg" alt="Ragoria" width={340} height={100} />
+      {/* Animations réduites sur l'appareil : le nom est écrit d'emblée, sans tracé. */}
+      <picture className="only-light">
+        <source media="(prefers-reduced-motion: reduce)" srcSet="/wordmark-encre.svg" />
+        <img className={className} src="/wordmark-trace-encre.svg" alt="Ragoria" width={340} height={100} />
+      </picture>
+      <picture className="only-dark">
+        <source media="(prefers-reduced-motion: reduce)" srcSet="/wordmark.svg" />
+        <img className={className} src="/wordmark-trace-clair.svg" alt="Ragoria" width={340} height={100} />
+      </picture>
     </>
   );
 }

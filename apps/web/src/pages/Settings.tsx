@@ -1,5 +1,6 @@
 // Paramètres (ADR-0069) : profil, personnalisation de l'IA, connecteurs, apparence, sécurité,
 // rangés en sections ; un seul endroit pour tout ce qui ne regarde que soi.
+import { PageHead } from "../components/PageHead";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -504,10 +505,7 @@ export function Settings() {
 
   return (
     <div className="page settings-page">
-      <header className="settings-hero">
-        <h1>{p.title}</h1>
-        <p className="muted">{p.intro}</p>
-      </header>
+      <PageHead title={p.title} intro={p.intro} />
       <div className="settings-layout">
         <nav className="settings-nav" aria-label={p.title}>
           {sections.map((s) => (

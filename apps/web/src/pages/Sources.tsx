@@ -1,3 +1,6 @@
+import { PageHead } from "../components/PageHead";
+import { MoreMenu } from "../components/MoreMenu";
+import { IconEdit, IconEye, IconPlug, IconPower, IconRefresh, IconTrash } from "../components/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -145,12 +148,7 @@ export function Sources() {
   const hasSources = form === null && (sources.data?.items.length ?? 0) > 0;
   return (
     <div className={`page sources-page${hasSources ? " has-sources" : ""}`}>
-      <div className="page-head">
-        <div>
-          <h1>{s.title}</h1>
-          <p className="muted small">{s.intro}</p>
-        </div>
-      </div>
+      <PageHead title={s.title} intro={s.intro} />
       {form === null && <ConnectorRibbon counts={counts} live={ribbonLive(sources.data?.items ?? [])} />}
       {form === null && (
         <section className="connector-catalog" aria-labelledby="catalog-title">
@@ -282,35 +280,25 @@ export function Sources() {
                 <td>
                   <div className="row-actions source-actions">
                     <button className="btn small" type="button" disabled={!src.enabled || action.isPending} onClick={() => action.mutate({ src, kind: "sync" })}>
+                      <IconRefresh />
                       {s.sync}
                     </button>
-                    <button className="btn btn-ghost small" type="button" onClick={() => setForm(src.id)}>
-                      {s.edit}
-                    </button>
-                    {src.kind !== "user_upload" && (
-                      <button
-                        className="btn btn-ghost small"
-                        type="button"
-                        aria-pressed={xray?.id === src.id}
-                        onClick={() => setXray(xray?.id === src.id ? null : src)}
-                      >
-                        {t.xray.open}
-                      </button>
-                    )}
-                    <button className="btn btn-ghost small" type="button" disabled={action.isPending} onClick={() => action.mutate({ src, kind: "test" })}>
-                      {s.test}
-                    </button>
-                    <button className="btn btn-ghost small" type="button" disabled={action.isPending} onClick={() => action.mutate({ src, kind: "toggle" })}>
-                      {src.enabled ? s.disable : s.enable}
-                    </button>
-                    <button
-                      className="btn btn-ghost btn-danger small"
-                      type="button"
-                      disabled={action.isPending}
-                      onClick={() => window.confirm(s.confirmRemove(src.name)) && action.mutate({ src, kind: "remove" })}
-                    >
-                      {s.remove}
-                    </button>
+                    <MoreMenu
+                      label={src.name}
+                      items={[
+                        { label: s.edit, icon: <IconEdit />, onSelect: () => setForm(src.id) },
+                        src.kind !== "user_upload" && { label: t.xray.open, icon: <IconEye />, onSelect: () => setXray(xray?.id === src.id ? null : src) },
+                        { label: s.test, icon: <IconPlug />, disabled: action.isPending, onSelect: () => action.mutate({ src, kind: "test" }) },
+                        { label: src.enabled ? s.disable : s.enable, icon: <IconPower />, disabled: action.isPending, onSelect: () => action.mutate({ src, kind: "toggle" }) },
+                        {
+                          label: s.remove,
+                          icon: <IconTrash />,
+                          danger: true,
+                          disabled: action.isPending,
+                          onSelect: () => window.confirm(s.confirmRemove(src.name)) && action.mutate({ src, kind: "remove" }),
+                        },
+                      ]}
+                    />
                   </div>
                 </td>
               </tr>

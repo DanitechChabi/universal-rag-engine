@@ -1,3 +1,4 @@
+import { PageHead } from "../components/PageHead";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { IconFile, IconImages, IconQuestion } from "../components/icons";
@@ -63,7 +64,7 @@ export function Share() {
   if (state === null || (!state.files.length && !state.meta.text && !state.meta.url)) {
     return (
       <div className="page">
-        <h1>{s.title}</h1>
+        <PageHead title={s.title} />
         <div className="card card-pad stack">
           <p className="muted">{new URLSearchParams(window.location.search).get("erreur") ? s.error : s.nothing}</p>
           <div>
@@ -98,7 +99,7 @@ export function Share() {
 
   return (
     <div className="page">
-      <h1>{s.title}</h1>
+      <PageHead title={s.title} />
       <section className="card card-pad stack share-card">
         {files.length > 0 && (
           <>

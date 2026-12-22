@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
@@ -23,6 +23,12 @@ async function ask(page: Page, question: string) {
   await box.press("Enter");
   await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
   return page.locator(".msg-answer").last();
+}
+
+/** Action rangée dans « Plus d'actions » d'une ligne de tableau. */
+async function plus(row: Locator, name: string) {
+  await row.getByRole("button", { name: /Plus d'actions/ }).click();
+  await row.getByRole("menuitem", { name }).click();
 }
 
 test("connexion : message d'erreur, session par cookie HttpOnly, déconnexion", async ({ page, context }) => {
@@ -446,6 +452,8 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
 
 test("historique : rechercher, renommer et supprimer une conversation (§8.4)", async ({ page }) => {
   await login(page, "alice");
+  await ask(page, "Quel est le loyer mensuel du bail ?"); // une autre conversation, qui doit rester
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
   await ask(page, "Quelle est la durée du préavis du bail ?");
   const history = page.getByRole("navigation").filter({ has: page.locator(".history-item") });
   const row = page.locator(".history-row").filter({ hasText: "préavis" }).first();
@@ -507,7 +515,7 @@ test("écran de connexion et récupération de compte par code (§10.2)", async 
   await admin.getByLabel("Mot de passe initial (12 caractères au moins)").fill("mot de passe initial 2026");
   await admin.getByRole("button", { name: "Créer" }).click();
   const row = admin.getByRole("row").filter({ hasText: name });
-  await row.getByRole("button", { name: "Code de récupération" }).click();
+  await plus(row, "Code de récupération");
   const code = (await admin.locator(".code-value").textContent())!.trim();
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   // L'utilisateur choisit un nouveau mot de passe depuis l'écran de connexion.
@@ -658,7 +666,7 @@ test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", as
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Source créée" })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: name });
-  await row.getByRole("button", { name: "Modifier" }).click();
+  await plus(row, "Modifier");
   const edit = page.getByRole("form", { name: /Modifier la source/ });
   // Lecture du manuscrit par l'IA en ligne (ADR-0046) : proposée, jamais cochée d'office.
   await expect(edit.getByLabel(/Lire l'écriture manuscrite/)).not.toBeChecked();
@@ -840,10 +848,10 @@ test("Microsoft 365 : source SharePoint, secret chiffré, connexion testée (ADR
   await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
   const row = page.getByRole("row", { name: /SharePoint Juridique/ });
   await expect(row.getByText("Microsoft 365")).toBeVisible();
-  await row.getByRole("button", { name: "Tester la connexion" }).click();
+  await plus(row, "Tester la connexion");
   await expect(page.getByText(/Juridique · Documents/)).toBeVisible();
   // Radiographie des droits (ADR-0067) : personne ne voit rien, Ragoria dit pourquoi et propose le geste.
-  await row.getByRole("button", { name: "Radiographie" }).click();
+  await plus(row, "Radiographie");
   const xray = page.getByRole("region", { name: /Radiographie des droits\s: SharePoint Juridique/ });
   await expect(xray.getByText(/2 documents\s: 2 ne sont visibles par personne\./)).toBeVisible({ timeout: 20_000 });
   await expect(xray.getByText("Les personnes autorisées n'ont pas de compte relié dans Ragoria")).toBeVisible();
@@ -858,7 +866,7 @@ test("Microsoft 365 : source SharePoint, secret chiffré, connexion testée (ADR
   await xray.getByRole("button", { name: "Fermer" }).click();
   await expect(xray).toHaveCount(0);
   // Modification : le secret n'est jamais réaffiché, il reste enregistré.
-  await row.getByRole("button", { name: "Modifier" }).click();
+  await plus(row, "Modifier");
   const edit = page.getByRole("form", { name: /Modifier la source/ });
   await expect(edit.getByLabel("Secret client")).toHaveValue("");
   await expect(edit.getByLabel("Secret client")).not.toHaveAttribute("required", "");
@@ -886,23 +894,23 @@ test("Notion : pages racines, jeton chiffré, fermé par défaut puis ouvert à 
   await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
   const row = page.getByRole("row", { name: /Wiki Notion/ });
   await expect(row.getByText("Notion", { exact: true })).toBeVisible();
-  await row.getByRole("button", { name: "Tester la connexion" }).click();
+  await plus(row, "Tester la connexion");
   await expect(page.getByText(/Connexion à Notion réussie : 1 page racine \(Wiki interne\)/)).toBeVisible();
   // La radiographie dit pourquoi personne ne voit rien : la source n'est pas ouverte à l'espace.
-  await row.getByRole("button", { name: "Radiographie" }).click();
+  await plus(row, "Radiographie");
   const xray = page.getByRole("region", { name: /Radiographie des droits\s: Wiki Notion/ });
   await expect(xray.getByText(/(\d+) documents\s: \1 ne sont visibles par personne\./)).toBeVisible({ timeout: 20_000 });
   await expect(xray.getByText("Source non ouverte aux personnes autorisées sur l'espace")).toBeVisible();
   await xray.getByRole("button", { name: "Fermer" }).click();
   // Modification : le jeton n'est jamais réaffiché ; on ouvre la source à l'espace.
-  await row.getByRole("button", { name: "Modifier" }).click();
+  await plus(row, "Modifier");
   const edit = page.getByRole("form", { name: /Modifier la source/ });
   await expect(edit.getByLabel("Jeton de l'intégration interne")).toHaveValue("");
   await expect(edit.getByText(/Jeton enregistré \(chiffré\)/)).toBeVisible();
   await expect(edit.getByLabel(/Pages racines/)).toHaveValue(info().notion_root);
   await edit.getByLabel(/Les personnes autorisées sur l'espace/).check();
   await edit.getByRole("button", { name: "Enregistrer" }).click();
-  await row.getByRole("button", { name: "Radiographie" }).click();
+  await plus(row, "Radiographie");
   await expect(xray.getByText(/documents, tous visibles par au moins une personne\./)).toBeVisible({ timeout: 30_000 });
 });
 
@@ -924,14 +932,14 @@ test("Slack : jeton du robot, canaux choisis, droits des membres du canal, fil c
   await expect(page.getByText("Source créée : synchronisation lancée.")).toBeVisible();
   const row = page.getByRole("row", { name: /Slack direction/ });
   await expect(row.getByText("Slack", { exact: true })).toBeVisible();
-  await row.getByRole("button", { name: "Tester la connexion" }).click();
+  await plus(row, "Tester la connexion");
   await expect(page.getByText(/Connexion à Slack réussie : 1 canal \(#direction\)/)).toBeVisible();
   // Aucun membre du canal n'est encore relié à un compte Ragoria : personne ne lit le fil.
-  await row.getByRole("button", { name: "Radiographie" }).click();
+  await plus(row, "Radiographie");
   const xray = page.getByRole("region", { name: /Radiographie des droits\s: Slack direction/ });
   await expect(xray.getByText(/1 document\s: 1 n'est visible par personne\./)).toBeVisible({ timeout: 20_000 });
   await xray.getByRole("button", { name: "Fermer" }).click();
-  await row.getByRole("button", { name: "Modifier" }).click();
+  await plus(row, "Modifier");
   const edit = page.getByRole("form", { name: /Modifier la source/ });
   await expect(edit.getByLabel(/Canaux/)).toHaveValue("#direction");
   await expect(edit.getByLabel("Jeton du robot Slack (xoxb-…)")).toHaveValue("");

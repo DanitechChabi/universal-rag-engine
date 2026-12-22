@@ -1,3 +1,4 @@
+import { PageHead } from "../components/PageHead";
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -94,11 +95,9 @@ export function Documents() {
   return (
     <div className={`page-split ${selected ? "with-detail" : ""}`}>
       <div className="page">
-        <div className="page-head">
-          <h1>{d.title}</h1>
-          <span className="muted small">{list.data ? d.total(list.data.total) : ""}</span>
-        </div>
-        <p className="muted small page-intro">{d.intro}</p>
+        <PageHead title={d.title} intro={d.intro}>
+          {list.data && <span className="count-pill">{d.total(list.data.total)}</span>}
+        </PageHead>
         <div className="filters">
           <input className="input" type="search" placeholder={d.search} aria-label={d.search} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <select className="input" aria-label={d.status} value={status} onChange={(e) => setParam("status", e.target.value)}>

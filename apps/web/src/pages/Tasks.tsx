@@ -1,4 +1,5 @@
 // Workflows (ADR-0062) : mes tâches, celles que j'ai confiées, les circuits ; détail, décision, fil d'activité.
+import { PageHead } from "../components/PageHead";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -119,12 +120,7 @@ export function Tasks() {
 
   return (
     <div className="page tasks-page">
-      <div className="page-head">
-        <div>
-          <h1>{k.title}</h1>
-          <p className="muted page-intro">{k.intro}</p>
-        </div>
-        <div className="tasks-head-actions">
+      <PageHead title={k.title} intro={k.intro}>
           <button className="btn" type="button" onClick={() => setCreating({ kind: "workflow", draft: workflowFromTemplate(null, me!.user_id) })}>
             <IconWorkflow />
             {k.newWorkflow}
@@ -133,8 +129,7 @@ export function Tasks() {
             <IconPlus />
             {k.newTask}
           </button>
-        </div>
-      </div>
+      </PageHead>
 
       <div className="tasks-toolbar">
         <div className="tabs tasks-tabs" role="tablist" aria-label={k.title}>

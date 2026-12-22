@@ -90,6 +90,12 @@ export function groupOf(date: string, now = new Date()): string {
   return "older";
 }
 
+/** Sous le nom : le rôle le plus large seulement ; la liste entière est dans les Paramètres. */
+function mainRole(roles: string[]): string {
+  const main = ["super_admin", "org_admin", "doc_admin", "auditor", "user"].find((r) => roles.includes(r)) ?? roles[0];
+  return main ? (t.roles[main] ?? main) : "";
+}
+
 export function Layout() {
   const { me, logout, can } = useAuth();
   const [theme, setTheme] = useState<Theme>(readTheme);
@@ -293,7 +299,7 @@ export function Layout() {
             </span>
             <span className="user-text">
               <span className="user-name">{me?.display_name}</span>
-              <span className="user-org">{me?.roles.map((r) => t.roles[r] ?? r).join(", ")}</span>
+              <span className="user-org">{mainRole(me?.roles ?? [])}</span>
             </span>
           </NavLink>
           <div className="foot-actions">

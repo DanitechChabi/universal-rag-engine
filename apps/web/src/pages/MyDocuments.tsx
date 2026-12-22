@@ -1,3 +1,4 @@
+import { PageHead } from "../components/PageHead";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -194,7 +195,7 @@ export function MyDocuments() {
   if (!d) {
     return (
       <div className="page">
-        <h1>{m.title}</h1>
+        <PageHead title={m.title} intro={m.intro} />
         {docs.isError && <LoadError onRetry={() => void docs.refetch()} />}
       </div>
     );
@@ -204,7 +205,7 @@ export function MyDocuments() {
 
   return (
     <div className="page">
-      <h1>{m.title}</h1>
+      <PageHead title={m.title} intro={m.intro} />
       {!d.enabled && d.used === 0 ? (
         <div className="card card-pad">
           <OpenUploads limits={d} />
@@ -213,7 +214,6 @@ export function MyDocuments() {
         <>
           <UpcomingDeadlines limit={5} />
           <section className="card card-pad stack" aria-label={m.title}>
-            <p className="muted">{m.intro}</p>
             {notice && (
               <div className={`alert alert-${notice.tone}`} role="status">
                 {notice.text}

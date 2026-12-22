@@ -1,4 +1,5 @@
 // Agents IA personnalisés (ADR-0060) : galerie (mes agents, partagés, modèles) et éditeur en panneau.
+import { PageHead } from "../components/PageHead";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -60,16 +61,12 @@ export function Agents() {
 
   return (
     <div className="page agents-page">
-      <div className="page-head">
-        <div>
-          <h1>{g.title}</h1>
-          <p className="muted page-intro">{g.intro}</p>
-        </div>
+      <PageHead title={g.title} intro={g.intro}>
         <button className="btn btn-primary" type="button" onClick={() => setEditing({ agent: null, draft: draftFrom(), template: null })}>
           <IconPlus />
           {g.create}
         </button>
-      </div>
+      </PageHead>
 
       {agents.isError && (
         <div className="alert alert-error" role="alert">

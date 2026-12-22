@@ -1,3 +1,4 @@
+import { PageHead } from "../components/PageHead";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, del, post, put } from "../api";
@@ -44,12 +45,7 @@ export function Renaming() {
   const local = (sources.data?.items ?? []).filter((s) => s.kind === "local_files");
   return (
     <div className="page">
-      <div className="page-head">
-        <div>
-          <h1>{m.title}</h1>
-          <p className="muted small">{m.intro}</p>
-        </div>
-      </div>
+      <PageHead title={m.title} intro={m.intro} />
       {notice && (
         <div className={`alert alert-${notice.tone}`} role="status">
           {notice.text}

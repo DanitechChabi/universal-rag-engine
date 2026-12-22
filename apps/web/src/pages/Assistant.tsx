@@ -2180,7 +2180,7 @@ function Answer({
               </div>
             )}
             {turn.messageId && (
-              <>
+              <span className="answer-votes">
                 <span className="sep" />
                 <button type="button" className="icon-btn" aria-pressed={turn.feedback === 1} onClick={() => void rate(1)} title={a.useful} aria-label={a.useful}>
                   <IconThumbUp />
@@ -2188,7 +2188,7 @@ function Answer({
                 <button type="button" className="icon-btn" aria-pressed={turn.feedback === -1} onClick={() => void rate(-1)} title={a.notUseful} aria-label={a.notUseful}>
                   <IconThumbDown />
                 </button>
-              </>
+              </span>
             )}
             {(turn.model || turn.locality) && (
               <span className={`badge ${local ? "badge-ok" : "badge-warn"}`} title={turn.model?.name}>

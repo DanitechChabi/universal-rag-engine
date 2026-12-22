@@ -1,5 +1,9 @@
 // Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure.
 export const t = {
+  common: {
+    more: "Plus d'actions",
+    moreFor: (n: string) => `Plus d'actions pour « ${n} »`,
+  },
   product: "Ragoria",
   productLong: "Universal RAG Engine",
   tagline: "Vos documents répondent, avec leurs sources.",
@@ -1154,7 +1158,7 @@ export const t = {
     complete: "Droits complets",
     uncertain: "Droits incertains",
   } as Record<string, string>,
-  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack" } as Record<string, string>,
+  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack" } as Record<string, string>,
   xray: {
     open: "Radiographie",
     title: (n: string) => `Radiographie des droits\u00a0: ${n}`,
@@ -1722,6 +1726,8 @@ export const t = {
     badgeSsoHint: "Se connecte par l'annuaire de l'entreprise",
   },
   admin: {
+    intro: "Les comptes, les accès et le comportement de l'assistant. Cherchez un réglage par son nom si vous ne savez pas où il se trouve.",
+    section: "Section",
     tabs: { users: "Utilisateurs", groups: "Groupes", spaces: "Accès aux documents", identities: "Comptes liés", ai: "Intelligence artificielle", jobs: "Activité", backups: "Sauvegardes", settings: "Dépôt et conservation", license: "Licence", signIn: "Connexion", api: "API" },
     // Une phrase par onglet : ce qu'on y fait, avec les mots de l'utilisateur.
     tabHelp: {

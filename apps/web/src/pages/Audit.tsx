@@ -1,3 +1,5 @@
+import { PageHead } from "../components/PageHead";
+import { IconDownload } from "../components/icons";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, API } from "../api";
@@ -52,13 +54,12 @@ export function Audit() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{m.title}</h1>
-        <a className="btn btn-ghost" href={`${API}/admin/audit?${params}&format=csv`} download>
+      <PageHead title={m.title} intro={m.intro}>
+        <a className="btn" href={`${API}/admin/audit?${params}&format=csv`} download>
+          <IconDownload />
           {m.export}
         </a>
-      </div>
-      <p className="muted small">{m.intro}</p>
+      </PageHead>
       <div className="card card-pad filters">
         <label className="field">
           <span>{m.action}</span>

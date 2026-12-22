@@ -1,3 +1,4 @@
+import { PageHead } from "../components/PageHead";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api } from "../api";
@@ -50,8 +51,7 @@ export function Dashboard() {
 
   return (
     <div className="page">
-      <h1>{t.nav.dashboard}</h1>
-      <p className="muted small page-intro">{b.intro}</p>
+      <PageHead title={t.nav.dashboard} intro={b.intro} />
       <div className="tiles">
         {tiles.map((x) => {
           const body = (
