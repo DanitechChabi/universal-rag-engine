@@ -17,6 +17,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (github instanceof Error) throw github;
   return typeof github === "number" ? new Response("Not Found", { status: github }) : new Response(JSON.stringify(github));
 };
+process.env.RAGORIA_DOWNLOAD_URL = "https://ancien.exemple/Ragoria_0.1.0.exe"; // réglage d'autrefois : ne doit plus rien donner
 const { GET, POST } = await import("../api/telechargement.js");
 const { oublier } = await import("../api/_installateur.js");
 const { rouvrir } = await import("../api/_stockage.js");

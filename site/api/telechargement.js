@@ -1,6 +1,5 @@
 // Formulaire de téléchargement : garde le profil dans le stockage privé du site (ADR-0102), puis remet l'adresse de
-// l'installateur Windows (dernière version du dépôt public de téléchargement ; à défaut, réglage RAGORIA_DOWNLOAD_URL) ou
-// de l'application Android (ADR-0050 : fichier du site, sauf réglage RAGORIA_ANDROID_URL). GET : versions proposées.
+// l'installateur Windows (dernière version du dépôt public de téléchargement) ou de l'application Android (ADR-0050 : fichier du site, sauf réglage RAGORIA_ANDROID_URL). GET : versions proposées.
 import { derniere, lien } from "./_installateur.js";
 import { json, valider } from "./_prospects.js";
 import { ecrire } from "./_rangement.js";
@@ -23,8 +22,7 @@ async function cible(corps) {
     };
   }
   const d = await derniere();
-  if (d) return { plateforme: "windows", version: d.version, url: lien(d) };
-  return { plateforme: "windows", url: process.env.RAGORIA_DOWNLOAD_URL, version: process.env.RAGORIA_DOWNLOAD_VERSION || "" };
+  return d && { plateforme: "windows", version: d.version, url: lien(d) };
 }
 
 function contexte(request, c) {
@@ -51,7 +49,7 @@ export async function POST(request) {
     return json({ message: "Requête invalide." }, 400);
   }
   const c = await cible(corps).catch(noter("version Windows"));
-  if (!c?.url) return json(FERME, 503);
+  if (!c) return json(FERME, 503);
 
   // Visiteur déjà enregistré sur ce navigateur : on trace le nouveau téléchargement, sans redemander.
   if (corps && typeof corps.retour_id === "string") {
@@ -71,6 +69,6 @@ export async function POST(request) {
 export async function GET() {
   const android = { version: process.env.RAGORIA_ANDROID_VERSION || ANDROID_PAR_DEFAUT.version };
   const windows = await derniere().catch(noter("version Windows"));
-  if (windows || process.env.RAGORIA_DOWNLOAD_URL) return json({ windows, android }, 200, { "cache-control": "public, max-age=60, s-maxage=600" });
+  if (windows) return json({ windows, android }, 200, { "cache-control": "public, max-age=60, s-maxage=600" });
   return json({ windows: null, ferme: true, android }, 200, { "cache-control": "public, max-age=60, s-maxage=60" });
 }
