@@ -80,18 +80,6 @@ function Nextcloud() {
   );
 }
 
-function WhatsApp() {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden>
-      <path fill="#25D366" d="M24 5a19 19 0 0 0-16.3 28.7L5 43l9.6-2.6A19 19 0 1 0 24 5z" />
-      <path
-        fill="#fff"
-        d="M17.6 14.6c-.5-1-.9-1-1.4-1-1.5 0-3.9 1.6-3.9 5 0 3.3 2.5 6.6 5.5 9.5 3.7 3.5 7 5.2 10.2 5.2 3 0 5.1-1.7 5.5-3.3.3-1.3.1-1.7-.5-2l-4.5-2.2c-.6-.3-1.1-.2-1.5.4l-1.6 2c-.3.4-.7.5-1.2.2-2.5-1.1-5-3.2-6.6-5.9-.3-.5-.2-.9.2-1.3l1.3-1.6c.4-.4.4-.9.2-1.4z"
-      />
-    </svg>
-  );
-}
-
 function Monogram({ letter, color }: { letter: string; color: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden>
@@ -111,7 +99,6 @@ const LOGOS: Record<string, () => ReactNode> = {
   slack: Slack,
   imap: Mail,
   webdav: Nextcloud,
-  whatsapp: WhatsApp,
   mfiles: () => <Monogram letter="M" color="#2F5D8C" />,
   simulator: () => <Monogram letter="S" color="#5B6470" />,
   user_upload: () => <Monogram letter="D" color="#8A6A1A" />,

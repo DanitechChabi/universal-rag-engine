@@ -722,9 +722,6 @@ export const t = typeset({
     imagesHelp: "Les photos sont assemblées en un PDF dans « Mes documents » : vous pourrez réordonner les pages avant l'envoi.",
     addFiles: (n: number) => (n > 1 ? `Ajouter les ${n} fichiers à Mes documents` : "Ajouter à Mes documents"),
     ask: "En faire une question",
-    chat: "Discussion WhatsApp",
-    chatIntro: "Ragoria en fait un document lisible : qui a dit quoi, et quand. Les fichiers échangés sont gardés, les photos laissées de côté. Si vous l'aviez déjà ajoutée, elle est mise à jour.",
-    addChat: "Ajouter cette discussion",
     fromPc: "Reçu de votre ordinateur",
     folderIntro: "Ragoria va lire ce qu'il contient, sans rien déplacer ni modifier. Ce que vous y ajouterez plus tard sera lu tout seul.",
     folderCount: (n: number) => (n > 1 ? `${n} papiers` : n === 1 ? "1 papier" : "Aucun papier que Ragoria sache lire"),
@@ -1229,7 +1226,7 @@ export const t = typeset({
     complete: "Droits complets",
     uncertain: "Droits incertains",
   } as Record<string, string>,
-  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack", imap: "Boîte mail", webdav: "Nextcloud", whatsapp: "WhatsApp" } as Record<string, string>,
+  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack", imap: "Boîte mail", webdav: "Nextcloud" } as Record<string, string>,
   xray: {
     open: "Radiographie",
     title: (n: string) => `Radiographie des droits\u00a0: ${n}`,
@@ -1267,7 +1264,7 @@ export const t = typeset({
   },
   accounts: {
     title: "Mes comptes",
-    intro: "Vos courriels, vos fichiers et vos discussions, réunis dans vos réponses.",
+    intro: "Vos courriels et vos fichiers, réunis dans vos réponses.",
     promise:
       "Visibles de vous seul, même pour un administrateur. Ragoria lit, c'est tout : il n'envoie, ne supprime et ne modifie jamais rien.",
     connected: "Comptes reliés",
@@ -1275,8 +1272,7 @@ export const t = typeset({
     tiles: {
       imap: { name: "Boîte mail", desc: "Gmail, Yahoo, iCloud, La Poste…", title: "Relier ma boîte mail" },
       webdav: { name: "Nextcloud", desc: "Vos fichiers en ligne", title: "Relier mon Nextcloud" },
-      whatsapp: { name: "WhatsApp", desc: "Une discussion à la fois", title: "Ajouter une discussion WhatsApp" },
-    } as Record<"imap" | "webdav" | "whatsapp", { name: string; desc: string; title: string }>,
+    } as Record<"imap" | "webdav", { name: string; desc: string; title: string }>,
     state: {
       opening: "Première lecture en cours…",
       reading: (done: number, total: number) => `Lecture en cours : ${done} sur ${total}`,
@@ -1351,26 +1347,6 @@ export const t = typeset({
       submit: "Relier",
       back: "Revenir à la connexion simple",
       done: "Votre Nextcloud est relié. Ragoria lit vos fichiers ; les réponses s'enrichissent au fil de la lecture.",
-    },
-    whatsapp: {
-      why: "WhatsApp ne laisse aucune application lire vos discussions. Vous choisissez donc laquelle confier à Ragoria : un prix convenu, une adresse, une promesse s'y retrouvent ensuite en une question.",
-      phone: "Votre téléphone",
-      phones: { android: "Android", iphone: "iPhone" },
-      steps: {
-        android: ["Dans WhatsApp, ouvrez la discussion", "Touchez ⋮ en haut à droite, puis « Plus »", "Touchez « Exporter discussion », puis « Sans médias »"],
-        iphone: ["Dans WhatsApp, ouvrez la discussion", "Touchez le nom en haut, puis « Exporter discussion »", "Choisissez « Sans médias », puis « Enregistrer dans Fichiers »"],
-      },
-      last: { android: "Choisissez Ragoria dans la liste. S'il n'y est pas, enregistrez le fichier, puis :", iphone: "Revenez ici et choisissez ce fichier" },
-      choose: "Choisir le fichier exporté",
-      sending: "Lecture de la discussion…",
-      closed: "Le dépôt de documents n'est pas encore ouvert :",
-      summary: (n: number, a: string, b: string) => `${n.toLocaleString("fr-FR")} messages, du ${a} au ${b}`,
-      added: "Discussion ajoutée.",
-      replaced: "Discussion mise à jour : l'ancienne version est remplacée.",
-      files: (n: number) => (n > 1 ? `${n} fichiers échangés sont devenus des documents.` : "Un fichier échangé est devenu un document."),
-      leftOut: (n: number) => (n > 1 ? `${n} photos, vidéos ou messages vocaux laissés de côté.` : "Une photo, une vidéo ou un message vocal laissé de côté."),
-      overQuota: (n: number) => (n > 1 ? `${n} fichiers n'ont pas pu entrer : vous avez atteint votre maximum de documents.` : "Un fichier n'a pas pu entrer : vous avez atteint votre maximum de documents."),
-      notAChat: (n: string) => `« ${n} » a été ajouté à vos documents, mais ce n'est pas une discussion WhatsApp exportée.`,
     },
   },
   connectors: {

@@ -94,7 +94,7 @@ export function useInstallOffer(): InstallOffer {
   return null;
 }
 
-/** Feuille de partage du téléphone (WhatsApp, courriel…) ; faux si elle n'existe pas. */
+/** Feuille de partage du téléphone (courriel, messagerie…) ; faux si elle n'existe pas. */
 export async function shareText(title: string, text: string): Promise<"shared" | "cancelled" | "unsupported"> {
   const bridge = androidBridge(); // application Android : feuille de partage du téléphone
   if (bridge) return bridge.share(title, text) ? "shared" : "unsupported";

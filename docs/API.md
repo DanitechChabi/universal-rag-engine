@@ -113,9 +113,6 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | POST | `/me/connections/nextcloud` | U et + | identifiant et mot de passe d'application saisis |
 | POST / DELETE | `/me/connections/{id}/sync`, `/me/connections/{id}` | propriétaire | relire ; retirer et effacer ce qui a été lu |
 
-`POST /me/documents` accepte aussi un export WhatsApp (`.txt`, `.zip`) et répond alors `chat: {title,
-messages, people, first, last, files, files_over_quota, left_out, updated}` (ADR-0093).
-
 ### Identités externes (ADR-0016)
 
 | Méthode | Route | Rôles | Contrat |

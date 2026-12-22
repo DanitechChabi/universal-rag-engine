@@ -77,7 +77,7 @@ export const SETTINGS: Setting[] = [
   { id: "theme", family: "compte", title: "Thème clair ou sombre", hint: "Apparence de Ragoria sur cet appareil", words: "theme apparence clair sombre nuit couleur mode" },
   { id: "fenetre", family: "compte", title: "La fenêtre Ragoria pour Windows", hint: "Raccourci clavier, rappels, ouverture avec Windows", words: "windows bureau ordinateur raccourci clavier touches rappel notification echeance demarrage demarrer fenetre application explorateur" },
   { id: "mot-de-passe", family: "compte", title: "Changer mon mot de passe", hint: "Ferme vos autres sessions", words: "mot de passe changer modifier securite" },
-  { id: "mes-comptes", family: "compte", title: "Mes comptes", hint: "Boîte mail, Nextcloud, discussions WhatsApp", words: "courriel mail email gmail yahoo icloud imap messagerie nextcloud owncloud webdav whatsapp discussion relier connecter" },
+  { id: "mes-comptes", family: "compte", title: "Mes comptes", hint: "Boîte mail, Nextcloud", words: "courriel mail email gmail yahoo icloud imap messagerie nextcloud owncloud webdav relier connecter" },
   { id: "drive", family: "compte", title: "Mon Google Drive", hint: "Ajouter vos fichiers Drive à vos documents", words: "google drive synchronisation fichiers connecter" },
 ];
 

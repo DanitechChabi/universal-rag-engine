@@ -1225,7 +1225,7 @@ test("téléphone : partager vers Ragoria un texte puis un fichier, avec accord 
   await page.goto("/partager");
   await expect(page.getByText(/Rien à recevoir pour le moment/)).toBeVisible();
 
-  const fichier = `message-whatsapp-${Date.now() % 100000}.txt`;
+  const fichier = `message-recu-${Date.now() % 100000}.txt`;
   await put([{ name: fichier, type: "text/plain", body: "Le loyer du local Akpakpa passe à 180 000 FCFA." }], "");
   await page.goto("/partager?recu=1");
   await expect(page.getByText("1 fichier reçu")).toBeVisible();
@@ -2488,28 +2488,6 @@ test("mes comptes : boîte mail, Nextcloud en un geste, retrait (ADR-0092)", asy
   await alice.getByRole("alertdialog").getByRole("button", { name: "Retirer", exact: true }).click();
   await expect(alice.getByText("alice@exemple.test n'est plus relié à Ragoria.")).toBeVisible();
   await context.close();
-});
-
-test("discussion WhatsApp exportée : guide, reconnaissance, document lisible (ADR-0093)", async ({ page }) => {
-  await login(page, "admin");
-  await page.goto("/mes-documents");
-  const open = page.getByRole("button", { name: "Ouvrir le dépôt de documents" });
-  await expect(open.or(page.locator(".upload-zone"))).toBeVisible();
-  if (await open.count()) await open.click();
-  await page.getByRole("link", { name: "WhatsApp" }).click();
-  await expect(page.getByText("Touchez « Exporter discussion », puis « Sans médias »")).toBeVisible();
-  await page.getByRole("radio", { name: "iPhone" }).check();
-  await expect(page.getByText("Choisissez « Sans médias », puis « Enregistrer dans Fichiers »")).toBeVisible();
-  const chat = [
-    "03/03/2026, 10:12 - Marie Dossou: Bonjour, le devis est à 85 000 FCFA",
-    "03/03/2026, 10:15 - Awa: Pouvez-vous faire 80 000 ?",
-    "04/03/2026, 08:01 - Marie Dossou: D'accord pour 80 000, livraison le 12 mars",
-  ].join("\n");
-  await page.locator(".acc-form input[type=file]").setInputFiles({ name: "Discussion WhatsApp avec Marie Dossou.txt", mimeType: "text/plain", buffer: Buffer.from(chat) });
-  await expect(page.locator(".chat-summary")).toContainText("Marie Dossou");
-  await expect(page.locator(".chat-summary")).toContainText("3 messages, du 3 mars 2026 au 4 mars 2026");
-  await page.goto("/mes-documents");
-  await expect(page.getByText("WhatsApp — Marie Dossou.md")).toBeVisible();
 });
 
 test("connecteurs : boîte mail partagée ajoutée pour un espace (ADR-0092)", async ({ page }) => {

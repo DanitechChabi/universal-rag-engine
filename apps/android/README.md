@@ -85,7 +85,7 @@ Aucun émulateur n'est disponible dans l'environnement de développement. Les v�
 - le parcours Playwright « application Android », qui simule l'application côté web.
 
 L'essai réel se fait sur un téléphone : premier écran, démonstration, connexion, scanner,
-« Partager vers Ragoria » depuis WhatsApp, conversation vocale (y compris en mode avion), scanner
+« Partager vers Ragoria » depuis une autre application, conversation vocale (y compris en mode avion), scanner
 (bords, coins, rendus, texte du PDF), export d'une réponse, et mise à jour : depuis la 0.3.0, une
 version supérieure annoncée doit être proposée, téléchargée, vérifiée puis installée, et son
 panneau « Ragoria est à jour » doit s'afficher.

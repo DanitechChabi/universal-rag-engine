@@ -96,8 +96,9 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0090](ADR-0090-comprendre-un-papier.md) | Comprendre un papier : photo expliquée simplement, dates à ne pas rater, sommes et signes d'arnaque relevés sans IA | proposée |
 | [ADR-0091](ADR-0091-interface-simple.md) | Interface simple et cohérente : quatre gestes, menu court, dépôt partout, en-tête et menus communs, administration en colonne | proposée |
 | [ADR-0092](ADR-0092-boite-mail-nextcloud-comptes-personnels.md) | Boîte mail (IMAP), Nextcloud et « Mes comptes » : une conversation est un document, accord donné chez Nextcloud, rien de visible pour l'administrateur | proposée |
-| [ADR-0093](ADR-0093-discussions-whatsapp.md) | Discussions WhatsApp exportées : document lisible, fichiers échangés rangés, second export qui remplace le premier | proposée |
+| [ADR-0093](ADR-0093-discussions-whatsapp.md) | Discussions WhatsApp exportées : document lisible, fichiers échangés rangés, second export qui remplace le premier | retirée (ADR-0096) |
 | [ADR-0094](ADR-0094-ia-de-cet-ordinateur.md) | L'IA de cet ordinateur : moteur livré, deux modèles vérifiés, essai avant « prête », choix en ligne ou ici avec le trajet dessiné, relais automatique, son propre compte | proposée |
 | [ADR-0095](ADR-0095-application-windows-autonome.md) | L'application Windows se débrouille seule : dossiers trouvés et relus toutes les trois minutes, disque absent qui n'efface rien, clic droit de l'Explorateur, raccourci, rappel du matin, état et réparation, sauvegarde chaque semaine et restauration au démarrage | proposée |
+| [ADR-0096](ADR-0096-domaine-professionnel-et-connexion-en-un-clic.md) | Domaine strictement professionnel (WhatsApp retiré), et chaque service relié par un seul bouton | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

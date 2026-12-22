@@ -259,15 +259,14 @@ export const HELP: HelpEntry[] = [
   },
   {
     id: "mes-comptes",
-    title: "Relier ma boîte mail, mon Nextcloud ou une discussion WhatsApp",
+    title: "Relier ma boîte mail ou mon Nextcloud",
     steps: [
       "Paramètres → Connecteurs → « Mes comptes ».",
       "Boîte mail : tapez votre adresse. Ragoria reconnaît Gmail, Yahoo, iCloud ou La Poste et vous dit où créer le code à coller, étape par étape.",
       "Nextcloud : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre. Votre mot de passe n'est jamais demandé.",
-      "WhatsApp : dans la discussion, « Exporter discussion », « Sans médias », puis choisissez Ragoria dans la liste de partage.",
       "Tout reste visible de vous seul, et Ragoria ne fait que lire : il n'envoie, ne supprime et ne modifie jamais rien. « Retirer » efface ce qui a été lu.",
     ],
-    keywords: ["mail", "e-mail", "email", "courriel", "boite mail", "gmail", "yahoo", "icloud", "la poste", "outlook", "hotmail", "messagerie", "imap", "nextcloud", "owncloud", "webdav", "whatsapp", "discussion", "chat", "compte", "relier"],
+    keywords: ["mail", "e-mail", "email", "courriel", "boite mail", "gmail", "yahoo", "icloud", "la poste", "outlook", "hotmail", "messagerie", "imap", "nextcloud", "owncloud", "webdav", "compte", "relier"],
     link: { to: "/parametres?section=connecteurs", label: "Ouvrir Mes comptes" },
   },
   {

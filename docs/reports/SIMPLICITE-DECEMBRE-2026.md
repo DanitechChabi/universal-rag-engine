@@ -18,7 +18,7 @@ sommes, signale les indices d'arnaque, puis rappelle l'échéance (ADR-0090).
 | Interface | accueil en quatre gestes, menu court, dépôt d'un fichier partout, écrans revus un par un | ADR-0091 |
 | IA | deuxième lecture quand les passages ne suffisent pas ; réponse générale étiquetée « Vos documents n'en parlent pas » | ADR-0089 |
 | IA | « Qui répond à vos questions ? » : en ligne, sur cet ordinateur, ou son propre compte ; le trajet des questions est dessiné | ADR-0094 |
-| Connecteurs | boîte mail, Nextcloud, discussions WhatsApp : chacun relie ses comptes, visibles de lui seul | ADR-0092, ADR-0093 |
+| Connecteurs | boîte mail et Nextcloud : chacun relie ses comptes, visibles de lui seul (l'import de discussions WhatsApp a été retiré le jour même, ADR-0096) | ADR-0092 |
 | Windows | dossiers trouvés et relus seuls, clic droit de l'Explorateur, raccourci, rappel du matin, état et réparation, restauration au démarrage | ADR-0095 |
 | Windows | l'IA en ligne ne répond plus : celle de l'ordinateur s'installe sous le message d'erreur, puis reprend la question | ADR-0095 |
 
@@ -66,7 +66,7 @@ exécutée à chaque construction, avant la fabrication de l'installateur.
 
 - **Sur le PC d'une personne** : clic droit de l'Explorateur, raccourci clavier, notification du matin et glisser-déposer
   n'ont été ni vus ni essayés sous Windows. La machine de GitHub est un Windows Server, sans personne devant l'écran.
-- Boîte mail, Nextcloud et WhatsApp : essayés contre de faux serveurs et des exports reconstitués, pas avec de vrais comptes.
+- Boîte mail et Nextcloud : essayés contre de faux serveurs, pas avec de vrais comptes.
 - Réglages de Gmail, Yahoo, iCloud, La Poste et Zoho pris dans leurs pages officielles ; ceux d'Orange, Free, SFR, OVH, GMX,
   Hostinger, Infomaniak et Fastmail n'y ont pas été confirmés.
 - Adresses « Où trouver ma clé » des services d'IA : à vérifier.

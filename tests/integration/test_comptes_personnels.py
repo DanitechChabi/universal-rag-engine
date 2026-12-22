@@ -1,14 +1,12 @@
-"""Comptes connectés par chacun (ADR-0092) et discussions WhatsApp (ADR-0093), de bout en bout : fermé par
-défaut, connexion essayée avant d'être gardée, contenu visible de la seule personne, retrait complet."""
+"""Comptes connectés par chacun (ADR-0092), de bout en bout : fermé par défaut,
+connexion essayée avant d'être gardée, contenu visible de la seule personne, retrait complet."""
 
 # ruff: noqa: F811 - fixture « env » importée de test_phase1
 from __future__ import annotations
 
 import imaplib
-import io
 import sys
 import uuid
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -251,56 +249,3 @@ def test_source_partagee_boite_et_nextcloud(env, mailbox, cloud):
     titles = " ".join(_titles(env, env["bob"], "karité"))
     assert "Commande Karité" in titles and "Tarifs karité" in titles
     assert "arité" not in " ".join(_titles(env, env["carol"], "karité"))
-
-
-CHAT = """03/03/2026, 10:12 - Marie Dossou: Bonjour, le devis Moringa est à 85 000 FCFA
-03/03/2026, 10:15 - Ama: Pouvez-vous faire 80 000 ?
-04/03/2026, 08:01 - Marie Dossou: 00000003-Devis Moringa.pdf (fichier joint)
-04/03/2026, 08:02 - Marie Dossou: D'accord pour 80 000, livraison le 12 mars
-"""
-
-
-def _zip(files: dict[str, bytes]) -> bytes:
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for n, d in files.items():
-            z.writestr(n, d)
-    return out.getvalue()
-
-
-def test_discussion_whatsapp(env, monkeypatch, tmp_path):
-    c = env["client"]
-    monkeypatch.setenv("URAG_UPLOADS_DIR", str(tmp_path / "depots"))
-    r = c.put("/api/v1/admin/settings/uploads", headers=env["admin_a"],
-              json={"enabled": True, "max_documents": 3, "max_size_mb": 1})  # fmt: skip
-    assert r.status_code == 204
-    _, ama = _user(env, "Ama")
-    _, eli = _user(env, "Eli")
-
-    def send(name: str, body: bytes):
-        return c.post("/api/v1/me/documents", params={"name": name}, content=body,
-                      headers={**ama, "content-type": "application/octet-stream"})  # fmt: skip
-
-    r = send("photos.zip", _zip({"a.jpg": b"x"}))
-    assert r.status_code == 422 and "WhatsApp" in r.json()["title"]
-    assert send("faux.zip", b"PK pas une archive").status_code == 422
-    r = send("Discussion WhatsApp avec Marie Dossou.txt", CHAT.encode())
-    assert r.status_code == 201, r.text
-    assert r.json()["name"] == "WhatsApp — Marie Dossou.md"
-    assert r.json()["chat"]["messages"] == 4 and r.json()["chat"]["updated"] is False
-    env["worker"].run_until_idle()
-    assert any("Marie Dossou" in t for t in _titles(env, ama, "devis Moringa livraison"))
-    assert not any("Marie Dossou" in t for t in _titles(env, eli, "devis Moringa livraison"))
-
-    # Nouvel export, avec les fichiers : la discussion est remplacée, le devis devient un document à part.
-    archive = _zip({"_chat.txt": (CHAT + "05/03/2026, 09:00 - Ama: Bien reçu, merci\n").encode(),
-                    "00000003-Devis Moringa.pdf": (Path(__file__).parents[1] / "x").name.encode() * 10,
-                    "00000004-PHOTO.jpg": b"x" * 10})  # fmt: skip
-    r = send("WhatsApp Chat - Marie Dossou.zip", archive)
-    assert r.status_code == 201, r.text
-    chat = r.json()["chat"]
-    assert (chat["updated"], chat["messages"], chat["left_out"], chat["files_over_quota"]) == (True, 5, 1, 0)
-    assert chat["files"] == ["Devis Moringa — Marie Dossou, 4 mars 2026.pdf"]
-    names = {i["name"] for i in c.get("/api/v1/me/documents", headers=ama).json()["items"]}
-    assert names == {"WhatsApp — Marie Dossou.md", "Devis Moringa — Marie Dossou, 4 mars 2026.pdf"}
-    assert not list((tmp_path / "depots").rglob("*.part"))

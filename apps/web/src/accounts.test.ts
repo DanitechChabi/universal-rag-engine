@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountState, looksLikeAddress, phoneOf, type Account } from "./components/PersonalAccounts";
-import { isChatExport } from "./pages/Share";
+import { accountState, looksLikeAddress, type Account } from "./components/PersonalAccounts";
 import { dayChoices, sharedConfig } from "./pages/SharedAccountForm";
 
 const base: Account = { id: "1", kind: "imap", account: "a@b.fr", status: "active", error: null, last_sync_at: "2026-12-22T08:00:00Z", documents: 10, waiting: 0 };
@@ -16,14 +15,6 @@ describe("mes comptes", () => {
   it("attend une adresse complète avant d'interroger", () => {
     expect(["a@b", "a@b.", "a b@c.fr", "@c.fr", "a@b.f"].some(looksLikeAddress)).toBe(false);
     expect(looksLikeAddress(" ama@gmail.com ")).toBe(true);
-  });
-  it("montre le mode d'emploi du bon téléphone", () => {
-    expect(phoneOf("Mozilla/5.0 (Linux; Android 11)")).toBe("android");
-    expect(phoneOf("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)")).toBe("iphone");
-  });
-  it("reconnaît une discussion exportée à son nom", () => {
-    for (const name of ["Discussion WhatsApp avec Marie.txt", "WhatsApp Chat - Marie.zip", "_chat.txt"]) expect(isChatExport({ name })).toBe(true);
-    for (const name of ["Bail.pdf", "photos.zip", "IMG-WhatsApp.jpg", "message-whatsapp-12.txt"]) expect(isChatExport({ name })).toBe(false);
   });
   it("prépare une source partagée sans jamais y mettre le mot de passe", () => {
     const f = new FormData();

@@ -1,6 +1,6 @@
 # ADR-0093 — Discussions WhatsApp exportées
 
-- Statut : proposée
+- Statut : retirée le 22 décembre 2026 (ADR-0096) : Ragoria reste sur le domaine professionnel
 - Date : 22 décembre 2026
 
 ## Contexte

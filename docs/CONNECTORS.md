@@ -343,10 +343,6 @@ vérifiée (`urag_connectors_base.net`).
 
 Statut des deux : **développés et testés contre de faux serveurs ; à essayer sur un vrai compte.**
 
-## 8 quinquies. Discussions WhatsApp (ADR-0093)
-
-Pas un connecteur : un export (`.txt` ou `.zip`) partagé à Ragoria ou déposé dans « Mes documents ».
-
 ## 9. Connecteurs futurs
 
 Alfresco, SFTP, S3, bases SQL : même

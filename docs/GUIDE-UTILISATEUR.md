@@ -313,7 +313,7 @@ l'organisation (12 mois par défaut).
 (les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
 retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 
-### Mes comptes : boîte mail, Nextcloud, WhatsApp
+### Mes comptes : boîte mail, Nextcloud
 
 **Paramètres** → **Connecteurs** → « Mes comptes » (l'administrateur l'autorise sur un serveur).
 
@@ -321,8 +321,6 @@ retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
   guide pour créer le code à coller. Outlook.com, Hotmail et Live ne l'acceptent plus : transférez vos
   courriels vers une autre boîte.
 - **Nextcloud** : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre.
-- **WhatsApp** : ouvrez la discussion, « Exporter discussion », « Sans médias », puis choisissez Ragoria.
-  Exportez-la de nouveau plus tard : elle est mise à jour, sans doublon.
 
 Demandez ensuite « À qui n'ai-je pas encore répondu ? » ou « Quel prix ai-je convenu avec Marie ? ».
 Tout reste **visible de vous seul**, et Ragoria ne fait que lire. La corbeille retire le compte et efface
@@ -414,11 +412,11 @@ Une fois installé :
 - **Scanner un document** (« Mes documents », ou appui long sur l'icône → « Scanner ») :
   photographiez chaque page, réordonnez-les, puis envoyez. Ragoria en fait un seul PDF, lu et
   indexé comme vos autres documents. Les photos de la galerie sont acceptées aussi.
-- **Partager vers Ragoria** (Android) : depuis WhatsApp, la galerie ou les fichiers, choisissez
+- **Partager vers Ragoria** (Android) : depuis la messagerie, la galerie ou les fichiers, choisissez
   « Partager », puis Ragoria. Un fichier va dans « Mes documents », un texte devient une question.
   Rien n'est envoyé sans votre accord.
 - **Partager une réponse** : le bouton de partage sous une réponse l'envoie avec la liste de ses
-  sources (WhatsApp, courriel…).
+  sources (courriel, messagerie…).
 - **Google Drive** : « Mes documents » propose de connecter votre Drive, si votre organisation l'a
   autorisé (voir la section 7).
 - Sans connexion, Ragoria l'indique : vos documents et conversations restent sur le serveur.
