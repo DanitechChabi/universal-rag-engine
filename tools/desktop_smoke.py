@@ -1,10 +1,12 @@
-"""Test de fumée du mode Desktop (ADR-0033), sur les ressources de l'installateur.
+"""Une journée avec l'application Windows (ADR-0033, ADR-0095), sur les ressources de l'installateur.
 
-    python -I tools/desktop_smoke.py RESSOURCES DONNEES [--models-from DOSSIER]
+    python -I tools/desktop_smoke.py RESSOURCES DONNEES [--ia-locale] [--models-from DOSSIER]
 
-Lance le lanceur comme le fait la fenêtre Tauri (secret par variable d'environnement, événements
-JSON sur la sortie standard), ouvre la session locale, vérifie l'interface et l'API, puis ferme
-l'entrée standard et contrôle l'arrêt propre de PostgreSQL. Sortie 0 si tout est conforme.
+Lance le lanceur comme le fait la fenêtre (secret par variable d'environnement, événements JSON sur la sortie
+standard), puis vit ce que vit une personne : faire lire un dossier, chercher, ouvrir un papier depuis
+l'Explorateur, retirer la clé USB, sauvegarder, subir un arrêt brutal, relancer, quitter.
+``--ia-locale`` : installe aussi la vraie IA de l'ordinateur (1,2 Go) et lui pose une question.
+Rien n'est simulé. Sortie 0 si tout est conforme.
 """
 
 from __future__ import annotations
@@ -15,94 +17,233 @@ import secrets
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import httpx
+
+SECRET = secrets.token_urlsafe(32)
+PAPERS = {
+    "facture d'électricité.txt": "Facture d'électricité SBEE. Montant à payer : 12 500 FCFA, avant le 30/12/2026.",
+    "contrat de location.txt": "Contrat de location. Le loyer mensuel est de 85 000 FCFA, payable le 5 de chaque mois.",
+    "réunion.md": "# Réunion de quartier\n\nLa réunion aura lieu à la mairie le 14 janvier 2027 à 17 heures.",
+}
+results: list[bool] = []
+
+
+def check(name: str, passed: bool, detail: object = "") -> bool:
+    print("OK   " if passed else "ÉCHEC", name, "" if passed else f"— {detail}", flush=True)
+    results.append(passed)
+    return passed
+
+
+class Failure(Exception):
+    """Impossible de continuer."""
+
+
+class App:
+    """Une exécution de l'application, comme la lance la fenêtre."""
+
+    def __init__(self, resources: Path, data: Path, extra: list[str]) -> None:
+        self.data, self.events, self.ready = data, [], threading.Event()
+        python = resources / "python" / ("python.exe" if os.name == "nt" else "bin/python3")
+        args = [str(python), "-I", "-m", "urag_desktop", "serve", "--resources", str(resources), "--data", str(data)]
+        self.proc = subprocess.Popen(  # noqa: S603
+            [*args, *extra], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+            errors="replace", env=dict(os.environ, URAG_DESKTOP_SECRET=SECRET, PYTHONUTF8="1"),
+        )  # fmt: skip
+        threading.Thread(target=self._read, daemon=True).start()
+        if not self.ready.wait(1800):
+            self.proc.kill()
+            raise Failure("pas prêt après 30 minutes")
+        last = next(e for e in self.events if e.get("event") in ("ready", "error"))
+        if last["event"] != "ready":
+            self.proc.kill()
+            raise Failure(f"démarrage en échec : {last}")
+        self.web = httpx.Client(base_url=last["url"], trust_env=False, timeout=60)
+        self.token_at = 0.0
+
+    def _read(self) -> None:
+        assert self.proc.stdout is not None
+        try:
+            for line in self.proc.stdout:
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                self.events.append(event)
+                print("événement :", event, flush=True)
+                if event.get("event") in ("ready", "error"):
+                    self.ready.set()
+        finally:  # quoi qu'il arrive, ne jamais laisser l'essai attendre
+            self.events.append({"event": "error", "message": f"lanceur arrêté (code {self.proc.wait()})"})
+            self.ready.set()
+
+    def window(self, method: str, path: str, **kw) -> httpx.Response:
+        """Appel de la fenêtre elle-même, avec son secret."""
+        return self.web.request(method, f"/api/v1/desktop{path}", headers={"X-Urag-Desktop-Secret": SECRET}, **kw)
+
+    def login(self) -> int:
+        code = self.window("POST", "/handoff").json()["code"]
+        return self.web.get("/api/v1/desktop/session", params={"code": code}).status_code
+
+    def call(self, method: str, path: str, **kw) -> httpx.Response:
+        """Appel de la page ; la session est renouvelée comme le fait l'interface."""
+        if time.monotonic() - self.token_at > 300:
+            token = self.web.post("/api/v1/auth/refresh").json()["access_token"]
+            self.web.headers["Authorization"], self.token_at = f"Bearer {token}", time.monotonic()
+        r = self.web.request(method, f"/api/v1{path}", **kw)
+        if r.status_code >= 400:
+            raise Failure(f"{method} {path} : {r.status_code} {r.text[:300]}")
+        return r
+
+    def wait(self, path: str, good, seconds: float):
+        """Attend que la réponse convienne ; renvoie la dernière lue, conforme ou non."""
+        deadline = time.monotonic() + seconds
+        while not good(value := self.call("GET", path).json()) and time.monotonic() < deadline:
+            time.sleep(1)
+        return value
+
+    def health(self, documents: int, seconds: float = 180) -> dict:
+        return self.wait(
+            "/admin/entretien",
+            lambda h: h["documents"] == documents and not h["pending"] and not h["index"]["lost"],
+            seconds,
+        )
+
+    def ask(self, question: str) -> dict:
+        """Une vraie question à l'assistant : texte, citations et modèle, ou l'erreur."""
+        out = {"text": "", "citations": [], "model": None, "error": None}
+        with self.web.stream("POST", "/api/v1/chat", json={"question": question}, timeout=300) as r:
+            name = ""
+            for line in r.iter_lines():
+                if line.startswith("event: "):
+                    name = line[7:]
+                elif line.startswith("data: "):
+                    data = json.loads(line[6:])
+                    if name == "token":
+                        out["text"] += data.get("text", "")
+                    elif name == "meta":
+                        out["model"] = data.get("model")
+                    elif name == "error":
+                        out["error"] = data
+                    elif name == "citations":
+                        out["citations"] = data["items"]
+        return out
+
+    def close(self) -> bool:
+        assert self.proc.stdin is not None
+        self.proc.stdin.close()  # comme « Quitter »
+        try:
+            self.proc.wait(120)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            return False
+        return (
+            any(e.get("event") == "stopped" for e in self.events)
+            and not (self.data / "pgdata" / "postmaster.pid").exists()
+        )
+
+
+def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
+    papers = data.parent / "Papiers de Zoé"
+    papers.mkdir(parents=True, exist_ok=True)
+    for name, content in PAPERS.items():
+        (papers / name).write_text(content, encoding="utf-8")
+
+    app = App(resources, data, extra)
+    refused = app.web.post("/api/v1/desktop/handoff", headers={"X-Urag-Desktop-Secret": "x"})
+    check("secret refusé", refused.status_code == 403, refused.status_code)
+    check("session ouverte", app.login() == 303)
+    me = app.web.get("/api/v1/auth/me")
+    check("compte local administrateur", me.status_code == 200 and "org_admin" in me.json()["roles"], me.text[:200])
+    page = app.web.get("/")
+    check("interface servie", page.status_code == 200 and '<div id="root">' in page.text, page.status_code)
+    spaces = app.call("GET", "/spaces").json()["items"]
+    check("espace « Mes documents »", any(s["name"] == "Mes documents" for s in spaces), spaces)
+
+    found = app.call("GET", "/desktop/folders").json()["items"]
+    check("dossiers de l'ordinateur parcourus", isinstance(found, list))
+    source = app.call("POST", "/desktop/folders", json={"paths": [str(papers)]}).json()["added"][0]
+    state = app.health(documents=3)
+    check("un dossier lu, accents et disque compris", state["documents"] == 3, state)
+    hits = app.call("POST", "/search", json={"query": "Combien coûte le loyer chaque mois ?"}).json()
+    first = json.dumps((hits.get("items") or hits.get("passages") or [None])[0], ensure_ascii=False)
+    check("recherche par le sens", "85 000" in first, first[:300])
+
+    paper = papers / "facture d'électricité.txt"
+    app.window("POST", "/opened", json={"paths": [str(paper)]})
+    opened = app.call("GET", "/desktop/opened").json()["files"]
+    check("papier ouvert depuis l'Explorateur, reconnu", len(opened) == 1 and bool(opened[0]["document_id"]), opened)
+    body = app.call("GET", f"/desktop/opened/{opened[0]['id']}").content.decode("utf-8")
+    check("son contenu est transmis", "12 500 FCFA" in body, body[:100])
+    check("rappel du matin", app.window("GET", "/reminder").status_code == 200)
+
+    away = papers.with_name("Clé USB retirée")
+    papers.rename(away)
+    app.call("POST", f"/sources/{source}/sync")
+    state = app.wait("/admin/entretien", lambda h: h["away"] and not h["pending"], 120)
+    check("disque retiré : signalé, rien n'est oublié", bool(state["away"]) and state["documents"] == 3, state)
+    away.rename(papers)
+    app.call("POST", f"/sources/{source}/sync")
+    state = app.wait("/admin/entretien", lambda h: not h["away"] and not h["pending"], 120)
+    check("disque remis : la lecture reprend", not state["away"] and state["documents"] == 3, state)
+
+    app.call("POST", "/admin/backup")
+    last = app.wait("/admin/backups", lambda b: b["items"][0]["status"] not in ("requested", "running"), 120)
+    check("sauvegarde faite", last["items"][0]["status"] == "succeeded", last["items"][0])
+
+    app.proc.kill()  # arrêt brutal : la base et l'index restent seuls en marche
+    app.proc.wait()
+    app = App(resources, data, extra)
+    app.login()
+    state = app.health(documents=3)
+    check("relancé après un arrêt brutal, rien de perdu", state["documents"] == 3 and not state["index"]["lost"], state)
+
+    added = time.monotonic()
+    (papers / "convocation.txt").write_text("Convocation à la mairie le 8 février 2027 à 9 heures, guichet 4.", "utf-8")
+    if local_ai:
+        offline(app)
+    state = app.health(documents=4, seconds=max(60, 420 - (time.monotonic() - added)))
+    check(f"nouveau papier lu tout seul ({time.monotonic() - added:.0f} s au plus)", state["documents"] == 4, state)
+    check("arrêt propre (base arrêtée)", app.close())
+
+
+def offline(app: App) -> None:
+    """La vraie IA de l'ordinateur : téléchargée, vérifiée, essayée, puis choisie."""
+    start = time.monotonic()
+    status = app.call("GET", "/admin/ai/local").json()
+    if not check("moteur de l'IA livré", status["available"], status):
+        return
+    print(f"mémoire {status['memory'] / 1024**3:.1f} Go, modèle conseillé : {status['recommended']}", flush=True)
+    app.call("POST", "/admin/ai/local", json={"model": "legere"})
+    status = app.wait("/admin/ai/local", lambda s: s["state"] in ("ready", "error"), 1500)
+    if not check("IA de l'ordinateur prête", status["state"] == "ready", status.get("message")):
+        return
+    print(f"installée en {time.monotonic() - start:.0f} s, {status['speed']:.1f} mots par seconde", flush=True)
+    app.call("PUT", "/admin/ai/choice", json={"choice": "computer"})
+    for question, expected in (("Quel est le montant de la facture d'électricité ?", "12 500"),
+                               ("Quand a lieu la réunion de quartier ?", "14 janvier")):  # fmt: skip
+        start = time.monotonic()
+        answer = app.ask(question)
+        text = answer["text"].replace("\u202f", " ").replace("\xa0", " ")
+        print(f"« {question} » → {text!r} ({time.monotonic() - start:.1f} s, {answer['model']})", flush=True)
+        check(f"réponse sans Internet : {expected}", expected in text or expected.replace(" ", "") in text, answer)
 
 
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):  # console Windows : jamais d'erreur d'encodage à l'affichage
         stream.reconfigure(encoding="utf-8", errors="replace")
-    resources, data = Path(sys.argv[1]), Path(sys.argv[2])
     extra = sys.argv[3:]
-    secret = secrets.token_urlsafe(32)
-    python = resources / "python" / ("python.exe" if os.name == "nt" else "bin/python3")
-    env = dict(os.environ, URAG_DESKTOP_SECRET=secret, PYTHONUTF8="1")
-    proc = subprocess.Popen(  # noqa: S603
-        [str(python), "-I", "-m", "urag_desktop", "serve", "--resources", str(resources), "--data", str(data), *extra],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, text=True, encoding="utf-8", errors="replace",
-    )  # fmt: skip
-    events: list[dict] = []
-    ready = threading.Event()
-
-    def read() -> None:
-        try:
-            _read()
-        finally:
-            ready.set()  # quoi qu'il arrive, ne jamais laisser le test attendre 30 min
-
-    def _read() -> None:
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            try:
-                event = json.loads(line)
-            except ValueError:
-                continue
-            events.append(event)
-            print("événement :", event, flush=True)
-            if event.get("event") in ("ready", "error"):
-                ready.set()
-        events.append({"event": "error", "message": f"lanceur arrêté (code {proc.wait()})"})
-
-    threading.Thread(target=read, daemon=True).start()
-    if not ready.wait(1800):
-        print("ÉCHEC : le lanceur n'est pas prêt après 30 min")
-        proc.kill()
-        return 1
-    last = next(
-        (e for e in events if e.get("event") in ("ready", "error")), {"event": "error", "message": "aucun événement"}
-    )
-    if last["event"] != "ready":
-        print("ÉCHEC :", last)
-        proc.kill()
-        return 1
-    url = last["url"]
-    ok = True
-    with httpx.Client(base_url=url, trust_env=False, timeout=60) as c:
-        checks = []
-        checks.append(
-            (
-                "secret refusé",
-                c.post("/api/v1/desktop/handoff", headers={"X-Urag-Desktop-Secret": "x"}).status_code == 403,
-            )
-        )
-        code = c.post("/api/v1/desktop/handoff", headers={"X-Urag-Desktop-Secret": secret}).json()["code"]
-        checks.append(("session ouverte", c.get("/api/v1/desktop/session", params={"code": code}).status_code == 303))
-        me = c.get("/api/v1/auth/me")
-        checks.append(("compte local administrateur", me.status_code == 200 and "org_admin" in me.json()["roles"]))
-        page = c.get("/")
-        checks.append(("interface servie", page.status_code == 200 and '<div id="root">' in page.text))
-        checks.append(
-            (
-                "espace « Mes documents »",
-                any(s["name"] == "Mes documents" for s in c.get("/api/v1/spaces").json()["items"]),
-            )
-        )
-        for name, passed in checks:
-            print(("OK   " if passed else "ÉCHEC"), name)
-            ok &= passed
-    assert proc.stdin is not None
-    proc.stdin.close()  # comme la fermeture de la fenêtre
+    local_ai = "--ia-locale" in extra
+    if local_ai:
+        extra.remove("--ia-locale")
     try:
-        proc.wait(120)
-    except subprocess.TimeoutExpired:
-        print("ÉCHEC : arrêt trop long")
-        proc.kill()
-        return 1
-    stopped = any(e.get("event") == "stopped" for e in events)
-    clean = not (data / "pgdata" / "postmaster.pid").exists()
-    print(("OK   " if stopped and clean else "ÉCHEC"), "arrêt propre (PostgreSQL arrêté)")
-    return 0 if ok and stopped and clean else 1
+        day(Path(sys.argv[1]), Path(sys.argv[2]), extra, local_ai)
+    except (Failure, httpx.HTTPError) as e:
+        check("essai mené jusqu'au bout", False, e)
+    print(f"{sum(results)} vérifications réussies sur {len(results)}")
+    return 0 if all(results) else 1
 
 
 if __name__ == "__main__":

@@ -51,10 +51,21 @@ sommes, signale les indices d'arnaque, puis rappelle l'échéance (ADR-0090).
 
 Justesse de l'IA de l'ordinateur : voir [IA-DU-POSTE.md](IA-DU-POSTE.md).
 
+## Essai de bout en bout de l'application
+
+`tools/desktop_smoke.py` vit une journée avec Ragoria, sans rien simuler : lire un dossier aux noms accentués, chercher par
+le sens, ouvrir un papier depuis l'Explorateur, retirer puis remettre le disque, sauvegarder, subir un arrêt brutal,
+relancer, installer la vraie IA de l'ordinateur, l'interroger, attendre qu'un nouveau papier soit lu tout seul, quitter.
+Sous Linux, ses 21 vérifications passent ; l'IA « Légère » a répondu juste aux deux questions, en 2 à 4 secondes.
+
+Les constructions GitHub, bloquées depuis le 12 décembre, ont repris le 22. L'installateur de l'envoi `9f978d8` a été
+construit, installé et ouvert sur le Windows de GitHub, avec l'IA en ligne active. La journée complète y est désormais
+exécutée à chaque construction, avant la fabrication de l'installateur.
+
 ## Ce qui n'est pas encore prouvé
 
-- **Rien n'a été essayé sur un vrai PC Windows.** L'installateur n'a pas été reconstruit : les constructions automatiques
-  de GitHub sont bloquées depuis le 12 décembre par un problème de paiement du compte.
+- **Sur le PC d'une personne** : clic droit de l'Explorateur, raccourci clavier, notification du matin et glisser-déposer
+  n'ont été ni vus ni essayés sous Windows. La machine de GitHub est un Windows Server, sans personne devant l'écran.
 - Boîte mail, Nextcloud et WhatsApp : essayés contre de faux serveurs et des exports reconstitués, pas avec de vrais comptes.
 - Réglages de Gmail, Yahoo, iCloud, La Poste et Zoho pris dans leurs pages officielles ; ceux d'Orange, Free, SFR, OVH, GMX,
   Hostinger, Infomaniak et Fastmail n'y ont pas été confirmés.
@@ -69,6 +80,6 @@ Justesse de l'IA de l'ordinateur : voir [IA-DU-POSTE.md](IA-DU-POSTE.md).
 
 ## Suite proposée
 
-1. Rétablir les constructions GitHub, puis essayer l'installateur sur un PC Windows 10 et un Windows 11.
+1. Essayer l'installateur sur un PC Windows 10 et un Windows 11, avec la liste des gestes ci-dessus.
 2. Relier une vraie boîte mail et un vrai Nextcloud.
 3. Faire essayer « Comprendre un papier » à cinq personnes qui n'ont jamais vu Ragoria, sans les aider.

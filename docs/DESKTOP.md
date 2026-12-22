@@ -73,8 +73,10 @@ ordinateur reste indexable comme n'importe quel dossier local.
 
 **Construire l'installateur** : automatique dans GitHub Actions (`.github/workflows/desktop.yml`,
 runner `windows-latest`) à chaque modification ; l'installateur est l'artefact
-`ragoria-windows-installateur` de l'exécution. Le même travail exécute un test de fumée réel
-sous Windows (`tools/desktop_smoke.py`) : base, index, modèles, session locale, arrêt propre.
+`ragoria-windows-installateur` de l'exécution. Le même travail vit d'abord une journée
+avec Ragoria sous Windows (`tools/desktop_smoke.py`) : dossier lu, recherche, disque retiré, sauvegarde, arrêt brutal, IA de
+l'ordinateur installée et interrogée, nouveau papier lu tout seul, arrêt propre. Puis il installe l'application et l'ouvre
+(capture d'écran dans l'artefact `essai-client`).
 
 **Développer sous Linux** (sans installateur) :
 

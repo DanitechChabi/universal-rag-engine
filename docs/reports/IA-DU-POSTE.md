@@ -51,4 +51,5 @@ un numéro de loi juste mais écrit autrement, comptent comme faux. Les chiffres
 
 - 40 questions : un écart de deux ou trois points entre deux modèles ne veut rien dire.
 - Processeurs AMD : absents de la documentation d'OpenVINO, non essayés.
-- Windows : le moteur s'y installe d'après ses paquets publiés, mais rien n'y a encore été exécuté.
+- Windows : l'installation et deux questions y sont essayées à chaque construction (`tools/desktop_smoke.py`), sur une
+  machine de GitHub. La justesse sur les 40 questions n'y a pas été mesurée.

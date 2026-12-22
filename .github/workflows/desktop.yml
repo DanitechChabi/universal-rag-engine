@@ -16,6 +16,10 @@ on:
   # Pas de déclencheur pull_request : le push sur la branche suffit (travail Windows long, une seule fois).
   workflow_dispatch:
 
+# Un envoi pendant une construction : elle se termine, et seul le dernier envoi est construit ensuite (minutes payantes).
+concurrency:
+  group: desktop-${{ github.ref }}
+
 permissions:
   contents: read
 
@@ -99,7 +103,7 @@ jobs:
         run: |
           "$B/python/python.exe" -I -c "from pathlib import Path; from urag_desktop import models; models.ensure(Path('models-cache')); print('modèles vérifiés')"
 
-      - name: Test de fumée du lanceur (services réels sous Windows)
+      - name: Une journée avec Ragoria (services et IA réels sous Windows)
         env:
           URAG_ONLINE_AI: "0"  # aucune question posée ici : pas d'inscription d'essai inutile
         run: |
@@ -108,11 +112,11 @@ jobs:
           cp tools/desktop_smoke.py "$RUNNER_TEMP/desktop_smoke.py"
           mkdir -p "$RUNNER_TEMP/sources-ecartees"
           mv core services connectors "$RUNNER_TEMP/sources-ecartees/"
-          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$B/python/python.exe" -I desktop_smoke.py "$GITHUB_WORKSPACE/$B" "$RUNNER_TEMP/ragoria-data" --models-from "$GITHUB_WORKSPACE/models-cache")
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$B/python/python.exe" -I desktop_smoke.py "$GITHUB_WORKSPACE/$B" "$RUNNER_TEMP/ragoria-data" --ia-locale --models-from "$GITHUB_WORKSPACE/models-cache")
           mv "$RUNNER_TEMP/sources-ecartees/"* .
           find "$B/python" -name __pycache__ -path "*urag*" -prune -exec rm -rf {} + || true
 
-      - name: Journal du test de fumée (en cas d'échec)
+      - name: Journal de cette journée (en cas d'échec)
         if: failure()
         run: cat "$RUNNER_TEMP"/ragoria-data/logs/*.log | tail -200 || true
 
