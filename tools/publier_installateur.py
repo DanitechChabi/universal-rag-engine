@@ -31,6 +31,8 @@ PAGE = f"https://github.com/{DEPOT}"
 ORIGINE = os.environ.get("RAGORIA_DEPOT_GIT", f"{PAGE}.git")
 MORCEAU = 45_000_000  # GitHub prévient au-delà de 50 Mo par fichier et refuse au-delà de 100
 ATTENTE = 600
+# Dépôt public : adresse masquée fournie par GitHub, jamais une adresse personnelle.
+AUTEUR = "170830430+DanitechChabi@users.noreply.github.com"
 
 
 def lire(url: str, **entetes: str) -> bytes:
@@ -63,7 +65,7 @@ def git(dossier: Path, *commande: str) -> None:
             "GIT_CONFIG_KEY_0": f"http.{PAGE}.extraheader",
             "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {code}",
         }
-    qui = ("-c", "user.name=Archivexa", "-c", "user.email=archivexa@users.noreply.github.com", "-c", "gc.auto=0")
+    qui = ("-c", "user.name=Archivexa", "-c", f"user.email={AUTEUR}", "-c", "gc.auto=0")
     subprocess.run(["git", *qui, *commande], cwd=dossier, env=env, check=True)  # noqa: S603, S607
 
 

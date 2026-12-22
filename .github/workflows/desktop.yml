@@ -10,7 +10,6 @@ on:
       - "connectors/**"
       - "database/**"
       - "tools/desktop_smoke.py"
-      - "tools/publier_installateur.py"
       - "uv.lock"
       - "pnpm-lock.yaml"
       - ".github/workflows/desktop.yml"
