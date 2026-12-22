@@ -96,10 +96,19 @@ class ChatResult:
     requester: Requester | None = None
     # Passerelle Archivexa : questions restantes aujourd'hui pour cette personne ({restant, quota, recharge}).
     quota: dict | None = None
+    # Atelier de code (ADR-0100) : « code » choisit le modèle de code ; ``suite`` désigne une autre étape de la
+    # même demande (reprise d'un code coupé, correction), que la passerelle ne compte pas comme une question.
+    usage: str | None = None
+    suite: bool = False
 
     @property
     def incomplete(self) -> bool:
         return self.finish_reason not in (None, "STOP", "stop", "end_turn")
+
+    @property
+    def cut(self) -> bool:
+        """Réponse arrêtée parce que la longueur permise est atteinte : la suite peut être demandée."""
+        return self.finish_reason in ("length", "max_tokens", "MAX_TOKENS", "model_length")
 
 
 class PolicyError(Exception):
@@ -277,6 +286,9 @@ class GeminiAdapter:
         raise ProviderError("Gemini : indisponible après plusieurs tentatives")
 
 
+GATEWAY_CALL_TOKENS = 8000
+
+
 class OpenAICompatibleAdapter:
     """API « chat completions » compatible OpenAI : vLLM, LM Studio, llama.cpp server (local) ou
     OpenAI et services équivalents (externe). Clé facultative, jamais journalisée."""
@@ -305,7 +317,17 @@ class OpenAICompatibleAdapter:
         if self._identify and result.requester is not None:
             h["x-ragoria-personne"] = result.requester.person
             h["x-ragoria-role"] = "admin" if result.requester.admin else "membre"
+        if self._identify and result.usage:
+            h["x-ragoria-usage"] = result.usage
+            if result.suite:
+                h["x-ragoria-suite"] = "1"
         return h
+
+    @property
+    def call_window(self) -> int | None:
+        """Place d'un appel (demande et réponse) quand elle est plus petite que la fenêtre du modèle : la
+        passerelle Archivexa relaie des offres limitées par minute."""
+        return GATEWAY_CALL_TOKENS if self._identify else None
 
     def health(self) -> bool:
         try:
@@ -429,14 +451,15 @@ class OpenAICompatibleAdapter:
             raise ProviderError("lecture du manuscrit : réponse invalide")
         return text_.strip()
 
-    def web_search(self, question: str, language: str = "fr") -> list[dict]:
+    def web_search(self, question: str, language: str = "fr", usage: str | None = None) -> list[dict]:
         """Recherche web, ``POST /recherche`` de la passerelle Archivexa (ADR-0056) :
-        ``[{titre, url, extrait, date?}]``. Ni question ni résultat conservés par la passerelle."""
+        ``[{titre, url, extrait, date?}]``. Ni question ni résultat conservés par la passerelle.
+        ``usage="code"`` (ADR-0100) : exemples de code, sites techniques d'abord."""
         try:
             r = self._client.post(
                 f"{self.base_url}/recherche",
                 headers=self._headers(),
-                json={"question": question[:400], "langue": language},
+                json={"question": question[:400], "langue": language, **({"usage": usage} if usage else {})},
                 timeout=30.0,
             )
         except httpx.HTTPError as e:
@@ -680,18 +703,30 @@ class ModelRouter:
     adapters: dict[str, ProviderAdapter]
     models: list[ModelSpec]
     _semaphores: dict[str, threading.BoundedSemaphore] = field(default_factory=dict)
+    # IA choisie par l'administrateur pour écrire du code (ADR-0100) ; ``code_only`` : elle ne fait que cela.
+    code_model: str | None = None
+    code_only: bool = False
 
     def __post_init__(self) -> None:
         for m in self.models:
             self._semaphores[m.id] = generation_slots(m)
 
     def candidates(
-        self, policy: Policy, kinds: set[DataKind], requested: str | None = None, allow_external: bool = True
+        self,
+        policy: Policy,
+        kinds: set[DataKind],
+        requested: str | None = None,
+        allow_external: bool = True,
+        usage: str | None = None,
     ) -> list[ModelSpec]:
-        allowed = [
-            m for m in self.models if m.locality == "local" or (allow_external and policy.allows_external(kinds))
-        ]
-        allowed.sort(key=lambda m: (m.id != requested, m.priority))
+        """Modèles autorisés, dans l'ordre où ils sont essayés. Pour du code (``usage="code"``), l'IA dédiée passe
+        avant tout autre choix ; si elle est réservée au code, les autres demandes ne l'emploient jamais."""
+        models = self.models
+        if self.code_model and self.code_only and usage != "code":
+            models = [m for m in models if m.id != self.code_model] or models
+        allowed = [m for m in models if m.locality == "local" or (allow_external and policy.allows_external(kinds))]
+        first = self.code_model if usage == "code" else None
+        allowed.sort(key=lambda m: (first is None or m.id != first, m.id != requested, m.priority))
         return allowed
 
     def chat(
@@ -704,6 +739,8 @@ class ModelRouter:
         allow_external: bool = True,
         requester: Requester | None = None,
         min_output_tokens: int | None = None,
+        usage: str | None = None,
+        suite: bool = False,
     ) -> tuple[ChatResult, Iterator[str]]:
         """Choisit le modèle autorisé et renvoie (résultat, flux de texte).
 
@@ -714,13 +751,13 @@ class ModelRouter:
         essayé **uniquement** s'il est autorisé par la politique ; un modèle externe
         n'est jamais utilisé en secours si ``allow_fallback_to_external`` est faux.
         """
-        models = self.candidates(policy, kinds, requested, allow_external)
+        models = self.candidates(policy, kinds, requested, allow_external, usage)
         if not models:
             raise PolicyError("aucun modèle autorisé par la politique de l'organisation")
         first_locality = models[0].locality
         if first_locality == "local" and not policy.allow_fallback_to_external:
             models = [m for m in models if m.locality == "local"]
-        result = ChatResult(requester=requester)
+        result = ChatResult(requester=requester, usage=usage, suite=suite)
 
         def stream() -> Iterator[str]:
             errors = []

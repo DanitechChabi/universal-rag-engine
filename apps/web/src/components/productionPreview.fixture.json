@@ -281,6 +281,8 @@
     "contenu": "# fichier : seuils.py\nSEUIL = 2000000  # source 1\nprint(liste[1])\n"
    }
   ],
+  "exemples": [],
+  "defauts": [],
   "explications": [
    "Calcul du seuil."
   ],
@@ -373,5 +375,86 @@
     ]
    }
   ]
+ },
+ "page": {
+  "vue": "page",
+  "titre": "Achats",
+  "sources": [
+   {
+    "rang": 1,
+    "document": "Procédure d'achat 2026",
+    "reference": "Procédure d'achat 2026 — page 3 — Achats — modifié le 14/09/2026",
+    "extrait": "Au-delà de 2 000 000 FCFA, trois devis sont obligatoires."
+   },
+   {
+    "rang": 2,
+    "document": "Tableau des seuils",
+    "reference": "Tableau des seuils — page 2 — Direction — modifié le 30/06/2026",
+    "extrait": "Seuil 1 : jusqu'à 500 000 FCFA, chef de service."
+   }
+  ],
+  "tracabilite": [
+   [
+    "Intitulé",
+    "Achats"
+   ],
+   [
+    "Demande d'origine",
+    "Demande"
+   ],
+   [
+    "Producteur",
+    "Société Démo"
+   ],
+   [
+    "Établi par",
+    "Daniel, avec l'assistant Ragoria"
+   ],
+   [
+    "Date de production",
+    "21/12/2026 à 10:00"
+   ],
+   [
+    "Nature",
+    "Document de travail établi automatiquement à partir des documents de l'organisation"
+   ],
+   [
+    "Documents sources",
+    "2 : Procédure d'achat 2026 ; Tableau des seuils"
+   ],
+   [
+    "Contrôle d'accès",
+    "Établi avec les droits de la personne qui l'a téléchargé, vérifiés au téléchargement"
+   ],
+   [
+    "Avertissement",
+    "Réponses générées à partir des documents de l'organisation : vérifiez-les dans les sources citées."
+   ],
+   [
+    "Référence de la conversation",
+    "c1"
+   ]
+  ],
+  "codee": true,
+  "fichiers": [
+   {
+    "nom": "index.html",
+    "langage": "html",
+    "contenu": "<!-- fichier : index.html -->\n<title>Achats</title>\n<style>:root { --accent: rgb(138, 98, 12); }</style>\n<p data-source=\"1\">Trois devis au-delà de 2 000 000 FCFA.</p>\n<p data-origine=\"a-verifier\">Réponse en deux jours.</p>\n<p>[[téléphone]]</p>\n"
+   }
+  ],
+  "a_verifier": [
+   "Réponse en deux jours."
+  ],
+  "a_completer": [
+   "téléphone"
+  ],
+  "origine": {
+   "sourcees": 1,
+   "a_verifier": 1,
+   "libres": 0,
+   "a_completer": 1
+  },
+  "exemples": []
  }
 }

@@ -150,6 +150,8 @@ class ChatIn(BaseModel):
     agent_id: uuid.UUID | None = None
     # Recherche web si les documents ne suffisent pas (ADR-0056) : appliquée seulement si l'organisation l'autorise.
     web: bool = False
+    # Code ou site (ADR-0100) : exemples techniques cherchés sur Internet avant d'écrire, si l'organisation l'autorise.
+    examples: bool = False
 
 
 MASKED = "Réponse masquée : un document qu'elle cite ne vous est plus accessible."
@@ -214,6 +216,7 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
         web=body.web,
         agent=agent,
         base_version_id=body.base_version_id,
+        examples=body.examples,
     )
 
     def stream():
@@ -393,10 +396,21 @@ def production_preview(
     return JSONResponse(preview(found, chosen), headers={"Cache-Control": "no-store"})
 
 
+def _recolored(found, couleurs: str | None):
+    from ..livrables import parse_colors
+
+    try:
+        found.colors = parse_colors(couleurs)
+    except ValueError as e:
+        raise problem(422, "code.colors", "Couleurs illisibles") from e
+    return found
+
+
 @router.get("/conversations/{conversation_id}/messages/{message_id}/execution")
 def production_run(
     conversation_id: uuid.UUID,
     message_id: uuid.UUID,
+    couleurs: str | None = Query(default=None, max_length=1000),
     user: CurrentUser = Depends(require(*CAN_ASK)),
     state: AppState = Depends(get_state),
 ):
@@ -405,7 +419,7 @@ def production_run(
     opaque, aucun réseau, aucun formulaire ni fenêtre : le code ne voit ni la session ni les données."""
     from ..livrables import RUN_CSP, runnable_page
 
-    found = _production(state, user, conversation_id, message_id, "conversation.run", {})
+    found = _recolored(_production(state, user, conversation_id, message_id, "conversation.run", {}), couleurs)
     page = runnable_page(found)
     if page is None:
         raise problem(
@@ -430,12 +444,14 @@ def production_file(
     message_id: uuid.UUID,
     format: Literal["xlsx", "pptx", "html", "html-relecture", "zip", "docx"],  # noqa: A002 - paramètre public
     apercu: bool = False,
+    couleurs: str | None = Query(default=None, max_length=1000),
     user: CurrentUser = Depends(require(*CAN_ASK)),
     state: AppState = Depends(get_state),
 ):
     """Fichier d'une réponse (ADR-0086) : classeur, présentation, page web (à publier ou de relecture), code
     ou texte rédigé, fabriqué maintenant à partir de la réponse telle que la personne a le droit de la voir.
-    ``apercu`` (page web seulement, ADR-0087) : affichée dans l'application, isolée, au lieu d'être téléchargée."""
+    ``apercu`` (page web seulement, ADR-0087) : affichée dans l'application, isolée, au lieu d'être téléchargée.
+    ``couleurs`` (code et site, ADR-0100) : palette essayée dans l'aperçu, « r,v,b:r,v,b;… »."""
     from ..livrables import FORMATS, filename
 
     if apercu and not format.startswith("html"):
@@ -444,6 +460,7 @@ def production_file(
         state, user, conversation_id, message_id,
         "conversation.preview" if apercu else "conversation.production", {"format": format},
     )  # fmt: skip
+    found = _recolored(found, couleurs)
     build, media_type = FORMATS[format]
     content = build(found)
     name = filename(found, format)

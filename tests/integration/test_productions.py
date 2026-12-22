@@ -24,7 +24,8 @@ from urag_api.cli import bootstrap
 from urag_api.main import create_app
 from urag_core.ai import ChatResult, ModelRouter, ModelSpec
 from urag_core.embeddings import HashingEncoder
-from urag_core.productions import CODE_RULE, PRODUCTION_RULE
+from urag_core.productions import PRODUCTION_RULE
+from urag_core.rag.workshop import CODE_SYSTEM
 from urag_worker.main import Worker
 
 from tests.integration.conftest import login, make_state, sse_events
@@ -175,7 +176,7 @@ def test_demande_reconnue_et_classeur_source(env):
     assert data["meta"]["livrable"] == "tableur"
     prompt, spec = env["model"].last
     assert "FORME DE LA RÉPONSE : Prépare le contenu d'un classeur Excel" in prompt
-    assert PRODUCTION_RULE.strip() in prompt and CODE_RULE.strip() not in prompt
+    assert PRODUCTION_RULE.strip() in prompt and CODE_SYSTEM[:60] not in prompt
     assert spec.max_output_tokens >= 3500  # une production n'est pas coupée à la longueur d'une réponse
     assert "9 millions" not in prompt  # droits appliqués à la recherche : la note de la direction reste hors de portée
     r = _file(env, data["meta"], "xlsx", env["bob"]["h"])
@@ -246,7 +247,7 @@ def test_code_garde_intact_et_zip(env):
     data, _ = _ask(env, "Écris un script Python qui calcule l'échéance selon le contrat Alpha")
     assert data["meta"]["livrable"] == "code"
     prompt, _ = env["model"].last
-    assert CODE_RULE.strip() in prompt
+    assert prompt.startswith(CODE_SYSTEM[:200])
     answer = data["done"]["answer"]
     assert "print(liste[1])" in answer and "DELAI_ALPHA = 30  # source 1" in answer
     assert [c["rank"] for c in data["citations"]["items"]] == [1, 2]

@@ -25,6 +25,9 @@ from . import (
     ProviderAdapter,
 )
 
+# Réglage de l'organisation : {"id": "<ai_models.id>", "reserve": true|false} (réservée au code, ou non).
+CODE_MODEL_KEY = "ai.code_model"
+
 DEFAULT_ENDPOINTS = {
     "openai": "https://api.openai.com/v1",
     "gemini": GeminiAdapter.BASE_URL,
@@ -58,6 +61,18 @@ _ADVISED = {
 }
 
 
+# IA pour écrire du code (ADR-0100) : les modèles les plus capables de chaque fournisseur, toujours choisis dans la
+# liste qu'il annonce pour cette clé.
+_ADVISED_CODE = {
+    "mistral": (r"mistral-large-latest", r"mistral-medium-latest", r"mistral-small-latest"),
+    "gemini": (r"gemini-pro-latest", r"gemini-[\d.]+-pro", r"gemini-flash-latest", r"gemini-[\d.]+-flash"),
+    "openai": (r"gpt-[\d.]+", r"gpt-[\d.]+-mini", r"gpt-.*"),
+    "anthropic": (r"claude-opus-.*", r"claude-sonnet-.*", r"claude-.*"),
+    "groq": (r"openai/gpt-oss-120b", r"qwen/qwen.*", r"openai/gpt-oss-.*", r"llama.*versatile"),
+    "openrouter": (r"openrouter/auto",),
+}
+
+
 def _version(name: str) -> tuple:
     return tuple(int(n) for n in re.findall(r"\d+", name))
 
@@ -67,8 +82,8 @@ def writers(names: set[str]) -> list[str]:
     return sorted(n for n in names if not _NOT_WRITERS.search(n))
 
 
-def advised(kind: str, names: list[str]) -> str | None:
-    for pattern in _ADVISED.get(kind, ()):
+def advised(kind: str, names: list[str], usage: str | None = None) -> str | None:
+    for pattern in (_ADVISED_CODE if usage == "code" else _ADVISED).get(kind, ()):
         found = [n for n in names if re.fullmatch(pattern, n)]
         if found:
             return max(found, key=_version)
@@ -161,7 +176,20 @@ def load_router(conn: Connection, org_id: uuid.UUID, box) -> ModelRouter | None:
                 output_cost_per_mtok=float(r.output_cost_per_mtok) if r.output_cost_per_mtok is not None else None,
             )
         )
-    return ModelRouter(adapters, models) if models else None
+    if not models:
+        return None
+    code_id, code_only = code_model(conn, org_id)
+    return ModelRouter(adapters, models, code_model=code_id, code_only=code_only)
+
+
+def code_model(conn: Connection, org_id: uuid.UUID) -> tuple[str | None, bool]:
+    """IA choisie pour le code (ADR-0100) : ``(identifiant du modèle, réservée au code)``."""
+    value = conn.execute(
+        text("SELECT value FROM settings WHERE org_id = :o AND key = :k"), {"o": org_id, "k": CODE_MODEL_KEY}
+    ).scalar_one_or_none()
+    if not isinstance(value, dict) or not value.get("id"):
+        return None, False
+    return str(value["id"]), bool(value.get("reserve"))
 
 
 class RouterCache:

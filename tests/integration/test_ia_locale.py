@@ -188,3 +188,54 @@ def test_07_son_propre_compte_essaye_avant_d_etre_enregistre(env, org_a, provide
     with create_engine(database["admin_url"]).connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM secrets")).scalar() == total - 1
     assert c.get(f"{URL}/choice", headers=h).json()["account"] is None
+
+
+def test_08_une_ia_seulement_pour_le_code(env, org_a, provider, database, monkeypatch):
+    """ADR-0100 : un compte relié pour le code n'écrit que du code, sans toucher à la politique ni à l'ordre
+    des autres IA ; retiré, sa clé disparaît."""
+    from urag_core.ai.catalog import DEFAULT_ENDPOINTS
+
+    c, h = env["client"], env["admin_a"]
+    monkeypatch.setitem(DEFAULT_ENDPOINTS, "mistral", provider.url)
+    body = {"kind": "mistral", "api_key": "cle-pour-le-code-1", "usage": "code"}
+    policy = {"allow_external_questions": False, "allow_external_documents": False}
+    # Rien ne sort de l'organisation : relier un compte ne change pas cette décision à sa place.
+    before = c.get(URL, headers=h).json()
+    c.put(f"{URL}/policy", headers=h, json={"mode": "local_only", **policy})
+    refused = c.post(f"{URL}/account", headers=h, json=body)
+    assert refused.status_code == 409 and "ne sortent pas" in refused.text
+    c.put(f"{URL}/policy", headers=h, json=before["policy"] | {"mode": "cloud_allowed",
+          "allow_external_questions": True, "allow_external_documents": True})  # fmt: skip
+    usual = models(env)
+    assert c.post(f"{URL}/account", headers=h, json=body | {"model": "cloud-large"}).status_code == 200
+    seen = c.get(URL, headers=h).json()
+    code = seen["code_model"]
+    assert (code["name"], code["provider"], code["reserve"], code["account"], code["usable"]) == (
+        "cloud-large", "Mon compte Mistral (code)", True, True, True)  # fmt: skip
+    assert body["api_key"] not in str(seen)
+    assert models(env) == usual  # il n'est proposé à personne pour les questions
+    assert c.get(f"{URL}/choice", headers=h).json()["account"] is None
+    listed = c.get("/api/v1/models", headers=env["bob"]).json()
+    assert listed["code_model"]["name"] == "cloud-large"
+    provider.calls.clear()
+    list(chat(env, "Écris un script Python qui calcule le loyer annuel"))
+    assert provider.calls[0]["auth"] == "Bearer cle-pour-le-code-1"
+    provider.calls.clear()
+    list(chat(env, "Quel est le montant du loyer ?"))
+    assert all(x["auth"] != "Bearer cle-pour-le-code-1" for x in provider.calls)
+    # Réservé aux administrateurs ; un modèle inconnu est refusé.
+    assert c.put(f"{URL}/code-model", headers=env["bob"], json={}).status_code == 403
+    unknown = {"id": "00000000-0000-0000-0000-000000000001"}
+    assert c.put(f"{URL}/code-model", headers=h, json=unknown).status_code == 404
+    # Un modèle déjà présent peut écrire le code sans lui être réservé ; le compte relié s'efface avec sa clé.
+    other = next(m for m in seen["models"] if m["id"] != code["id"])
+    with create_engine(database["admin_url"]).connect() as conn:
+        total = conn.execute(text("SELECT count(*) FROM secrets")).scalar()
+    assert c.put(f"{URL}/code-model", headers=h, json={"id": other["id"], "reserve": False}).status_code == 204
+    after = c.get(URL, headers=h).json()
+    assert after["code_model"]["id"] == other["id"] and after["code_model"]["account"] is False
+    assert code["id"] not in [m["id"] for m in after["models"]]
+    with create_engine(database["admin_url"]).connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM secrets")).scalar() == total - 1
+    assert c.put(f"{URL}/code-model", headers=h, json={}).status_code == 204
+    assert c.get(URL, headers=h).json()["code_model"] is None

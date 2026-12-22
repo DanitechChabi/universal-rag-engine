@@ -4,11 +4,14 @@ HTML actif, noms de fichiers de code sûrs."""
 from __future__ import annotations
 
 import io
+import json
 import zipfile
 from datetime import date, datetime
 
+import pytest
 from openpyxl import load_workbook
-from urag_api.livrables import FORMATS, Material, _safe_name, cell_value, cites, parse
+from urag_api.livrables import FORMATS, Material, cell_value, cites, parse, parse_colors, preview, runnable_page
+from urag_core.atelier import safe_name as _safe_name
 
 SOURCES = [
     {"rank": 1, "title": "Règlement intérieur", "pages": "page 4", "source": "RH", "modified": "2026-10-02",
@@ -74,10 +77,7 @@ def test_noms_de_fichiers_de_code():
 
 def test_apercu_conforme_a_l_ecran():
     """Les données d'aperçu restent celles que l'écran attend (apps/web, productionPreview.fixture.json)."""
-    import json
     from pathlib import Path
-
-    from urag_api.livrables import preview
 
     fixture = Path(__file__).resolve().parents[3] / "apps/web/src/components/productionPreview.fixture.json"
     expected = json.loads(fixture.read_text(encoding="utf-8"))
@@ -96,9 +96,15 @@ def test_apercu_conforme_a_l_ecran():
         "code": ("code", "Calcul du seuil [1].\n```python\n# fichier : seuils.py\nSEUIL = 2000000  # source 1\n"
                  "print(liste[1])\n```"),
         "document": ("redaction", "# Note de service\nObjet : **achats** [[date]] [1].\n- Trois devis [1]"),
+        # Site codé (ADR-0100) : la page, ses fichiers, et ce qui reste à vérifier.
+        "page": ("site", '```html\n<!-- fichier : index.html -->\n<title>Achats</title>\n<style>:root { --accent: '
+                 'rgb(138, 98, 12); }</style>\n<p data-source="1">Trois devis au-delà de 2 000 000 FCFA.</p>\n'
+                 '<p data-origine="a-verifier">Réponse en deux jours.</p>\n<p>[[téléphone]]</p>\n```'),
     }  # fmt: skip
     for view, (forme, answer) in answers.items():
         m = Material("Demande", answer, cits, forme, "Société Démo", "Daniel", datetime(2026, 12, 21, 10), "c1")
+        if view == "page":
+            m.analysis = {"origine": {"sourcees": 1, "a_verifier": 1, "libres": 0, "a_completer": 1}}
         got = json.loads(json.dumps(preview(m, view), ensure_ascii=False))
         assert got == expected[view], view
 
@@ -121,3 +127,89 @@ def test_word_a_la_charte_sans_bleu():
     assert {str(doc.styles[n].font.color.rgb) for n in ("Title", "Heading 1", "Heading 2", "Heading 3")} == {"0F0F11"}
     tags = [e.tag.rsplit("}", 1)[-1] for e in doc.tables[0]._tbl.tblPr]
     assert tags.index("tblBorders") < tags.index("tblLook")  # Word refuse un autre ordre
+
+
+SITE = """Le site des congés [1].
+
+```html
+<!-- fichier : index.html -->
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Congés &amp; absences</title>
+<link rel="stylesheet" href="style.css"><script src="script.js" defer></script>
+<script src="https://cdn.exemple/x.js"></script></head>
+<body><h1>Congés</h1><!-- source 1 -->
+<p data-source="1">Le congé annuel est de 24 jours ouvrables.</p>
+<p data-origine="a-verifier">Une prime de 50 000 F est versée.</p>
+<p title="[[adresse]]">Écrire à [[adresse]]</p>
+</body></html>
+```
+
+```css
+/* fichier : style.css */
+:root { --accent: rgb(138, 98, 12); --fond: #fff; }
+```
+
+```js
+// fichier : script.js
+const a = 1;
+a.b.c();
+```"""
+
+
+def _site(**kw) -> Material:
+    m = _m(SITE)
+    m.forme = "site"
+    m.analysis = {"origine": {"sourcees": 1}, "exemples": [{"titre": "MDN", "url": "https://developer.mozilla.org/x"}]}
+    for k, v in kw.items():
+        setattr(m, k, v)
+    return m
+
+
+def test_site_code_a_publier_sans_trace_interne():
+    m = _site()
+    assert m.title == "Congés & absences"
+    page = FORMATS["html"][0](m).decode()
+    assert "24 jours" in page and "--accent: rgb(138, 98, 12)" in page and "a.b.c();" in page
+    assert page.index("a.b.c();") > page.index("Écrire à")  # « defer » : le script passe à la fin de la page
+    for trace in (
+        "data-source",
+        "data-origine",
+        "source 1",
+        "Règlement intérieur",
+        "cdn.exemple",
+        "ragoria",
+        "style.css",
+    ):
+        assert trace not in page, trace
+    assert '<p title="adresse">Écrire à <mark title="à compléter">adresse</mark></p>' in page
+    review = FORMATS["html-relecture"][0](m).decode()
+    assert 'data-source="1" title="Règlement intérieur' in review and "noindex" in review
+    assert "<li>Une prime de 50 000 F est versée.</li>" in review and "24 jours ouvrables.</details>" in review
+    with zipfile.ZipFile(io.BytesIO(FORMATS["zip"][0](m))) as z:
+        assert z.namelist() == ["LISEZMOI.md", "SOURCES.md", "index.html", "style.css", "script.js"]
+        assert (
+            'href="style.css"' in z.read("index.html").decode() and "data-source" not in z.read("index.html").decode()
+        )
+        assert "Une prime de 50 000 F" in z.read("LISEZMOI.md").decode()
+        assert "https://developer.mozilla.org/x" in z.read("SOURCES.md").decode()
+    data = preview(m, "page")
+    assert data["codee"] is True and data["a_verifier"] == ["Une prime de 50 000 F est versée."]
+    assert data["a_completer"] == ["adresse"] and [f["nom"] for f in data["fichiers"]][0] == "index.html"
+
+
+def test_execution_situe_l_erreur_dans_son_fichier():
+    page = runnable_page(_site()).decode()
+    name, first, last = json.loads(page.split("var F=", 1)[1].split(",P=window", 1)[0])[0]
+    lines = page.split("\n")
+    assert name == "script.js" and lines[first - 1].endswith("// fichier : script.js") and lines[last - 1] == "a.b.c();"
+    assert page.count("<script>(function(){var F=") == 1
+
+
+def test_couleurs_choisies():
+    colors = parse_colors("138,98,12:20,60,160;255,255,255:250,250,250")
+    page = FORMATS["html"][0](_site(colors=colors)).decode()
+    assert "--accent: rgb(20, 60, 160)" in page and "--fond: #fafafa" in page
+    assert parse_colors(None) == {} == parse_colors("")
+    for bad in ("138,98,12", "1,2,3:1,2,256", "x", ";".join(["1,2,3:4,5,6"] * 31), "1,2,3:4,5,6<script>"):
+        with pytest.raises(ValueError):
+            parse_colors(bad)

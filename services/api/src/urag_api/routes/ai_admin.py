@@ -8,6 +8,7 @@ la question suivante (le routeur de l'organisation est reconstruit).
 from __future__ import annotations
 
 import ipaddress
+import json
 import uuid
 from typing import Literal
 from urllib.parse import urlsplit
@@ -17,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from urag_core.ai import DataKind, ModelSpec
-from urag_core.ai.catalog import build_adapter, provider_secret_purpose, read_secret
+from urag_core.ai.catalog import CODE_MODEL_KEY, build_adapter, code_model, provider_secret_purpose, read_secret
 from urag_core.ai.online import PROVIDER_NAME
 from urag_core.audit import record
 from urag_core.rag import WEB_SEARCH_KEY, load_policy, org_setting
@@ -56,6 +57,7 @@ def overview(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
         ).all()
         status = limits_status(conn, user.org_id, None)
         web_enabled = bool(org_setting(conn, user.org_id, WEB_SEARCH_KEY, False))
+        code_id, code_reserved = code_model(conn, user.org_id)
         online = conn.execute(
             text("SELECT EXISTS (SELECT 1 FROM ai_providers WHERE name = :n AND enabled)"), {"n": PROVIDER_NAME}
         ).scalar_one()
@@ -67,9 +69,27 @@ def overview(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
                     WHERE r.created_at >= date_trunc('month', now())
                     GROUP BY 1, 2 ORDER BY 1""")
         ).all()
+    names = {p.id: p.name for p in providers}
     return {
         # Recherche web (ADR-0056) : passe par l'IA en ligne Archivexa ; désactivée par défaut.
         "web_search": {"enabled": web_enabled, "available": bool(online)},
+        # IA pour le code (ADR-0100) : ``None``, l'IA habituelle écrit aussi le code.
+        "code_model": next(
+            (
+                {
+                    "id": code_id,
+                    "name": x.name,
+                    "provider": names[x.provider_id],
+                    "locality": x.locality,
+                    "reserve": code_reserved,
+                    "account": names[x.provider_id].endswith(CODE_ACCOUNT),
+                    "usable": x.enabled and x.available,
+                }
+                for x in models
+                if str(x.id) == code_id
+            ),
+            None,
+        ),
         "policy": {
             "mode": policy.mode,
             "allow_external_questions": policy.allow_external_questions,
@@ -152,8 +172,6 @@ def set_web_search(
 ):
     """Recherche web de l'assistant (ADR-0056) : la question part vers le moteur de recherche par la
     passerelle Archivexa. Refusée si la politique d'IA interdit l'envoi des questions à l'extérieur."""
-    import json
-
     with state.db.org(user.org_id) as conn:
         if body.enabled and not load_policy(conn, user.org_id).allows_external({DataKind.QUESTION}):
             raise problem(
@@ -161,13 +179,66 @@ def set_web_search(
                 "ai.web_search_policy",
                 "La politique d'IA interdit l'envoi des questions à l'extérieur : la recherche web est impossible.",
             )
-        conn.execute(
-            text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
-                    ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(),
-                    updated_by = EXCLUDED.updated_by"""),
-            {"o": user.org_id, "k": WEB_SEARCH_KEY, "v": json.dumps(body.enabled), "u": user.user_id},
-        )
+        write_setting(conn, user, WEB_SEARCH_KEY, body.enabled)
         record(conn, user.org_id, "settings.web_search", actor=user.user_id, details={"enabled": body.enabled})
+
+
+# ------------------------------------------------------------------ IA pour le code (ADR-0100)
+
+CODE_ACCOUNT = " (code)"  # fin du nom d'un compte relié seulement pour le code
+
+
+def write_setting(conn, user: CurrentUser, key: str, value) -> None:
+    conn.execute(
+        text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
+                ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(),
+                updated_by = EXCLUDED.updated_by"""),
+        {"o": user.org_id, "k": key, "v": json.dumps(value), "u": user.user_id},
+    )
+
+
+def drop_code_accounts(conn, user: CurrentUser) -> None:
+    """Retire le compte relié pour le code ; la clé enregistrée est effacée."""
+    rows = conn.execute(
+        text("SELECT id, secret_id FROM ai_providers WHERE name LIKE 'Mon compte %' AND right(name, :n) = :c"),
+        {"n": len(CODE_ACCOUNT), "c": CODE_ACCOUNT},
+    ).all()
+    for row in rows:
+        conn.execute(text("DELETE FROM ai_providers WHERE id = :i"), {"i": row.id})
+        conn.execute(text("DELETE FROM secrets WHERE id = :s"), {"s": row.secret_id})
+        record(conn, user.org_id, "ai.code_account.removed", actor=user.user_id, target_id=str(row.id))
+
+
+class CodeModelIn(BaseModel):
+    id: uuid.UUID | None = None
+    reserve: bool = False
+
+
+@router.put("/admin/ai/code-model", status_code=204)
+def set_code_model(
+    body: CodeModelIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    """IA qui écrit le code et les sites. ``id`` vide : l'IA habituelle, et le compte relié pour le code est
+    retiré avec sa clé. ``reserve`` : ce modèle n'est plus proposé pour les autres questions."""
+    with state.db.org(user.org_id) as conn:
+        if body.id is None:
+            drop_code_accounts(conn, user)
+            conn.execute(text("DELETE FROM settings WHERE key = :k"), {"k": CODE_MODEL_KEY})
+            name = None
+        else:
+            row = conn.execute(
+                text("""SELECT m.name, p.name AS provider FROM ai_models m JOIN ai_providers p ON p.id = m.provider_id
+                        WHERE m.id = :i AND m.purpose = 'chat'"""),
+                {"i": body.id},
+            ).first()
+            if row is None:
+                raise problem(404, "ai.model_not_found", "Modèle introuvable")
+            name = row.name
+            if not row.provider.endswith(CODE_ACCOUNT):
+                drop_code_accounts(conn, user)  # l'ancien compte ne devient pas l'IA de tout le monde
+            write_setting(conn, user, CODE_MODEL_KEY, {"id": str(body.id), "reserve": body.reserve})
+        record(conn, user.org_id, "ai.code_model", actor=user.user_id, details={"model": name, "reserve": body.reserve})
+    state.routers.invalidate(user.org_id)
 
 
 # ------------------------------------------------------------------ fournisseurs
@@ -544,4 +615,13 @@ def usable_models(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppStat
         "notify_on_external": policy.notify_user_on_external,
         # Recherche web (ADR-0056) : bouton « Web » proposé à l'utilisateur.
         "web_search": web and allow_external and policy.allows_external({DataKind.QUESTION}),
+        # IA pour le code (ADR-0100) : nommée dans l'assistant en mode Code ou Site.
+        "code_model": next(
+            (
+                {"id": m.id, "name": m.name, "locality": m.locality}
+                for m in routing.candidates(policy, {DataKind.QUESTION}, None, allow_external, "code")[:1]
+                if m.id == routing.code_model
+            ),
+            None,
+        ),
     }

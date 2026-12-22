@@ -34,6 +34,10 @@ export function reglages(env) {
     planchJetonsReponse: Number(env.JETONS_REPONSE_PLANCHER || 0),
     jetonsParMinute: Number(env.JETONS_PAR_MINUTE_FOURNISSEUR || 0),
     maxCaracteres: Number(env.MAX_CARACTERES_DEMANDE || 60000),
+    // Atelier de code (ADR-0100) : un fichier de code dépasse vite la longueur d'une réponse. Appels « suite »
+    // (reprise d'un code coupé, correction) : une même demande, comptée une seule fois, mais bornée à part.
+    maxJetonsCode: Number(env.MAX_JETONS_CODE || 6000),
+    suitesParQuestion: Number(env.SUITES_PAR_QUESTION || 3),
   };
 }
 
@@ -66,6 +70,23 @@ export function jetonsReponse(demande, caracteres, r) {
   return Math.max(avant, Math.min(r.planchJetonsReponse, r.maxJetonsReponse, place));
 }
 
+/** Longueur demandée pour du code : celle de Ragoria, bornée par MAX_JETONS_CODE et par la place laissée par la
+ *  limite par minute quand elle est connue ; jamais moins qu'une réponse ordinaire. */
+export function jetonsCode(demande, caracteres, r) {
+  const voulu = Math.min(demande, r.maxJetonsCode);
+  const place = r.jetonsParMinute ? r.jetonsParMinute - Math.ceil(caracteres / 3) - 300 : Infinity;
+  return Math.max(Math.min(voulu, place), Math.min(demande, r.maxJetonsReponse));
+}
+
+/** Demande refusée parce qu'elle dépasse la limite par minute du fournisseur (« Limit 8000, Requested 9500 ») :
+ *  longueur de réponse qui tiendrait, ou 0 si le message ne le dit pas ou s'il ne reste pas de place utile. */
+export function longueurQuiTient(message, demandee) {
+  const m = /limit[^\d]{0,12}(\d{3,7})[^\d]{1,12}requested[^\d]{0,12}(\d{3,7})/i.exec(String(message || ""));
+  if (!m) return 0;
+  const reste = demandee - (Number(m[2]) - Number(m[1])) - 60;
+  return reste >= 700 && reste < demandee ? reste : 0;
+}
+
 /** Quotas de questions d'une demande (ADR-0059) : par personne si Ragoria l'indique (empreinte + rôle),
  *  sinon un seul compteur pour l'installation (serveurs plus anciens) ; dans tous les cas, un plafond
  *  commun à l'installation, car le rôle est déclaré par le serveur Ragoria lui-même. */
@@ -81,6 +102,7 @@ async function quotasQuestions(request, qui, r, store, maintenant) {
   const utilise = (await store.lire(cleQuota)) || 0;
   const utiliseTous = (await store.lire(clePlafond)) || 0;
   return { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous,
+           cleSuites: `suites/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`,
            restant: Math.max(0, Math.min(quota - utilise, plafond - utiliseTous)) };
 }
 
@@ -147,43 +169,63 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   if (taille > r.maxCaracteres) return erreurOpenAI(413, "Demande trop longue.");
 
   const q = await quotasQuestions(request, qui, r, store, maintenant);
-  const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous } = q;
-  if (utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
-  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
+  const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous, cleSuites } = q;
+  const code = request.headers.get("x-ragoria-usage") === "code";
+  // Autre étape d'une même demande de code (préparation, reprise, correction) : pas une question de plus. Le
+  // plafond est commun à l'installation, car c'est le serveur Ragoria qui annonce ces étapes.
+  const suites = code && request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
+  const suite = suites !== null && suites < plafond * r.suitesParQuestion;
+  if (!suite && utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
+  if (!suite && utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
 
+  const voulu = Number(corps.max_tokens) || r.maxJetonsReponse;
   const demande = {
     messages: corps.messages,
     stream: corps.stream !== false,
-    max_tokens: jetonsReponse(Number(corps.max_tokens) || r.maxJetonsReponse, taille, r),
+    max_tokens: code ? jetonsCode(voulu, taille, r) : jetonsReponse(voulu, taille, r),
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
-  for (const f of await fournisseurs(env, store)) {
+  // Pour du code : d'abord les fournisseurs qui ont un modèle de code, puis les autres dans l'ordre du relais.
+  const tous = await fournisseurs(env, store);
+  const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : tous;
+  for (const f of relais) {
     const clePause = `pause/${f.nom}`;
     if (((await store.lire(clePause)) || 0) > maintenant) continue; // fournisseur mis de côté jusqu'à cette heure
-    let rep;
-    try {
-      rep = await fetchFn(`${f.url}/chat/completions`, {
-        method: "POST",
-        headers: { authorization: `Bearer ${f.valeurCle}`, "content-type": "application/json",
-                   "x-title": "Ragoria", "http-referer": "https://ragoria.vercel.app" },
-        // « parametres » : réglages propres au modèle (ex. reasoning_effort), fixés par Archivexa.
-        body: JSON.stringify({ ...demande, ...(f.parametres || {}), model: f.modele }),
-      });
-    } catch {
-      continue; // réseau : fournisseur suivant
+    let longueur = demande.max_tokens;
+    for (let essai = 0; essai < 2 && longueur; essai += 1) {
+      let rep;
+      try {
+        rep = await fetchFn(`${f.url}/chat/completions`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${f.valeurCle}`, "content-type": "application/json",
+                     "x-title": "Ragoria", "http-referer": "https://ragoria.vercel.app" },
+          // « parametres » : réglages propres au modèle (ex. reasoning_effort), fixés par Archivexa.
+          body: JSON.stringify({ ...demande, max_tokens: longueur, ...(f.parametres || {}), model: (code && f.modeleCode) || f.modele }),
+        });
+      } catch {
+        break; // réseau : fournisseur suivant
+      }
+      if (rep.ok) {
+        if (suite) {
+          await store.ecrire(cleSuites, suites + 1);
+        } else {
+          await store.ecrire(cleQuota, utilise + 1);
+          await store.ecrire(clePlafond, utiliseTous + 1);
+        }
+        return new Response(rep.body, {
+          status: 200,
+          headers: { "content-type": rep.headers.get("content-type") || "application/json", "cache-control": "no-store",
+                     "x-ragoria-fournisseur": f.nom, ...enTetesQuota(suite ? q.restant : q.restant - 1, quota, maintenant) },
+        });
+      }
+      // Trop long pour ce fournisseur : un seul nouvel essai, avec une réponse plus courte (le code coupé est repris
+      // par Ragoria). Seul le message d'erreur du fournisseur est lu ; il n'est ni conservé ni renvoyé.
+      longueur = code && essai === 0 && rep.status === 413 ? longueurQuiTient(await rep.text().catch(() => ""), longueur) : 0;
+      if (longueur) continue;
+      if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
+      try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
     }
-    if (rep.ok) {
-      await store.ecrire(cleQuota, utilise + 1);
-      await store.ecrire(clePlafond, utiliseTous + 1);
-      return new Response(rep.body, {
-        status: 200,
-        headers: { "content-type": rep.headers.get("content-type") || "application/json", "cache-control": "no-store",
-                   "x-ragoria-fournisseur": f.nom, ...enTetesQuota(q.restant - 1, quota, maintenant) },
-      });
-    }
-    if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
-    try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
   }
   return erreurOpenAI(503, "L'IA en ligne est momentanément indisponible (offres gratuites épuisées). Réessayez plus tard ou utilisez l'IA locale.", "indisponible");
 }
@@ -314,11 +356,40 @@ export async function lirePage(request, { env, store, fetchFn, maintenant }) {
   return erreurOpenAI(503, "La lecture du manuscrit en ligne est momentanément indisponible.", "indisponible");
 }
 
+// Recherche d'exemples de code (ADR-0100) : documentations officielles et réponses techniques d'abord.
+export const SITES_TECHNIQUES = [
+  "developer.mozilla.org", "docs.python.org", "stackoverflow.com", "github.com", "web.dev", "css-tricks.com", "w3.org",
+  "nodejs.org", "typescriptlang.org", "react.dev", "vuejs.org", "postgresql.org", "sqlite.org", "learn.microsoft.com", "php.net",
+  "docs.oracle.com", "docs.djangoproject.com", "fastapi.tiangolo.com", "pandas.pydata.org", "numpy.org", "openpyxl.readthedocs.io",
+  "docs.spring.io", "laravel.com", "symfony.com", "go.dev", "doc.rust-lang.org", "kotlinlang.org", "developer.android.com",
+  "developer.apple.com", "digitalocean.com", "realpython.com", "freecodecamp.org", "chartjs.org", "d3js.org",
+];
+const EXTRAIT_CODE = 1800;
+
+/** Partie utile d'une page technique : ses blocs de code, chacun avec la phrase qui le présente. */
+export function extraitTechnique(page, resume, max = EXTRAIT_CODE) {
+  const texte = String(page || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\r\n?/g, "\n");
+  const blocs = [];
+  const motif = /```[^\n]*\n([\s\S]*?)```/g;
+  let m;
+  let total = 0;
+  while ((m = motif.exec(texte)) && total < max) {
+    const code = m[1].replace(/\s+$/, "");
+    if (code.trim().length < 20) continue;
+    const avant = texte.slice(Math.max(0, m.index - 400), m.index).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("```")).pop() || "";
+    const bloc = `${avant.slice(0, 200)}\n${code}`.trim();
+    blocs.push(bloc.slice(0, max - total));
+    total += bloc.length;
+  }
+  return blocs.length ? blocs.join("\n\n") : nettoyer(resume, 1200);
+}
+
 const TAVILY = "https://api.tavily.com/search";
 const RECHERCHE_MAX_RESULTATS = 5;
 const nettoyer = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** POST /v1/recherche {question, langue?} → {resultats: [{titre, url, extrait, date?}]} (ADR-0056).
+/** POST /v1/recherche {question, langue?, usage?} → {resultats: [{titre, url, extrait, date?}]} (ADR-0056).
+ *  « usage: "code" » (ADR-0100) : sites techniques d'abord, extraits réduits aux exemples de code de la page.
  *  Recherche web pour l'assistant, quand les documents ne suffisent pas. Moteur : Tavily (clé côté
  *  passerelle). Ni question ni résultat conservés ; seuls les compteurs du jour sont écrits. */
 export async function rechercher(request, { env, store, fetchFn, maintenant }) {
@@ -335,6 +406,8 @@ export async function rechercher(request, { env, store, fetchFn, maintenant }) {
   const langue = String((corps && corps.langue) || "fr").toLowerCase();
   if (!/^[a-z]{2}$/.test(langue)) return erreurOpenAI(400, "Langue invalide.");
 
+  const code = Boolean(corps && corps.usage === "code");
+
   const cle = await cleRecherche(env, store);
   if (!cle) return erreurOpenAI(503, "La recherche web n'est pas encore activée par Archivexa.", "non_configuree");
   if (((await store.lire("pause/recherche")) || 0) > maintenant) {
@@ -345,15 +418,18 @@ export async function rechercher(request, { env, store, fetchFn, maintenant }) {
   const utilise = (await store.lire(cleQuota)) || 0;
   if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} recherches web). La recherche web revient demain.`, "quota");
 
+  const chercher = (options) => fetchFn(TAVILY, {
+    method: "POST",
+    headers: { authorization: `Bearer ${cle}`, "content-type": "application/json" },
+    body: JSON.stringify({ query: question, search_depth: "basic", max_results: RECHERCHE_MAX_RESULTATS, topic: "general",
+                           include_answer: false, include_raw_content: false, include_images: false, ...options }),
+    signal: AbortSignal.timeout(15_000),
+  });
   let rep;
   try {
-    rep = await fetchFn(TAVILY, {
-      method: "POST",
-      headers: { authorization: `Bearer ${cle}`, "content-type": "application/json" },
-      body: JSON.stringify({ query: question, search_depth: "basic", max_results: RECHERCHE_MAX_RESULTATS, topic: "general",
-                             include_answer: false, include_raw_content: false, include_images: false }),
-      signal: AbortSignal.timeout(15_000),
-    });
+    rep = await chercher(code ? { include_raw_content: "markdown", include_domains: SITES_TECHNIQUES, include_domains_mode: "prefer" } : {});
+    // Réglage non admis par le moteur : la recherche ordinaire plutôt que rien.
+    if (code && (rep.status === 400 || rep.status === 422)) rep = await chercher({ include_raw_content: "markdown" });
   } catch {
     return erreurOpenAI(503, "Le moteur de recherche web ne répond pas. Réessayez plus tard.", "indisponible");
   }
@@ -373,7 +449,7 @@ export async function rechercher(request, { env, store, fetchFn, maintenant }) {
         if ((u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password) url = u.toString();
       } catch { url = ""; }
       const date = /^\d{4}-\d{2}-\d{2}/.test(String(x.published_date || "")) ? String(x.published_date).slice(0, 10) : undefined;
-      return { titre: nettoyer(x.title, 200) || url, url: url.slice(0, 500), extrait: nettoyer(x.content, 1200), ...(date ? { date } : {}) };
+      return { titre: nettoyer(x.title, 200) || url, url: url.slice(0, 500), extrait: code ? extraitTechnique(x.raw_content, x.content) : nettoyer(x.content, 1200), ...(date ? { date } : {}) };
     })
     .filter((x) => x.url && x.extrait)
     .slice(0, RECHERCHE_MAX_RESULTATS);
@@ -402,6 +478,7 @@ export async function etat(env, store) {
     dictee: liste.some((f) => f.modeleAudio),
     manuscrit: liste.some((f) => f.modeleVision),
     recherche: Boolean(await cleRecherche(env, store)),
+    code: true, // réponses longues pour le code et exemples techniques (ADR-0100)
     licences: Boolean(r.clePubliqueEditeur),
     essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour,
              questions_par_jour_admin: r.essaiAdminParJour, questions_par_jour_installation: r.essaiInstallationParJour },

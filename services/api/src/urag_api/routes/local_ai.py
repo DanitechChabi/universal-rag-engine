@@ -4,6 +4,7 @@
   lanceur de l'application de bureau ; sur un serveur, la réponse dit simplement qu'il n'existe pas.
 - ``/admin/ai/account`` : utiliser son propre compte chez un fournisseur d'IA : la clé est essayée, les
   modèles sont ceux que le fournisseur annonce, et rien n'est enregistré sans une vraie réponse.
+  ``usage: "code"`` (ADR-0100) : le compte sert à écrire du code et des sites, et seulement à cela.
 - ``/admin/ai/choice`` : trois façons d'obtenir des réponses, au lieu des réglages détaillés. Chaque choix
   écrit la politique et l'ordre des modèles correspondants, visibles ensuite dans les réglages avancés.
 """
@@ -16,18 +17,23 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
-from urag_core.ai import ChatMessage, ChatResult, ModelSpec, ProviderError
-from urag_core.ai.catalog import advised, build_adapter, writers
+from urag_core.ai import ChatMessage, ChatResult, DataKind, ModelSpec, ProviderError
+from urag_core.ai.catalog import CODE_MODEL_KEY, advised, build_adapter, code_model, writers
 from urag_core.ai.local import ENDPOINT, PRIORITY
 from urag_core.audit import record
+from urag_core.rag import load_policy
 
 from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
-from .ai_admin import _store_key
+from .ai_admin import CODE_ACCOUNT, _store_key, drop_code_accounts, write_setting
 
 router = APIRouter(prefix="/admin/ai", tags=["intelligence artificielle"])
 FIRST = 1  # avant tous les autres modèles
 ACCOUNT_PRIORITY = 5  # son propre compte passe avant l'IA en ligne fournie (10)
+CODE_PRIORITY = 900  # compte réservé au code : après tous les autres
+# Place d'un appel chez chaque fournisseur, pour du code long. L'offre gratuite de Groq limite chaque appel à
+# environ 8 000 jetons : l'écriture se fait alors en plusieurs parties.
+CODE_WINDOWS = {"groq": 8000, "openrouter": 32_000}
 
 
 def _engine(state: AppState):
@@ -94,15 +100,21 @@ def get_choice(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState
     """Le choix en cours et, dans l'ordre, les IA qui peuvent répondre maintenant."""
     with state.db.org(user.org_id) as conn:
         choice = current_choice(conn)
+        code_id, reserved = code_model(conn, user.org_id)
         rows = conn.execute(
-            text("""SELECT m.name, p.name AS provider, p.kind::text AS kind, p.locality::text AS locality,
+            text("""SELECT m.id, m.name, p.name AS provider, p.kind::text AS kind, p.locality::text AS locality,
                            p.endpoint = :e AS this_computer
                     FROM ai_models m JOIN ai_providers p ON p.id = m.provider_id
                     WHERE m.purpose = 'chat' AND m.enabled AND p.enabled AND m.available
                     ORDER BY m.priority, m.name"""),
             {"e": ENDPOINT},
         ).all()
-    models = [dict(r._mapping) | {"this_computer": bool(r.this_computer)} for r in rows]
+    # L'IA réservée au code ne répond pas aux questions : elle a sa propre carte.
+    models = [
+        {k: v for k, v in r._mapping.items() if k != "id"} | {"this_computer": bool(r.this_computer)}
+        for r in rows
+        if not (reserved and str(r.id) == code_id)
+    ]
     return {
         "choice": choice,
         "models": models,
@@ -169,6 +181,9 @@ ACCOUNTS = {
     "groq": "Groq",
     "openrouter": "OpenRouter",
 }
+CODE_POLICY = (
+    "Les questions de votre organisation ne sortent pas. Choisissez d'abord « En ligne » pour relier un compte d'IA."
+)
 REFUSED = "Clé refusée, ou service injoignable. Vérifiez que la clé est copiée en entier."
 
 
@@ -176,6 +191,7 @@ class AccountIn(BaseModel):
     kind: Literal["mistral", "gemini", "openai", "anthropic", "groq", "openrouter"]
     api_key: str = Field(min_length=8, max_length=500)
     model: str | None = Field(default=None, min_length=1, max_length=200)
+    usage: Literal["code"] | None = None
 
     @field_validator("api_key")
     @classmethod
@@ -189,7 +205,13 @@ class AccountIn(BaseModel):
 @router.post("/account")
 def account(body: AccountIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
     """Sans ``model`` : essaie la clé et renvoie les modèles qu'elle ouvre (rien n'est enregistré).
-    Avec ``model`` : lui demande une réponse d'un mot, puis l'enregistre et le place en premier."""
+    Avec ``model`` : lui demande une réponse d'un mot, puis l'enregistre et le place en premier ; avec
+    ``usage: "code"``, il n'écrit que du code et ne change ni la politique ni l'ordre des autres modèles."""
+    code = body.usage == "code"
+    if code:
+        with state.db.org(user.org_id) as conn:
+            if not load_policy(conn, user.org_id).allows_external({DataKind.QUESTION}):
+                raise problem(409, "ai.code_policy", CODE_POLICY)
     adapter = build_adapter(body.kind, None, body.api_key)
     # OpenRouter publie sa liste sans clé : la clé est vérifiée à part.
     names = adapter.available_models() if adapter.health() else None
@@ -197,7 +219,7 @@ def account(body: AccountIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), s
     if not usable:
         raise problem(422, "ai.account_refused", REFUSED)
     if body.model is None:
-        return {"models": usable, "advised": advised(body.kind, usable)}
+        return {"models": usable, "advised": advised(body.kind, usable, body.usage)}
     if body.model not in usable:
         raise problem(422, "ai.account_unknown_model", "Ce modèle n'est pas ouvert à cette clé")
     spec = ModelSpec(id="essai", name=body.model, provider=body.kind, locality="external", max_output_tokens=400)
@@ -207,8 +229,10 @@ def account(body: AccountIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), s
         raise problem(422, "ai.account_no_answer", f"Ce modèle n'a pas répondu : {str(e)[:200]}") from e
     if not said.strip():
         raise problem(422, "ai.account_no_answer", "Ce modèle n'a pas répondu. Choisissez-en un autre.")
-    name = f"Mon compte {ACCOUNTS[body.kind]}"
+    name = f"Mon compte {ACCOUNTS[body.kind]}" + (CODE_ACCOUNT if code else "")
     with state.db.org(user.org_id) as conn:
+        if code:
+            drop_code_accounts(conn, user)  # une seule IA pour le code à la fois
         old = conn.execute(text("SELECT id, secret_id FROM ai_providers WHERE name = :n"), {"n": name}).first()
         if old is not None:  # clé ou modèle remplacé
             conn.execute(text("DELETE FROM ai_providers WHERE id = :i"), {"i": old.id})
@@ -221,16 +245,26 @@ def account(body: AccountIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), s
         )
         secret_id = _store_key(conn, state, user.org_id, provider_id, body.api_key)
         conn.execute(text("UPDATE ai_providers SET secret_id = :s WHERE id = :i"), {"s": secret_id, "i": provider_id})
-        conn.execute(
+        model_id = conn.execute(
             text("""INSERT INTO ai_models (org_id, provider_id, name, purpose, priority, enabled, available,
                         last_checked_at, temperature, max_output_tokens, context_window, max_concurrency)
-                    VALUES (:o, :p, :n, 'chat', :r, true, true, now(), 0.1, 1500, 32000, 4)"""),
-            {"o": user.org_id, "p": provider_id, "n": body.model, "r": ACCOUNT_PRIORITY},
-        )
-        _write_choice(conn, user, online=True)
+                    VALUES (:o, :p, :n, 'chat', :r, true, true, now(), 0.1, 1500, :w, 4) RETURNING id"""),
+            {
+                "o": user.org_id,
+                "p": provider_id,
+                "n": body.model,
+                "r": CODE_PRIORITY if code else ACCOUNT_PRIORITY,
+                "w": CODE_WINDOWS.get(body.kind, 120_000) if code else 32_000,
+            },
+        ).scalar_one()
+        if code:
+            write_setting(conn, user, CODE_MODEL_KEY, {"id": str(model_id), "reserve": True})
+        else:
+            _write_choice(conn, user, online=True)
         record(
-            conn, user.org_id, "ai.account", actor=user.user_id, target_type="ai_provider",
-            target_id=str(provider_id), details={"kind": body.kind, "model": body.model},
+            conn, user.org_id, "ai.code_account" if code else "ai.account", actor=user.user_id,
+            target_type="ai_provider", target_id=str(provider_id),
+            details={"kind": body.kind, "model": body.model},
         )  # fmt: skip
     state.routers.invalidate(user.org_id)
     return {"saved": True, "model": body.model}

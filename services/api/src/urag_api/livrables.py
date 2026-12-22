@@ -12,17 +12,24 @@ aussi sa fiche de traçabilité (qui l'a produit, quand, à partir de quels docu
 écrite avec les mots de l'archiviste. La page web, elle, existe en deux versions : à publier (aucune référence
 interne, aucun extrait) et de relecture (sources et extraits) : un document interne ne se retrouve pas en
 ligne par oubli.
+
+Un site codé (ADR-0100 : page, style et interactions écrits à partir des documents) suit la même règle. Dans
+l'aperçu et la version de relecture, chaque élément sait de quel extrait il vient ; la version à publier n'en
+garde aucune trace.
 """
 
 from __future__ import annotations
 
 import html
 import io
+import json
 import re
 import unicodedata
 import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
+
+from urag_core import atelier
 
 from .export import INK, LINE, MARK, MUTED, NOTE, TINT, readable, word_document, word_mark, word_table
 
@@ -170,6 +177,8 @@ class Material:
     author: str
     produced: datetime
     conversation_id: str
+    analysis: dict = field(default_factory=dict)
+    colors: dict[tuple[int, int, int], tuple[int, int, int]] = field(default_factory=dict)  # couleurs choisies
 
     def __post_init__(self) -> None:
         # Caractères de contrôle (OCR, documents abîmés) retirés : Word, Excel et PowerPoint refuseraient le
@@ -184,6 +193,8 @@ class Material:
 
     @property
     def title(self) -> str:
+        if (page := coded_page(self)) and (found := re.search(r"<title>([^<]{2,200})</title>", page[1], re.I)):
+            return re.sub(r"\s+", " ", html.unescape(found.group(1))).strip()[:120]
         for b in parse(self.answer):
             if b.kind == "heading" and b.level == 1:
                 return cites(plain(b.text))[0][:120]
@@ -201,16 +212,17 @@ def material(view: dict, message_id: str, organization: str, author: str) -> Mat
     if msg["role"] != "assistant" or msg.get("masked"):
         return None
     question = messages[i - 1]["content"] if i > 0 and messages[i - 1]["role"] == "user" else ""
-    forme = (msg.get("analysis") or {}).get("forme") or ""
+    analysis = msg.get("analysis") or {}
     return Material(
         question=question,
         answer=readable(msg["content"]),
         citations=msg.get("citations") or [],
-        forme=forme,
+        forme=analysis.get("forme") or "",
         organization=organization,
         author=author,
         produced=datetime.now(),
         conversation_id=view["id"],
+        analysis=analysis,
     )
 
 
@@ -716,8 +728,10 @@ footer{padding:28px 0 48px;color:var(--muted);font-size:14px}
 
 
 def to_html(m: Material, review: bool) -> bytes:
-    """Page autonome (aucun script, aucune ressource extérieure). ``review`` : version de relecture avec les
-    sources et leurs extraits ; sinon page à publier, sans aucune référence aux documents internes."""
+    """Page autonome (aucune ressource extérieure). ``review`` : version de relecture avec les sources et leurs
+    extraits ; sinon page à publier, sans aucune référence aux documents internes."""
+    if coded_page(m) is not None:
+        return site_file(m, review)
     sources = m.sources
     blocks = parse(m.answer)
     title = m.title
@@ -801,47 +815,47 @@ def to_html(m: Material, review: bool) -> bytes:
 
 # --- Code --------------------------------------------------------------------------------------------------
 
-EXTENSIONS = {
-    "python": "py", "py": "py", "javascript": "js", "js": "js", "typescript": "ts", "ts": "ts", "html": "html",
-    "css": "css", "sql": "sql", "php": "php", "java": "java", "bash": "sh", "sh": "sh", "shell": "sh",
-    "json": "json", "yaml": "yaml", "yml": "yml", "svg": "svg", "csharp": "cs", "cs": "cs", "c": "c",
-    "cpp": "cpp", "go": "go", "htm": "html",
-    "rust": "rs", "ruby": "rb", "vba": "bas", "vb": "vb", "powershell": "ps1", "r": "r", "kotlin": "kt",
-    "dart": "dart", "xml": "xml", "markdown": "md", "md": "md", "jsx": "jsx", "tsx": "tsx",
-}  # fmt: skip
-_FILE_HINT = re.compile(
-    r"^\s*(?:#|//|--|/\*|<!--|;|')\s*(?:fichier|file|nom du fichier)\s*:\s*([\w./ -]+?)\s*(?:\*/|-->)?\s*$", re.I
-)
-
-
-def _safe_name(name: str, used: set[str]) -> str:
-    """Nom de fichier sans dossier ni caractère risqué ; jamais « ../ » ni fichier caché."""
-    name = name.replace("\\", "/").split("/")[-1]
-    name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).lstrip("._")[:80] or "fichier"
-    base, dot, ext = name.rpartition(".")
-    if not dot:
-        base, ext = name, ""
-    candidate, n = name, 2
-    while candidate.lower() in used or candidate.lower() in {"lisezmoi.md", "sources.md"}:
-        candidate = f"{base}_{n}.{ext}" if ext else f"{base}_{n}"
-        n += 1
-    used.add(candidate.lower())
-    return candidate
-
 
 def code_files(m: Material) -> list[tuple[str, str]]:
-    used: set[str] = set()
-    files: list[tuple[str, str]] = []
-    for k, b in enumerate((b for b in parse(m.answer) if b.kind == "code"), start=1):
-        lines = b.text.split("\n")
-        hint = _FILE_HINT.match(lines[0]) if lines else None
-        name = hint.group(1).strip() if hint else f"code_{k}.{EXTENSIONS.get(b.lang, 'txt')}"
-        files.append((_safe_name(name, used), b.text.rstrip() + "\n"))
-    return files
+    """Fichiers de la réponse, avec les couleurs choisies dans l'aperçu s'il y en a."""
+    return [
+        (f.name, atelier.recolor(f.text, m.colors).rstrip() + "\n")
+        for f in atelier.code_files(m.answer)
+        if f.text.strip()
+    ]
+
+
+def coded_page(m: Material) -> tuple[str, str] | None:
+    """Page d'un site codé (index.html d'abord), ou ``None`` : la mise en page automatique s'applique alors."""
+    if m.forme != "site" or "```" not in m.answer:
+        return None
+    pages = [(n, c) for n, c in code_files(m) if n.lower().endswith((".html", ".htm"))]
+    return next((x for x in pages if x[0].lower() == "index.html"), pages[0] if pages else None)
+
+
+def parse_colors(raw: str | None) -> dict[tuple[int, int, int], tuple[int, int, int]]:
+    """« 138,98,12:20,60,160;… » : couleurs du code remplacées par celles choisies dans l'aperçu. Lève
+    ``ValueError`` si la liste est mal formée (nombres de 0 à 255, trente couleurs au plus)."""
+    out: dict[tuple[int, int, int], tuple[int, int, int]] = {}
+    pairs = [x for x in (raw or "").split(";") if x]
+    if len(pairs) > 30:
+        raise ValueError("couleurs")
+    for pair in pairs:
+        m = re.fullmatch(r"(\d{1,3}),(\d{1,3}),(\d{1,3}):(\d{1,3}),(\d{1,3}),(\d{1,3})", pair.strip())
+        numbers = [int(x) for x in m.groups()] if m else [256]
+        if max(numbers) > 255:
+            raise ValueError("couleurs")
+        out[tuple(numbers[:3])] = tuple(numbers[3:])
+    return out
+
+
+def _numbered(files: list[tuple[str, str]], publish: bool) -> list[tuple[str, str]]:
+    return [(n, atelier.publishable(n, c)) for n, c in files] if publish else files
 
 
 def to_zip(m: Material) -> bytes:
-    files = code_files(m)
+    site = coded_page(m) is not None
+    files = _numbered(code_files(m), publish=site)
     names = iter(name for name, _ in files)
     explained: list[str] = []
     for b in parse(m.answer):
@@ -859,9 +873,27 @@ def to_zip(m: Material) -> bytes:
             explained += ["| " + " | ".join(r) + " |" for r in b.rows[1:]]
         explained.append("")
     readme = [f"# {m.title}", "", f"> {CODE_WARNING}", "", f"Demande : {m.question}", "", *explained]
+    if site:
+        readme += [
+            "## Mettre le site en ligne", "",
+            "Ouvrez `index.html` pour voir le site, puis envoyez les fichiers `index.html`, `style.css` et "
+            "`script.js` à votre hébergeur. Ces fichiers ne contiennent aucune référence à vos documents ; "
+            "`LISEZMOI.md` et `SOURCES.md` sont pour vous : ne les mettez pas en ligne.", "",
+        ]  # fmt: skip
+        for title, items in (
+            ("À vérifier : ces informations ne figurent pas dans les documents cités", atelier.doubtful(m.answer)),
+            ("À compléter", list(dict.fromkeys(atelier.PLACEHOLDER.findall(m.answer)))),
+        ):
+            if items:
+                readme += [f"## {title}", "", *(f"- {x}" for x in items), ""]
     sources_md = ["# Sources", "", "Les commentaires « source n » du code renvoient à cette liste.", ""]
     for rank, c in sorted(m.sources.items()):
         sources_md += [f"## [{rank}] {source_label(c)}", "", f"> {_short(c.get('excerpt'), 1500)}", ""]
+    if examples := m.analysis.get("exemples"):
+        sources_md += ["# Exemples consultés sur Internet", "",
+                       "Techniques seulement : aucune information du code ne vient de ces pages.", ""]  # fmt: skip
+        sources_md += [f"- {x['titre']} : {x['url']}" + (" (technique reprise)" if x.get("repris") else "")
+                       for x in examples] + [""]  # fmt: skip
     sources_md += ["# Traçabilité", ""] + [f"- **{k}** : {v}" for k, v in traceability(m)]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -957,15 +989,50 @@ _PAGE_CSP = (
 RUN_CSP = f"{_PAGE_CSP}; frame-ancestors 'self'; sandbox allow-scripts"  # en-tête HTTP (le <meta> ne peut pas tout)
 _RUN_META = f'<meta http-equiv="Content-Security-Policy" content="{_PAGE_CSP}">'
 _RUNNABLE_KIND = {"html": "html", "htm": "html", "svg": "svg", "css": "css", "js": "js", "mjs": "js"}
-# Erreurs du code montrées dans le résultat, comme la console d'un éditeur (texte seul, jamais interprété).
-_ERRORS = """<script>(function(){function show(m){var d=document.getElementById("__ragoria_erreurs");if(!d){\
-d=document.createElement("pre");d.id="__ragoria_erreurs";d.setAttribute("style","position:fixed;left:8px;right:8px;\
-bottom:8px;margin:0;padding:10px 12px;max-height:40%;overflow:auto;background:#3b1212;color:#ffd7d7;\
-font:12px/1.5 ui-monospace,monospace;border-radius:8px;white-space:pre-wrap;z-index:2147483647");\
-(document.body||document.documentElement).appendChild(d);}d.textContent+=m+"\\n";}\
-window.addEventListener("error",function(e){show("Erreur : "+e.message+(e.lineno?" (ligne "+e.lineno+")":""));});\
-window.addEventListener("unhandledrejection",function(e){show("Erreur : "+(e.reason&&e.reason.message||e.reason));});\
-})();</script>"""
+# Lien entre le code exécuté (origine opaque) et l'aperçu : erreurs, élément touché, couleurs essayées. Sur une
+# seule ligne, pour que les numéros de ligne des erreurs restent ceux de la page. Texte seul, jamais interprété.
+_BRIDGE = """<style>\
+html.ragoria-origine [data-source]{outline:2px solid rgb(201,151,38)!important;\
+outline-offset:2px;cursor:help!important}\
+html.ragoria-origine [data-origine]{outline:2px dashed rgb(190,60,40)!important;\
+outline-offset:2px;cursor:help!important}\
+</style><script>(function(){var F=/*FICHIERS*/[],P=window.parent,D=document;\
+function dire(x){try{P.postMessage(x,"*")}catch(e){}}\
+function erreur(m,l){var f=null;F.forEach(function(x){if(l>=x[1]&&l<=x[2])f=x});\
+dire({ragoria:"erreur",message:String(m).slice(0,300),fichier:f?f[0]:null,ligne:f?l-f[1]+1:null})}\
+window.addEventListener("error",function(e){if(e.message)erreur(e.message,e.lineno)});\
+window.addEventListener("unhandledrejection",function(e){erreur(e.reason&&e.reason.message||e.reason,0)});\
+var N="\\\\s*(\\\\d{1,3})[\\\\s,]+(\\\\d{1,3})[\\\\s,]+(\\\\d{1,3})(\\\\s*[,/]\\\\s*[\\\\d.]+%?)?\\\\s*";\
+var C=new RegExp("#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\\\\b(?![\\\\w-])|rgba?\\\\("+N+"\\\\)","gi");\
+function peindre(t,K){return t.replace(C,function(m,r,g,b,a){var k,h=m.slice(1),o="";\
+if(r!==undefined)k=[+r,+g,+b].join();\
+else{if(h.length<5)h=h.replace(/./g,"$&$&");\
+k=[0,2,4].map(function(i){return parseInt(h.substr(i,2),16)}).join();o=h.slice(6)}\
+var n=K[k];if(!n)return m;n=n.map(Number);return r!==undefined?m.split("(")[0]+"("+n.join(", ")+(a||"")+")":\
+"#"+n.map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")+o})}\
+var S=new Map(),A=new Map();window.addEventListener("message",function(e){if(e.source!==P||!e.data)return;var d=e.data;\
+if(d.ragoria==="origine")D.documentElement.classList.toggle("ragoria-origine",!!d.actif);\
+if(d.ragoria==="couleurs"&&d.valeurs){D.querySelectorAll("style").forEach(function(s){if(!S.has(s))S.set(s,s.textContent);\
+s.textContent=peindre(S.get(s),d.valeurs)});D.querySelectorAll("[style],[fill],[stroke],[stop-color]").forEach(function(n){\
+["style","fill","stroke","stop-color"].forEach(function(k){if(!n.hasAttribute(k))return;var i=A.get(n)||{};\
+if(!(k in i))i[k]=n.getAttribute(k);A.set(n,i);n.setAttribute(k,peindre(i[k],d.valeurs))})})}});\
+D.addEventListener("click",function(e){if(!D.documentElement.classList.contains("ragoria-origine"))return;\
+var n=e.target.closest&&e.target.closest("[data-source],[data-origine]");if(!n)return;\
+e.preventDefault();e.stopPropagation();\
+dire({ragoria:"element",sources:(n.getAttribute("data-source")||"").split(",").map(Number).filter(Boolean),\
+averifier:n.hasAttribute("data-origine"),texte:(n.textContent||"").replace(/\\s+/g," ").trim().slice(0,200)})},true);\
+D.addEventListener("DOMContentLoaded",function(){dire({ragoria:"pret"})})})();</script>"""
+
+
+def _bridge(page: str, scripts: list[tuple[str, str]]) -> str:
+    """Page dont le pont connaît la place de chaque script : une erreur donne le fichier et sa ligne."""
+    places = []
+    for name, content in scripts:
+        at = page.find(_inline_safe(content, "script"))
+        if at >= 0:
+            first = page.count("\n", 0, at) + 1
+            places.append([name, first, first + content.rstrip("\n").count("\n")])
+    return page.replace("/*FICHIERS*/[]", json.dumps(places).replace("<", "\\u003c"), 1)
 
 
 def _inline_safe(text: str, tag: str) -> str:
@@ -977,62 +1044,152 @@ def _tag(tag: str, content: str) -> str:
     return f"<{tag}>{_inline_safe(content, tag)}</{tag}>"
 
 
+def _assembled(files: dict[str, str], head: str) -> str | None:
+    """Page HTML (index.html d'abord) avec les feuilles de style et scripts de la même réponse intégrés ;
+    ``None`` sans page. Rien n'est jamais chargé de l'extérieur."""
+    pages = [(n, c) for n, c in files.items() if _kind(n) == "html"]
+    if not pages:
+        return None
+    name, page = next(((n, c) for n, c in pages if n.lower() == "index.html"), pages[0])
+    used = {name}
+
+    def link(match: re.Match[str]) -> str:
+        target = match.group(1).split("/")[-1]
+        if target in files and target.endswith(".css"):
+            used.add(target)
+            return _tag("style", files[target])
+        return match.group(0) if match.group(1).startswith("data:") else ""
+
+    def script(match: re.Match[str]) -> str:
+        target = match.group(2).split("/")[-1]
+        if target in files and _kind(target) == "js":
+            used.add(target)
+            late.append(target)
+            return f"\u2063SCRIPT{len(late) - 1}\u2063"
+        return ""  # script extérieur (CDN) : jamais chargé
+
+    late: list[str] = []
+    modules = set(
+        re.findall(r"<script\b[^>]*type=[\"']module[\"'][^>]*src=[\"'](?:[^\"']*/)?([^\"'/]+)[\"']", page, flags=re.I)
+    )
+    page = re.sub(r"<link\b[^>]*?href=[\"']([^\"']+)[\"'][^>]*>", link, page, flags=re.I)
+    page = re.sub(r"<script\b([^>]*?)src=[\"']([^\"']+)[\"'][^>]*>\s*</script>", script, page, flags=re.I)
+
+    def inlined(target: str) -> str:
+        kind = ' type="module"' if target in modules else ""
+        return f"<script{kind}>{_inline_safe(files[target], 'script')}</script>"
+
+    # Un script intégré ne peut pas être « defer » : ceux de l'en-tête passent à la fin de la page.
+    before = re.search(r"</head>|<body\b", page, flags=re.I)
+    tail = ""
+    for i, target in enumerate(late):
+        mark = f"\u2063SCRIPT{i}\u2063"
+        if before and page.find(mark) < before.start():
+            page, tail = page.replace(mark, ""), tail + inlined(target)
+        else:
+            page = page.replace(mark, inlined(target))
+        before = re.search(r"</head>|<body\b", page, flags=re.I)
+    # Fichiers de la réponse que la page n'appelle pas : ajoutés quand même (souvent oubliés par le modèle).
+    head += "".join(_tag("style", c) for n, c in files.items() if _kind(n) == "css" and n not in used)
+    tail += "".join(_tag("script", c) for n, c in files.items() if _kind(n) == "js" and n not in used)
+    if re.search(r"<head[^>]*>", page, flags=re.I):
+        page = re.sub(r"(<head[^>]*>)", lambda x: x.group(1) + head, page, count=1, flags=re.I)
+    else:
+        page = head + page
+    if re.search(r"</body>", page, flags=re.I):
+        page = re.sub(r"</body>", lambda x: tail + x.group(0), page, count=1, flags=re.I)
+    else:
+        page += tail
+    return page
+
+
+def _kind(name: str) -> str | None:
+    return _RUNNABLE_KIND.get(name.rsplit(".", 1)[-1].lower())
+
+
+def _marked(page: str) -> str:
+    """Champs [[à compléter]] surlignés dans le texte de la page ; dans un attribut, seul le texte reste."""
+
+    def tag_or_text(piece: str) -> str:
+        if piece.startswith("<"):
+            return FIELD.sub(r"\1", piece)
+        return FIELD.sub(r'<mark title="à compléter">\1</mark>', piece)
+
+    parts = re.split(r"(<(?:script|style|title)\b[\s\S]*?</(?:script|style|title)>|<[a-zA-Z/!][^>]*>)", page)
+    return "".join(x if re.match(r"<(?:script|style|title)\b", x, re.I) else tag_or_text(x) for x in parts)
+
+
 def runnable_page(m: Material) -> bytes | None:
     """Page qui exécute le code de la réponse : le fichier HTML (index.html d'abord) avec ses feuilles de
     style et scripts de la même réponse intégrés ; sinon une page qui accueille le SVG, le CSS et le
     JavaScript. None si la réponse ne contient rien d'exécutable dans un navigateur."""
-    files = {n: c for n, c in code_files(m) if n.rsplit(".", 1)[-1].lower() in _RUNNABLE_KIND}
+    files = {n: c for n, c in code_files(m) if _kind(n)}
     if not files:
         return None
-    by_kind: dict[str, list[tuple[str, str]]] = {}
-    for name, content in files.items():
-        by_kind.setdefault(_RUNNABLE_KIND[name.rsplit(".", 1)[-1].lower()], []).append((name, content))
-    used: set[str] = set()
-    pages = by_kind.get("html", [])
-    if pages:
-        name, page = next(((n, c) for n, c in pages if n.lower() == "index.html"), pages[0])
-        used.add(name)
-
-        def link(match: re.Match[str]) -> str:
-            target = match.group(1).split("/")[-1]
-            if target in files and target.endswith(".css"):
-                used.add(target)
-                return _tag("style", files[target])
-            return ""  # feuille de style extérieure : jamais chargée (aucun réseau)
-
-        def script(match: re.Match[str]) -> str:
-            target = match.group(2).split("/")[-1]
-            if target in files and target.rsplit(".", 1)[-1] in ("js", "mjs"):
-                used.add(target)
-                kind = ' type="module"' if "module" in match.group(1) else ""
-                return f"<script{kind}>{_inline_safe(files[target], 'script')}</script>"
-            return ""  # script extérieur (CDN) : jamais chargé
-
-        page = re.sub(r"<link\b[^>]*?href=[\"']([^\"']+)[\"'][^>]*>", link, page, flags=re.I)
-        page = re.sub(r"<script\b([^>]*?)src=[\"']([^\"']+)[\"'][^>]*>\s*</script>", script, page, flags=re.I)
-        # Fichiers de la réponse que la page n'appelle pas : ajoutés quand même (souvent oubliés par le modèle).
-        extra_css = "".join(_tag("style", c) for n, c in by_kind.get("css", []) if n not in used)
-        extra_js = "".join(_tag("script", c) for n, c in by_kind.get("js", []) if n not in used)
-        head = f"{_RUN_META}{_ERRORS}{extra_css}"
-        if re.search(r"<head[^>]*>", page, flags=re.I):
-            page = re.sub(r"(<head[^>]*>)", lambda x: x.group(1) + head, page, count=1, flags=re.I)
-        else:
-            page = head + page
-        if re.search(r"</body>", page, flags=re.I):
-            page = re.sub(r"</body>", lambda x: extra_js + x.group(0), page, count=1, flags=re.I)
-        else:
-            page += extra_js
-        return page.encode("utf-8")
-    svg = "".join(c for _, c in by_kind.get("svg", []))
-    css = "".join(_tag("style", c) for _, c in by_kind.get("css", []))
-    js = "".join(_tag("script", c) for _, c in by_kind.get("js", []))
+    scripts = [(n, c) for n, c in files.items() if _kind(n) == "js"]
+    page = _assembled(files, f"{_RUN_META}{_BRIDGE}")
+    if page is not None:
+        return _bridge(_marked(page) if m.forme == "site" else page, scripts).encode("utf-8")
+    svg = "".join(c for n, c in files.items() if _kind(n) == "svg")
+    css = "".join(_tag("style", c) for n, c in files.items() if _kind(n) == "css")
+    js = "".join(_tag("script", c) for _, c in scripts)
     base = "body{margin:16px;font:16px/1.5 system-ui,sans-serif}svg{max-width:100%;height:auto}"
     shell = (
         '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"{_RUN_META}{_ERRORS}<style>{base}</style>{css}</head><body>{svg}{js}</body></html>"
+        f"{_RUN_META}{_BRIDGE}<style>{base}</style>{css}</head><body>{svg}{js}</body></html>"
     )
-    return shell.encode("utf-8")
+    return _bridge(shell, scripts).encode("utf-8")
+
+
+_REVIEW_CSS = (
+    "[data-source]{box-shadow:0 0 0 2px rgb(233,185,73)}[data-origine]{outline:2px dashed rgb(190,60,40)}"
+    ".ragoria-relecture{font:15px/1.6 system-ui,sans-serif;background:rgb(246,246,247);color:rgb(20,20,24);"
+    "padding:14px 24px}.ragoria-relecture ol{padding-left:20px}.ragoria-relecture details{color:rgb(93,94,102)}"
+)
+
+
+def site_file(m: Material, review: bool) -> bytes:
+    """Site codé en un seul fichier. À publier : aucune trace des documents internes. De relecture : chaque
+    élément encadré porte son origine au survol, et les extraits cités sont à la fin."""
+    files = {n: c for n, c in _numbered(code_files(m), publish=not review) if _kind(n)}
+    head = _RUN_META + (f'<meta name="robots" content="noindex"><style>{_REVIEW_CSS}</style>' if review else "")
+    page = _marked(_assembled(files, head) or "")
+    if not review:
+        return page.encode("utf-8")
+    sources = m.sources
+
+    def titled(match: re.Match[str]) -> str:
+        ranks = [int(n) for n in re.findall(r"\d+", match.group(2))]
+        label = " ; ".join(source_label(sources[r]) for r in ranks if r in sources)
+        return f'{match.group(1)} title="{html.escape(label)}"' if label else match.group(1)
+
+    page = re.sub(r"(\sdata-source=\"([^\"]*)\")", titled, page)
+    items = "".join(
+        f"<li value=\"{r}\"><strong>{html.escape(source_label(c))}</strong>"
+        + (f"<details><summary>Extrait cité</summary>{html.escape(_short(c.get('excerpt'), 1200))}</details>"
+           if c.get("excerpt") else "")
+        + "</li>"
+        for r, c in sorted(sources.items())
+    )  # fmt: skip
+    doubts = "".join(f"<li>{html.escape(x)}</li>" for x in atelier.doubtful(m.answer))
+    banner = (
+        '<div class="ragoria-relecture">Version de relecture : un trait plein marque une information tirée des '
+        "documents (survolez-la pour voir son origine), un trait en pointillé une information à vérifier. Pour la "
+        "mise en ligne, utilisez la version « à publier ».</div>"
+    )
+    notes = (
+        '<section class="ragoria-relecture" id="ragoria-sources">'
+        + (f"<h2>À vérifier</h2><ul>{doubts}</ul>" if doubts else "")
+        + (f"<h2>Sources</h2><ol>{items}</ol>" if items else "")
+        + "</section>"
+    )
+    page = re.sub(r"(<body[^>]*>)", lambda x: x.group(1) + banner, page, count=1, flags=re.I)
+    if re.search(r"</body>", page, flags=re.I):
+        page = re.sub(r"</body>", lambda x: notes + x.group(0), page, count=1, flags=re.I)
+    else:
+        page += notes
+    return page.encode("utf-8")
 
 
 # --- Aperçu dans l'application -----------------------------------------------------------------------------
@@ -1079,6 +1236,7 @@ def preview(m: Material, view: str) -> dict:
         for r, c in sorted(m.sources.items())
     ]  # fmt: skip
     out: dict = {"vue": view, "titre": m.title, "sources": sources, "tracabilite": traceability(m)}
+    coded = coded_page(m) is not None
     if view == "classeur":
         tables, notes = workbook_tables(m)
         sheets = []
@@ -1114,11 +1272,18 @@ def preview(m: Material, view: str) -> dict:
             }
             for sl in slides
         ]
+    elif view == "page":
+        out["codee"] = coded
+        if coded:
+            out["fichiers"] = _file_list(m)
+            out["a_verifier"] = atelier.doubtful(m.answer)
+            out["a_completer"] = list(dict.fromkeys(atelier.PLACEHOLDER.findall(m.answer)))
+            out["origine"] = m.analysis.get("origine")
+            out["exemples"] = m.analysis.get("exemples") or []
     elif view == "code":
-        out["fichiers"] = [
-            {"nom": name, "langage": name.rsplit(".", 1)[-1] if "." in name else "", "contenu": content}
-            for name, content in code_files(m)
-        ]
+        out["fichiers"] = _file_list(m)
+        out["exemples"] = m.analysis.get("exemples") or []
+        out["defauts"] = m.analysis.get("defauts") or []
         out["explications"] = [
             cites(plain(b.text))[0] if b.kind != "bullets" else " · ".join(cites(plain(t))[0] for _, t in b.items)
             for b in parse(m.answer)
@@ -1142,6 +1307,13 @@ def preview(m: Material, view: str) -> dict:
                                "texte": text, "sources": ranks})  # fmt: skip
         out["blocs"] = blocks
     return out
+
+
+def _file_list(m: Material) -> list[dict]:
+    return [
+        {"nom": name, "langage": name.rsplit(".", 1)[-1] if "." in name else "", "contenu": content}
+        for name, content in code_files(m)
+    ]
 
 
 # --- Catalogue des formats ---------------------------------------------------------------------------------

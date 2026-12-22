@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, jetonsReponse, lirePage, lireQuota, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
+import { viderCache } from "../api/_lib/config.js";
+import { completer, etat, extraitTechnique, inscrireEssai, jetonsCode, jetonsReponse, lirePage, lireQuota, longueurQuiTient, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -484,4 +485,98 @@ test("indicateur de quota : questions restantes lues sans rien compter, et donn�
   // Jeton refusé : pas de chiffre inventé.
   const mauvais = await lireQuota(new Request("https://passerelle.test/v1/quota", { headers: { authorization: "Bearer faux" } }), ctx);
   assert.equal(mauvais.status, 401);
+});
+
+const CODE = { "x-ragoria-usage": "code" };
+
+test("code : modèle de code d'abord, réponse plus longue, étapes d'une même demande comptées une seule fois", async () => {
+  const store = memoire();
+  const e = env({
+    ESSAI_QUESTIONS_PAR_JOUR: "1",
+    ESSAI_QUESTIONS_INSTALLATION_PAR_JOUR: "2",
+    PASSERELLE_FOURNISSEURS: JSON.stringify([
+      { nom: "premier", url: "https://un.exemple/v1", cle: "CLE_UN", modele: "m1" },
+      { nom: "second", url: "https://deux.exemple/v1", cle: "CLE_DEUX", modele: "m2", modele_code: "m2-code" },
+    ]),
+  });
+  viderCache();
+  const jeton = await jetonEssai(store, e);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 }, "https://deux.exemple/v1/chat/completions": { statut: 200 } });
+  const ctx = { env: e, store, fetchFn: f.fn, maintenant: T0 + 60 };
+  const demander = (entetes) => completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}`, ...entetes }), ctx);
+  // Préparation (requêtes à chercher) : une étape, pas une question.
+  let r = await demander({ ...CODE, "x-ragoria-suite": "1" });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("x-ragoria-restant"), "1");
+  r = await demander(CODE);
+  assert.equal(r.headers.get("x-ragoria-restant"), "0");
+  assert.equal(f.appels[1].corps.model, "m2-code");
+  assert.equal(f.appels[1].corps.max_tokens, 6000);
+  // Reprise d'un code coupé : elle passe bien que la seule question du jour soit posée.
+  assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 200);
+  // Une nouvelle demande, elle, attend demain ; l'en-tête « suite » sans l'usage « code » n'y change rien.
+  assert.equal((await demander(CODE)).status, 429);
+  assert.equal((await demander({ "x-ragoria-suite": "1" })).status, 429);
+  // Les étapes sont bornées elles aussi (2 questions pour l'installation, 3 étapes par question).
+  for (let i = 0; i < 4; i += 1) assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 200);
+  assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 429);
+  viderCache();
+});
+
+test("code : une question ordinaire garde son modèle et sa longueur", async () => {
+  viderCache();
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: T0 + 60 });
+  assert.equal(f.appels[0].corps.max_tokens, 1024);
+  assert.equal(f.appels[0].corps.model, "m1");
+});
+
+test("code : demande trop longue pour la limite par minute, reprise plus courte chez le même fournisseur", async () => {
+  viderCache();
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const appels = [];
+  const fetchFn = async (url, init) => {
+    const corps = JSON.parse(init.body);
+    appels.push({ url, corps });
+    if (corps.max_tokens > 3000) {
+      return new Response(JSON.stringify({ error: { message: "Request too large for model on tokens per minute (TPM): Limit 8000, Requested 11240" } }), { status: 413 });
+    }
+    return new Response("data: ok\n\n", { status: 200 });
+  };
+  const r = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}`, ...CODE }), { env: env(), store, fetchFn, maintenant: T0 + 60 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(appels.map((a) => a.corps.max_tokens), [6000, 2700]);
+  assert.equal(r.headers.get("x-ragoria-fournisseur"), "premier");
+  assert.equal(longueurQuiTient("Limit 8000, Requested 14500", 6000), 0); // la demande seule ne tient pas
+  assert.equal(longueurQuiTient("autre message", 6000), 0);
+  const reglagesCode = reglages(env({ JETONS_PAR_MINUTE_FOURNISSEUR: "8000" }));
+  assert.equal(jetonsCode(9000, 12000, reglagesCode), 3700); // 8000 − 4000 − 300
+  assert.equal(jetonsCode(9000, 60000, reglagesCode), 1024); // jamais moins qu'une réponse ordinaire
+});
+
+test("recherche d'exemples : sites techniques préférés, extraits réduits aux blocs de code", async () => {
+  viderCache();
+  const store = memoire();
+  const e = env({ TAVILY_API_KEY: "tvly-essai" });
+  const jeton = await jetonEssai(store, e);
+  const appels = [];
+  const page = "# Titre\n\nVoici comment trier.\n\n```python\nliste = sorted(valeurs, key=lambda v: v.date)\nprint(liste)\n```\n\nFin.";
+  const fetchFn = async (url, init) => {
+    const corps = JSON.parse(init.body);
+    appels.push(corps);
+    if (appels.length === 1) return new Response("{}", { status: 400 }); // réglage refusé : recherche ordinaire
+    return new Response(JSON.stringify({ results: [{ title: "Tri", url: "https://docs.python.org/3/howto/sorting.html", content: "Résumé", raw_content: page }] }), { status: 200 });
+  };
+  const r = await rechercher(req("/v1/recherche", { question: "python sort by date key", langue: "en", usage: "code" }, { authorization: `Bearer ${jeton}` }), { env: e, store, fetchFn, maintenant: T0 + 60 });
+  assert.equal(r.status, 200);
+  const { resultats } = await r.json();
+  assert.equal(resultats[0].extrait, "Voici comment trier.\nliste = sorted(valeurs, key=lambda v: v.date)\nprint(liste)");
+  assert.ok(appels[0].include_domains.includes("docs.python.org"));
+  assert.ok(appels[0].include_domains.length <= 300);
+  assert.equal(appels[1].include_domains, undefined);
+  assert.equal(extraitTechnique("sans code", "le résumé"), "le résumé");
+  assert.ok(extraitTechnique("```\n" + "x = 1\n".repeat(2000) + "```", "").length <= 1800);
 });

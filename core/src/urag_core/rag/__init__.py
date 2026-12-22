@@ -23,6 +23,7 @@ from typing import Any
 from sqlalchemy import text
 
 from ..ai import ChatMessage, ChatResult, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
+from ..atelier import CODE_TASKS
 from ..audit import record
 from ..citations import (
     INSUFFICIENT,
@@ -38,7 +39,6 @@ from ..extraction import detect_language
 from ..papiers import PAPER_FORM
 from ..permissions import AccessScope, late_check
 from ..productions import (
-    CODE_RULE,
     PRODUCTION_PASSAGES,
     PRODUCTION_RULE,
     PRODUCTIONS,
@@ -51,6 +51,7 @@ from ..retrieval.periodes import periods_in, sub_queries
 from ..storage import Database
 from ..usage import external_allowed, record_usage
 from ..versions import Comparison, compare, important, version_counts
+from .workshop import LastCode, Workshop, asks_about, keeps_layout, last_code, wants_change
 
 logger = logging.getLogger("urag.rag")
 
@@ -58,7 +59,7 @@ logger = logging.getLogger("urag.rag")
 # « je » = l'utilisateur ; texte mal lu signalé ; catalogue joint aux questions d'inventaire.
 # p10 : ton naturel (ni « selon les extraits », ni formule d'introduction), mise en forme selon la longueur,
 # exemple sans bail (services variés) ; consigne web renumérotée (il y avait deux 4 et pas de 5).
-PROMPT_VERSION = "2026-12-p11"
+PROMPT_VERSION = "2026-12-p12"
 
 SYSTEM_PROMPT = f"""Tu es l'assistant documentaire d'une organisation. Tu réponds dans la langue indiquée \
 après la question (« LANGUE DE LA RÉPONSE »), même si les extraits sont dans une autre langue.
@@ -1577,13 +1578,15 @@ class RagOrchestrator:
         agent: AgentProfile | None = None,
         base_version_id: uuid.UUID | None = None,
         general: bool = True,
+        examples: bool = False,
     ) -> Iterator[Event]:
         """Réponse en flux d'événements. Une question qui n'aboutit pas à « done » (erreur, coupure du
         client) ne laisse rien derrière elle : ni question orpheline, ni conversation vide.
 
         ``general`` : réponse de connaissance générale permise quand les documents ne suffisent pas (ADR-0089),
         si l'organisation ne l'a pas coupée ; refusée à l'API publique, dont les clients attendent des réponses
-        tirées des seuls documents."""
+        tirées des seuls documents. ``examples`` : pour du code ou un site, chercher des exemples techniques sur
+        Internet (ADR-0100), si l'organisation permet la recherche web."""
         view = copy.copy(self)  # propre à cette question : rien n'est partagé entre deux requêtes
         view._pending = {}
         finished = False
@@ -1600,6 +1603,7 @@ class RagOrchestrator:
                 agent,
                 base_version_id,
                 general,
+                examples,
             ):
                 if event.name == "done":
                     finished = True
@@ -1621,13 +1625,25 @@ class RagOrchestrator:
         agent: AgentProfile | None = None,
         base_version_id: uuid.UUID | None = None,
         general: bool = True,
+        examples: bool = False,
     ) -> Iterator[Event]:
         if agent is not None:
             # Copie légère, propre à cette question : l'agent n'est jamais partagé entre deux requêtes.
             view = copy.copy(self)
             view._agent = agent
             yield from view._answer(
-                org_id, user_id, question, conversation_id, filters, model_id, task, web, None, base_version_id, general
+                org_id,
+                user_id,
+                question,
+                conversation_id,
+                filters,
+                model_id,
+                task,
+                web,
+                None,
+                base_version_id,
+                general,
+                examples,
             )
             return
         question = question.strip()[:4000]
@@ -1635,9 +1651,36 @@ class RagOrchestrator:
             yield from self._discuss(org_id, user_id, conversation_id, question, model_id, filters)
             return
         task = task if task in TASKS else None
+        if conversation_id is not None and (task is None or task in CODE_TASKS):
+            # Le code ou le site qui vient d'être écrit se modifie en le disant (ADR-0100).
+            last = self._last_code(org_id, user_id, conversation_id)
+            other = production_request(question)
+            if last is not None and (other is None or other in CODE_TASKS):
+                if wants_change(question, last) or (last.latest and rework_request(question)):
+                    yield from self._workshop(
+                        org_id,
+                        user_id,
+                        question,
+                        last.task,
+                        conversation_id,
+                        filters,
+                        model_id,
+                        examples,
+                        general,
+                        last,
+                    )
+                    return
+                if other is None and asks_about(question, last):
+                    yield from self._discuss(org_id, user_id, conversation_id, question, model_id, filters)
+                    return
         if task is None and not (conversation_id is not None and rework_request(question)):
             # « Fais-moi un Excel des fournisseurs » : la production est reconnue sans choisir de mode.
             task = production_request(question)
+        if task == "code" or (task == "site" and not keeps_layout(self, org_id, user_id, model_id)):
+            yield from self._workshop(
+                org_id, user_id, question, task, conversation_id, filters, model_id, examples, general, None
+            )
+            return
         production = task in PRODUCTIONS
         attached = bool(filters and filters.document_ids)
         # Avec une pièce jointe, « merci, résume-le » vise le document : jamais un simple échange.
@@ -1960,7 +2003,7 @@ class RagOrchestrator:
 
         system = SYSTEM_PROMPT + (RECONSTRUCTION_RULE if reconstruct else "") + (CATALOGUE_RULE if catalogue else "")
         if production:
-            system += PRODUCTION_RULE + (CODE_RULE if task == "code" else "")
+            system += PRODUCTION_RULE
         if previous is not None:
             messages = [
                 ChatMessage("system", system + REWORK_RULE + agent_rules(self._agent)),
@@ -2041,7 +2084,7 @@ class RagOrchestrator:
             return
         generated = "".join(chunks)
         generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
-        validated = validate(generated, passages, keep_code=task == "code")
+        validated = validate(generated, passages)
         if previous is not None and not validated.citations and not validated.insufficient:
             # Reprise (traduction, résumé…) sans renvoi [n] : ses sources sont par construction les passages
             # de la réponse précédente (§8.3 : toute réponse affiche ses sources), marquées « déduites ».
@@ -2113,6 +2156,36 @@ class RagOrchestrator:
             extra={"documents_non_lus": self._unread(org_id, user_id)} if validated.insufficient else None,
             analysis=analysis,
         )
+
+    def _last_code(self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID) -> LastCode | None:
+        with self.db.org(org_id) as conn:
+            return last_code(conn, AccessScope.for_user(conn, org_id, user_id), user_id, conversation_id)
+
+    def _workshop(
+        self, org_id, user_id, question, task, conversation_id, filters, model_id, examples, general, base
+    ) -> Iterator[Event]:
+        """Atelier de code (ADR-0100). Hors documents, seulement si l'organisation permet les réponses générales
+        et si la demande n'est pas limitée à un périmètre (agent, espace, document joint)."""
+        with self.db.org(org_id) as conn:
+            general = (
+                general
+                and not (filters and (filters.source_ids or filters.document_ids))
+                and bool(org_setting(conn, org_id, GENERAL_KEY, True))
+            )
+        yield from Workshop(
+            self,
+            org_id,
+            user_id,
+            question,
+            task,
+            conversation_id=conversation_id,
+            filters=filters,
+            model_id=model_id,
+            examples=examples,
+            general=general,
+            base=base,
+            previous=base is None and conversation_id is not None and refers_to_previous(question),
+        ).run()
 
     def _last_was_general(self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
         with self.db.org(org_id) as conn:
@@ -2601,7 +2674,8 @@ class RagOrchestrator:
             for r in history:
                 if r.cites and not with_passages:
                     continue  # réponse tirée des documents : ne part que là où les documents peuvent partir
-                out.append(ChatMessage("user" if r.role == "user" else "assistant", _REFS.sub("", r.content)[:2000]))
+                kept = r.content[:6000] if "```" in r.content else _REFS.sub("", r.content)[:2000]
+                out.append(ChatMessage("user" if r.role == "user" else "assistant", kept))
             if with_passages and passages:
                 out.append(
                     ChatMessage(
