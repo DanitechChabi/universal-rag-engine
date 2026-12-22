@@ -212,3 +212,68 @@ def test_personne_et_role_envoyes_a_la_seule_passerelle_archivexa(monkeypatch):
     _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")])
     "".join(stream)
     assert "x-ragoria-personne" not in vus[-1]
+
+
+def test_questions_restantes_lues_de_la_seule_passerelle_archivexa(monkeypatch):
+    """Indicateur de quota : la passerelle Archivexa donne les questions restantes à chaque réponse et à
+    chaque refus, et sur demande (GET /quota) ; un chiffre absent ou faux n'est jamais repris."""
+    import httpx
+    from urag_core.ai import DataKind, ModelRouter, Policy, Requester
+    from urag_core.ai.catalog import build_adapter
+
+    monkeypatch.setenv("URAG_ONLINE_AI_URL", "https://passerelle.exemple/v1")
+    quota_h = {"x-ragoria-restant": "7", "x-ragoria-quota": "30", "x-ragoria-recharge": "2026-12-22T00:00:00.000Z"}
+    reponses = {"chat": (200, quota_h), "quota": (200, None)}
+
+    def service(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/quota"):
+            statut, _ = reponses["quota"]
+            corps = {"restant": 7, "quota": 30, "recharge": "2026-12-22T00:00:00.000Z"}
+            return httpx.Response(statut, json=corps if statut == 200 else {"error": {}})
+        statut, entetes = reponses["chat"]
+        if statut != 200:
+            return httpx.Response(
+                statut,
+                headers=entetes,
+                json={"error": {"message": "Quota du jour atteint (30 questions).", "type": "ragoria_passerelle"}},
+            )
+        chunk = '{"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}'
+        return httpx.Response(200, headers=entetes, text=f"data: {chunk}\n\ndata: [DONE]\n\n")
+
+    policy = Policy(mode="cloud_allowed", allow_external_questions=True, allow_external_documents=True)
+    qui = Requester(person="ab" * 16)
+    attendu = {"restant": 7, "quota": 30, "recharge": "2026-12-22T00:00:00.000Z"}
+
+    def poser(adresse="https://passerelle.exemple/v1"):
+        adapter = build_adapter("openai_compatible", adresse, "jeton")
+        adapter._client = httpx.Client(transport=httpx.MockTransport(service))
+        router = ModelRouter({"p": adapter}, [ModelSpec("a", "IA", "p", "external")])
+        result, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")], requester=qui)
+        return adapter, result, stream
+
+    adapter, result, stream = poser()
+    assert "".join(stream) == "ok" and result.quota == attendu
+    assert adapter.question_quota(qui) == attendu
+
+    # Refus pour quota : le chiffre (0) accompagne l'erreur.
+    reponses["chat"] = (429, {**quota_h, "x-ragoria-restant": "0"})
+    _, _, stream = poser()
+    with pytest.raises(ProviderError) as refus:
+        "".join(stream)
+    assert refus.value.quota["restant"] == 0 and "Quota du jour" in refus.value.public
+
+    # Passerelle plus ancienne (sans en-têtes ni /quota) ou chiffre incohérent : rien d'affiché.
+    reponses["chat"], reponses["quota"] = (200, {}), (404, None)
+    adapter, result, stream = poser()
+    "".join(stream)
+    assert result.quota is None and adapter.question_quota(qui) is None
+    reponses["chat"] = (200, {"x-ragoria-restant": "beaucoup", "x-ragoria-quota": "30"})
+    _, result, stream = poser()
+    "".join(stream)
+    assert result.quota is None
+
+    # Autre service compatible OpenAI : en-têtes ignorés, pas de demande de quota.
+    reponses["chat"] = (200, quota_h)
+    adapter, result, stream = poser("https://autre.exemple/v1")
+    "".join(stream)
+    assert result.quota is None and adapter.question_quota(qui) is None

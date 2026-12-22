@@ -54,6 +54,7 @@ import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, 
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
+import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
 import { isAndroidApp, nativeVoice } from "../android";
 import { shareText } from "../pwa";
@@ -210,6 +211,13 @@ export function Assistant() {
         web_search?: boolean;
       }>("/models"),
     staleTime: 30_000,
+  });
+  // Questions d'IA en ligne restantes aujourd'hui (passerelle Archivexa) ; mises à jour à chaque réponse.
+  const quotaIA = useQuery({
+    queryKey: ["chat-quota"],
+    queryFn: () => api<{ quota: QuotaIA | null }>("/chat/quota"),
+    staleTime: 60_000,
+    retry: false,
   });
   const [modelId, setModelId] = useState<string>("");
   // Recherche web (ADR-0056) : proposée si l'organisation l'a activée ; choix de l'utilisateur, coupé par défaut.
@@ -541,6 +549,7 @@ export function Assistant() {
               else patch(key, { content: "", webPhase: undefined, webIssue: ev.data.etape });
               break;
             case "done":
+              if (ev.data.quota_ia) queryClient.setQueryData(["chat-quota"], { quota: ev.data.quota_ia });
               final = ev.data.insufficient ? a.insufficientTitle : ev.data.answer;
               // Texte validé par le serveur : citations vérifiées, liens et images retirés.
               patch(key, {
@@ -553,6 +562,7 @@ export function Assistant() {
               });
               break;
             case "error":
+              if (ev.data.quota_ia) queryClient.setQueryData(["chat-quota"], { quota: ev.data.quota_ia });
               patch(key, {
                 status: "error",
                 // La passerelle Archivexa donne la raison en clair (quota du jour, essai terminé…) : on l'affiche.
@@ -1058,6 +1068,11 @@ export function Assistant() {
         </div>
       )}
       {usable.data?.external_blocked_by_limit && <div className="alert alert-warn small composer-warning">{a.limitReached}</div>}
+      {quotaIA.data?.quota && chosen?.locality !== "local" && (
+        <p className={`quota-ia quota-${tonQuota(quotaIA.data.quota)}`} aria-live="polite">
+          {texteQuota(quotaIA.data.quota)}
+        </p>
+      )}
       {!empty && (
         <p className="composer-note">
           {mode === "discussion" ? a.noteDiscussion : webAvailable && webOn && mode === "question" ? a.noteWeb : a.note}

@@ -21,8 +21,10 @@ export function canonique(v) {
   return JSON.stringify(v);
 }
 
-/** Identité de l'appelant, ou { erreur }. */
-export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant }) {
+/** Identité de l'appelant, ou { erreur }.
+ *  ``sansFin`` : installations dont l'essai ne se termine pas (démonstration publique d'Archivexa,
+ *  variable ESSAI_INSTALLATIONS_SANS_FIN) ; mêmes quotas que tout essai. */
+export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant, sansFin }) {
   if (typeof jeton !== "string") return { erreur: "jeton absent" };
   if (jeton.startsWith("essai.")) {
     const [, donnees, sig] = jeton.split(".");
@@ -33,7 +35,10 @@ export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant })
     let c;
     try { c = JSON.parse(unb64u(donnees).toString()); } catch { return { erreur: "jeton invalide" }; }
     if (!c.i || !Number.isFinite(c.exp)) return { erreur: "jeton invalide" };
-    if (c.exp < maintenant) return { erreur: "essai terminé", code: "essai_termine" };
+    if (c.exp < maintenant && !sansFin?.has(String(c.i).toLowerCase())) {
+      // L'identifiant d'installation (aléatoire, sans donnée personnelle) aide l'exploitant à retrouver la sienne.
+      return { erreur: "essai terminé", code: "essai_termine", installation: String(c.i) };
+    }
     return { sujet: `essai:${c.i}`, type: "essai" };
   }
   if (jeton.startsWith("licence.")) {

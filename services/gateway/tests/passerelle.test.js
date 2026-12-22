@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
-import { completer, etat, inscrireEssai, lirePage, modeles, rechercher, transcrire } from "../api/_lib/passerelle.js";
+import { completer, etat, inscrireEssai, jetonsReponse, lirePage, lireQuota, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
@@ -420,4 +420,66 @@ test("recherche web : jeton exigé, clé côté passerelle, résultats nettoyés
   assert.equal(f.appels.length, 0);
   r = await rechercher(req("/v1/recherche", { question: "a b" }, { authorization: `Bearer ${j2}` }), { ...ctx(f), store: store2, maintenant: T0 + 86400 });
   assert.equal(r.status, 200);
+});
+
+test("démonstration publique : l'essai d'une installation listée ne se termine pas, les autres si", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200, corps: "data: ok\n\n" } });
+  const apres = T0 + 30 * 86400;
+  // Non listée : essai terminé, et l'identifiant d'installation est écrit au journal pour l'exploitant.
+  const journal = [];
+  const warn = console.warn;
+  console.warn = (m) => journal.push(m);
+  try {
+    const fin = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: apres });
+    assert.equal(fin.status, 401);
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual(journal, [`essai terminé : installation ${INSTALL}`]);
+  // Listée (casse et espaces indifférents) : la démonstration répond toujours, quotas d'essai inchangés.
+  const demo = env({ ESSAI_INSTALLATIONS_SANS_FIN: ` autre-id , ${INSTALL.toUpperCase()} ` });
+  const ok = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
+  assert.equal(ok.status, 200);
+  for (let i = 0; i < 2; i++) await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
+  const quota = await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: demo, store, fetchFn: f.fn, maintenant: apres });
+  assert.equal(quota.status, 429);
+});
+
+test("réponses plus longues : plancher dans la place laissée par la limite par minute du fournisseur", () => {
+  const sans = reglages({});
+  assert.equal(jetonsReponse(1000, 12000, sans), 1000); // réglage par défaut : rien ne change
+  assert.equal(jetonsReponse(99999, 12000, sans), 1024);
+  const r = reglages({ MAX_JETONS_REPONSE: "4096", JETONS_REPONSE_PLANCHER: "4096", JETONS_PAR_MINUTE_FOURNISSEUR: "8000" });
+  assert.equal(jetonsReponse(1000, 3000, r), 4096); // courte question : réponse longue
+  assert.equal(jetonsReponse(1000, 15000, r), 8000 - 5000 - 300); // longs extraits : ce qui reste de place
+  assert.equal(jetonsReponse(1000, 30000, r), 1000); // plus de place : jamais moins qu'avant
+  assert.equal(jetonsReponse(6000, 3000, r), 4096); // borne haute
+test("indicateur de quota : questions restantes lues sans rien compter, et données à chaque réponse ou refus", async () => {
+  const store = memoire();
+  const e = env({ ESSAI_QUESTIONS_PAR_JOUR: "3" });
+  const jeton = await jetonEssai(store, e);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const ctx = { env: e, store, fetchFn: f.fn, maintenant: T0 };
+  const alice = { authorization: `Bearer ${jeton}`, "x-ragoria-personne": "a".repeat(32), "x-ragoria-role": "membre" };
+  const lire = async () => (await lireQuota(new Request("https://passerelle.test/v1/quota", { headers: alice }), ctx)).json();
+  const recharge = new Date((Math.floor(T0 / 86400) + 1) * 86400 * 1000).toISOString();
+
+  assert.deepEqual(await lire(), { restant: 3, quota: 3, recharge });
+  assert.deepEqual(await lire(), { restant: 3, quota: 3, recharge }); // la lecture ne consomme rien
+  const premiere = await completer(req("/v1/chat/completions", question, alice), ctx);
+  assert.equal(premiere.headers.get("x-ragoria-restant"), "2");
+  assert.equal(premiere.headers.get("x-ragoria-quota"), "3");
+  assert.equal(premiere.headers.get("x-ragoria-recharge"), recharge);
+  assert.equal((await lire()).restant, 2);
+  for (let i = 0; i < 2; i++) await completer(req("/v1/chat/completions", question, alice), ctx);
+  const refus = await completer(req("/v1/chat/completions", question, alice), ctx);
+  assert.equal(refus.status, 429);
+  assert.equal(refus.headers.get("x-ragoria-restant"), "0");
+  assert.equal((await lire()).restant, 0);
+
+  // Jeton refusé : pas de chiffre inventé.
+  const mauvais = await lireQuota(new Request("https://passerelle.test/v1/quota", { headers: { authorization: "Bearer faux" } }), ctx);
+  assert.equal(mauvais.status, 401);
 });

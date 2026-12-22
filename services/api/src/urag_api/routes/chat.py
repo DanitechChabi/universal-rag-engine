@@ -718,6 +718,13 @@ def _visible_agent(conn, agent_id: uuid.UUID | None, user: CurrentUser) -> uuid.
     return found
 
 
+@router.get("/chat/quota")
+def question_quota(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
+    """Questions d'IA en ligne restantes aujourd'hui pour la personne connectée (indicateur de l'assistant).
+    ``quota`` est nul quand l'organisation n'utilise pas l'IA en ligne Archivexa : rien à afficher."""
+    return {"quota": state.rag.question_quota(user.org_id, user.user_id)}
+
+
 @router.get("/me/preferences")
 def get_preferences(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:

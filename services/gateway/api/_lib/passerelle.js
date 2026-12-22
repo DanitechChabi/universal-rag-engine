@@ -12,6 +12,7 @@ export function reglages(env) {
     secret: env.PASSERELLE_SECRET || "",
     clePubliqueEditeur: env.ARCHIVEXA_CLE_PUBLIQUE || "",
     essaiJours: Number(env.ESSAI_JOURS || 7),
+    essaiSansFin: new Set(String(env.ESSAI_INSTALLATIONS_SANS_FIN || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
     essaiParJour: Number(env.ESSAI_QUESTIONS_PAR_JOUR || 10),
     licenceParJour: Number(env.LICENCE_QUESTIONS_PAR_JOUR || 10),
     // ADR-0059 : quotas par personne ; administrateurs plus larges ; plafond commun à l'installation.
@@ -27,6 +28,11 @@ export function reglages(env) {
     licenceRecherchesParJour: Number(env.LICENCE_RECHERCHES_PAR_JOUR || 30),
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
+    // Longueur de réponse visée même si Ragoria demande moins (réglage de son modèle), dans la limite de
+    // MAX_JETONS_REPONSE et de la place laissée par la limite par minute du fournisseur (offres gratuites :
+    // la question et la réponse demandée comptent ensemble ; trop demander fait refuser la question).
+    planchJetonsReponse: Number(env.JETONS_REPONSE_PLANCHER || 0),
+    jetonsParMinute: Number(env.JETONS_PAR_MINUTE_FOURNISSEUR || 0),
     maxCaracteres: Number(env.MAX_CARACTERES_DEMANDE || 60000),
   };
 }
@@ -34,11 +40,57 @@ export function reglages(env) {
 const jour = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const empreinte = (secret, v) => createHash("sha256").update(`${secret}|${v}`).digest("hex").slice(0, 32);
 
-function erreurOpenAI(statut, message, code) {
+function erreurOpenAI(statut, message, code, enTetes = {}) {
   return new Response(JSON.stringify({ error: { message, type: "ragoria_passerelle", code: code || null } }), {
-    status: statut, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    status: statut, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...enTetes },
   });
 }
+
+/** Appelant d'après son jeton. Un essai terminé est écrit dans le journal avec son identifiant
+ *  d'installation, pour que l'exploitant puisse prolonger sa propre démonstration (ESSAI_INSTALLATIONS_SANS_FIN). */
+function identifier(auth, r, maintenant) {
+  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), {
+    secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant, sansFin: r.essaiSansFin,
+  });
+  if (qui.code === "essai_termine") console.warn(`essai terminé : installation ${qui.installation}`);
+  return qui;
+}
+
+/** Longueur de réponse demandée au fournisseur : jamais moins qu'avant (demande de Ragoria bornée par
+ *  MAX_JETONS_REPONSE) ; allongée jusqu'au plancher s'il reste de la place sous la limite par minute,
+ *  estimée sans tokenizer à un jeton pour 3 caractères (prudent pour le français). */
+export function jetonsReponse(demande, caracteres, r) {
+  const avant = Math.min(demande, r.maxJetonsReponse);
+  if (!r.planchJetonsReponse || r.planchJetonsReponse <= avant) return avant;
+  const place = r.jetonsParMinute ? r.jetonsParMinute - Math.ceil(caracteres / 3) - 300 : Infinity;
+  return Math.max(avant, Math.min(r.planchJetonsReponse, r.maxJetonsReponse, place));
+}
+
+/** Quotas de questions d'une demande (ADR-0059) : par personne si Ragoria l'indique (empreinte + rôle),
+ *  sinon un seul compteur pour l'installation (serveurs plus anciens) ; dans tous les cas, un plafond
+ *  commun à l'installation, car le rôle est déclaré par le serveur Ragoria lui-même. */
+async function quotasQuestions(request, qui, r, store, maintenant) {
+  const essai = qui.type === "essai";
+  const brute = (request.headers.get("x-ragoria-personne") || "").toLowerCase();
+  const personne = PERSONNE.test(brute) ? brute : "";
+  const admin = Boolean(personne) && request.headers.get("x-ragoria-role") === "admin";
+  const quota = admin ? (essai ? r.essaiAdminParJour : r.licenceAdminParJour) : (essai ? r.essaiParJour : r.licenceParJour);
+  const plafond = essai ? r.essaiInstallationParJour : r.licenceInstallationParJour;
+  const cleQuota = `quota/${jour(maintenant)}/${empreinte(r.secret, personne ? `${qui.sujet}|${personne}` : qui.sujet)}`;
+  const clePlafond = `quota-installation/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
+  const utilise = (await store.lire(cleQuota)) || 0;
+  const utiliseTous = (await store.lire(clePlafond)) || 0;
+  return { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous,
+           restant: Math.max(0, Math.min(quota - utilise, plafond - utiliseTous)) };
+}
+
+/** Heure de recharge des quotas : minuit UTC suivant (les compteurs sont rangés par jour UTC). */
+const recharge = (maintenant) => new Date((Math.floor(maintenant / 86400) + 1) * 86400 * 1000).toISOString();
+
+/** En-têtes d'information sur le quota de questions, lus par Ragoria pour son indicateur. */
+const enTetesQuota = (restant, quota, maintenant) => ({
+  "x-ragoria-restant": String(Math.max(0, restant)), "x-ragoria-quota": String(quota), "x-ragoria-recharge": recharge(maintenant),
+});
 
 /** POST /v1/essai : jeton d'essai pour une installation (7 jours, inscriptions limitées par adresse). */
 export async function inscrireEssai(request, { env, store, maintenant }) {
@@ -61,10 +113,23 @@ export async function inscrireEssai(request, { env, store, maintenant }) {
 export function modeles(request, { env, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.erreur, qui.code);
   return new Response(JSON.stringify({ object: "list", data: [{ id: "IA en ligne Archivexa", object: "model", owned_by: "archivexa" }] }), {
     status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+/** GET /v1/quota : questions restantes aujourd'hui pour la personne indiquée (indicateur de Ragoria).
+ *  Ne compte rien : lecture seule des compteurs du jour. */
+export async function lireQuota(request, { env, store, maintenant }) {
+  const r = reglages(env);
+  const auth = request.headers.get("authorization") || "";
+  const qui = identifier(auth, r, maintenant);
+  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+  const q = await quotasQuestions(request, qui, r, store, maintenant);
+  return new Response(JSON.stringify({ restant: q.restant, quota: q.quota, recharge: recharge(maintenant) }), {
+    status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...enTetesQuota(q.restant, q.quota, maintenant) },
   });
 }
 
@@ -72,7 +137,7 @@ export function modeles(request, { env, maintenant }) {
 export async function completer(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   let corps;
@@ -81,26 +146,15 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const taille = JSON.stringify(corps.messages).length;
   if (taille > r.maxCaracteres) return erreurOpenAI(413, "Demande trop longue.");
 
-  // Quotas (ADR-0059) : par personne si Ragoria l'indique (empreinte + rôle), sinon un seul compteur pour
-  // l'installation (serveurs plus anciens) ; dans tous les cas, un plafond commun à l'installation, car
-  // le rôle est déclaré par le serveur Ragoria lui-même.
-  const essai = qui.type === "essai";
-  const brute = (request.headers.get("x-ragoria-personne") || "").toLowerCase();
-  const personne = PERSONNE.test(brute) ? brute : "";
-  const admin = Boolean(personne) && request.headers.get("x-ragoria-role") === "admin";
-  const quota = admin ? (essai ? r.essaiAdminParJour : r.licenceAdminParJour) : (essai ? r.essaiParJour : r.licenceParJour);
-  const plafond = essai ? r.essaiInstallationParJour : r.licenceInstallationParJour;
-  const cleQuota = `quota/${jour(maintenant)}/${empreinte(r.secret, personne ? `${qui.sujet}|${personne}` : qui.sujet)}`;
-  const clePlafond = `quota-installation/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
-  const utilise = (await store.lire(cleQuota)) || 0;
-  const utiliseTous = (await store.lire(clePlafond)) || 0;
-  if (utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota");
-  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota");
+  const q = await quotasQuestions(request, qui, r, store, maintenant);
+  const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous } = q;
+  if (utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
+  if (utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
 
   const demande = {
     messages: corps.messages,
     stream: corps.stream !== false,
-    max_tokens: Math.min(Number(corps.max_tokens) || r.maxJetonsReponse, r.maxJetonsReponse),
+    max_tokens: jetonsReponse(Number(corps.max_tokens) || r.maxJetonsReponse, taille, r),
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
@@ -125,8 +179,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
       return new Response(rep.body, {
         status: 200,
         headers: { "content-type": rep.headers.get("content-type") || "application/json", "cache-control": "no-store",
-                   "x-ragoria-fournisseur": f.nom,
-                   "x-ragoria-restant": String(Math.min(quota - utilise, plafond - utiliseTous) - 1) },
+                   "x-ragoria-fournisseur": f.nom, ...enTetesQuota(q.restant - 1, quota, maintenant) },
       });
     }
     if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
@@ -144,7 +197,7 @@ const AUDIO_TYPES = /^audio\/(webm|ogg|wav|x-wav|wave|mpeg|mp3|mp4|m4a|x-m4a|fla
 export async function transcrire(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   const longueur = Number(request.headers.get("content-length") || 0);
@@ -208,7 +261,7 @@ const CONSIGNE_VISION =
 export async function lirePage(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   if (Number(request.headers.get("content-length") || 0) > IMAGE_MAX_OCTETS * 1.4 + 4096) return erreurOpenAI(413, "Page trop lourde.");
@@ -271,7 +324,7 @@ const nettoyer = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c
 export async function rechercher(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
-  const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant });
+  const qui = identifier(auth, r, maintenant);
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   let corps;

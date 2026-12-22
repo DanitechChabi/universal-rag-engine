@@ -1,3 +1,4 @@
+import type { QuotaIA } from "./quota";
 import type { ProgressStep } from "./progress";
 // Flux de réponse (SSE sur POST) : lu avec fetch, annulable (ADR-0023).
 import { raw } from "./api";
@@ -64,8 +65,8 @@ export type ChatEvent =
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string } }
-  | { name: "error"; data: { code: string; detail: string; message?: string } }
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; quota_ia?: QuotaIA } }
+  | { name: "error"; data: { code: string; detail: string; message?: string; quota_ia?: QuotaIA } }
   // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
   | { name: "notice"; data: { code: string; message: string } }
   // Recherche web (ADR-0056) : « recherche » remplace la réponse sur les documents, insuffisante.

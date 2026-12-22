@@ -190,6 +190,9 @@ def unavailable(e: Exception) -> dict:
     event = {"code": "ai.unavailable", "detail": public or UNAVAILABLE}
     if public:
         event["message"] = public
+    quota = getattr(e, "quota", None)
+    if quota:
+        event["quota_ia"] = quota
     return event
 
 
@@ -2017,9 +2020,20 @@ class RagOrchestrator:
                 "passages_suspects_ecartes": excluded,
                 "fin_generation": result.finish_reason if result else None,
                 "reponse_incomplete": bool(result and result.incomplete),
+                **({"quota_ia": result.quota} if result and result.quota else {}),
                 **(extra or {}),
             },
         )
+
+    def question_quota(self, org_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
+        """Questions d'IA en ligne restantes aujourd'hui pour cette personne (indicateur de l'assistant) ;
+        ``None`` sans IA en ligne Archivexa ou si la passerelle ne le dit pas."""
+        from ..ai.online import online_adapter
+
+        found = online_adapter(self._router(org_id))
+        if found is None or not hasattr(found[1], "question_quota"):
+            return None
+        return found[1].question_quota(self._requester(org_id, user_id))
 
     def _web_searcher(self, org_id: uuid.UUID) -> Callable[[str, str], list[dict]] | None:
         if self.web_search_for is not None:

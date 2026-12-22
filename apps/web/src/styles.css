@@ -622,6 +622,9 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .send-btn svg { width: 18px; height: 18px; }
 .send-btn.stop { background: var(--text); color: var(--bg); }
 .composer-note { margin: 0; text-align: center; font-size: 12px; color: var(--text-3); }
+.quota-ia { margin: 0; text-align: center; font-size: 12px; color: var(--text-3); }
+.quota-ia.quota-bas { color: var(--warn); }
+.quota-ia.quota-vide { color: var(--danger); font-weight: 600; }
 .composer-warning { margin: 0; display: flex; align-items: center; gap: 10px; animation: rise .25s var(--ease) both; }
 .composer-warning > span { flex: 1; min-width: 0; }
 .warning-ok { flex: none; border: 0; border-radius: 999px; padding: 5px 12px; font: 600 12.5px var(--font); cursor: pointer;
@@ -2935,7 +2938,7 @@ select.input, :where(select):not(.reglages-input) {
 .api-meter-bar span { display: block; height: 100%; background: var(--ok); border-radius: inherit; transition: width .3s var(--ease); }
 .api-meter-bar span.is-high { background: var(--amber); }
 .api-reach { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; background: var(--ok-soft); }
-.api-reach-error { color: var(--danger, #b42318); }
+.api-reach-error { color: var(--danger); }
 .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; margin-top: 6px; }
 tr.is-muted td { opacity: .6; }
 
