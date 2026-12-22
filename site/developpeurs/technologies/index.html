@@ -17,15 +17,16 @@
 <meta property="og:url" content="https://ragoria.vercel.app/developpeurs/technologies/">
 <meta property="og:title" content="Technologies utilisées · Ragoria">
 <meta property="og:description" content="Les langages, bases de données, applications et outils utilisés par Ragoria.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=30">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=31">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=30">
-<link rel="stylesheet" href="/pages.css?v=30">
+<link rel="stylesheet" href="/style.css?v=31">
+<link rel="stylesheet" href="/pages.css?v=31">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
+<svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <!-- Pictogrammes (trait 1,6, grille 24) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -88,6 +89,13 @@
       <p class="lead">Des outils éprouvés et à licence ouverte, choisis pour tourner chez vous, même sans connexion.</p>
       <nav class="pg-tabs" aria-label="Rubrique Développeurs"><a href="/developpeurs/">Vue d’ensemble</a><a href="/developpeurs/technologies/" aria-current="page">Technologies</a><a href="/developpeurs/documentation/">Documentation technique</a><a href="/developpeurs/architecture/">Architecture</a><a href="/developpeurs/api/">API</a></nav>
     </div>
+    <svg class="doodle pg-doodle" viewBox="0 0 240 170" aria-hidden="true">
+<path pathLength="1" d="M78 46 C 64 60, 50 72, 38 86 C 50 99, 64 112, 78 126"/>
+<path pathLength="1" d="M162 46 C 176 60, 190 72, 202 86 C 190 99, 176 112, 162 126"/>
+<path pathLength="1" class="gold" d="M134 34 C 124 66, 114 104, 104 140"/>
+<path pathLength="1" d="M60 156 C 100 152, 150 152, 190 156"/>
+<path pathLength="1" class="gold" d="M206 30 L 210 44 M 200 38 L 216 36"/>
+</svg>
   </div>
 </section><section class="pg-sec"><div class="wrap"><h2>La pile technique</h2><div class="pg-stacks"><div class="pg-stack"><h3>Applications</h3><dl><div><dt>Interface web</dt><dd>React 19, TypeScript, Vite, TanStack Query, React Router</dd></div><div><dt>Ragoria pour Windows</dt><dd>Tauri 2 : fenêtre native, services embarqués sur le poste</dd></div><div><dt>Ragoria pour Android</dt><dd>Application native Android 8 et plus, reliée au serveur choisi ; dictée vocale et scanner qui fonctionnent sur le téléphone</dd></div></dl></div><div class="pg-stack"><h3>Serveur</h3><dl><div><dt>Langage</dt><dd>Python 3.12</dd></div><div><dt>API</dt><dd>FastAPI, Pydantic v2, Uvicorn</dd></div><div><dt>Accès aux données</dt><dd>SQLAlchemy 2, migrations Alembic</dd></div><div><dt>Tâches de fond</dt><dd>File de tâches dans PostgreSQL, sans Redis ni Celery</dd></div></dl></div><div class="pg-stack"><h3>Données</h3><dl><div><dt>Base principale</dt><dd>PostgreSQL 16 : données, texte des passages, recherche plein texte, file de tâches, journal d’audit</dd></div><div><dt>Recherche par le sens</dt><dd>Qdrant, avec filtres de sécurité appliqués dans la requête</dd></div><div><dt>Cloisonnement</dt><dd>Organisation portée par chaque ligne, sécurité au niveau des lignes (RLS)</dd></div></dl></div><div class="pg-stack"><h3>Documents</h3><dl><div><dt>PDF</dt><dd>pypdfium2</dd></div><div><dt>Word, Excel, PowerPoint</dt><dd>python-docx, openpyxl, python-pptx</dd></div><div><dt>Anciens formats</dt><dd>Apache Tika, facultatif sur le serveur</dd></div><div><dt>Reconnaissance de texte</dt><dd>Tesseract, français et anglais</dd></div></dl></div><div class="pg-stack"><h3>Sécurité</h3><dl><div><dt>Mots de passe</dt><dd>Argon2id</dd></div><div><dt>Sessions</dt><dd>Jeton d’accès court et jeton de rafraîchissement rotatif</dd></div><div><dt>Secrets</dt><dd>Chiffrement AES-256-GCM, clé maîtresse hors de la base</dd></div><div><dt>Réseau</dt><dd>HTTPS par Caddy, politique de sécurité du contenu stricte</dd></div></dl></div><div class="pg-stack"><h3>Déploiement</h3><dl><div><dt>Serveur</dt><dd>Docker Compose, Caddy 2</dd></div><div><dt>Windows</dt><dd>Installateur Tauri, base et services lancés par l’application</dd></div></dl></div><div class="pg-stack"><h3>Qualité</h3><dl><div><dt>Tests</dt><dd>Pytest, Vitest, Playwright ; charge avec Locust</dd></div><div><dt>Contrôle du code</dt><dd>Ruff, mypy</dd></div><div><dt>Licences</dt><dd>Contrôle automatique : aucune dépendance AGPL ou SSPL dans le produit</dd></div></dl></div><div class="pg-stack"><h3>Outils</h3><dl><div><dt>Python</dt><dd>uv, versions verrouillées</dd></div><div><dt>Interface</dt><dd>pnpm, Node 22 LTS</dd></div></dl></div></div></div></section>
 </main>
@@ -103,6 +111,6 @@
   </div>
   <div class="wrap foot-base"><span>© 2026 Ragoria</span><a href="#top">Haut de page</a></div>
 </footer>
-<script src="/pages.js?v=30" defer></script>
+<script src="/pages.js?v=31" defer></script>
 </body>
 </html>

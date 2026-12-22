@@ -1,6 +1,8 @@
 // Accès minimal à Vercel Blob par son API HTTP (même format que le kit officiel @vercel/blob) :
 // aucune dépendance à installer. Clé : BLOB_READ_WRITE_TOKEN, créée par Vercel pour l'espace privé
 // « ragoria-prospects » relié au projet (jamais dans le code).
+import crypto from "node:crypto";
+
 const API = "https://vercel.com/api/blob";
 const VERSION = "13";
 
@@ -37,10 +39,49 @@ export async function listPage(prefix, cursor) {
   return r.json(); // { blobs: [{ url, pathname, ... }], cursor, hasMore }
 }
 
-/** Le fichier existe-t-il exactement sous ce nom ? */
+const magasin = () => token().split("_")[3] || "";
+const adresse = (pathname) => `https://${magasin()}.private.blob.vercel-storage.com/${pathname.split("/").map(encodeURIComponent).join("/")}`;
+
+/** Lit un fichier privé (JSON) par son nom ; null s'il n'existe pas. Lecture directe : l'offre gratuite de
+ *  Vercel compte à part les listes, cinq fois plus limitées. « cache=0 » : toujours la dernière version. */
+export async function lirePrive(pathname) {
+  const r = await fetch(`${adresse(pathname)}?cache=0`, { headers: { authorization: `Bearer ${token()}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`lecture Blob refusée (${r.status})`);
+  return r.json();
+}
+
+/** Le fichier (JSON) existe-t-il exactement sous ce nom ? */
 export async function exists(pathname) {
-  const page = await listPage(pathname);
-  return (page.blobs || []).some((b) => b.pathname === pathname);
+  return (await lirePrive(pathname)) !== null;
+}
+
+/** Supprime des fichiers par leur adresse. */
+export async function supprimer(urls) {
+  if (!urls.length) return;
+  const r = await fetch(`${API}/delete`, { method: "POST", headers: headers({ "content-type": "application/json" }), body: JSON.stringify({ urls }) });
+  if (!r.ok) throw new Error(`suppression Blob refusée (${r.status})`);
+}
+
+/** Jeton d'envoi limité à un seul fichier, une taille et une durée (même calcul que le kit officiel). */
+export function jetonEnvoi(pathname, taille, duree_s) {
+  const demande = Buffer.from(JSON.stringify({
+    pathname, maximumSizeInBytes: taille, addRandomSuffix: false, allowOverwrite: true, validUntil: Date.now() + duree_s * 1000,
+  })).toString("base64");
+  const sceau = crypto.createHmac("sha256", token()).update(demande).digest("hex");
+  return `vercel_blob_client_${magasin()}_${Buffer.from(`${sceau}.${demande}`).toString("base64")}`;
+}
+
+/** Adresse de téléchargement signée d'un fichier privé, valable quelques minutes ou heures. */
+export async function lienSigne(pathname, duree_s) {
+  const r = await fetch(`${API}/signed-token`, {
+    method: "POST", headers: headers({ "content-type": "application/json" }),
+    body: JSON.stringify({ pathname, operations: ["get"], validUntil: Date.now() + duree_s * 1000 }),
+  });
+  if (!r.ok) throw new Error(`signature Blob refusée (${r.status})`);
+  const { clientSigningToken, delegationToken } = await r.json();
+  const signature = crypto.createHmac("sha256", clientSigningToken).update(`operation=get\npathname=${pathname}`).digest("base64url");
+  return `${adresse(pathname)}?${new URLSearchParams({ "vercel-blob-delegation": delegationToken, "vercel-blob-signature": signature })}`;
 }
 
 /** Lit un fichier privé (JSON) à partir de son adresse renvoyée par la liste. */

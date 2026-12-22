@@ -68,7 +68,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0062](ADR-0062-workflows.md) | Workflows : tâches, affectation, validation humaine, circuits, actions suggérées | acceptée |
 | [ADR-0063](ADR-0063-recherche-web-demandee.md) | Recherche web : demande explicite, requête nettoyée, pages trouvées montrées | acceptée |
 | [ADR-0064](ADR-0064-entreprise-sso-scim.md) | Entreprise : connexion unique OpenID Connect et provisionnement SCIM 2.0 | acceptée |
-| [ADR-0065](ADR-0065-ouverture-sobre.md) | Ouverture animée sobre : le mot s'écrit, le point d'or se pose | acceptée |
+| [ADR-0065](ADR-0065-ouverture-sobre.md) | Ouverture animée sobre : le mot s'écrit, le point d'or se pose | remplacée par ADR-0099 pour le site |
 | [ADR-0066](ADR-0066-connecteur-microsoft-365.md) | Connecteur Microsoft 365 : SharePoint et OneDrive (Microsoft Graph), lecture seule | acceptée |
 | [ADR-0067](ADR-0067-radiographie-des-droits.md) | Radiographie des droits d'une source : qui voit réellement quoi, pourquoi, et le geste qui corrige | acceptée |
 | [ADR-0068](ADR-0068-connecteur-notion.md) | Connecteur Notion : pages nommées, lecture seule, droits de l'espace, bloc synchronisé indexé une fois | acceptée |
@@ -100,6 +100,8 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0094](ADR-0094-ia-de-cet-ordinateur.md) | L'IA de cet ordinateur : moteur livré, deux modèles vérifiés, essai avant « prête », choix en ligne ou ici avec le trajet dessiné, relais automatique, son propre compte | proposée |
 | [ADR-0095](ADR-0095-application-windows-autonome.md) | L'application Windows se débrouille seule : dossiers trouvés et relus toutes les trois minutes, disque absent qui n'efface rien, clic droit de l'Explorateur, raccourci, rappel du matin, état et réparation, sauvegarde chaque semaine et restauration au démarrage | proposée |
 | [ADR-0096](ADR-0096-domaine-professionnel-et-connexion-en-un-clic.md) | Domaine strictement professionnel (WhatsApp retiré), et chaque service relié par un seul bouton : relais d'Archivexa qui ne garde rien | acceptée |
-| [ADR-0097](ADR-0097-theme-blanc-et-surligneur-de-preuve.md) | Thème « Blanc » : blanc et encre partout, une seule couleur réservée à la preuve, et la phrase qui appuie la réponse surlignée dans l'extrait | acceptée |
+| [ADR-0097](ADR-0097-theme-blanc-et-surligneur-de-preuve.md) | Thème « Blanc » : blanc et encre partout, une seule couleur réservée à la preuve, et la phrase qui appuie la réponse surlignée dans l'extrait | acceptée ; site modifié par ADR-0099 |
+| [ADR-0098](ADR-0098-publication-de-l-installateur.md) | L'installateur Windows publié par sa propre fabrication : identité signée par GitHub, aucun secret, adresse d'une heure, plafond du mois | acceptée |
+| [ADR-0099](ADR-0099-dessins-couleur-et-ouverture.md) | Site : dessins remis et coloriés, blanc et or, ouverture où le trait d'or du logo va souligner le titre | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

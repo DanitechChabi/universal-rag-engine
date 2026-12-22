@@ -1,4 +1,4 @@
-/* Pages Connecteurs et Développeurs : menu du téléphone et étapes numérotées. */
+/* Pages Connecteurs et Développeurs : menu du téléphone et dessins à la volée. */
 (function () {
   "use strict";
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -21,10 +21,10 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); burger.focus(); } });
   window.addEventListener("resize", function () { if (window.innerWidth > 1060 && !menu.hidden) setMenu(false); });
 
-  // Les étapes se numérotent quand elles arrivent à l'écran.
-  var steps = $$(".pg-steps");
+  // Les dessins se tracent quand ils arrivent à l'écran.
+  var doodles = $$(".doodle, .pg-steps");
   if (reduce || !("IntersectionObserver" in window)) {
-    steps.forEach(function (el) { el.classList.add("drawn"); });
+    doodles.forEach(function (el) { el.classList.add("drawn"); });
     return;
   }
   var io = new IntersectionObserver(function (entries) {
@@ -34,5 +34,5 @@
       io.unobserve(e.target);
     });
   }, { rootMargin: "0px 0px -12% 0px" });
-  steps.forEach(function (el) { io.observe(el); });
+  doodles.forEach(function (el) { io.observe(el); });
 })();

@@ -214,7 +214,7 @@
     form.hidden = true; done.hidden = true;
     send({ retour_id: known.id, plateforme: MODES[mode].plateforme || "windows" }).then(function (res) {
       if (res.ok) finish(res.j.url, known.nom);
-      else { store(false, null); form.hidden = false; show(0); }
+      else { store(false, null); form.hidden = false; show(0); if (!res.j.formulaire && res.j.message) fail(res.j.message); }
     }).catch(function () { form.hidden = false; show(0); fail(L("Connexion impossible. Réessayez dans un instant.", "Can't connect. Try again in a moment.")); });
   }
 
@@ -240,6 +240,14 @@
   back.addEventListener("click", function () { if (step > 0) show(step - 1); });
   [].slice.call(document.querySelectorAll("[data-download]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "telechargement"); }); });
   [].slice.call(document.querySelectorAll("[data-download-android]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "android"); }); });
+  // Version et taille de l'installateur : celles de la dernière version publiée, sans retoucher la page.
+  var meta = document.getElementById("dl-meta");
+  if (meta && window.fetch) {
+    fetch("/api/telechargement").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var w = j && j.windows;
+      if (w && w.version && w.taille) meta.textContent = L("Préversion ", "Preview ") + w.version + " · " + Math.round(w.taille / 1e6) + L(" Mo", " MB");
+    }).catch(function () { /* le texte de la page suffit */ });
+  }
   // Sur un téléphone Android, l'application Android passe devant l'installateur Windows.
   if (/android/i.test(navigator.userAgent)) {
     var win = document.querySelector(".hero-ctas [data-download]"), and = document.querySelector(".hero-ctas [data-download-android]");

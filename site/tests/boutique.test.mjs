@@ -26,6 +26,10 @@ globalThis.fetch = async (url, init = {}) => {
     return rep({ blobs: [...blob.keys()].filter((k) => k.startsWith(prefixe)).map((k) => ({ pathname: k, url: `mem://${k}` })) });
   }
   if (url.startsWith("mem://")) return rep(JSON.parse(blob.get(url.slice(6))));
+  if (url.startsWith("https://essai.private.blob.vercel-storage.com/")) {
+    const k = decodeURIComponent(new URL(url).pathname.slice(1));
+    return blob.has(k) ? rep(JSON.parse(blob.get(k))) : rep({}, 404);
+  }
   if (url.startsWith("https://sandbox-api.saspay.me/api/v1")) {
     const chemin = url.slice("https://sandbox-api.saspay.me/api/v1".length);
     saspay.appels.push(`${methode} ${chemin}`);
@@ -46,7 +50,7 @@ globalThis.fetch = async (url, init = {}) => {
   throw new Error(`appel inattendu : ${url}`);
 };
 
-process.env.BLOB_READ_WRITE_TOKEN = "jeton-blob-faux";
+process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_essai_faux";
 process.env.SASPAY_SECRET_KEY = "sk_test_faux";
 process.env.SASPAY_WEBHOOK_SECRET = "secret-notif";
 process.env.RAGORIA_PRIX_UTILISATEUR_MOIS = "12000";

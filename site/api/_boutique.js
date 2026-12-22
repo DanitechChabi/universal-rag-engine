@@ -3,7 +3,7 @@
 // boutique est fermée. Facultatif : BREVO_API_KEY et RAGORIA_COURRIEL_EXPEDITEUR pour envoyer la
 // licence par courriel.
 import crypto from "node:crypto";
-import { listPage, putPrivate, readPrivateJson } from "./_blob.js";
+import { lirePrive, listPage, putPrivate, readPrivateJson } from "./_blob.js";
 import { detailSession, reglagesSaspay, statutSession } from "./_saspay.js";
 
 export const DEVISE = "XOF";
@@ -103,10 +103,7 @@ export function validerAchat(b, aujourdhui = jour()) {
 
 // ---------- Stockage ----------
 
-async function lireFichier(chemin) {
-  const b = (await listPage(chemin)).blobs?.find((x) => x.pathname === chemin);
-  return b ? readPrivateJson(b.url) : null;
-}
+const lireFichier = lirePrive;
 
 export function nouvelleCommande(maintenant = new Date()) {
   const j = jour(maintenant).replaceAll("-", "").slice(2);

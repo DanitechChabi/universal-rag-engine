@@ -17,15 +17,16 @@
 <meta property="og:url" content="https://ragoria.vercel.app/developpeurs/api/">
 <meta property="og:title" content="API Ragoria · Ragoria">
 <meta property="og:description" content="Branchez vos logiciels sur Ragoria : une question, une réponse tirée de vos documents, avec ses sources. Clés d&#x27;API, quotas, exemples.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=30">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=31">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=30">
-<link rel="stylesheet" href="/pages.css?v=30">
+<link rel="stylesheet" href="/style.css?v=31">
+<link rel="stylesheet" href="/pages.css?v=31">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
+<svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <a class="skip" href="#contenu">Aller au contenu</a>
 <!-- Pictogrammes (trait 1,6, grille 24) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -89,6 +90,13 @@
       <p class="lead">Vos logiciels posent une question et reçoivent une réponse tirée de vos documents, page à l’appui.</p>
       <nav class="pg-tabs" aria-label="Rubrique Développeurs"><a href="/developpeurs/">Vue d’ensemble</a><a href="/developpeurs/technologies/">Technologies</a><a href="/developpeurs/documentation/">Documentation technique</a><a href="/developpeurs/architecture/">Architecture</a><a href="/developpeurs/api/" aria-current="page">API</a></nav>
     </div>
+    <svg class="doodle pg-doodle" viewBox="0 0 240 170" aria-hidden="true">
+<path pathLength="1" d="M78 46 C 64 60, 50 72, 38 86 C 50 99, 64 112, 78 126"/>
+<path pathLength="1" d="M162 46 C 176 60, 190 72, 202 86 C 190 99, 176 112, 162 126"/>
+<path pathLength="1" class="gold" d="M134 34 C 124 66, 114 104, 104 140"/>
+<path pathLength="1" d="M60 156 C 100 152, 150 152, 190 156"/>
+<path pathLength="1" class="gold" d="M206 30 L 210 44 M 200 38 L 216 36"/>
+</svg>
   </div>
 </section><section class="pg-sec"><div class="wrap"><div class="pg-who"><p><span class="tag tag-gold">Bêta</span></p><p>Intranet, CRM, application métier, robot de messagerie : l’API REST de Ragoria répond à partir des documents de votre organisation et cite chaque source (document, pages, extrait). Elle suit les mêmes droits que l’application : une clé ne lit jamais plus que le compte qu’elle représente.</p><p>Le schéma OpenAPI complet et une page de test sont publiés par votre installation : <code>/api/public/v1/openapi.json</code> et <code>/api/public/v1/docs</code>.</p></div></div></section><section class="pg-sec" id="demarrer"><div class="wrap"><h2>Démarrer en trois étapes</h2><ol class="pg-steps"><li><b>Créez une clé</b> dans Ragoria : Administration, onglet API. Choisissez le compte dont elle porte les droits, ses espaces et ses permissions. L’écran montre ce qu’elle pourra lire avant de la créer.</li><li><b>Copiez-la</b> : elle n’est affichée qu’une fois. Gardez-la sur votre serveur, jamais dans une page web.</li><li><b>Posez une question</b> avec l’en-tête <code>Authorization: Bearer rgr_…</code>.</li></ol></div></section><section class="pg-sec" id="question"><div class="wrap"><h2>Poser une question</h2><p class="sub">La réponse arrive en une fois, ou au fil de l’eau avec <code>"stream": true</code> (Server-Sent Events).</p><pre class="pg-code"><code>curl -X POST https://&lt;votre-ragoria&gt;/api/public/v1/questions \
   -H &quot;Authorization: Bearer $RAGORIA_KEY&quot; \
@@ -133,6 +141,6 @@ const { answer, citations } = await r.json();</code></pre></div></section><secti
   </div>
   <div class="wrap foot-base"><span>© 2026 Ragoria</span><a href="#top">Haut de page</a></div>
 </footer>
-<script src="/pages.js?v=30" defer></script>
+<script src="/pages.js?v=31" defer></script>
 </body>
 </html>

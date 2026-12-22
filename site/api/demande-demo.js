@@ -7,7 +7,7 @@
 // Connexion du compte de service : signée par la clé du site (ADR-0077, rien à régler ici ; clé
 // publique à donner au serveur, /api/demo-cle), sinon RAGORIA_DEMO_SERVICE_PASSWORD (ancien serveur).
 // Facultatifs : RAGORIA_DEMO_JOURS (7), RAGORIA_DEMO_PAR_IP (3 par jour), RAGORIA_DEMO_GROUPE (Démonstration).
-import { exists, listPage, putPrivate, readPrivateJson } from "./_blob.js";
+import { exists, lirePrive, listPage, putPrivate } from "./_blob.js";
 import { adresseDemo } from "./demo.js";
 import { cleSite, signer } from "./_cle-site.js";
 import { json, valider } from "./_prospects.js";
@@ -209,8 +209,7 @@ export async function POST(request) {
   // Une adresse = un compte par serveur de démonstration. Un compte ouvert sur un ancien serveur
   // (trace sans « serveur » ou avec un autre) ou expiré n'existe plus : on en ouvre un nouveau.
   const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}.json`;
-  const fiche = (await listPage(cleEmail)).blobs?.find((b) => b.pathname === cleEmail);
-  const ancienne = fiche ? await readPrivateJson(fiche.url) : null;
+  const ancienne = await lirePrive(cleEmail);
   if (ancienne && ancienne.serveur === cfg.url && !expire(ancienne.login || "", cfg.jours)) {
     return json(
       { message: "Un compte de démonstration a déjà été ouvert pour cette adresse. Écrivez-nous si vous avez perdu vos accès.", champ: "email" },

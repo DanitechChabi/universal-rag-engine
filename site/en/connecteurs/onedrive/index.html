@@ -17,15 +17,16 @@
 <meta property="og:url" content="https://ragoria.vercel.app/en/connecteurs/onedrive/">
 <meta property="og:title" content="OneDrive connector · Ragoria">
 <meta property="og:description" content="How and why to connect OneDrive to Ragoria: your colleagues&#x27; OneDrive accounts, access rights respected.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=30">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=31">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=30">
-<link rel="stylesheet" href="/pages.css?v=30">
+<link rel="stylesheet" href="/style.css?v=31">
+<link rel="stylesheet" href="/pages.css?v=31">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
+<svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <a class="skip" href="#contenu">Skip to content</a>
 <!-- Pictogrammes (trait 1,6, grille 24) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -88,6 +89,14 @@
       <p class="lead">The documents everyone keeps in their OneDrive become findable by the right people. You choose the OneDrive accounts to read, one by one.</p>
       <nav class="pg-chips" aria-label="Connectors"><a class="pg-chip" href="/en/connecteurs/dossiers-partages/"><span class="pg-chip-logo"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></span>Shared folders</a><a class="pg-chip" href="/en/connecteurs/sharepoint/"><span class="pg-chip-logo"><img src="/media/logos/sharepoint.png" alt="" width="40" height="40"></span>SharePoint</a><a class="pg-chip" href="/en/connecteurs/onedrive/" aria-current="page"><span class="pg-chip-logo"><img src="/media/logos/onedrive.png" alt="" width="40" height="40"></span>OneDrive</a><a class="pg-chip" href="/en/connecteurs/google-drive/"><span class="pg-chip-logo"><img src="/media/logos/google-drive.png" alt="" width="40" height="40"></span>Google Drive</a><a class="pg-chip" href="/en/connecteurs/notion/"><span class="pg-chip-logo"><img src="/media/logos/notion.png" alt="" width="40" height="40"></span>Notion</a></nav>
     </div>
+    <svg class="doodle pg-doodle" viewBox="0 0 240 170" aria-hidden="true">
+<path pathLength="1" d="M24 62 C 24 54, 28 50, 36 50 L 66 50 L 78 62 L 128 62 C 136 62, 140 66, 140 74 L 140 136 C 140 144, 136 148, 128 148 L 36 148 C 28 148, 24 144, 24 136 Z"/>
+<path pathLength="1" d="M44 92 C 66 91, 90 91, 112 90 M 44 112 C 62 111, 80 111, 98 111"/>
+<path pathLength="1" d="M172 80 C 184 79, 196 80, 204 82 C 206 94, 206 108, 204 118 C 194 120, 184 121, 172 120 C 170 106, 170 92, 172 80"/>
+<path pathLength="1" d="M171 90 L 152 90 M 171 110 L 152 110"/>
+<path pathLength="1" d="M205 100 C 224 100, 232 116, 226 134 C 220 150, 228 160, 236 162"/>
+<path pathLength="1" class="gold" d="M148 70 L 140 58 M 158 64 L 160 48 M 168 70 L 180 60"/>
+</svg>
   </div>
 </section><section class="pg-sec"><div class="wrap"><h2>Why use it</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>Nothing forgotten</h3><p>The report stored in a colleague’s OneDrive answers too, if it is shared with you.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><h3>One connection</h3><p>OneDrive uses the same Microsoft 365 connection as SharePoint.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Sharing respected</h3><p>Each file keeps its sharing. A OneDrive that isn’t named is never read.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>How to connect it</h2><div class="pg-two one"><div class="pg-how"><h3><span class="tag">Manually</span>Add OneDrive accounts</h3><ol class="pg-steps"><li>Set up the Microsoft 365 app as for SharePoint: registration in Microsoft Entra, read permissions, client secret.</li><li>In Ragoria, open <b>Connectors</b>, then <b>Microsoft 365</b> and <b>Add manually</b>.</li><li>In the OneDrive field, enter the sign-in address of each person whose OneDrive should be read.</li><li>Tap <b>Test the connection</b>, then <b>Create and sync</b>.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Who sees what</h2><div class="pg-who"><p>Each file’s sharing is applied, as for SharePoint. Anonymous links are always ignored.</p><a class="pg-more" href="/en/#droits">The rights X-ray<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Good to know</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>One-click setup reads SharePoint sites. For personal OneDrive accounts, use manual setup.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Changes are picked up every 15 minutes.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Ragoria never changes anything in OneDrive.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
   <div><h2>Want to try it?</h2><p>The online demo shows Ragoria at work on real documents.</p></div>
@@ -106,6 +115,6 @@
   </div>
   <div class="wrap foot-base"><span>© 2026 Ragoria</span><a href="#top">Back to top</a></div>
 </footer>
-<script src="/pages.js?v=30" defer></script>
+<script src="/pages.js?v=31" defer></script>
 </body>
 </html>

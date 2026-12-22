@@ -9,12 +9,11 @@ function entetes(extra = {}) {
 
 export const blobStore = {
   async lire(cle) {
-    const q = new URLSearchParams({ prefix: `${cle}.json`, limit: "1" });
-    const r = await fetch(`${API}?${q}`, { headers: entetes() });
-    if (!r.ok) return null;
-    const b = ((await r.json()).blobs || []).find((x) => x.pathname === `${cle}.json`);
-    if (!b) return null;
-    const v = await fetch(b.url, { headers: { authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }, cache: "no-store" });
+    // Lecture directe par le nom : l'offre gratuite de Vercel compte à part les listes, cinq fois plus
+    // limitées (2 000 par mois). « cache=0 » : toujours la dernière valeur écrite.
+    const magasin = (process.env.BLOB_READ_WRITE_TOKEN || "").split("_")[3] || "";
+    const v = await fetch(`https://${magasin}.private.blob.vercel-storage.com/${cle.split("/").map(encodeURIComponent).join("/")}.json?cache=0`,
+      { headers: { authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }, cache: "no-store" });
     return v.ok ? (await v.json()).n : null;
   },
   async ecrire(cle, n) {

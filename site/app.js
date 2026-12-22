@@ -9,80 +9,139 @@
   var body = document.body;
   var EN = document.documentElement.lang === "en";
 
-  /* ——— Introduction : une fois par session, passable, jamais bloquante ——— */
+  /* ——— Ouverture : une fois par session, passable, jamais bloquante ———
+     Les documents plongent dans le O de RAGORIA, qui se remplit d'encre d'or ; l'encre coule en un trait
+     sous le mot, puis ce même trait part souligner « page à l'appui » dans le titre. */
   var introReady = !body.classList.contains("intro-on");
-  var introWaiters = [];
-  function whenIntroDone(fn) { if (introReady) fn(); else introWaiters.push(fn); }
+  var introWaiters = [], lineReady = false, lineFlies = false;
+  function whenIntroDone(fn) { if (introReady && !introWaiters.length) fn(); else introWaiters.push(fn); }
   function endIntro() {
     if (introReady) return;
     introReady = true;
-    flyLogo();
-    body.classList.add("intro-done");
     try { sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
-    introWaiters.splice(0).forEach(function (fn) { fn(); });
+    flyLine();
+    flyWord();
+    body.classList.add("intro-done");
+    // Le titre attend que le mot ait dégagé le passage.
+    setTimeout(function () { introWaiters.splice(0).forEach(function (fn) { fn(); }); }, 400);
   }
-  // Fin de l'ouverture : la carte noire s'efface, le mot reste à l'encre et vole jusqu'à sa place dans la barre du haut.
-  function flyLogo() {
+  /** Copie fixe d'un élément, qui voyage de son cadre d'origine jusqu'au cadre visé. */
+  function travel(el, cls, from, to, lift, opts, done) {
+    el.setAttribute("class", cls);
+    el.style.cssText = "left:" + to.left + "px;top:" + to.top + "px;width:" + to.width + "px;height:" + to.height + "px";
+    body.appendChild(el);
+    var kx = from.width / to.width, ky = from.height / to.height, dx = from.left - to.left, dy = from.top - to.top;
+    opts.fill = "both";
+    el.animate([
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + kx + "," + ky + ")" },
+      { transform: "translate(" + dx * 0.5 + "px," + (dy * 0.5 - lift) + "px) scale(" + (1 + (kx - 1) * 0.45) + "," + (1 + (ky - 1) * 0.45) + ")", offset: 0.48 },
+      { transform: "none" }
+    ], opts).onfinish = function () { done(el); };
+  }
+  // Le mot vole jusqu'à sa place dans la barre du haut.
+  function flyWord() {
     var land = function () { body.classList.add("logo-landed"); };
-    var card = $(".intro-logo"), target = $(".brand img");
-    if (!card || !target || !card.animate) return land();
-    var from = card.getBoundingClientRect(), to = target.getBoundingClientRect();
+    var word = $(".intro-word"), target = $(".brand img");
+    if (!word || !target || !word.animate) return land();
+    var from = word.getBoundingClientRect(), to = target.getBoundingClientRect();
     if (!from.width || !to.width) return land();
-    // Le mot occupe 340 × 100 dans la carte de 380 × 160 (marge de 20 à gauche, 30 en haut).
-    var fx = from.left + from.width * 20 / 380, fy = from.top + from.height * 30 / 160, fw = from.width * 340 / 380;
     var fly = document.createElement("img");
-    fly.src = target.currentSrc || target.src; fly.alt = ""; fly.className = "intro-fly";
-    fly.style.cssText = "left:" + fx + "px;top:" + fy + "px;width:" + fw + "px";
-    body.appendChild(fly);
-    var k = to.width / fw, dx = to.left - fx, dy = to.top - fy;
-    // Les connecteurs se replient vers le centre, l'anneau s'éteint.
-    $$(".intro-orbit li").forEach(function (li, i) {
-      li.animate([{ transform: li.style.transform, opacity: li.style.opacity || 1 },
-        { transform: "translate(" + (card.parentNode.clientWidth / 2) + "px," + (card.parentNode.clientHeight / 2) + "px) scale(.2)", opacity: 0 }],
-        { duration: 380, delay: i * 30, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" });
+    fly.src = target.currentSrc || target.src; fly.alt = "";
+    word.style.visibility = "hidden";
+    travel(fly, "intro-fly", from, to, 24, { duration: 820, easing: "cubic-bezier(.6,0,.2,1)" }, function (el) {
+      land(); el.remove();
+      target.animate([{ transform: "scale(1)" }, { transform: "scale(1.07)" }, { transform: "scale(1)" }], { duration: 280, easing: "ease-out" });
     });
-    var ring = $(".intro-ring");
-    if (ring) ring.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
-    card.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.04)" }], { duration: 360, easing: "ease-out", fill: "forwards" });
-    fly.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out", fill: "forwards" });
-    var trip = fly.animate([
-      { transform: "translate(0,0) scale(1)" },
-      { transform: "translate(" + dx * 0.42 + "px," + (dy * 0.42 - 26) + "px) scale(" + (1 + (k - 1) * 0.5) + ")", offset: 0.45 },
-      { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }
-    ], { duration: 900, delay: 320, easing: "cubic-bezier(.65,0,.2,1)", fill: "forwards" });
-    trip.onfinish = function () {
-      land();
-      target.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
-      fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }).onfinish = function () { fly.remove(); };
-    };
+  }
+  // Le trait d'or vole jusque sous les mots soulignés du titre et y reste.
+  function flyLine() {
+    var line = $(".intro-line"), hand = $(".hero-title .hand"), mark = hand && $(".mark", hand);
+    if (!lineReady || !line || !mark || !line.animate) return;
+    var from = line.getBoundingClientRect(), r = mark.getBoundingClientRect(), w = hand.closest(".w");
+    // Le titre attend un peu plus bas (il monte en apparaissant) : on vise sa place finale.
+    var rise = w && window.DOMMatrixReadOnly ? new DOMMatrixReadOnly(getComputedStyle(w).transform).m42 : 0;
+    var to = { left: r.left, top: r.top - rise, width: r.width, height: r.height };
+    if (!to.width || to.top < 0 || to.top > window.innerHeight) return;
+    lineFlies = true;
+    var fly = line.cloneNode(true);
+    line.style.visibility = "hidden";
+    travel(fly, "intro-fly-line", from, to, -14, { duration: 1050, delay: 220, easing: "cubic-bezier(.6,0,.2,1)" }, function (el) {
+      hand.classList.add("posed", "drawn");
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = function () { el.remove(); };
+    });
+  }
+  function playIntro() {
+    var stage = $(".intro-stage"), sheets = $$(".intro-sheets li", stage), ink = $(".intro-ink"), o = $(".il-o");
+    var draw = "cubic-bezier(.5,.05,.3,1)", spring = "cubic-bezier(.2,1.25,.4,1)";
+    // 1. Le mot s'écrit, lettre après lettre.
+    $$(".il", stage).forEach(function (g, i) {
+      $$("path", g).forEach(function (p, j) {
+        p.animate([{ strokeDashoffset: 1.1 }, { strokeDashoffset: 0 }], { duration: g === o ? 520 : 340, delay: 120 + i * 105 + j * 95, easing: draw, fill: "both" });
+      });
+    });
+    // 2. Quatre documents se posent autour, chacun avec le logo de sa source.
+    var w = stage.clientWidth, h = stage.clientHeight, tall = h > w * 0.8;
+    var spots = tall ? [[-0.31, -0.35, -9], [0.3, -0.37, 8], [-0.27, 0.37, 7], [0.32, 0.35, -8]] : [[-0.4, -0.3, -10], [0.37, -0.34, 8], [-0.35, 0.34, 8], [0.41, 0.31, -9]];
+    var box = $("svg.intro-word").getBoundingClientRect(), st = stage.getBoundingClientRect();
+    var ox = box.left + box.width * 177 / 340 - st.left - w / 2, oy = box.top + box.height * 0.5 - st.top - h / 2;
+    var T = function (x, y, a, s) { return "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + a + "deg) scale(" + s + ")"; };
+    var dive = 1280, step = 165, fall = 500;
+    sheets.forEach(function (li, i) {
+      var x = spots[i][0] * w, y = spots[i][1] * h, a = spots[i][2];
+      li.animate([{ transform: T(x * 1.35, y * 1.35, a * 2.4, 0.7), opacity: 0 }, { transform: T(x, y, a, 1), opacity: 1 }],
+        { duration: 620, delay: 180 + i * 110, easing: spring, fill: "both" });
+      // 3. Ils plongent l'un après l'autre dans le O, qui se remplit d'or.
+      li.animate([
+        { transform: T(x, y, a, 1), opacity: 1, easing: "cubic-bezier(.3,0,.6,.4)" },
+        { transform: T(x * 1.05, y * 1.12, a * 1.5, 1.04), opacity: 1, offset: 0.22, easing: "cubic-bezier(.55,0,.7,.5)" },
+        { transform: T(ox + (x - ox) * 0.2, oy + (y - oy) * 0.16, a * -1.2, 0.42), opacity: 1, offset: 0.82 },
+        { transform: T(ox, oy, 0, 0.12), opacity: 0 }
+      ], { duration: fall, delay: dive + i * step, fill: "forwards" });
+      ink.animate([{ transform: "translateY(" + (62 - i * 15.5) + "px)" }, { transform: "translateY(" + (46.5 - i * 15.5) + "px)" }],
+        { duration: 240, delay: dive + i * step + fall - 60, easing: "ease-out", fill: "forwards" });
+      o.animate([{ transform: "scale(1)" }, { transform: "scale(1.13,1.07)" }, { transform: "scale(1)" }],
+        { duration: 220, delay: dive + i * step + fall - 60, easing: "ease-out" });
+    });
+    // 4. Une goutte tombe du O et s'étale en un trait sous le mot.
+    var pour = dive + 3 * step + fall + 200, line = $(".intro-line");
+    ink.animate([{ transform: "translateY(0)" }, { transform: "translateY(62px)" }], { duration: 460, delay: pour, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" });
+    $(".intro-drop").animate([{ transform: "translateY(-6px) scale(.5)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1, offset: 0.4 }, { transform: "translateY(13px) scale(1.25,.8)", opacity: 1, offset: 0.95 }, { transform: "translateY(13px) scale(1.4,.4)", opacity: 0 }],
+      { duration: 260, delay: pour - 20, easing: "ease-in", fill: "forwards" });
+    line.animate([{ clipPath: "inset(-60% 46% -60% 54%)" }, { clipPath: "inset(-60% -3% -60% -3%)" }], { duration: 560, delay: pour + 190, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" })
+      .onfinish = function () { lineReady = true; };
+    return pour + 1000;
   }
   if (!introReady) {
     var intro = $(".intro");
-    setTimeout(endIntro, 4300);
-    if (intro) intro.addEventListener("click", endIntro);
-    // Quatre connecteurs tournent autour du mot, en ellipse : ceux de devant passent au premier plan.
-    var stage = $(".intro-stage"), sats = stage ? $$(".intro-orbit li", stage) : [];
-    if (sats.length) {
-      var t0 = performance.now();
-      var spin = function (now) {
-        if (introReady) return;
-        var w = stage.clientWidth, h = stage.clientHeight, cx = w / 2, cy = h / 2;
-        var rx = cx * 0.966, ry = cy * 0.908, t = (now - t0) / 1000;
-        var base = -Math.PI / 2 + t * (Math.PI * 2 / 4.6);
-        sats.forEach(function (li, i) {
-          var a = base + i * Math.PI / 2, depth = Math.sin(a);
-          var appear = Math.min(1, Math.max(0, (t - 0.95 - i * 0.14) / 0.4));
-          var ease = 1 - Math.pow(1 - appear, 3);
-          var s = (0.8 + 0.2 * (depth + 1) / 2) * (0.6 + 0.4 * ease);
-          li.style.transform = "translate(" + (cx + rx * Math.cos(a)).toFixed(1) + "px," + (cy + ry * depth).toFixed(1) + "px) scale(" + s.toFixed(3) + ")";
-          li.style.opacity = (ease * (depth < 0 ? 0.72 + 0.28 * (1 + depth) : 1)).toFixed(3);
-          li.style.zIndex = depth > 0 ? 3 : 1;
-        });
-        requestAnimationFrame(spin);
-      };
-      requestAnimationFrame(spin);
+    if (!intro || !intro.animate) endIntro();
+    else {
+      setTimeout(endIntro, playIntro());
+      intro.addEventListener("click", endIntro);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
     }
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
+  }
+
+  /* ——— Scènes animées : chaque trait se dessine à son tour, puis la scène vit tant qu'elle est visible ——— */
+  var scenes = $$(".scene");
+  scenes.forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
+  function sceneClock(sc, run) {
+    if (!sc.pauseAnimations) return;
+    if (run) { sc.setCurrentTime(0); sc.unpauseAnimations(); } else { sc.pauseAnimations(); }
+  }
+  scenes.forEach(function (sc) { sceneClock(sc, false); });
+  if (reduce || !("IntersectionObserver" in window)) {
+    scenes.forEach(function (sc) {
+      sc.classList.add("on");
+      if (reduce && sc.setCurrentTime) { sc.setCurrentTime(3.1); } else { sceneClock(sc, true); }
+    });
+  } else {
+    var so = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        e.target.classList.toggle("on", e.isIntersecting);
+        sceneClock(e.target, e.isIntersecting);
+      });
+    }, { rootMargin: "0px 0px -10% 0px", threshold: 0.3 });
+    scenes.forEach(function (sc) { so.observe(sc); });
   }
 
   /* ——— Navigation ——— */
@@ -224,6 +283,33 @@
     reveals.forEach(function (el) { ro.observe(el); });
   }
 
+  /* ——— Traits dessinés à la main ——— */
+  var NS = "http://www.w3.org/2000/svg";
+  var MARKS = {
+    underline: { vb: "0 0 200 20", d: ["M3 12 C 46 5, 120 3, 197 8", "M18 17 C 70 12, 132 12, 182 14"] },
+    circle: { vb: "0 0 200 80", d: ["M34 10 C 90 0, 186 4, 196 36 C 204 70, 70 84, 16 62 C -6 46, 16 14, 78 7"] },
+    ring: { vb: "0 0 60 60", d: ["M33 6 C 50 7, 56 22, 54 34 C 52 48, 38 56, 26 54 C 12 52, 5 40, 7 27 C 9 14, 20 6, 36 8"] },
+    highlight: { vb: "0 0 200 30", d: ["M4 17 C 52 13, 132 12, 196 15", "M10 21 C 70 18, 130 18, 190 19"] },
+    scribble: { vb: "0 0 200 20", d: ["M2 11 C 10 3, 20 3, 28 10 S 46 17, 54 10 S 72 3, 80 10 S 98 17, 106 10 S 124 3, 132 10 S 150 17, 158 10 S 176 3, 184 10 S 196 14, 198 9"] },
+    box: { vb: "0 0 200 80", d: ["M10 9 C 70 5, 140 4, 193 7 C 196 30, 195 52, 192 73 C 130 76, 66 77, 9 74 C 5 52, 6 30, 7 12 C 30 8, 52 6, 70 6"] }
+  };
+  $$(".hand[data-mark]").forEach(function (el) {
+    var m = MARKS[el.getAttribute("data-mark")];
+    if (!m) return;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "mark mark-" + el.getAttribute("data-mark"));
+    svg.setAttribute("viewBox", m.vb);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    m.d.forEach(function (d) {
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("pathLength", "1");
+      svg.appendChild(path);
+    });
+    el.appendChild(svg);
+  });
+
   /* Les mots du titre d'en-tête montent un par un */
   var heroTitle = $(".hero-title"), heroCopy = $(".hero-copy");
   if (heroTitle && !reduce) {
@@ -246,10 +332,76 @@
       }
     });
   }
-  if (!reduce) {
+  function draw(el, delay) { setTimeout(function () { el.classList.add("drawn"); }, delay || 0); }
+  var heroHand = heroTitle ? $(".hand", heroTitle) : null;
+  var heroDoodles = $$(".hero-doodles .doodle, .hero-copy .doodle");
+
+  /* Coches dessinées dans les listes */
+  $$(".ticks li").forEach(function (li) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "tick-draw");
+    svg.setAttribute("viewBox", "0 0 20 20");
+    svg.setAttribute("aria-hidden", "true");
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("d", "M3 10.5 C 5 12, 6.5 13.5, 8 15.5 C 10.5 11, 13.5 7, 17.5 3.5");
+    path.setAttribute("pathLength", "1");
+    svg.appendChild(path);
+    li.insertBefore(svg, li.firstChild);
+  });
+  var tickLists = $$(".ticks");
+  if (reduce || !("IntersectionObserver" in window)) {
+    tickLists.forEach(function (ul) { ul.classList.add("ticked"); });
+  } else {
+    var tio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        $$("li", e.target).forEach(function (li, i) { li.style.setProperty("--k", i); });
+        setTimeout(function () { e.target.classList.add("ticked"); }, 250);
+        tio.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.3 });
+    tickLists.forEach(function (ul) { tio.observe(ul); });
+  }
+  if (reduce) {
+    $$(".hand, .doodle").forEach(function (el) { el.classList.add("drawn"); });
+  } else {
     whenIntroDone(function () {
       if (heroTitle) heroTitle.classList.add("go");
       if (heroCopy) heroCopy.classList.add("go");
+      if (heroHand && !lineFlies) draw(heroHand, 900);
+      heroDoodles.forEach(function (d, i) { draw(d, d.classList.contains("hero-arrow") ? 1700 : 700 + i * 350); });
+    });
+    var others = $$(".hand, .doodle").filter(function (el) { return el !== heroHand && heroDoodles.indexOf(el) < 0; });
+    if ("IntersectionObserver" in window) {
+      var dro = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          var el = e.target, li = el.closest(".flow li");
+          var step = li ? Array.prototype.indexOf.call(li.parentNode.children, li) : 0;
+          draw(el, 350 + step * 260 + (el.classList.contains("flow-arrow") ? 180 : 0));
+          dro.unobserve(el);
+        });
+      }, { rootMargin: "0px 0px -15% 0px", threshold: 0.4 });
+      others.forEach(function (el) { dro.observe(el); });
+    } else {
+      others.forEach(function (el) { el.classList.add("drawn"); });
+    }
+  }
+
+  /* Les traits se retracent quand on passe sur le titre */
+  if (!reduce) {
+    $$(".hand").forEach(function (el) {
+      var host = el.closest("h1, h2, li") || el;
+      host.addEventListener("mouseenter", function () {
+        if (!el.classList.contains("drawn") || el.dataset.busy) return;
+        el.dataset.busy = "1";
+        el.classList.remove("drawn");
+        void el.getBoundingClientRect();
+        requestAnimationFrame(function () {
+          el.classList.add("drawn");
+          setTimeout(function () { delete el.dataset.busy; }, 1300);
+        });
+      });
     });
   }
 

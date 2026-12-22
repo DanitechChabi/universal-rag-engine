@@ -1,3 +1,3 @@
-Vos comptes se relient en un clic : l'accord se donne dans le navigateur, et vous revenez dans l'application.
-Micro : la dictée fonctionne aussi avec les serveurs Ragoria plus anciens (autorisation audio ajoutée).
-Les mises à jour sont recherchées à chaque retour dans l'application (au plus une fois par heure).
+Nouveau visage : fond blanc, menus courts, quatre gestes dès l'accueil.
+Chaque réponse montre la phrase exacte du document qui la prouve, surlignée.
+« Comprendre un papier » : photographiez un courrier, Ragoria l'explique et relève les dates à ne pas rater.

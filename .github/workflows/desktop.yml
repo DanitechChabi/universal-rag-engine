@@ -10,6 +10,7 @@ on:
       - "connectors/**"
       - "database/**"
       - "tools/desktop_smoke.py"
+      - "tools/publier_installateur.py"
       - "uv.lock"
       - "pnpm-lock.yaml"
       - ".github/workflows/desktop.yml"
@@ -192,3 +193,25 @@ jobs:
           name: ragoria-windows-installateur
           path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
           retention-days: 14
+
+  # Publication sur le site (ADR-0098) : seulement après tous les essais, et seulement si le numéro de version
+  # (tauri.conf.json) dépasse celui qui est en ligne. Travail séparé : relançable sans tout reconstruire.
+  publier:
+    needs: windows
+    if: github.ref == 'refs/heads/claude/phase-9-assistant' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write  # identité signée par GitHub, vérifiée par le site : aucun secret à garder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ragoria-windows-installateur
+          path: installateur
+      - name: Publier l'installateur
+        run: python tools/publier_installateur.py installateur/*.exe

@@ -24,8 +24,13 @@ Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:876
 Le bouton « Télécharger » ouvre un formulaire en trois étapes (nom, e-mail, organisation, profil,
 pays, usage, accord). Les réponses sont enregistrées dans l'espace **privé** Vercel Blob
 `ragoria-prospects` (relié au projet, clé `BLOB_READ_WRITE_TOKEN` gérée par Vercel), puis l'adresse
-de l'installateur est remise. Cette adresse n'est écrite nulle part dans le code : réglage
-`RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`).
+de l'installateur est remise, valable une heure. L'installateur est la dernière version publiée par
+GitHub dans le même espace privé (`windows/`, ADR-0098) ; tant qu'il n'y en a pas, le réglage
+`RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`) sert de secours.
+`GET /api/telechargement` donne les versions proposées ; la page affiche la version et la taille réelles.
+
+L'offre gratuite de Vercel envoie 10 Go par mois au plus, puis coupe tout le stockage trente jours.
+Le site s'arrête donc à 8 Go (environ 31 téléchargements de 253 Mo) avec un message clair.
 
 Le bouton **Android** ouvre le même formulaire (champ `plateforme: "android"`). Il remet
 `site/android/ragoria-android.apk` (0.2.0, ≈ 73 Mo, sous la limite de 100 Mo par fichier de

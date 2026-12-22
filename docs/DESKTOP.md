@@ -78,6 +78,11 @@ avec Ragoria sous Windows (`tools/desktop_smoke.py`) : dossier lu, recherche, di
 l'ordinateur installée et interrogée, nouveau papier lu tout seul, arrêt propre. Puis il installe l'application et l'ouvre
 (capture d'écran dans l'artefact `essai-client`).
 
+**Publier une version** (ADR-0098) : monter le numéro dans `apps/desktop/src-tauri/tauri.conf.json` (et `Cargo.toml`,
+`Cargo.lock`, `package.json`), puis envoyer. Après tous les essais, le travail `publier` met l'installateur en ligne et le
+site le propose aussitôt, avec sa version et sa taille. Sans nouveau numéro, rien n'est publié. En cas de panne pendant
+l'envoi, relancer seulement ce travail dans GitHub Actions (« Re-run failed jobs »).
+
 **Développer sous Linux** (sans installateur) :
 
 ```bash

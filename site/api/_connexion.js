@@ -10,7 +10,7 @@
 // Un billet volé ne sert à rien sans le secret, et aucun jeton ne passe jamais par une adresse web.
 // Les secrets des applications restent dans les réglages Vercel ; ils ne sont dans aucune installation.
 import crypto from "node:crypto";
-import { listPage, putPrivate, readPrivateJson } from "./_blob.js";
+import { lirePrive, putPrivate } from "./_blob.js";
 
 export const ETAT_S = 15 * 60;
 export const BILLET_S = 3 * 60;
@@ -69,18 +69,14 @@ let cleEnMemoire = null;
 
 async function cle() {
   if (cleEnMemoire) return cleEnMemoire;
-  const lire = async () => {
-    const b = (await listPage(CLE)).blobs?.find((x) => x.pathname === CLE);
-    return b ? readPrivateJson(b.url) : null;
-  };
-  let fiche = await lire();
+  let fiche = await lirePrive(CLE);
   if (!fiche) {
     const nouvelle = { cle: crypto.randomBytes(32).toString("base64"), date: new Date().toISOString() };
     try {
       await putPrivate(CLE, JSON.stringify(nouvelle)); // sans remplacement : une seule clé, même en concurrence
       fiche = nouvelle;
     } catch {
-      fiche = await lire();
+      fiche = await lirePrive(CLE);
       if (!fiche) throw new Error("clé du relais impossible à enregistrer");
     }
   }

@@ -3,18 +3,13 @@
 // une personne, un message ou Git. Seule la clé publique est montrée (/api/demo-cle), pour la
 // variable URAG_DEMO_SITE_KEY du serveur de démonstration.
 import crypto from "node:crypto";
-import { listPage, putPrivate, readPrivateJson } from "./_blob.js";
+import { lirePrive, putPrivate } from "./_blob.js";
 
 const CHEMIN = "demo/cle-site.json";
 
-async function lire() {
-  const b = (await listPage(CHEMIN)).blobs?.find((x) => x.pathname === CHEMIN);
-  return b ? readPrivateJson(b.url) : null;
-}
-
 /** { prive: KeyObject, publique: base64 des 32 octets } */
 export async function cleSite() {
-  let fiche = await lire();
+  let fiche = await lirePrive(CHEMIN);
   if (!fiche) {
     const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
     const nouvelle = {
@@ -26,7 +21,7 @@ export async function cleSite() {
       await putPrivate(CHEMIN, JSON.stringify(nouvelle)); // sans remplacement : une seule clé, même en concurrence
       fiche = nouvelle;
     } catch {
-      fiche = await lire(); // une autre demande l'a créée au même instant
+      fiche = await lirePrive(CHEMIN); // une autre demande l'a créée au même instant
       if (!fiche) throw new Error("clé du site impossible à enregistrer");
     }
   }

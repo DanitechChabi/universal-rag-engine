@@ -17,15 +17,16 @@
 <meta property="og:url" content="https://ragoria.vercel.app/en/developpeurs/technologies/">
 <meta property="og:title" content="Technologies used · Ragoria">
 <meta property="og:description" content="The languages, databases, apps and tools Ragoria uses.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=30">
+<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=31">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=30">
-<link rel="stylesheet" href="/pages.css?v=30">
+<link rel="stylesheet" href="/style.css?v=31">
+<link rel="stylesheet" href="/pages.css?v=31">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
+<svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <a class="skip" href="#contenu">Skip to content</a>
 <!-- Pictogrammes (trait 1,6, grille 24) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -88,6 +89,13 @@
       <p class="lead">Proven, open-licence tools, chosen to run on your premises, even without a connection.</p>
       <nav class="pg-tabs" aria-label="Developers section"><a href="/en/developpeurs/">Overview</a><a href="/en/developpeurs/technologies/" aria-current="page">Technologies</a><a href="/en/developpeurs/documentation/">Technical documentation</a><a href="/en/developpeurs/architecture/">Architecture</a><a href="/en/developpeurs/api/">API</a></nav>
     </div>
+    <svg class="doodle pg-doodle" viewBox="0 0 240 170" aria-hidden="true">
+<path pathLength="1" d="M78 46 C 64 60, 50 72, 38 86 C 50 99, 64 112, 78 126"/>
+<path pathLength="1" d="M162 46 C 176 60, 190 72, 202 86 C 190 99, 176 112, 162 126"/>
+<path pathLength="1" class="gold" d="M134 34 C 124 66, 114 104, 104 140"/>
+<path pathLength="1" d="M60 156 C 100 152, 150 152, 190 156"/>
+<path pathLength="1" class="gold" d="M206 30 L 210 44 M 200 38 L 216 36"/>
+</svg>
   </div>
 </section><section class="pg-sec"><div class="wrap"><h2>The tech stack</h2><div class="pg-stacks"><div class="pg-stack"><h3>Apps</h3><dl><div><dt>Web interface</dt><dd>React 19, TypeScript, Vite, TanStack Query, React Router</dd></div><div><dt>Ragoria for Windows</dt><dd>Tauri 2: native window, services embedded on the computer</dd></div><div><dt>Ragoria for Android</dt><dd>Native app for Android 8 and later, linked to the chosen server; voice dictation and scanner that work on the phone</dd></div></dl></div><div class="pg-stack"><h3>Server</h3><dl><div><dt>Language</dt><dd>Python 3.12</dd></div><div><dt>API</dt><dd>FastAPI, Pydantic v2, Uvicorn</dd></div><div><dt>Data access</dt><dd>SQLAlchemy 2, Alembic migrations</dd></div><div><dt>Background jobs</dt><dd>Job queue in PostgreSQL, without Redis or Celery</dd></div></dl></div><div class="pg-stack"><h3>Data</h3><dl><div><dt>Main database</dt><dd>PostgreSQL 16: data, passage text, full-text search, job queue, audit log</dd></div><div><dt>Semantic search</dt><dd>Qdrant, with security filters applied in the query</dd></div><div><dt>Isolation</dt><dd>Organisation carried by every row, row-level security (RLS)</dd></div></dl></div><div class="pg-stack"><h3>Documents</h3><dl><div><dt>PDF</dt><dd>pypdfium2</dd></div><div><dt>Word, Excel, PowerPoint</dt><dd>python-docx, openpyxl, python-pptx</dd></div><div><dt>Older formats</dt><dd>Apache Tika, optional on the server</dd></div><div><dt>Text recognition</dt><dd>Tesseract, French and English</dd></div></dl></div><div class="pg-stack"><h3>Security</h3><dl><div><dt>Passwords</dt><dd>Argon2id</dd></div><div><dt>Sessions</dt><dd>Short access token and rotating refresh token</dd></div><div><dt>Secrets</dt><dd>AES-256-GCM encryption, master key outside the database</dd></div><div><dt>Network</dt><dd>HTTPS via Caddy, strict content security policy</dd></div></dl></div><div class="pg-stack"><h3>Deployment</h3><dl><div><dt>Server</dt><dd>Docker Compose, Caddy 2</dd></div><div><dt>Windows</dt><dd>Tauri installer, database and services started by the app</dd></div></dl></div><div class="pg-stack"><h3>Quality</h3><dl><div><dt>Tests</dt><dd>Pytest, Vitest, Playwright; load testing with Locust</dd></div><div><dt>Code checks</dt><dd>Ruff, mypy</dd></div><div><dt>Licences</dt><dd>Automatic check: no AGPL or SSPL dependency in the product</dd></div></dl></div><div class="pg-stack"><h3>Tools</h3><dl><div><dt>Python</dt><dd>uv, pinned versions</dd></div><div><dt>Interface</dt><dd>pnpm, Node 22 LTS</dd></div></dl></div></div></div></section>
 </main>
@@ -103,6 +111,6 @@
   </div>
   <div class="wrap foot-base"><span>© 2026 Ragoria</span><a href="#top">Back to top</a></div>
 </footer>
-<script src="/pages.js?v=30" defer></script>
+<script src="/pages.js?v=31" defer></script>
 </body>
 </html>

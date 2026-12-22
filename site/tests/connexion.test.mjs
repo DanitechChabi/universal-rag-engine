@@ -23,13 +23,17 @@ globalThis.fetch = async (url, init = {}) => {
     return rep({ blobs: [...blob.keys()].map((k) => ({ pathname: k, url: `mem://${k}` })) });
   }
   if (url.startsWith("mem://")) return rep(JSON.parse(blob.get(url.slice(6))));
+  if (url.startsWith("https://essai.private.blob.vercel-storage.com/")) {
+    const k = decodeURIComponent(new URL(url).pathname.slice(1));
+    return blob.has(k) ? rep(JSON.parse(blob.get(k))) : rep({}, 404);
+  }
   const corps = init.headers["content-type"] === "application/json" ? JSON.parse(init.body) : Object.fromEntries(new URLSearchParams(init.body));
   appels.push({ url, corps, headers: init.headers });
   const r = reponse(url, corps);
   return rep(r.corps, r.statut);
 };
 
-process.env.BLOB_READ_WRITE_TOKEN = "jeton-blob-faux";
+process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_essai_faux";
 const C = await import("../api/_connexion.js");
 // Une seule fonction pour les quatre adresses : tout passe par elle, comme en ligne.
 const relais = await import("../api/connexion/[etape].js");
