@@ -17,6 +17,7 @@ on:
       - "pnpm-lock.yaml"
       - "infrastructure/docker/hosted*"
       - ".github/workflows/image-hebergee.yml"
+      - "!apps/web/tests/**"
 
 concurrency:
   group: image-hebergee-${{ github.ref }}

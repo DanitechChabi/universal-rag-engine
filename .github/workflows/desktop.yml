@@ -14,6 +14,7 @@ on:
       - "uv.lock"
       - "pnpm-lock.yaml"
       - ".github/workflows/desktop.yml"
+      - "!apps/web/tests/**"  # essais seuls : rien à refabriquer (minutes payantes)
   # Pas de déclencheur pull_request : le push sur la branche suffit (travail Windows long, une seule fois).
   workflow_dispatch:
 

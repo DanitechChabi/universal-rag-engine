@@ -47,6 +47,7 @@ au cinquième contrôle, environ une minute après l'arrêt. C'est le délai du 
 | Deux alertes rouges sur le menu fourni par Ragoria quand la page n'a pas d'en-tête | Ce code n'est plus signalé |
 | La page demandait de compléter « année actuelle » | L'année est écrite |
 | Échap fermait aussi l'aperçu placé derrière le partage | Seul le panneau du dessus se ferme |
+| Chez GitHub, deux essais de partage échouaient après les autres : un modèle trop petit pour coder un site restait en place | Les essais règlent d'abord les modèles |
 | Un essai de partage prenait le document d'une autre organisation quand les suites tournent ensemble | Essai limité à son organisation |
 | L'essai du compte de démonstration ignorait le partage ouvert à tous | Essai mis à jour |
 
@@ -60,7 +61,15 @@ au cinquième contrôle, environ une minute après l'arrêt. C'est le délai du 
 
 ADR-0101. Aucune dépendance ajoutée.
 
+## Publication
+
+| Élément | État le 22 décembre 2026 |
+|---|---|
+| Passerelle IA | En ligne, avec l'hébergement des pages partagées |
+| Page de lecture | En ligne : `https://ragoria-partage.vercel.app` |
+| Installateur Windows | 0.3.0 en ligne, 254 Mo, publié par sa fabrication après tous ses essais (ADR-0098) |
+| Serveur de démonstration | Image publiée ; l'hébergeur la prend de lui-même |
+
 ## Suite proposée
 
-1. Publier le serveur de démonstration et l'installateur Windows 0.3.0.
-2. Selon les demandes : mot de passe en plus du lien, nombre de visites montré à l'auteur.
+Selon les demandes : mot de passe en plus du lien, nombre de visites montré à l'auteur.

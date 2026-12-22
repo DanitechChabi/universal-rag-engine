@@ -22,6 +22,16 @@ async function login(page: Page, who: "admin" | "alice") {
   await expect(page.getByLabel("Posez votre question…")).toBeVisible();
 }
 
+/** Les parcours joués avant sur le même serveur ont pu ajouter des modèles trop petits pour coder un site. */
+async function roomForSites(page: Page) {
+  const ai = await (await page.request.get("/api/v1/admin/ai")).json();
+  const csrf = (await page.context().cookies()).find((c) => c.name === "urag_csrf")?.value ?? "";
+  for (const m of ai.models.filter((x: { context_window: number }) => x.context_window < 32_000)) {
+    const r = await page.request.patch(`/api/v1/admin/ai/models/${m.id}`, { headers: { "X-CSRF-Token": csrf }, data: { context_window: 32_000 } });
+    expect(r.ok()).toBe(true);
+  }
+}
+
 async function askSite(page: Page) {
   const box = page.getByLabel("Posez votre question…");
   await box.fill("Crée un site web sur les congés du règlement intérieur");
@@ -46,6 +56,7 @@ async function open(browser: Browser, url: string) {
 test("un site se partage par un lien, se met à jour à la même adresse, puis s'arrête", async ({ page, browser, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await login(page, "admin");
+  await roomForSites(page);
   const answer = await askSite(page);
   await answer.getByRole("button", { name: "Partager", exact: true }).first().click();
   const panel = page.getByRole("dialog", { name: "Partager par un lien" });
@@ -131,6 +142,7 @@ test("partage : fermé aux utilisateurs au départ, ouvert puis refermé par l'a
 
 test("partage depuis l'aperçu : la palette choisie part avec la page, Échap ne ferme que le partage", async ({ page, browser }) => {
   await login(page, "admin");
+  await roomForSites(page);
   const answer = await askSite(page);
   await answer.getByRole("button", { name: "Voir le résultat" }).click();
   const preview = page.getByRole("dialog").first();
