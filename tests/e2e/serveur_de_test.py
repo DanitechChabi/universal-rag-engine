@@ -196,6 +196,54 @@ def fake_directory_transport():
     return httpx.MockTransport(handle)
 
 
+def fake_local_ai(work: Path, admin_db: str, org_id, state):
+    """Le vrai gestionnaire de l'IA du poste : téléchargement (faux site, volontairement lent), essai, activation."""
+    import hashlib
+
+    import httpx
+    from urag_core.ai import local
+    from urag_desktop import local_ai
+
+    part = b"R" * 60_000
+    names = [f"partie-{i:02d}.bin" for i in range(20)]
+
+    class Shown(local_ai.Choice):
+        """Annonce la taille du vrai modèle ; quelques kilo-octets sont réellement échangés."""
+
+    def choice(real: local_ai.Choice, memory: int) -> local_ai.Choice:
+        files = tuple((n, hashlib.sha256(part).hexdigest(), len(part)) for n in names)
+        return Shown(real.id, real.name, "essai/modele", "rev", files, memory, 8192, real.right)
+
+    light, precise = local_ai.CHOICES
+    Shown.size = property(lambda c: light.size if c.id == light.id else precise.size)  # type: ignore[assignment]
+    local_ai.CHOICES = (choice(light, light.memory), choice(precise, precise.memory))
+    local_ai.total_memory = lambda: int(7.8 * 1024**3)  # un portable courant de 8 Go
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        time.sleep(0.12)
+        return httpx.Response(200, content=part)
+
+    def follow(chosen) -> None:
+        engine = create_engine(admin_db)
+        with engine.begin() as conn:
+            if chosen is None:
+                local.unregister(conn, org_id)
+            else:
+                local.register(conn, org_id, chosen.context_window)
+        engine.dispose()
+        state.routers.invalidate(org_id)
+
+    script = Path(__file__).with_name("faux_moteur_ia.py")
+    manager = local_ai.LocalAI(
+        work / "ia-locale",
+        on_change=follow,
+        command=lambda model: [sys.executable, str(script), str(model)],
+        client=httpx.Client(transport=httpx.MockTransport(serve)),
+    )
+    local.set_engine(manager)
+    return manager
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8000)
@@ -264,6 +312,10 @@ def main() -> int:
         secrets=SecretBox(secrets.token_bytes(32)),  # clé maîtresse jetable (démonstration)
     )
     state.oauth_transport = fake_directory_transport()
+    # IA de cet ordinateur (ADR-0094) : vrai gestionnaire, faux modèle, dans une organisation à part (« poste »)
+    # pour que les autres essais gardent leur modèle de démonstration.
+    poste = cli.bootstrap(admin_db, "Mon ordinateur", f"poste-{sfx}", f"poste.{sfx}", password, "Mariam Kone")
+    state.local_ai = fake_local_ai(work, admin_db, poste["org_id"], state)
     # Microsoft 365 (ADR-0066) : faux Microsoft Graph, rien ne sort vers Microsoft.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "microsoft365"))
     import urag_connector_microsoft365 as m365
@@ -488,6 +540,7 @@ def main() -> int:
                 "base_url": f"http://127.0.0.1:{args.port}",
                 "password": password,
                 "admin": f"admin.{sfx}",
+                "poste": f"poste.{sfx}",
                 "alice": users["alice"]["login"],
                 "chloe": users["chloe"]["login"],
                 "doc_admin": users["doc"]["login"],
@@ -511,6 +564,7 @@ def main() -> int:
 
     def cleanup(*_):
         stop.set()
+        state.local_ai.close()
         state.db.dispose()
         with admin.connect() as c:
             c.execute(text(f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}'"))

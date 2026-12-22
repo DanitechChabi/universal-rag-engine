@@ -32,6 +32,9 @@ class AppState:
     license_shop_key: bytes | None = None  # tests seulement ; sinon la clé de la boutique livrée (ADR-0079)
     oauth_transport: Any = None  # tests seulement : faux fournisseur d'identité (httpx.MockTransport)
 
+    # IA de cet ordinateur (ADR-0094) : gestionnaire du lanceur (``urag_desktop.local_ai.LocalAI``), poste seulement.
+    local_ai: Any = None
+
     @cached_property
     def encoder(self) -> Encoder:
         return self.encoder_override or build_encoder(self.settings, api_onnx_threads(self.settings))

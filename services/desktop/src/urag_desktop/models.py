@@ -62,10 +62,10 @@ def sha256_of(path: Path) -> str:
     return h.hexdigest()
 
 
-def missing(dest: Path) -> list[ModelFile]:
+def missing(dest: Path, manifest: tuple[ModelFile, ...] | None = None) -> list[ModelFile]:
     """Fichiers absents. Un fichier présent n'est revérifié qu'à l'installation (taille contrôlée ici)."""
     out = []
-    for m in MANIFEST:
+    for m in MANIFEST if manifest is None else manifest:
         target = dest / m.folder / m.local
         stamp = target.with_name(target.name + ".sha256")
         if not (target.is_file() and stamp.is_file() and stamp.read_text().strip() == m.sha256):
@@ -74,12 +74,12 @@ def missing(dest: Path) -> list[ModelFile]:
 
 
 def ensure(dest: Path, progress: Progress | None = None, source: Path | None = None,
-           client: httpx.Client | None = None) -> None:  # fmt: skip
+           client: httpx.Client | None = None, manifest: tuple[ModelFile, ...] | None = None) -> None:  # fmt: skip
     """Installe les fichiers manquants depuis ``source`` (édition hors ligne) ou huggingface.co.
 
     Téléchargement repris là où il s'est arrêté (fichier ``.part`` et en-tête Range).
     """
-    todo = missing(dest)
+    todo = missing(dest, manifest)
     total = sum(m.size for m in todo)
     done = 0
     own = client is None

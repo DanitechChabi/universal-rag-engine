@@ -970,6 +970,66 @@ wheels = [
 ]
 
 [[package]]
+name = "openvino"
+version = "2026.5.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "openvino-telemetry" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1d/00/1fc3ef6abe635b5527ef2167441ea65cff3620d568b4fc619c947e1df6ef/openvino-2026.5.1-23908-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:f3274e86f2c6d8ac4d8af999c466864e36e170e427c01decf88eca8bd56e7141", size = 34493493, upload-time = "2026-12-09T15:02:28.519Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/ff/3a5d14755dd0ff549544f1119981d47d4bf1f26a7dac54f79be0b1c4a283/openvino-2026.5.1-23908-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:e5861b1d6cc8ad199fe47700a5fe30b181d33363c8ad01663ee76f414b558d00", size = 60610081, upload-time = "2026-12-09T15:02:34.381Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/2a/2d6ae0fd6114f8fb8905858e9ceff7c85f928251be14ec446c2ae9cbdd11/openvino-2026.5.1-23908-cp312-cp312-manylinux_2_35_aarch64.whl", hash = "sha256:1361d53a3a0c9f1f4b320c0c009cd68cca50ef78267f5577d6f86da7d396a8c3", size = 31490444, upload-time = "2026-12-09T15:02:39.656Z" },
+    { url = "https://files.pythonhosted.org/packages/ae/4f/8f8da7581d2e96dff8f372cc5fc452799a407789e7a0922abf4e702a2896/openvino-2026.5.1-23908-cp312-cp312-win_amd64.whl", hash = "sha256:4820625a8b4e1070738ada559b0007200e6942fd73694102cef897397a1aa969", size = 87603817, upload-time = "2026-12-09T15:02:49.809Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/d3/54bdcf32dfa424da4f2b88d1bcd817f99e93e2b02bbef1131c5f6852d8a5/openvino-2026.5.1-23908-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:aef6556c2417a8d49d9928b4cb141c27a1af941670936277d71f01d4cd27b5ae", size = 34493938, upload-time = "2026-12-09T15:02:57.284Z" },
+    { url = "https://files.pythonhosted.org/packages/96/64/af9e527e236ab98e420230743bded3dcb059e6d11f244e928982a4b1689a/openvino-2026.5.1-23908-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:8a237a208e312063189f97240c7f706382c6e5044ea5d30a0fc1c0ffe7df2d06", size = 60611128, upload-time = "2026-12-09T15:03:06.36Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/7e/6f1809be1d7afc955a82b46abf15137bee33aac39b8c8bedaa7b18df2508/openvino-2026.5.1-23908-cp313-cp313-manylinux_2_35_aarch64.whl", hash = "sha256:0d64efef1ce27dc08f43b2bdbb10f6a667876dc60f11d9697c55ce6e9405be4b", size = 31490794, upload-time = "2026-12-09T15:03:13.465Z" },
+    { url = "https://files.pythonhosted.org/packages/07/45/5d3717a5400f50923584d3ee2c4a18bc637965d2ce535e71f9e29cce94b2/openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl", hash = "sha256:1640e3b5c5c9b43c74ad75b6bd04da657b1302f3bab6cdb46372b3a362bb6b6d", size = 87603846, upload-time = "2026-12-09T15:03:24.195Z" },
+]
+
+[[package]]
+name = "openvino-genai"
+version = "2026.5.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "openvino-tokenizers" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f8/7f/e755ab235df38e562725b9768f02a3ad7bf2fee748ad4a91159637e39b59/openvino_genai-2026.5.1.0-2906-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:255c74fea06b255df422642f1f340080c1422fbd212e004e87d0a59f62444449", size = 5309921, upload-time = "2026-12-09T15:08:38.079Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/cc/9505665b3ce9485ba7b148b32a52b59e28423a6d48d7d8b31fdb5f59b4a8/openvino_genai-2026.5.1.0-2906-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:4d1e409ffbc0bf5013011ae21cec1c709c64827739160f13e20bb9d40d3ea164", size = 7838963, upload-time = "2026-12-09T15:08:40.308Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/c7/2878fb745bfcb124b8c16bb9365f3075091d18a55630e128f1da461b82a9/openvino_genai-2026.5.1.0-2906-cp312-cp312-manylinux_2_31_aarch64.whl", hash = "sha256:f76c7adfe838d8e05cf0eccbe42575e2cf376519b5199106b3a8623e0f4ef161", size = 6828026, upload-time = "2026-12-09T15:08:42.358Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/2b/6ed6f2cddefbd40cce2ca36fa7bf6ba2f9f505116ce26c2e7f6087b71cee/openvino_genai-2026.5.1.0-2906-cp312-cp312-win_amd64.whl", hash = "sha256:d13075bbe54acee19f07a4349ba60b9146f467a51851f5f34285667b7a0b16fd", size = 4601968, upload-time = "2026-12-09T15:08:44.366Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/a8/574c06fa948296f2a5683130513e86d87ef62c8f5498c2446f704658d79b/openvino_genai-2026.5.1.0-2906-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:e9711f3c7c46c914aa0956303fefad60398538a5aaf47773cea633fdc6418713", size = 5309919, upload-time = "2026-12-09T15:08:46.935Z" },
+    { url = "https://files.pythonhosted.org/packages/52/96/5bf35abe50e185c28891de81219764094542808fb90bd9562b5ea1ed54ec/openvino_genai-2026.5.1.0-2906-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:77765cfd4710f6e2658d64dec2b3b09a82ac18b8ff4032a332fbc3b700c9dd77", size = 7838983, upload-time = "2026-12-09T15:08:48.919Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/6d/d8a777e2756dddb1bc6fa346435e6de55e9af003f3217a166e442f6bb061/openvino_genai-2026.5.1.0-2906-cp313-cp313-manylinux_2_31_aarch64.whl", hash = "sha256:a909407023cca99b24bc90ceb31b47eba9d44f7d17279166a5a09bc6f9e0e2d4", size = 6828936, upload-time = "2026-12-09T15:08:50.899Z" },
+    { url = "https://files.pythonhosted.org/packages/02/13/be3c594d25f127fd5c6da35f1913a3131e0a7f37ac966e26c62e55ba4850/openvino_genai-2026.5.1.0-2906-cp313-cp313-win_amd64.whl", hash = "sha256:6fed06c07fd4254aef96986277a8c2eea34e3947f5937fb66661f6a905f101d9", size = 4602032, upload-time = "2026-12-09T15:08:53.071Z" },
+]
+
+[[package]]
+name = "openvino-telemetry"
+version = "2026.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a2/bf/76920d5b652e4a7274f4d63e1e12daf2c8265ead36bba02be81563513c0a/openvino_telemetry-2026.5.1.tar.gz", hash = "sha256:52524b9c3b483c2fa78c9d542f4a181f26edeef6a07a21d0690a91e4eb7da1aa", size = 21709, upload-time = "2026-12-02T09:43:45.085Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ce/1b/9d0d1df4de2a1980a79568a7f2609a75c905112b6af3bd184ae5e548696e/openvino_telemetry-2026.5.1-py3-none-any.whl", hash = "sha256:84f5bebf40a70fd442c78fdd7b2c62087cee05594610c538c85917819a6a65cf", size = 28071, upload-time = "2026-12-02T09:43:44.161Z" },
+]
+
+[[package]]
+name = "openvino-tokenizers"
+version = "2026.5.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "openvino" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/8c/61051e187fef4e521d788890b01b0edcc0de07d9779394b41f5e490ce109/openvino_tokenizers-2026.5.1.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:cd29db95c10a65078f49407f7d3e1b530ba486466f9042d3280bc732fa9b0802", size = 1620869, upload-time = "2026-12-09T15:06:13.402Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/a1/75e63c451724bc0cc26f65cb84e1f9de68714ce861e50425746e3e036914/openvino_tokenizers-2026.5.1.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:dfd4801accf119134a7edc6706b7f35e62784efabcebc1a98a7577eaba5288d7", size = 1858307, upload-time = "2026-12-09T15:06:14.93Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/88/af97fd3bb53b98e1e5ef14f81f9fda4dccae533a1403f8278c3375d95e58/openvino_tokenizers-2026.5.1.0-py3-none-manylinux_2_31_aarch64.whl", hash = "sha256:b4ecb8cf6f8fd5b54a594491d429b44fa17037494e8b9ef82ad2ed28a94519cf", size = 1764404, upload-time = "2026-12-09T15:06:16.565Z" },
+    { url = "https://files.pythonhosted.org/packages/72/e0/053b9e6fc9a1f29386729162c4779f867c866863f416de43d8dd565b97b0/openvino_tokenizers-2026.5.1.0-py3-none-win_amd64.whl", hash = "sha256:882d5d4a399a6ab72a8b7c5c0d1afacb4ef59d9d6797e27f86219a628e9947e7", size = 1561115, upload-time = "2026-12-09T15:06:17.878Z" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1940,13 +2000,20 @@ dependencies = [
     { name = "urag-worker" },
 ]
 
+[package.optional-dependencies]
+local-ai = [
+    { name = "openvino-genai" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
+    { name = "openvino-genai", marker = "extra == 'local-ai'", specifier = "==2026.5.1.0" },
     { name = "urag-api", editable = "services/api" },
     { name = "urag-core", editable = "core" },
     { name = "urag-worker", editable = "services/worker" },
 ]
+provides-extras = ["local-ai"]
 
 [[package]]
 name = "urag-worker"

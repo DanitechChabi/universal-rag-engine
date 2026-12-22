@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, del, post, put } from "../api";
+import { AiChoice } from "../components/AiChoice";
 import { formatDate, LoadError, Why } from "../components/ui";
-import { IconGlobe } from "../components/icons";
+import { IconChevron, IconGlobe } from "../components/icons";
 import { t } from "../i18n";
 
 const m = t.ai;
@@ -161,28 +162,7 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
         </div>
       )}
 
-      <form id="reglage-politique-ia" className="card card-pad stack" onSubmit={savePolicy} key={JSON.stringify(d.policy)}>
-        <h2>{m.policy}</h2>
-        <div className="radios">
-          {(["local_only", "hybrid", "cloud_allowed"] as const).map((mode) => (
-            <label key={mode} className="radio-card">
-              <input type="radio" name="mode" value={mode} defaultChecked={d.policy.mode === mode} />
-              <span>
-                <strong>{t.aiMode[mode]}</strong>
-                <span className="small muted">{m.modeHelp[mode]}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <div className="checks">
-          <label className="check"><input type="checkbox" name="q" defaultChecked={d.policy.allow_external_questions} />{m.allowQuestions} <Why {...t.admin.why.questions} /></label>
-          <label className="check"><input type="checkbox" name="d" defaultChecked={d.policy.allow_external_documents} />{m.allowDocuments} <Why {...t.admin.why.documents} /></label>
-          <label className="check"><input type="checkbox" name="f" defaultChecked={d.policy.allow_fallback_to_external} />{m.allowFallback} <Why {...t.admin.why.fallback} /></label>
-          <label className="check"><input type="checkbox" name="n" defaultChecked={d.policy.notify_user_on_external} />{m.notify}</label>
-        </div>
-        <p className="small muted">{m.policyNote}</p>
-        <div><button className="btn btn-primary" type="submit">{m.save}</button></div>
-      </form>
+      <AiChoice onChange={refresh} />
 
       <section id="reglage-recherche-web" className="card card-pad stack" aria-labelledby="web-title">
         <h2 id="web-title">
@@ -211,6 +191,39 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
       </section>
 
       {answers}
+
+      <details className="advanced">
+        <summary>
+          <span>
+            <strong>{t.aiChoice.advanced}</strong>
+            <span className="small muted">{t.aiChoice.advancedHint}</span>
+          </span>
+          <IconChevron />
+        </summary>
+        <div className="advanced-body">
+      <form id="reglage-politique-ia" className="card card-pad stack" onSubmit={savePolicy} key={JSON.stringify(d.policy)}>
+        <h2>{m.policy}</h2>
+        <div className="radios">
+          {(["local_only", "hybrid", "cloud_allowed"] as const).map((mode) => (
+            <label key={mode} className="radio-card">
+              <input type="radio" name="mode" value={mode} defaultChecked={d.policy.mode === mode} />
+              <span>
+                <strong>{t.aiMode[mode]}</strong>
+                <span className="small muted">{m.modeHelp[mode]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="checks">
+          <label className="check"><input type="checkbox" name="q" defaultChecked={d.policy.allow_external_questions} />{m.allowQuestions} <Why {...t.admin.why.questions} /></label>
+          <label className="check"><input type="checkbox" name="d" defaultChecked={d.policy.allow_external_documents} />{m.allowDocuments} <Why {...t.admin.why.documents} /></label>
+          <label className="check"><input type="checkbox" name="f" defaultChecked={d.policy.allow_fallback_to_external} />{m.allowFallback} <Why {...t.admin.why.fallback} /></label>
+          <label className="check"><input type="checkbox" name="n" defaultChecked={d.policy.notify_user_on_external} />{m.notify}</label>
+        </div>
+        <p className="small muted">{m.policyNote}</p>
+        <div><button className="btn btn-primary" type="submit">{m.save}</button></div>
+      </form>
+
 
       <section id="reglage-modeles" className="card card-pad stack">
         <h2>{m.models}</h2>
@@ -373,6 +386,8 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
         </div>
         <p className="small muted">{m.costNote}</p>
       </section>
+        </div>
+      </details>
     </>
   );
 }

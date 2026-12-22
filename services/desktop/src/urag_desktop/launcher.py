@@ -24,6 +24,7 @@ from pathlib import Path
 import httpx
 
 from . import models, profile
+from .local_ai import LocalAI, engine_available
 from .services import Postgres, Qdrant, free_port
 
 log = logging.getLogger("urag.desktop")
@@ -89,10 +90,12 @@ class Launcher:
         self.pg = Postgres(self.resources.pg_bin, self.data / "pgdata", self.data / "logs" / "postgres.log")
         self.qdrant: Qdrant | None = None
         self.server = None
+        self.state = None
         self.worker = None
         self.threads: list[threading.Thread] = []
         self.stopping = threading.Event()
         self.url = ""
+        self.local_ai: LocalAI | None = None
         self._emit_lock = threading.Lock()
 
     # ------------------------------------------------------------ événements
@@ -135,6 +138,7 @@ class Launcher:
             self._models()
 
         self.progress("api", "Chargement des modèles et démarrage du service")
+        self._local_ai(superuser)
         self._serve(secrets_)
         log.info("service prêt", extra={"step": "ready"})
         self.emit("ready", url=self.url)
@@ -213,6 +217,34 @@ class Launcher:
             log.warning("activation de l'IA en ligne impossible", exc_info=True)
         finally:
             engine.dispose()
+
+    def _local_ai(self, superuser: str) -> None:
+        """IA de cet ordinateur (ADR-0094) : relie le moteur du poste au catalogue des modèles. Le catalogue
+        suit toujours ce qui est réellement installé, y compris après un arrêt brutal."""
+        if self.bind_port is not None or not engine_available():  # serveur hébergé, ou moteur non livré
+            return
+        from sqlalchemy import create_engine, text
+        from urag_core.ai import local
+
+        def follow(choice) -> None:
+            engine = create_engine(superuser)
+            try:
+                with engine.begin() as conn:
+                    orgs = conn.execute(text("SELECT id FROM organizations")).scalars().all()
+                    for org_id in orgs:
+                        if choice is None:
+                            local.unregister(conn, org_id)
+                        else:
+                            local.register(conn, org_id, choice.context_window)
+            finally:
+                engine.dispose()
+            if self.state is not None:
+                for org_id in orgs:
+                    self.state.routers.invalidate(org_id)
+
+        self.local_ai = LocalAI(self.data / "ia-locale", on_change=follow)
+        follow(self.local_ai.active)
+        local.set_engine(self.local_ai)
 
     def _alembic(self, url: str):
         from alembic.config import Config
@@ -321,7 +353,9 @@ class Launcher:
         tokens = TokenService(box.derive("access-token-signing"), timedelta(minutes=settings.access_token_ttl_minutes),
                               timedelta(hours=settings.refresh_token_ttl_hours))  # fmt: skip
         state = AppState(settings, Database(settings.database_url), VectorStore(settings.qdrant_url, s.qdrant_api_key),
-                         tokens, secrets=box, encoder_override=self.encoder_override)  # fmt: skip
+                         tokens, secrets=box, encoder_override=self.encoder_override,
+                         local_ai=self.local_ai)  # fmt: skip
+        self.state = state
         app = create_app(state, warm=self.encoder_override is None)
         config = uvicorn.Config(app, host=self.bind_host, port=port, access_log=False, log_config=None,
                                 lifespan="on", proxy_headers=settings.forwarded_allow_ips != "127.0.0.1",
@@ -356,6 +390,11 @@ class Launcher:
             self.worker.stop()
         if self.server is not None:
             self.server.should_exit = True
+        if self.local_ai is not None:
+            from urag_core.ai import local
+
+            local.set_engine(None)
+            self.local_ai.close()  # avant d'attendre l'API : une réponse en cours s'arrête aussitôt
         for t in self.threads:
             t.join(timeout=30)
         if self.qdrant is not None:

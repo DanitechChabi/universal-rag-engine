@@ -97,5 +97,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0091](ADR-0091-interface-simple.md) | Interface simple et cohérente : quatre gestes, menu court, dépôt partout, en-tête et menus communs, administration en colonne | proposée |
 | [ADR-0092](ADR-0092-boite-mail-nextcloud-comptes-personnels.md) | Boîte mail (IMAP), Nextcloud et « Mes comptes » : une conversation est un document, accord donné chez Nextcloud, rien de visible pour l'administrateur | proposée |
 | [ADR-0093](ADR-0093-discussions-whatsapp.md) | Discussions WhatsApp exportées : document lisible, fichiers échangés rangés, second export qui remplace le premier | proposée |
+| [ADR-0094](ADR-0094-ia-de-cet-ordinateur.md) | L'IA de cet ordinateur : moteur livré, deux modèles vérifiés, essai avant « prête », choix en ligne ou ici avec le trajet dessiné, relais automatique, son propre compte | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

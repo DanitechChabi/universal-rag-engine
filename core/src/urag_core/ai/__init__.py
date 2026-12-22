@@ -201,6 +201,27 @@ class GeminiAdapter:
         except httpx.HTTPError:
             return False
 
+    def available_models(self) -> set[str] | None:
+        """Modèles de rédaction ouverts à cette clé (documentation « models.list » de l'API Gemini)."""
+        names: set[str] = set()
+        token = ""
+        try:
+            for _ in range(10):  # pages de 200 : borne de sûreté
+                params = {"pageSize": 200} | ({"pageToken": token} if token else {})
+                r = self._client.get(f"{self.base_url}/models", params=params, headers=self._headers(), timeout=30)
+                if r.status_code != 200:
+                    return None
+                data = r.json()
+                for m in data.get("models", []):
+                    if "generateContent" in (m.get("supportedGenerationMethods") or []):
+                        names.add(str(m["name"]).removeprefix("models/"))
+                token = data.get("nextPageToken") or ""
+                if not token:
+                    break
+            return names
+        except (httpx.HTTPError, ValueError, KeyError, AttributeError):
+            return None
+
     @staticmethod
     def body(model: ModelSpec, messages: list[ChatMessage]) -> dict:
         system = "\n\n".join(m.content for m in messages if m.role == "system")
@@ -548,6 +569,14 @@ class AnthropicAdapter:
             return True
         except self._errors.APIError:
             return False
+
+    def available_models(self) -> set[str] | None:
+        if self._client is None:
+            return None
+        try:
+            return {m.id for m in self._client.models.list(limit=100)}
+        except Exception:  # noqa: BLE001 - clé refusée ou réseau : même traitement que les autres fournisseurs
+            return None
 
     def has_model(self, name: str) -> bool:
         """Le modèle existe-t-il pour cette clé ? Aucun contenu n'est envoyé."""

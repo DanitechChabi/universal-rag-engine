@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; smtp_port: number; outbox: string };
+type Info = { password: string; admin: string; poste: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
-async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
+async function login(page: Page, who: "admin" | "poste" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
   // L'ouverture animée (≈ 4 s, une fois par session) est vérifiée par son propre test.
   if (!intro) await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
   // Le groupe « Gestion » du menu est replié au départ (vérifié par son propre test) : déplié ici.
@@ -2518,4 +2518,50 @@ test("connecteurs : boîte mail partagée ajoutée pour un espace (ADR-0092)", a
   await form.getByLabel("Mot de passe de la boîte, ou code d'application").fill("abcd efgh ijkl mnop");
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
   await expect(page.getByRole("row", { name: /Contact/ })).toBeVisible();
+});
+
+test("choisir son IA : installer celle de l'ordinateur, voir que plus rien ne sort, puis poser une question", async ({ page }) => {
+  test.setTimeout(90_000);
+  await login(page, "poste");
+  await page.goto("/administration?onglet=ia");
+  const card = page.locator("#reglage-choix-ia");
+  await expect(card.getByRole("heading", { name: /Qui répond à vos questions/ })).toBeVisible();
+  // Rien n'est installé : choisir la carte mène à l'installation, sans rien changer.
+  const here = card.getByRole("radio", { name: /L'IA de cet ordinateur/ });
+  await expect(here).toHaveAttribute("aria-checked", "false");
+  await here.click();
+  await expect(card.getByRole("radio", { name: /Légère/ })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: /Précise/ })).toBeDisabled(); // ordinateur de 8 Go
+  await expect(card).toContainText("Demande 16 Go de mémoire");
+  // Mise en pause puis reprise : ce qui est téléchargé reste acquis.
+  await card.getByRole("button", { name: /^Installer/ }).click();
+  await expect(card.getByRole("progressbar")).toBeVisible();
+  await expect(card).toContainText(/[1-9]\d* Mo sur 1,2 Go/);
+  await card.getByRole("button", { name: "Mettre en pause" }).click();
+  await card.getByRole("button", { name: /^Reprendre/ }).click();
+  await expect(card.getByRole("heading", { name: /est prête/ })).toBeVisible({ timeout: 30_000 });
+  await expect(card).toContainText(/Essayée ici\s: [\d,]+ mots par seconde/);
+  await expect(here).toHaveAttribute("aria-checked", "true");
+  await expect(card.locator("figure")).toContainText("ne quittent jamais cet ordinateur");
+  // Elle répond vraiment, depuis son processus à part.
+  await page.goto("/");
+  const answer = await ask(page, "Bonjour, que sais-tu faire ?");
+  await expect(answer).not.toBeEmpty();
+  // Une clé refusée est dite avec des mots, et rien n'est enregistré.
+  await page.goto("/administration?onglet=ia");
+  await expect(card.getByRole("button", { name: "Retirer" })).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
+  await card.getByRole("button", { name: "Retirer" }).click();
+  await expect(card.getByRole("button", { name: /^Installer/ })).toBeVisible();
+});
+
+test("choisir son IA : les réglages techniques restent repliés, la recherche les ouvre", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/administration?onglet=ia");
+  await expect(page.locator("#reglage-choix-ia")).toBeVisible();
+  const advanced = page.locator("details.advanced");
+  await expect(advanced).not.toHaveAttribute("open", "");
+  await expect(page.getByRole("heading", { name: "Modèles de réponse" })).toBeHidden();
+  await advanced.locator("summary").click();
+  await expect(page.getByRole("heading", { name: "Modèles de réponse" })).toBeVisible();
 });

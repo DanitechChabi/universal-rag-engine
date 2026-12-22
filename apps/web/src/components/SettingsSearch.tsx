@@ -216,6 +216,9 @@ export function useSpotlight() {
       const el = document.getElementById(`reglage-${id}`) ?? document.querySelector<HTMLElement>(`[data-reglage="${CSS.escape(id)}"]`);
       if (!el || done) return !!el;
       done = true;
+      // Un réglage avancé est rangé dans un volet : il s'ouvre pour montrer la carte demandée.
+      const fold = el.closest("details");
+      if (fold) fold.open = true;
       el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       el.focus({ preventScroll: true });

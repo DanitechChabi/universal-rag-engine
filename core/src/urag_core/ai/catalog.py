@@ -6,6 +6,7 @@ mémoire, au moment de construire l'adaptateur ; elles ne sont jamais renvoyées
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 import uuid
@@ -39,6 +40,41 @@ DEFAULT_ENDPOINTS = {
 OPENAI_COMPATIBLE_KINDS = ("openai", "openai_compatible", "openrouter", "groq", "mistral")
 
 
+# Un compte d'IA donne accès à des dizaines de modèles, dont beaucoup ne rédigent pas de texte.
+_NOT_WRITERS = re.compile(
+    r"embed|whisper|tts|audio|speech|voice|transcri|moderat|guard|safety|ocr|image|imagen|dall|veo|video|"
+    r"realtime|live|search|rerank|vision-only|robotics|computer-use|codex|instruct-0914|babbage|davinci",
+    re.IGNORECASE,
+)
+# Modèle conseillé : premier motif présent dans la liste **annoncée par le fournisseur** pour cette clé ;
+# à égalité, la version la plus récente. Aucun nom n'est supposé exister.
+_ADVISED = {
+    "mistral": (r"mistral-medium-latest", r"mistral-large-latest", r"mistral-small-latest"),
+    "gemini": (r"gemini-flash-latest", r"gemini-[\d.]+-flash", r"gemini-[\d.]+-pro"),
+    "openai": (r"gpt-[\d.]+", r"gpt-[\d.]+-mini", r"gpt-.*"),
+    "anthropic": (r"claude-sonnet-.*", r"claude-.*"),
+    "groq": (r"openai/gpt-oss-.*", r"llama.*versatile", r"llama.*"),
+    "openrouter": (r"openrouter/auto",),
+}
+
+
+def _version(name: str) -> tuple:
+    return tuple(int(n) for n in re.findall(r"\d+", name))
+
+
+def writers(names: set[str]) -> list[str]:
+    """Modèles capables de rédiger une réponse, dans l'ordre alphabétique."""
+    return sorted(n for n in names if not _NOT_WRITERS.search(n))
+
+
+def advised(kind: str, names: list[str]) -> str | None:
+    for pattern in _ADVISED.get(kind, ()):
+        found = [n for n in names if re.fullmatch(pattern, n)]
+        if found:
+            return max(found, key=_version)
+    return names[0] if names else None
+
+
 def provider_secret_purpose(provider_id: uuid.UUID | str) -> str:
     return f"provider:{provider_id}"
 
@@ -65,7 +101,12 @@ def build_adapter(kind: str, endpoint: str | None, api_key: str | None) -> Provi
         base = endpoint or DEFAULT_ENDPOINTS.get(kind)
         if not base:
             raise ValueError("adresse de l'API requise")
+        from .local import ENDPOINT as THIS_COMPUTER
+        from .local import LocalAdapter
         from .online import gateway_url  # import local : online importe ce module
+
+        if base.rstrip("/") == THIS_COMPUTER:
+            return LocalAdapter()
 
         return OpenAICompatibleAdapter(
             base,

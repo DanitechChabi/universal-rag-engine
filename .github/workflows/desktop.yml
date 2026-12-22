@@ -57,7 +57,7 @@ jobs:
           rm -f "$B/python/Lib/EXTERNALLY-MANAGED"
           # Dépendances tierces figées, puis paquets du dépôt sous forme de roues (copies réelles) :
           # jamais d'installation « éditable », qui pointerait vers ce dossier de construction.
-          uv export --package urag-desktop --no-dev --no-hashes --frozen --no-emit-workspace -o "$RUNNER_TEMP/req.txt"
+          uv export --package urag-desktop --extra local-ai --no-dev --no-hashes --frozen --no-emit-workspace -o "$RUNNER_TEMP/req.txt"
           uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache -r "$RUNNER_TEMP/req.txt"
           uv build --all-packages --wheel -o "$RUNNER_TEMP/wheels"
           uv pip install --python "$B/python/python.exe" --break-system-packages --no-cache --no-deps \
@@ -65,7 +65,7 @@ jobs:
           if ls "$B/python/Lib/site-packages" | grep -iE "editable|^__editable__"; then
             echo "ERREUR : installation éditable dans les ressources" >&2; exit 1
           fi
-          "$B/python/python.exe" -I -c "import urag_desktop, urag_api, urag_worker, urag_core, onnxruntime, psycopg, rapidocr; print('paquets prêts')"
+          "$B/python/python.exe" -I -c "import urag_desktop, urag_api, urag_worker, urag_core, onnxruntime, psycopg, rapidocr, openvino_genai; print('paquets prêts')"
 
       - name: Schéma et interface dans les ressources
         run: |
