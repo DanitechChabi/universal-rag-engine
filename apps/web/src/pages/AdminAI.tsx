@@ -98,9 +98,8 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
         allow_external_documents: external && f.get("d") === "on",
         allow_fallback_to_external: external && f.get("f") === "on",
         notify_user_on_external: f.get("n") === "on",
-      }),
+      }).then(() => setNotice({ tone: "ok", text: m.policySaved })),
     );
-    setNotice({ tone: "ok", text: m.policySaved });
   }
 
   function addProvider(e: FormEvent<HTMLFormElement>) {
@@ -148,8 +147,7 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
         disable_on_exceed: true,
       }))
       .filter((l) => l.max_tokens || l.max_cost);
-    run.mutate(() => put("/admin/ai/limits", limits));
-    setNotice({ tone: "ok", text: m.limitsSaved });
+    run.mutate(() => put("/admin/ai/limits", limits).then(() => setNotice({ tone: "ok", text: m.limitsSaved })));
   }
 
   const limit = (p: "day" | "month") => d.limits.find((l) => l.period === p);

@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 from sqlalchemy import text
-from urag_connectors_base import AuthenticationError, TransientError
+from urag_connectors_base import AuthenticationError, AwayError, TransientError
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
@@ -76,6 +76,14 @@ class Worker:
                                 text("""UPDATE sources SET status = 'error', last_sync_status = :e WHERE id = :s
                                         AND status = 'active'"""),
                                 {"e": json.dumps({"error": str(e)[:500]}), "s": job.payload["source_id"]},
+                            )
+                except AwayError as e:  # disque débranché, partage éteint : ce n'est pas une panne
+                    with self.db.org(org_id) as conn:
+                        complete(conn, job.id)
+                        if job.kind == "sync_source":
+                            conn.execute(
+                                text("UPDATE sources SET last_sync_at = now(), last_sync_status = :e WHERE id = :s"),
+                                {"e": json.dumps({"waiting": str(e)[:500]}), "s": job.payload["source_id"]},
                             )
                 except TransientError as e:
                     with self.db.org(org_id) as conn:
@@ -174,7 +182,7 @@ class Worker:
                     conn,
                     row.org_id,
                     "sync_source",
-                    {"source_id": str(row.source_id), "mode": "full" if row.full_sync else "auto"},
+                    {"source_id": str(row.source_id), "mode": "full" if row.full_sync else "quick"},
                     dedup_key=f"sync:{row.source_id}",
                     priority=30,
                 )

@@ -10,7 +10,7 @@ fonctions elles-mêmes, voir le [guide de l'utilisateur](GUIDE-UTILISATEUR.md) e
 | Installation | Journaux | État des services |
 |---|---|---|
 | **Serveur** (Docker) | `cd infrastructure && sudo docker compose logs --tail 200 api worker caddy` | `sudo docker compose ps` ; `curl -k https://<site>/api/v1/admin/health` |
-| **Application Windows** | icône de la zone de notification → **Journal** (dossier `%LOCALAPPDATA%\app.ragoria.desktop\logs`) | même menu → **Redémarrer le service** |
+| **Application Windows** | icône de la zone de notification → **Journal** (dossier `%LOCALAPPDATA%\app.ragoria.desktop\logs`) | même menu → **En cas de souci** → **Redémarrer Ragoria** |
 | **Dans l'application** | Administration → **Tâches** (dernière erreur de chaque tâche) ; Documents, filtre « Échec » | **Tableau de bord** → Plateforme / Services |
 
 Les journaux sont en JSON et ne contiennent ni contenu de document, ni question, ni secret : on peut
@@ -43,7 +43,7 @@ service en cause dans `services`.
 | Un utilisateur ne trouve **rien** | aucun espace ouvert ; correspondance des comptes **proposée** mais pas **confirmée** ; source avec case « visibles par l'espace » décochée | Administration → Accès aux documents / Comptes liés (fermé par défaut : c'est voulu) |
 | « Aucun modèle de réponse n'est autorisé par la politique » | politique « IA locale uniquement » sans modèle local disponible | installer Ollama et un modèle, ou assouplir la politique (Administration → Intelligence artificielle) |
 | « Le modèle de réponse est indisponible » | Ollama arrêté, modèle non téléchargé, fournisseur externe en panne ou clé refusée | Administration → Intelligence artificielle → **Tester** chaque modèle ; serveur : `sudo docker compose logs ollama` et `sudo docker compose exec ollama ollama list` |
-| Windows : la recherche marche mais aucune réponse n'est rédigée | ni Ollama sur le poste, ni fournisseur externe actif | installer Ollama (ollama.com), ou activer un fournisseur externe |
+| Windows : la recherche marche mais aucune réponse n'est rédigée | pas d'accès à l'IA en ligne, et IA de l'ordinateur non installée | Administration → Intelligence artificielle → **L'IA de cet ordinateur** → Installer ; ou rétablir la connexion Internet |
 | « Plafond de consommation externe atteint » | plafond jour/mois atteint | attendre la période suivante, ou relever le plafond (Administration → Intelligence artificielle → Plafonds) |
 | IA en ligne Archivexa : quota atteint | quota de la personne (essai : 10 questions par jour, 50 pour un administrateur, pendant 7 jours), plafond de l'installation (100) ou quota de la licence | attendre le lendemain ; activer une licence ; ajouter un modèle local |
 | « Le serveur traite déjà beaucoup de questions » | file de questions pleine | réessayer dans un instant ; si fréquent : dimensionnement (DEPLOYMENT §2.4, GPU) |
@@ -62,7 +62,9 @@ service en cause dans `services`.
 | Document en **Échec** | fichier protégé par mot de passe, corrompu, format non pris en charge, trop volumineux | voir l'erreur dans Documents ou Tâches ; corriger le fichier puis **Réindexer** |
 | Ancien format (DOC, XLS, PPT, RTF, ODT) en échec | service Apache Tika absent | installer/activer Tika (service `tika` du Compose) ; ou convertir en format récent |
 | Scan « Indexé avec avertissement » ou texte manquant | qualité de numérisation faible (reconnaissance de caractères partielle) | renumériser (300 dpi, droit, contrasté) puis Réindexer |
-| Tâches qui s'accumulent « en attente » | worker arrêté ou surchargé | serveur : `sudo docker compose ps worker` et `logs worker` ; Windows : Redémarrer le service |
+| Tâches qui s'accumulent « en attente » | worker arrêté ou surchargé | serveur : `sudo docker compose ps worker` et `logs worker` ; Windows : Redémarrer Ragoria |
+| Source « introuvable : disque débranché, partage éteint ou dossier déplacé » | la clé, le disque ou le partage n'est pas là | rebrancher : la lecture reprend seule, aucun document n'a été retiré ; dossier déplacé : corriger dans **Modifier** |
+| « Le dossier est vide. Par prudence… » | dossier non monté, ou vraiment vidé | rien à faire : ses documents sont gardés 24 h, puis retirés si le dossier est toujours vide |
 | Une modification ou suppression de fichier n'apparaît pas | pas encore synchronisée | **Synchroniser** la source |
 | Document supprimé de la source toujours cité | synchronisation pas encore passée | Synchroniser ; en urgence : Documents → **Retirer de l'index** |
 | Google Drive personnel : « La lecture de votre Drive n'a pas été autorisée » | case d'accès à Google Drive non cochée sur l'écran de Google | recommencer en cochant l'accès |
@@ -113,10 +115,14 @@ service en cause dans `services`.
 | Premier lancement bloqué au téléchargement des modèles | pas d'accès Internet à huggingface.co, ou proxy | se connecter à Internet ce jour-là (≈ 1,2 Go, reprise possible) ; relancer |
 | La fenêtre ne s'ouvre pas, Ragoria tourne en arrière-plan | fenêtre fermée : l'application reste dans la zone de notification | icône de la zone de notification → Ouvrir |
 | Service en panne après une mise à jour | migration échouée | une sauvegarde est faite avant chaque mise à jour (`…\backups`, 3 dernières) ; transmettre le Journal au support |
+| « Remettre la sauvegarde du… » au démarrage | la base est abîmée (coupure de courant, disque) | accepter : Ragoria revient à ce jour-là, la base abîmée est mise de côté ; les fichiers ajoutés depuis sont relus seuls |
+| « Demander à Ragoria » absent du clic droit | Windows 11 le range ailleurs | « Afficher plus d'options », ou Maj + clic droit |
+| Le raccourci clavier ne fait rien | un autre logiciel utilise ces touches | Paramètres → Cet ordinateur l'indique ; fermer l'autre logiciel, puis réactiver le réglage |
+| Des fichiers OneDrive ne sont pas lus | ils sont restés en ligne | clic droit sur le dossier → « Toujours conserver sur cet appareil » |
 | Données à déplacer sur un autre PC | secrets chiffrés pour le compte Windows (DPAPI) | une copie du dossier n'est lisible que par le même compte Windows ; sinon réinstaller et ressaisir les secrets |
 
 ## 8. Avant de contacter le support
 
-Notez : la version (Paramètres → Sécurité → Application de bureau, ou image du serveur), l'heure du problème,
+Notez : la version (Paramètres → Cet ordinateur → « Pour le dépannage », ou image du serveur), l'heure du problème,
 le message exact affiché, et joignez les journaux (§0). **Jamais** de mot de passe, de clé d'API,
 de fichier `.env` ni de clé maîtresse.

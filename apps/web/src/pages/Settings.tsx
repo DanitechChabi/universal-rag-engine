@@ -6,10 +6,11 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { agentsQuery } from "../agents";
 import { api, ApiError } from "../api";
-import { CAN_ASK, DOC_ADMIN, useAuth } from "../auth";
+import { CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "../auth";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { CATALOG, ConnectorLogo } from "../components/Connectors";
-import { IconBot, IconLock, IconSources, IconSparkle, IconTheme } from "../components/icons";
+import { HealthCard } from "../components/HealthCard";
+import { IconBot, IconDesktop, IconLock, IconSources, IconSparkle, IconTheme } from "../components/icons";
 import { useSpotlight } from "../components/SettingsSearch";
 import { PersonalAccounts } from "../components/PersonalAccounts";
 import { LoadError } from "../components/ui";
@@ -31,7 +32,7 @@ export type Preferences = {
 type StyleKey = "longueur" | "presentation" | "ton" | "niveau";
 const STYLE_KEYS: StyleKey[] = ["longueur", "presentation", "ton", "niveau"];
 
-type SectionId = "profil" | "personnalisation" | "connecteurs" | "apparence" | "securite";
+type SectionId = "profil" | "personnalisation" | "connecteurs" | "apparence" | "securite" | "ordinateur";
 
 /** Réglage cherché (« ?reglage= ») → section qui le porte. */
 const SECTION_OF: Record<string, SectionId> = {
@@ -41,6 +42,8 @@ const SECTION_OF: Record<string, SectionId> = {
   "mes-comptes": "connecteurs",
   theme: "apparence",
   "mot-de-passe": "securite",
+  fenetre: "ordinateur",
+  etat: "ordinateur",
 };
 
 // ---------------------------------------------------------------- aperçu vivant
@@ -316,6 +319,17 @@ function Appearance() {
   );
 }
 
+/** Application Windows : l'état de Ragoria d'abord, puis les réglages de la fenêtre. */
+function PcSection() {
+  const { can } = useAuth();
+  return (
+    <>
+      {can(...ORG_ADMIN) && <HealthCard />}
+      <DesktopCard />
+    </>
+  );
+}
+
 function Security() {
   const { logout } = useAuth();
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -352,7 +366,7 @@ function Security() {
   return (
     <>
       {isDesktop() ? (
-        <DesktopCard />
+        <PcSection />
       ) : (
         <form id="reglage-mot-de-passe" className="settings-card form-grid" onSubmit={submit}>
           <header className="settings-card-head span-all">
@@ -417,7 +431,7 @@ function Shortcuts({ go }: { go: (id: SectionId) => void }) {
     ...(asks ? [{ id: "personnalisation" as const, icon: <IconSparkle />, summary: prefs.data ? portrait(prefs.data, agentName) : "…" }] : []),
     { id: "connecteurs", icon: <IconSources />, summary: drive.data?.connected ? p.shortcutDrive(drive.data.connected.email) : p.shortcutConnectors },
     { id: "apparence", icon: <IconTheme />, summary: p.shortcutTheme(p.themes[theme]) },
-    { id: "securite", icon: <IconLock />, summary: p.shortcutSecurity },
+    isDesktop() ? { id: "ordinateur", icon: <IconDesktop />, summary: p.shortcutPc } : { id: "securite", icon: <IconLock />, summary: p.shortcutSecurity },
   ];
   return (
     <ul className="shortcut-list" aria-label={p.shortcuts}>
@@ -483,7 +497,8 @@ export function Settings() {
       { id: "personnalisation", icon: <IconSparkle />, show: asks },
       { id: "connecteurs", icon: <IconSources />, show: true },
       { id: "apparence", icon: <IconTheme />, show: true },
-      { id: "securite", icon: <IconLock />, show: true },
+      { id: "securite", icon: <IconLock />, show: !isDesktop() },
+      { id: "ordinateur", icon: <IconDesktop />, show: isDesktop() }, // la session Windows tient lieu de mot de passe
     ];
     return all.filter((s) => s.show);
   }, [asks, me?.display_name]);
@@ -516,7 +531,7 @@ export function Settings() {
           {section === "personnalisation" && <Personalisation />}
           {section === "connecteurs" && <Connections />}
           {section === "apparence" && <Appearance />}
-          {section === "securite" && <Security />}
+          {(section === "securite" || section === "ordinateur") && <Security />}
         </div>
       </div>
     </div>

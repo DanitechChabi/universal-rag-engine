@@ -57,6 +57,8 @@ WEB_CSP = (
     "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'none'"
 )
+# Dans la fenêtre Windows, la page parle à la fenêtre par l'adresse interne de Tauri, jamais à un autre site.
+DESKTOP_CSP = f"{WEB_CSP}; connect-src 'self' ipc: http://ipc.localhost"
 # Page de test : la bibliothèque Swagger UI est servie localement (fonctionnement hors ligne) ;
 # son script d'initialisation est en ligne, d'où 'unsafe-inline' sur cette seule page.
 DOCS_CSP = (
@@ -149,7 +151,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         if path in (f"{API_PREFIX}/docs", f"{PUBLIC_PREFIX}/docs"):
             csp = DOCS_CSP
         elif web_dir is not None and not path.startswith("/api/"):
-            csp = WEB_CSP
+            csp = DESKTOP_CSP if state.settings.mode == "desktop" else WEB_CSP
         else:
             csp = STRICT_CSP
         response.headers.setdefault("Content-Security-Policy", csp)

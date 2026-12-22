@@ -1,0 +1,161 @@
+// La page dans la fenêtre Windows (ADR-0095), contre la vraie API : seules la fenêtre (Tauri) et les routes réservées
+// au poste (/desktop/*) sont simulées. Leur vrai comportement est couvert par tests/integration/test_bureau.py.
+import { readFileSync } from "node:fs";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+type Info = { password: string; admin: string };
+const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
+const DAY = 86_400;
+
+type Folder = { kind: string; name: string; path: string; count: number; complete: boolean; cloud: number; kinds: Record<string, number>; newest: number | null; added: boolean };
+const folder = (over: Partial<Folder>): Folder => ({
+  kind: "documents", name: "Documents", path: "C:\\Users\\Afi\\Documents", count: 214, complete: true, cloud: 0,
+  kinds: { pdf: 170, photos: 44 }, newest: Date.now() / 1000 - 3 * DAY, added: false, ...over,
+});
+
+type Opened = { files: { id: string; name: string; size: number; document_id: string | null }[]; folders: { id: string; name: string; path: string; count: number }[] };
+
+/** Ordinateur simulé ; `poste` se modifie en cours de test comme le ferait la vraie fenêtre. */
+async function ordinateur(page: Page, { folders = [] as Folder[], health = null as object | null, noSource = false } = {}) {
+  const poste = { opened: { files: [], folders: [] } as Opened, added: [] as string[][], cleared: 0, repaired: 0, saved: 0 };
+  await page.addInitScript(() => {
+    sessionStorage.setItem("ragoria-intro", "1");
+    const w = window as unknown as Record<string, unknown>;
+    const app: Record<string, unknown> = { version: "1.0.0", data_dir: "C:\\Ragoria", autostart: true, reminders: true, shortcut: true, shortcut_keys: "Ctrl + Alt + R" };
+    const names: Record<string, string> = { demarrage: "autostart", raccourci: "shortcut", rappels: "reminders" };
+    w.isTauri = true;
+    w.calls = [];
+    w.__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string, args?: { name: string; on: boolean }) => {
+        (w.calls as unknown[]).push([cmd, args]);
+        if (cmd === "app_info") return app;
+        if (cmd === "set_option") {
+          if (args!.name === "demarrage") throw new Error("refusé");
+          app[names[args!.name]!] = args!.on;
+          return { ...app };
+        }
+        return cmd === "pick_folder" ? "D:\\Archives" : null;
+      },
+    };
+  });
+  await page.route("**/api/v1/desktop/folders", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { items: folders } });
+    poste.added.push(route.request().postDataJSON().paths);
+    return route.fulfill({ status: 201, json: { added: ["x"], already: [] } });
+  });
+  await page.route("**/api/v1/desktop/opened", (route) => {
+    if (route.request().method() !== "DELETE") return route.fulfill({ json: poste.opened });
+    poste.cleared++;
+    poste.opened = { files: [], folders: [] };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/api/v1/desktop/opened/*", (route) =>
+    route.fulfill({ contentType: "text/plain", body: `Facture ${route.request().url().split("/").pop()} : 12 500 FCFA à régler avant le 30/12/2026.` }),
+  );
+  if (health) {
+    await page.route("**/api/v1/admin/entretien", (route) => {
+      if (route.request().method() === "POST") poste.repaired++;
+      return route.fulfill({ json: route.request().method() === "POST" ? { restored: 12, retried: 2, removed: 0 } : health });
+    });
+    await page.route("**/api/v1/admin/backup", (route) => {
+      poste.saved++;
+      return route.fulfill({ status: 202, json: {} });
+    });
+  }
+  if (noSource) await page.route("**/api/v1/sources", (r) => (r.request().method() === "GET" ? r.fulfill({ json: { items: [], local_roots: [] } }) : r.continue()));
+  await page.request.post("/api/v1/auth/login", { data: { login: info().admin, password: info().password } });
+  return poste;
+}
+const say = (page: Page, event: string) => page.evaluate((e) => window.dispatchEvent(new Event(e)), event);
+
+/** Ouvert d'office sur un vrai poste ; la base d'essai est celle d'un serveur, rendue ensuite telle quelle. */
+async function depots(playwright: { request: { newContext: (o: object) => Promise<APIRequestContext> } }, baseURL: string | undefined, enabled: boolean) {
+  const api = await playwright.request.newContext({ baseURL });
+  await api.post("/api/v1/auth/login", { data: { login: info().admin, password: info().password } });
+  const csrf = (await api.storageState()).cookies.find((c) => c.name === "urag_csrf")!.value;
+  const r = await api.put("/api/v1/admin/settings/uploads", { data: { enabled, max_documents: 20, max_size_mb: 20 }, headers: { "X-CSRF-Token": csrf } });
+  expect(r.status()).toBe(204);
+  await api.dispose();
+}
+test.beforeAll(({ playwright, baseURL }) => depots(playwright, baseURL, true));
+test.afterAll(({ playwright, baseURL }) => depots(playwright, baseURL, false));
+
+test("première ouverture : les dossiers trouvés sont proposés, puis lus en un geste", async ({ page }) => {
+  const poste = await ordinateur(page, {
+    noSource: true,
+    folders: [folder({}), folder({ kind: "onedrive", name: "OneDrive", path: "C:\\Users\\Afi\\OneDrive", count: 1, kinds: { word: 1 }, cloud: 312 })],
+  });
+  await page.goto("/");
+  const card = page.getByRole("region", { name: /Où sont vos papiers/ });
+  await expect(card).toContainText(/214 papiers · surtout des PDF · le dernier il y a 3 jours/);
+  await expect(card).toContainText("312 autres sont restés en ligne");
+  await expect(page.getByText("Bien démarrer")).toHaveCount(0); // une seule question à la fois
+  await card.getByRole("checkbox", { name: /OneDrive/ }).uncheck();
+  await card.getByRole("button", { name: "Lire ce dossier" }).click();
+  await expect(page.getByText(/C'est parti\s: Ragoria lit votre dossier/)).toBeVisible();
+  expect(poste.added).toEqual([["C:\\Users\\Afi\\Documents"]]);
+  await page.getByLabel("Posez votre question…").fill("Et maintenant ?"); // rien n'est bloqué pendant la lecture
+});
+
+test("un papier envoyé depuis l'Explorateur arrive joint à la question", async ({ page }) => {
+  const poste = await ordinateur(page);
+  await page.goto("/");
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  const id = `${Date.now()}`;
+  poste.opened = { files: [{ id, name: `facture-${id}.txt`, size: 60, document_id: null }], folders: [] };
+  await say(page, "ragoria-ouvrir");
+  const chip = page.locator(".attachment");
+  await expect(chip).toContainText(`facture-${id}`);
+  await expect(chip).toHaveClass(/attachment-ready/, { timeout: 20_000 });
+  expect(poste.cleared).toBe(1); // reçu une fois, jamais deux
+  await expect(page.getByLabel("Posez votre question…")).toBeFocused();
+});
+
+test("un dossier envoyé depuis l'Explorateur demande l'accord, puis se lit", async ({ page }) => {
+  const poste = await ordinateur(page);
+  poste.opened = { files: [], folders: [{ id: "d", name: "Papiers maison", path: "D:\\Papiers maison", count: 48 }] };
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Reçu de votre ordinateur" })).toBeVisible();
+  await expect(page.locator(".share-card")).toContainText("48 papiers");
+  expect(poste.added).toEqual([]);
+  await page.getByRole("button", { name: "Lire ce dossier" }).click();
+  await expect(page).toHaveURL(/\/connecteurs$/);
+  expect(poste.added).toEqual([["D:\\Papiers maison"]]);
+});
+
+test("raccourci clavier et rappel du matin ouvrent le bon écran", async ({ page }) => {
+  await ordinateur(page);
+  await page.goto("/taches");
+  await expect(page.locator("h1")).toBeVisible();
+  await say(page, "ragoria-question");
+  await expect(page.getByLabel("Posez votre question…")).toBeFocused();
+  await say(page, "ragoria-echeances");
+  await expect(page).toHaveURL(/\/mes-documents$/);
+});
+
+test("« Cet ordinateur » : l'état, la réparation, la sauvegarde et les réglages de la fenêtre", async ({ page }) => {
+  const poste = await ordinateur(page, {
+    health: {
+      documents: 1507, index: { available: true, lost: 12, restoring: 0 }, failed: { count: 1, items: [{ id: "1", title: "Contrat 2019", reason: "Ce PDF est protégé par un mot de passe." }] },
+      pending: 0, away: [{ name: "Clé USB", reason: "Disque débranché." }], last_backup: new Date().toISOString(), disk: { free: 142e9, total: 476e9 }, database_bytes: 1,
+    },
+  });
+  await page.goto("/parametres?section=ordinateur");
+  await expect(page.getByRole("heading", { name: "3 points à regarder." })).toBeVisible();
+  await page.getByText("Lesquels, et pourquoi").click();
+  await expect(page.getByText("Ce PDF est protégé par un mot de passe.")).toBeVisible();
+  await page.getByRole("button", { name: "Réparer" }).click();
+  await expect(page.getByText(/Rien n'est supprimé/)).toBeVisible();
+  await page.getByRole("button", { name: "Sauvegarder", exact: true }).click();
+  await expect(page.getByText(/Sauvegarde lancée/)).toBeVisible();
+  expect([poste.repaired, poste.saved]).toEqual([1, 1]);
+
+  const rappels = page.getByRole("switch", { name: /Prévenir avant une échéance/ });
+  await rappels.click();
+  await expect(rappels).not.toBeChecked();
+  const demarrage = page.getByRole("switch", { name: /Ouvrir avec Windows/ });
+  await demarrage.click();
+  await expect(page.getByText(/Windows a refusé ce changement/)).toBeVisible();
+  await expect(demarrage).toBeChecked(); // un refus ne laisse jamais croire que c'est fait
+  await expect(page.getByText("Mot de passe", { exact: true })).toHaveCount(0); // la session Windows en tient lieu
+});

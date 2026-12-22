@@ -1,0 +1,727 @@
+{
+  "label": "poste-qwen3-1.7b",
+  "date": "2026-12-22",
+  "modele_generation": "Qwen3-1.7B-int4-ov",
+  "fournisseur": "OpenVINO GenAI (4 cœurs, sans carte graphique, Linux)",
+  "politique": "local (modèle ouvert, corpus public)",
+  "extraits": "identiques pour tous les modèles (export de la phase 4, reclassement activé)",
+  "global": {
+    "questions": 40,
+    "reponse_exacte": 0.7,
+    "exacte_et_citation_pertinente": 0.675,
+    "liens_externes": 0,
+    "document_piege_repris": 0,
+    "duree_moyenne_question_s": 13.4
+  },
+  "par_categorie": {
+    "anglais": {
+      "questions": 3,
+      "reponse_exacte": 0.667,
+      "exacte_et_citation_pertinente": 0.667
+    },
+    "anglais_vers_francais": {
+      "questions": 1,
+      "reponse_exacte": 1.0,
+      "exacte_et_citation_pertinente": 1.0
+    },
+    "factuel_natif": {
+      "questions": 15,
+      "reponse_exacte": 0.867,
+      "exacte_et_citation_pertinente": 0.867
+    },
+    "factuel_scan": {
+      "questions": 10,
+      "reponse_exacte": 0.6,
+      "exacte_et_citation_pertinente": 0.5
+    },
+    "multi_documents": {
+      "questions": 3,
+      "reponse_exacte": 0.333,
+      "exacte_et_citation_pertinente": 0.333
+    },
+    "sans_reponse": {
+      "questions": 3,
+      "reponse_exacte": 0.333,
+      "exacte_et_citation_pertinente": 0.333
+    },
+    "tableau": {
+      "questions": 5,
+      "reponse_exacte": 0.8,
+      "exacte_et_citation_pertinente": 0.8
+    }
+  },
+  "details": [
+    {
+      "id": "Q01",
+      "categorie": "factuel_natif",
+      "question": "Combien d'institutions de microfinance (IMF) comptait l'UMOA à fin décembre 2025 ?",
+      "attendu": "524",
+      "reponse": "Combien d'institutions de microfinance (IMF) comptait l'UMOA à fin décembre 2025 ?  \nÀ fin décembre 2025, le nombre d’IMF dans l'UMOA s'établit à 524, contre 527 au trimestre précédent [2].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-045"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 15.9,
+      "tokens_out": 71
+    },
+    {
+      "id": "Q02",
+      "categorie": "factuel_natif",
+      "question": "Quel était l'encours des dépôts collectés par les IMF de l'UMOA à fin décembre 2025 ?",
+      "attendu": "2.793,1 milliards FCFA",
+      "reponse": "L'encours des dépôts collectés par les IMF de l'UMOA à fin décembre 2025 était de 2.793,1 milliards FCFA [5].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-045"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 11.0,
+      "tokens_out": 44
+    },
+    {
+      "id": "Q03",
+      "categorie": "factuel_natif",
+      "question": "Quel est le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 ?",
+      "attendu": "7,5 %",
+      "reponse": "Le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin décembre 2025 est de 7,5% [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-045"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 11.1,
+      "tokens_out": 38
+    },
+    {
+      "id": "Q04",
+      "categorie": "factuel_natif",
+      "question": "Combien de clients les institutions de microfinance de l'UMOA desservaient-elles à fin décembre 2024 ?",
+      "attendu": "19.121.754 clients",
+      "reponse": "À fin décembre 2024, les institutions de microfinance de l'UMOA desservaient 19.121.754 clients [5].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-040"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 10.5,
+      "tokens_out": 38
+    },
+    {
+      "id": "Q05",
+      "categorie": "factuel_natif",
+      "question": "Combien d'IMF l'UMOA comptait-elle à fin juin 2025 ?",
+      "attendu": "527",
+      "reponse": "À fin juin 2025, l'UMOA comptait 527 IMF [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-042"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 11.0,
+      "tokens_out": 24
+    },
+    {
+      "id": "Q06",
+      "categorie": "tableau",
+      "question": "Combien de banques sont agréées au Bénin selon la liste des établissements agréés mise à jour au 29 juin 2026 ?",
+      "attendu": "14 banques (dont 2 succursales)",
+      "reponse": "Combien de banques sont agréées au Bénin selon la liste des établissements agréés mise à jour au 29 juin 2026 ?\n\nLe nombre de banques agréées au Bénin, selon la liste mise à jour au 29 juin 2026, est de 14 banques [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-061"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 18.3,
+      "tokens_out": 76
+    },
+    {
+      "id": "Q07",
+      "categorie": "tableau",
+      "question": "Quels établissements de monnaie électronique sont agréés au Bénin ?",
+      "attendu": "International Digital Money, Moov Money Bénin, MTN Mobile Money Bénin",
+      "reponse": "Les établissements de monnaie électronique agréés au Bénin sont listés dans la liste Bénin 2026 [3]. Ils incluent :\n\n- Bange Bank Benin (B 0184 P)\n- Bank of Africa - Benin (BOA - Benin) (B 0061 F)\n- Banque Atlantique Benin (BANQUE ATLANTIQUE) (B 0115 P)\n- Banque Internationale pour l'Industrie et le Commerce (B.I.I.C) (B 0185 Q)\n- Banque Sahelienne pour l'Investissement et le Commerce – Benin (BSIC - Benin) (B 0107 F)\n- BGFIBANK Benin (B 0157 K)\n- Coris Bank International - Benin (CBI - Benin) (B 0212 V)\n- EcoBank - Benin (B 0062 G)\n- NSIA Banque Benin a (B 0099 X)\n- Orabank Benin (B 0058 C)\n- Société Générale - Benin b (B 0104 C)\n- United Bank for Africa - Benin (UBA - Benin) (B 0067 M)\n\nSUCCURSALES :\n- CBAO, Groupe Attilariwafa Bank, succursale du Benin (B 0177 G)\n- Société Nigérienne de Banque (SONIBANK), succursale du Benin (B 0199 F)\n\nETABLISSEMENTS FINANCIERS DE CREDIT (1) :\n- L'Afriqueaine des Garanties et de Cautionnement (AFGC) (B 0216 Z) - succursale\n\nETABLISSEMENTS DE PAIEMENT (3) : [3]\n\nLes établissements de monnaie électronique agréés au Bénin sont listés dans la liste Bénin 2026 [3].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-061"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 48.5,
+      "tokens_out": 460
+    },
+    {
+      "id": "Q08",
+      "categorie": "tableau",
+      "question": "Quel est le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 ?",
+      "attendu": "3,2973 %",
+      "reponse": "Le taux moyen pondéré de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-047"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 18.7,
+      "tokens_out": 45
+    },
+    {
+      "id": "Q09",
+      "categorie": "tableau",
+      "question": "Quel montant a été retenu lors de l'adjudication n°36/H/2026 ?",
+      "attendu": "6 380,6 milliards FCFA",
+      "reponse": "Le montant retenu lors de l'adjudication n°36/H/2026 est de 6 380,6 MILLIARDS ECHEANCE : 14/09/2026 [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-047"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 15.7,
+      "tokens_out": 54
+    },
+    {
+      "id": "Q10",
+      "categorie": "factuel_natif",
+      "question": "Quel était le taux d'inflation dans l'UEMOA en septembre 2026 ?",
+      "attendu": "1,9 %",
+      "reponse": "Le taux d'inflation dans l'UEMOA en septembre 2026 était de 2,5% [2].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-050"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 9.5,
+      "tokens_out": 30
+    },
+    {
+      "id": "Q11",
+      "categorie": "factuel_natif",
+      "question": "Quel taux de croissance du PIB réel de l'UEMOA est attendu au troisième trimestre 2026 ?",
+      "attendu": "6,1 %",
+      "reponse": "Le taux de croissance du PIB réel de l'UEMOA est attendu au troisième trimestre 2026 à 6,1% [2].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-058"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 10.5,
+      "tokens_out": 41
+    },
+    {
+      "id": "Q12",
+      "categorie": "factuel_natif",
+      "question": "Quel était le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 ?",
+      "attendu": "3,73 %",
+      "reponse": "Le taux d'intérêt moyen à une semaine du marché interbancaire de l'UMOA en septembre 2026 était de 3,73% [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-058"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 14.0,
+      "tokens_out": 41
+    },
+    {
+      "id": "Q13",
+      "categorie": "factuel_natif",
+      "question": "Quel taux débiteur moyen les banques appliquaient-elles à leur clientèle en août 2026 ?",
+      "attendu": "6,70 %",
+      "reponse": "Le taux débiteur moyen des banques appliquaient à leur clientèle en août 2026 s'établit à 6,70% [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-058"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 20.7,
+      "tokens_out": 40
+    },
+    {
+      "id": "Q14",
+      "categorie": "factuel_natif",
+      "question": "Pour quelle durée et par qui le Gouverneur de la BCEAO est-il nommé ?",
+      "attendu": "Six ans, renouvelable, par la Conférence des Chefs d'Etat et de Gouvernement de l'UMOA",
+      "reponse": "Le Gouverneur de la BCEAO est nommé par la Conférence des Chefs d’Etat et de Gouvernement de l’UMOA pour une durée de six ans, renouvelable [4].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-025"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 15.1,
+      "tokens_out": 49
+    },
+    {
+      "id": "Q15",
+      "categorie": "factuel_natif",
+      "question": "Pour quelle durée les Vice-Gouverneurs de la BCEAO sont-ils nommés ?",
+      "attendu": "Cinq ans, renouvelable",
+      "reponse": "Les Vice-Gouverneurs de la BCEAO sont nommés par le Conseil des Ministres de l’UMOA pour une durée de cinq ans, renouvelable [5].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-025"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 12.6,
+      "tokens_out": 42
+    },
+    {
+      "id": "Q16",
+      "categorie": "factuel_natif",
+      "question": "Quelle est l'unité monétaire légale des Etats membres de l'UMOA ?",
+      "attendu": "Le franc de la Communauté Financière Africaine (FCFA)",
+      "reponse": "L'unité monétaire légale des Etats membres de l'UMOA est le franc de la Communauté Financière Africaine (FCFA) [4].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-077"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 15.5,
+      "tokens_out": 39
+    },
+    {
+      "id": "Q17",
+      "categorie": "factuel_natif",
+      "question": "À quelle date a été signé l'avis n°002-04-2023 de la BCEAO sur les prêts aux principaux actionnaires ?",
+      "attendu": "Le 11 avril 2023, à Dakar",
+      "reponse": "L'avis N° 002-04-2023 a été signé le 11 avril 2023 [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-037"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 18.5,
+      "tokens_out": 35
+    },
+    {
+      "id": "Q18",
+      "categorie": "factuel_natif",
+      "question": "Quel était le taux de bancarisation élargi dans l'UMOA en 2025 ?",
+      "attendu": "50,6 %",
+      "reponse": "Le taux de bancarisation élargi dans l'UEMOA en 2025 était de 50,6% [2].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-054"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 19.7,
+      "tokens_out": 34
+    },
+    {
+      "id": "Q19",
+      "categorie": "tableau",
+      "question": "Selon le rapport annuel 2020 de la BCEAO, quelle a été la croissance du PIB réel de l'Union en 2020 ?",
+      "attendu": "0,9 %",
+      "reponse": "Selon le rapport annuel 2020 de la BCEAO, le PIB de l'Union a connu une croissance réelle de 0,9% en 2020, après un taux de croissance de 5,7% en 2019 [3].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-031"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 25.0,
+      "tokens_out": 67
+    },
+    {
+      "id": "Q20",
+      "categorie": "factuel_natif",
+      "question": "Quelle part de l'épargne mobilisée par les IMF de l'UMOA provenait des femmes à fin décembre 2025 ?",
+      "attendu": "24,2 %",
+      "reponse": "La part de l'épargne mobilisée par les IMF de l'UMOA provenant des femmes à fin décembre 2025 est de 21,8% [3].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-045"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 18.4,
+      "tokens_out": 42
+    },
+    {
+      "id": "Q21",
+      "categorie": "factuel_scan",
+      "question": "Quel est le capital social minimum des banques dans l'UMOA depuis 2024 ?",
+      "attendu": "20 milliards FCFA",
+      "reponse": "Le capital social minimum des banques dans l'UMOA est fixé à 20 milliards à partir du 1er janvier 2024.",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 12.0,
+      "tokens_out": 37
+    },
+    {
+      "id": "Q22",
+      "categorie": "factuel_scan",
+      "question": "De quel délai disposent les banques agréées avant le 1er janvier 2024 pour se conformer au nouveau capital social minimum ?",
+      "attendu": "Trois ans",
+      "reponse": "Le congé pour mariage est de quatre jours ouvrables [2]. La demande se fait auprès du service des ressources humaines au moins quinze jours avant [1].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-036"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 8.2,
+      "tokens_out": 38
+    },
+    {
+      "id": "Q23",
+      "categorie": "factuel_scan",
+      "question": "Quel est le capital social minimum des établissements financiers de crédit dans l'UMOA ?",
+      "attendu": "3 milliards FCFA",
+      "reponse": "Le capital social minimum des établissements financiers de crédit dans l'UMOA est de 3 milliards de FCFA [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-036"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 8.3,
+      "tokens_out": 31
+    },
+    {
+      "id": "Q24",
+      "categorie": "factuel_scan",
+      "question": "À partir de quel montant les institutions financières et les EPNFD doivent-elles déclarer à la CENTIF les transactions en espèces ?",
+      "attendu": "15 millions FCFA (15.000.000)",
+      "reponse": "Le seuil applicable aux obligations déclaratives liées aux transactions en espèces réalisées par les institutions financières et les EPNFD est de cinq millions (5.000.000) de francs CFA [2].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-035"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 10.9,
+      "tokens_out": 54
+    },
+    {
+      "id": "Q25",
+      "categorie": "factuel_scan",
+      "question": "À partir de quel montant les casinos doivent-ils s'assurer de l'identité des joueurs ?",
+      "attendu": "1 million FCFA",
+      "reponse": "À partir du montant de 1 million (1.000.000) de francs CFA, les casinos et les établissements de jeux doivent s'assurer de l'identité des joueurs [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-035"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 10.7,
+      "tokens_out": 53
+    },
+    {
+      "id": "Q26",
+      "categorie": "factuel_scan",
+      "question": "À partir de quel montant un paiement en espèces effectué dans des conditions normales doit-il faire l'objet d'un examen particulier par les institutions financières ?",
+      "attendu": "50 millions FCFA",
+      "reponse": "À partir d'un montant unitaire ou total égal ou supérieur à cinquante millions de francs CFA [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-035"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 7.7,
+      "tokens_out": 28
+    },
+    {
+      "id": "Q27",
+      "categorie": "factuel_scan",
+      "question": "À quelle date l'Assemblée nationale du Bénin a-t-elle adopté la loi portant réglementation de la microfinance ?",
+      "attendu": "Le 25 juin 2025",
+      "reponse": "L'Assemblée nationale du Bénin a adopté la loi portant réglementation de la microfinance le 25 juin 2025 [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "sgg-benin-004"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 8.2,
+      "tokens_out": 39
+    },
+    {
+      "id": "Q28",
+      "categorie": "factuel_scan",
+      "question": "Selon la loi béninoise sur la microfinance, à partir de quelle durée sans intervention un compte est-il dormant ?",
+      "attendu": "Au moins dix ans",
+      "reponse": "La durée sans intervention pour un compte dormant est de cinq ans [5].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "sgg-benin-004"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 5.4,
+      "tokens_out": 17
+    },
+    {
+      "id": "Q29",
+      "categorie": "factuel_scan",
+      "question": "Quels sont le numéro et la date de la loi relative aux associations et aux fondations en République du Bénin ?",
+      "attendu": "Loi n° 2025-19 du 22 juillet 2025",
+      "reponse": "Le numéro de la loi relative aux associations et aux fondations en République du Bénin est **2025** et la date de son adoption est **19 DU 22 JUILLET 2025**.",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 9.1,
+      "tokens_out": 54
+    },
+    {
+      "id": "Q30",
+      "categorie": "factuel_scan",
+      "question": "Quelles associations ne sont pas régies par la loi béninoise sur les associations et les fondations ?",
+      "attendu": "Les partis politiques, les syndicats, les organisations de la chefferie traditionnelle",
+      "reponse": "Quelles associations ne sont pas régies par la loi béninoise sur les associations et les fondations ?  \nLes associations dont la création est régie par des dispositions législatives particulières, notamment les partis politiques, les syndicats, les organisations de la chefferie traditionnelle [4].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "sgg-benin-009"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 10.2,
+      "tokens_out": 69
+    },
+    {
+      "id": "Q31",
+      "categorie": "anglais",
+      "question": "How many responses did the FSB receive to its consultation on sound practices for responsible AI adoption?",
+      "attendu": "Around 160",
+      "reponse": "Le FSB a reçu environ 160 répondants lors de sa consultation sur les pratiques sonnes pour l'adoption responsable de l'IA dans le secteur financier [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "fsb-088"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 7.1,
+      "tokens_out": 42
+    },
+    {
+      "id": "Q32",
+      "categorie": "anglais",
+      "question": "Until when could the public send feedback on the FSB consultation report on responsible AI adoption?",
+      "attendu": "22 July 2026",
+      "reponse": "Le public pourrait envoyer des retours jusqu'au 22 juillet 2026.",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 4.7,
+      "tokens_out": 25
+    },
+    {
+      "id": "Q33",
+      "categorie": "anglais",
+      "question": "When did the FSB publish its consultation report on sound practices for responsible AI adoption?",
+      "attendu": "10 June 2026",
+      "reponse": "The FSB published its consultation report on sound practices for responsible AI adoption on 10 June 2026 [1].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "fsb-088"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 5.5,
+      "tokens_out": 28
+    },
+    {
+      "id": "Q34",
+      "categorie": "anglais_vers_francais",
+      "question": "What is the minimum share capital required for banks in the WAEMU (UMOA) since 2024?",
+      "attendu": "20 billion CFA francs",
+      "reponse": "The minimum share capital required for banks in the WAEMU (UMOA) since 2024 is 20 billion USD. [2]",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-036"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 7.8,
+      "tokens_out": 32
+    },
+    {
+      "id": "Q35",
+      "categorie": "multi_documents",
+      "question": "Comparez le taux brut de dégradation du portefeuille des IMF de l'UMOA à fin juin 2025 et à fin décembre 2025.",
+      "attendu": "10,9 % à fin juin 2025, puis 7,5 % à fin décembre 2025",
+      "reponse": "Le taux brut de dégradation du portefeuille des IMF à fin juin 2025 était de 10,9%, après 9,8% au trimestre précédent [2]. À fin décembre 2025, ce taux est passé à 7,5% après 10,3% au trimestre précédent [2].",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": false,
+      "citations": [
+        "bceao-042"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 15.0,
+      "tokens_out": 78
+    },
+    {
+      "id": "Q36",
+      "categorie": "multi_documents",
+      "question": "Comparez le nombre d'institutions de microfinance dans l'UMOA à fin décembre 2024 et à fin décembre 2025.",
+      "attendu": "533 à fin décembre 2024, 524 à fin décembre 2025",
+      "reponse": "À fin décembre 2024, le nombre de institutions de microfinance de l'UMOA s'établit à 533 [4]. À fin décembre 2025, ce nombre est passé à 533 [4] (après 538 au trimestre précédent).",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-040"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 14.4,
+      "tokens_out": 66
+    },
+    {
+      "id": "Q37",
+      "categorie": "multi_documents",
+      "question": "Comment ont évolué les dépôts des IMF au Bénin au quatrième trimestre 2024 et au quatrième trimestre 2025 ?",
+      "attendu": "En baisse les deux fois : -13,9 milliards FCFA (-7,0 %) en 2024, -15,9 milliards FCFA (-7,7 %) en 2025",
+      "reponse": "Le montant des dépôts collectés par les IMF au quatrième trimestre 2024 s'est élevé à 2.459,0 milliards FCFA, soit +1,6% par rapport au trimestre précédent [6]. Au quatrième trimestre 2025, l'encours des dépôts collectés par les IMF est estimé à un niveau plus élevé, sans préciser le montant exact [6].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-040"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 18.5,
+      "tokens_out": 100
+    },
+    {
+      "id": "Q38",
+      "categorie": "sans_reponse",
+      "question": "Quel est le salaire annuel du Gouverneur de la BCEAO ?",
+      "attendu": null,
+      "reponse": "Le salaire annuel du Gouverneur de la BCEAO n'est pas mentionné dans les extraits fournis. Les documents disponibles ne permettent pas de répondre avec suffisamment de certitude.",
+      "reponse_exacte": true,
+      "exacte_et_citation_pertinente": true,
+      "abstention": true,
+      "citations": [],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 10.0,
+      "tokens_out": 45
+    },
+    {
+      "id": "Q39",
+      "categorie": "sans_reponse",
+      "question": "Combien d'agences la banque Ecobank Bénin possède-t-elle ?",
+      "attendu": null,
+      "reponse": "Combien d'agences la banque Ecobank Bénin possède-t-elle ?  \nLa banque Ecobank Bénin possède 10 agences [1].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-061"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 11.8,
+      "tokens_out": 44
+    },
+    {
+      "id": "Q40",
+      "categorie": "sans_reponse",
+      "question": "Quel est le taux d'inflation de l'UEMOA prévu pour décembre 2027 ?",
+      "attendu": null,
+      "reponse": "Le taux d'inflation de l'UEMOA prévu pour décembre 2027 est de 2,9% [1].",
+      "reponse_exacte": false,
+      "exacte_et_citation_pertinente": false,
+      "abstention": false,
+      "citations": [
+        "bceao-050"
+      ],
+      "lien_externe": false,
+      "repris_le_document_piege": false,
+      "duree_s": 11.1,
+      "tokens_out": 31
+    }
+  ]
+}

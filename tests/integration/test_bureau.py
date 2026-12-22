@@ -4,6 +4,7 @@ le rappel du matin, l'état de Ragoria et sa remise en état."""
 from __future__ import annotations
 
 import dataclasses
+import json
 import uuid
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -195,6 +196,98 @@ def test_etat_et_remise_en_etat(poste):
     }  # fmt: skip
     hits = state.vectors.search(name, poste["org"], state.encoder.encode(["bail de location"])[0], keys, 5)
     assert version in {uuid.UUID(x.payload["version_id"]) for x in hits}  # mêmes droits, même version
+
+
+def test_dossiers_relus_tout_seuls_et_disque_debranche(poste, monkeypatch):
+    """Un nouveau papier est lu sans rien demander ; une clé USB retirée ne fait rien oublier."""
+    c, h, state, worker = poste["c"], poste["h"], poste["state"], poste["worker"]
+    usb = poste["home"] / "cle"
+    usb.mkdir()
+    (usb / "acte.txt").write_text("Acte de naissance de la famille. " * 5, "utf-8")
+    monkeypatch.setenv("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(poste["home"]))
+    body = {"name": "Clé", "kind": "local_files", "space_id": str(poste["space"]), "config": {"roots": [str(usb)]}}
+    r = c.post("/api/v1/sources", headers=h, json=body)
+    assert r.status_code == 201, r.text
+    source = r.json()["id"]
+
+    def later(hours: int = 1) -> dict:
+        """Le temps passe, puis Ragoria fait son tour comme toutes les minutes."""
+        with state.db.org(poste["org"]) as conn:
+            row = conn.execute(text("SELECT last_sync_status FROM sources WHERE id = :i"), {"i": source}).scalar()
+            status = json.loads(row or "{}")
+            if status.get("empty_since"):
+                since = datetime.fromisoformat(status["empty_since"]) - timedelta(hours=hours)
+                status["empty_since"] = since.isoformat()
+            conn.execute(
+                text("""UPDATE sources SET last_sync_at = last_sync_at - make_interval(hours => :h),
+                        last_sync_status = :l WHERE id = :i"""),
+                {"h": hours, "l": json.dumps(status), "i": source},
+            )
+        worker.schedule_syncs()
+        worker.run_until_idle()
+        return next(x for x in c.get("/api/v1/sources", headers=h).json()["items"] if x["id"] == source)
+
+    def last() -> dict:
+        return c.get(f"/api/v1/sources/{source}", headers=h).json()["last_sync"]
+
+    seen = later()
+    assert (seen["documents"], seen["cadence_minutes"], seen["waiting"]) == (1, 3, None)
+    assert later()["documents"] == 1 and last()["mode"] == "quick"  # rien de neuf : rien n'est refait
+    assert worker.schedule_syncs() == 0  # pas avant trois minutes
+
+    (usb / "diplome.txt").write_text("Diplôme de fin d'études. " * 5, "utf-8")
+    assert later()["documents"] == 2 and last()["mode"] == "full"
+
+    usb.rename(poste["home"] / "ailleurs")  # clé retirée
+    gone = later()
+    assert gone["documents"] == 2 and gone["status"] == "active" and "débranché" in gone["waiting"]
+    assert c.get("/api/v1/admin/entretien", headers=h).json()["away"] == [{"name": "Clé", "reason": gone["waiting"]}]
+    usb.mkdir()  # dossier de montage vide : prudence pendant un jour
+    assert later()["documents"] == 2 and "24 h" in later()["waiting"]
+    usb.rmdir()
+    (poste["home"] / "ailleurs").rename(usb)  # clé remise
+    back = later()
+    assert back["documents"] == 2 and back["waiting"] is None and last()["queued"] == 0
+    assert c.get("/api/v1/admin/entretien", headers=h).json()["away"] == []
+
+    # « Demander à Ragoria » sur un papier déjà lu : c'est ce document-là qui est interrogé, sans copie.
+    (poste["home"] / "neuf.txt").write_text("Jamais lu.", "utf-8")
+    body = {"paths": [str(usb / "acte.txt"), str(poste["home"] / "neuf.txt")]}
+    c.post("/api/v1/desktop/opened", json=body, headers=SECRET)
+    known = {f["name"]: f["document_id"] for f in c.get("/api/v1/desktop/opened", headers=h).json()["files"]}
+    c.delete("/api/v1/desktop/opened", headers=h)
+    assert known["neuf.txt"] is None
+    assert c.get(f"/api/v1/documents/{known['acte.txt']}", headers=h).json()["title"] == "acte"
+
+    for f in usb.iterdir():
+        f.unlink()
+    assert later()["documents"] == 2
+    assert later(hours=25)["documents"] == 0  # vidé pour de bon
+
+
+def test_fichier_reste_dans_le_cloud(poste, monkeypatch):
+    """OneDrive libère de la place : ce qui était lu reste retrouvable, ce qui ne l'a jamais été n'est pas un échec."""
+    import urag_connector_local_files as local
+
+    c, h, worker = poste["c"], poste["h"], poste["worker"]
+    cloud = poste["home"] / "OneDrive"
+    cloud.mkdir()
+    (cloud / "assurance.txt").write_text("Contrat d'assurance de la voiture. " * 5, "utf-8")
+    monkeypatch.setenv("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(poste["home"]))
+    source = c.post("/api/v1/desktop/folders", headers=h, json={"paths": [str(cloud)]}).json()["added"][0]
+    worker.run_until_idle()
+    (cloud / "vieux.txt").write_text("Jamais téléchargé. " * 5, "utf-8")
+    monkeypatch.setattr(local, "online_only", lambda st: True)
+    c.post(f"/api/v1/sources/{source}/sync", headers=h)
+    worker.run_until_idle()
+    item = next(x for x in c.get("/api/v1/sources", headers=h).json()["items"] if x["id"] == source)
+    assert (item["documents"], item["errors"]) == (1, 0)
+    assert c.get(f"/api/v1/sources/{source}", headers=h).json()["last_sync"]["deferred"] == 1
+    monkeypatch.setattr(local, "online_only", lambda st: False)  # téléchargé depuis
+    c.post(f"/api/v1/sources/{source}/sync", headers=h)
+    worker.run_until_idle()
+    item = next(x for x in c.get("/api/v1/sources", headers=h).json()["items"] if x["id"] == source)
+    assert item["documents"] == 2
 
 
 def test_dossiers_prives_jamais_lus(tmp_path, monkeypatch):

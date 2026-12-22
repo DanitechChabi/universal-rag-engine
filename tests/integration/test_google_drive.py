@@ -247,7 +247,7 @@ def test_synchronisation_planifiee(env, database):
             )
         env["worker"].schedule_syncs()
         env["worker"].schedule_syncs()  # pas de doublon
-        assert queued() == ["auto"]
+        assert queued() == ["quick"]  # une source incrémentale ne relit que les changements
         with admin.begin() as conn:
             conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": str(drive)})
             conn.execute(

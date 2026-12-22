@@ -170,7 +170,7 @@ def test_aucune_panne_ne_perd_rien(tmp_path):
         f.write_bytes(b"\0" * 40)
     r = Ragoria(data, papers)
     assert r.last["event"] == "ready", r.events
-    assert any("reconstruit" in e.get("message", "") for e in r.events)
+    assert any("remet la recherche en état" in e.get("message", "") for e in r.events)
     r.health(documents=3, lost=0, pending=0)
     assert list(data.glob("qdrant-abime-*"))
     r.close()

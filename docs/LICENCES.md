@@ -60,6 +60,7 @@ Licences lues sur les fiches Hugging Face (novembre 2026) :
 | BAAI/bge-m3 (export ONNX `Xenova/bge-m3`) | encodage | MIT (export : MIT déclarée) | — |
 | BAAI/bge-reranker-v2-m3 (export ONNX `onnx-community/bge-reranker-v2-m3-ONNX`) | reclassement | Apache-2.0 (modèle d'origine) | **l'export ne déclare pas de licence** : œuvre dérivée d'un modèle Apache-2.0, à livrer avec la licence et la mention de BAAI. Plus sûr : produire notre propre export depuis le modèle d'origine (action ci-dessous) |
 | Qwen2.5-14B-Instruct, 7B, 1.5B | génération (ADR-0024 ; 1.5B en développement) | Apache-2.0 | — |
+| Qwen3-1.7B et Qwen3-4B (versions OpenVINO int4, organisation OpenVINO sur Hugging Face) | IA de cet ordinateur (ADR-0094) | Apache-2.0 | téléchargés à la demande, révisions et empreintes figées |
 | Qwen2.5-3B-Instruct | — | **licence propre (« other »)** | **à ne pas proposer** sans lecture de ses conditions |
 | Llama, Gemma et autres | au choix du client | conditions propres à chaque éditeur | à vérifier avant toute recommandation ; jamais livrés par défaut |
 
@@ -103,7 +104,8 @@ Rien sous AGPL ni SSPL. Ces mentions figurent dans l'écran « À propos » de l
    PostgreSQL 16 (binaires EDB, PostgreSQL License, permissive), Qdrant (Apache-2.0), Python
    autonome (python-build-standalone, PSF-2.0 et licences des bibliothèques jointes), Tauri et
    ses greffons officiels (MIT ou Apache-2.0), WebView2 (composant Windows, installé par le
-   programme d'amorçage de Microsoft). Aucun composant AGPL/SSPL. Les textes de licence de
+   programme d'amorçage de Microsoft). IA de cet ordinateur : `openvino`, `openvino-genai`, `openvino-tokenizers` et
+   `openvino-telemetry` (Apache-2.0 d'après leurs métadonnées). Aucun composant AGPL/SSPL. Les textes de licence de
    `pgsql/share` et de Python sont livrés tels quels dans l'installateur.
 4. Licence de notre propre logiciel et contrat de licence client : à décider par le porteur du
    projet (hors de ce document).

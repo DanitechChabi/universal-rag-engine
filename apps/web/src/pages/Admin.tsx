@@ -8,7 +8,8 @@ import { api, del, post, put } from "../api";
 import { useAuth } from "../auth";
 import { formatDate, Status, Why } from "../components/ui";
 import { IconFolder, SPACE_ICONS } from "../components/icons";
-import { isDesktop } from "../desktop";
+import { HealthCard } from "../components/HealthCard";
+import { desktop as pc, isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AdminAI } from "./AdminAI";
 import { EnterpriseSso, ScimCard, type OidcProvider } from "../components/Enterprise";
@@ -892,7 +893,7 @@ function Backups() {
   const request = useMutation({
     mutationFn: () => post("/admin/backup"),
     onSuccess: () => {
-      notice.ok(m.backupRequested);
+      notice.ok(isDesktop() ? m.backupRequestedPc : m.backupRequested);
       void qc.invalidateQueries({ queryKey: ["backups"] });
     },
     onError: notice.error,
@@ -901,10 +902,17 @@ function Backups() {
   return (
     <>
       <div className="page-head">
-        <p className="muted small">{m.backupsIntro}</p>
-        <button className="btn btn-primary" type="button" disabled={busy || request.isPending} onClick={() => request.mutate()}>
-          {m.backupNow}
-        </button>
+        <p className="muted small">{isDesktop() ? m.backupsIntroPc : m.backupsIntro}</p>
+        <div className="row-actions">
+          {isDesktop() && (
+            <button className="btn" type="button" onClick={() => void pc.openDataDir()}>
+              {m.backupFolder}
+            </button>
+          )}
+          <button className="btn btn-primary" type="button" disabled={busy || request.isPending} onClick={() => request.mutate()}>
+            {m.backupNow}
+          </button>
+        </div>
       </div>
       {notice.view}
       <div id="reglage-sauvegardes" className="card table-wrap">
@@ -1622,6 +1630,7 @@ function Jobs() {
   return (
     <>
     {notice.view}
+    <HealthCard />
     <div id="reglage-activite" className="card table-wrap">
       <table className="table">
         <thead>

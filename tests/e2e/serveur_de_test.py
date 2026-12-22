@@ -312,10 +312,6 @@ def main() -> int:
         secrets=SecretBox(secrets.token_bytes(32)),  # clé maîtresse jetable (démonstration)
     )
     state.oauth_transport = fake_directory_transport()
-    # IA de cet ordinateur (ADR-0094) : vrai gestionnaire, faux modèle, dans une organisation à part (« poste »)
-    # pour que les autres essais gardent leur modèle de démonstration.
-    poste = cli.bootstrap(admin_db, "Mon ordinateur", f"poste-{sfx}", f"poste.{sfx}", password, "Mariam Kone")
-    state.local_ai = fake_local_ai(work, admin_db, poste["org_id"], state)
     # Microsoft 365 (ADR-0066) : faux Microsoft Graph, rien ne sort vers Microsoft.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "microsoft365"))
     import urag_connector_microsoft365 as m365
@@ -389,6 +385,16 @@ def main() -> int:
     webdav.TRANSPORT = nextcloud.transport()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
+
+    @app.post("/demo-poste")
+    def demo_poste() -> dict:
+        """IA de cet ordinateur (ADR-0094) : vrai gestionnaire, faux modèle, dans une organisation à part pour que les
+        autres essais gardent leur modèle. Créée à la demande : l'écran de connexion n'affiche le nom de
+        l'organisation, ses connexions externes et ses courriels que s'il n'y en a qu'une."""
+        if state.local_ai is None:
+            poste = cli.bootstrap(admin_db, "Mon ordinateur", f"poste-{sfx}", f"poste.{sfx}", password, "Mariam Kone")
+            state.local_ai = fake_local_ai(work, admin_db, poste["org_id"], state)
+        return {"login": f"poste.{sfx}"}
 
     from fastapi.testclient import TestClient
 
@@ -564,7 +570,8 @@ def main() -> int:
 
     def cleanup(*_):
         stop.set()
-        state.local_ai.close()
+        if state.local_ai is not None:
+            state.local_ai.close()
         state.db.dispose()
         with admin.connect() as c:
             c.execute(text(f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{name}'"))

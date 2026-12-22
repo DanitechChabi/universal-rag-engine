@@ -98,3 +98,9 @@ def _refresher(engine: Any, org_id: uuid.UUID, source_id: uuid.UUID) -> Any:
             return new
 
     return run
+
+
+# Sur un ordinateur personnel, les dossiers sont relus tout seuls : un nouveau papier dans Téléchargements doit être
+# retrouvable quelques minutes plus tard, sans que personne n'ait à « synchroniser » (ADR-0095). Une liste
+# identique à la précédente ne coûte qu'un parcours du dossier.
+DESKTOP_SYNC_MINUTES = 3

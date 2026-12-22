@@ -15,25 +15,41 @@ droits d'administrateur. Windows 11 (ou 10 récent), 16 Go de mémoire recommand
 (≈ 1,2 Go depuis huggingface.co, empreintes vérifiées, reprise possible). Une connexion Internet
 est nécessaire ce jour-là seulement. Ensuite tout fonctionne hors ligne.
 
+**Première ouverture : « Où sont vos papiers ? »** Ragoria montre les dossiers habituels qui contiennent des papiers
+(Documents, Téléchargements, Bureau, OneDrive…). Gardez cochés ceux qu'il peut lire, puis « Lire ces dossiers ». Vos
+fichiers ne sont ni déplacés ni modifiés, et chaque nouveau papier est lu tout seul en quelques minutes.
+
 **Au quotidien**
 
 | Fonction | Où |
 |---|---|
+| Interroger un papier depuis l'Explorateur | clic droit → « Demander à Ragoria » (Windows 11 : « Afficher plus d'options ») ; ou « Envoyer vers » → Ragoria ; ou glisser le fichier dans la fenêtre |
+| Faire lire un dossier | clic droit sur le dossier → « Lire ce dossier avec Ragoria » ; ou écran Connecteurs |
+| Poser une question sans chercher la fenêtre | raccourci clavier affiché dans Paramètres → Cet ordinateur |
+| Être prévenu d'une échéance | une notification par jour au plus, à partir de 8 h (trois jours avant, la veille, le jour même) |
+| Savoir si tout va bien, réparer, sauvegarder | Paramètres → Cet ordinateur → « État de Ragoria » |
 | Session ouverte automatiquement (protégée par la session Windows) | à l'ouverture ; bouton « Ouvrir ma session » après déconnexion |
-| Indexer un dossier | Sources → Ajouter un dossier → **Parcourir…** (l'espace « Mes documents » est prêt) |
 | Continuer en arrière-plan | fermer la fenêtre : Ragoria reste dans la zone de notification |
-| Quitter, démarrer avec Windows, dossier des données, journal, mises à jour, redémarrer le service | menu de l'icône de la zone de notification |
-| Version, emplacement des données | Paramètres → Sécurité → Application de bureau |
+| Quitter, démarrer avec Windows, mises à jour ; en cas de souci : redémarrer, journal, dossier des données | menu de l'icône de la zone de notification |
+| Version, emplacement des données | Paramètres → Cet ordinateur → « Pour le dépannage » |
 | Une seule fenêtre | relancer Ragoria ramène la fenêtre existante |
 
-**Modèle de réponse** : Ragoria utilise Ollama s'il est installé sur le poste (ollama.com,
-gratuit), sinon un fournisseur externe configuré dans Administration → IA (désactivé par défaut).
-Sans l'un ni l'autre, la recherche et l'indexation fonctionnent, mais pas la rédaction des
-réponses ; l'assistant l'indique clairement.
+**Qui répond aux questions ?** (Administration → Intelligence artificielle, ADR-0094) : l'IA en ligne d'Archivexa, ou
+**l'IA de cet ordinateur**, à installer une fois (1,2 ou 2,4 Go). Avec cette dernière, rien ne sort et tout marche sans
+Internet, mais les réponses sont moins justes et plus lentes : voir [les mesures](reports/IA-DU-POSTE.md). Si l'IA en
+ligne ne répond pas, celle de l'ordinateur prend la suite.
+
+**Clé USB, disque externe ou partage réseau** : tant qu'il est débranché, ses documents restent dans Ragoria et l'écran
+Connecteurs dit qu'il attend. Un dossier soudain vide garde ses documents vingt-quatre heures.
+
+**OneDrive et autres nuages** : les fichiers qui ne sont pas sur l'ordinateur ne sont pas téléchargés à votre place. Pour
+qu'un dossier soit lu en entier : clic droit → « Toujours conserver sur cet appareil ».
 
 **Données** : `%LOCALAPPDATA%\app.ragoria.desktop\` (base, index, modèles, journaux,
-sauvegardes). Une sauvegarde automatique est faite avant chaque mise à jour du schéma (les 3
-dernières sont gardées dans `backups\`). Les secrets du profil sont chiffrés par Windows (DPAPI) :
+sauvegardes). Une sauvegarde automatique est faite chaque semaine et avant chaque mise à jour (les 3
+dernières sont gardées dans `backups\`). Si la base ne s'ouvre plus, l'écran de démarrage propose de remettre la plus
+récente. **Ces copies restent sur le même disque** : recopiez ce dossier de temps en temps sur une clé USB. Les fichiers
+déposés dans « Mes documents » (`depots\`) n'en font pas partie. Les secrets du profil sont chiffrés par Windows (DPAPI) :
 une copie du dossier n'est lisible que par le même compte Windows. La désinstallation conserve
 les données, sauf si la case « supprimer les données de l'application » est cochée.
 

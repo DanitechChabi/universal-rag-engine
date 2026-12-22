@@ -1,5 +1,5 @@
 // Pièces de « Paramètres » propres au compte : application Android, Drive personnel, fenêtre Windows.
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api, API, del } from "../api";
@@ -7,7 +7,7 @@ import { GoogleMark } from "../components/BrandIcons";
 import { ConnectorLogo } from "../components/Connectors";
 import { formatDate } from "../components/ui";
 import { androidAppInfo, androidBridge, CHANGE_SERVER_URL } from "../android";
-import { desktop, isDesktop } from "../desktop";
+import { desktop, isDesktop, type DesktopInfo, type DesktopOption } from "../desktop";
 import { t } from "../i18n";
 
 const m = t.account;
@@ -157,32 +157,83 @@ export function PersonalDrive() {
   );
 }
 
-/** Fenêtre Ragoria pour Windows : emplacement des données, journal, version (ADR-0033). */
+const OPTIONS: { name: DesktopOption; on: (i: DesktopInfo) => boolean }[] = [
+  { name: "raccourci", on: (i) => i.shortcut },
+  { name: "rappels", on: (i) => i.reminders },
+  { name: "demarrage", on: (i) => i.autostart },
+];
+
+/** Réglages de la fenêtre Windows (ADR-0033, ADR-0095) : chacun s'applique à l'instant, sans bouton « Enregistrer ». */
 export function DesktopCard() {
   const d = t.desktop;
+  const qc = useQueryClient();
   const info = useQuery({ queryKey: ["desktop-info"], queryFn: desktop.info });
+  const [failed, setFailed] = useState<DesktopOption | null>(null);
+  const change = useMutation({
+    mutationFn: ({ name, on }: { name: DesktopOption; on: boolean }) => desktop.setOption(name, on),
+    onMutate: () => setFailed(null),
+    onSuccess: (now) => qc.setQueryData(["desktop-info"], now),
+    onError: (_e, { name }) => setFailed(name),
+  });
+  const i = info.data;
   return (
-    <section className="card card-pad stack" aria-label={d.cardTitle}>
-      <h2>{d.cardTitle}</h2>
-      <p className="small muted">{d.cardIntro}</p>
-      {info.data && (
-        <dl className="detail-grid">
-          <dt>{d.version}</dt>
-          <dd>{info.data.version}</dd>
-          <dt>{d.dataDir}</dt>
-          <dd className="mono">{info.data.data_dir}</dd>
-          <dt>{d.autostart}</dt>
-          <dd>{info.data.autostart ? d.autostartOn : d.autostartOff}</dd>
-        </dl>
+    <section id="reglage-fenetre" className="settings-card" aria-label={d.cardTitle}>
+      <header className="settings-card-head">
+        <h2>{d.cardTitle}</h2>
+        <p className="small muted">{d.cardIntro}</p>
+      </header>
+      {i && (
+        <ul className="pc-options" aria-label={d.optionsLabel}>
+          {OPTIONS.map(({ name, on }) => {
+            const pending = change.isPending && change.variables?.name === name;
+            const checked = pending ? change.variables!.on : on(i);
+            const taken = name === "raccourci" && i.shortcut && !i.shortcut_keys;
+            return (
+              <li key={name}>
+                <label>
+                  <span className="pc-option-text">
+                    <strong>
+                      {d.options[name].title}
+                      {name === "raccourci" && i.shortcut_keys && (
+                        <span className="keys">
+                          {i.shortcut_keys.split(" + ").map((k) => (
+                            <kbd key={k} className="kbd">
+                              {k}
+                            </kbd>
+                          ))}
+                        </span>
+                      )}
+                    </strong>
+                    <span className="small muted">{d.options[name].hint}</span>
+                    {(taken || failed === name) && <span className="small text-danger">{failed === name ? d.optionFailed : d.shortcutTaken}</span>}
+                  </span>
+                  <input type="checkbox" role="switch" checked={checked} disabled={pending} onChange={(e) => change.mutate({ name, on: e.target.checked })} />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
       )}
-      <div className="row-actions start">
-        <button className="btn" type="button" onClick={() => void desktop.openDataDir()}>
-          {d.openData}
-        </button>
-        <button className="btn" type="button" onClick={() => void desktop.openLogs()}>
-          {d.openLogs}
-        </button>
-      </div>
+      <p className="small muted pc-explorer">{d.explorer}</p>
+      <details className="pc-technical">
+        <summary>{d.technical}</summary>
+        {i && (
+          <dl className="detail-grid">
+            <dt>{d.version}</dt>
+            <dd>{i.version}</dd>
+            <dt>{d.dataDir}</dt>
+            <dd className="mono">{i.data_dir}</dd>
+          </dl>
+        )}
+        <div className="row-actions start">
+          <button className="btn small" type="button" onClick={() => void desktop.openDataDir()}>
+            {d.openData}
+          </button>
+          <button className="btn small" type="button" onClick={() => void desktop.openLogs()}>
+            {d.openLogs}
+          </button>
+        </div>
+      </details>
     </section>
   );
 }

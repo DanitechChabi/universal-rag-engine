@@ -31,6 +31,10 @@ class TransientError(ConnectorError):
     """Réseau, délai, serveur occupé : nouvelle tentative avec attente croissante."""
 
 
+class AwayError(TransientError):
+    """Emplacement momentanément absent (clé USB retirée, partage éteint) : rien n'est retiré de l'index."""
+
+
 class NotFoundError(ConnectorError):
     """Document disparu entre la liste et la lecture : traité comme une suppression."""
 
@@ -68,6 +72,8 @@ class SourceDocument:
     metadata: dict[str, JsonValue] = field(default_factory=dict)
     source_metadata: dict[str, JsonValue] = field(default_factory=dict)
     content_hash: str | None = None
+    # Contenu resté chez un service en ligne : gardé s'il est déjà connu, sinon ignoré (jamais téléchargé d'office).
+    deferred: bool = False
 
 
 @dataclass(frozen=True)
@@ -239,6 +245,7 @@ __all__ = [
     "AccessDeniedError",
     "AccessEntry",
     "AuthenticationError",
+    "AwayError",
     "BaseConnector",
     "BrowseItem",
     "Capabilities",

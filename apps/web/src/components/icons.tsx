@@ -11,7 +11,7 @@ import {
   History, Split, Telescope,
   ArrowDown, Ban, CalendarDays, Circle, CircleCheck, ClipboardCheck, Flag, Hourglass, ListTodo, MessageCircle,
   Undo2, WandSparkles, Workflow,
-  AppWindow, Eye, FileCode2, FileSpreadsheet, Presentation, MailOpen, SlidersHorizontal, Volume2, Ellipsis, KeyRound, Plug, Power,
+  AppWindow, Monitor, Eye, FileCode2, FileSpreadsheet, Presentation, MailOpen, SlidersHorizontal, Volume2, Ellipsis, KeyRound, Plug, Power,
 } from "lucide";
 
 type Node = readonly (readonly [string, Record<string, string | number | undefined>])[];
@@ -109,6 +109,7 @@ export const IconShareIos = icon(Share);
 export const IconShare = icon(Share2);
 export const IconPhone = icon(Smartphone);
 export const IconDrive = icon(HardDrive);
+export const IconDesktop = icon(Monitor);
 export const IconLeft = icon(ArrowLeft);
 export const IconRight = icon(ArrowRight);
 export const IconBot = icon(Bot);

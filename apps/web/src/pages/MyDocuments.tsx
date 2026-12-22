@@ -237,13 +237,13 @@ export function MyDocuments() {
   return (
     <div className="page">
       <PageHead title={m.title} intro={m.intro} />
+      <UpcomingDeadlines limit={5} />
       {!d.enabled && d.used === 0 ? (
         <div className="card card-pad">
           <OpenUploads limits={d} />
         </div>
       ) : (
         <>
-          <UpcomingDeadlines limit={5} />
           <section className="card card-pad stack" aria-label={m.title}>
             {notice && (
               <div className={`alert alert-${notice.tone}`} role="status">

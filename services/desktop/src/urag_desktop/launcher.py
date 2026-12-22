@@ -124,7 +124,7 @@ class Launcher:
             (self.data / d).mkdir(parents=True, exist_ok=True)
         if sys.platform != "win32":
             os.chmod(self.data, 0o700)
-        self.progress("profile", "Ouverture du profil local")
+        self.progress("profile", "Ouverture de vos réglages")
         secrets_ = self._profile()
 
         self._start_database(secrets_)
@@ -135,7 +135,8 @@ class Launcher:
         if not self.skip_models:
             self._models()
 
-        self.progress("api", "Chargement des modèles et démarrage du service")
+        self.progress("api", "Derniers préparatifs")
+        self._follow_folders(superuser)
         self._local_ai(superuser)
         self._serve(secrets_)
         if self.bind_port is None:  # poste ; un serveur hébergé a ses propres sauvegardes
@@ -154,9 +155,9 @@ class Launcher:
             self._restore_database(s)
             return
         if not self.pg.initialized:
-            self.progress("database", "Création de la base locale (premier lancement)")
+            self.progress("database", "Préparation de votre espace")
             self.pg.init(s.pg_superuser_password)
-        self.progress("database", "Démarrage de la base de données")
+        self.progress("database", "Ouverture de vos documents")
         if state := self.pg.release(s.pg_superuser_password):
             log.warning("Ragoria ne s'était pas arrêté normalement ; reprise", extra={"etat": state})
         try:
@@ -216,7 +217,7 @@ class Launcher:
         )
 
     def _start_index(self, s: profile.ProfileSecrets) -> None:
-        self.progress("vectors", "Démarrage de l'index")
+        self.progress("vectors", "Démarrage de la recherche")
         self.qdrant = Qdrant(self.resources.qdrant_exe, self.data / "qdrant", s.qdrant_api_key,
                              self.data / "logs" / "qdrant.log")  # fmt: skip
         if self.qdrant.release():
@@ -230,7 +231,7 @@ class Launcher:
             if shutil.disk_usage(self.data).free < DISK_FLOOR:
                 raise OSError(errno.ENOSPC, "disque plein") from None  # rien n'est abîmé : il manque de la place
             log.exception("index illisible : mis de côté, il sera reconstruit à partir du texte en base")
-            self.progress("vectors", "L'index a été abîmé par un arrêt brutal : Ragoria le reconstruit")
+            self.progress("vectors", "L'ordinateur s'est éteint brutalement : Ragoria remet la recherche en état")
             put_aside(self.qdrant.storage, "abime")
             self.qdrant.start()
             self._rebuild = True
@@ -292,9 +293,9 @@ class Launcher:
         current, head = self._revisions(superuser)
         if current != head:
             if current is not None:
-                self.progress("backup", "Sauvegarde avant mise à jour du schéma")
+                self.progress("backup", "Sauvegarde avant la mise à jour")
                 self._backup(s)
-            self.progress("migrate", "Mise à jour du schéma de la base")
+            self.progress("migrate", "Mise à jour de Ragoria")
             self._migrate(superuser)
 
         engine = create_engine(superuser)
@@ -340,6 +341,25 @@ class Launcher:
                 self.progress("online_ai", "IA en ligne activée (essai de 7 jours)")
         except Exception:  # noqa: BLE001 - jamais bloquant pour le démarrage
             log.warning("activation de l'IA en ligne impossible", exc_info=True)
+        finally:
+            engine.dispose()
+
+    def _follow_folders(self, superuser: str) -> None:
+        """Dossiers ajoutés avant que Ragoria sache les relire tout seul : même rythme que les nouveaux."""
+        if self.bind_port is not None:
+            return
+        from sqlalchemy import create_engine, text
+        from urag_core.sources import DESKTOP_SYNC_MINUTES
+
+        engine = create_engine(superuser)
+        try:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("""UPDATE sources
+                            SET config = config || jsonb_build_object('sync_minutes', CAST(:m AS integer))
+                            WHERE kind = 'local_files' AND NOT config ? 'sync_minutes'"""),
+                    {"m": DESKTOP_SYNC_MINUTES},
+                )
         finally:
             engine.dispose()
 
@@ -413,7 +433,7 @@ class Launcher:
         dest = self.data / "models"
         if not models.missing(dest):
             return
-        self.progress("models", "Téléchargement des modèles d'analyse (premier lancement, ≈ 1,2 Go)", 0)
+        self.progress("models", "Téléchargement de ce qui sert à lire vos documents (environ 1,2 Go)", 0)
         last = [0.0]
 
         def step(done: int, total: int, name: str) -> None:
@@ -427,10 +447,10 @@ class Launcher:
         except OSError as e:
             if e.errno == errno.ENOSPC:
                 raise RuntimeError(
-                    "Espace disque insuffisant pour les modèles d'analyse (≈ 1,2 Go nécessaires). "
+                    "Il n'y a plus assez de place sur le disque : Ragoria a besoin d'environ 1,2 Go. "
                     "Libérez de la place puis réessayez."
                 ) from e
-            raise RuntimeError(f"Préparation des modèles impossible : {e}") from e
+            raise RuntimeError(f"Ragoria n'a pas pu préparer la lecture des documents : {e}") from e
         except httpx.HTTPError as e:
             raise RuntimeError(
                 "Téléchargement des modèles impossible. Une connexion Internet est nécessaire au premier "

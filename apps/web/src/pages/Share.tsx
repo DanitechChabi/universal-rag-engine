@@ -1,9 +1,12 @@
 import { PageHead } from "../components/PageHead";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { api, ApiError, del, post } from "../api";
+import { readOpened } from "../components/DesktopEvents";
 import { ConnectorLogo } from "../components/Connectors";
-import { IconFile, IconImages, IconQuestion } from "../components/icons";
+import { IconFile, IconFolder, IconImages, IconQuestion } from "../components/icons";
 import { isAndroidApp } from "../android";
+import { isDesktop, type Opened, type OpenedFolder } from "../desktop";
 import { t } from "../i18n";
 
 const s = t.share;
@@ -31,7 +34,17 @@ async function readAndroidShare(): Promise<{ meta: Meta; files: File[] } | null>
   return { meta, files };
 }
 
-async function readShare(): Promise<{ meta: Meta; files: File[] } | null> {
+type Received = { meta: Meta; files: File[]; folders?: OpenedFolder[] };
+
+/** Fichiers et dossiers choisis dans l'Explorateur de Windows (ADR-0095). */
+async function readDesktopShare(): Promise<Received | null> {
+  const got = await api<Opened>("/desktop/opened");
+  if (!got.files.length && !got.folders.length) return null;
+  return { meta: { title: "", text: "", url: "", files: [] }, files: await readOpened(got.files.filter((f) => !f.document_id)), folders: got.folders };
+}
+
+async function readShare(): Promise<Received | null> {
+  if (isDesktop()) return readDesktopShare();
   if (isAndroidApp()) return readAndroidShare();
   if (!("caches" in window)) return null;
   const cache = await caches.open(CACHE);
@@ -47,7 +60,8 @@ async function readShare(): Promise<{ meta: Meta; files: File[] } | null> {
 }
 
 async function clearShare() {
-  if (isAndroidApp()) await fetch(`${ANDROID}vider`, { cache: "no-store" }).catch(() => undefined);
+  if (isDesktop()) await del("/desktop/opened").catch(() => undefined);
+  else if (isAndroidApp()) await fetch(`${ANDROID}vider`, { cache: "no-store" }).catch(() => undefined);
   else if ("caches" in window) await caches.delete(CACHE);
 }
 
@@ -57,15 +71,18 @@ export const isChatExport = (f: { name: string }) => /(^|[\s_])whatsapp[\s_]|^_c
 /** « Partager vers Ragoria » (ADR-0048) : ce que l'utilisateur a partagé, et ce qu'il veut en faire. */
 export function Share() {
   const navigate = useNavigate();
-  const [state, setState] = useState<{ meta: Meta; files: File[] } | null | undefined>(undefined);
+  const at = (useLocation().state as { at?: number } | null)?.at; // nouvel envoi pendant que l'écran est ouvert
+  const [state, setState] = useState<Received | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     readShare()
       .then(setState)
       .catch(() => setState(null));
-  }, []);
+  }, [at]);
 
   if (state === undefined) return <div className="page" />;
-  if (state === null || (!state.files.length && !state.meta.text && !state.meta.url)) {
+  if (state === null || (!state.files.length && !state.folders?.length && !state.meta.text && !state.meta.url)) {
     return (
       <div className="page">
         <PageHead title={s.title} />
@@ -89,6 +106,7 @@ export function Share() {
     .filter(Boolean)
     .join("\n")
     .trim();
+  const folders = state.folders ?? [];
   const images = files.filter((f) => f.type.startsWith("image/"));
 
   async function ask() {
@@ -99,6 +117,19 @@ export function Share() {
     await clearShare();
     navigate("/mes-documents", { state: { shared: files } });
   }
+  /** Dossiers lus sur place ; les fichiers reçus avec eux vont dans « Mes documents ». */
+  async function readFolders() {
+    setBusy(true);
+    setError(null);
+    try {
+      await post("/desktop/folders", { paths: folders.map((d) => d.path) });
+      await clearShare();
+      navigate(files.length ? "/mes-documents" : "/connecteurs", { state: files.length ? { shared: files } : null });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t.errors.generic);
+      setBusy(false);
+    }
+  }
   async function cancel() {
     await clearShare();
     navigate("/");
@@ -106,9 +137,33 @@ export function Share() {
 
   return (
     <div className="page">
-      <PageHead title={s.title} />
+      <PageHead title={isDesktop() ? s.fromPc : s.title} />
       <section className="card card-pad stack share-card">
-        {files.length > 0 && (
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        )}
+        {folders.length > 0 && (
+          <>
+            <p className="muted">{s.folderIntro}</p>
+            <ul className="share-files">
+              {folders.map((d) => (
+                <li key={d.id} title={d.path}>
+                  <span className="share-ico" aria-hidden>
+                    <IconFolder />
+                  </span>
+                  <span className="share-name">{d.name}</span>
+                  {d.count !== null && <span className="share-count">{s.folderCount(d.count)}</span>}
+                </li>
+              ))}
+            </ul>
+            <button className="btn btn-primary" type="button" disabled={busy || folders.every((d) => d.count === 0)} onClick={() => void readFolders()}>
+              {s.readFolder(folders.length)}
+            </button>
+          </>
+        )}
+        {files.length > 0 && !folders.length && (
           <>
             {chat ? (
               <div className="share-chat">
@@ -119,7 +174,7 @@ export function Share() {
                 </div>
               </div>
             ) : (
-              <p className="muted">{s.filesIntro(files.length)}</p>
+              <p className="muted">{isDesktop() ? s.manyIntro(files.length) : s.filesIntro(files.length)}</p>
             )}
             <ul className="share-files">
               {files.map((f) => (

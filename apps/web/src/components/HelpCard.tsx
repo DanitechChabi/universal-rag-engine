@@ -2,11 +2,12 @@
 // question porte sur l'utilisation de Ragoria. Rien n'est généré ni envoyé : tout est ici.
 import { Link } from "react-router";
 import { useAuth } from "../auth";
+import { isDesktop } from "../desktop";
 import { helpFor } from "../help";
 
 export function HelpCard({ question }: { question: string }) {
   const { me } = useAuth();
-  const entries = helpFor(question, me?.roles ?? []);
+  const entries = helpFor(question, me?.roles ?? [], isDesktop());
   if (entries.length === 0) return null;
   return (
     <section className="help-card" aria-label="Aide sur Ragoria">

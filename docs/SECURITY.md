@@ -155,6 +155,8 @@ Un changement de droits change le hachage des clés et invalide le cache.
 - Si un appel externe est fait et que `notify_user_on_external` est actif,
   l'interface l'indique avant l'envoi (ou affiche un indicateur permanent selon
   la politique).
+- Application Windows (ADR-0094) : choisir « l'IA de cet ordinateur » met la politique à `local_only`. Le relais entre les
+  deux IA ne va que dans un sens : de l'IA en ligne vers l'ordinateur.
 - Chaque appel externe est journalisé (`ai.external_call` : fournisseur, modèle,
   tokens, coût) sans le contenu.
 
@@ -241,7 +243,11 @@ restaurations.
   dossier de dépôt refusé aux sources « fichiers locaux ».
 - Documents Office (archives ZIP) : taille décompressée et taux de compression contrôlés avant
   ouverture (bombes de décompression).
-- Desktop : aucun port en écoute hors `127.0.0.1`.
+- Desktop : aucun port en écoute hors `127.0.0.1`. Annoncer un fichier ou lire le rappel du jour demande un secret tiré
+  au hasard à chaque démarrage, connu de la fenêtre seule ; la page ne reçoit que des identifiants opaques et ne peut
+  lire que les fichiers annoncés. Les dossiers de Windows, des logiciels et de Ragoria ne sont jamais lus (ADR-0095).
+- IA de cet ordinateur (ADR-0094) : processus séparé sur `127.0.0.1`, clé tirée au hasard, modèles à révision figée et
+  empreintes SHA-256 vérifiées avant usage.
 
 ---
 

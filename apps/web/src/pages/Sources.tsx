@@ -2,12 +2,13 @@ import { PageHead } from "../components/PageHead";
 import { MoreMenu } from "../components/MoreMenu";
 import { IconEdit, IconEye, IconPlug, IconPower, IconRefresh, IconTrash } from "../components/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { API, api, del, post } from "../api";
 import { formatDate, Status } from "../components/ui";
 import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
+import { MyFolders } from "../components/MyFolders";
 import { CATALOG, ConnectorCard, ConnectorRibbon, FreshLogo, ribbonLive } from "../components/Connectors";
 import { SourceForm, type SourceKind } from "./SourceForm";
 import { ORG_ADMIN, useAuth } from "../auth";
@@ -20,6 +21,9 @@ type Source = {
   status: string;
   enabled: boolean;
   last_sync_at: string | null;
+  cadence_minutes: number | null;
+  /** Disque débranché, dossier soudain vide : rien n'est oublié, Ragoria réessaie tout seul (ADR-0095). */
+  waiting: string | null;
   documents: number;
   errors: number;
 };
@@ -73,6 +77,14 @@ export function Sources() {
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<{ tone: "ok" | "error" | "warn"; text: string } | null>(null);
   const [form, setForm] = useState<"new" | "new-drive" | "new-m365" | "new-notion" | string | null>(null); // nouvelle source ou identifiant modifié
+  // Ouvrir ou fermer un formulaire change toute la page : on repart du haut, là où sont le message et la nouvelle source.
+  const page = useRef<HTMLDivElement>(null);
+  const shownForm = useRef(form);
+  useLayoutEffect(() => {
+    if (shownForm.current === form) return;
+    shownForm.current = form;
+    page.current?.scrollIntoView({ block: "start" });
+  }, [form]);
   const [xray, setXray] = useState<Source | null>(null); // radiographie des droits ouverte (ADR-0067)
   // « /connecteurs?ajouter=notion » (depuis Paramètres) : ouvre directement le formulaire de ce connecteur.
   const [params, setParams] = useSearchParams();
@@ -147,9 +159,10 @@ export function Sources() {
   // dérouler tout le catalogue pour retrouver ses propres sources).
   const hasSources = form === null && (sources.data?.items.length ?? 0) > 0;
   return (
-    <div className={`page sources-page${hasSources ? " has-sources" : ""}`}>
+    <div ref={page} className={`page sources-page${hasSources ? " has-sources" : ""}`}>
       <PageHead title={s.title} intro={s.intro} />
       {form === null && <ConnectorRibbon counts={counts} live={ribbonLive(sources.data?.items ?? [])} />}
+      {form === null && <MyFolders place="connecteurs" />}
       {form === null && (
         <section className="connector-catalog" aria-labelledby="catalog-title">
           <div className="connector-catalog-head">
@@ -245,11 +258,12 @@ export function Sources() {
               <tr key={src.id} className={back?.source === src.id ? "is-arrived" : undefined}>
                 <td>
                   <div className="source-name">
-                    <FreshLogo kind={src.kind} lastSync={src.last_sync_at} status={src.enabled ? src.status : "disabled"} />
+                    <FreshLogo kind={src.kind} lastSync={src.last_sync_at} status={src.enabled ? src.status : "disabled"} cadence={src.cadence_minutes} />
                     <div>
                       <strong>{src.name}</strong>
                       <div className="small muted">{t.kinds[src.kind] ?? src.kind}</div>
                       {!src.enabled && <div className="small muted">{s.disabledNote}</div>}
+                      {src.enabled && src.waiting && <div className="small source-waiting">{src.waiting}</div>}
                     </div>
                   </div>
                 </td>

@@ -32,6 +32,7 @@ from typing import ClassVar
 from urag_connectors_base import (
     AccessDeniedError,
     AccessEntry,
+    AwayError,
     BaseConnector,
     Capabilities,
     ChangeBatch,
@@ -169,11 +170,26 @@ class LocalFilesConnector(BaseConnector):
     def _excluded(self, rel: str) -> bool:
         return any(fnmatch.fnmatch(rel, g) for g in self.exclude_globs)
 
+    def _present(self, root: Path) -> None:
+        """Clé USB retirée, partage éteint, dossier déplacé : une liste vide ferait oublier tous ses documents."""
+        try:
+            with os.scandir(root):
+                return
+        except PermissionError:
+            raise AwayError(f"Ragoria n'a plus le droit d'ouvrir « {root} ».") from None
+        except OSError:
+            raise AwayError(
+                f"« {root} » est introuvable : disque débranché, partage éteint ou dossier déplacé."
+            ) from None
+
     def _walk(self) -> Iterator[tuple[Path, Path]]:
+        def interrupted(error: OSError) -> None:
+            if not isinstance(error, (PermissionError, FileNotFoundError, NotADirectoryError)):
+                raise AwayError(f"La lecture du dossier s'est interrompue : {error.strerror or error}") from None
+
         for root in self.roots:
-            if not root.is_dir():
-                continue
-            for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            self._present(root)
+            for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=interrupted):
                 current = Path(dirpath)
                 dirnames[:] = sorted(
                     d
@@ -192,13 +208,16 @@ class LocalFilesConnector(BaseConnector):
                     if self._excluded(path.relative_to(root).as_posix()):
                         continue
                     yield root, path
+            self._present(root)  # disparu pendant la lecture : la liste serait incomplète
 
     def list_documents(self) -> Iterator[SourceDocument]:
         for root, path in self._walk():
             try:
                 st = path.stat()
-            except OSError:
+            except (PermissionError, FileNotFoundError):
                 continue
+            except OSError as e:
+                raise AwayError(f"La lecture du dossier s'est interrompue : {e.strerror or e}") from None
             if st.st_size > self.max_size or st.st_size == 0:
                 continue
             modified = datetime.fromtimestamp(st.st_mtime, tz=UTC)
@@ -212,6 +231,7 @@ class LocalFilesConnector(BaseConnector):
                 size_bytes=st.st_size,
                 modified_at=modified,
                 location=path.relative_to(root).parent.as_posix(),
+                deferred=online_only(st),
             )
 
     def list_changes(self, cursor) -> ChangeBatch:

@@ -307,7 +307,11 @@ d'IA de l'organisation (§6) : avec une IA en ligne, le texte des documents lui 
 
 ## 6. Intelligence artificielle (Administration → Intelligence artificielle)
 
-### 6.1 Politique d'IA de l'organisation
+L'écran commence par une seule question : **« Qui répond à vos questions ? »** L'IA en ligne, ou, dans l'application
+Windows, l'IA de cet ordinateur. Un dessin montre jusqu'où vont les questions. « Utiliser mon propre compte d'IA »
+enregistre la clé d'un service que vous payez déjà. Tout le reste est replié sous **Réglages avancés**.
+
+### 6.1 Politique d'IA de l'organisation (Réglages avancés)
 
 | Mode | Effet |
 |---|---|
@@ -373,6 +377,10 @@ mois » donne appels, jetons et coût estimé par modèle.
 
 ## 7. Activité (Administration → Activité)
 
+En haut, **État de Ragoria** dit en une phrase si tout va bien : documents retrouvables, lectures en échec avec leur raison,
+sources qui attendent un disque ou un partage, place libre. Dans l'application Windows, un bouton **Réparer** apparaît
+s'il y a quelque chose à remettre en place.
+
 Synchronisations et traitements de documents : état, nombre d'essais, dernière erreur. **Relancer**
 une tâche en échec, **Annuler** une tâche en attente.
 
@@ -386,8 +394,8 @@ La **restauration** se fait sur le serveur, en deux étapes, et la **clé maîtr
 part : voir [DEPLOYMENT.md §4](DEPLOYMENT.md#4-sauvegarde-et-restauration). Sans la clé maîtresse,
 les secrets enregistrés (clés d'API, clés Google) ne sont pas récupérables.
 
-Application Windows : une sauvegarde est faite automatiquement avant chaque mise à jour du schéma
-(les 3 dernières sont gardées).
+Application Windows : une sauvegarde est faite automatiquement chaque semaine et avant chaque mise à jour (les 3 dernières
+sont gardées, sur le même disque). Recopiez-les de temps en temps sur une clé USB : **Ouvrir le dossier**.
 
 ## 9. Dépôt et conservation (Administration → Dépôt et conservation)
 

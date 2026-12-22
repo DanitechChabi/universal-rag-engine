@@ -155,7 +155,7 @@ impl Backend {
 
     fn launch(&'static self, app: AppHandle, restore: bool) {
         self.stop();
-        self.set_status(&app, Status::starting("launch", "Démarrage des services"));
+        self.set_status(&app, Status::starting("launch", "Un instant…"));
         let mut child = match self.command(&app, restore).and_then(|mut c| c.spawn().map_err(|e| e.to_string())) {
             Ok(c) => c,
             Err(e) => {

@@ -82,7 +82,7 @@ Connexion par un fournisseur d'identité externe (ADR-0031) :
 | PUT | `/spaces/{id}` | DA, OA, SA | `{name, kind, description?}` ; `kind` ∈ `general`, `equipe`, `client`, `projet` (ADR-0060) ; 409 `space.personal` pour un espace « Mes documents », 409 `space.name_taken` ; audit `space.update` |
 | PUT | `/spaces/{id}/grants` | OA, SA | utilisateurs et groupes autorisés |
 | GET | `/me/spaces` | U et + | espaces dont on est membre (le sien s'appelle « Mes documents », `kind: personnel`) ; un administrateur des documents voit aussi les autres espaces partagés (`member: false`), jamais l'espace personnel d'autrui |
-| GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur |
+| GET | `/sources` | DA, OA, SA | statut, dernière synchronisation, nombre de documents, en erreur ; `cadence_minutes` (relecture automatique) ; `waiting` : raison d'une attente (disque débranché, dossier soudain vide), aucun document n'est alors retiré |
 | POST | `/sources` | DA, OA, SA | `{kind, name, space_id, config, credentials?}` ; `kind` ∈ `local_files`, `google_drive`, `microsoft365`, `notion`, `slack`, `mfiles`, `imap`, `webdav` (ADR-0066, ADR-0068, ADR-0076, ADR-0085 : `config` validée par le connecteur, 422 si un secret y figure ; Notion : `credentials` = `{token}` ; Slack : `{token}` de la forme `xoxb-…`, `config` = `{channels?, days?}` ; M-Files : `{password}`, `config` = `{address, vault_guid, auth, username, domain?, classes?, tls?}`) ; `credentials` chiffrés, jamais renvoyés |
 | GET | `/sources/{id}` | DA, OA, SA | configuration sans secret (`credentials_configured: bool`) ; `handwriting: {enabled, available, reason}` (lecture du manuscrit, ADR-0046) |
 | PUT | `/sources/{id}` | DA, OA, SA | — |
@@ -258,10 +258,35 @@ ou révoqué) :
 
 Le chat accepte `model_id` : s'il n'est plus autorisé, le modèle autorisé de plus haute priorité répond.
 
+### IA de cet ordinateur et choix de l'IA (ADR-0094)
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET / PUT | `/admin/ai/choice` | OA | qui répond : l'IA en ligne ou celle de l'ordinateur, et ce qui est disponible |
+| POST / DELETE | `/admin/ai/account` | OA | compte chez un service d'IA : clé essayée, modèles lus, question d'essai, puis enregistrement chiffré |
+| GET | `/admin/ai/local` | OA | modèles proposés selon la mémoire, installation en cours, vitesse mesurée ; `{available: false}` hors de l'application Windows, où installer, arrêter et retirer répondent 404 |
+| POST / DELETE | `/admin/ai/local` | OA | installer (202) ou retirer l'IA de l'ordinateur |
+| POST | `/admin/ai/local/cancel` | OA | arrêter le téléchargement ; il reprendra où il s'est arrêté |
+
+### Application Windows (ADR-0095)
+
+Ces routes répondent 404 hors de l'application Windows.
+
+| Méthode | Route | Accès | Contrat |
+|---|---|---|---|
+| POST | `/desktop/opened` | fenêtre seule (`X-Urag-Desktop-Secret`) | `{paths}` : fichiers et dossiers choisis dans l'Explorateur ; `{count}` |
+| GET / DELETE | `/desktop/opened` | OA | `{files: [{id, name, size, document_id}], folders: [{id, name, path, count}]}` ; `document_id` si Ragoria lit déjà ce fichier. DELETE : oublier |
+| GET | `/desktop/opened/{id}` | OA | contenu d'un fichier annoncé, et de lui seul |
+| GET | `/desktop/folders` | OA | dossiers habituels de l'ordinateur, comptés sans rien ouvrir : `{items: [{kind, name, path, count, complete, cloud, kinds, newest, added}]}` |
+| POST | `/desktop/folders` | OA | `{paths}` ⇒ 201 `{added, already}` : une source par dossier, relue toutes les trois minutes |
+| GET | `/desktop/reminder` | fenêtre seule | `{day, title, body}` à annoncer, vide avant 8 h ; la fenêtre ne montre qu'un rappel par jour |
+
 ### Administration et exploitation
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
+| GET | `/admin/entretien` | OA | état de Ragoria (ADR-0095) : `{documents, index: {available, lost, restoring}, failed, pending, away: [{name, reason}], last_backup, disk, database_bytes}` |
+| POST | `/admin/entretien` | OA, application Windows | 202 `{restored, retried, removed}` : remet dans l'index ce qui manque, retente les échecs, retire les restes d'anciens documents |
 | GET | `/admin/connect/apps` | OA | applications des connecteurs en un clic : `{items: [{kind, configured, origin, client_id, redirect_uri}]}` ; `origin` ∈ `organisation`, `connexion`, `installation` ; secret jamais renvoyé |
 | PUT | `/admin/connect/apps/{kind}` | OA | `{client_id, client_secret?}` (secret chiffré ; vide = garder l'ancien ; 422 `connect.incomplete` sans secret) ; audit `connect.app_update` |
 | DELETE | `/admin/connect/apps/{kind}` | OA | efface l'application et son secret ; les sources créées restent ; audit `connect.app_delete` |

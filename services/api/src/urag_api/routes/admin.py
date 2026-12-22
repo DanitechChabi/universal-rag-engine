@@ -27,7 +27,7 @@ from urag_core.audit import record
 from urag_core.ingestion import HANDWRITING_KEY
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
-from urag_core.sources import is_personal, open_connector, store_source_secret
+from urag_core.sources import DESKTOP_SYNC_MINUTES, is_personal, open_connector, store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
@@ -357,6 +357,8 @@ def create_source(
             )
         if body.kind == "local_files":
             check_local_roots(conn, user.org_id, body.config)
+            if state.settings.mode == "desktop":  # sur son ordinateur, un nouveau papier est lu tout seul
+                body.config.setdefault("sync_minutes", DESKTOP_SYNC_MINUTES)
         sid = conn.execute(
             text("""
             INSERT INTO sources (org_id, space_id, kind, name, config, inherit_space_access)
@@ -384,6 +386,14 @@ def create_source(
     return {"id": str(sid)}
 
 
+def waiting_reason(last: str | None) -> str | None:
+    """Pourquoi la source attend (disque débranché, dossier soudain vide), en clair ; ``None`` sinon."""
+    try:
+        return json.loads(last or "{}").get("waiting")
+    except ValueError:
+        return None
+
+
 @router.get("/sources")
 def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
@@ -391,6 +401,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
             text("""
             SELECT s.id, s.name, s.kind::text AS kind, s.status::text AS status, s.enabled, s.last_sync_at,
                    s.inherit_space_access, s.space_id, s.rename_enabled, s.naming_rule_id,
+                   (s.config->>'sync_minutes')::integer AS cadence, s.last_sync_status AS last,
                    count(d.id) FILTER (WHERE d.deleted_at IS NULL) AS documents,
                    count(d.id) FILTER (WHERE d.status = 'failed') AS errors
             FROM sources s LEFT JOIN documents d ON d.source_id = s.id GROUP BY s.id ORDER BY s.name""")
@@ -404,6 +415,8 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                 "status": r.status,
                 "enabled": r.enabled,
                 "last_sync_at": r.last_sync_at,
+                "cadence_minutes": r.cadence,
+                "waiting": waiting_reason(r.last),
                 "documents": r.documents,
                 "errors": r.errors,
                 "inherit_space_access": r.inherit_space_access,
@@ -573,7 +586,7 @@ def source_detail(
             text("""
             SELECT s.id, s.name, s.kind::text AS kind, s.status::text AS status, s.enabled, s.config,
                    s.inherit_space_access, s.last_sync_at, s.last_sync_status, s.secret_id, s.space_id,
-                   sp.name AS space, s.sync_cursor IS NOT NULL AS incremental
+                   sp.name AS space, s.sync_cursor IS NOT NULL AND NOT s.sync_cursor ? 'empreinte' AS incremental
             FROM sources s JOIN spaces sp ON sp.id = s.space_id WHERE s.id = :s"""),
             {"s": source_id},
         ).first()

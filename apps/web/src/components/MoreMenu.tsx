@@ -35,11 +35,15 @@ export function MoreMenu({ label, items }: { label: string; items: MoreItem[] })
     const outside = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setStyle(null);
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
+    // La page change de hauteur sous le menu (une liste qui se met à jour) : il reste accroché à son bouton.
+    const moved = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    moved?.observe(button.current?.closest(".page") ?? document.body);
     document.addEventListener("pointerdown", outside);
     wrap.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
+      moved?.disconnect();
       document.removeEventListener("pointerdown", outside);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seule l'ouverture compte ; place() lit la position du moment.

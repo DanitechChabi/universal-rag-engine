@@ -1,3 +1,4 @@
+import { DesktopEvents } from "./DesktopEvents";
 import { DesktopOnlyNav } from "./DesktopOnly";
 import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
 import { InstallBanner } from "./InstallBanner";
@@ -319,6 +320,7 @@ export function Layout() {
       <main className="main" ref={mainRef}>
         {/* Invitation à installer : sur l'accueil seulement, où elle ne cache rien (ADR-0048). */}
         {location.pathname === "/" && !new URLSearchParams(location.search).get("c") && <InstallBanner />}
+        <DesktopEvents />
         <Outlet />
       </main>
     </div>

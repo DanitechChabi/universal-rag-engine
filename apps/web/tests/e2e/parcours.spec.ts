@@ -28,6 +28,7 @@ async function ask(page: Page, question: string) {
 /** Action rangée dans « Plus d'actions » d'une ligne de tableau. */
 async function plus(row: Locator, name: string) {
   await row.getByRole("button", { name: /Plus d'actions/ }).click();
+  await expect(row.getByRole("menu")).toBeInViewport({ ratio: 1 }); // jamais hors de l'écran, même ouvert vers le haut
   await row.getByRole("menuitem", { name }).click();
 }
 
@@ -388,6 +389,7 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
   const admin = await (await browser.newContext()).newPage();
   await login(admin, "admin");
   await admin.goto("/administration?onglet=ia");
+  await admin.locator("details.advanced > summary").click(); // repliés pour tout le monde (ADR-0094)
   const endpoint = `${info().base_url}/demo-llm/v1`;
   for (const [kind, name, locality, key] of [
     ["openai_compatible", "Serveur IA interne", "local", ""],
@@ -425,10 +427,11 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
   await simultanees.press("Enter");
   await expect(admin.getByText("un nombre entier de 1 à 64")).toBeVisible();
   await admin.reload();
+  await admin.locator("details.advanced > summary").click();
   await expect(admin.getByLabel("Réponses simultanées de demo-local")).toHaveValue("4");
   await admin.getByLabel(/IA externe autorisée/).check();
   await admin.getByLabel("Autoriser l'envoi des extraits de documents vers l'externe").check();
-  await admin.getByRole("button", { name: "Enregistrer" }).first().click();
+  await admin.locator("details.advanced").getByRole("button", { name: "Enregistrer" }).first().click();
   await expect(admin.getByText("Politique enregistrée")).toBeVisible();
 
   const alice = await (await browser.newContext()).newPage();
@@ -440,7 +443,7 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
   await expect(answer).toContainText("450 000 FCFA");
 
   await admin.getByLabel(/IA locale uniquement/).check();
-  await admin.getByRole("button", { name: "Enregistrer" }).first().click();
+  await admin.locator("details.advanced").getByRole("button", { name: "Enregistrer" }).first().click();
   await expect(admin.getByText("Politique enregistrée")).toBeVisible();
   await alice.reload();
   await expect(alice.getByLabel("Modèle de réponse")).toHaveCount(0); // un seul modèle autorisé : pas de choix
@@ -2255,10 +2258,10 @@ test("visite guidée : l'écran réel pas à pas, puis une vraie première quest
   await expect(card).toContainText("Ce que vous voulez en faire");
   await card.getByRole("button", { name: "Retour" }).click();
   await expect(card).toContainText("Votre question, ici");
-  for (let i = 0; i < 10 && !(await card.getByText("À vous").isVisible()); i++) {
+  for (let i = 0; i < 10 && !(await card.getByRole("heading", { name: "À vous", exact: true }).isVisible()); i++) {
     await card.getByRole("button", { name: "Suivant" }).click();
   }
-  await expect(card.getByRole("heading", { name: "À vous" })).toBeVisible();
+  await expect(card.getByRole("heading", { name: "À vous", exact: true })).toBeVisible();
   // Questions tirées des documents qu'Alice peut lire : jamais d'un document hors de ses droits.
   const proposals = card.getByRole("button", { name: /^Résume le document «\s.+\s»$/ });
   await expect(proposals.first()).toBeVisible();
@@ -2522,6 +2525,7 @@ test("connecteurs : boîte mail partagée ajoutée pour un espace (ADR-0092)", a
 
 test("choisir son IA : installer celle de l'ordinateur, voir que plus rien ne sort, puis poser une question", async ({ page }) => {
   test.setTimeout(90_000);
+  expect((await page.request.post(`${info().base_url}/demo-poste`)).ok()).toBe(true); // seconde organisation, créée ici
   await login(page, "poste");
   await page.goto("/administration?onglet=ia");
   const card = page.locator("#reglage-choix-ia");

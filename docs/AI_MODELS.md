@@ -154,6 +154,11 @@ Les contraintes de la base empêchent une politique incohérente (testé).
 Ces chiffres sont des hypothèses : le rapport de tests de charge (phase 7) les
 remplacera.
 
+**Mesuré sur un ordinateur ordinaire (ADR-0094)** : 4 cœurs, sans carte graphique, mêmes questions et mêmes extraits.
+Qwen3 1,7 milliard : 67,5 % de réponses exactes et bien citées, 13,4 s par question, environ 3 Go. Qwen3 4 milliards :
+77,5 %, 26,9 s, 7,1 Go. Tous deux inventent parfois une réponse absente des documents. Détail :
+`docs/reports/IA-DU-POSTE.md`.
+
 **Mesure de la qualité (phase 5, ADR-0024)** : six modèles de 7 à 14 milliards de paramètres,
 mêmes extraits, GPU Tesla T4 (16 Go), Ollama Q4_K_M. Modèle recommandé : **`qwen2.5:14b`**
 (Apache-2.0, 92,5 % de réponses exactes et bien citées, ≈ 9 Go de mémoire graphique, 8,5 s

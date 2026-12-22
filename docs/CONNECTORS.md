@@ -126,6 +126,7 @@ groupes, appartenances) sont relues à chaque synchronisation, quel que soit le 
 |---|---|---|
 | `AuthenticationError` | identifiants refusés | source en erreur, administrateur prévenu, pas de nouvelle tentative automatique |
 | `TransientError` | réseau, délai, serveur occupé | nouvelle tentative avec attente croissante |
+| `AwayError` | le support est absent : disque débranché, partage éteint, dossier non monté (ADR-0095) | aucun document retiré ; la source reste active et indique ce qu'elle attend ; nouvel essai au tour suivant |
 | `NotFoundError` | document disparu entre la liste et la lecture | traité comme suppression |
 | `AccessDeniedError` | le compte technique ne peut pas lire l'objet | document marqué « exclu » avec la raison |
 | `UnsupportedError` | format ou fonction non pris en charge | document « exclu » |
@@ -167,6 +168,13 @@ produit.
 - **Changements** : comparaison avec l'état connu (curseur = date de la dernière
   exploration complète) ; surveillance en direct facultative (évènements du système
   de fichiers), avec exploration complète périodique de contrôle.
+- **Relecture rapide** (ADR-0095, aussi pour Nextcloud et WebDAV) : une empreinte de la liste des fichiers évite tout
+  travail quand rien n'a changé ; relecture complète une fois par jour. Dans l'application Windows, un dossier est relu
+  toutes les trois minutes (`sync_minutes` dans la configuration de la source).
+- **Dossier absent ou soudain vide** : absent, rien n'est retiré (`AwayError`) ; vide alors qu'il contenait des
+  documents, ils sont gardés vingt-quatre heures.
+- **Fichiers restés dans le nuage** (OneDrive et semblables, attributs Windows « hors connexion ») : jamais téléchargés
+  par Ragoria. Déjà lus, ils restent consultables ; jamais lus, ils sont comptés à part (`deferred`).
 - **Doublons** : fichiers d'empreinte identique signalés ; indexés une seule fois
   par source si l'administrateur le choisit.
 - **Droits** : pas de lecture des droits Windows (NTFS) dans le MVP. Accès par

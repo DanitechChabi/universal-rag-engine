@@ -328,6 +328,19 @@ Demandez ensuite « À qui n'ai-je pas encore répondu ? » ou « Quel prix ai-j
 Tout reste **visible de vous seul**, et Ragoria ne fait que lire. La corbeille retire le compte et efface
 ce qui a été lu.
 
+### Dans l'application Windows
+
+- **Au premier lancement**, Ragoria demande « Où sont vos papiers ? » et montre les dossiers qu'il a trouvés. Gardez cochés
+  ceux qu'il peut lire. Chaque nouveau papier que vous y rangez est lu tout seul, en quelques minutes.
+- **Un papier sous la main ?** Dans l'Explorateur, clic droit → « Demander à Ragoria » (sous Windows 11, dans « Afficher
+  plus d'options »), ou glissez-le dans la fenêtre. Il arrive joint à votre question.
+- **Un raccourci clavier** ouvre Ragoria prêt à écrire, où que vous soyez. Il est affiché dans **Paramètres** → **Cet
+  ordinateur**.
+- **Le matin**, une seule notification rappelle les échéances du jour, du lendemain ou dans trois jours.
+- **Une clé USB retirée** ne fait rien oublier : ses documents restent consultables.
+- **Un doute ?** « État de Ragoria », dans **Cet ordinateur**, dit en une phrase si tout va bien. « Réparer » remet en
+  place ce qui manque, sans rien supprimer.
+
 ### Mes documents (si l'administrateur l'a ouvert)
 
 Menu **Mes documents** → « Déposer un document », ou glissez un fichier dans le cadre. Formats :

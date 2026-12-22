@@ -6,7 +6,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { t } from "../i18n";
-import { ADMIN_TABS, FAMILIES, familyLabel, highlight, searchSettings, settingHref, type Family, type Setting } from "../settingsIndex";
+import { isDesktop } from "../desktop";
+import { ADMIN_TABS, FAMILIES, familyLabel, highlight, searchSettings, settingHref, SETTINGS, type Family, type Setting } from "../settingsIndex";
 import { IconSearch, IconX } from "./icons";
 
 const s = t.admin.search;
@@ -16,6 +17,9 @@ function where(r: Setting): string {
   const tab = ADMIN_TABS.find((x) => x.id === r.tab);
   return tab ? `${familyLabel(r.family)} › ${t.admin.tabs[tab.key]}` : familyLabel(r.family);
 }
+
+/** Réglages présents ici : la session Windows remplace le mot de passe, et la fenêtre n'existe que sous Windows. */
+const here = () => SETTINGS.filter((x) => x.id !== (isDesktop() ? "mot-de-passe" : "fenetre"));
 
 export function SettingsSearch() {
   const navigate = useNavigate();
@@ -27,7 +31,7 @@ export function SettingsSearch() {
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const results = searchSettings(query).slice(0, 7);
+  const results = searchSettings(query, here()).slice(0, 7);
   const trimmed = query.trim();
 
   // Exemples qui défilent dans la saisie vide : on découvre ce qu'on peut chercher.

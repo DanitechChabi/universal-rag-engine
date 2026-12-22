@@ -15,6 +15,7 @@ from urag_core.audit import record
 
 from ..deps import ORG_ADMIN, CurrentUser, desktop_only, get_state, require
 from ..state import AppState
+from .admin import waiting_reason
 
 router = APIRouter(prefix="/admin/entretien", tags=["entretien"])
 FAILED_SHOWN = 5
@@ -41,6 +42,11 @@ def health(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = D
             text("""SELECT max(coalesce(finished_at, started_at)) FROM backups
                     WHERE status IN ('succeeded', 'verified')""")
         ).scalar_one()
+        away = [
+            {"name": r.name, "reason": reason}
+            for r in conn.execute(text("SELECT name, last_sync_status FROM sources WHERE enabled ORDER BY name"))
+            if (reason := waiting_reason(r.last_sync_status))
+        ]
     try:
         lost: int | None = len(state.ingestion.index_gaps(user.org_id)[0])
     except Exception:  # noqa: BLE001 - index injoignable : c'est justement ce qu'il faut dire
@@ -54,6 +60,7 @@ def health(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = D
             "items": [{"id": str(r.id), "title": r.title, "reason": r.status_detail} for r in failed],
         },
         "pending": counts.pending,
+        "away": away,
         "last_backup": backup,
         "disk": {"free": disk.free, "total": disk.total} if disk else None,
         "database_bytes": counts.bytes,

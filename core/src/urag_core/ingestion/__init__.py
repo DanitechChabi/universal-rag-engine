@@ -16,6 +16,7 @@ import logging
 import shutil
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,8 @@ log = logging.getLogger(__name__)
 # 1 : phases 1 et 2 ; 2 : contexte du document en tête des passages (ADR-0021) ;
 # 3 : sommaires et index reconnus (fragments « navigation »).
 PIPELINE_VERSION = 3
+# Dossiers de fichiers sans droits par document : seule la liste compte pour savoir si quelque chose a changé.
+FILE_SHARES = ("local_files", "webdav")
 
 
 @dataclass
@@ -57,6 +60,8 @@ class SyncReport:
     mode: str = "full"
     batches: int = 0  # lots de changements appliqués (synchronisation incrémentale)
     principals: int = 0  # identités externes (utilisateurs et groupes) synchronisées
+    deferred: int = 0  # restés chez un service en ligne, jamais lus : ignorés tant qu'ils n'ont pas été téléchargés
+    waiting: str | None = None  # emplacement absent ou vide : rien n'a été retiré
     link_proposals: int = 0  # correspondances proposées, à confirmer par un administrateur
     errors: list[str] = field(default_factory=list)
 
@@ -241,6 +246,8 @@ class IngestionService:
         - ``full`` : liste complète, disparus retirés de l'index ; pour une source incrémentale,
           le curseur est relevé *avant* la liste, pour ne perdre aucun changement survenu pendant.
         - ``auto`` : incrémental si la source le permet et qu'un curseur existe, sinon complet.
+        - ``quick`` : comme ``auto``, mais rien n'est refait si la liste est exactement celle de la dernière
+          fois (dossier relu toutes les quelques minutes, ADR-0095).
 
         En incrémental, chaque lot est appliqué dans une transaction qui enregistre aussi le
         curseur : une synchronisation interrompue reprend au dernier lot terminé, sans perte ni
@@ -253,11 +260,44 @@ class IngestionService:
             cursor = conn.execute(text("SELECT sync_cursor FROM sources WHERE id = :s"), {"s": source_id}).scalar()
             connector = self.connector_for(conn, source)
         incremental = connector.capabilities.incremental
-        if mode == "auto" and incremental and cursor is not None:
+        if mode != "full" and incremental and cursor is not None:
             return self._sync_incremental(org_id, source, connector, cursor)
-        return self._sync_full(org_id, source, connector, incremental)
+        known = cursor.get("empreinte") if mode == "quick" and not incremental and cursor else None
+        return self._sync_full(org_id, source, connector, incremental, known)
 
-    def _sync_full(self, org_id: uuid.UUID, source: Any, connector: BaseConnector, incremental: bool) -> SyncReport:
+    def _listing(self, source: Any, documents: list[Any]) -> str:
+        """Empreinte d'une liste : ce que contient la source, et ce que Ragoria sait en faire."""
+        abilities = [PIPELINE_VERSION, self.ocr is not None, str(source.space_id), source.inherit_space_access,
+                     bool((source.config or {}).get(HANDWRITING_KEY))]  # fmt: skip
+        lines = sorted(f"{d.ref.external_id}|{d.ref.version}|{d.deferred}" for d in documents)
+        return hashlib.sha256("\n".join([json.dumps(abilities), *lines]).encode()).hexdigest()
+
+    EMPTY_GRACE = timedelta(hours=24)
+
+    def _emptied(self, conn: Connection, source: Any) -> str | None:
+        """Dossier soudain vide alors qu'il contenait des documents : souvent un disque ou un partage qui n'est
+        plus monté. On attend un jour avant de croire que tout a été supprimé."""
+        if source.kind not in FILE_SHARES:
+            return None
+        row = conn.execute(
+            text("""SELECT last_sync_status AS last, now() AS now,
+                           EXISTS (SELECT 1 FROM documents WHERE source_id = :s AND deleted_at IS NULL) AS had
+                    FROM sources WHERE id = :s"""),
+            {"s": source.id},
+        ).one()
+        if not row.had:
+            return None
+        try:
+            since = json.loads(row.last or "{}").get("empty_since")
+        except ValueError:
+            since = None
+        if since and row.now - datetime.fromisoformat(since) >= self.EMPTY_GRACE:
+            return None
+        return since or row.now.isoformat()
+
+    def _sync_full(
+        self, org_id: uuid.UUID, source: Any, connector: BaseConnector, incremental: bool, known: str | None = None
+    ) -> SyncReport:
         report = SyncReport(mode="full")
         source_id = source.id
         with self.db.org(org_id) as conn:
@@ -266,9 +306,28 @@ class IngestionService:
             head = connector.current_cursor() if incremental else None
             principals = connector.list_principals() if connector.capabilities.access else None
             documents = list(connector.list_documents())
+            listing = self._listing(source, documents) if source.kind in FILE_SHARES else None
+            if listing is not None and listing == known:
+                report.mode, report.seen, report.unchanged = "quick", len(documents), len(documents)
+                with self.db.org(org_id) as conn:
+                    self._finish_sync(conn, source_id, report, None)
+                return report
             accesses = {a.ref.external_id: a for a in connector.get_access([d.ref for d in documents])}
 
         with self.db.org(org_id) as conn:
+            if not documents and (since := self._emptied(conn, source)):
+                report.waiting = "Le dossier est vide. Par prudence, ses documents restent dans Ragoria pendant 24 h."
+                self._finish_sync(conn, source_id, report, None, empty_since=since)
+                return report
+            if any(d.deferred for d in documents):
+                read = set(
+                    conn.execute(
+                        text("SELECT external_id FROM documents WHERE source_id = :s AND deleted_at IS NULL"),
+                        {"s": source_id},
+                    ).scalars()
+                )
+                kept = [d for d in documents if not d.deferred or d.ref.external_id in read]
+                report.deferred, documents = len(documents) - len(kept), kept
             if principals is not None:
                 report.principals, report.link_proposals = self._sync_principals(conn, org_id, source_id, principals)
             external_ids = self._external_ids(conn, source_id)
@@ -293,7 +352,8 @@ class IngestionService:
             for doc_id in gone:
                 self.vectors.delete_where(profile.collection, org_id, "document_id", doc_id)
             report.deleted = len(gone)
-            self._finish_sync(conn, source_id, report, head if incremental else None)
+            mark = head if incremental else {"empreinte": listing} if listing else None
+            self._finish_sync(conn, source_id, report, mark)
         return report
 
     def _sync_incremental(self, org_id: uuid.UUID, source: Any, connector: BaseConnector, cursor: Any) -> SyncReport:
@@ -353,7 +413,10 @@ class IngestionService:
         return report
 
     @staticmethod
-    def _finish_sync(conn: Connection, source_id: uuid.UUID, report: SyncReport, cursor: Any) -> None:
+    def _finish_sync(
+        conn: Connection, source_id: uuid.UUID, report: SyncReport, cursor: Any, empty_since: str | None = None
+    ) -> None:
+        status = {k: v for k, v in {**report.__dict__, "empty_since": empty_since}.items() if v is not None}
         conn.execute(
             text("""UPDATE sources SET last_sync_at = now(), last_sync_status = :st, status = 'active',
                      last_full_sync_at = CASE WHEN :full THEN now() ELSE last_full_sync_at END,
@@ -361,7 +424,7 @@ class IngestionService:
                      updated_at = now() WHERE id = :s"""),
             {
                 "s": source_id,
-                "st": json.dumps(report.__dict__, default=str),
+                "st": json.dumps(status, default=str),
                 "full": report.mode == "full",
                 "c": json.dumps(cursor) if cursor is not None else None,
             },

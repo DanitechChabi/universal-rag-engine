@@ -54,6 +54,7 @@ import { PaperAlert, PaperCard, UpcomingDeadlines } from "../components/PaperCar
 import { ScanSheet } from "../components/ScanSheet";
 import { OpenUploads } from "../components/OpenUploads";
 import { GettingStarted } from "../components/GettingStarted";
+import { MyFolders, useFirstFolders } from "../components/MyFolders";
 import { Tour, tourSeen } from "../components/Tour";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
 import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, isProduction, type Mode, type Production, type Task } from "../components/modes";
@@ -143,6 +144,8 @@ function readWeb(): boolean {
 /** Pièce jointe de la question (ADR-0041) : déposée dans « Mes documents », puis indexée. */
 type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string };
 const MAX_ATTACHMENTS = 5;
+/** Fichiers à joindre et documents déjà lus, reçus avec une nouvelle conversation. */
+type Arrival = { attach?: File[]; documents?: { id: string; name: string }[] };
 const INDEXED = new Set(["indexed", "indexed_with_warning"]);
 
 type ConversationDetail = {
@@ -282,8 +285,24 @@ export function Assistant() {
     setConvAgent(null);
     setSpaceId(null);
     if (draft) setQuestion(plainSpaces(draft));
+    arriving.current = location.state as Arrival;
     inputRef.current?.focus();
   }, [fresh]);
+  // « Demander à Ragoria » depuis l'Explorateur de Windows (ADR-0095) : les fichiers arrivent déjà joints ; un
+  // document que Ragoria lit déjà est interrogé tel quel, sans copie.
+  const arriving = useRef<Arrival | null>(null);
+  useEffect(() => {
+    const got = arriving.current;
+    if (!got || !uploads.data) return;
+    arriving.current = null;
+    if (got.documents?.length) setAttachments(got.documents.map((d) => ({ name: d.name, documentId: d.id, status: "ready" })));
+    got.attach?.forEach((f) => void attachRef.current(f));
+  }, [fresh, !!uploads.data]);
+  // Raccourci clavier de la fenêtre : prêt à écrire, sans quitter la conversation en cours.
+  const focusAt = (location.state as { focus?: number } | null)?.focus;
+  useEffect(() => {
+    if (focusAt) inputRef.current?.focus();
+  }, [focusAt]);
 
   // Agent choisi : son mode, son modèle et sa recherche web s'appliquent à la nouvelle conversation ;
   // revenir à l'assistant général rend les préférences de l'utilisateur.
@@ -947,12 +966,21 @@ export function Assistant() {
 
   function chooseMode(m: Mode, example = false) {
     setMode(m);
+    // « Comprendre un papier » alors que le papier est déjà là : inutile de le redemander.
+    if (m === "papier" && attachments.length) paperWaiting.current = true;
     if (example && m !== "papier" && !question.trim()) setQuestion(plainSpaces(a.examples[m]));
     inputRef.current?.focus();
   }
 
   const current = turns.find((x) => x.key === selected?.turn);
   const empty = turns.length === 0;
+  // Première ouverture sur un ordinateur : la question des dossiers passe avant tout le reste, et reste affichée le
+  // temps de dire que la lecture commence.
+  const folders = useFirstFolders();
+  const [firstFolders, setFirstFolders] = useState(false);
+  useEffect(() => {
+    if (folders.show) setFirstFolders(true);
+  }, [folders.show]);
   const firstVisit = empty && !!me && !tourSeen(me.user_id) && !navigator.webdriver;
   useEffect(() => {
     if (!firstVisit) return;
@@ -1226,9 +1254,10 @@ export function Assistant() {
                 ))}
               </div>
             )}
+            {firstFolders && <MyFolders place="accueil" />}
             {!pickedAgent && <Gestures mode={mode} onPick={(m) => chooseMode(m)} />}
             {!pickedAgent && <UpcomingDeadlines />}
-            {!pickedAgent && <GettingStarted onAsk={() => inputRef.current?.focus()} />}
+            {!pickedAgent && !firstFolders && <GettingStarted onAsk={() => inputRef.current?.focus()} />}
             {!pickedAgent && (
               <p className="welcome-tour">
                 <button type="button" className="link-btn" onClick={() => setTouring(true)}>

@@ -132,8 +132,10 @@ export function ConnectorLogo({ kind, size = "md" }: { kind: string; size?: "sm"
   );
 }
 
-/** Cadence de synchronisation automatique, en minutes (même règle que la base : urag_sources_due). */
-export function cadenceMinutes(kind: string): number | null {
+/** Cadence de synchronisation automatique, en minutes (même règle que la base : urag_sources_due).
+ *  `own` : cadence propre à la source, par exemple un dossier de l'ordinateur relu toutes les 3 minutes (ADR-0095). */
+export function cadenceMinutes(kind: string, own?: number | null): number | null {
+  if (own) return own;
   if (kind === "google_drive" || kind === "microsoft365" || kind === "mfiles" || kind === "imap") return 15;
   if (kind === "webdav") return 30;
   if (kind === "notion" || kind === "slack") return 60;
@@ -146,11 +148,11 @@ export type Freshness = { level: "fresh" | "aging" | "stale" | "error" | "manual
  * Fraîcheur d'une source : part de l'intervalle de synchronisation encore « devant » elle.
  * 1 = synchronisée à l'instant, 0 = prochaine synchronisation due. Au-delà de deux intervalles : en retard.
  */
-export function freshness(kind: string, lastSync: string | null, status: string, now = Date.now()): Freshness {
+export function freshness(kind: string, lastSync: string | null, status: string, now = Date.now(), own?: number | null): Freshness {
   if (status === "error") return { level: "error", ratio: 1, minutes: null };
   if (!lastSync) return { level: "never", ratio: 0, minutes: null };
   const minutes = Math.max(0, Math.round((now - new Date(lastSync).getTime()) / 60_000));
-  const cadence = cadenceMinutes(kind);
+  const cadence = cadenceMinutes(kind, own);
   if (cadence === null) return { level: "manual", ratio: 1, minutes };
   const ratio = Math.max(0, Math.min(1, 1 - minutes / cadence));
   const level = minutes <= cadence ? "fresh" : minutes <= cadence * 2 ? "aging" : "stale";
@@ -158,11 +160,11 @@ export function freshness(kind: string, lastSync: string | null, status: string,
 }
 
 /** Logo entouré de l'anneau de fraîcheur : l'anneau se vide à mesure que les données vieillissent. */
-export function FreshLogo({ kind, lastSync, status }: { kind: string; lastSync: string | null; status: string }) {
-  const f = freshness(kind, lastSync, status);
+export function FreshLogo({ kind, lastSync, status, cadence }: { kind: string; lastSync: string | null; status: string; cadence?: number | null }) {
+  const f = freshness(kind, lastSync, status, Date.now(), cadence);
   const r = 21;
   const length = 2 * Math.PI * r;
-  const label = c.freshness(f.level, f.minutes, cadenceMinutes(kind));
+  const label = c.freshness(f.level, f.minutes, cadenceMinutes(kind, cadence));
   return (
     <span className={`fresh-logo fresh-${f.level}`} title={label} role="img" aria-label={`${t.kinds[kind] ?? kind} — ${label}`}>
       <svg viewBox="0 0 48 48" aria-hidden className="fresh-ring">
@@ -279,13 +281,13 @@ export type RibbonLive = "fresh" | "on" | "error";
 
 /** État vivant d'un type de connecteur, d'après les sources reliées : erreur > à jour > relié. */
 export function ribbonLive(
-  sources: { kind: string; status: string; enabled: boolean; last_sync_at: string | null }[],
+  sources: { kind: string; status: string; enabled: boolean; last_sync_at: string | null; cadence_minutes?: number | null }[],
   now = Date.now(),
 ): Record<string, RibbonLive> {
   const out: Record<string, RibbonLive> = {};
   for (const src of sources) {
     if (!src.enabled) continue;
-    const level = src.status === "error" ? "error" : freshness(src.kind, src.last_sync_at, src.status, now).level === "fresh" ? "fresh" : "on";
+    const level = src.status === "error" ? "error" : freshness(src.kind, src.last_sync_at, src.status, now, src.cadence_minutes).level === "fresh" ? "fresh" : "on";
     const prev = out[src.kind];
     if (level === "error" || prev === undefined || (level === "fresh" && prev === "on")) out[src.kind] = level;
   }
@@ -302,10 +304,10 @@ function readPaused(): boolean {
   }
 }
 
-function RibbonChip({ kind, state, live }: { kind: string; state: string; live?: RibbonLive }) {
+function RibbonChip({ kind, state, live, repeat }: { kind: string; state: string; live?: RibbonLive; repeat: boolean }) {
   const name = c.catalog[kind]?.name ?? c.roadmap[kind] ?? kind;
   return (
-    <span className={`ribbon-chip${live ? ` is-${live}` : ""}${c.catalog[kind] ? "" : " is-planned"}`}>
+    <span className={`ribbon-chip${live ? ` is-${live}` : ""}${c.catalog[kind] ? "" : " is-planned"}${repeat ? " is-repeat" : ""}`}>
       <ConnectorLogo kind={kind} size="sm" />
       <span className="ribbon-name">{name}</span>
       <span className="ribbon-state">
@@ -363,7 +365,7 @@ export function ConnectorRibbon({ counts, live }: { counts: Record<string, numbe
             <div key={r} className={`ribbon-row${r % 2 ? " is-reverse" : ""}`} style={style}>
               <div className="ribbon-track">
                 {[...half, ...half].map((kind, i) => (
-                  <RibbonChip key={i} kind={kind} state={stateOf(kind)} live={live[kind]} />
+                  <RibbonChip key={i} kind={kind} state={stateOf(kind)} live={live[kind]} repeat={i >= kinds.length} />
                 ))}
               </div>
             </div>

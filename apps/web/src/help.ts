@@ -9,6 +9,7 @@ export type HelpEntry = {
   keywords: string[];
   roles?: string[]; // au moins un de ces rôles ; absent = tout le monde
   link?: { to: string; label: string };
+  desktop?: boolean; // seulement dans l'application Windows
 };
 
 const ORG_ADMIN = ["org_admin"];
@@ -101,6 +102,18 @@ export const HELP: HelpEntry[] = [
     ],
     keywords: ["importer", "televerser", "deposer", "mes documents", "ajouter un document", "ajouter des documents", "ajouter un fichier", "scanner", "photo", "pdf"],
     link: { to: "/mes-documents", label: "Ouvrir Mes documents" },
+  },
+  {
+    id: "ordinateur",
+    title: "Ragoria sur votre ordinateur Windows",
+    steps: [
+      "Clic droit sur un papier ou un dossier → « Demander à Ragoria » (sous Windows 11, dans « Afficher plus d'options »). Vous pouvez aussi le glisser dans la fenêtre.",
+      "Les dossiers que Ragoria lit sont relus tout seuls : un nouveau papier est retrouvable en quelques minutes.",
+      "Paramètres → Cet ordinateur : raccourci clavier, rappel du matin, ouverture avec Windows, sauvegarde, et « Réparer » si quelque chose cloche.",
+    ],
+    keywords: ["windows", "ordinateur", "bureau", "explorateur", "clic droit", "raccourci", "clavier", "fenetre", "reparer", "panne", "sauvegarde", "sauvegarder", "rappel", "notification", "demarrage", "cle usb", "disque", "onedrive"],
+    desktop: true,
+    link: { to: "/parametres?section=ordinateur", label: "Ouvrir Cet ordinateur" },
   },
   {
     id: "voix",
@@ -274,10 +287,11 @@ export const HELP: HelpEntry[] = [
     title: "Choisir l'intelligence artificielle",
     steps: [
       "Administration → Intelligence artificielle.",
-      "IA sur votre serveur : rien ne sort. IA en ligne : plus rapide, la question et les extraits utiles sont transmis chiffrés.",
-      "Vous pouvez couper l'IA en ligne à tout moment.",
+      "L'IA en ligne est la plus juste : la question et les extraits utiles lui sont transmis chiffrés. Vous pouvez la couper à tout moment.",
+      "Dans l'application Windows, « L'IA de cet ordinateur » s'installe en un geste : rien ne sort et tout marche sans Internet, avec des réponses moins fines et plus lentes.",
+      "Vous payez déjà un service d'IA ? « Utiliser mon propre compte d'IA ».",
     ],
-    keywords: ["ia", "intelligence artificielle", "modele", "llm", "en ligne", "local", "archivexa", "ollama"],
+    keywords: ["ia", "intelligence artificielle", "modele", "llm", "en ligne", "local", "hors ligne", "sans internet", "mon compte", "archivexa", "ollama"],
     roles: ORG_ADMIN,
     link: { to: "/administration?onglet=ia", label: "Ouvrir Intelligence artificielle" },
   },
@@ -308,10 +322,10 @@ export function isAboutRagoria(question: string): boolean {
 }
 
 /** Fiches les plus proches de la question (3 au plus), parmi celles que les rôles permettent. */
-export function helpFor(question: string, roles: string[]): HelpEntry[] {
+export function helpFor(question: string, roles: string[], onPc = false): HelpEntry[] {
   if (!isAboutRagoria(question)) return [];
   const q = ` ${plain(question)} `;
-  const allowed = HELP.filter((e) => !e.roles || e.roles.some((r) => roles.includes(r)));
+  const allowed = HELP.filter((e) => (onPc || !e.desktop) && (!e.roles || e.roles.some((r) => roles.includes(r))));
   const scored = allowed
     .map((e) => {
       const raw = e.keywords.reduce((s, k) => (q.includes(` ${plain(k)}`) ? s + (k.includes(" ") ? 2 : 1) : s), 0);

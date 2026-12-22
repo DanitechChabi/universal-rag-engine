@@ -53,7 +53,9 @@ def passages_from(export: dict):
     ]
 
 
-def score(prompts: list[dict], answers: list[dict], questions: dict[str, dict], label: str) -> dict[str, dict]:
+def score(
+    prompts: list[dict], answers: list[dict], questions: dict[str, dict], label: str, provider: str
+) -> dict[str, dict]:
     from urag_core.citations import validate
 
     by_id = {p["id"]: p for p in prompts}
@@ -104,7 +106,7 @@ def score(prompts: list[dict], answers: list[dict], questions: dict[str, dict], 
             "label": f"{label}-{model}",
             "date": date.today().isoformat(),
             "modele_generation": model,
-            "fournisseur": "ollama (GPU Kaggle)",
+            "fournisseur": provider,
             "politique": "local (modèle ouvert, corpus public)",
             "extraits": "identiques pour tous les modèles (export de la phase 4, reclassement activé)",
             "global": {
@@ -133,6 +135,7 @@ def main() -> int:
     p.add_argument("--prompts", type=Path, required=True)
     p.add_argument("--answers", type=Path, required=True)
     p.add_argument("--label", required=True)
+    p.add_argument("--provider", default="ollama (GPU Kaggle)", help="moteur et matériel, repris dans le rapport")
     p.add_argument("--out", type=Path, default=EVAL.parent / "docs" / "reports")
     args = p.parse_args()
     questions = {
@@ -143,6 +146,7 @@ def main() -> int:
         json.loads(args.answers.read_text(encoding="utf-8")),
         questions,
         args.label,
+        args.provider,
     )
     for model, report in reports.items():
         name = re.sub(r"[^a-z0-9.]+", "-", model.lower()).strip("-")

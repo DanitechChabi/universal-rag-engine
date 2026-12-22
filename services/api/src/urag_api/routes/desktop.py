@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from urag_connector_local_files import SEPARATOR
 from urag_core.audit import record
 
 from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
@@ -110,12 +111,32 @@ def announce(
         return {"count": len(_opened)}
 
 
+def _already_read(conn, paths: list[Path]) -> dict[Path, str]:
+    """Fichiers qui se trouvent dans un dossier que Ragoria lit déjà : on interroge ce document-là, sans doublon."""
+    names = {
+        f"{root.as_posix()}{SEPARATOR}{path.resolve().relative_to(root).as_posix()}": path
+        for root in _covered(conn) for path in paths if path.resolve().is_relative_to(root)
+    }  # fmt: skip
+    if not names:
+        return {}
+    rows = conn.execute(
+        text("""SELECT d.id, d.external_id FROM documents d JOIN sources s ON s.id = d.source_id
+                WHERE s.kind = 'local_files' AND d.external_id = ANY(:names) AND d.deleted_at IS NULL
+                  AND NOT d.excluded AND d.status IN ('indexed', 'indexed_with_warning')"""),
+        {"names": list(names)},
+    ).all()
+    return {names[r.external_id]: str(r.id) for r in rows}
+
+
 @router.get("/opened")
 def opened(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)) -> dict:
     with _lock:
         items = [(key, path) for key, path in _opened.items() if _existing(str(path))]
+    with state.db.org(user.org_id) as conn:
+        read = _already_read(conn, [path for _, path in items if path.is_file()])
     files = [
-        {"id": key, "name": path.name, "size": path.stat().st_size} for key, path in items if path.is_file()
+        {"id": key, "name": path.name, "size": path.stat().st_size, "document_id": read.get(path)}
+        for key, path in items if path.is_file()
     ]  # fmt: skip
     folders = [
         {"id": key, "name": path.name or str(path), "path": str(path),

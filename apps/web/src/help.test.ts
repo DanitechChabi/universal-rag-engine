@@ -57,4 +57,11 @@ describe("aide : annuaire d'entreprise (ADR-0064)", () => {
     expect(helpFor("Comment activer le SCIM dans Ragoria ?", ["org_admin"]).map((h) => h.id)).toContain("annuaire");
     expect(helpFor("Comment activer le SSO dans Ragoria ?", ["user"]).map((h) => h.id)).not.toContain("annuaire");
   });
+
+  it("l'aide sur l'application Windows n'apparaît que dans l'application Windows (ADR-0095)", () => {
+    const q = "Comment réparer Ragoria sur mon ordinateur ?";
+    expect(helpFor(q, ["org_admin"], true)[0]!.id).toBe("ordinateur");
+    expect(helpFor(q, ["org_admin"]).map((e) => e.id)).not.toContain("ordinateur");
+    expect(helpFor("Comment utiliser Ragoria sans internet ?", ["org_admin"], true).map((e) => e.id)).toContain("ia");
+  });
 });
