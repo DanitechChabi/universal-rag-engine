@@ -1,6 +1,6 @@
 # ADR-0070 — Thème « Encre et or » : grain de papier, heure dorée, projecteur et ruban vivant des connecteurs
 
-Statut : acceptée — décembre 2026.
+Statut : remplacée par l'ADR-0097 (22 décembre 2026), sauf le ruban des connecteurs.
 
 ## Contexte
 

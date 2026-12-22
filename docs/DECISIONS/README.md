@@ -73,10 +73,10 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0067](ADR-0067-radiographie-des-droits.md) | Radiographie des droits d'une source : qui voit réellement quoi, pourquoi, et le geste qui corrige | acceptée |
 | [ADR-0068](ADR-0068-connecteur-notion.md) | Connecteur Notion : pages nommées, lecture seule, droits de l'espace, bloc synchronisé indexé une fois | acceptée |
 | [ADR-0069](ADR-0069-parametres-et-connecteurs.md) | Paramètres en sections, catalogue de connecteurs à logos, aperçu vivant de la personnalisation, anneau de fraîcheur | acceptée |
-| [ADR-0070](ADR-0070-theme-encre-et-or.md) | Thème « Encre et or » : grain de papier, heure dorée, projecteur sur les cartes, ruban vivant des connecteurs | acceptée |
+| [ADR-0070](ADR-0070-theme-encre-et-or.md) | Thème « Encre et or » : grain de papier, heure dorée, projecteur sur les cartes, ruban vivant des connecteurs | remplacée par ADR-0097, sauf le ruban |
 | [ADR-0071](ADR-0071-champs-sur-mesure-et-connexion-par-lien.md) | Champs sur mesure, et connexion de Notion, Microsoft 365 et Google Drive par un lien | acceptée |
 | [ADR-0072](ADR-0072-qualite-des-reponses.md) | Qualité des réponses : mise en page conservée, canal plein texte en « ou », raisonnement retiré, web de secours restreint, questions de suite, inventaire, « Qui suis-je ? » | acceptée |
-| [ADR-0073](ADR-0073-refonte-du-site-vitrine.md) | Refonte du site vitrine : clair « Encre et or », maquette fidèle de l'application, aucun contenu inventé | acceptée |
+| [ADR-0073](ADR-0073-refonte-du-site-vitrine.md) | Refonte du site vitrine : clair « Encre et or », maquette fidèle de l'application, aucun contenu inventé | acceptée ; aspect remplacé par ADR-0097 |
 | [ADR-0074](ADR-0074-relecture-ocr-des-pages-mal-lues.md) | Relecture par RapidOCR des pages que Tesseract lit mal, une page à la fois | acceptée |
 | [ADR-0075](ADR-0075-courriels-automatiques-et-creation-par-google.md) | Courriels automatiques (bienvenue, mot de passe oublié avec mot-sceau, identifiants de démonstration) et création du compte à la première connexion Google | acceptée |
 | [ADR-0076](ADR-0076-connecteur-slack.md) | Connecteur Slack : canaux où l'application est invitée, un fil = un document, droits des membres du canal | acceptée |
@@ -99,6 +99,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0093](ADR-0093-discussions-whatsapp.md) | Discussions WhatsApp exportées : document lisible, fichiers échangés rangés, second export qui remplace le premier | retirée (ADR-0096) |
 | [ADR-0094](ADR-0094-ia-de-cet-ordinateur.md) | L'IA de cet ordinateur : moteur livré, deux modèles vérifiés, essai avant « prête », choix en ligne ou ici avec le trajet dessiné, relais automatique, son propre compte | proposée |
 | [ADR-0095](ADR-0095-application-windows-autonome.md) | L'application Windows se débrouille seule : dossiers trouvés et relus toutes les trois minutes, disque absent qui n'efface rien, clic droit de l'Explorateur, raccourci, rappel du matin, état et réparation, sauvegarde chaque semaine et restauration au démarrage | proposée |
-| [ADR-0096](ADR-0096-domaine-professionnel-et-connexion-en-un-clic.md) | Domaine strictement professionnel (WhatsApp retiré), et chaque service relié par un seul bouton | acceptée |
+| [ADR-0096](ADR-0096-domaine-professionnel-et-connexion-en-un-clic.md) | Domaine strictement professionnel (WhatsApp retiré), et chaque service relié par un seul bouton : relais d'Archivexa qui ne garde rien | acceptée |
+| [ADR-0097](ADR-0097-theme-blanc-et-surligneur-de-preuve.md) | Thème « Blanc » : blanc et encre partout, une seule couleur réservée à la preuve, et la phrase qui appuie la réponse surlignée dans l'extrait | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

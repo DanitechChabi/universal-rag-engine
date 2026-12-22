@@ -30,8 +30,7 @@ Licence). Chaque réglage n'a qu'une place. En haut à droite (sous le titre sur
 saisie **« Trouver un réglage »** retrouve n'importe lequel par ses mots ou les vôtres (« mot de
 passe », « internet », « budget », « qui voit »…), sans souci d'accents et malgré une faute de
 frappe ; elle couvre aussi les réglages de **Paramètres**. La touche **/** y place le curseur,
-↑ ↓ choisissent, Entrée ouvre : le bon onglet s'affiche et la carte s'entoure brièvement d'un halo
-doré. Saisie vide : les familles sont proposées pour parcourir (ADR-0057).
+↑ ↓ choisissent, Entrée ouvre : le bon onglet s'affiche et la carte s'entoure brièvement d'un halo. Saisie vide : les familles sont proposées pour parcourir (ADR-0057).
 
 Le premier administrateur est créé par l'installation (serveur : mot de passe dans
 `/var/lib/urag/premier-administrateur.txt` ; application Windows : session ouverte
@@ -154,7 +153,7 @@ aussi, si elle est déclarée.
 
 Tout en haut, le **ruban** fait défiler les connecteurs :
 - le pouls de chaque connecteur relié, par un point coloré :
-  - d'or : à jour ;
+  - noir (blanc en thème sombre) : à jour ;
   - vert : relié ;
   - rouge : en erreur ;
 - ceux de la feuille de route, marqués « Prévu ».
@@ -163,7 +162,7 @@ Le bouton à droite (au survol sur ordinateur) le met en pause, et ce choix est 
 
 Juste en dessous, le **catalogue** : une carte par service, avec son logo et son état
 (« 3 reliés », « Disponible », « Bientôt »). Dans la liste des sources, l'**anneau de fraîcheur**
-autour de chaque logo se vide à mesure que les données vieillissent (doré : à jour ; ambre :
+autour de chaque logo se vide à mesure que les données vieillissent (plein : à jour ; orange :
 mise à jour imminente ; rouge : en retard ou en erreur) ; le survol dit l'âge exact.
 
 **En un clic** (Notion, Microsoft 365, Google Drive ; ADR-0071) : quand l'application du service est

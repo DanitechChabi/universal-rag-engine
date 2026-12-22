@@ -4,7 +4,7 @@ import { AnswerSkeleton } from "../components/Loaders";
 import { ThinkingIndicator } from "../components/Thinking";
 import { stageOf, type ProgressStep } from "../progress";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { api, ApiError, API, raw, Unauthenticated } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
@@ -12,6 +12,7 @@ import { DOC_ADMIN, useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Analysis, type Citation, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
+import { highlightProof } from "../proof";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
 import {
@@ -1124,7 +1125,7 @@ export function Assistant() {
           ) : chosen ? (
             <span className="model-tag" title={`${a.model} : ${chosen.name}`}>
               <span className="dot" style={{ color: chosen.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
-              {chosen.name}
+              <span>{chosen.name}</span>
             </span>
           ) : null}
           {micDispo && !vocal && (
@@ -1842,7 +1843,7 @@ function Evidence({
               ))}
             </p>
           )}
-          {c.excerpt && <blockquote className="excerpt">{c.excerpt}</blockquote>}
+          {c.excerpt && <Excerpt text={c.excerpt} answer={turn.content} rank={c.rank} />}
           <div className="source-actions">
             {c.web && c.url ? (
               <a className="btn btn-ghost small" href={c.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
@@ -1867,13 +1868,32 @@ function Evidence({
   );
 }
 
-function CitePreview({ citation }: { citation: Citation }) {
+/** L'extrait de la source, la phrase qui appuie la réponse surlignée et amenée sous les yeux. */
+function Excerpt({ text, answer, rank }: { text: string; answer: string; rank: number }) {
+  const box = useRef<HTMLQuoteElement>(null);
+  const pieces = useMemo(() => highlightProof(text, answer, rank), [text, answer, rank]);
+  useEffect(() => {
+    const mark = box.current?.querySelector("mark");
+    if (box.current && mark) box.current.scrollTop = mark.offsetTop - box.current.offsetTop - 44;
+  }, [pieces]);
+  return (
+    <blockquote className="excerpt" ref={box} tabIndex={0}>
+      {pieces.map((p, i) => (p.hit ? <mark key={i} title={a.proof}>{p.text}</mark> : p.text))}
+    </blockquote>
+  );
+}
+
+function CitePreview({ citation, answer }: { citation: Citation; answer: string }) {
+  const proof = useMemo(
+    () => (citation.excerpt ? highlightProof(citation.excerpt, answer, citation.rank).find((p) => p.hit)?.text : undefined),
+    [citation, answer],
+  );
   return (
     <span className="cite-pop" role="tooltip">
       <strong>{citation.title ?? a.restricted}</strong>
       {citation.web && citation.source && <span className="muted">{`${a.webSource} · ${citation.source}`}</span>}
       {citation.pages && <span className="muted">{citation.pages}</span>}
-      {citation.excerpt && <span className="cite-pop-excerpt">{citation.excerpt}</span>}
+      {citation.excerpt && <span className="cite-pop-excerpt">{proof ? <mark>{proof}</mark> : citation.excerpt}</span>}
     </span>
   );
 }
@@ -1977,7 +1997,7 @@ function Answer({
         >
           {rank}
         </button>
-        {hover === key && <CitePreview citation={c} />}
+        {hover === key && <CitePreview citation={c} answer={turn.content} />}
       </span>
     );
   };

@@ -1,6 +1,6 @@
 # ADR-0073 — Refonte du site vitrine : clair « Encre et or », maquette fidèle de l'application
 
-Statut : acceptée — décembre 2026.
+Statut : acceptée — décembre 2026. Aspect remplacé par l'ADR-0097 ; la règle « aucun contenu inventé » demeure.
 
 ## Contexte
 

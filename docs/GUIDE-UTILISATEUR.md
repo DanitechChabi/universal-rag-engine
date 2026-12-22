@@ -222,6 +222,9 @@ la période suivante.
 - Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre
   l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine
   (un PDF s'ouvre directement à la page de l'extrait).
+- **La phrase qui appuie la réponse est surlignée** dans l'extrait, amenée sous vos yeux. Au survol d'un
+  numéro, elle s'affiche seule. Si rien n'est surligné, aucune phrase ne correspond nettement : lisez
+  l'extrait en entier avant de vous y fier.
 - Pour une question qui compare plusieurs périodes (« à fin juin 2025 et à fin décembre 2025 »),
   Ragoria cherche chaque période séparément et l'indique au-dessus de la réponse ; si l'une
   d'elles n'est pas dans vos documents, la réponse le dit pour celle-là.
@@ -257,7 +260,7 @@ date figure dans la réponse. Vous pouvez aussi créer une tâche ou lancer un c
 
 ## 5. Tâches et circuits de validation
 
-Le menu **Tâches** porte le nombre de tâches qui vous attendent ; un anneau doré signale celles que
+Le menu **Tâches** porte le nombre de tâches qui vous attendent ; un point signale celles que
 vous n'avez pas encore ouvertes.
 
 - **À faire** : ce qui vous est affecté, rangé par échéance (en retard, cette semaine, plus tard).
@@ -313,13 +316,14 @@ l'organisation (12 mois par défaut).
 (les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
 retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 
-### Mes comptes : boîte mail, Nextcloud
+### Mes comptes : vos courriels et vos fichiers, en un clic
 
 **Paramètres** → **Connecteurs** → « Mes comptes » (l'administrateur l'autorise sur un serveur).
 
-- **Boîte mail** : tapez votre adresse. Ragoria reconnaît Gmail, Yahoo, iCloud ou La Poste et vous
-  guide pour créer le code à coller. Outlook.com, Hotmail et Live ne l'acceptent plus : transférez vos
-  courriels vers une autre boîte.
+- **En un clic** : Outlook, Gmail, OneDrive, SharePoint, Google Drive, Dropbox. Touchez le service, donnez
+  votre accord dans sa page, c'est relié. Un service marqué « Bientôt » n'est pas encore ouvert.
+- **Autre boîte mail** : tapez votre adresse. Ragoria reconnaît Yahoo, iCloud ou La Poste et vous guide
+  pour créer le code à coller.
 - **Nextcloud** : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre.
 
 Demandez ensuite « À qui n'ai-je pas encore répondu ? » ou « Quel prix ai-je convenu avec Marie ? ».
@@ -357,12 +361,11 @@ vous ayez cliqué sur **Autoriser**, et un lot peut être annulé.
 ## 9. Affichage
 
 - **Thème** clair, sombre ou celui du système : icône lune en bas de la colonne. Le thème
-  « Encre et or » habille les deux : papier ivoire ou encre profonde, filets d'or.
-- **Heure dorée** : la lumière dorée en haut des pages suit votre journée (de la gauche le matin, d'en
-  haut à midi, de la droite le soir, adoucie la nuit).
-- Sur ordinateur, une lueur dorée suit le pointeur sur la carte survolée.
-- **Champs sur mesure** : les cases se cochent d'un trait doré, les choix uniques se marquent d'un
-  point d'or, et une option seule sur sa ligne devient un interrupteur. Tout s'utilise aussi au
+  « Blanc » habille les deux : blanc et encre, sans autre couleur que le surligneur.
+- **Le jaune a un seul sens : la preuve.** Il marque le numéro d'une source et la phrase qui appuie la
+  réponse.
+- **Champs sur mesure** : les cases se cochent d'un trait, les choix uniques se marquent d'un
+  point, et une option seule sur sa ligne devient un interrupteur. Tout s'utilise aussi au
   clavier (Tab, puis Espace).
 - Si votre appareil demande **moins d'animations** (réglage d'accessibilité du système), Ragoria
   s'immobilise : plus de défilement ni de lueur.

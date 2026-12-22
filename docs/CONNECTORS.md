@@ -343,6 +343,24 @@ vérifiée (`urag_connectors_base.net`).
 
 Statut des deux : **développés et testés contre de faux serveurs ; à essayer sur un vrai compte.**
 
+## 8 quinquies. Comptes reliés en un clic (ADR-0096)
+
+| Service | Lecture | Suivi des changements |
+|---|---|---|
+| Outlook | Microsoft Graph, `Mail.Read` ; une conversation = un document | liste des conversations, détails demandés pour celles qui ont changé ; les plus récentes d'abord |
+| Gmail | API Gmail, `gmail.readonly` ; même découpe | comme Outlook |
+| OneDrive, SharePoint | Microsoft Graph, `Files.Read` ou `Sites.Read.All` ; SharePoint : sites **suivis** par la personne | `delta` par bibliothèque |
+| Google Drive | API Drive, `drive.readonly` | comme §5 |
+| Dropbox | `files.metadata.read`, `files.content.read` | curseur `list_folder/continue` |
+
+- Droits : le propriétaire du compte seul, comme la boîte mail (§8 ter). Fermé sur un serveur tant que l'administrateur
+  n'a pas autorisé.
+- Accord : relais d'Archivexa (`site/api/connexion`), qui ne garde rien ; réglage `URAG_CONNECT_RELAY`.
+- Notion, Slack et Google Workspace passent aussi par le relais, pour l'organisation (administrateurs).
+
+Statut : **développés et testés contre de faux fournisseurs ; à essayer avec de vrais comptes**
+([CONNEXIONS-EN-UN-CLIC.md](CONNEXIONS-EN-UN-CLIC.md)).
+
 ## 9. Connecteurs futurs
 
 Alfresco, SFTP, S3, bases SQL : même

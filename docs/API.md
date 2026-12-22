@@ -278,6 +278,15 @@ Ces routes répondent 404 hors de l'application Windows.
 | POST | `/desktop/folders` | OA | `{paths}` ⇒ 201 `{added, already}` : une source par dossier, relue toutes les trois minutes |
 | GET | `/desktop/reminder` | fenêtre seule | `{day, title, body}` à annoncer, vide avant 8 h ; la fenêtre ne montre qu'un rappel par jour |
 
+### Comptes reliés en un clic (ADR-0096)
+
+| Méthode | Route | Rôles | Contrat |
+|---|---|---|---|
+| GET | `/connexion/services` | U, DA, OA | `{personal: [{id, available, own}], organisation: [{id, available}], reason}` ; `reason` ∈ `null`, `eteint`, `injoignable`, `https` |
+| POST | `/connexion/{service}` | U, DA, OA ; Notion, Slack et Google Workspace : DA, OA | `{url, etat}` : page d'accord à ouvrir ; 404 service inconnu ou pas encore ouvert, 422 adresse non sécurisée, 503 relais injoignable |
+| GET | `/connexion/suivi?etat=` | U, DA, OA | application Windows : `{state: waiting \| done \| expired, to?}`, où en est l'accord donné dans le navigateur |
+| GET | `/connexion/retour` | page ouverte par le relais | échange le billet contre le jeton, crée ou met à jour le compte, puis ramène dans Ragoria |
+
 ### Administration et exploitation
 
 | Méthode | Route | Rôles | Contrat |

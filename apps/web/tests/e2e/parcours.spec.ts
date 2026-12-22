@@ -58,6 +58,8 @@ test("assistant : réponse sourcée, extrait, ouverture du document, historique"
   const source = page.locator(".source").first();
   await expect(source).toContainText("contrat_bail_alpha");
   await expect(source.locator(".excerpt")).toContainText("450 000");
+  // Surligneur de preuve (ADR-0097) : la phrase qui appuie la réponse, et elle seule.
+  await expect(source.locator(".excerpt mark")).toHaveText(/^Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois\.$/);
   const link = source.getByRole("link", { name: "Ouvrir le document" });
   const href = await link.getAttribute("href");
   expect(href).toMatch(/^\/api\/v1\/documents\/[0-9a-f-]+\/open#page=\d+$/); // à la page de l'extrait

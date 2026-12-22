@@ -1100,6 +1100,9 @@ _FOLLOW_UP = re.compile(
 _REFS = re.compile(r"\s*\[\d+\]")  # références [n] retirées de l'historique transmis
 
 
+MAX_PROOF = 2000  # extrait montré et enregistré avec une citation (un passage fait 1 200 caractères au plus)
+
+
 def citation_item(c: Citation, versions: int | None = None, tag: str | None = None) -> dict:
     """Citation au format de l'interface."""
     return {
@@ -1109,7 +1112,8 @@ def citation_item(c: Citation, versions: int | None = None, tag: str | None = No
         "title": c.passage.title,
         "source": c.passage.source_name,
         "pages": pages_label(c.passage),
-        "excerpt": c.passage.text[:600],
+        # Le passage entier, comme à la relecture : coupé, il cacherait souvent la phrase qui prouve (ADR-0097).
+        "excerpt": c.passage.text[:MAX_PROOF],
         "version": c.passage.source_version,
         "inferred": c.inferred,
         "warning": c.passage.warning,
@@ -2300,7 +2304,7 @@ class RagOrchestrator:
                         "v": c.passage.version_id,
                         "ps": c.passage.page_start,
                         "pe": c.passage.page_end,
-                        "ex": c.passage.text[:2000],
+                        "ex": c.passage.text[:MAX_PROOF],
                         "al": [str(d) for d, _ in c.passage.also_in],
                     },
                 )

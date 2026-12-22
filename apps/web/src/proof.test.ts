@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { claims, highlightProof, terms } from "./proof";
+
+const BAIL =
+  "Article 1 - Objet. Le bailleur donne à bail des locaux situés à Cotonou, quartier\nGanhi.\n\n" +
+  "Article 2 - Loyer. Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois.\n" +
+  "Article 3 - Durée. Le bail prend effet le 1er janvier 2024 et arrive à échéance le 31/12/2026.";
+const hits = (excerpt: string, answer: string, rank = 1) =>
+  highlightProof(excerpt, answer, rank).filter((p) => p.hit).map((p) => p.text);
+
+describe("surligneur de preuve", () => {
+  it("surligne la phrase qui appuie l'affirmation, et elle seule", () => {
+    expect(hits(BAIL, "Le loyer est de **450 000 FCFA** par mois, à payer le 5 [1].")).toEqual([
+      "Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois.",
+    ]);
+    expect(hits(BAIL, "Le bail se termine le 31/12/2026. [1]")).toEqual([
+      "Le bail prend effet le 1er janvier 2024 et arrive à échéance le 31/12/2026.",
+    ]);
+  });
+
+  it("ne surligne rien sans correspondance nette", () => {
+    expect(hits(BAIL, "Le dépôt de garantie vaut trois mois [1].")).toEqual([]);
+    expect(hits(BAIL, "Le locataire peut sous-louer.")).toEqual([]); // aucun renvoi : aucune preuve à montrer
+    expect(hits(BAIL, "Le loyer est de 450 000 FCFA [2].")).toEqual([]); // renvoi vers une autre source
+  });
+
+  it("rend l'extrait à l'identique, retours à la ligne compris", () => {
+    const pieces = highlightProof(BAIL, "Les locaux sont à Cotonou, quartier Ganhi [1]. Le loyer mensuel vaut 450 000 FCFA [1].", 1);
+    expect(pieces.map((p) => p.text).join("")).toBe(BAIL);
+    expect(pieces.filter((p) => p.hit)).toHaveLength(2);
+    expect(pieces.find((p) => p.hit)?.text).toContain("quartier\nGanhi."); // phrase coupée par la mise en page du PDF
+  });
+
+  it("lit les renvois groupés, les listes et les tableaux", () => {
+    expect(claims("- **Loyer** : 450 000 FCFA [1, 3]\n- Durée : trois ans [2]", 3)).toEqual(["-   Loyer   : 450 000 FCFA"]);
+    expect(claims("| Loyer | 450 000 FCFA [1] |", 1)).toHaveLength(1);
+    expect(claims("Le loyer est fixé [11].", 1)).toEqual([]);
+  });
+
+  it("rapproche les nombres et les mots malgré l'écriture", () => {
+    expect([...terms("450\u202f000 FCFA mensuelles").keys()]).toEqual([...terms("450000 fcfa mensuel").keys()]);
+  });
+});

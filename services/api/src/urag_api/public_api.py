@@ -337,7 +337,7 @@ def _citation(item: dict) -> dict:
         "title": item.get("title") or "",
         "source": item.get("source"),
         "pages": item.get("pages") or None,
-        "excerpt": item.get("excerpt") or "",
+        "excerpt": (item.get("excerpt") or "")[:600],
         "version": item.get("version"),
         "warning": item.get("warning"),
         "inferred": bool(item.get("inferred")),

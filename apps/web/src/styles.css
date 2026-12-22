@@ -616,7 +616,10 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   font-size: 15.5px; line-height: 1.55; padding: 2px 0; color: var(--text);
 }
 .composer-box textarea::placeholder { color: var(--text-3); }
-.composer-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* Une seule ligne, toujours : le nom du modèle s'abrège, le bouton d'envoi ne passe jamais dessous. */
+.composer-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.composer-bar > button { flex: none; }
+.assistant.with-sources .web-toggle span { display: none; }
 .modes { display: flex; gap: 4px; flex-wrap: wrap; }
 .mode-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
@@ -627,12 +630,13 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .mode-chip[aria-pressed="true"] { background: var(--amber-soft); border-color: transparent; color: var(--text); }
 .mode-chip[aria-pressed="true"] svg { color: var(--gold); }
 .model-pick {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2);
+  margin-left: auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2);
   border-radius: 999px; padding: 2px 4px 2px 10px; border: 1px solid transparent;
 }
 .model-pick:hover { border-color: var(--border); }
-.model-pick select { border: 0; background: transparent; font-size: 12.5px; font-weight: 600; color: var(--text); padding: 3px 2px; cursor: pointer; max-width: 210px; outline: none; }
-.model-tag { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); }
+.model-pick select { border: 0; background: transparent; font-size: 12.5px; font-weight: 600; color: var(--text); padding: 3px 2px; cursor: pointer; max-width: 210px; min-width: 0; outline: none; text-overflow: ellipsis; }
+.model-tag { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-3); }
+.model-tag > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .send-btn {
   width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
   background: var(--accent); color: var(--accent-text); transition: background .15s, transform .15s, opacity .15s; flex: none;
@@ -675,7 +679,8 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   margin: 0; padding: 10px 12px; border-left: 3px solid var(--mark); background: var(--surface-2);
   font-size: 13px; line-height: 1.6; color: var(--text-2); white-space: pre-wrap; max-height: 240px; overflow: auto; border-radius: 0 8px 8px 0;
 }
-.excerpt mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; padding: 0 1px; }
+.excerpt mark, .cite-pop mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; padding: 1px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.excerpt:has(mark) { border-left-color: var(--border-strong); }
 .source .btn { justify-self: start; text-decoration: none; }
 
 @media (max-width: 1180px) {
