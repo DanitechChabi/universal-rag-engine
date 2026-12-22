@@ -96,7 +96,7 @@ Référence : *Signs of AI writing* et sa sous-page *Style*, lues en entier le 2
 | Tirets cadratins, apostrophes mélangées | Commentaires, tableau, descriptions | Une seule forme |
 
 Anomalies trouvées en chemin : les douze pages de connecteurs disaient que la démo tourne « sur de vrais documents » alors
-qu'ils sont fictifs ; deux réponses de la FAQ laissaient croire que les droits sont repris de toutes les sources, alors
+qu'ils sont fictifs ; une réponse de la FAQ et la page des connecteurs laissaient croire que les droits sont repris de toutes les sources, alors
 que l'administrateur les choisit pour un dossier ou des pages Notion. Corrigé.
 
 Essais : 31 réussis, dont 8 nouveaux sur l'écriture. Pages relues à l'écran sur ordinateur et téléphone.
