@@ -1,2 +1,3 @@
+Vos comptes se relient en un clic : l'accord se donne dans le navigateur, et vous revenez dans l'application.
 Micro : la dictée fonctionne aussi avec les serveurs Ragoria plus anciens (autorisation audio ajoutée).
 Les mises à jour sont recherchées à chaque retour dans l'application (au plus une fois par heure).

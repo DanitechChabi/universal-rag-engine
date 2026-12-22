@@ -807,7 +807,7 @@ test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async
   await login(alice, "alice");
   await alice.goto("/parametres?section=connecteurs");
   await expect(alice.getByRole("heading", { name: "Mes comptes" })).toBeVisible();
-  await expect(alice.getByRole("region", { name: "Mon Google Drive" })).toHaveCount(0);
+  await expect(alice.getByRole("button", { name: "Relier Google Drive" })).toHaveCount(0);
   await page.goto("/administration?onglet=connexion");
   const google = page.getByRole("region", { name: "Google" });
   await google.getByLabel("Identifiant client Google").fill("client-essai.apps.googleusercontent.com");
@@ -815,10 +815,9 @@ test("Google Drive : source d'organisation et Drive personnel (ADR-0032)", async
   await google.getByLabel(/Google Drive personnel/).check();
   await google.getByRole("button", { name: "Enregistrer" }).click();
   await expect(google.getByText("/api/v1/me/google-drive/callback")).toBeVisible();
-  await alice.goto("/mon-compte?drive=scope");
-  const drive = alice.getByRole("region", { name: "Mon Google Drive" });
-  await expect(drive.getByRole("link", { name: "Connecter mon Google Drive" })).toHaveAttribute("href", "/api/v1/me/google-drive/connect");
-  await expect(drive.getByRole("status")).toContainText("n'a pas été autorisée");
+  await alice.goto("/parametres?section=connecteurs&connexion=scope&service=google_drive");
+  await expect(alice.getByRole("button", { name: "Relier Google Drive" })).toBeEnabled(); // même si les comptes personnels sont fermés
+  await expect(alice.locator(".acc-outcome")).toContainText("cochez la case de Google Drive");
   await page.goto("/administration?onglet=connexion");
   await google.getByLabel(/Google Drive personnel/).uncheck();
   await google.getByRole("button", { name: "Enregistrer" }).click();
@@ -2446,21 +2445,26 @@ test("mes comptes : boîte mail, Nextcloud en un geste, retrait (ADR-0092)", asy
   // Fermé par défaut : l'administrateur ouvre d'un geste, là où il découvre la fonction.
   await login(page, "admin");
   await page.goto("/parametres?section=connecteurs");
-  await expect(page.getByRole("button", { name: /^Boîte mail/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Autre boîte mail/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Relier Outlook" })).toBeDisabled();
   await page.getByRole("button", { name: "Autoriser" }).click();
-  await expect(page.getByRole("button", { name: /^Boîte mail/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^Autre boîte mail/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Relier Outlook" })).toBeEnabled();
 
   const context = await browser.newContext({ locale: "fr-FR", viewport: { width: 390, height: 844 } });
   const alice = await context.newPage();
   await login(alice, "alice");
   await alice.goto("/parametres?section=connecteurs&compte=imap");
   const address = alice.getByLabel("Votre adresse mail");
-  await address.fill("alice@gmail.com"); // reconnu : le code d'application est expliqué, avec sa page
-  await expect(alice.getByText("Gmail reconnu")).toBeVisible();
-  await expect(alice.getByRole("link", { name: "Ouvrir la page Gmail" })).toHaveAttribute("href", /^https:\/\/myaccount\.google\.com\//);
-  await address.fill("alice@hotmail.fr"); // impossible : dit avant de demander un mot de passe
-  await expect(alice.getByText(/Microsoft n'accepte plus de mot de passe/)).toBeVisible();
+  const form = alice.locator("#acc-panel");
+  await address.fill("alice@gmail.com"); // se relie en un clic : aucun mot de passe n'est demandé
+  await expect(form.getByRole("button", { name: "Relier Gmail" })).toBeVisible();
   await expect(alice.getByRole("button", { name: "Relier cette boîte" })).toHaveCount(0);
+  await address.fill("alice@hotmail.fr"); // Microsoft n'accepte plus de mot de passe : un clic aussi
+  await expect(form.getByRole("button", { name: "Relier Outlook" })).toBeVisible();
+  await address.fill("alice@yahoo.fr"); // reconnu : le code d'application est expliqué, avec sa page
+  await expect(alice.getByText("Yahoo reconnu")).toBeVisible();
+  await expect(alice.getByRole("link", { name: "Ouvrir la page Yahoo" })).toHaveAttribute("href", /^https:\/\//);
   await address.fill("alice@exemple.test");
   await alice.getByLabel("Le mot de passe de cette boîte").fill("mauvais");
   await alice.getByRole("button", { name: "Relier cette boîte" }).click();
@@ -2487,6 +2491,64 @@ test("mes comptes : boîte mail, Nextcloud en un geste, retrait (ADR-0092)", asy
   await alice.getByRole("button", { name: "Retirer alice@exemple.test" }).click();
   await alice.getByRole("alertdialog").getByRole("button", { name: "Retirer", exact: true }).click();
   await expect(alice.getByText("alice@exemple.test n'est plus relié à Ragoria.")).toBeVisible();
+  await context.close();
+});
+
+/** Page d'accord du fournisseur : le relais de l'essai rend un billet, ou un refus, à l'adresse de retour demandée. */
+async function consent(page: Page, answer: "billet" | "refus" | "administrateur") {
+  await page.route("https://relais.exemple.test/**", async (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    const back = new URL(q.get("retour")!);
+    back.searchParams.set("etat", q.get("etat")!);
+    if (answer === "billet") back.searchParams.set("billet", `${q.get("service")}|billet-scelle-000000`);
+    else back.searchParams.set("erreur", answer);
+    await route.fulfill({ contentType: "text/html; charset=utf-8", body: `<title>Accord</title><a href="${back.href.replaceAll("&", "&amp;")}">J'accepte</a>` });
+  });
+}
+
+test("mes comptes : Outlook et Dropbox en un clic, refus expliqué (ADR-0096)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/parametres?section=connecteurs");
+  const allow = page.getByRole("button", { name: "Autoriser" });
+  await expect(page.getByRole("button", { name: "Relier Outlook" })).toBeVisible();
+  if (await allow.isVisible()) await allow.click(); // déjà ouvert si l'essai précédent a tourné dans ce lot
+  await expect(page.getByRole("button", { name: "Relier Outlook" })).toBeEnabled();
+
+  const context = await browser.newContext({ locale: "fr-FR", viewport: { width: 390, height: 844 } });
+  const chloe = await context.newPage();
+  await login(chloe, "chloe");
+  await chloe.goto("/parametres?section=connecteurs");
+  // Ce qui n'est pas encore ouvert chez le fournisseur est dit en une ligne, jamais montré en bouton mort.
+  await expect(chloe.getByText("Bientôt en un clic : Google Drive, SharePoint.")).toBeVisible();
+  await expect(chloe.getByRole("button", { name: "Relier Google Drive" })).toHaveCount(0);
+
+  // Accord réservé à l'administrateur de l'entreprise : dit avec des mots, et le geste reste à portée.
+  await consent(chloe, "administrateur");
+  await chloe.getByRole("button", { name: "Relier Outlook" }).click();
+  await chloe.getByRole("link", { name: "J'accepte" }).click();
+  await expect(chloe.locator(".acc-outcome")).toContainText("réserve cet accord à son administrateur Microsoft");
+  expect(new URL(chloe.url()).search).toBe("?section=connecteurs");
+
+  // Un clic, l'accord, et le compte se lit déjà.
+  await consent(chloe, "billet");
+  await chloe.getByRole("button", { name: "Réessayer" }).click();
+  await chloe.getByRole("link", { name: "J'accepte" }).click();
+  await expect(chloe.locator(".acc-outcome")).toContainText("Outlook est relié.");
+  await expect(chloe.getByText("claire@cabinet.fr")).toBeVisible();
+  await expect(chloe.getByText("2 conversations et pièces jointes, à jour")).toBeVisible({ timeout: 30_000 });
+  await expect(chloe.getByRole("button", { name: "Relier un autre compte Outlook" })).toBeEnabled();
+  // Même fournisseur : l'autre service est proposé dans la foulée.
+  await expect(chloe.locator(".acc-also").getByRole("button", { name: "OneDrive" })).toBeVisible();
+
+  await chloe.getByRole("button", { name: "Relier Dropbox" }).click();
+  await chloe.getByRole("link", { name: "J'accepte" }).click();
+  await expect(chloe.locator(".acc-outcome")).toContainText("Dropbox est relié.");
+  await expect(chloe.getByText("1 document, à jour")).toBeVisible({ timeout: 30_000 });
+
+  await chloe.goto("/");
+  await chloe.getByLabel("Posez votre question…").fill("Quel est le loyer du Kapokier ?");
+  await chloe.keyboard.press("Enter");
+  await expect(chloe.locator(".msg-answer").last()).toContainText("120 000", { timeout: 30_000 });
   await context.close();
 });
 

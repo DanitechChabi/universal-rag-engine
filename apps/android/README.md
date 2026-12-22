@@ -74,7 +74,7 @@ régler `RAGORIA_ANDROID_URL` / `RAGORIA_ANDROID_VERSION` du projet Vercel.
 
 Aucun émulateur n'est disponible dans l'environnement de développement. Les vérifications sont :
 
-- tests JVM (`Serveur`, `Feuille`, `Annonce`) ;
+- tests JVM (`Serveur`, `Feuille`, `Annonce`, `Retour`) ;
 - reconnaissance vocale : le même modèle Vosk, essayé sur une phrase lue par synthèse, en tranches
   de 100 ms comme sur le téléphone ;
 - scanner : la chaîne Java (détection, redressement, rendu) sur une photo de synthèse, puis

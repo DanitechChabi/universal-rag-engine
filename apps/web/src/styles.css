@@ -3243,11 +3243,31 @@ dialog.agent-editor.preview-panel { width: min(980px, 100vw); }
   background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
   transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
 }
-.acc-tile > span:last-child { display: grid; min-width: 0; line-height: 1.35; }
+.acc-tile > span:nth-child(2) { display: grid; min-width: 0; line-height: 1.35; }
 .acc-tile:hover:not(:disabled) { border-color: var(--border-strong); }
 .acc-tile[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px rgb(233 185 73 / 22%); }
 .acc-tile:disabled { cursor: default; color: var(--text-3); }
 .acc-tile:disabled .connector-logo { filter: grayscale(1); opacity: .55; }
+/* Une tuile par service (ADR-0096) : tout le carré se touche, le signe à droite dit ce qui va se passer. */
+.acc-group { margin: 18px 0 8px; font-size: .84rem; font-weight: 600; color: var(--text-2); }
+.acc-tile > span:nth-child(2) { flex: 1; }
+.acc-go { flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; color: var(--text-3); transition: color .15s var(--ease); }
+.acc-tile.is-quick:hover:not(:disabled) .acc-go { color: var(--text); }
+.acc-tile.is-linked .acc-go { color: var(--ok); }
+.acc-tile.is-leaving, .acc-tile.is-leaving:disabled { border-color: var(--gold); color: var(--text); }
+.acc-tile.is-leaving:disabled .connector-logo { filter: none; opacity: 1; }
+.acc-wait { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.acc-wait p { flex: 1; margin: 0; }
+.acc-wait .spinner, .acc-wait .btn { flex: none; }
+.acc-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.acc-outcome > p { flex: 1 1 260px; margin: 0; }
+.acc-also { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acc-also .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 6px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; font-weight: 550; cursor: pointer; }
+.acc-also .chip:hover { border-color: var(--gold); }
+.acc-easier { display: grid; gap: 10px; justify-items: start; }
+.acc-easier p { margin: 0; }
+.acc-row.is-fresh { animation: acc-arrive 1.8s var(--ease) backwards; }
+@keyframes acc-arrive { from { box-shadow: 0 0 0 2px var(--gold); } to { box-shadow: 0 0 0 2px transparent; } }
 .acc-closed { margin: 14px 0 0; }
 div.acc-closed { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--amber-soft); }
 div.acc-closed p { margin: 0; }
@@ -3300,7 +3320,7 @@ div.acc-closed .btn { flex: none; }
   .acc-form .acc-actions .btn { flex: 1 1 auto; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .acc-panel, .acc-step, .acc-bar.is-unknown > span { animation: none; }
+  .acc-panel, .acc-step, .acc-row.is-fresh, .acc-bar.is-unknown > span { animation: none; }
 }
 
 /* ---------- Choisir l'IA (ADR-0094) ---------- */

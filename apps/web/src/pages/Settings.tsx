@@ -12,12 +12,12 @@ import { CATALOG, ConnectorLogo } from "../components/Connectors";
 import { HealthCard } from "../components/HealthCard";
 import { IconBot, IconDesktop, IconLock, IconSources, IconSparkle, IconTheme } from "../components/icons";
 import { useSpotlight } from "../components/SettingsSearch";
-import { PersonalAccounts } from "../components/PersonalAccounts";
+import { PersonalAccounts, useAccounts } from "../components/PersonalAccounts";
 import { LoadError } from "../components/ui";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { applyTheme, readTheme, type Theme } from "../theme";
-import { AndroidServer, DesktopCard, PersonalDrive } from "./Account";
+import { AndroidServer, DesktopCard } from "./Account";
 
 const m = t.account;
 const p = t.settings;
@@ -244,7 +244,6 @@ function Connections() {
   return (
     <>
       {asks && <PersonalAccounts />}
-      <PersonalDrive />
       {admin && (
         <section className="settings-card" aria-labelledby="org-conn">
           <header className="settings-card-head with-action">
@@ -416,10 +415,8 @@ function Shortcuts({ go }: { go: (id: SectionId) => void }) {
   const asks = can(...CAN_ASK);
   const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api<Preferences>("/me/preferences"), enabled: asks });
   const agents = useQuery({ ...agentsQuery, staleTime: 30_000, enabled: asks });
-  const drive = useQuery({
-    queryKey: ["my-drive"],
-    queryFn: () => api<{ available: boolean; connected: { email: string } | null }>("/me/google-drive"),
-  });
+  const accounts = useAccounts(asks);
+  const linked = [...new Set((accounts.data?.items ?? []).map((a) => t.kinds[a.service] ?? a.service))];
   const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => {
     const sync = (e: Event) => setTheme((e as CustomEvent<Theme>).detail);
@@ -429,7 +426,7 @@ function Shortcuts({ go }: { go: (id: SectionId) => void }) {
   const agentName = agents.data?.items.find((x) => x.id === prefs.data?.agent)?.name ?? null;
   const rows: { id: SectionId; icon: ReactNode; summary: string }[] = [
     ...(asks ? [{ id: "personnalisation" as const, icon: <IconSparkle />, summary: prefs.data ? portrait(prefs.data, agentName) : "…" }] : []),
-    { id: "connecteurs", icon: <IconSources />, summary: drive.data?.connected ? p.shortcutDrive(drive.data.connected.email) : p.shortcutConnectors },
+    { id: "connecteurs", icon: <IconSources />, summary: linked.length > 0 ? p.shortcutAccounts(linked.join(", ")) : p.shortcutConnectors },
     { id: "apparence", icon: <IconTheme />, summary: p.shortcutTheme(p.themes[theme]) },
     isDesktop() ? { id: "ordinateur", icon: <IconDesktop />, summary: p.shortcutPc } : { id: "securite", icon: <IconLock />, summary: p.shortcutSecurity },
   ];
@@ -503,7 +500,7 @@ export function Settings() {
     return all.filter((s) => s.show);
   }, [asks, me?.display_name]);
   const wanted = (params.get("section") as SectionId | null) ??
-    (params.get("drive") || window.location.hash === "#drive" ? "connecteurs" : null) ??
+    (params.get("connexion") || window.location.hash === "#drive" ? "connecteurs" : null) ??
     SECTION_OF[params.get("reglage") ?? ""] ??
     "profil";
   const section = sections.some((s) => s.id === wanted) ? wanted : "profil";

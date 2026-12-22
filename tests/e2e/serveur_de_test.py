@@ -196,6 +196,44 @@ def fake_directory_transport():
     return httpx.MockTransport(handle)
 
 
+RELAIS = "https://relais.exemple.test"
+
+
+def fake_one_click() -> None:
+    """Connexion en un clic (ADR-0096) : faux relais, faux Outlook et faux Dropbox. Le parcours joue lui-même la page
+    d'accord du fournisseur ; Google Drive et SharePoint ne sont pas encore proposés par ce relais."""
+    import httpx
+
+    for kind in ("messagerie", "dropbox"):
+        sys.path.insert(0, str(ROOT / "connectors" / kind))
+    import urag_connector_dropbox as dbx
+    import urag_connector_messagerie.commun as mails
+    from fake_dropbox import FakeDropbox
+    from fake_messagerie import MARC, MOI, FakeOutlook, FakeRelay, Msg
+    from urag_api.routes import connexion
+    from urag_connectors_base import relais
+
+    relay = FakeRelay(offered=["outlook", "gmail", "onedrive", "dropbox"])
+    outlook = FakeOutlook(
+        [
+            Msg("o1", "p1", "Bail du local Kapokier", MARC, [MOI], "Le loyer du Kapokier est de 120 000 FCFA.", 3),
+            Msg("o2", "p2", "Devis de peinture", MARC, [MOI], "Le devis de peinture est de 310 000 FCFA.", 2),
+        ]
+    )
+    dropbox = FakeDropbox()
+    dropbox.add("/Contrats/Assurance.txt", "La prime d'assurance est de 48 000 FCFA par trimestre.")
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "graph.microsoft.com":
+            return outlook(request)
+        dropbox.token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        return dropbox.handle(request)
+
+    relais.TRANSPORT = httpx.MockTransport(relay)
+    for module in (dbx, mails, connexion):
+        module.TRANSPORT = httpx.MockTransport(serve)
+
+
 def fake_local_ai(work: Path, admin_db: str, org_id, state):
     """Le vrai gestionnaire de l'IA du poste : téléchargement (faux site, volontairement lent), essai, activation."""
     import hashlib
@@ -299,6 +337,7 @@ def main() -> int:
         tmp_dir=work / "tmp",
         context_passages=4,
         boutique_url=None,  # aucun appel réseau en test ; le test Playwright simule la boutique
+        connect_relay=RELAIS,  # faux relais de connexion (ADR-0096) : jamais le vrai site
     )
     tokens = TokenService(secrets.token_bytes(32), timedelta(minutes=15), timedelta(hours=12))
     model = ModelSpec("local-demo", "modèle de démonstration", "demo", "local")
@@ -383,6 +422,7 @@ def main() -> int:
     nextcloud.user_id = "alice"
     nextcloud.put("Maison/Bail.txt", b"Le loyer de la maison est de 60 000 FCFA par mois.")
     webdav.TRANSPORT = nextcloud.transport()
+    fake_one_click()
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 

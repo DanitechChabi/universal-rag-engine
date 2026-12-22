@@ -13,6 +13,7 @@ import { CATALOG, ConnectorCard, ConnectorRibbon, FreshLogo, ribbonLive } from "
 import { SourceForm, type SourceKind } from "./SourceForm";
 import { ORG_ADMIN, useAuth } from "../auth";
 import { isAndroidApp } from "../android";
+import { canComeBack, FOR_ALL, useOneClick, useServices } from "../oneclick";
 
 type Source = {
   id: string;
@@ -37,7 +38,8 @@ type Back = { reason: string; service: string; source: string | null; channels: 
 
 function backText(b: Back): { tone: "ok" | "error" | "warn"; text: string } {
   const c = t.connectors.back;
-  const svc = t.connectors.catalog[b.service]?.name ?? b.service;
+  const kind = b.service === "google_workspace" ? "google_drive" : b.service;
+  const svc = t.connectors.catalog[kind]?.name ?? "Ce service";
   // Slack : l'application ne lit que les canaux où elle est invitée ; aucun encore → le dire, avec la commande.
   if (b.service === "slack" && (b.reason === "ok" || b.reason === "updated") && b.channels === "0") {
     return { tone: "warn", text: `${b.reason === "ok" ? c.ok(svc) : c.updated(svc)} ${c.slackNone}` };
@@ -53,6 +55,8 @@ function backText(b: Back): { tone: "ok" | "error" | "warn"; text: string } {
       return { tone: "warn", text: c.refused(svc) };
     case "pending":
       return { tone: "warn", text: c.pending };
+    case "admin":
+      return { tone: "warn", text: c.admin(svc) };
     case "scope":
       return { tone: "warn", text: c.scope(svc) };
     case "unverified":
@@ -108,9 +112,14 @@ export function Sources() {
   const ready = links.data?.items.filter((i) => i.available && i.kind !== "mfiles").map((i) => i.kind) ?? [];
   const linkable = new Set(inApp ? [] : ready);
   const { can } = useAuth();
-  // Aucune application déclarée pour un service : l'administrateur de l'organisation sait où le faire.
+  // Service sans application propre à l'organisation : celle d'Archivexa sert, sans rien à déclarer (ADR-0096).
+  const services = useServices();
+  const quick = useOneClick();
+  const shared = new Set((canComeBack() ? services.data?.organisation : [])?.filter((x) => x.available).map((x) => x.id));
+  const relayed = (kind: string) => (!linkable.has(kind) && shared.has(FOR_ALL[kind] ?? "") ? FOR_ALL[kind] : null);
+  // Ni l'une ni l'autre : l'administrateur de l'organisation sait où déclarer l'application du service.
   const setup =
-    !!links.data?.possible && can(...ORG_ADMIN) && links.data.items.some((i) => !i.available && i.kind !== "mfiles");
+    !!links.data?.possible && can(...ORG_ADMIN) && links.data.items.some((i) => !i.available && i.kind !== "mfiles" && !relayed(i.kind));
   useEffect(() => {
     const entry = CATALOG.find((e) => e.kind === wanted && e.form);
     if (entry) {
@@ -178,9 +187,25 @@ export function Sources() {
                 connected={counts[entry.kind] ?? 0}
                 onAdd={entry.form ? () => setForm(entry.form) : undefined}
                 link={linkable.has(entry.kind) ? `${API}/sources/connect/${entry.kind}` : undefined}
+                onLink={relayed(entry.kind) ? () => void quick.start(relayed(entry.kind)!) : undefined}
+                busy={quick.pending !== null && quick.pending === relayed(entry.kind)}
               />
             ))}
           </div>
+          {quick.waiting && (
+            <div className="acc-wait" role="status">
+              <span className="spinner" aria-hidden />
+              <p className="small">{t.connectors.back.waiting}</p>
+              <button className="btn btn-ghost small" type="button" onClick={quick.cancel}>
+                {t.common.cancel}
+              </button>
+            </div>
+          )}
+          {quick.error && (
+            <div className="alert alert-error" role="alert">
+              {quick.error}
+            </div>
+          )}
           {inApp && ready.length > 0 && (
             <p className="small muted connect-setup">{t.connectors.inApp(`${window.location.origin}/connecteurs`)}</p>
           )}

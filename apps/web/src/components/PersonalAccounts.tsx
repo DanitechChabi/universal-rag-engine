@@ -1,11 +1,13 @@
-// « Mes comptes » (ADR-0092) : sa boîte mail, son Nextcloud, reliés par la personne elle-même et visibles
-// d'elle seule. Une seule chose est demandée à la fois, et l'écran dit où trouver ce qui manque.
+// « Mes comptes » (ADR-0092, ADR-0096) : sa boîte mail, ses fichiers en ligne, reliés par la personne elle-même et
+// visibles d'elle seule. Une tuile par service, un clic, l'accord chez le fournisseur : c'est relié. Seuls une
+// boîte mail d'un autre fournisseur et un Nextcloud demandent une adresse.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, ApiError, del, post, put } from "../api";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
+import { canComeBack, PERSONAL, useOneClick, useServices } from "../oneclick";
 import { ConnectorLogo } from "./Connectors";
 import { IconRefresh, IconTrash } from "./icons";
 
@@ -14,13 +16,18 @@ const c = t.accounts;
 export type AccountKind = "imap" | "webdav";
 export type Account = {
   id: string;
-  kind: "imap" | "webdav";
+  kind: string;
+  /** Ce qui a été relié : « sharepoint » et « onedrive » partagent le même type de source. */
+  service: string;
   account: string;
   status: string;
   error: string | null;
   last_sync_at: string | null;
   documents: number;
   waiting: number;
+  /** Conversations plus anciennes encore à lire, et date jusqu'où la lecture est remontée. */
+  older?: number;
+  reached?: string | null;
 };
 export type Accounts = { allowed: boolean; can_allow: boolean; max: number; items: Account[] };
 type Provider = { known: boolean; id?: string; name?: string; app_password?: boolean; help_url?: string | null; blocked?: string | null };
@@ -32,10 +39,25 @@ export function accountState(a: Account): { tone: "busy" | "ok" | "error"; text:
     const done = Math.max(0, a.documents - a.waiting);
     return { tone: "busy", text: c.state.reading(done, a.documents), ratio: a.documents ? done / a.documents : 0 };
   }
+  if (a.older && a.reached) {
+    const day = new Date(a.reached).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    return { tone: "busy", text: c.state.reached(day, a.older), ratio: null };
+  }
   return { tone: "ok", text: c.state.ready(a.kind, a.documents), ratio: null };
 }
 
 export const looksLikeAddress = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v.trim());
+
+const isMail = (service: string) => ["imap", "outlook", "gmail"].includes(service);
+/** Services du même fournisseur : après l'un, l'autre est à un clic. */
+const FAMILY: Record<string, string[]> = {
+  outlook: ["onedrive", "sharepoint"],
+  onedrive: ["outlook", "sharepoint"],
+  sharepoint: ["outlook", "onedrive"],
+  gmail: ["google_drive"],
+  google_drive: ["gmail"],
+};
+const nameOf = (service: string) => c.oneClick.services[service]?.name ?? t.kinds[service] ?? service;
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : t.errors.generic);
 /** Lien vers un site : dans la fenêtre de bureau, il s'ouvre dans le navigateur de l'ordinateur. */
@@ -75,7 +97,10 @@ function Failure({ error }: { error: unknown }) {
 
 // ---------------------------------------------------------------- boîte mail
 
-function MailForm({ initial, onDone }: { initial: string; onDone: (text: string) => void }) {
+/** Fournisseur reconnu à l'adresse → service qui se relie en un clic. */
+const BY_PROVIDER: Record<string, string> = { gmail: "gmail", outlook: "outlook", microsoft: "outlook" };
+
+function MailForm({ initial, quick, onQuick, onDone }: { initial: string; quick: Set<string>; onQuick: (service: string) => void; onDone: (text: string) => void }) {
   const [address, setAddress] = useState(initial);
   const [asked, setAsked] = useState(looksLikeAddress(initial) ? initial : "");
   const [password, setPassword] = useState("");
@@ -106,7 +131,8 @@ function MailForm({ initial, onDone }: { initial: string; onDone: (text: string)
       }),
     onSuccess: () => onDone(c.mail.done(address.trim())),
   });
-  const ready = asked !== "" && !!p && !p.blocked;
+  const easier = p?.known && p.id && quick.has(BY_PROVIDER[p.id] ?? "") ? BY_PROVIDER[p.id] : null;
+  const ready = asked !== "" && !!p && !p.blocked && !easier;
   const needsHost = connect.error instanceof ApiError && connect.error.code === "connections.failed" && !p?.known;
 
   function submit(e: FormEvent) {
@@ -130,8 +156,16 @@ function MailForm({ initial, onDone }: { initial: string; onDone: (text: string)
             autoFocus
             onChange={(e) => setAddress(e.target.value)}
           />
-          {p?.known && !p.blocked && <p className="small acc-known">{c.mail.known(p.name!)}</p>}
-          {p?.blocked && (
+          {p?.known && !p.blocked && !easier && <p className="small acc-known">{c.mail.known(p.name!)}</p>}
+          {easier && (
+            <div className="acc-easier">
+              <p className="small">{c.mail.easier(nameOf(easier))}</p>
+              <button className="btn btn-primary" type="button" onClick={() => onQuick(easier)}>
+                <ConnectorLogo kind={easier} size="sm" /> {c.oneClick.link(nameOf(easier))}
+              </button>
+            </div>
+          )}
+          {p?.blocked && !easier && (
             <div className="alert alert-warn small" role="alert">
               {p.blocked}{" "}
               {p.help_url && (
@@ -366,7 +400,7 @@ function NextcloudForm({ initial, onDone }: { initial: string; onDone: (text: st
 
 // ---------------------------------------------------------------- comptes reliés
 
-function AccountRow({ a, onReconnect, onRemoved }: { a: Account; onReconnect: () => void; onRemoved: (text: string) => void }) {
+function AccountRow({ a, fresh, onReconnect, onRemoved }: { a: Account; fresh: boolean; onReconnect: () => void; onRemoved: (text: string) => void }) {
   const qc = useQueryClient();
   const refresh = () => void qc.invalidateQueries({ queryKey: ["my-connections"] });
   const [confirming, setConfirming] = useState(false);
@@ -380,8 +414,8 @@ function AccountRow({ a, onReconnect, onRemoved }: { a: Account; onReconnect: ()
   });
   const state = accountState(a);
   return (
-    <li className={`acc-row is-${state.tone}`}>
-      <ConnectorLogo kind={a.kind} size="md" />
+    <li className={`acc-row is-${state.tone}${fresh ? " is-fresh" : ""}`}>
+      <ConnectorLogo kind={a.service} size="md" />
       <div className="acc-row-text">
         <strong title={a.account}>{a.account}</strong>
         <span className={`small ${state.tone === "error" ? "acc-error" : "muted"}`} role="status">
@@ -433,11 +467,11 @@ function AccountRow({ a, onReconnect, onRemoved }: { a: Account; onReconnect: ()
 }
 
 /** Questions qui montrent ce qu'une boîte mail apporte : un geste, et la question est prête. */
-function TryIt({ kind }: { kind: "imap" | "webdav" }) {
+function TryIt({ service }: { service: string }) {
   return (
     <div className="acc-try">
       <span className="small muted">{c.tryIt}</span>
-      {c.questions[kind].map((q) => (
+      {c.questions[isMail(service) ? "mail" : "files"].map((q) => (
         <Link key={q} className="chip" to="/" state={{ fresh: Date.now(), draft: q }}>
           {q}
         </Link>
@@ -448,16 +482,56 @@ function TryIt({ kind }: { kind: "imap" | "webdav" }) {
 
 // ---------------------------------------------------------------- carte
 
-const TILES: AccountKind[] = ["imap", "webdav"];
+const FORMS: AccountKind[] = ["imap", "webdav"];
+const GOOD = new Set(["ok", "updated"]);
+
+/** Tuile d'un service : tout le carré se touche. */
+function Tile({ service, linked, busy, disabled, onLink }: { service: string; linked: boolean; busy: boolean; disabled: boolean; onLink: () => void }) {
+  const info = c.oneClick.services[service];
+  return (
+    <button
+      type="button"
+      className={`acc-tile is-quick${linked ? " is-linked" : ""}${busy ? " is-leaving" : ""}`}
+      aria-label={linked ? c.oneClick.another(info.name) : c.oneClick.link(info.name)}
+      aria-busy={busy || undefined}
+      disabled={disabled}
+      onClick={onLink}
+    >
+      <ConnectorLogo kind={service} size="md" />
+      <span>
+        <strong>{info.name}</strong>
+        <span className="small muted">{busy ? c.oneClick.leaving : linked ? c.oneClick.linked : info.desc}</span>
+      </span>
+      <span className="acc-go" aria-hidden>
+        {busy ? (
+          <span className="spinner" />
+        ) : linked ? (
+          <svg viewBox="0 0 24 24" width="18" height="18">
+            <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="16" height="16">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
+      </span>
+    </button>
+  );
+}
+
+type Outcome = { tone: "ok" | "warn"; text: string; service: string; source: string | null };
 
 export function PersonalAccounts() {
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const accounts = useAccounts();
+  const services = useServices();
+  const quick = useOneClick();
   const asked = params.get("compte") as AccountKind | null;
-  const [open, setOpen] = useState<AccountKind | null>(asked && TILES.includes(asked) ? asked : null);
+  const [open, setOpen] = useState<AccountKind | null>(asked && FORMS.includes(asked) ? asked : null);
   const [initial, setInitial] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLElement>(null);
   const allow = useMutation({
@@ -467,11 +541,28 @@ export function PersonalAccounts() {
   useEffect(() => {
     if (open) panel.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [open]);
+
+  // Retour du fournisseur : « ?connexion=ok&service=outlook ». L'adresse redevient propre aussitôt, pour que
+  // recharger la page ne répète pas le message.
+  const reason = params.get("connexion");
+  useEffect(() => {
+    if (!reason) return;
+    const service = params.get("service") ?? "";
+    const known = service in c.oneClick.services;
+    const text = (c.oneClick.results[reason] ?? c.oneClick.results.error)(known ? nameOf(service) : "Ce service");
+    setOutcome({ tone: GOOD.has(reason) ? "ok" : "warn", text, service: known ? service : "", source: params.get("source") });
+    const rest = new URLSearchParams(params);
+    for (const k of ["connexion", "service", "source"]) rest.delete(k);
+    setParams(rest, { replace: true });
+    void qc.invalidateQueries({ queryKey: ["my-connections"] });
+  }, [reason, params, setParams, qc]);
+
   const d = accounts.data;
   if (!d) return accounts.isError ? null : <div className="settings-skeleton acc-skeleton" aria-hidden />;
 
   function choose(kind: AccountKind | null, value = "") {
     setNotice(null);
+    setOutcome(null);
     setInitial(value);
     setOpen(kind);
     if (params.has("compte")) {
@@ -486,8 +577,22 @@ export function PersonalAccounts() {
     window.requestAnimationFrame(() => card.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
     void qc.invalidateQueries({ queryKey: ["my-connections"] });
   }
+  function link(service: string) {
+    choose(null);
+    void quick.start(service);
+  }
   const full = d.items.length >= d.max;
   const ready = d.items.find((a) => accountState(a).tone === "ok" && a.documents > 0);
+  const offer = services.data;
+  const back = canComeBack();
+  // Google Drive ouvert par l'organisation elle-même : il ne dépend pas de l'autorisation des comptes personnels.
+  const usable = PERSONAL.filter((id) => offer?.personal.some((x) => x.id === id && x.available && (d.allowed || x.own)));
+  const shown = PERSONAL.filter((id) => offer?.personal.some((x) => x.id === id && x.available));
+  const later = PERSONAL.filter((id) => !shown.includes(id));
+  const linked = new Set(d.items.map((a) => a.service));
+  const quickSet = new Set<string>(back && !full ? usable : []);
+  const also = outcome?.tone === "ok" ? (FAMILY[outcome.service] ?? []).filter((x) => quickSet.has(x) && !linked.has(x)) : [];
+  const mailTile = shown.includes("gmail") ? c.otherMail : c.tiles.imap;
 
   return (
     <section ref={card} id="reglage-mes-comptes" className="settings-card accounts-card" aria-labelledby="accounts-title">
@@ -500,17 +605,77 @@ export function PersonalAccounts() {
           {notice}
         </div>
       )}
+      {outcome && (
+        <div className={`alert alert-${outcome.tone} acc-outcome`} role="status">
+          <p>{outcome.text}</p>
+          {outcome.tone === "warn" && quickSet.has(outcome.service) && (
+            <button className="btn small" type="button" onClick={() => link(outcome.service)}>
+              {c.oneClick.retry}
+            </button>
+          )}
+          {also.length > 0 && (
+            <div className="acc-also">
+              <span className="small">{c.oneClick.also}</span>
+              {also.map((x) => (
+                <button key={x} className="chip" type="button" onClick={() => link(x)}>
+                  <ConnectorLogo kind={x} size="sm" /> {nameOf(x)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {quick.error && (
+        <div className="alert alert-error" role="alert">
+          {quick.error}
+        </div>
+      )}
       {d.items.length > 0 && (
         <ul className="acc-list" aria-label={c.connected}>
           {d.items.map((a) => (
-            <AccountRow key={a.id} a={a} onReconnect={() => choose(a.kind, a.account)} onRemoved={setNotice} />
+            <AccountRow
+              key={a.id}
+              a={a}
+              fresh={outcome?.source === a.id}
+              onReconnect={() => (FORMS.includes(a.kind as AccountKind) ? choose(a.kind as AccountKind, a.account) : link(a.service))}
+              onRemoved={setNotice}
+            />
           ))}
         </ul>
       )}
-      {ready && !open && <TryIt kind={ready.kind} />}
-      <div className="acc-tiles" role="group" aria-label={c.add}>
-        {TILES.map((kind) => {
-          const closed = !d.allowed || full;
+      {ready && !open && <TryIt service={ready.service} />}
+
+      {shown.length > 0 && (
+        <>
+          <h3 className="acc-group">{c.oneClick.group}</h3>
+          <div className="acc-tiles" role="group" aria-label={c.oneClick.group}>
+            {shown.map((id) => (
+              <Tile
+                key={id}
+                service={id}
+                linked={linked.has(id)}
+                busy={quick.pending === id}
+                disabled={!quickSet.has(id) || quick.pending !== null}
+                onLink={() => link(id)}
+              />
+            ))}
+          </div>
+          {quick.waiting && quick.pending && (
+            <div className="acc-wait" role="status">
+              <span className="spinner" aria-hidden />
+              <p className="small">{c.oneClick.waiting(nameOf(quick.pending))}</p>
+              <button className="btn btn-ghost small" type="button" onClick={quick.cancel}>
+                {t.common.cancel}
+              </button>
+            </div>
+          )}
+          {!back && <p className="small muted acc-closed">{c.oneClick.oldApp}</p>}
+          <h3 className="acc-group">{c.oneClick.withAddress}</h3>
+        </>
+      )}
+      <div className="acc-tiles" role="group" aria-label={shown.length > 0 ? c.oneClick.withAddress : c.add}>
+        {FORMS.map((kind) => {
+          const info = kind === "imap" ? mailTile : c.tiles[kind];
           return (
             <button
               key={kind}
@@ -518,13 +683,13 @@ export function PersonalAccounts() {
               className="acc-tile"
               aria-expanded={open === kind}
               aria-controls="acc-panel"
-              disabled={closed}
+              disabled={!d.allowed || full}
               onClick={() => choose(open === kind ? null : kind)}
             >
               <ConnectorLogo kind={kind} size="md" />
               <span>
-                <strong>{c.tiles[kind].name}</strong>
-                <span className="small muted">{c.tiles[kind].desc}</span>
+                <strong>{info.name}</strong>
+                <span className="small muted">{info.desc}</span>
               </span>
             </button>
           );
@@ -543,6 +708,18 @@ export function PersonalAccounts() {
           <p className="small muted acc-closed">{c.closed}</p>
         ))}
       {d.allowed && full && <p className="small muted acc-closed">{c.full(d.max)}</p>}
+      {d.allowed && offer?.reason === null && later.length > 0 && (
+        <p className="small muted acc-closed acc-later">{c.oneClick.soon(later.map(nameOf).join(", "))}</p>
+      )}
+      {d.allowed && offer?.reason === "https" && <p className="small muted acc-closed">{c.oneClick.https}</p>}
+      {d.allowed && offer?.reason === "injoignable" && (
+        <p className="small muted acc-closed acc-later">
+          {c.oneClick.offline}{" "}
+          <button className="link-btn" type="button" disabled={services.isFetching} onClick={() => void services.refetch()}>
+            {c.oneClick.retry}
+          </button>
+        </p>
+      )}
       <div id="acc-panel" ref={panel}>
         {open && (
           <div className="acc-panel" key={`${open}:${initial}`}>
@@ -552,7 +729,7 @@ export function PersonalAccounts() {
                 {t.common.close}
               </button>
             </div>
-            {open === "imap" && <MailForm initial={initial} onDone={finish} />}
+            {open === "imap" && <MailForm initial={initial} quick={quickSet} onQuick={link} onDone={finish} />}
             {open === "webdav" && <NextcloudForm initial={initial} onDone={finish} />}
           </div>
         )}

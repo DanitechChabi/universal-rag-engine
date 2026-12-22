@@ -58,6 +58,13 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
                 <data android:mimeType="text/*" />
             </intent-filter>
+            <!-- Retour d'un accord donné dans le navigateur (ADR-0096) : « ragoria://connexion?etat=…&amp;billet=… ». -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ragoria" android:host="connexion" />
+            </intent-filter>
         </activity>
 
         <!-- Scanner intelligent (ADR-0051) : interne, jamais ouvert par une autre application. -->

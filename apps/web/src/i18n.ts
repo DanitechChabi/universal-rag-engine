@@ -382,7 +382,7 @@ export const t = typeset({
     themeIntro: "Retenu sur cet appareil. « Système » suit le réglage clair ou sombre de votre téléphone ou ordinateur.",
     themes: { system: "Système", light: "Clair", dark: "Sombre" },
     shortcuts: "Vos réglages en un coup d'œil",
-    shortcutDrive: (email: string) => `Google Drive relié (${email}).`,
+    shortcutAccounts: (names: string) => `Reliés : ${names}.`,
     shortcutConnectors: "Vos services et ceux de l'organisation, avec leur logo.",
     shortcutTheme: (name: string) => `Thème : ${name.toLowerCase()}.`,
     shortcutSecurity: "Mot de passe et session.",
@@ -413,31 +413,6 @@ export const t = typeset({
     mismatch: "Les deux mots de passe ne sont pas identiques.",
     wrongCurrent: "Mot de passe actuel incorrect.",
     changed: "Mot de passe changé. Vos autres sessions ont été fermées.",
-    driveTitle: "Mon Google Drive",
-    driveWaiting:
-      "Terminez la connexion dans votre navigateur (page Google qui vient de s'ouvrir), puis revenez ici : cet écran se met à jour tout seul.",
-    driveCancelWait: "Annuler",
-    driveConnected: "connecté",
-    driveIntro:
-      "Connectez votre Google Drive pour interroger aussi vos propres documents. Ragoria les lit en lecture seule et ne les modifie jamais.",
-    drivePrivacy:
-      "Ces documents ne sont visibles que de vous : un administrateur n'en voit ni le contenu, ni les titres.",
-    driveConnect: "Connecter mon Google Drive",
-    driveDisconnect: "Déconnecter et retirer de l'index",
-    driveConfirm: "Retirer votre Google Drive et tous ses documents de l'index de Ragoria ? Votre Drive lui-même ne sera pas touché.",
-    driveAccount: "Compte Google",
-    driveDocuments: "Documents indexés",
-    driveSyncing: "synchronisation en cours…",
-    driveLastSync: "Dernière synchronisation",
-    driveResults: {
-      ok: "Votre Google Drive est connecté : la synchronisation a commencé.",
-      scope: "La lecture de votre Drive n'a pas été autorisée sur l'écran de Google. Recommencez en cochant l'accès à Google Drive.",
-      refused: "Connexion annulée chez Google.",
-      expired: "La demande a expiré. Recommencez.",
-      unverified: "Google n'a pas confirmé l'adresse de ce compte.",
-      disabled: "La connexion des Drive personnels n'est pas activée.",
-      error: "Google n'a pas répondu correctement. Réessayez.",
-    } as Record<string, string>,
   },
   nav: {
     assistant: "Assistant",
@@ -1226,7 +1201,7 @@ export const t = typeset({
     complete: "Droits complets",
     uncertain: "Droits incertains",
   } as Record<string, string>,
-  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack", imap: "Boîte mail", webdav: "Nextcloud" } as Record<string, string>,
+  kinds: { local_files: "Fichiers locaux", mfiles: "M-Files", simulator: "Source simulée", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", notion: "Notion", slack: "Slack", imap: "Boîte mail", webdav: "Nextcloud", outlook: "Outlook", gmail: "Gmail", onedrive: "OneDrive", sharepoint: "SharePoint", dropbox: "Dropbox" } as Record<string, string>,
   xray: {
     open: "Radiographie",
     title: (n: string) => `Radiographie des droits\u00a0: ${n}`,
@@ -1273,13 +1248,55 @@ export const t = typeset({
       imap: { name: "Boîte mail", desc: "Gmail, Yahoo, iCloud, La Poste…", title: "Relier ma boîte mail" },
       webdav: { name: "Nextcloud", desc: "Vos fichiers en ligne", title: "Relier mon Nextcloud" },
     } as Record<"imap" | "webdav", { name: string; desc: string; title: string }>,
+    otherMail: { name: "Autre boîte mail", desc: "Yahoo, iCloud, La Poste…" },
+    oneClick: {
+      group: "En un clic",
+      withAddress: "Avec votre adresse",
+      services: {
+        outlook: { name: "Outlook", desc: "Courriels" },
+        gmail: { name: "Gmail", desc: "Courriels" },
+        onedrive: { name: "OneDrive", desc: "Fichiers" },
+        google_drive: { name: "Google Drive", desc: "Fichiers" },
+        dropbox: { name: "Dropbox", desc: "Fichiers" },
+        sharepoint: { name: "SharePoint", desc: "Sites suivis" },
+      } as Record<string, { name: string; desc: string }>,
+      link: (n: string) => `Relier ${n}`,
+      another: (n: string) => `Relier un autre compte ${n}`,
+      linked: "Relié",
+      leaving: "Ouverture…",
+      waiting: (n: string) => `Donnez votre accord à ${n} dans la page qui vient de s'ouvrir. Cet écran avance tout seul.`,
+      soon: (names: string) => `Bientôt en un clic : ${names}.`,
+      offline: "Relier un compte en un clic demande Internet.",
+      retry: "Réessayer",
+      https: "Relier un compte en un clic demande une adresse sécurisée (https). Votre administrateur peut en donner une à ce Ragoria.",
+      oldApp: "Pour relier un compte en un clic, installez la dernière version de l'application Ragoria.",
+      also: "Relier aussi",
+      results: {
+        ok: (n: string) => `${n} est relié. Vous pouvez déjà poser vos questions.`,
+        updated: (n: string) => `${n} est de nouveau relié. Rien n'a été perdu.`,
+        refused: () => "Vous n'avez pas donné votre accord. Rien n'a été relié.",
+        admin: () =>
+          "Votre entreprise réserve cet accord à son administrateur Microsoft. Demandez-lui d'autoriser « Ragoria », en lecture seule, puis recommencez.",
+        expired: () => "La demande a expiré avant la fin. Recommencez : un clic suffit.",
+        scope: (n: string) => `La lecture n'était pas cochée dans la page de Google. Recommencez et cochez la case de ${n}.`,
+        unverified: (n: string) => `${n} n'a pas confirmé l'adresse de ce compte. Vérifiez-la chez ${n}, puis recommencez.`,
+        sans_boite: () => "Ce compte Microsoft n'a pas de boîte mail. Recommencez avec un autre compte.",
+        sans_fichiers: (n: string) => `Ce compte Microsoft n'a pas de ${n}. Recommencez avec un autre compte.`,
+        aucun_site: () => "Vous ne suivez encore aucun site. Dans SharePoint, touchez l'étoile des sites à relier, puis recommencez.",
+        max: () => "Vous avez déjà relié le nombre maximal de comptes. Retirez-en un pour en ajouter un autre.",
+        closed: () => "Relier un compte personnel n'est pas autorisé ici. Voyez avec votre administrateur.",
+        error: (n: string) => `${n} n'a pas répondu comme prévu. Rien n'a été relié : réessayez dans un instant.`,
+      } as Record<string, (n: string) => string>,
+    },
     state: {
       opening: "Première lecture en cours…",
       reading: (done: number, total: number) => `Lecture en cours : ${done} sur ${total}`,
+      // La lecture va du plus récent au plus ancien : cette date dit ce qui répond déjà.
+      reached: (day: string, older: number) => `Prêt depuis le ${day}. La lecture remonte le temps : encore ${older.toLocaleString("fr-FR")} conversation${older > 1 ? "s" : ""}.`,
       ready: (kind: string, n: number) =>
         n === 0
           ? "Relié. Rien à lire pour l'instant."
-          : kind === "imap"
+          : ["imap", "outlook", "gmail"].includes(kind)
             ? `${n.toLocaleString("fr-FR")} conversation${n > 1 ? "s" : ""} et pièce${n > 1 ? "s" : ""} jointe${n > 1 ? "s" : ""}, à jour`
             : `${n.toLocaleString("fr-FR")} document${n > 1 ? "s" : ""}, à jour`,
       refused: "Le mot de passe n'est plus accepté.",
@@ -1292,20 +1309,21 @@ export const t = typeset({
     removeConfirm: "Ragoria oubliera ce compte et tout ce qu'il y a lu. Le compte lui-même ne change pas.",
     removed: (a: string) => `${a} n'est plus relié à Ragoria.`,
     checking: "Vérification…",
-    closed: "Relier une boîte mail ou un Nextcloud n'est pas ouvert dans votre organisation. Votre administrateur peut l'autoriser ici même.",
-    closedAdmin: "Chacun pourra relier sa boîte mail et son Nextcloud. Ce qu'il y range reste visible de lui seul, y compris pour vous.",
+    closed: "Relier un compte personnel n'est pas ouvert dans votre organisation. Votre administrateur peut l'autoriser ici même.",
+    closedAdmin: "Chacun pourra relier sa boîte mail et ses fichiers en ligne. Ce qu'il y range reste visible de lui seul, y compris pour vous.",
     allow: "Autoriser",
     full: (n: number) => `Vous avez relié ${n} comptes, le maximum. Retirez-en un pour en ajouter un autre.`,
     tryIt: "Demandez par exemple :",
     questions: {
-      imap: ["À qui n'ai-je pas encore répondu ?", "Quelles factures ai-je reçues par courriel ?", "Résume mes derniers échanges importants"],
-      webdav: ["Quels sont mes documents les plus récents ?", "Retrouve mon dernier contrat"],
+      mail: ["À qui n'ai-je pas encore répondu ?", "Quelles factures ai-je reçues par courriel ?", "Résume mes derniers échanges importants"],
+      files: ["Quels sont mes documents les plus récents ?", "Retrouve mon dernier contrat"],
     },
     mail: {
       title: "Relier ma boîte mail",
       address: "Votre adresse mail",
       addressExample: "prenom.nom@gmail.com",
       known: (n: string) => `${n} reconnu`,
+      easier: (n: string) => `Cette boîte est chez ${n} : aucun mot de passe à chercher, un clic suffit.`,
       why: "Lire l'explication de Microsoft",
       appPassword: (n: string) => `Créez un code pour Ragoria chez ${n}`,
       appPasswordWhy: (id: string) =>
@@ -1401,6 +1419,8 @@ export const t = typeset({
       slackSome: (n: number) =>
         `${n} ${n > 1 ? "canaux seront lus" : "canal sera lu"} ; chaque fil ne sera visible que des membres de son canal.`,
       expired: "Le lien a expiré (plus de dix minutes) ou a déjà servi. Cliquez à nouveau sur la carte.",
+      admin: (svc: string) => `${svc} réserve cet accord à un administrateur de votre organisation. Demandez-lui de le donner, puis recommencez.`,
+      waiting: "Donnez votre accord dans la page qui vient de s'ouvrir. Cet écran avance tout seul.",
       refused: (svc: string) => `L'accès à ${svc} n'a pas été accordé. Rien n'a été enregistré.`,
       pending: "Le consentement est donné, mais Microsoft le propage encore. Réessayez dans une ou deux minutes.",
       scope: (svc: string) => `${svc} n'a pas accordé toutes les autorisations de lecture nécessaires. Recommencez en acceptant chaque autorisation demandée.`,

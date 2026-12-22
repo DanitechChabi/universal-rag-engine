@@ -147,7 +147,18 @@ public final class MainActivity extends Activity {
         }
         if (Partage.estPartage(i)) recevoirPartage(i);
         else if (serveur == null) montrerAccueil(false);
-        else ouvrir("/");
+        else {
+            String retour = retourAccord(i);
+            ouvrir(retour == null ? "/" : retour);
+        }
+    }
+
+    /** Accord donné dans le navigateur (ADR-0096) : page du serveur qui termine la connexion, ou null. */
+    private String retourAccord(Intent i) {
+        if (!Intent.ACTION_VIEW.equals(i.getAction())) return null;
+        String chemin = Retour.chemin(i.getDataString());
+        i.setData(null); // le billet ne sert qu'une fois : une rotation ou un rappel ne le rejoue pas
+        return chemin;
     }
 
     @Override
@@ -161,6 +172,8 @@ public final class MainActivity extends Activity {
         }
         if (maj.surIntent(intent)) return;
         if (Partage.estPartage(intent)) recevoirPartage(intent);
+        String retour = serveur == null ? null : retourAccord(intent);
+        if (retour != null) ouvrir(retour);
     }
 
     @Override
@@ -713,6 +726,12 @@ public final class MainActivity extends Activity {
                     // aucune application de partage
                 }
             });
+            return true;
+        }
+
+        /** Cette version sait reprendre un accord donné dans le navigateur (ADR-0096). */
+        @JavascriptInterface
+        public boolean canLink() {
             return true;
         }
 

@@ -13,6 +13,7 @@ import { UpcomingDeadlines } from "../components/PaperCard";
 import { ScanSheet } from "../components/ScanSheet";
 import { LoadError, Status } from "../components/ui";
 import { t } from "../i18n";
+import { PERSONAL, useServices } from "../oneclick";
 import { Proposals } from "./Renaming";
 
 const m = t.myDocuments;
@@ -37,22 +38,20 @@ function size(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 }
 
-/** Vos papiers sont aussi ailleurs : un geste vers la boîte mail, le Nextcloud ou le Drive. */
-function Elsewhere({ drive }: { drive: boolean }) {
-  const places = [
-    { kind: "imap", to: "/parametres?section=connecteurs&compte=imap" },
-    { kind: "webdav", to: "/parametres?section=connecteurs&compte=webdav" },
-    ...(drive ? [{ kind: "google_drive", to: "/parametres?section=connecteurs#drive" }] : []),
-  ];
+/** Vos papiers sont aussi ailleurs : un geste vers vos courriels et vos fichiers en ligne. */
+function Elsewhere() {
+  const services = useServices();
+  const ready = PERSONAL.filter((id) => services.data?.personal.some((x) => x.id === id && x.available)).slice(0, 3);
+  const places = [...(ready.length > 0 ? ready : (["imap", "webdav"] as const))];
   return (
     <section className="elsewhere" aria-labelledby="elsewhere-title">
       <h2 id="elsewhere-title">{m.elsewhere}</h2>
       <ul>
-        {places.map((x) => (
-          <li key={x.kind}>
-            <Link to={x.to}>
-              <ConnectorLogo kind={x.kind} size="sm" />
-              {t.kinds[x.kind]}
+        {places.map((kind) => (
+          <li key={kind}>
+            <Link to={`/parametres?section=connecteurs${ready.length > 0 ? "" : `&compte=${kind}`}`}>
+              <ConnectorLogo kind={kind} size="sm" />
+              {t.kinds[kind]}
             </Link>
           </li>
         ))}
@@ -81,11 +80,6 @@ export function MyDocuments() {
 
   const [scanning, setScanning] = useState<Blob[] | null>(null); // pages à mettre dans le scanner
   const [params, setParams] = useSearchParams();
-  const drive = useQuery({
-    queryKey: ["my-drive"],
-    queryFn: () => api<{ available: boolean; connected: { documents: number } | null }>("/me/google-drive"),
-    staleTime: 60_000,
-  });
 
   // Fichiers reçus par « Partager vers Ragoria », après accord sur l'écran de partage (ADR-0048).
   const location = useLocation();
@@ -325,7 +319,7 @@ export function MyDocuments() {
           {scanning !== null && d.enabled && !full && (
             <ScanSheet initial={scanning} maxSizeMb={d.max_size_mb} onSend={upload} onClose={() => setScanning(null)} />
           )}
-          <Elsewhere drive={!!drive.data && (drive.data.available || !!drive.data.connected)} />
+          <Elsewhere />
           {desktopOnly && d.naming_rule && d.items.length > 0 && (
             <DesktopOnlyCard label={t.desktopOnly.renaming} why={t.desktopOnly.renamingWhy} />
           )}

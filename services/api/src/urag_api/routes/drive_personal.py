@@ -118,7 +118,9 @@ def connect(request: Request, user: CurrentUser = Depends(require(*CAN_ASK)), st
 
 
 def _back(reason: str) -> RedirectResponse:
-    response = RedirectResponse(f"/mon-compte?drive={reason}", status_code=303)
+    from .connexion import page
+
+    response = RedirectResponse(page({"connexion": reason, "service": "google_drive"}), status_code=303)
     response.delete_cookie(COOKIE, path=PATH)
     return response
 
@@ -133,7 +135,7 @@ def _complete(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, verifier: 
             text("SELECT display_name, status::text AS status FROM users WHERE id = :u"), {"u": user_id}
         ).first()
     if not google.get("drive_personal") or person is None or person.status != "active":
-        return "disabled"
+        return "closed"
     try:
         with httpx.Client(timeout=oauth.HTTP_TIMEOUT_S, transport=state.oauth_transport) as client:
             tokens = (
@@ -215,11 +217,7 @@ def callback(
         return _back("refused")
     result = _complete(state, uuid.UUID(saved["o"]), uuid.UUID(saved["u"]), saved["v"], code,
                        _redirect_uri(request, state))  # fmt: skip
-    if result != "ok":
-        return _back(result)
-    response = RedirectResponse("/mon-compte?drive=ok", status_code=303)
-    response.delete_cookie(COOKIE, path=PATH)
-    return response
+    return _back(result)
 
 
 @router.delete("/me/google-drive", status_code=204)
@@ -287,11 +285,11 @@ def connect_desktop(request: Request, user: CurrentUser = Depends(require(*CAN_A
 
 DESKTOP_MESSAGES = {
     "ok": ("Google Drive connecté", "Vous pouvez fermer cet onglet et revenir dans Ragoria : vos fichiers s'indexent."),
-    "refused": ("Connexion annulée", "Google n'a pas donné l'accès. Recommencez depuis Ragoria → Mon compte."),
+    "refused": ("Connexion annulée", "Google n'a pas donné l'accès. Recommencez depuis Ragoria → Paramètres."),
     "scope": ("Accès incomplet", "Cochez l'accès à Google Drive dans la fenêtre de Google, puis recommencez."),
     "unverified": ("Adresse non vérifiée", "Ce compte Google n'a pas d'adresse électronique vérifiée."),
-    "disabled": ("Fonction désactivée", "L'administrateur n'a pas activé la connexion des Drive personnels."),
-    "expired": ("Lien expiré", "Recommencez depuis Ragoria → Mon compte (le lien est valable 10 minutes)."),
+    "closed": ("Fonction désactivée", "L'administrateur n'a pas activé la connexion des Drive personnels."),
+    "expired": ("Lien expiré", "Recommencez depuis Ragoria → Paramètres (le lien est valable 10 minutes)."),
     "error": ("Échec de la connexion", "Google n'a pas répondu comme prévu. Réessayez dans un instant."),
 }
 
@@ -304,6 +302,8 @@ def owns_desktop_callback(params) -> bool:
 
 
 def desktop_callback(state: AppState, params) -> Response:
+    from .connexion import desktop_done
+
     with _pending_lock:
         flow = _pending.pop(params.get("state", ""), None)  # usage unique
     if flow is None or flow["exp"] < time.time():
@@ -312,6 +312,7 @@ def desktop_callback(state: AppState, params) -> Response:
         result = "refused"
     else:
         result = _complete(state, flow["o"], flow["u"], flow["v"], params["code"], flow["r"])
+    desktop_done(str(params.get("state", "")), result)
     title, text_ = DESKTOP_MESSAGES.get(result, DESKTOP_MESSAGES["error"])
     ok = result == "ok"
     html = f"""<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">

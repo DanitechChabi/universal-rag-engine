@@ -176,10 +176,13 @@ def test_drive_personnel_connecte_par_l_utilisateur(env, database, monkeypatch):
 
     try:
         # Lecture du Drive refusée sur l'écran de Google : rien n'est créé.
-        assert connect("openid email").headers["location"] == "/mon-compte?drive=scope"
+        assert (
+            connect("openid email").headers["location"]
+            == "/parametres?section=connecteurs&connexion=scope&service=google_drive"
+        )
         assert c.get("/api/v1/me/google-drive", headers=eve).json()["connected"] is None
         r = connect("openid email https://www.googleapis.com/auth/drive.readonly")
-        assert r.headers["location"] == "/mon-compte?drive=ok", r.text
+        assert r.headers["location"] == "/parametres?section=connecteurs&connexion=ok&service=google_drive", r.text
         status = c.get("/api/v1/me/google-drive", headers=eve).json()["connected"]
         assert status["email"] == gmail
         env["worker"].run_until_idle()

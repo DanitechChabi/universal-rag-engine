@@ -15,6 +15,8 @@ type Pont = {
   // ADR-0052 (0.3.0 et suivantes)
   appInfo?(): string;
   about?(): void;
+  // ADR-0096 : reprend dans l'application un accord donné dans le navigateur du téléphone
+  canLink?(): boolean;
 };
 
 export function isAndroidApp(): boolean {

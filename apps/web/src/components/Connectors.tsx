@@ -39,6 +39,68 @@ function Microsoft() {
   );
 }
 
+/** Outlook : une enveloppe ouverte derrière la lettre O. */
+function Outlook() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path fill="#0A2767" d="M44 24.6 30.4 16 17 24.6V39a3 3 0 0 0 3 3h21a3 3 0 0 0 3-3z" />
+      <path fill="#28A8EA" d="M19 6h20a2 2 0 0 1 2 2v17l-11.4 7.2L17 25V8a2 2 0 0 1 2-2z" />
+      <path fill="#50D9FF" d="M29 6h10a2 2 0 0 1 2 2v7H29z" />
+      <path fill="#0364B8" d="M17 15h12v10H17z" />
+      <path fill="#1490DF" d="M44 24.6V39a3 3 0 0 1-3 3H20a3 3 0 0 1-2-.8l13-8z" />
+      <rect x="4" y="13" width="22" height="22" rx="3" fill="#0F6CBD" />
+      <ellipse cx="15" cy="24" rx="5" ry="5.6" fill="none" stroke="#fff" strokeWidth="3" />
+    </svg>
+  );
+}
+
+function Gmail() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path fill="#4285F4" d="M7 40h7V23L4 15.5V37a3 3 0 0 0 3 3z" />
+      <path fill="#34A853" d="M34 40h7a3 3 0 0 0 3-3V15.5L34 23z" />
+      <path fill="#FBBC04" d="M34 10v13l10-7.5V12c0-3.7-4.2-5.8-7.2-3.6z" />
+      <path fill="#EA4335" d="M14 23V10l10 7.5L34 10v13l-10 7.5z" />
+      <path fill="#C5221F" d="M4 12v3.5L14 23V10l-2.8-1.6C8.2 6.2 4 8.3 4 12z" />
+    </svg>
+  );
+}
+
+/** OneDrive : trois nuages superposés. */
+function OneDrive() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path fill="#0364B8" d="M29.5 18.6 19 24.9l-7.6-4.2A12.4 12.4 0 0 1 34 16.6l.2.6z" />
+      <path fill="#0078D4" d="M19 19.9 33 37H11.5A9.5 9.5 0 0 1 11 18a9.4 9.4 0 0 1 8 1.9z" />
+      <path fill="#1490DF" d="m45.2 27.4-15.6 9.6H12l17.6-18.3a10 10 0 0 1 4.4-1 9.9 9.9 0 0 1 9.9 9.5z" />
+      <path fill="#28A8EA" d="M29.6 26.4 44 27.3A7.4 7.4 0 0 1 40 37H11.5a9.5 9.5 0 0 1-6.700-2.800z" />
+    </svg>
+  );
+}
+
+/** SharePoint : trois ronds reliés et la lettre S. */
+function SharePoint() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <circle cx="25" cy="15" r="11" fill="#036C70" />
+      <circle cx="34" cy="25" r="10" fill="#1A9BA1" />
+      <circle cx="26" cy="35" r="8" fill="#37C6D0" />
+      <rect x="4" y="13" width="22" height="22" rx="3" fill="#03787C" />
+      <text x="15" y="30.2" textAnchor="middle" fontSize="17" fontWeight="700" fill="#fff" fontFamily="inherit">
+        S
+      </text>
+    </svg>
+  );
+}
+
+function Dropbox() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden>
+      <path fill="#0061FF" d="m14 7 10 6.4-10 6.4-10-6.4zM34 7l10 6.4-10 6.4-10-6.4zM4 26.2l10-6.4 10 6.4-10 6.4zM34 19.800l10 6.4-10 6.4-10-6.4zM14 34.700l10-6.4 10 6.4-10 6.4z" />
+    </svg>
+  );
+}
+
 function Notion() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden>
@@ -99,6 +161,11 @@ const LOGOS: Record<string, () => ReactNode> = {
   slack: Slack,
   imap: Mail,
   webdav: Nextcloud,
+  outlook: Outlook,
+  gmail: Gmail,
+  onedrive: OneDrive,
+  sharepoint: SharePoint,
+  dropbox: Dropbox,
   mfiles: () => <Monogram letter="M" color="#2F5D8C" />,
   simulator: () => <Monogram letter="S" color="#5B6470" />,
   user_upload: () => <Monogram letter="D" color="#8A6A1A" />,
@@ -123,7 +190,7 @@ export function ConnectorLogo({ kind, size = "md" }: { kind: string; size?: "sm"
  *  `own` : cadence propre à la source, par exemple un dossier de l'ordinateur relu toutes les 3 minutes (ADR-0095). */
 export function cadenceMinutes(kind: string, own?: number | null): number | null {
   if (own) return own;
-  if (kind === "google_drive" || kind === "microsoft365" || kind === "mfiles" || kind === "imap") return 15;
+  if (["google_drive", "microsoft365", "mfiles", "imap", "outlook", "gmail", "onedrive", "dropbox"].includes(kind)) return 15;
   if (kind === "webdav") return 30;
   if (kind === "notion" || kind === "slack") return 60;
   return null;
@@ -196,12 +263,17 @@ export function ConnectorCard({
   connected,
   onAdd,
   link,
+  onLink,
+  busy = false,
   index = 0,
 }: {
   entry: CatalogEntry;
   connected: number;
   onAdd?: () => void;
   link?: string;
+  /** Un clic aussi, par l'application d'Archivexa (ADR-0096) : rien à déclarer. */
+  onLink?: () => void;
+  busy?: boolean;
   index?: number;
 }) {
   const style = { "--i": index } as CSSProperties;
@@ -219,23 +291,42 @@ export function ConnectorCard({
     </>
   );
   const plain = body(connected ? c.connected(connected) : soon ? c.soon : c.available, connected ? "is-on" : soon ? "is-soon" : "");
-  if (link && !soon) {
+  if ((link || onLink) && !soon) {
+    const content = (
+      <>
+        {body(connected ? c.connected(connected) : c.oneClick, connected ? "is-on" : "is-link")}
+        <span className="connector-go" aria-hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14">
+            <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </>
+    );
     return (
       <div className="connector-slot" style={style}>
-        <a
-          className="connector-card is-link"
-          href={link}
-          aria-label={c.connectLink(info.name)}
-          title={c.linkHint}
-          onClick={(e) => e.currentTarget.setAttribute("data-leaving", "")} // trait d'or pendant le départ vers le service
-        >
-          {body(connected ? c.connected(connected) : c.oneClick, connected ? "is-on" : "is-link")}
-          <span className="connector-go" aria-hidden>
-            <svg viewBox="0 0 24 24" width="14" height="14">
-              <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-        </a>
+        {link ? (
+          <a
+            className="connector-card is-link"
+            href={link}
+            aria-label={c.connectLink(info.name)}
+            title={c.linkHint}
+            onClick={(e) => e.currentTarget.setAttribute("data-leaving", "")} // trait d'or pendant le départ vers le service
+          >
+            {content}
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="connector-card is-link"
+            aria-label={c.connectLink(info.name)}
+            title={c.linkHint}
+            data-leaving={busy ? "" : undefined}
+            disabled={busy}
+            onClick={onLink}
+          >
+            {content}
+          </button>
+        )}
         {onAdd && (
           <button type="button" className="connector-manual" aria-label={c.manualLabel(info.add)} onClick={onAdd}>
             {c.manual}

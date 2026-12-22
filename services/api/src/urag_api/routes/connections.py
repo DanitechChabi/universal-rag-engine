@@ -160,7 +160,9 @@ def _mine(conn, user_id: uuid.UUID, source_id: uuid.UUID | None = None):
                        s.last_sync_status, s.enabled,
                        count(d.id) FILTER (WHERE d.deleted_at IS NULL) AS documents,
                        count(d.id) FILTER (WHERE d.deleted_at IS NULL AND d.status IN ('pending', 'processing'))
-                           AS waiting
+                           AS waiting,
+                       min(d.source_modified_at) FILTER (WHERE d.deleted_at IS NULL AND d.status IN
+                           ('indexed', 'indexed_with_warning')) AS reached
                 FROM sources s LEFT JOIN documents d ON d.source_id = s.id
                 WHERE s.kind::text = ANY(:k) AND s.config->>'mode' = 'personal' AND s.config->>'owner_user_id' = :u
                   AND (CAST(:s AS uuid) IS NULL OR s.id = :s)
@@ -217,6 +219,8 @@ def my_connections(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppSta
                 "documents": r.documents,
                 "waiting": r.waiting,
                 "older": _older(r),
+                # La lecture remonte le temps : tout ce qui est plus récent que cette date répond déjà.
+                "reached": r.reached if _older(r) else None,
             }
             for r in rows
         ],

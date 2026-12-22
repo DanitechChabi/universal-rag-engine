@@ -23,7 +23,7 @@ import secrets
 import threading
 import time
 import uuid
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -41,7 +41,6 @@ PATH = "/api/v1/connexion"
 COOKIE = "urag_connexion"
 TICKET = "connexion"
 TTL_S = 15 * 60  # comme la demande chez le relais
-SETTINGS_PAGE, SOURCES_PAGE = "/parametres", "/connecteurs"
 
 # Service → (type de source, nom montré)
 PERSONAL = {
@@ -120,8 +119,12 @@ def list_services(request: Request, user: CurrentUser = Depends(require(*CAN_ASK
         found, reason = [], "https"
     with state.db.org(user.org_id) as conn:
         own_drive = _own_google(conn, user.org_id)
+    drive = {"id": "google_drive", "available": True, "own": True}  # ouvert par l'application de l'organisation
     return {
-        "personal": [{"id": s, "available": s in found or (s == "google_drive" and own_drive)} for s in PERSONAL],
+        "personal": [
+            drive if s == "google_drive" and own_drive else {"id": s, "available": s in found, "own": False}
+            for s in PERSONAL
+        ],
         "organisation": [{"id": s, "available": s in found} for s in ORGANISATION] if user.has(*DOC_ADMIN) else [],
         "reason": reason,
     }
@@ -133,6 +136,13 @@ def list_services(request: Request, user: CurrentUser = Depends(require(*CAN_ASK
 # gardé ici (un seul processus), à usage unique ; un état inconnu, venu d'un lien reçu, ne relie rien.
 _flows: dict[str, dict] = {}
 _flows_lock = threading.Lock()
+
+
+def _remember(flow: dict) -> None:
+    with _flows_lock:
+        for k in [k for k, f in _flows.items() if f["exp"] < time.time()]:
+            del _flows[k]
+        _flows[flow["s"]] = flow
 
 
 @router.post("/connexion/{service}")
@@ -148,7 +158,10 @@ def start(service: str, request: Request, response: Response, user: CurrentUser 
             own = _own_google(conn, user.org_id)
         if own:  # l'application Google de l'organisation passe avant celle d'Archivexa
             if drive_personal.desktop_enabled(state):
-                return {"url": drive_personal.connect_desktop(request, user, state)["url"], "etat": None}
+                url = drive_personal.connect_desktop(request, user, state)["url"]
+                etat = parse_qs(urlsplit(url).query)["state"][0]
+                _remember({"k": service, "u": str(user.user_id), "s": etat, "used": True, "exp": time.time() + TTL_S})
+                return {"url": url, "etat": etat}
             return {"url": f"{drive_personal.PATH}/connect", "etat": None}
     if personal:
         connections._open(state, user)
@@ -170,10 +183,7 @@ def start(service: str, request: Request, response: Response, user: CurrentUser 
         "exp": int(time.time()) + TTL_S,
     }
     if state.settings.mode == "desktop":
-        with _flows_lock:
-            for k in [k for k, f in _flows.items() if f["exp"] < time.time()]:
-                del _flows[k]
-            _flows[flow["s"]] = flow
+        _remember(flow)
     else:
         response.set_cookie(COOKIE, oauth._sign(state, flow, TICKET), max_age=TTL_S, httponly=True,
                             secure=state.settings.cookie_secure, samesite="lax", path=PATH)  # fmt: skip
@@ -286,8 +296,18 @@ def _outcome(state: AppState, flow: dict, ticket: str | None, error: str | None)
         return {"connexion": reason, "service": service}
 
 
-def _page(service: str) -> str:
-    return SETTINGS_PAGE if service in PERSONAL else SOURCES_PAGE
+def page(query: dict) -> str:
+    """Écran où la personne avait touché le bouton, avec ce qu'il doit dire."""
+    if query["service"] in PERSONAL:
+        return f"/parametres?{urlencode({'section': 'connecteurs', **query})}"
+    return f"/connecteurs?{urlencode(query)}"
+
+
+def desktop_done(etat: str, reason: str) -> None:
+    """Drive relié par l'application Google de l'organisation (ADR-0033) : même fin que les autres services."""
+    with _flows_lock:
+        if etat in _flows:
+            _flows[etat]["to"] = page({"connexion": reason, "service": "google_drive"})
 
 
 @router.get("/connexion/retour")
@@ -306,14 +326,14 @@ def finish(
             flow["used"] = True
         query = _outcome(state, flow, billet, erreur)
         with _flows_lock:
-            flow["to"] = f"{_page(flow['k'])}?{urlencode(query)}"
+            flow["to"] = page(query)
         return _html(query["connexion"], flow["k"])
     flow = oauth._unsign(state, request.cookies.get(COOKIE), TICKET)
     if flow is None or not secrets.compare_digest(str(flow.get("s")), etat):
         # Pas de secret ici : parti d'une autre application (Ragoria pour Android) ou lien reçu de quelqu'un.
         return _elsewhere(request, etat, billet, erreur)
     query = _outcome(state, flow, billet, erreur)
-    response = RedirectResponse(f"{_page(flow['k'])}?{urlencode(query)}", status_code=303)
+    response = RedirectResponse(page(query), status_code=303)
     response.delete_cookie(COOKIE, path=PATH)
     return response
 
