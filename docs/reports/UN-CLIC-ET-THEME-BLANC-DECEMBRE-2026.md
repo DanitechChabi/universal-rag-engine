@@ -51,3 +51,30 @@ web ouverts puis relus.
 1. Publier le site : nouveau design et relais.
 2. Déclarer Dropbox, puis Microsoft, et relier un vrai compte de chaque.
 3. Publier l'installateur Windows et l'application Android au nouvel aspect.
+
+## Suite du 22 décembre : dessins remis, ouverture refaite, publication
+
+Demande : « Pourquoi la page est sans couleur, et pourquoi tu as enlevé les dessins ? Je voulais que tu travailles juste
+sur le thème, l'animation. Travaille aussi sur l'animation du début. » Puis : « Publie tout ».
+
+| Sujet | Réalisé |
+|---|---|
+| Dessins du site | Tous remis, avec leurs mouvements ; coloriés en or ; visibles aussi sur téléphone (ADR-0099) |
+| Couleur | Fond blanc, or, bandes très claires, bouton principal doré ; plus de beige ni de gris brun |
+| Ouverture | RAGORIA s'écrit, quatre documents plongent dans le O, l'or coule en un trait qui va souligner « page à l'appui » |
+| Installateur Windows | Publié par sa propre fabrication, sans secret (ADR-0098) ; version 0.2.0 |
+| Passerelle et site | Lectures directes : les opérations limitées de l'offre gratuite ne sont plus gaspillées |
+| Android 0.4.0 | Construite et testée, **non publiée** : les secrets de signature manquent dans le dépôt GitHub |
+
+Essais : site 23 tests, passerelle 25, envoi de l'installateur contre un faux stockage (avec une panne au milieu), film de
+l'ouverture image par image sur ordinateur et téléphone, page vérifiée à 360, 390, 640, 768, 1024 et 1240 pixels.
+
+Mise à jour réelle : données créées par la version du 3 décembre (papiers, source, conversation), puis rouvertes par la
+nouvelle. Sauvegarde automatique avant la mise à jour, 17 contrôles sur 17, rien de perdu.
+
+Anomalies trouvées et corrigées :
+
+- L'application Android fabriquée ce jour n'était pas signée, et rien dans son nom ne le disait. Elle s'appelle maintenant
+  `NON-SIGNE-…`.
+- Sur une connexion lente, deux logos manquaient pendant l'ouverture : ils sont maintenant dans la page.
+- Des points apparaissaient avant le tracé des dessins.

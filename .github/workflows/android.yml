@@ -51,7 +51,9 @@ jobs:
           cd apps/android/build
           APK=$(ls ragoria.apk 2>/dev/null || ls ragoria-non-signe.apk)
           VERSION=$(tr -d '[:space:]' < ../version.txt)
-          mkdir -p ../dist && cp "$APK" "../dist/ragoria-android-$VERSION.apk"
+          # Un APK sans signature porte son défaut dans son nom : jamais publié par erreur.
+          case "$APK" in *non-signe*) NOM="NON-SIGNE-ragoria-android-$VERSION.apk" ;; *) NOM="ragoria-android-$VERSION.apk" ;; esac
+          mkdir -p ../dist && cp "$APK" "../dist/$NOM"
           (cd ../dist && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
