@@ -1,10 +1,10 @@
-// Boutique (ADR-0079) : parcours complet contre un faux SasPay et un faux Vercel Blob.
+// Boutique (ADR-0079) : parcours complet contre un faux SasPay et un faux stockage.
 // Lancer : node --test site/tests/*.test.mjs
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { beforeEach, test } from "node:test";
+import { fiches, repondre } from "./faux-stockage.mjs";
 
-const blob = new Map();
 const saspay = { sessions: new Map(), appels: [], enveloppe: true };
 
 function rep(corps, statut = 200) {
@@ -14,22 +14,8 @@ function rep(corps, statut = 200) {
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   const methode = init.method || "GET";
-  if (url.startsWith("https://vercel.com/api/blob")) {
-    const u = new URL(url);
-    if (methode === "PUT") {
-      const chemin = u.searchParams.get("pathname");
-      if (blob.has(chemin) && !init.headers["x-allow-overwrite"]) return rep({ error: "exists" }, 400);
-      blob.set(chemin, String(init.body));
-      return rep({ pathname: chemin });
-    }
-    const prefixe = u.searchParams.get("prefix");
-    return rep({ blobs: [...blob.keys()].filter((k) => k.startsWith(prefixe)).map((k) => ({ pathname: k, url: `mem://${k}` })) });
-  }
-  if (url.startsWith("mem://")) return rep(JSON.parse(blob.get(url.slice(6))));
-  if (url.startsWith("https://essai.private.blob.vercel-storage.com/")) {
-    const k = decodeURIComponent(new URL(url).pathname.slice(1));
-    return blob.has(k) ? rep(JSON.parse(blob.get(k))) : rep({}, 404);
-  }
+  const garde = repondre(url, init);
+  if (garde) return garde;
   if (url.startsWith("https://sandbox-api.saspay.me/api/v1")) {
     const chemin = url.slice("https://sandbox-api.saspay.me/api/v1".length);
     saspay.appels.push(`${methode} ${chemin}`);
@@ -50,7 +36,6 @@ globalThis.fetch = async (url, init = {}) => {
   throw new Error(`appel inattendu : ${url}`);
 };
 
-process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_essai_faux";
 process.env.SASPAY_SECRET_KEY = "sk_test_faux";
 process.env.SASPAY_WEBHOOK_SECRET = "secret-notif";
 process.env.RAGORIA_PRIX_UTILISATEUR_MOIS = "12000";
@@ -66,7 +51,7 @@ const post = (corps, entetes = {}) =>
 const demande = { organisation: "Cabinet Akpo", nom: "Awa Sossou", email: "awa@example.com", utilisateurs: 7, mois: 6 };
 
 beforeEach(() => {
-  blob.clear();
+  fiches.clear();
   saspay.sessions.clear();
   saspay.appels.length = 0;
 });
@@ -109,7 +94,7 @@ test("achat, paiement, notification signée, licence signée une seule fois", as
   assert.equal(session.amount, "504000.00");
   assert.equal(session.currency, "XOF");
   assert.match(session.return_url, new RegExp(`/acheter/\\?commande=${a.commande}$`));
-  const fichier = blob.get(`boutique/commandes/${a.commande}.json`);
+  const fichier = JSON.stringify(fiches.get(`boutique/commandes/${a.commande}`));
   assert.ok(!fichier.includes(a.jeton), "seule l'empreinte du jeton est gardée");
 
   // Mauvais jeton : rien
@@ -147,7 +132,7 @@ test("achat, paiement, notification signée, licence signée une seule fois", as
   assert.equal(p.starts_at, "2027-01-10");
   assert.equal(p.expires_at, "2027-07-09");
   assert.equal(p.issuer, "boutique");
-  const pub = crypto.createPublicKey(JSON.parse(blob.get("boutique/cle-licence.json")).publique);
+  const pub = crypto.createPublicKey(fiches.get("boutique/cle-licence").publique);
   assert.ok(crypto.verify(null, Buffer.from(B.canonique(p)), pub, Buffer.from(v.licence.signature, "base64")));
 
   // Redemander ne resigne pas : même licence, plus d'appel à SasPay

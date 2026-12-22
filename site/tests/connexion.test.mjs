@@ -1,39 +1,24 @@
-// Relais de connexion (ADR-0096) : parcours complet contre de faux fournisseurs et un faux Vercel Blob.
+// Relais de connexion (ADR-0096) : parcours complet contre de faux fournisseurs et un faux stockage.
 // Lancer : node --test site/tests/*.test.mjs
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { beforeEach, test } from "node:test";
+import { fiches, repondre } from "./faux-stockage.mjs";
 
-const blob = new Map();
 let appels = [];
 let reponse = () => ({ statut: 200, corps: {} });
 
 const rep = (corps, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
-  if (url.startsWith("https://vercel.com/api/blob")) {
-    const u = new URL(url);
-    if (init.method === "PUT") {
-      const chemin = u.searchParams.get("pathname");
-      assert.equal(init.headers["x-vercel-blob-access"], "private");
-      if (blob.has(chemin)) return rep({ error: "exists" }, 400);
-      blob.set(chemin, String(init.body));
-      return rep({ pathname: chemin });
-    }
-    return rep({ blobs: [...blob.keys()].map((k) => ({ pathname: k, url: `mem://${k}` })) });
-  }
-  if (url.startsWith("mem://")) return rep(JSON.parse(blob.get(url.slice(6))));
-  if (url.startsWith("https://essai.private.blob.vercel-storage.com/")) {
-    const k = decodeURIComponent(new URL(url).pathname.slice(1));
-    return blob.has(k) ? rep(JSON.parse(blob.get(k))) : rep({}, 404);
-  }
+  const garde = repondre(url, init);
+  if (garde) return garde;
   const corps = init.headers["content-type"] === "application/json" ? JSON.parse(init.body) : Object.fromEntries(new URLSearchParams(init.body));
   appels.push({ url, corps, headers: init.headers });
   const r = reponse(url, corps);
   return rep(r.corps, r.statut);
 };
 
-process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_essai_faux";
 const C = await import("../api/_connexion.js");
 // Une seule fonction pour les quatre adresses : tout passe par elle, comme en ligne.
 const relais = await import("../api/connexion/[etape].js");
@@ -172,9 +157,9 @@ test("rafraîchissement : nouveau jeton rendu ; accord retiré distingué d'une 
   assert.equal((await post({ service: "onedrive" })).status, 400);
 });
 
-test("la clé du relais est tirée une seule fois et gardée dans l'espace privé", () => {
-  assert.deepEqual([...blob.keys()], ["connexion/cle.json"]);
-  assert.equal(Buffer.from(JSON.parse(blob.get("connexion/cle.json")).cle, "base64").length, 32);
+test("la clé du relais est tirée une seule fois et gardée dans le stockage privé", () => {
+  assert.deepEqual([...fiches.keys()], ["connexion/cle"]);
+  assert.equal(Buffer.from(fiches.get("connexion/cle").cle, "base64").length, 32);
 });
 
 test("adresses du relais : services, étape inconnue, mauvaise méthode", async () => {

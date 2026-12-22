@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/v1/etat", "schedule": "20 3 * * *" },
+    { "path": "/api/v1/etat", "schedule": "20 11 * * *" },
+    { "path": "/api/v1/etat", "schedule": "20 19 * * *" }
+  ],
   "rewrites": [
     { "source": "/v1/partages/:id", "destination": "/api/v1/partages?id=:id" },
     { "source": "/v1/:chemin*", "destination": "/api/v1/:chemin*" },

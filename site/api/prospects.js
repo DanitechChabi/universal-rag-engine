@@ -1,7 +1,8 @@
 // Export CSV des personnes qui ont téléchargé Ragoria. Fermé tant que PROSPECTS_PASSWORD n'est pas
 // défini dans les réglages Vercel du projet ; protégé par l'authentification du navigateur
 // (identifiant « admin », mot de passe = PROSPECTS_PASSWORD).
-import { listPage, readPrivateJson } from "./_blob.js";
+import { reprendreProspects } from "./_ancien.js";
+import { lister } from "./_rangement.js";
 
 const COLONNES = ["date", "nom", "email", "organisation", "profil", "pays", "usage", "nouvelles", "version",
   "pays_detecte", "ville_detectee", "navigateur", "demande", "compte", "acces_a_ouvrir", "id"];
@@ -31,22 +32,22 @@ export async function GET(request) {
   if (!egal(mdp, secret)) {
     return new Response("Accès réservé", { status: 401, headers: { "www-authenticate": 'Basic realm="Prospects Ragoria", charset="UTF-8"' } });
   }
-  const lignes = [];
-  let curseur;
-  do {
-    const page = await listPage("prospects/", curseur);
-    for (const b of page.blobs || []) {
-      const p = await readPrivateJson(b.url);
-      if (p) lignes.push(p);
-    }
-    curseur = page.hasMore ? page.cursor : undefined;
-  } while (curseur);
+  // Fiches d'avant le 22 décembre 2026 : recopiées dès que Vercel rouvre l'ancien espace ; d'ici là, le
+  // nom du fichier dit qu'elles manquent.
+  const reprises = await reprendreProspects().catch((e) => (console.error("prospects, reprise :", e.message), null));
+  let lignes;
+  try {
+    lignes = (await lister("prospects/")).map((f) => f.valeur);
+  } catch (e) {
+    console.error("prospects, stockage :", e.message);
+    return new Response("Le stockage ne répond pas. Réessayez dans un instant.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
   lignes.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const csv = "﻿" + [COLONNES.join(";"), ...lignes.map((l) => COLONNES.map((c) => cellule(l[c])).join(";"))].join("\r\n");
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="prospects-ragoria-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "content-disposition": `attachment; filename="prospects-ragoria-${new Date().toISOString().slice(0, 10)}${reprises === null ? "-sans-les-fiches-anciennes" : ""}.csv"`,
       "cache-control": "no-store",
     },
   });

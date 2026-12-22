@@ -105,12 +105,14 @@ async function quotasQuestions(request, qui, r, store, maintenant) {
   const plafond = essai ? r.essaiInstallationParJour : r.licenceInstallationParJour;
   const cleQuota = `quota/${jour(maintenant)}/${empreinte(r.secret, personne ? `${qui.sujet}|${personne}` : qui.sujet)}`;
   const clePlafond = `quota-installation/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
-  const utilise = (await store.lire(cleQuota)) || 0;
-  const utiliseTous = (await store.lire(clePlafond)) || 0;
+  const [utilise, utiliseTous] = (await Promise.all([store.lire(cleQuota), store.lire(clePlafond)])).map((n) => n || 0);
   return { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous,
            cleSuites: `suites/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`,
            restant: Math.max(0, Math.min(quota - utilise, plafond - utiliseTous)) };
 }
+
+/** Un compteur du jour s'efface de lui-même le surlendemain. */
+const duJour = (maintenant) => ({ fin: (Math.floor(maintenant / 86400) + 2) * 86400 });
 
 /** Heure de recharge des quotas : minuit UTC suivant (les compteurs sont rangés par jour UTC). */
 const recharge = (maintenant) => new Date((Math.floor(maintenant / 86400) + 1) * 86400 * 1000).toISOString();
@@ -131,7 +133,7 @@ export async function inscrireEssai(request, { env, store, maintenant }) {
   const cleIp = `inscriptions/${jour(maintenant)}/${empreinte(r.secret, ip)}`; // adresse jamais stockée en clair
   const deja = await store.lire(cleIp);
   if ((deja || 0) >= r.inscriptionsParIpParJour) return erreurOpenAI(429, "Trop d'essais demandés depuis cette adresse aujourd'hui.", "inscriptions");
-  await store.ecrire(cleIp, (deja || 0) + 1);
+  await store.ajouter(cleIp, duJour(maintenant));
   return new Response(JSON.stringify({ jeton: signerEssai(r.secret, corps.installation, maintenant, r.essaiJours), jours: r.essaiJours }), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
@@ -161,6 +163,9 @@ export async function lireQuota(request, { env, store, maintenant }) {
   });
 }
 
+/** Fournisseur mis de côté jusqu'à cette heure. */
+const ecarter = (store, cle, fin) => store.ecrire(cle, fin, { fin });
+
 const ATTENTE_COURTE = 90; // secondes : au-delà, mieux vaut dire « plus tard »
 
 /** POST /v1/chat/completions : interface compatible OpenAI, relais vers le premier fournisseur disponible. */
@@ -176,7 +181,8 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const taille = JSON.stringify(corps.messages).length;
   if (taille > r.maxCaracteres) return erreurOpenAI(413, "Demande trop longue.");
 
-  const q = await quotasQuestions(request, qui, r, store, maintenant);
+  // Les fournisseurs sont lus en même temps que les compteurs : un seul aller-retour vers le stockage.
+  const [q, tous] = await Promise.all([quotasQuestions(request, qui, r, store, maintenant), fournisseurs(env, store)]);
   const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous, cleSuites } = q;
   const code = request.headers.get("x-ragoria-usage") === "code";
   // Autre étape d'une même demande de code (préparation, reprise, correction) : pas une question de plus. Le
@@ -195,12 +201,12 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
   // Pour du code : d'abord les fournisseurs qui ont un modèle de code, puis les autres dans l'ordre du relais.
-  const tous = await fournisseurs(env, store);
   const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : tous;
+  const pauses = await Promise.all(relais.map((f) => store.lire(`pause/${f.nom}`)));
   const reprises = []; // heure où chaque fournisseur écarté peut répondre de nouveau
-  for (const f of relais) {
+  for (const [i, f] of relais.entries()) {
     const clePause = `pause/${f.nom}`;
-    const pause = (await store.lire(clePause)) || 0;
+    const pause = pauses[i] || 0;
     if (pause > maintenant) { reprises.push(pause); continue; } // fournisseur mis de côté jusqu'à cette heure
     let longueur = demande.max_tokens;
     for (let essai = 0; essai < 2 && longueur; essai += 1) {
@@ -218,10 +224,9 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
       }
       if (rep.ok) {
         if (suite) {
-          await store.ecrire(cleSuites, suites + 1);
+          await store.ajouter(cleSuites, duJour(maintenant));
         } else {
-          await store.ecrire(cleQuota, utilise + 1);
-          await store.ecrire(clePlafond, utiliseTous + 1);
+          await Promise.all([cleQuota, clePlafond].map((c) => store.ajouter(c, duJour(maintenant))));
         }
         return new Response(rep.body, {
           status: 200,
@@ -235,7 +240,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
       if (longueur) continue;
       if (rep.status === 429 || rep.status === 402) {
         const fin = finDePause(rep, maintenant);
-        await store.ecrire(clePause, fin);
+        await ecarter(store, clePause, fin);
         reprises.push(fin);
       }
       try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
@@ -297,13 +302,13 @@ export async function transcrire(request, { env, store, fetchFn, maintenant }) {
       let texte;
       try { texte = (await rep.json()).text; } catch { texte = undefined; }
       if (typeof texte !== "string") continue;
-      await store.ecrire(cleQuota, utilise + 1);
+      await store.ajouter(cleQuota, duJour(maintenant));
       return new Response(JSON.stringify({ text: texte.trim() }), {
         headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
                    "x-ragoria-fournisseur": f.nom, "x-ragoria-restant": String(quota - utilise - 1) },
       });
     }
-    if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
+    if (rep.status === 429 || rep.status === 402) await ecarter(store, clePause, finDePause(rep, maintenant));
     try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
   }
   return erreurOpenAI(503, "La dictée en ligne est momentanément indisponible. Réessayez plus tard ou tapez votre question.", "indisponible");
@@ -363,13 +368,13 @@ export async function lirePage(request, { env, store, fetchFn, maintenant }) {
       let texte;
       try { texte = (await rep.json()).choices[0].message.content; } catch { texte = undefined; }
       if (typeof texte !== "string") continue;
-      await store.ecrire(cleQuota, utilise + 1);
+      await store.ajouter(cleQuota, duJour(maintenant));
       return new Response(JSON.stringify({ text: texte.trim() }), {
         headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
                    "x-ragoria-fournisseur": f.nom, "x-ragoria-restant": String(quota - utilise - 1) },
       });
     }
-    if (rep.status === 429 || rep.status === 402) await store.ecrire(clePause, finDePause(rep, maintenant));
+    if (rep.status === 429 || rep.status === 402) await ecarter(store, clePause, finDePause(rep, maintenant));
     try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
   }
   return erreurOpenAI(503, "La lecture du manuscrit en ligne est momentanément indisponible.", "indisponible");
@@ -454,7 +459,7 @@ export async function rechercher(request, { env, store, fetchFn, maintenant }) {
   }
   if (!rep.ok) {
     // 429 : trop de demandes ; 432/433 : crédits du mois épuisés ; 401 : clé refusée.
-    if ([401, 429, 432, 433].includes(rep.status)) await store.ecrire("pause/recherche", rep.status === 429 ? finDePause(rep, maintenant) : (Math.floor(maintenant / 86400) + 1) * 86400);
+    if ([401, 429, 432, 433].includes(rep.status)) await ecarter(store, "pause/recherche", rep.status === 429 ? finDePause(rep, maintenant) : (Math.floor(maintenant / 86400) + 1) * 86400);
     try { await rep.body?.cancel(); } catch { /* corps déjà fermé */ }
     return erreurOpenAI(503, "La recherche web est momentanément indisponible. Réessayez plus tard.", "indisponible");
   }
@@ -472,7 +477,7 @@ export async function rechercher(request, { env, store, fetchFn, maintenant }) {
     })
     .filter((x) => x.url && x.extrait)
     .slice(0, RECHERCHE_MAX_RESULTATS);
-  await store.ecrire(cleQuota, utilise + 1);
+  await store.ajouter(cleQuota, duJour(maintenant));
   return new Response(JSON.stringify({ resultats }), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
                "x-ragoria-restant": String(quota - utilise - 1) },
@@ -490,13 +495,13 @@ function finDePause(rep, maintenant) {
 /** GET /v1/etat : configuration visible sans aucun secret. */
 export async function etat(env, store) {
   const r = reglages(env);
-  const liste = await fournisseurs(env, store);
+  const [liste, cleWeb] = await Promise.all([fournisseurs(env, store), cleRecherche(env, store)]);
   return new Response(JSON.stringify({
     pret: Boolean(r.secret) && liste.length > 0,
     fournisseurs: liste.map((f) => f.nom),
     dictee: liste.some((f) => f.modeleAudio),
     manuscrit: liste.some((f) => f.modeleVision),
-    recherche: Boolean(await cleRecherche(env, store)),
+    recherche: Boolean(cleWeb),
     code: true, // réponses longues pour le code et exemples techniques (ADR-0100)
     licences: Boolean(r.clePubliqueEditeur),
     essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour,

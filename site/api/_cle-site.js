@@ -1,30 +1,21 @@
 // Clé de signature du site pour la démonstration (ADR-0077). Tirée au hasard par le site lui-même à
-// la première demande et gardée dans l'espace privé Vercel Blob : la clé privée ne passe jamais par
+// la première demande et gardée dans son stockage privé : la clé privée ne passe jamais par
 // une personne, un message ou Git. Seule la clé publique est montrée (/api/demo-cle), pour la
 // variable URAG_DEMO_SITE_KEY du serveur de démonstration.
 import crypto from "node:crypto";
-import { lirePrive, putPrivate } from "./_blob.js";
+import { uneFois } from "./_rangement.js";
 
-const CHEMIN = "demo/cle-site.json";
+const CHEMIN = "demo/cle-site";
 
 /** { prive: KeyObject, publique: base64 des 32 octets } */
 export async function cleSite() {
-  let fiche = await lirePrive(CHEMIN);
-  if (!fiche) {
+  const fiche = await uneFois(CHEMIN, () => {
     const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
-    const nouvelle = {
+    return {
       prive: privateKey.export({ type: "pkcs8", format: "pem" }),
       publique: publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64"),
-      date: new Date().toISOString(),
     };
-    try {
-      await putPrivate(CHEMIN, JSON.stringify(nouvelle)); // sans remplacement : une seule clé, même en concurrence
-      fiche = nouvelle;
-    } catch {
-      fiche = await lirePrive(CHEMIN); // une autre demande l'a créée au même instant
-      if (!fiche) throw new Error("clé du site impossible à enregistrer");
-    }
-  }
+  });
   return { prive: crypto.createPrivateKey(fiche.prive), publique: fiche.publique };
 }
 

@@ -31,6 +31,9 @@
   #message { min-height: 1.5em; font-weight: 600; }
   .ok { color: var(--ok); } .ko { color: var(--ko); }
   .test { font-size: .85rem; margin-top: 6px; }
+  .jauge { height: 8px; border-radius: 99px; background: var(--fond); border: 1px solid var(--bord); overflow: hidden; margin: 4px 0 2px; }
+  .jauge i { display: block; height: 100%; min-width: 3px; background: var(--accent); }
+  .jauge.proche i { background: var(--ko); }
   .cache { display: none; }
   @media (max-width: 640px) { .grille { grid-template-columns: 1fr; } }
 </style>
@@ -81,6 +84,13 @@
         <button id="partage-retirer" class="principal" type="button">Retirer la page</button>
         <span class="test" id="partage-etat"></span>
       </div>
+    </div>
+
+    <div class="carte" id="stockage">
+      <h2 style="font-size:1.05rem;margin:0 0 4px">Stockage en ligne</h2>
+      <p>Compteurs, liens partagés et formulaires du site. À la limite, les pages partagées attendent mais les questions continuent.</p>
+      <p id="stockage-etat"></p>
+      <div id="stockage-jauges" class="grille"></div>
     </div>
   </section>
 
@@ -198,7 +208,33 @@
       return;
     }
     dessiner();
-    chargerRecherche();
+  }
+
+  const taille = (o) => (o >= 1e9 ? `${(o / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Go` : `${Math.round(o / 1e6)} Mo`);
+
+  function jauge(nom, valeur, max) {
+    const part = Math.min(1, valeur / max);
+    const boite = document.createElement("div");
+    const texte = document.createElement("label");
+    texte.textContent = `${nom} : ${taille(valeur)} sur ${taille(max)}`;
+    const barre = document.createElement("div");
+    barre.className = `jauge${part > 0.8 ? " proche" : ""}`;
+    barre.append(document.createElement("i"));
+    barre.firstChild.style.width = `${part * 100}%`;
+    boite.append(texte, barre);
+    return { boite, part };
+  }
+
+  async function chargerStockage() {
+    const { r, corps } = await appel("/api/admin/stockage");
+    const etat = $("stockage-etat");
+    if (!r.ok) { etat.textContent = corps.message || "Le stockage ne répond pas."; etat.className = "ko"; $("stockage-jauges").textContent = ""; return; }
+    const j = [jauge("Place prise", corps.octets, corps.plafond), jauge("Contenus envoyés ce mois", corps.lus, corps.plafond_lus)];
+    const proche = j.some((x) => x.part > 0.8);
+    const pages = corps.pages > 1 ? `${corps.pages} pages partagées` : corps.pages === 1 ? "1 page partagée" : "Aucune page partagée";
+    etat.textContent = `${pages} en ce moment. ${proche ? "Une limite approche : il faudra retirer des pages ou passer à l'offre payante de Supabase." : "Tout va bien."}`;
+    etat.className = proche ? "ko" : "";
+    $("stockage-jauges").replaceChildren(...j.map((x) => x.boite));
   }
 
   async function chargerRecherche() {
@@ -248,6 +284,8 @@
     lignes = corps.fournisseurs.map((f) => ({ nom: f.nom, ancien_nom: f.nom, url: f.url, modele: f.modele, modele_audio: f.modele_audio || "", modele_vision: f.modele_vision || "", modele_code: f.modele_code || "",
       parametres: f.parametres ? JSON.stringify(f.parametres) : "", cle: "", apercu: f.cle }));
     dessiner();
+    chargerRecherche();
+    chargerStockage();
   }
 
   $("form-connexion").addEventListener("submit", async (ev) => {

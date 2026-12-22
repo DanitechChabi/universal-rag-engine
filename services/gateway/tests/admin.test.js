@@ -1,17 +1,13 @@
 // Page d'administration des clés : connexion, limitation des essais, session, protection, enregistrement chiffré.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { connexion, enregistrer, lister, recherche, tester } from "../api/_lib/admin.js";
+import { connexion, enregistrer, lister, recherche, stockage, tester } from "../api/_lib/admin.js";
 import { fournisseurs, viderCache } from "../api/_lib/config.js";
 import { completer, etat } from "../api/_lib/passerelle.js";
+import { memoire } from "./memoire.js";
 
 const T0 = 1_796_000_000;
 const MDP = "un-mot-de-passe-solide";
-
-function memoire() {
-  const m = new Map();
-  return { m, async lire(k) { return m.get(k) ?? null; }, async ecrire(k, v) { m.set(k, v); } };
-}
 
 function env(extra = {}) {
   return {
@@ -211,4 +207,28 @@ test("clé de recherche web : masquée, chiffrée, réglage Vercel en secours, t
   r = await recherche(req("GET", undefined, { cookie }), ctx());
   assert.deepEqual(await r.json(), { origine: "reglages", cle: "…9999" }, "clé de la page retirée : le réglage Vercel reprend");
   assert.equal((await (await etat(env(), memoire())).json()).recherche, false);
+});
+
+test("jauge du stockage : session exigée, chiffres sans contenu, panne dite clairement", async () => {
+  const store = memoire();
+  const ctx = { env: env(), store, maintenant: T0 };
+  assert.equal((await stockage(req("GET"), ctx)).status, 401);
+  const cookie = await session(store);
+  const r = await stockage(req("GET", undefined, { cookie }), ctx);
+  assert.deepEqual(await r.json(), { octets: 50e6, plafond: 400e6, lus: 1e6, plafond_lus: 4e9, pages: 2 });
+  const panne = { ...store, etat: async () => { throw new Error("stockage refusé (503)"); } };
+  assert.equal((await stockage(req("GET", undefined, { cookie }), { ...ctx, store: panne })).status, 503);
+});
+
+test("stockage en panne : la page ne dit pas « enregistré »", async () => {
+  viderCache();
+  const store = memoire();
+  const cookie = await session(store);
+  const ctx = { env: env(), store: { ...store, ecrire: async () => false }, maintenant: T0 };
+  const entetes = { cookie, "x-ragoria-admin": "1" };
+  const f = [{ nom: "groq", url: "https://api.groq.exemple/v1", modele: "m1" }];
+  const r = await enregistrer(req("PUT", { fournisseurs: f }, entetes), ctx);
+  assert.equal(r.status, 503);
+  assert.match((await r.json()).message, /rien n'est enregistré/);
+  assert.equal((await recherche(req("PUT", { cle: "tvly-essai" }, entetes), ctx)).status, 503);
 });

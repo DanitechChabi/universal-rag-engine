@@ -5,14 +5,10 @@ import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
 import { viderCache } from "../api/_lib/config.js";
 import { completer, etat, extraitTechnique, inscrireEssai, jetonsCode, jetonsReponse, lirePage, lireQuota, longueurQuiTient, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
+import { memoire } from "./memoire.js";
 
 const T0 = 1_796_000_000;
 const INSTALL = "3f1c2b9e-1d2c-4a5b-8c6d-112233445566";
-
-function memoire() {
-  const m = new Map();
-  return { m, async lire(k) { return m.get(k) ?? null; }, async ecrire(k, v) { m.set(k, v); } };
-}
 
 function env(extra = {}) {
   return {
@@ -603,4 +599,15 @@ test("recherche d'exemples : sites techniques préférés, extraits réduits aux
   assert.equal(appels[1].include_domains, undefined);
   assert.equal(extraitTechnique("sans code", "le résumé"), "le résumé");
   assert.ok(extraitTechnique("```\n" + "x = 1\n".repeat(2000) + "```", "").length <= 1800);
+});
+
+test("deux questions au même instant comptent pour deux, et chaque compteur s'efface de lui-même", async () => {
+  const store = memoire();
+  const jeton = await jetonEssai(store);
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const poser = () => completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: env(), store, fetchFn: f.fn, maintenant: T0 });
+  await Promise.all([poser(), poser()]);
+  const quotas = [...store.m].filter(([k]) => k.startsWith("quota"));
+  assert.deepEqual(quotas.map(([, n]) => n), [2, 2]);
+  for (const [k] of store.m) assert.ok(store.fins.get(k).fin > T0 && store.fins.get(k).fin <= T0 + 2 * 86400, k);
 });

@@ -3,13 +3,13 @@
 // boutique est fermée. Facultatif : BREVO_API_KEY et RAGORIA_COURRIEL_EXPEDITEUR pour envoyer la
 // licence par courriel.
 import crypto from "node:crypto";
-import { lirePrive, listPage, putPrivate, readPrivateJson } from "./_blob.js";
+import { ecrire, lire, lister, uneFois } from "./_rangement.js";
 import { detailSession, reglagesSaspay, statutSession } from "./_saspay.js";
 
 export const DEVISE = "XOF";
 export const DUREES = [1, 3, 6, 12];
 export const MAX_UTILISATEURS = 1000;
-const CLE = "boutique/cle-licence.json";
+const CLE = "boutique/cle-licence";
 const COMMANDES = "boutique/commandes/";
 
 export function reglagesBoutique(env = process.env) {
@@ -103,8 +103,6 @@ export function validerAchat(b, aujourdhui = jour()) {
 
 // ---------- Stockage ----------
 
-const lireFichier = lirePrive;
-
 export function nouvelleCommande(maintenant = new Date()) {
   const j = jour(maintenant).replaceAll("-", "").slice(2);
   return `${j}-${crypto.randomBytes(8).toString("hex")}`;
@@ -119,43 +117,27 @@ export function jetonValide(commande, jeton) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-export const lireCommande = (id) => (/^\d{6}-[0-9a-f]{16}$/.test(id) ? lireFichier(`${COMMANDES}${id}.json`) : Promise.resolve(null));
-export const ecrireCommande = (c) => putPrivate(`${COMMANDES}${c.id}.json`, JSON.stringify(c), "application/json", { remplacer: true });
+export const lireCommande = (id) => (/^\d{6}-[0-9a-f]{16}$/.test(id) ? lire(`${COMMANDES}${id}`) : Promise.resolve(null));
+export const ecrireCommande = (c) => ecrire(`${COMMANDES}${c.id}`, c);
 
 /** Commandes en attente des trois derniers jours (au-delà, la session SasPay a expiré). */
 export async function commandesEnAttente(maintenant = new Date(), max = 30) {
   const prefixes = [0, 1, 2].map((n) => `${COMMANDES}${ajouterJours(jour(maintenant), -n).replaceAll("-", "").slice(2)}-`);
-  const trouvees = [];
-  for (const p of prefixes) {
-    for (const b of (await listPage(p)).blobs || []) {
-      if (trouvees.length >= max) return trouvees;
-      const c = await readPrivateJson(b.url);
-      if (c?.statut === "en_attente") trouvees.push(c);
-    }
-  }
-  return trouvees;
+  const fiches = (await Promise.all(prefixes.map(lister))).flat();
+  return fiches.map((f) => f.valeur).filter((c) => c.statut === "en_attente").slice(0, max);
 }
 
 // ---------- Clé de signature des licences ----------
 
-/** Paire Ed25519 tirée par le site à la première vente, gardée dans l'espace privé Blob. */
+/** Paire Ed25519 tirée par le site à la première vente, gardée dans son stockage privé. */
 export async function cleBoutique() {
-  let fiche = await lireFichier(CLE);
-  if (!fiche) {
+  const fiche = await uneFois(CLE, () => {
     const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
-    const neuve = {
+    return {
       prive: privateKey.export({ type: "pkcs8", format: "pem" }),
       publique: publicKey.export({ type: "spki", format: "pem" }),
-      date: new Date().toISOString(),
     };
-    try {
-      await putPrivate(CLE, JSON.stringify(neuve)); // sans remplacement : une seule clé
-      fiche = neuve;
-    } catch {
-      fiche = await lireFichier(CLE);
-      if (!fiche) throw new Error("clé de la boutique impossible à enregistrer");
-    }
-  }
+  });
   return { prive: crypto.createPrivateKey(fiche.prive), publique: fiche.publique };
 }
 

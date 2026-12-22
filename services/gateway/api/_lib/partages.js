@@ -6,7 +6,7 @@
 //   DELETE /v1/partages/<id>                                                     clé de gestion seule : un lien
 //                                                    s'arrête même après la fin de l'essai ou de la licence
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { StockageFerme } from "./compteurs.js";
+import { finDePage, StockageFerme } from "./magasin.js";
 import { empreinte, erreurOpenAI, identifier, jour, reglages } from "./passerelle.js";
 
 const ID = /^[A-Za-z0-9_-]{22}$/;
@@ -28,8 +28,9 @@ export function idValide(secret, id) {
   return egal(brut.subarray(10), signer(secret, "partage", brut.subarray(0, 10).toString("hex")).subarray(0, 6));
 }
 
-/** Écriture suivie : un lien n'est annoncé (ou arrêté) que si l'espace de stockage l'a vraiment pris. */
-const garder = async (store, id, page) => (await store.ecrire(cleStockage(id), page)) !== false;
+/** Écriture suivie : un lien n'est annoncé (ou arrêté) que si l'espace de stockage l'a vraiment pris. À sa date de fin,
+ *  le contenu est effacé par le stockage lui-même, que quelqu'un ouvre le lien ou non. */
+const garder = async (store, id, page) => (await store.ecrire(cleStockage(id), page, finDePage(page))) !== false;
 const PANNE = "L'hébergement des pages partagées ne répond pas pour le moment. Les liens déjà créés restent valables : réessayez plus tard.";
 const enPanne = () => erreurOpenAI(503, PANNE, "indisponible");
 
@@ -91,7 +92,7 @@ async function compter(qui, r, store, maintenant) {
   const cle = `quota-partages/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
   const deja = (await store.lire(cle)) || 0;
   if (deja >= max) return erreurOpenAI(429, `Quota du jour atteint (${max} liens créés ou mis à jour). Le partage revient demain.`, "quota");
-  await store.ecrire(cle, deja + 1);
+  await store.ajouter(cle, { fin: (Math.floor(maintenant / 86400) + 2) * 86400 });
   return null;
 }
 

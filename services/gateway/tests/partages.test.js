@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { connexion, retirerPartage } from "../api/_lib/admin.js";
 import { signerEssai } from "../api/_lib/jetons.js";
-import { StockageFerme } from "../api/_lib/compteurs.js";
+import { StockageFerme } from "../api/_lib/magasin.js";
 import { arreter, creer, idValide, lire, modifier } from "../api/_lib/partages.js";
+import { memoire } from "./memoire.js";
 
 const T0 = 1_796_000_000;
 const SECRET = "s".repeat(40);
@@ -12,11 +13,6 @@ const ENV = { PASSERELLE_SECRET: SECRET, ESSAI_PARTAGES_PAR_JOUR: "3" };
 const CHIFFRE = "A".repeat(60);
 const jeton = signerEssai(SECRET, "3f1c2b9e-1d2c-4a5b-8c6d-112233445566", T0, 7);
 
-function memoire() {
-  const m = new Map();
-  let lectures = 0;
-  return { m, lectures: () => lectures, async lire(k) { lectures += 1; return m.get(k) ?? null; }, async ecrire(k, v) { m.set(k, v); } };
-}
 const ctx = (store, maintenant = T0, env = ENV) => ({ env, store, maintenant });
 const req = (methode, id, corps, entetes = {}) =>
   new Request(`https://p.exemple/v1/partages${id ? `/${id}` : ""}`, {
@@ -99,7 +95,7 @@ test("espace de stockage en panne : le lien n'est pas annoncé", async () => {
 test("stockage suspendu : un lien valable n'est ni « inconnu » ni « arrêté », et revient ensuite", async () => {
   const store = memoire();
   const p = await nouveau(store);
-  const ferme = { async lire(_, { sur } = {}) { if (sur) throw new StockageFerme("403"); return null; }, async ecrire() { return false; } };
+  const ferme = { async lire(_, { sur } = {}) { if (sur) throw new StockageFerme("403"); return null; }, async ecrire() { return false; }, async ajouter() { return null; } };
   const lu = await lire(req("GET", p.id), ctx(ferme));
   assert.equal(lu.status, 503);
   assert.equal(lu.headers.get("access-control-allow-origin"), "*");

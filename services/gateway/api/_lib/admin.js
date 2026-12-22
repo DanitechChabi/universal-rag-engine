@@ -10,6 +10,7 @@ import { retirer } from "./partages.js";
 const COOKIE = "ragoria_admin";
 const DUREE_SESSION = 2 * 3600;
 const ESSAIS_MAX = 5; // tentatives de connexion par adresse et par quart d'heure
+const NON_GARDE = "Le stockage ne répond pas : rien n'est enregistré. Réessayez dans un instant.";
 const NOM = /^[a-z0-9][a-z0-9._-]{0,39}$/i;
 
 function json(corps, statut = 200, entetes = {}) {
@@ -59,7 +60,7 @@ export async function connexion(request, { env, store, maintenant }) {
   let corps;
   try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
   if (!corps || typeof corps.mot_de_passe !== "string" || !egal(corps.mot_de_passe, motDePasse(env))) {
-    await store.ecrire(cle, essais + 1);
+    await store.ajouter(cle, { fin: (Math.floor(maintenant / 900) + 2) * 900 });
     return json({ message: "Mot de passe incorrect." }, 401);
   }
   const exp = maintenant + DUREE_SESSION;
@@ -139,7 +140,7 @@ export async function enregistrer(request, { env, store, maintenant }) {
     liste.push({ nom, url, modele, ...(modeleAudio ? { modeleAudio } : {}),
       ...(modeleVision ? { modeleVision } : {}), ...(modeleCode ? { modeleCode } : {}), ...(parametres ? { parametres } : {}), valeurCle });
   }
-  await enregistrerFournisseurs(env, store, liste);
+  if ((await enregistrerFournisseurs(env, store, liste)) === false) return json({ message: NON_GARDE }, 503);
   return json({ ok: true, nombre: liste.length });
 }
 
@@ -184,7 +185,7 @@ export async function recherche(request, { env, store, maintenant, fetchFn }) {
   const saisie = typeof corps?.cle === "string" ? corps.cle.trim() : "";
   if (saisie && (saisie.length > 200 || /\s/.test(saisie))) return json({ message: "Clé invalide." }, 400);
   if (methode === "PUT") {
-    await enregistrerCleRecherche(env, store, saisie);
+    if ((await enregistrerCleRecherche(env, store, saisie)) === false) return json({ message: NON_GARDE }, 503);
     return json({ ok: true, message: saisie ? "Clé de recherche enregistrée." : "Clé de la page retirée." });
   }
   const cle = saisie || (await cleRecherche(env, store));
@@ -216,4 +217,15 @@ export async function retirerPartage(request, { env, store, maintenant }) {
   if (retiree === null) return json({ message: "L'espace de stockage ne répond pas : la page n'est pas retirée. Réessayez plus tard." }, 503);
   if (!retiree) return json({ message: "Aucune page partagée ne correspond à ce lien." }, 404);
   return json({ ok: true, message: "Page retirée : le lien ne s'ouvre plus." });
+}
+
+/** GET /api/admin/stockage : place prise et contenus envoyés dans le mois, face à nos plafonds (ADR-0102). */
+export async function stockage(request, { env, store, maintenant }) {
+  const refus = garde(request, env, maintenant);
+  if (refus) return refus;
+  try {
+    return json(await store.etat());
+  } catch (e) {
+    return json({ message: `Le stockage ne répond pas : ${e.message}.` }, 503);
+  }
 }

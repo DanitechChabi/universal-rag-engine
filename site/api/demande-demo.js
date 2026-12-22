@@ -7,7 +7,7 @@
 // Connexion du compte de service : signée par la clé du site (ADR-0077, rien à régler ici ; clé
 // publique à donner au serveur, /api/demo-cle), sinon RAGORIA_DEMO_SERVICE_PASSWORD (ancien serveur).
 // Facultatifs : RAGORIA_DEMO_JOURS (7), RAGORIA_DEMO_PAR_IP (3 par jour), RAGORIA_DEMO_GROUPE (Démonstration).
-import { exists, lirePrive, listPage, putPrivate } from "./_blob.js";
+import { ajouter, ecrire, lire } from "./_rangement.js";
 import { adresseDemo } from "./demo.js";
 import { cleSite, signer } from "./_cle-site.js";
 import { json, valider } from "./_prospects.js";
@@ -176,7 +176,7 @@ async function enAttente(request, valeur, cause) {
     pays_detecte: request.headers.get("x-vercel-ip-country") || "",
     ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
   };
-  const ok = await putPrivate(`prospects/${id}.json`, JSON.stringify(fiche, null, 1)).then(
+  const ok = await ecrire(`prospects/${id}`, fiche).then(
     () => true,
     (e) => (console.error("demande-demo, fiche en attente :", e.message), false),
   );
@@ -203,15 +203,20 @@ export async function POST(request) {
   const jour = new Date().toISOString().slice(0, 10);
   const ip = await empreinte(`${jour}|${ipDe(request)}`);
   // Sans l'espace de stockage, ni limite par connexion ni trace du compte : aucun accès n'est ouvert.
-  const parIp = await listPage(`demo/ip/${jour}/${ip}/`).catch((e) => (console.error("demande-demo, stockage :", e.message), null));
-  if (!parIp) return json({ message: "Les nouveaux accès à la démonstration sont fermés pour le moment. Réessayez plus tard ou écrivez-nous." }, 503);
-  if ((parIp.blobs || []).length >= cfg.parIp) {
+  const cleIp = `demo/ip/${jour}/${ip}`;
+  const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}`;
+  let deja, ancienne;
+  try {
+    [deja, ancienne] = await Promise.all([lire(cleIp), lire(cleEmail)]);
+  } catch (e) {
+    console.error("demande-demo, stockage :", e.message);
+    return json({ message: "Les nouveaux accès à la démonstration sont fermés pour le moment. Réessayez plus tard ou écrivez-nous." }, 503);
+  }
+  if ((deja || 0) >= cfg.parIp) {
     return json({ message: "Trop de demandes depuis cette connexion aujourd’hui. Réessayez demain ou écrivez-nous." }, 429);
   }
   // Une adresse = un compte par serveur de démonstration. Un compte ouvert sur un ancien serveur
   // (trace sans « serveur » ou avec un autre) ou expiré n'existe plus : on en ouvre un nouveau.
-  const cleEmail = `demo/emails/${await empreinte(v.valeur.email)}.json`;
-  const ancienne = await lirePrive(cleEmail);
   if (ancienne && ancienne.serveur === cfg.url && !expire(ancienne.login || "", cfg.jours)) {
     return json(
       { message: "Un compte de démonstration a déjà été ouvert pour cette adresse. Écrivez-nous si vous avez perdu vos accès.", champ: "email" },
@@ -263,34 +268,24 @@ export async function POST(request) {
   // Traces (sans mot de passe) : adresse déjà servie, compteur de l'adresse IP, fiche du visiteur.
   const id = crypto.randomUUID();
   const date = new Date().toISOString();
+  const dans = (jours) => Date.now() + jours * 86400e3;
   await Promise.allSettled([
-    putPrivate(cleEmail, JSON.stringify({ login, serveur: cfg.url, date }), "application/json", { remplacer: true }),
-    putPrivate(`demo/ip/${jour}/${ip}/${id}.json`, "{}"),
-    putPrivate(
-      `prospects/${id}.json`,
-      JSON.stringify(
-        {
-          id,
-          ...v.valeur,
-          demande: "demonstration",
-          compte: login,
-          date,
-          pays_detecte: request.headers.get("x-vercel-ip-country") || "",
-          ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
-        },
-        null,
-        1,
-      ),
-    ),
+    ecrire(cleEmail, { login, serveur: cfg.url, date }, { fin: dans(cfg.jours + 1) }),
+    ajouter(cleIp, dans(2)),
+    ecrire(`prospects/${id}`, {
+      id,
+      ...v.valeur,
+      demande: "demonstration",
+      compte: login,
+      date,
+      pays_detecte: request.headers.get("x-vercel-ip-country") || "",
+      ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
+    }),
   ]);
 
   // Désactivation des comptes expirés, au plus une fois par heure.
-  const heure = `demo/menage/${date.slice(0, 13)}.json`;
   try {
-    if (!(await exists(heure))) {
-      const n = await r.menage(cfg.jours);
-      await putPrivate(heure, JSON.stringify({ desactives: n }));
-    }
+    if (await ecrire(`demo/menage/${date.slice(0, 13)}`, true, { neuf: true, fin: dans(1) })) await r.menage(cfg.jours);
   } catch (e) {
     console.error("demande-demo, ménage :", e.message);
   }

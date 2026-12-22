@@ -10,11 +10,11 @@
 // Un billet volé ne sert à rien sans le secret, et aucun jeton ne passe jamais par une adresse web.
 // Les secrets des applications restent dans les réglages Vercel ; ils ne sont dans aucune installation.
 import crypto from "node:crypto";
-import { lirePrive, putPrivate } from "./_blob.js";
+import { uneFois } from "./_rangement.js";
 
 export const ETAT_S = 15 * 60;
 export const BILLET_S = 3 * 60;
-const CLE = "connexion/cle.json";
+const CLE = "connexion/cle";
 // Seule page de Ragoria où une personne peut être ramenée.
 const RETOUR = "/api/v1/connexion/retour";
 // Adresse déclarée chez les fournisseurs : fixe, quel que soit le nom par lequel le site est ouvert.
@@ -69,17 +69,7 @@ let cleEnMemoire = null;
 
 async function cle() {
   if (cleEnMemoire) return cleEnMemoire;
-  let fiche = await lirePrive(CLE);
-  if (!fiche) {
-    const nouvelle = { cle: crypto.randomBytes(32).toString("base64"), date: new Date().toISOString() };
-    try {
-      await putPrivate(CLE, JSON.stringify(nouvelle)); // sans remplacement : une seule clé, même en concurrence
-      fiche = nouvelle;
-    } catch {
-      fiche = await lirePrive(CLE);
-      if (!fiche) throw new Error("clé du relais impossible à enregistrer");
-    }
-  }
+  const fiche = await uneFois(CLE, () => ({ cle: crypto.randomBytes(32).toString("base64") }));
   cleEnMemoire = Buffer.from(fiche.cle, "base64");
   return cleEnMemoire;
 }

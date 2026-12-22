@@ -1,5 +1,5 @@
 // Fournisseurs d'IA de la passerelle, modifiables depuis la page d'administration (/admin).
-// Stockés dans l'espace Blob privé, chiffrés (AES-256-GCM, clé dérivée de PASSERELLE_SECRET) :
+// Gardés dans le stockage en ligne (ADR-0102), chiffrés (AES-256-GCM, clé dérivée de PASSERELLE_SECRET) :
 // une clé d'API n'y est jamais en clair. Sans configuration enregistrée depuis la page, la liste
 // des réglages Vercel (PASSERELLE_FOURNISSEURS) s'applique, comme avant.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
@@ -65,8 +65,9 @@ export async function fournisseurs(env, store, { source = false } = {}) {
 }
 
 export async function enregistrerFournisseurs(env, store, liste) {
-  await store.ecrire(CLE_STOCKAGE, chiffrer(liste, env.PASSERELLE_SECRET));
+  const garde = await store.ecrire(CLE_STOCKAGE, chiffrer(liste, env.PASSERELLE_SECRET));
   cache = null;
+  return garde;
 }
 
 export function viderCache() {
@@ -91,5 +92,5 @@ export async function cleRecherche(env, store, { source = false } = {}) {
 }
 
 export async function enregistrerCleRecherche(env, store, cle) {
-  await store.ecrire(CLE_RECHERCHE, chiffrer({ cle }, env.PASSERELLE_SECRET));
+  return store.ecrire(CLE_RECHERCHE, chiffrer({ cle }, env.PASSERELLE_SECRET));
 }
