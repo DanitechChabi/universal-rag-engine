@@ -78,10 +78,21 @@ avec Ragoria sous Windows (`tools/desktop_smoke.py`) : dossier lu, recherche, di
 l'ordinateur installée et interrogée, nouveau papier lu tout seul, arrêt propre. Puis il installe l'application et l'ouvre
 (capture d'écran dans l'artefact `essai-client`).
 
-**Publier une version** (ADR-0098) : monter le numéro dans `apps/desktop/src-tauri/tauri.conf.json` (et `Cargo.toml`,
-`Cargo.lock`, `package.json`), puis envoyer. Après tous les essais, le travail `publier` met l'installateur en ligne et le
-site le propose aussitôt, avec sa version et sa taille. Sans nouveau numéro, rien n'est publié. En cas de panne pendant
-l'envoi, relancer seulement ce travail dans GitHub Actions (« Re-run failed jobs »).
+**Publier une version** (ADR-0102) : monter le numéro dans `apps/desktop/src-tauri/tauri.conf.json` (et `Cargo.toml`,
+`Cargo.lock`, `package.json`), puis envoyer. Après tous les essais, le travail `publier` envoie l'installateur au dépôt public
+`ragoria-telechargements`, qui vérifie son empreinte et crée la version ; le site la propose dans les minutes qui suivent, avec
+sa taille. Sans nouveau numéro, rien n'est publié. En cas de panne pendant l'envoi, relancer seulement ce travail dans GitHub
+Actions (« Re-run failed jobs »).
+
+Une seule fois, pour que GitHub publie tout seul :
+
+1. Ouvrir <https://github.com/settings/personal-access-tokens/new>. « Repository access » : « Only select repositories »,
+   puis `ragoria-telechargements`. « Permissions » : `Contents`, « Read and write ». Rien d'autre.
+2. Dans le dépôt du code : Settings, « Secrets and variables », Actions, « New repository secret », nom
+   `JETON_TELECHARGEMENTS`, et coller le jeton. Il ne se colle nulle part ailleurs.
+
+Sans ce secret, le travail le signale et s'arrête sans échec : l'installateur reste disponible comme artefact, et
+`python tools/publier_installateur.py <fichier>` le publie depuis un ordinateur qui a le droit d'écrire dans le dépôt public.
 
 **Développer sous Linux** (sans installateur) :
 

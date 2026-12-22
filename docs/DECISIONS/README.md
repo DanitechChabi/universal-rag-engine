@@ -101,9 +101,10 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0095](ADR-0095-application-windows-autonome.md) | L'application Windows se débrouille seule : dossiers trouvés et relus toutes les trois minutes, disque absent qui n'efface rien, clic droit de l'Explorateur, raccourci, rappel du matin, état et réparation, sauvegarde chaque semaine et restauration au démarrage | proposée |
 | [ADR-0096](ADR-0096-domaine-professionnel-et-connexion-en-un-clic.md) | Domaine strictement professionnel (WhatsApp retiré), et chaque service relié par un seul bouton : relais d'Archivexa qui ne garde rien | acceptée |
 | [ADR-0097](ADR-0097-theme-blanc-et-surligneur-de-preuve.md) | Thème « Blanc » : blanc et encre partout, une seule couleur réservée à la preuve, et la phrase qui appuie la réponse surlignée dans l'extrait | acceptée ; site modifié par ADR-0099 |
-| [ADR-0098](ADR-0098-publication-de-l-installateur.md) | L'installateur Windows publié par sa propre fabrication : identité signée par GitHub, aucun secret, adresse d'une heure, plafond du mois | acceptée |
+| [ADR-0098](ADR-0098-publication-de-l-installateur.md) | L'installateur Windows publié par sa propre fabrication : identité signée par GitHub, aucun secret, adresse d'une heure, plafond du mois | remplacée par ADR-0102 |
 | [ADR-0099](ADR-0099-dessins-couleur-et-ouverture.md) | Site : dessins remis et coloriés, blanc et or, ouverture où le trait d'or du logo va souligner le titre | acceptée |
 | [ADR-0100](ADR-0100-atelier-de-code.md) | Atelier de code : une IA pour le code, exemples cherchés sur Internet, sites codés dont chaque information vient d'un document, champs à compléter soi-même, palette rgb modifiable | acceptée |
 | [ADR-0101](ADR-0101-partage-d-un-site-par-un-lien.md) | Partage d'un site par un lien : page chiffrée avant l'envoi, clé dans le lien seulement, ce qu'il révèle montré avant l'envoi, arrêt automatique avec les droits | acceptée |
+| [ADR-0102](ADR-0102-stockage-supabase-et-installateur-github.md) | Stockage en ligne chez Supabase sans clé à garder (identité signée par Vercel), installateur Windows dans un dépôt public GitHub | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

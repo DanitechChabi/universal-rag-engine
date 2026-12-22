@@ -22,27 +22,24 @@ Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:876
 ## Formulaire avant téléchargement
 
 Le bouton « Télécharger » ouvre un formulaire en trois étapes (nom, e-mail, organisation, profil,
-pays, usage, accord). Les réponses sont enregistrées dans l'espace **privé** Vercel Blob
-`ragoria-prospects` (relié au projet, clé `BLOB_READ_WRITE_TOKEN` gérée par Vercel), puis l'adresse
-de l'installateur est remise, valable une heure. L'installateur est la dernière version publiée par
-GitHub dans le même espace privé (`windows/`, ADR-0098) ; tant qu'il n'y en a pas, le réglage
-`RAGORIA_DOWNLOAD_URL` du projet Vercel (et `RAGORIA_DOWNLOAD_VERSION`) sert de secours.
-`GET /api/telechargement` donne les versions proposées ; la page affiche la version et la taille réelles.
-
-L'offre gratuite de Vercel envoie 10 Go par mois au plus, puis coupe tout le stockage trente jours.
-Le site s'arrête donc à 8 Go (environ 31 téléchargements de 253 Mo) avec un message clair.
+pays, usage, accord). Les réponses sont gardées dans le stockage en ligne d'Archivexa (`services/stockage`, ADR-0102), puis
+l'adresse de l'installateur est remise. L'installateur est la dernière version du dépôt public
+`ragoria-telechargements` : GitHub ne limite pas ces téléchargements. `GET /api/telechargement` donne les versions proposées ;
+la page affiche la version et la taille réelles. Rien de publié ou GitHub en panne : la page dit que le téléchargement est
+fermé, avant le formulaire. Le stockage en panne n'empêche pas de télécharger.
 
 Le bouton **Android** ouvre le même formulaire (champ `plateforme: "android"`). Il remet
 `site/android/ragoria-android.apk` (0.2.0, ≈ 73 Mo, sous la limite de 100 Mo par fichier de
 GitHub), servi avec le type MIME Android (`vercel.json`). On peut aussi définir
-`RAGORIA_ANDROID_URL` (et `RAGORIA_ANDROID_VERSION`) pour servir le fichier ailleurs, par exemple
-depuis l'espace public Vercel Blob. Mise à jour : voir `apps/android/README.md`.
+`RAGORIA_ANDROID_URL` (et `RAGORIA_ANDROID_VERSION`) pour servir le fichier ailleurs. Mise à jour : voir `apps/android/README.md`.
 
-- **Voir les téléchargements** : vercel.com → Storage → `ragoria-prospects` → dossier `prospects/`
-  (une fiche par personne) et `telechargements/` (chaque nouveau téléchargement d'un visiteur connu).
+- **Voir les téléchargements** : l'export ci-dessous, ou dans Supabase (projet `ragoria-stockage`, schéma `rangement`, tableau
+  `fiches`) : `prospects/` (une fiche par personne) et `telechargements/` (chaque nouveau téléchargement d'un visiteur connu).
 - **Export tableur (CSV)** : créer dans le projet Vercel la variable `PROSPECTS_PASSWORD`
   (12 caractères au moins), redéployer, puis ouvrir `/api/prospects` (identifiant `admin`).
-  Tant que la variable n'existe pas, l'export n'existe pas (404).
+  Tant que la variable n'existe pas, l'export n'existe pas (404). Les fiches d'avant le 22 décembre 2026 sont dans l'ancien
+  espace Vercel, fermé jusqu'au 21 janvier 2027 environ : le premier export qui suit sa réouverture les recopie. D'ici là, le
+  nom du fichier se termine par « sans-les-fiches-anciennes ».
 - Limite : quelqu'un qui a reçu le lien peut le partager ; le formulaire sert à connaître les
   personnes, pas à protéger le fichier.
 

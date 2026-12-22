@@ -1,109 +1,125 @@
-# ruff: noqa: S310 - adresses fixes en https (site, stockage, GitHub)
-"""Publie l'installateur Windows sur le site (ADR-0098). Lancé par GitHub après tous les essais.
+"""Publie l'installateur Windows dans le dépôt public de téléchargement (ADR-0102), après tous les essais.
 
-GitHub signe un jeton d'identité (OIDC) ; le site le vérifie et prête une place limitée à ce seul fichier.
-Aucun secret à créer. Une version déjà publiée est laissée telle quelle : publier, c'est monter le numéro.
+L'installateur part en morceaux, par un envoi Git ordinaire ; le dépôt public le rassemble, vérifie son empreinte
+et crée la version (tools/depot-telechargements/.github/workflows/publier.yml). Une version déjà publiée est
+laissée telle quelle : publier, c'est monter le numéro.
 
-    python tools/publier_installateur.py chemin/vers/Ragoria_0.2.0_x64-setup.exe
+    python tools/publier_installateur.py chemin/vers/Ragoria_0.3.1_x64-setup.exe
+
+Droit d'écrire : JETON_TELECHARGEMENTS (jeton GitHub limité à ce seul dépôt, « Contents : Read and write »), sinon les
+réglages Git de l'ordinateur.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 
-SITE = os.environ.get("RAGORIA_SITE", "https://ragoria.vercel.app")
-STOCKAGE = os.environ.get("RAGORIA_STOCKAGE", "https://vercel.com/api/blob")
-PART = 16 * 1024 * 1024
+DEPOT = os.environ.get("RAGORIA_DEPOT_TELECHARGEMENTS", "DanitechChabi/ragoria-telechargements")
+PAGE = f"https://github.com/{DEPOT}"
+ORIGINE = os.environ.get("RAGORIA_DEPOT_GIT", f"{PAGE}.git")
+MORCEAU = 45_000_000  # GitHub prévient au-delà de 50 Mo par fichier et refuse au-delà de 100
+ATTENTE = 600
 
 
-def requete(url: str, methode: str = "GET", corps: bytes | None = None, essais: int = 4, **entetes: str) -> bytes:
-    """Requête HTTP ; les pannes passagères (réseau, 5xx, 429) sont réessayées."""
-    for essai in range(1, essais + 1):
-        demande = urllib.request.Request(url, data=corps, method=methode)
-        for nom, valeur in entetes.items():
-            demande.add_header(nom.replace("_", "-"), valeur)
-        try:
-            with urllib.request.urlopen(demande, timeout=300) as r:
-                return r.read()
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:300]
-            if essai == essais or (e.code < 500 and e.code != 429):
-                raise SystemExit(f"{methode} {url.split('?')[0]} : {e.code} {detail}") from None
-        except OSError as e:
-            if essai == essais:
-                raise SystemExit(f"{methode} {url.split('?')[0]} : {e}") from None
-        time.sleep(3 * essai)
-    raise AssertionError
+def lire(url: str, **entetes: str) -> bytes:
+    demande = urllib.request.Request(url, headers={k.replace("_", "-"): v for k, v in entetes.items()})  # noqa: S310
+    with urllib.request.urlopen(demande, timeout=300) as r:  # noqa: S310 - adresses fixes en https
+        return r.read()
 
 
-def identite() -> str:
-    """Jeton d'identité signé par GitHub pour cette fabrication (quelques minutes)."""
-    url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=" + urllib.parse.quote("https://ragoria.vercel.app")
-    r = requete(url, authorization=f"Bearer {os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']}")
-    return json.loads(r)["value"]
+def en_ligne() -> dict:
+    """Version proposée aujourd'hui ; {} si aucune. Une panne de GitHub arrête tout : on ne publie pas à l'aveugle."""
+    try:
+        return json.loads(lire(f"{PAGE}/releases/latest/download/version.json", cache_control="no-cache"))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {}
+        raise
 
 
-def site(etape: str, **corps: object) -> dict:
-    r = requete(
-        f"{SITE}/api/telechargement",
-        "PUT",
-        json.dumps({"etape": etape, **corps}).encode(),
-        authorization=f"Bearer {identite()}",
-        content_type="application/json",
+def nombres(version: str) -> tuple[int, ...]:
+    return tuple(map(int, version.split(".")))
+
+
+def git(dossier: Path, *commande: str) -> None:
+    """Le jeton passe par l'environnement : ni dans la commande, ni dans le journal, ni dans le dossier."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    if jeton := env.pop("JETON_TELECHARGEMENTS", ""):
+        code = base64.b64encode(f"x-access-token:{jeton}".encode()).decode()
+        env |= {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": f"http.{PAGE}.extraheader",
+            "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {code}",
+        }
+    qui = ("-c", "user.name=Archivexa", "-c", "user.email=archivexa@users.noreply.github.com", "-c", "gc.auto=0")
+    subprocess.run(["git", *qui, *commande], cwd=dossier, env=env, check=True)  # noqa: S603, S607
+
+
+def notes(fiche: dict) -> str:
+    return (
+        f"Installateur de Ragoria {fiche['version']} pour Windows 10 et 11, 64 bits "
+        f"({fiche['taille'] / 1e6:.0f} Mo).\n\n"
+        f"Empreinte SHA-256 :\n\n```\n{fiche['sha256']}\n```\n"
     )
-    return json.loads(r)
 
 
-def envoyer(fichier: Path, chemin: str, jeton: str) -> None:
-    """Envoi en plusieurs parties (protocole du kit officiel @vercel/blob)."""
-    url = f"{STOCKAGE}/mpu?{urllib.parse.urlencode({'pathname': chemin})}"
-    communs = {
-        "authorization": f"Bearer {jeton}",
-        "x_api_version": "13",
-        "x_vercel_blob_access": "private",
-        "x_content_type": "application/vnd.microsoft.portable-executable",
-        "x_add_random_suffix": "0",
-        "x_allow_overwrite": "1",
-        "x_cache_control_max_age": "2592000",
-    }
-    ouvert = json.loads(requete(url, "POST", b"", **communs, x_mpu_action="create"))
-    suite = {**communs, "x_mpu_key": urllib.parse.quote(ouvert["key"], safe=""), "x_mpu_upload_id": ouvert["uploadId"]}
-    nombre = -(-fichier.stat().st_size // PART)
+def deposer(fichier: Path, fiche: dict, travail: Path) -> None:
+    """Un envoi par morceau : une coupure ne fait perdre que celui en cours. « version.json » part en dernier."""
+    branche = f"publication/v{fiche['version']}"
+    git(travail, "clone", "-q", "--depth", "1", ORIGINE, "depot")
+    depot = travail / "depot"
+    git(depot, "checkout", "-q", "-B", branche)
+    dossier = depot / "publication"
+    dossier.mkdir()
+    total = -(-fiche["taille"] // MORCEAU)
 
-    def partie(n: int) -> dict:
-        with fichier.open("rb") as f:
-            f.seek((n - 1) * PART)
-            donnees = f.read(PART)
-        r = json.loads(requete(url, "POST", donnees, **suite, x_mpu_action="upload", x_mpu_part_number=str(n)))
-        print(f"  partie {n}/{nombre}", flush=True)
-        return {"etag": r["etag"], "partNumber": n}
+    def envoyer(quoi: str, force: bool = False) -> None:
+        git(depot, "add", "publication")
+        git(depot, "commit", "-q", "-m", f"Ragoria {fiche['version']} : {quoi}")
+        for essai in range(1, 5):
+            try:
+                git(depot, "push", "-q", *(["--force"] if force else []), "origin", branche)
+                break
+            except subprocess.CalledProcessError:
+                if essai == 4:
+                    raise
+                time.sleep(3 * essai)
+        print(f"  {quoi}", flush=True)
 
-    with ThreadPoolExecutor(3) as groupe:
-        parties = list(groupe.map(partie, range(1, nombre + 1)))
-    fin = json.dumps(parties).encode()
-    requete(url, "POST", fin, **suite, x_mpu_action="complete", content_type="application/json")
+    with fichier.open("rb") as f:
+        for n in range(1, total + 1):
+            (dossier / f"partie-{n:03d}").write_bytes(f.read(MORCEAU))
+            # Le premier remplace ce qu'un envoi interrompu aurait laissé sur cette branche.
+            envoyer(f"morceau {n} sur {total}", force=n == 1)
+    (dossier / "notes.md").write_text(notes(fiche), encoding="utf-8")
+    (dossier / "version.json").write_text(json.dumps(fiche, indent=1) + "\n", encoding="utf-8")
+    envoyer("version")
 
 
-def verifier(lien: str, taille: int) -> None:
-    """Le lien remis aux visiteurs donne bien un exécutable Windows, et la reprise de téléchargement marche."""
-    demande = urllib.request.Request(lien, headers={"Range": "bytes=0-1"})
-    with urllib.request.urlopen(demande, timeout=60) as r:
-        debut, total = r.read(2), r.headers.get("content-range", "") or r.headers.get("content-length", "")
-        print(f"Lien : {r.status}, {total}, {r.headers.get('content-disposition', 'sans nom imposé')}")
-    if debut != b"MZ":
-        raise SystemExit("Le lien ne donne pas un exécutable Windows.")
-    if "/" in total and int(total.rsplit("/", 1)[1]) != taille:
-        raise SystemExit(f"Taille en ligne inattendue : {total}")
+def verifier(fiche: dict) -> None:
+    """Attend la version, puis télécharge l'installateur comme un visiteur : c'est bien ce fichier-ci."""
+    limite = time.monotonic() + ATTENTE
+    while (vue := en_ligne()).get("version") != fiche["version"]:
+        if time.monotonic() > limite:
+            raise SystemExit(f"Version toujours absente après {ATTENTE // 60} minutes : voir {PAGE}/actions")
+        time.sleep(10)
+    lien = f"{PAGE}/releases/download/v{fiche['version']}/Ragoria_{fiche['version']}_x64-setup.exe"
+    recu = hashlib.sha256(lire(lien)).hexdigest()
+    if vue != fiche or recu != fiche["sha256"]:
+        raise SystemExit("Le fichier en ligne n'est pas celui qui a été fabriqué.")
+    print(f"Ragoria {fiche['version']} est en ligne et vérifié : {lien}")
 
 
 def main() -> None:
@@ -111,22 +127,29 @@ def main() -> None:
     trouve = re.fullmatch(r"Ragoria_(\d+\.\d+\.\d+)_x64-setup\.exe", fichier.name)
     if not trouve:
         raise SystemExit(f"Nom inattendu : {fichier.name}")
-    version, taille = trouve[1], fichier.stat().st_size
-    etat = json.loads(requete(f"{SITE}/api/telechargement"))
-    if etat.get("ferme"):
-        raise SystemExit("L'espace de stockage du site ne répond pas : version en ligne inconnue, rien n'est publié.")
-    ligne = etat.get("windows") or {}
-    nombres = [tuple(map(int, v.split("."))) for v in (version, ligne.get("version", "0.0.0"))]
-    if nombres[0] <= nombres[1]:
-        print(f"Version {version} : déjà publiée ({ligne['version']} en ligne). Rien à faire.")
+    version = trouve[1]
+    if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("JETON_TELECHARGEMENTS"):
+        print("::notice::Installateur prêt, non publié : secret JETON_TELECHARGEMENTS absent (docs/DESKTOP.md).")
+        return
+    actuelle = en_ligne().get("version", "0.0.0")
+    if nombres(version) <= nombres(actuelle):
+        print(f"Version {version} : déjà publiée ({actuelle} en ligne). Rien à faire.")
         return
     with fichier.open("rb") as f:
+        if f.read(2) != b"MZ":
+            raise SystemExit("Ce fichier n'est pas un exécutable Windows.")
+        f.seek(0)
         sha256 = hashlib.file_digest(f, "sha256").hexdigest()
-    print(f"Publication de Ragoria {version} ({taille / 1e6:.0f} Mo, sha256 {sha256})")
-    place = site("ouvrir", version=version, taille=taille)
-    envoyer(fichier, place["chemin"], place["jeton"])
-    verifier(site("annoncer", version=version, taille=taille, sha256=sha256)["lien"], taille)
-    print(f"Ragoria {version} est en ligne.")
+    fiche = {
+        "version": version,
+        "taille": fichier.stat().st_size,
+        "sha256": sha256,
+        "date": datetime.now(UTC).strftime("%Y-%m-%d"),
+    }
+    print(f"Publication de Ragoria {version} ({fiche['taille'] / 1e6:.0f} Mo, sha256 {sha256})", flush=True)
+    with tempfile.TemporaryDirectory() as travail:
+        deposer(fichier, fiche, Path(travail))
+    verifier(fiche)
 
 
 if __name__ == "__main__":

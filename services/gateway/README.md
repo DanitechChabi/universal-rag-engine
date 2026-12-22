@@ -46,8 +46,9 @@ par minute), l'en-tête `retry-after` donne l'attente en secondes, et Ragoria pa
   l'essai. Pour retrouver l'identifiant de sa démonstration : poser une question une fois l'essai
   terminé ; le journal de la passerelle (Vercel → Logs) affiche `essai terminé : installation <id>`.
 - **Rien n'est conservé** : ni question, ni extrait, ni réponse, à part les pages partagées, chiffrées. Seuls des compteurs, dont les clés
-  sont des empreintes (installation, licence, adresse IP jamais en clair), dans un magasin Vercel
-  Blob **privé**.
+  sont des empreintes (installation, licence, adresse IP jamais en clair), dans le stockage en ligne d'Archivexa
+  (`services/stockage`, ADR-0102). Un compteur s'efface le surlendemain. Stockage en panne : les questions continuent, les
+  pages partagées attendent.
 
 - **Pages partagées** (ADR-0101) : Ragoria chiffre la page avant l'envoi et la clé reste dans le lien, après « # ». La
   passerelle garde un texte illisible jusqu'à la date de fin. Réglages : `ESSAI_PARTAGES_PAR_JOUR` (20), `LICENCE_PARTAGES_PAR_JOUR`
@@ -62,7 +63,7 @@ par minute), l'en-tête `retry-after` donne l'attente en secondes, et Ragoria pa
 ## Mise en ligne (Vercel)
 
 1. Nouveau projet Vercel relié au dépôt, dossier racine `services/gateway`.
-2. Storage → créer un magasin Blob **privé** et le relier au projet (`BLOB_READ_WRITE_TOKEN`).
+2. Stockage : ajouter l'identifiant du projet Vercel à la fonction `services/stockage` (son README). Aucune clé à régler.
 3. Settings → Environment Variables (cocher « Sensitive ») : `PASSERELLE_SECRET`, puis pour chaque
    fournisseur gratuit retenu sa clé (`GROQ_API_KEY`…) et `PASSERELLE_FOURNISSEURS`, par exemple :
 
@@ -88,8 +89,10 @@ Ajouter, modifier, retirer et ordonner les fournisseurs sans passer par Vercel.
    vide, le fournisseur ne reçoit aucune page. Le « Modèle de code », vide, laisse le modèle habituel
    écrire le code.
 3. « Enregistrer » : la liste est stockée **chiffrée** (AES-256-GCM, clé dérivée de
-   `PASSERELLE_SECRET`) dans le magasin Blob privé et remplace `PASSERELLE_FOURNISSEURS`. Prise en
+   `PASSERELLE_SECRET`) dans le stockage en ligne et remplace `PASSERELLE_FOURNISSEURS`. Prise en
    compte en moins d'une minute.
+4. « Stockage en ligne » : place prise et contenus envoyés dans le mois, face à nos plafonds. La jauge passe au rouge à
+   80 %, avant que l'offre gratuite ne coupe quoi que ce soit.
 
 Sécurité : session de 2 heures (cookie `HttpOnly`, `Secure`, `SameSite=Strict`, signé) ; 5 essais de
 mot de passe par adresse et par quart d'heure ; en-tête `x-ragoria-admin` exigé pour toute

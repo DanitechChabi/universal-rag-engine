@@ -65,7 +65,7 @@ ADR-0101. Aucune dépendance ajoutée.
 
 | Élément | État le 22 décembre 2026 |
 |---|---|
-| Passerelle IA | En ligne ; hébergement des pages partagées suspendu, voir ci-dessous |
+| Passerelle IA | En ligne, avec le nouveau stockage depuis 21 h 01 |
 | Page de lecture | En ligne : `https://ragoria-partage.vercel.app` |
 | Installateur Windows | 0.3.0 publié à 20 h 15 (254 Mo, ADR-0098) ; téléchargement fermé depuis 20 h 24, voir ci-dessous |
 | Serveur de démonstration | À jour depuis 20 h 28, bouton « Partager » compris |
@@ -88,6 +88,28 @@ est celui des 2 000 écritures par mois : la passerelle en fait au moins deux pa
 Corrigé aussitôt : la passerelle ne confond plus un lien absent et un stockage fermé. Avant, un destinataire lisait
 « Aucune page à cette adresse », et l'application aurait noté comme arrêté un lien mis à jour pendant la coupure. Le
 site annonce la fermeture avant le formulaire, et remet toujours l'application Android.
+
+### Déplacement du stockage, le même soir (ADR-0102)
+
+Demande du porteur du projet : « Déplace le stockage vers Supabase et l'installateur vers GitHub ».
+
+| Vérifié sur les adresses publiques | Résultat |
+|---|---|
+| Lien créé, ouvert dans un navigateur, mis à jour, arrêté | Réussi ; fermé au plus tard une minute après l'arrêt |
+| Page de 1,9 Mo (2,5 millions de caractères chiffrés) | Créée en 1,9 s, relue à l'identique en 1,2 s |
+| Compteur d'essai | 30, puis 28 après deux questions, réponses en 0,8 s |
+| Demande sans identité, envoyée depuis un ordinateur quelconque | Refusée (401) |
+| Clés publiques de la démonstration et de la boutique | Tirées et servies par le site |
+
+| Anomalie trouvée | Correction |
+|---|---|
+| Un ancien réglage du site proposait la version 0.1.0, dans l'espace fermé : lien mort pendant quelques minutes | Secours retiré, essai ajouté |
+| `/admin` n'affichait jamais l'état de la clé de recherche au chargement | L'état et la jauge se chargent avec la page |
+| L'essai du ménage échouait une fois sur cinquante environ | L'essai ne dépend plus du hasard |
+| Un essai d'écran échouait parfois dans GitHub Actions : composants laissés ouverts | Chaque essai referme ce qu'il affiche |
+
+Reste à faire par le porteur du projet : la nouvelle clé du site dans les variables du serveur de démonstration, et la clé de
+recherche web dans `/admin` (ou attendre la réouverture de l'ancien espace, vers le 21 janvier 2027 : elle reviendra seule).
 
 ## Suite proposée
 

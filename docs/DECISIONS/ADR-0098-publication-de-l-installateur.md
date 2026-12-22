@@ -1,6 +1,6 @@
 # ADR-0098 — L'installateur Windows publié par sa propre fabrication
 
-- Statut : acceptée
+- Statut : remplacée par ADR-0102
 - Date : 22 décembre 2026
 - Complète : ADR-0033 (application Windows), ADR-0050 (téléchargements)
 

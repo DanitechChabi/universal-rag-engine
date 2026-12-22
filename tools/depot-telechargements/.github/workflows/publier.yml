@@ -1,0 +1,36 @@
+# Dépôt public de téléchargement de Ragoria (ADR-0102). L'installateur arrive en morceaux sur une branche
+# « publication/v… », car GitHub refuse un fichier de plus de 100 Mo dans un envoi. Ce travail le rassemble, vérifie son
+# empreinte, crée la version publique, puis efface la branche.
+name: publier
+
+on:
+  push:
+    branches: ["publication/**"]
+    paths: ["publication/version.json"]  # déposé en dernier : tous les morceaux sont là
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rassembler et vérifier
+        run: |
+          version=$(jq -r .version publication/version.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "publication/v$version" ]]
+          fichier="Ragoria_${version}_x64-setup.exe"
+          cat publication/partie-* > "$fichier"
+          [ "$(stat -c %s "$fichier")" = "$(jq -r .taille publication/version.json)" ]
+          echo "$(jq -r .sha256 publication/version.json)  $fichier" | sha256sum -c -
+          echo "version=$version" >> "$GITHUB_ENV"
+          echo "fichier=$fichier" >> "$GITHUB_ENV"
+      - name: Créer la version publique
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$version" "$fichier" publication/version.json --target main --latest \
+            --title "Ragoria $version" --notes-file publication/notes.md
+          git push origin --delete "$GITHUB_REF_NAME"

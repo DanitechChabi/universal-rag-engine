@@ -9,5 +9,5 @@ export default defineConfig({
   server: { port: 5173, strictPort: true, proxy: { "/api": { target: api, changeOrigin: false } } },
   preview: { port: 4173, strictPort: true, proxy: { "/api": { target: api, changeOrigin: false } } },
   build: { outDir: "dist", sourcemap: false },
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
+  test: { environment: "jsdom", setupFiles: ["src/test-setup.ts"], include: ["src/**/*.test.{ts,tsx}"] },
 });
