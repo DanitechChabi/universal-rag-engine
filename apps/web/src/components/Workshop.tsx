@@ -1,0 +1,355 @@
+// Atelier de code (ADR-0100) : résultat exécuté, origine de chaque information, palette que l'on change en
+// direct, exemples consultés. Le code s'exécute dans un cadre fermé (origine opaque, aucun réseau) ; il ne parle
+// à l'aperçu que par des messages dont seuls quelques champs, du texte et des nombres, sont lus.
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { API } from "../api";
+import type { CodeDefect, Example, LivrableSummary, Origin } from "../chat";
+import { colorsIn, encodeChanges, fromHex, palette, rgbKey, rgbText, toHex, type Changes, type Rgb } from "../colors";
+import { isAndroidApp } from "../android";
+import { isDesktop } from "../desktop";
+import { t } from "../i18n";
+import { copyText } from "../markdown";
+import { IconAlert, IconAnchor, IconCheck, IconGlobe, IconRefresh } from "./icons";
+
+const w = t.assistant.workshop;
+const p = t.assistant.preview;
+
+export type CodeFile = { nom: string; langage: string; contenu: string };
+export type Picked = { sources: number[]; unsure: boolean; text: string };
+
+/** Message du code exécuté, ramené à ce que l'aperçu accepte ; ``null`` pour tout le reste. */
+export function readMessage(data: unknown):
+  | { kind: "ready" }
+  | { kind: "error"; defect: CodeDefect }
+  | { kind: "element"; picked: Picked }
+  | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  const said = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+  if (d.ragoria === "pret") return { kind: "ready" };
+  if (d.ragoria === "erreur" && said(d.message, 300)) {
+    const line = typeof d.ligne === "number" && d.ligne > 0 ? Math.floor(d.ligne) : undefined;
+    return { kind: "error", defect: { fichier: said(d.fichier, 80), message: said(d.message, 300), ...(line ? { ligne: line } : {}) } };
+  }
+  if (d.ragoria === "element")
+    return {
+      kind: "element",
+      picked: {
+        sources: Array.isArray(d.sources) ? d.sources.filter((n): n is number => typeof n === "number").slice(0, 12) : [],
+        unsure: d.averifier === true,
+        text: said(d.texte, 200),
+      },
+    };
+  return null;
+}
+
+const DESKTOP = 1280;
+
+/** Largeur disponible pour le cadre : la vue « Ordinateur » est réduite pour y tenir entière. */
+function useWidth(box: RefObject<HTMLDivElement | null>): number {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [box]);
+  return width;
+}
+
+/** Résultat du code, comme un artefact (ADR-0088), doublé côté serveur par la CSP `sandbox allow-scripts`. */
+export function RunFrame({
+  conversationId,
+  messageId,
+  files = [],
+  changes = {},
+  site = false,
+  onPick,
+  onAsk,
+}: {
+  conversationId: string;
+  messageId: string;
+  files?: CodeFile[];
+  changes?: Changes;
+  /** Site codé : origine des informations et vue d'écran. */
+  site?: boolean;
+  onPick?: (picked: Picked | null) => void;
+  onAsk?: (question: string) => void;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const width = useWidth(box);
+  const [run, setRun] = useState(0);
+  const [origin, setOrigin] = useState(false);
+  const [wide, setWide] = useState<boolean | null>(null);
+  const [errors, setErrors] = useState<CodeDefect[]>([]);
+  const code = encodeChanges(changes);
+  // Des couleurs écrites dans le JavaScript ne se changent pas sur une page déjà lancée : elle est relancée.
+  const live = useMemo(() => !files.some((f) => /\.m?js$/i.test(f.nom) && colorsIn(f.contenu, true).length > 0), [files]);
+  const [painted, setPainted] = useState("");
+  useEffect(() => {
+    if (live) return;
+    const wait = window.setTimeout(() => setPainted(code), 400);
+    return () => window.clearTimeout(wait);
+  }, [live, code]);
+
+  const state = useRef({ origin, changes, live });
+  state.current = { origin, changes, live };
+  const send = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
+  const tell = () => {
+    send({ ragoria: "origine", actif: state.current.origin });
+    if (state.current.live) send({ ragoria: "couleurs", valeurs: state.current.changes });
+  };
+  useEffect(tell, [origin, code, live]);
+  useEffect(() => {
+    function hear(e: MessageEvent) {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      const message = readMessage(e.data);
+      if (message?.kind === "ready") tell();
+      if (message?.kind === "element") onPick?.(message.picked);
+      if (message?.kind === "error")
+        setErrors((all) => (all.length >= 3 || all.some((x) => x.message === message.defect.message) ? all : [...all, message.defect]));
+    }
+    window.addEventListener("message", hear);
+    return () => window.removeEventListener("message", hear);
+  });
+
+  const src = `${API}/conversations/${conversationId}/messages/${messageId}/execution${painted ? `?couleurs=${encodeURIComponent(painted)}` : ""}`;
+  const full = `${API}/conversations/${conversationId}/messages/${messageId}/execution${code ? `?couleurs=${encodeURIComponent(code)}` : ""}`;
+  const desktop = site && (wide ?? width >= 700);
+  const scale = desktop && width > 0 ? Math.min(1, width / DESKTOP) : 1;
+  return (
+    <div className="pv-run">
+      <div className="pv-run-bar">
+        {site && (
+          <button
+            type="button"
+            className="pv-toggle"
+            aria-pressed={origin}
+            onClick={() => {
+              setOrigin(!origin);
+              onPick?.(null);
+            }}
+          >
+            <IconAnchor /> {w.origin}
+          </button>
+        )}
+        {site && (
+          <div className="pv-switch" role="radiogroup" aria-label={w.viewer}>
+            {([false, true] as const).map((v) => (
+              <button key={String(v)} type="button" role="radio" aria-checked={desktop === v} onClick={() => setWide(v)}>
+                {v ? w.desktop : w.phone}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="pv-run-actions">
+          <button
+            type="button"
+            className="btn btn-ghost small"
+            onClick={() => {
+              setErrors([]);
+              setRun((n) => n + 1);
+            }}
+          >
+            <IconRefresh /> {p.rerun}
+          </button>
+          {/* Dans les applications, un nouvel onglet s'ouvrirait dans le navigateur, sans la session. */}
+          {!isDesktop() && !isAndroidApp() && (
+            <a className="btn btn-ghost small" href={full} target="_blank" rel="noopener noreferrer">
+              {w.full}
+            </a>
+          )}
+        </span>
+      </div>
+      {origin && <p className="pv-hint">{w.originHint}</p>}
+      <div ref={box} className={`pv-stage ${site && !desktop ? "is-phone" : ""}`} style={desktop && scale < 1 ? { aspectRatio: "16 / 11" } : undefined}>
+        <iframe
+          key={`${run}-${painted}`}
+          ref={frame}
+          className="pv-frame"
+          src={src}
+          sandbox="allow-scripts"
+          title={site ? p.pageTitle : p.runTitle}
+          referrerPolicy="no-referrer"
+          style={desktop && scale < 1 ? { width: DESKTOP, height: `${100 / scale}%`, transform: `scale(${scale})` } : undefined}
+        />
+      </div>
+      <p className="pv-hint">{p.sandbox}</p>
+      {errors.map((e) => (
+        <Defect key={e.message} defect={e} title={w.error} onAsk={onAsk} />
+      ))}
+    </div>
+  );
+}
+
+function Defect({ defect: d, title, onAsk }: { defect: CodeDefect; title?: string; onAsk?: (question: string) => void }) {
+  return (
+    <div className="pv-defect" role="alert">
+      <IconAlert />
+      <p>
+        {title && <strong>{title}</strong>} {d.fichier && <code>{d.fichier}{d.ligne ? `, ${w.line(d.ligne)}` : ""}</code>} {d.message}
+      </p>
+      {onAsk && (
+        <button type="button" className="btn small" onClick={() => onAsk(w.fixDefect({ ...d, fichier: d.fichier || "la page" }))}>
+          {w.fix}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Palette du code : la valeur RGB de chaque couleur, à copier ; et, si le code s'exécute, à changer en direct. */
+export function Palette({ files, changes, onChange }: { files: CodeFile[]; changes: Changes; onChange?: (next: Changes) => void }) {
+  const colors = useMemo(() => palette(files), [files]);
+  const [copied, setCopied] = useState<string | null>(null);
+  if (!colors.length) return null;
+  const now = (key: string, rgb: Rgb) => changes[key] ?? rgb;
+  const changed = Object.keys(changes).length > 0;
+  return (
+    <details className="pv-palette" open>
+      <summary>
+        {w.palette}
+        <span className="pv-palette-strip" aria-hidden>
+          {colors.slice(0, 8).map((c) => (
+            <span key={c.key} className="swatch" style={{ backgroundColor: rgbText(now(c.key, c.rgb)) }} />
+          ))}
+        </span>
+      </summary>
+      <p className="pv-hint">{onChange ? w.paletteHint : w.paletteOnly}</p>
+      <ul>
+        {colors.map((c) => {
+          const current = now(c.key, c.rgb);
+          const value = rgbText(current);
+          return (
+            <li key={c.key} className={changes[c.key] ? "is-changed" : ""}>
+              {onChange ? (
+                <input
+                  type="color"
+                  value={toHex(current)}
+                  aria-label={w.change(c.name ?? rgbText(c.rgb))}
+                  onChange={(e) => {
+                    const { [c.key]: _, ...rest } = changes;
+                    const next = fromHex(e.target.value);
+                    onChange(rgbKey(next) === c.key ? rest : { ...rest, [c.key]: next });
+                  }}
+                />
+              ) : (
+                <span className="swatch" style={{ backgroundColor: value }} aria-hidden />
+              )}
+              <span className="pv-color">
+                {c.name && <span className="pv-color-name">{c.name.replace(/^--/, "")}</span>}
+                <button
+                  type="button"
+                  aria-label={w.copyColor(value)}
+                  onClick={() =>
+                    void copyText(value).then((ok) => {
+                      if (!ok) return;
+                      setCopied(c.key);
+                      window.setTimeout(() => setCopied(null), 1600);
+                    })
+                  }
+                >
+                  {copied === c.key ? w.copied : value}
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {onChange && changed && (
+        <button type="button" className="btn btn-ghost small" onClick={() => onChange({})}>
+          {w.reset}
+        </button>
+      )}
+    </details>
+  );
+}
+
+/** Ce que le site affirme sans document, et ce qu'il laisse à remplir. */
+export function Doubts({ doubts, blanks, onAsk }: { doubts: string[]; blanks: string[]; onAsk?: (question: string) => void }) {
+  if (!doubts.length && !blanks.length) return null;
+  return (
+    <div className="pv-doubts">
+      {doubts.length > 0 && (
+        <section>
+          <h3>{w.doubts(doubts.length)}</h3>
+          <p className="pv-hint">{w.doubtsHint}</p>
+          <ul>
+            {doubts.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+          {onAsk && (
+            <button type="button" className="btn small" onClick={() => onAsk(w.removeAsk)}>
+              {w.remove}
+            </button>
+          )}
+        </section>
+      )}
+      {blanks.length > 0 && (
+        <section>
+          <h3>{w.blanks}</h3>
+          <ul>
+            {blanks.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export const OriginLine = ({ origin }: { origin: Origin }) => (
+  <p className="pv-origin-line">
+    <IconAnchor /> {w.counts(origin)}
+  </p>
+);
+
+export function Examples({ items }: { items: Example[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="ws-examples">
+      <span className="grounding-label">
+        <IconGlobe /> {w.examples}
+      </span>
+      {items.map((x) => (
+        <a key={x.url} className="doc-chip doc-chip-web" href={x.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" title={x.titre}>
+          <span>{x.site}</span>
+          {x.repris && (
+            <span className="ws-reused" title={w.reused}>
+              <IconCheck />
+              <span className="visually-hidden">{w.reused}</span>
+            </span>
+          )}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** Sous une réponse de l'atelier : d'où viennent les informations, les exemples, et ce qui reste à corriger. */
+export function WorkshopNotes({ made, onAsk }: { made: LivrableSummary; onAsk?: (question: string) => void }) {
+  return (
+    <>
+      {made.origine && <OriginLine origin={made.origine} />}
+      {made.sans_document && (
+        <div className="msg-note" role="note">
+          <IconAlert /> {w.noDocument}
+        </div>
+      )}
+      {!!made.corriges && !made.defauts?.length && <p className="production-hint">{w.fixed(made.corriges)}</p>}
+      {made.defauts?.slice(0, 3).map((d) => (
+        <Defect key={`${d.fichier}-${d.ligne}-${d.message}`} defect={d} title={w.defects} onAsk={onAsk} />
+      ))}
+      {made.exemples && <Examples items={made.exemples} />}
+      {made.sans_exemple ? (
+        <p className="production-hint">{w.noExample(made.sans_exemple)}</p>
+      ) : (
+        !!made.requetes?.length && <p className="production-hint">{w.queries(made.requetes)}</p>
+      )}
+    </>
+  );
+}

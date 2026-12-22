@@ -11,7 +11,7 @@ import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { DOC_ADMIN, useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
 import { AgentAvatar } from "../components/AgentAvatar";
-import { openHref, streamChat, type Analysis, type Citation, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
+import { openHref, streamChat, type Analysis, type Citation, type LivrableSummary, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
 import { highlightProof } from "../proof";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
@@ -59,7 +59,8 @@ import { LocalAiOffer } from "../components/LocalAiOffer";
 import { MyFolders, useFirstFolders } from "../components/MyFolders";
 import { Tour, tourSeen } from "../components/Tour";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
-import { MODES, MODE_ICONS, PRODUCTIONS, PRODUCTION_FILES, isAgentMode, isMode, isProduction, type Mode, type Production, type Task } from "../components/modes";
+import { WorkshopNotes } from "../components/Workshop";
+import { MODES, MODE_ICONS, PRODUCTIONS, isAgentMode, isMode, isProduction, productionFiles, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
@@ -116,6 +117,8 @@ type Turn = {
   progress?: ProgressStep;
   // Production (ADR-0086) : forme reconnue par le serveur, fichiers proposés sous la réponse.
   livrable?: Production;
+  // Atelier de code (ADR-0100) : origine des informations, exemples consultés, défauts restants.
+  made?: LivrableSummary;
   // Réponse de connaissance générale, les documents n'en parlant pas (ADR-0089).
   general?: boolean;
   // « Comprendre un papier » (ADR-0090) : papiers dont le relevé s'affiche avec l'explication.
@@ -128,7 +131,7 @@ type DeepState = { plan: string[] | null; searches: { question: string; trouves:
 function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
   if (!analysis) return {};
   if (analysis.type === "versions") return { task: "versions", versions: analysis };
-  if (analysis.type === "livrable") return isProduction(analysis.forme) ? { task: analysis.forme, livrable: analysis.forme } : {};
+  if (analysis.type === "livrable") return isProduction(analysis.forme) ? { task: analysis.forme, livrable: analysis.forme, made: analysis } : {};
   if (analysis.type === "generale") return { general: true };
   if (analysis.type === "papier") return { task: "papier", papers: analysis.documents };
   const searches = analysis.questions.map((q) => ({ ...q, done: true }));
@@ -136,13 +139,24 @@ function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
 }
 
 const WEB_KEY = "ragoria.recherche-web";
-function readWeb(): boolean {
+const EXAMPLES_KEY = "ragoria.exemples-code";
+function readChoice(key: string, byDefault: boolean): boolean {
   try {
-    return localStorage.getItem(WEB_KEY) === "1";
+    const kept = localStorage.getItem(key);
+    return kept === null ? byDefault : kept === "1";
   } catch {
-    return false;
+    return byDefault;
   }
 }
+function keepChoice(key: string, on: boolean) {
+  try {
+    localStorage.setItem(key, on ? "1" : "0");
+  } catch {
+    // non retenu : le choix vaut pour cette visite
+  }
+}
+/** Modes de l'atelier de code (ADR-0100). */
+const isWorkshop = (m: string | null | undefined): m is "site" | "code" => m === "site" || m === "code";
 
 /** Pièce jointe de la question (ADR-0041) : déposée dans « Mes documents », puis indexée. */
 type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string };
@@ -231,6 +245,7 @@ export function Assistant() {
         external_blocked_by_limit: boolean;
         notify_on_external: boolean;
         web_search?: boolean;
+        code_model?: { id: string; name: string; locality: "local" | "external" } | null;
       }>("/models"),
     staleTime: 30_000,
   });
@@ -244,18 +259,21 @@ export function Assistant() {
   const [modelId, setModelId] = useState<string>("");
   // Recherche web (ADR-0056) : proposée si l'organisation l'a activée ; choix de l'utilisateur, coupé par défaut.
   const webAvailable = !!(usable.data?.web_search ?? me?.web_search);
-  const [webOn, setWebOn] = useState<boolean>(readWeb);
+  const [webOn, setWebOn] = useState<boolean>(() => readChoice(WEB_KEY, false));
   function toggleWeb() {
-    const next = !webOn;
-    setWebOn(next);
-    try {
-      localStorage.setItem(WEB_KEY, next ? "1" : "0");
-    } catch {
-      // non retenu : le choix vaut pour cette visite
-    }
+    setWebOn(!webOn);
+    keepChoice(WEB_KEY, !webOn);
+  }
+  // Exemples d'Internet pour écrire du code (ADR-0100) : allumés d'office, si l'organisation permet la recherche web.
+  const [examplesOn, setExamplesOn] = useState<boolean>(() => readChoice(EXAMPLES_KEY, true));
+  function toggleExamples() {
+    setExamplesOn(!examplesOn);
+    keepChoice(EXAMPLES_KEY, !examplesOn);
   }
   const models = usable.data?.items ?? [];
-  const chosen = models.find((x) => x.id === modelId) ?? models[0];
+  // En mode Code ou Site, c'est l'IA choisie pour le code qui répond (ADR-0100) : elle est nommée ici.
+  const writer = isWorkshop(mode) ? (usable.data?.code_model ?? null) : null;
+  const chosen = writer ?? models.find((x) => x.id === modelId) ?? models[0];
   // Avertissement d'envoi externe (ADR-0035) : montré une fois par modèle et par navigateur, jusqu'à « Compris » ;
   // ensuite le point orange du modèle et la mention sous chaque réponse continuent de le signaler.
   const [understood, setUnderstood] = useState<string[]>(readUnderstood);
@@ -312,7 +330,7 @@ export function Assistant() {
   const pickedId = pickedAgent?.id ?? null;
   useEffect(() => {
     if (!pickedAgent) {
-      if (!convRef.current) setWebOn(readWeb());
+      if (!convRef.current) setWebOn(readChoice(WEB_KEY, false));
       return;
     }
     setMode(isAgentMode(pickedAgent.default_task) ? pickedAgent.default_task : "question");
@@ -484,6 +502,8 @@ export function Assistant() {
     if (dictee === undefined) setQuestion("");
     // Pas de recherche web pour une analyse ni avec des documents joints : la question porte sur eux.
     const web = webAvailable && webOn && !task && joined.length === 0;
+    // Du code peut être demandé sans choisir le mode : le bouton « Web » décide alors.
+    const examples = webAvailable && (isWorkshop(task) ? examplesOn : webOn);
     pinned.current = true;
     setTurns((all) => [
       ...all,
@@ -605,6 +625,7 @@ export function Assistant() {
                 unread: ev.data.documents_non_lus ?? 0,
                 incomplete: !!ev.data.reponse_incomplete,
                 webPhase: undefined,
+                ...(ev.data.analyse?.type === "livrable" ? { made: ev.data.analyse } : {}),
                 status: "done",
               });
               break;
@@ -637,7 +658,7 @@ export function Assistant() {
         joined.map((x) => x.documentId!),
         web,
         // Les documents joints l'emportent sur l'espace choisi : la question porte sur eux.
-        { agentId: askedAgent?.id ?? null, spaceIds: space && joined.length === 0 ? [space.id] : [] },
+        { agentId: askedAgent?.id ?? null, spaceIds: space && joined.length === 0 ? [space.id] : [], examples },
       );
       patch(key, (x) => (x.status === "streaming" ? { status: "error", error: a.interrupted } : {}));
     } catch (err) {
@@ -1108,7 +1129,24 @@ export function Assistant() {
               <span>{a.web}</span>
             </button>
           )}
-          {models.length > 1 ? (
+          {webAvailable && isWorkshop(mode) && (
+            <button
+              type="button"
+              className={`web-toggle ${examplesOn ? "is-on" : ""}`}
+              aria-pressed={examplesOn}
+              onClick={toggleExamples}
+              title={examplesOn ? a.workshop.examplesOn : a.workshop.examplesOff}
+            >
+              <IconGlobe />
+              <span>{a.workshop.examplesShort}</span>
+            </button>
+          )}
+          {writer ? (
+            <span className="model-tag" title={a.workshop.writer(writer.name)}>
+              <span className="dot" style={{ color: writer.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
+              <span>{writer.name}</span>
+            </span>
+          ) : models.length > 1 ? (
             <label className="model-pick" title={`${a.model} : ${chosen?.name ?? ""}`}>
               <IconModel />
               <span className="dot" style={{ color: chosen?.locality === "external" ? "var(--warn)" : "var(--ok)" }} />
@@ -1258,6 +1296,23 @@ export function Assistant() {
                 ))}
               </div>
             )}
+            {!pickedAgent && isWorkshop(mode) && (
+              <div key={`idees-${mode}`} className="agent-starter-list" role="group" aria-label={a.workshop.ideasTitle}>
+                {a.workshop.ideas[mode].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="agent-starter"
+                    onClick={() => {
+                      setQuestion(plainSpaces(q));
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
             {firstFolders && <MyFolders place="accueil" />}
             {!pickedAgent && <Gestures mode={mode} onPick={(m) => chooseMode(m)} />}
             {!pickedAgent && <UpcomingDeadlines />}
@@ -1359,6 +1414,7 @@ export function Assistant() {
                       onCite={(rank) => setSelected({ turn: turn.key, rank })}
                       onSources={() => setSelected({ turn: turn.key, rank: null })}
                       onFeedback={(value) => patch(turn.key, { feedback: value })}
+                      onAsk={i === turns.length - 1 && !streaming ? (q) => void ask(undefined, q, null) : undefined}
                       onRetry={i === turns.length - 1 && i > lastUser && lastUser >= 0 && !streaming ? () => void rewind(false) : undefined}
                     />
                     {turn.status === "done" && turns[i - 1]?.role === "user" && <HelpCard question={turns[i - 1]!.content} />}
@@ -1906,6 +1962,7 @@ function Answer({
   onSources,
   onFeedback,
   onRetry,
+  onAsk,
 }: {
   turn: Turn;
   conversationId: string | null;
@@ -1914,6 +1971,8 @@ function Answer({
   onSources: () => void;
   onFeedback: (value: number | null) => void;
   onRetry?: () => void;
+  /** Suite demandée d'un bouton (corriger, retirer) : dernière réponse seulement. */
+  onAsk?: (question: string) => void;
 }) {
   const [toast, setToast] = useState<string | null>(null);
   // Aperçu au survol, propre à chaque renvoi : un même numéro cité deux fois n'ouvre qu'un aperçu.
@@ -2050,7 +2109,7 @@ function Answer({
         ) : (
           turn.content && (
             <div className="answer-text">
-              <Markdown text={turn.content} cite={cite} after={turn.status === "streaming" ? <span className="caret" aria-hidden /> : null} />
+              <Markdown text={turn.content} cite={cite} fold={turn.livrable === "site"} after={turn.status === "streaming" ? <span className="caret" aria-hidden /> : null} />
             </div>
           )
         )}
@@ -2107,9 +2166,9 @@ function Answer({
         {done && turn.livrable && turn.messageId && conversationId && !turn.insufficient && (
           <div className="production-files" role="group" aria-label={a.files.title}>
             <button type="button" className="btn btn-primary small" onClick={() => setPreviewing(true)}>
-              <IconEye /> {a.preview.open}
+              <IconEye /> {isWorkshop(turn.livrable) && RUNNABLE_CODE.test(turn.content) ? a.preview.seeResult : a.preview.open}
             </button>
-            {PRODUCTION_FILES[turn.livrable].map((format) => (
+            {productionFiles(turn.livrable, turn.content.includes("```")).map((format) => (
               <a
                 key={format}
                 className="btn btn-ghost small"
@@ -2123,6 +2182,7 @@ function Answer({
             <p className="production-hint">{a.files.note[turn.livrable]}</p>
           </div>
         )}
+        {done && turn.made && !turn.insufficient && <WorkshopNotes made={turn.made} onAsk={onAsk} />}
         {/* Code exécutable dans une réponse ordinaire (discussion…) : son résultat, comme un artefact (ADR-0088). */}
         {done && !turn.livrable && turn.messageId && conversationId && RUNNABLE_CODE.test(turn.content) && (
           <div className="production-files">
@@ -2138,6 +2198,7 @@ function Answer({
             livrable={turn.livrable ?? "code"}
             vue={turn.livrable ? undefined : "code"}
             onClose={() => setPreviewing(false)}
+            onAsk={onAsk}
           />
         )}
         {done && (

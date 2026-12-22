@@ -30,6 +30,9 @@ export const PRODUCTION_FILES: Record<Production, readonly ("docx" | "xlsx" | "p
   site: ["html", "html-relecture"],
   code: ["zip"],
 };
+/** Un site codé (ADR-0100) a aussi ses fichiers, pour qui veut l'héberger ou le reprendre. */
+export const productionFiles = (livrable: Production, coded: boolean) =>
+  livrable === "site" && coded ? (["html", "html-relecture", "zip"] as const) : PRODUCTION_FILES[livrable];
 export type Mode = (typeof MODES)[number] | Production;
 // « versions » n'est pas un mode à choisir : il porte sur un document précis (sources, « Pour aller plus loin »).
 export type Task = Mode | "versions";

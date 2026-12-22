@@ -6,27 +6,40 @@ import uuid
 
 import pytest
 from urag_core.atelier import (
+    CodeFile,
     Join,
     apply_edits,
     change_request,
     cite_examples,
     code_files,
     code_ranks,
+    controls,
     defects,
+    doubtful,
     example_queries,
+    has_code,
     in_block,
+    invented,
+    looping,
+    mend_links,
+    misquoted,
+    missing_targets,
     outline,
+    page_facts,
     parse_edits,
     pick_files,
     prove,
     publishable,
+    recite,
     recolor,
     renumber,
     replace_file,
     rgb,
     skeleton,
+    this_year,
     trim_cut,
 )
+from urag_core.citations import validate
 from urag_core.retrieval import Passage
 
 REPONSE = """Voici le calcul [1].
@@ -242,3 +255,99 @@ def test_couleurs():
     assert recolor(css, {(233, 185, 73): (10, 20, 30)}) == (
         "a{color:#0a141e;background:rgba(10, 20, 30, .5);border:1px solid #abc}"
     )
+
+
+CATALOGUE = passage(
+    "Excel : 3 jours, 95 000 FCFA par personne. Remise de 10 % à partir de 5 inscrits, 15 % à partir de 10. "
+    "Un entretien précise les besoins avant chaque session. Un suivi est proposé trois mois après.",
+    "Catalogue",
+)
+INSCRIPTION = passage("Un acompte de 30 % est versé 10 jours avant le début.", "Inscription")
+
+
+def script(text: str) -> CodeFile:
+    return CodeFile("script.js", "javascript", text)
+
+
+def test_valeurs_inventees_dans_le_script_d_un_site():
+    good = "const REMISES = [{ min: 5, taux: 0.10 }, { min: 10, taux: 0.15 }];\nconst prix = 95000;"
+    assert invented([script(good)], [CATALOGUE]) == []
+    bad = "const remise = nb >= 3 ? 0.05 : 0;\nconst total = `${prix} €`;\nsetTimeout(() => prix(), 300);"
+    said = " ; ".join(d.message for d in invented([script(bad)], [CATALOGUE]))
+    assert "5 %" in said and "€" in said and "300" not in said
+
+
+def test_elements_cherches_et_liens_sans_destination():
+    page = CodeFile("index.html", "html", '<a href="#contact">Écrire</a>\n<p id="total"></p>\n<footer></footer>')
+    found = missing_targets([page, script('getElementById("total"); document.querySelector(".absent");')])
+    assert [d.message for d in found] == [
+        "le lien « #contact » ne mène à aucune section",
+        "le script cherche « absent », absent de la page",
+    ]
+    mended = mend_links(page.text)
+    assert '<footer id="contact">' in mended and missing_targets([CodeFile("index.html", "html", mended)]) == []
+    menu = '<ul><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ul><h2 id="a">A</h2>'
+    assert mend_links(menu) == '<ul><li><a href="#a">A</a></li></ul><h2 id="a">A</h2>'
+
+
+def test_matiere_donnee_au_script():
+    page = (
+        '<button class="menu-bouton">Menu</button><select id="formation"><option value="95000">Excel</option></select>'
+        '<p>Texte sans chiffre.</p><p>Le 3 mars</p><p class="prix">95 000 FCFA</p>'
+    )
+    facts = page_facts(page).split("\n")
+    assert facts[0].startswith("- option[value=95000] : Excel") and "FCFA" in facts[1] and "3 mars" in facts[2]
+    assert len(facts) == 3 and controls(page) == ["select#formation"]
+
+
+def test_promesses_que_les_documents_ne_disent_pas():
+    page = (
+        "<h1>Formez vos équipes</h1>"
+        "<p>Des programmes modernes, une équipe passionnée et une ambiance chaleureuse.</p>"
+        '<p data-source="1">Des formations certifiées, un entretien avant la session, un suivi trois mois après.</p>'
+        "<p>Un entretien précise les besoins avant chaque session.</p>"
+        "<footer><p>© 2026 Horizon Formation, tous droits réservés.</p></footer>"
+    )
+    html, origin = prove(page, [CATALOGUE])
+    said = doubtful(f"```html\n<!-- fichier : index.html -->\n{html}\n```")
+    assert [s.split(",")[0] for s in said] == ["Des programmes modernes", "Des formations certifiées"]
+    assert origin.unsure == 2 and '<p data-source="1">Un entretien précise' in html
+
+
+def test_sources_du_code_comparees_aux_extraits():
+    text = (
+        "ACOMPTE = Decimal('0.30')  # source 1\n"
+        "PRIX_EXCEL = 95_000  # source 1\n"
+        "SUIVI_MOIS = 3  # source 1\n"
+        "PENALITE = 77  # source 1\n"
+        "NOM_1 = 'salle 12'  # source 1"
+    )
+    passages = [CATALOGUE, INSCRIPTION]
+    lines = recite(text, passages).split("\n")
+    assert lines[0].endswith("source 2") and lines[1].endswith("source 1") and lines[2].endswith("source 1")
+    found = misquoted([CodeFile("devis.py", "python", text)], passages)
+    assert [(d.line, "77" in d.message) for d in found] == [(4, True)]
+
+
+def test_reponse_en_boucle_et_fichier_vide():
+    assert looping("let a = 1;\n" + "// fichier : data.json\n" * 14)
+    assert not looping("\n".join(f"ligne {i}" for i in range(40)) + "\n")
+    assert not looping("a = [\n" + "  0,\n" * 14)
+    assert has_code("// note\nlet a = 1;") and not has_code("// fichier : script.js\n/* rien */\n")
+
+
+def test_annee_du_pied_de_page():
+    assert this_year("<p>© 2024 Horizon</p><p>Créé en 2011</p>", 2026) == "<p>© 2026 Horizon</p><p>Créé en 2011</p>"
+    assert this_year("© 2011-2024", 2026) == "© 2011-2024"
+
+
+def test_un_extrait_de_fichier_ne_remplace_pas_le_fichier():
+    whole = "\n".join(f"regle_{i} {{ color: red }}" for i in range(40))
+    edits = parse_edits("```css\n/* fichier : style.css */\n.a { color: blue }\n```")
+    files, touched, missed = apply_edits({"style.css": whole}, edits)
+    assert files["style.css"] == whole and touched == [] and missed == 1
+
+
+def test_plusieurs_renvois_ecrits_d_un_coup():
+    said = validate("Les règles sont là [1-2].", [CATALOGUE, INSCRIPTION])
+    assert "[1][2]" in said.text and len(said.citations) == 2

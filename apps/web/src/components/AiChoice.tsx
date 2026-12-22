@@ -308,25 +308,29 @@ export const SERVICES = [
   { kind: "openrouter", name: "OpenRouter", keys: "https://openrouter.ai/settings/keys" },
 ] as const;
 
-function Account({ account, onSaved }: { account: ChoiceData["account"]; onSaved: (text: string | null) => void }) {
-  const a = c.account;
+/** Relier son compte chez un fournisseur d'IA. ``usage: "code"`` (ADR-0100) : pour le code seulement. */
+export function Account({ account, onSaved, usage }: { account: ChoiceData["account"]; onSaved: (text: string | null) => void; usage?: "code" }) {
+  const k = t.codeAi;
+  const a = usage
+    ? { ...c.account, open: k.open, hint: k.openHint, title: k.formTitle, terms: k.terms, active: k.active, remove: k.remove, confirmRemove: k.confirmRemove, saved: k.saved }
+    : c.account;
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<string | null>(null);
   const [key, setKey] = useState("");
   const [model, setModel] = useState("");
   const service = SERVICES.find((x) => x.kind === kind);
   const check = useMutation({
-    mutationFn: () => post<{ models: string[]; advised: string }>("/admin/ai/account", { kind, api_key: key.trim() }),
+    mutationFn: () => post<{ models: string[]; advised: string }>("/admin/ai/account", { kind, api_key: key.trim(), usage }),
     onSuccess: (r) => setModel(r.advised),
   });
   const use = useMutation({
-    mutationFn: () => post("/admin/ai/account", { kind, api_key: key.trim(), model }),
+    mutationFn: () => post("/admin/ai/account", { kind, api_key: key.trim(), model, usage }),
     onSuccess: () => {
       onSaved(a.saved(service?.name ?? ""));
       close();
     },
   });
-  const remove = useMutation({ mutationFn: () => del("/admin/ai/account"), onSuccess: () => onSaved(null) });
+  const remove = useMutation({ mutationFn: () => (usage ? put("/admin/ai/code-model", {}) : del("/admin/ai/account")), onSuccess: () => onSaved(null) });
   function close() {
     setOpen(false);
     setKind(null);
@@ -383,9 +387,9 @@ function Account({ account, onSaved }: { account: ChoiceData["account"]; onSaved
       </fieldset>
       {service && (
         <div className="field">
-          <label htmlFor="ai-key">{a.key}</label>
+          <label htmlFor={`ai-key${usage ?? ""}`}>{a.key}</label>
           <input
-            id="ai-key"
+            id={`ai-key${usage ?? ""}`}
             className="input mono"
             type="password"
             autoComplete="off"
@@ -405,8 +409,8 @@ function Account({ account, onSaved }: { account: ChoiceData["account"]; onSaved
       )}
       {check.data && (
         <div className="field">
-          <label htmlFor="ai-model">{a.model}</label>
-          <select id="ai-model" className="input" value={model} onChange={(e) => setModel(e.target.value)}>
+          <label htmlFor={`ai-model${usage ?? ""}`}>{a.model}</label>
+          <select id={`ai-model${usage ?? ""}`} className="input" value={model} onChange={(e) => setModel(e.target.value)}>
             <option value={check.data.advised}>{a.advised(check.data.advised)}</option>
             {check.data.models.filter((x) => x !== check.data!.advised).map((x) => (
               <option key={x} value={x}>{x}</option>

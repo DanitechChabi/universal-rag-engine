@@ -33,6 +33,14 @@ describe("progression d'une réponse (ADR-0080)", () => {
     expect(stageOf({ writing: true, progress: { etape: "lecture", passages: 4 } }).label).toBe("Rédaction de la réponse");
   });
 
+  it("atelier de code : les étapes se voient même quand la réponse a commencé", () => {
+    expect(plainSpaces(stageOf({ writing: false, progress: { etape: "exemples", requetes: ["css grid"], trouves: ["web.dev"] } }).label)).toBe(
+      "Recherche d'exemples de code sur Internet : « css grid »",
+    );
+    expect(stageOf({ writing: true, progress: { etape: "controle" } }).label).toBe("Contrôle du code");
+    expect(stageOf({ writing: true, progress: { etape: "style" } }).kind).toBe("style");
+  });
+
   it("recherche web, puis lecture des pages", () => {
     expect(plainSpaces(stageOf({ writing: false, progress: { etape: "lecture", passages: 2 }, webPhase: "searching", webQuery: { text: "taux directeur", asked: true } }).label)).toBe(
       "Recherche sur le web : « taux directeur »",

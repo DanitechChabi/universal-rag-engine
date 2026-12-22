@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, del, post, put } from "../api";
 import { AiChoice } from "../components/AiChoice";
+import { CodeAi, type CodeModel } from "../components/CodeAi";
 import { formatDate, LoadError, Why } from "../components/ui";
 import { IconChevron, IconGlobe } from "../components/icons";
 import { t } from "../i18n";
@@ -33,6 +34,7 @@ type Limit = { period: "day" | "month"; max_tokens: number | null; max_cost: num
 type LimitStatus = { period: string; used_tokens: number; used_cost: number; max_tokens: number | null; max_cost: number | null; ratio: number; alert: boolean; exceeded: boolean };
 type Overview = {
   web_search: { enabled: boolean; available: boolean };
+  code_model: CodeModel | null;
   policy: Policy;
   providers: Provider[];
   models: Model[];
@@ -161,6 +163,13 @@ export function AdminAI({ answers }: { answers?: ReactNode } = {}) {
       )}
 
       <AiChoice onChange={refresh} />
+
+      <CodeAi
+        current={d.code_model}
+        models={d.models.filter((x) => x.enabled && x.available).map((x) => ({ id: x.id, name: x.name, provider: providerName(x.provider_id) }))}
+        external={d.policy.mode !== "local_only" && d.policy.allow_external_questions}
+        onChange={refresh}
+      />
 
       <section id="reglage-recherche-web" className="card card-pad stack" aria-labelledby="web-title">
         <h2 id="web-title">

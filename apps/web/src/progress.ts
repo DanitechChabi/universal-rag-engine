@@ -7,10 +7,16 @@
 import { t } from "./i18n";
 
 export type ProgressStep = {
-  etape: "reformulation" | "recherche" | "comparaison" | "lecture" | "reflexion" | "relecture";
+  etape: "reformulation" | "recherche" | "comparaison" | "lecture" | "reflexion" | "relecture" | WorkshopStep;
   passages?: number;
   documents?: string[];
+  /** Exemples d'Internet (ADR-0100) : requêtes envoyées, puis sites trouvés. */
+  requetes?: string[];
+  trouves?: string[];
 };
+/** Étapes de l'atelier de code (ADR-0100) : montrées même quand le début de la réponse est déjà écrit. */
+type WorkshopStep = "exemples" | "style" | "script" | "modification" | "attente" | "controle" | "correction";
+const WORKSHOP: readonly string[] = ["style", "script", "modification", "attente", "controle", "correction"] satisfies WorkshopStep[];
 
 export type StageInput = {
   progress?: ProgressStep | null;
@@ -20,7 +26,7 @@ export type StageInput = {
 };
 
 export type Stage = {
-  kind: "attente" | ProgressStep["etape"] | "web" | "web-lecture" | "redaction";
+  kind: ProgressStep["etape"] | "web" | "web-lecture" | "redaction";
   label: string;
   /** Documents en cours de lecture, montrés l'un après l'autre sous la phrase. */
   documents: string[];
@@ -29,6 +35,10 @@ export type Stage = {
 const STAGE_TEXT = { ...t.assistant.stage, web: t.assistant.webSearching };
 
 export function stageOf({ progress, writing, webPhase, webQuery }: StageInput): Stage {
+  if (progress && WORKSHOP.includes(progress.etape)) {
+    const step = progress.etape as Exclude<WorkshopStep, "exemples">;
+    return { kind: step, label: STAGE_TEXT.workshop[step], documents: [] };
+  }
   if (writing) return { kind: "redaction", label: STAGE_TEXT.redaction, documents: [] };
   if (webPhase === "searching")
     return { kind: "web", label: STAGE_TEXT.web(webQuery?.text ?? null, webQuery?.asked ?? false), documents: [] };
@@ -44,6 +54,8 @@ export function stageOf({ progress, writing, webPhase, webQuery }: StageInput): 
       const n = progress.passages ?? 0;
       return { kind: n ? "lecture" : "reflexion", label: STAGE_TEXT.lecture(n), documents: n ? (progress.documents ?? []).slice(0, 3) : [] };
     }
+    case "exemples":
+      return { kind: "web", label: STAGE_TEXT.exemples(progress.requetes ?? []), documents: progress.trouves ?? [] };
     case "relecture":
       return { kind: "relecture", label: STAGE_TEXT.relecture, documents: [] };
     case "reflexion":

@@ -138,6 +138,17 @@ def replace_file(answer: str, name: str, text: str) -> str:
 _LEAD = 240  # caractères de la suite regardés avant de l'afficher : clôture rouverte, lignes répétées
 
 
+def looping(text: str) -> bool:
+    """Le modèle répète la même ligne sans fin : la réponse est perdue, mieux vaut la redemander."""
+    lines = [x.strip() for x in text[-4000:].split("\n") if x.strip()][-13:-1]
+    return len(lines) == 12 and len(set(lines)) <= 2 and max(map(len, lines)) > 3
+
+
+def has_code(text: str) -> bool:
+    """Un fichier qui ne contient que des commentaires n'est pas du code."""
+    return bool(re.sub(r"//[^\n]*|/\*[\s\S]*?(?:\*/|$)|\s+", "", text))
+
+
 def in_block(text: str) -> bool:
     return sum(1 for line in text.split("\n") if line.strip().startswith("```")) % 2 == 1
 
@@ -258,6 +269,10 @@ def apply_edits(files: dict[str, str], edits: Edits) -> tuple[dict[str, str], li
     """(fichiers modifiés, noms touchés, modifications introuvables). Rien n'est changé en cas de doute."""
     out, touched, missed = dict(files), [], 0
     for f in edits.files:
+        before = files.get(f.name, "")
+        if len(before) > 400 and len(f.text) < len(before) / 2:
+            missed += 1  # un fichier entier remplacé par un bout de code : le modèle a perdu le reste
+            continue
         out[f.name] = f.text
         touched.append(f.name)
     for name, old, new in edits.changes:
@@ -342,6 +357,186 @@ def defects(files: Iterable[CodeFile], site: bool = False) -> list[Defect]:
                     if re.search(r"\.(?:css|m?js|svg|png|jpe?g|webp|gif)$", base, re.I) and base.lower() not in names:
                         out.append(Defect(f.name, f"le fichier « {base} » est appelé mais n'existe pas", at))
     return out[:12]
+
+
+# Mots qui annoncent une règle de l'organisation, en français ou en anglais (« remise », « basePrice »).
+_BUSINESS = re.compile(
+    r"prix|price|tarif|co[uû]t|cost|montant|amount|remise|discount|r[eé]duc|rabais|taux|(?<![a-z])rate|Rate|tva|(?<![a-z])vat|"
+    r"(?<![a-z])tax|seuil|threshold|plafond|frais|(?<![a-z])fees?\b|acompte|deposit|p[eé]nalit|salaire|salary|prime|"
+    r"quota|major|indemnit|loyer|bar[eè]me",
+    re.I,
+)
+_NOT_A_RULE = re.compile(
+    r"\b(?:parseInt|toFixed|slice|substring|padStart|padEnd|setTimeout|toPrecision)\([^()]*\)|\b\d+(?:px|r?em|ms|s|%)\b"
+)
+_LITERAL = re.compile(r"(?<![\w.#$-])(\d+(?:_\d{3})*(?:\.\d+)?)(?![\w.]|\s*px)")
+_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|pour ?cent|percent)", re.I)
+_MONEY = {"€": r"€|\beuros?\b|\beur\b", "$": r"\$|\bdollars?\b|\busd\b", "FCFA": r"\bf\s?cfa\b|\bxof\b|\bxaf\b"}
+
+
+def _plain(number: str) -> str:
+    text = re.sub(r"[\s_\u00a0\u202f]", "", number).replace(",", ".")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def invented(files: Iterable[CodeFile], passages: list[Passage]) -> list[Defect]:
+    """Taux, montants et monnaies écrits dans le script d'un site sans figurer dans les documents.
+
+    Le texte de la page est comparé élément par élément (``prove``) ; un calcul, lui, se cache dans le script. Une
+    page fidèle avec une remise inventée serait pire qu'une page sans calculateur."""
+    files = list(files)
+    page = " ".join(
+        re.sub(r"<[^>]+>", " ", f.text) + " " + " ".join(re.findall(r"(?:value|data-[\w-]+)=\"([^\"]*)\"", f.text))
+        for f in files
+        if f.name.lower().endswith((".html", ".htm"))
+    )
+    known = " ".join(_supporting_text(p) for p in passages)
+    percents = {_plain(n) for n in _PERCENT.findall(known)}
+    numbers = {_plain(n) for n in re.findall(r"\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?", f"{known} {page}")}
+    used = {name for name, form in _MONEY.items() if re.search(form, known, re.I)}
+    out: list[Defect] = []
+    for f in files:
+        if not f.name.lower().endswith((".js", ".mjs")):
+            continue
+        for at, line in enumerate(f.text.split("\n"), start=1):
+            code = re.sub(r"(?<!:)//.*$", "", line)
+            for name, form in _MONEY.items():
+                if (
+                    used
+                    and name not in used
+                    and re.search(form.replace(r"\$", r"\$(?!\{)"), code, re.I)
+                    and (name != "$" or re.search(r"[\"'`][^\"'`]*\$(?![{\w])", code))
+                ):
+                    out.append(Defect(f.name, f"la monnaie « {name} » n'est pas celle des documents", at))
+            if not _BUSINESS.search(code) or re.search(r"setTimeout|setInterval|debounce", code):
+                continue
+            for raw in _LITERAL.findall(_NOT_A_RULE.sub(" ", code)):
+                value = _plain(raw)
+                if "." in value and float(value) < 1:
+                    share = _plain(f"{float(value) * 100:.4f}")
+                    if share not in percents and value not in numbers:
+                        out.append(Defect(f.name, f"le taux de {share} % ne figure pas dans les documents", at))
+                elif value not in numbers and value not in ("0", "1", "2", "10", "100", "1000"):
+                    out.append(Defect(f.name, f"la valeur {raw} ne figure pas dans les documents", at))
+    return list({(d.message): d for d in reversed(out)}.values())[::-1][:6]
+
+
+_IN_WORDS = {
+    "deux": "2", "trois": "3", "quatre": "4", "cinq": "5", "six": "6", "sept": "7", "huit": "8", "neuf": "9",
+    "dix": "10", "onze": "11", "douze": "12", "quinze": "15", "vingt": "20", "trente": "30", "quarante": "40",
+    "cinquante": "50", "soixante": "60", "cent": "100", "mille": "1000",
+}  # fmt: skip
+
+
+def _values(passage: Passage) -> set[str]:
+    """Nombres d'un extrait, taux compris (« 15 % » vaut aussi 0,15), écrits en chiffres ou en lettres."""
+    text = _supporting_text(passage)
+    found = {_plain(n) for n in re.findall(r"\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?", text)}
+    found |= {_plain(f"{float(_plain(n)) / 100:.6f}") for n in _PERCENT.findall(text)}
+    return found | {_IN_WORDS[w] for w in re.findall(r"[a-zà-ÿ]+", text.lower()) if w in _IN_WORDS}
+
+
+def _sourced_lines(text: str) -> Iterable[tuple[int, re.Match[str], set[str]]]:
+    """Lignes de code qui portent une valeur et « source n » : (numéro, renvoi, valeurs)."""
+    for at, line in enumerate(text.split("\n")):
+        m = re.search(r"(?:#|//|--|/\*)\s*[^\n]*?(\bsources?\s+)(\d+(?:\s*(?:,|et)\s*\d+)*)", line, re.I)
+        if not m or re.search(r"\bdate(?:time)?\s*\(", line, re.I):
+            continue
+        code = re.sub(r"([\"'])(\d[\d_.]*)\1", r" \2 ", line[: m.start()])  # Decimal("0.30")
+        code = re.sub(r"\"[^\"]*\"|'[^']*'", " ", code)
+        values = {_plain(v) for v in _LITERAL.findall(code)} - {"0", "1"}
+        if values:
+            yield at, m, values
+
+
+def recite(text: str, passages: list[Passage]) -> str:
+    """« source 2 » devient « source 3 » quand la valeur de la ligne se trouve dans l'extrait 3 et non dans le 2."""
+    held = [_values(p) for p in passages]
+    lines = text.split("\n")
+    for at, m, values in _sourced_lines(text):
+        cited = [int(n) for n in _RANKS.findall(m.group(2)) if 1 <= int(n) <= len(held)]
+        if values <= set().union(*(held[n - 1] for n in cited)):
+            continue
+        holder = next((i for i, h in enumerate(held, start=1) if values <= h), None)
+        if holder:
+            lines[at] = f"{lines[at][: m.start(2)]}{holder}{lines[at][m.end(2) :]}"
+    return "\n".join(lines)
+
+
+def misquoted(files: Iterable[CodeFile], passages: list[Passage]) -> list[Defect]:
+    """Valeurs du code attribuées à un document alors qu'aucun extrait ne les contient."""
+    known = set().union(*(_values(p) for p in passages))
+    return [
+        Defect(f.name, f"la valeur {min(values - known)} ne figure pas dans les documents cités", at + 1)
+        for f in files
+        for at, _, values in _sourced_lines(f.text)
+        if values - known
+    ][:6]
+
+
+def mend_links(html: str) -> str:
+    """Un lien interne sans destination : le pied de page reçoit « contact », les autres liens sont retirés."""
+    ids = set(re.findall(r"\bid\s*=\s*\"([^\"]+)\"", html))
+    lost = {x for x in re.findall(r"<a\b[^>]*\bhref=\"#([\w-]+)\"", html) if x not in ids}
+    if "contact" in lost and (m := re.search(r"<footer\b(?![^>]*\bid=)", html)):
+        html = f'{html[: m.end()]} id="contact"{html[m.end() :]}'
+        lost.discard("contact")
+    for name in lost:
+        link = rf"<a\b[^>]*\bhref=\"#{re.escape(name)}\"[^>]*>(?:(?!</a>)[\s\S])*</a>"
+        html = re.sub(rf"[ \t]*<li\b[^>]*>\s*{link}\s*</li>\n?|{link}", "", html)
+    return html
+
+
+def controls(html: str) -> list[str]:
+    """Champs et boutons de la page qui attendent une interaction (hors menu du socle)."""
+    out: list[str] = []
+    for e in _Page(html).elements:
+        if e.tag not in ("select", "input", "textarea", "button") or "menu-bouton" in e.raw:
+            continue
+        attrs = dict(_STRUCTURE.findall(e.raw))
+        out.append(e.tag + (f"#{attrs['id']}" if attrs.get("id") else ""))
+    return out
+
+
+def missing_targets(files: Iterable[CodeFile]) -> list[Defect]:
+    """Liens de la page qui ne mènent nulle part, et éléments que le script cherche sans qu'ils y soient."""
+    files = list(files)
+    pages = " ".join(f.text for f in files if f.name.lower().endswith((".html", ".htm")))
+    if not pages:
+        return []
+    held = set(
+        re.findall(r"[\w-]+", " ".join(re.findall(r"\b(?:id|class|name|data-[\w-]+)\s*=\s*\"([^\"]*)\"", pages)))
+    )
+    ids = set(re.findall(r"\bid\s*=\s*\"([^\"]+)\"", pages))
+    out: list[Defect] = []
+    for f in files:
+        if f.name.lower().endswith((".html", ".htm")):
+            for m in re.finditer(r"<a\b[^>]*\bhref=\"#([\w-]+)\"", f.text):
+                if m.group(1) not in ids:
+                    at = f.text.count("\n", 0, m.start()) + 1
+                    out.append(Defect(f.name, f"le lien « #{m.group(1)} » ne mène à aucune section", at))
+        if not f.name.lower().endswith((".js", ".mjs")):
+            continue
+        made = set(
+            re.findall(
+                r"(?:classList\.\w+\(|className\s*\+?=|\.id\s*=|setAttribute\(\s*[\"'](?:id|class)[\"']\s*,)\s*[\"'`]([\w-]+)",
+                f.text,
+            )
+        )
+        for m in re.finditer(
+            r"getElementById\(\s*[\"']([\w-]+)[\"']|querySelector(?:All)?\(\s*[\"']([^\"']+)[\"']", f.text
+        ):
+            names = [m.group(1)] if m.group(1) else re.findall(r"[#.]([A-Za-z_][\w-]*)", m.group(2))
+            lost = [n for n in names if n not in held and n not in made]
+            if lost:
+                out.append(
+                    Defect(
+                        f.name,
+                        f"le script cherche « {lost[0]} », absent de la page",
+                        f.text.count("\n", 0, m.start()) + 1,
+                    )
+                )
+    return list({d.message: d for d in reversed(out)}.values())[::-1][:4]
 
 
 def _python(f: CodeFile) -> list[Defect]:
@@ -522,6 +717,13 @@ class _Page(HTMLParser):
         holder.text.append(data)
 
 
+# Mots qui engagent l'organisation : ils ne s'écrivent sur son site que si ses documents les disent.
+_PLEDGES = re.compile(
+    r"\b(?:certifi|agree|accredit|homologu|labellis|garanti|leader|reconnu|meilleur|expert|diplom|officiel|gratuit"
+    r"|illimit|recompens|sur mesure|personnalis|incontournable|numero un|n[o°] ?1\b|partenaire|innovant|unique)"
+)
+_TELLS = {"p", "li", "dd", "td", "blockquote", "figcaption"}  # éléments qui affirment (pas un bouton ni un libellé)
+_TITLES = {"h1", "h2", "h3", "h4"}
 _PHRASE = {"strong", "b", "em", "i", "span", "a", "small", "time", "abbr", "mark", "u", "sup", "sub", "code", "br"}
 
 
@@ -551,6 +753,7 @@ def prove(html: str, passages: list[Passage]) -> tuple[str, Origin]:
     contient est cité à la place, et à défaut l'élément porte ``data-origine="a-verifier"``. Une phrase citée
     qui ne partage presque aucun mot avec son extrait est marquée de même."""
     texts = [_norm(_supporting_text(p)) for p in passages]
+    plain = [_flat(t) for t in texts]
     tokens = [_support_tokens(t) for t in texts]
     marks: list[tuple[_Element, list[int], bool]] = []
     origin = Origin(blanks=len(PLACEHOLDER.findall(html)))
@@ -589,6 +792,15 @@ def prove(html: str, passages: list[Passage]) -> tuple[str, Origin]:
             best = max(range(len(passages)), key=lambda i: share(words, i), default=None)
             if best is not None and share(words, best) >= 0.7:
                 cited = [best + 1]
+            elif (
+                e.tag in _TELLS
+                and not re.search(r"©|copyright", said, re.I)
+                and (best is None or share(words, best) < 0.5)
+            ):
+                unsure = True  # « des formateurs experts et un suivi sur mesure » : belle phrase, aucun document
+        pledges = {m.group(0) for m in _PLEDGES.finditer(_flat(_norm(said)))}
+        if pledges and e.tag in _TELLS | _TITLES and any(not any(p in t for t in plain) for p in pledges):
+            unsure = True  # « formations certifiées » alors qu'aucun document ne parle de certification
         if unsure:
             origin.unsure += 1
         elif cited:
@@ -610,6 +822,11 @@ def prove(html: str, passages: list[Passage]) -> tuple[str, Origin]:
         pos = e.start + len(e.raw)
     out.append(html[pos:])
     return "".join(out), origin
+
+
+def this_year(html: str, year: int) -> str:
+    """« © 2024 » écrit de mémoire par le modèle : l'année est celle d'aujourd'hui."""
+    return re.sub(r"((?:©|&copy;|copyright)\s*(?:©\s*)?)(?:19|20)\d\d\b(?!\s*[-–])", rf"\g<1>{year}", html, flags=re.I)
 
 
 def doubtful(answer: str) -> list[str]:
@@ -683,7 +900,7 @@ def renumber(answer: str, ranks: dict[int, int]) -> str:
     return "".join(out)
 
 
-_STRUCTURE = re.compile(r"\b(id|class|type|aria-controls|data-[\w-]+|for|name|hidden)\s*=\s*\"([^\"]*)\"")
+_STRUCTURE = re.compile(r"\b(id|class|type|aria-controls|data-[\w-]+|for|name|value|hidden)\s*=\s*\"([^\"]*)\"")
 
 
 def skeleton(html: str, limit: int = 3600) -> str:
@@ -697,9 +914,7 @@ def skeleton(html: str, limit: int = 3600) -> str:
         depth[id(e)] = d
         if e.silent or e.tag in ("html", "head", "meta", "link", "title", "script", "br"):
             continue
-        attrs = dict(
-            re.findall(r"\b(id|class|type|aria-controls|data-[\w-]+|for|name|hidden)\s*=\s*\"([^\"]*)\"", e.raw)
-        )
+        attrs = dict(_STRUCTURE.findall(e.raw))
         attrs.pop("data-source", None)
         label = e.tag + (f"#{attrs.pop('id')}" if attrs.get("id") else "")
         label += "".join(f".{c}" for c in (attrs.pop("class", "") or "").split())
@@ -712,6 +927,34 @@ def skeleton(html: str, limit: int = 3600) -> str:
         out.append(line)
     text = "\n".join(out)
     return text if len(text) <= limit else text[:limit].rsplit("\n", 1)[0] + "\n…"
+
+
+def page_facts(html: str, limit: int = 2000) -> str:
+    """Textes chiffrés de la page, avec l'élément qui les porte : la matière d'un calcul ou d'un filtre. Les
+    valeurs, les prix et les taux passent d'abord."""
+    found: list[tuple[bool, str]] = []
+    for e in _Page(html).elements:
+        said = re.sub(r"\s+", " ", " ".join(e.text)).strip()
+        attrs = dict(_STRUCTURE.findall(e.raw))
+        if e.silent or not said or not re.search(r"\d", said + attrs.get("value", "")):
+            continue
+        where = (
+            e.tag
+            + (f"#{attrs['id']}" if attrs.get("id") else "")
+            + (f"[value={attrs['value']}]" if attrs.get("value") else "")
+        )
+        line = f"- {where} : {said[:170]}"
+        first = bool(attrs.get("value")) or bool(
+            _PERCENT.search(said) or re.search("|".join(_MONEY.values()), said, re.I)
+        )
+        found.append((first, line))
+    out, size = [], 0
+    for _, line in sorted(found, key=lambda x: not x[0]):
+        size += len(line) + 1
+        if size > limit:
+            break
+        out.append(line)
+    return "\n".join(out)
 
 
 # --- Recherche d'exemples sur Internet --------------------------------------------------------------------------

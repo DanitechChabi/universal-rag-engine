@@ -3455,3 +3455,79 @@ div.acc-closed .btn { flex: none; }
   .folders-card { animation: none; }
   .health-card.tone-busy .health-pulse::after { animation: none; opacity: .35; }
 }
+
+/* ——— Atelier de code (ADR-0100) ———
+   Code en couleurs : des teintes franches mais lisibles (4,5:1 au moins sur la surface du code, clair et sombre). */
+:root { --c-key: #7b3aa0; --c-text: #1a6f37; --c-num: #8f5200; --c-name: #1b5c9e; --c-tag: #a5303a; --c-attr: #8f5200; --c-note: #66676f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --c-key: #cf9bea; --c-text: #7fcf98; --c-num: #e3b56a; --c-name: #85b8ee; --c-tag: #f0918c; --c-attr: #e3b56a; --c-note: #93949d; }
+}
+:root[data-theme="dark"] { --c-key: #cf9bea; --c-text: #7fcf98; --c-num: #e3b56a; --c-name: #85b8ee; --c-tag: #f0918c; --c-attr: #e3b56a; --c-note: #93949d; }
+.hljs-keyword, .hljs-selector-tag, .hljs-meta .hljs-keyword, .hljs-doctag, .hljs-operator.hljs-keyword { color: var(--c-key); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-char { color: var(--c-text); }
+.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-variable.constant_ { color: var(--c-num); }
+.hljs-title, .hljs-section, .hljs-built_in, .hljs-type, .hljs-selector-class, .hljs-selector-id { color: var(--c-name); }
+.hljs-tag, .hljs-name, .hljs-selector-pseudo, .hljs-deletion { color: var(--c-tag); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-variable, .hljs-template-variable, .hljs-selector-attr { color: var(--c-attr); }
+.hljs-comment, .hljs-quote, .hljs-meta { color: var(--c-note); font-style: italic; }
+
+/* Pastille d'une couleur écrite dans le code. */
+.swatch { display: inline-block; width: .85em; height: .85em; margin: 0 .35em 0 .1em; border-radius: 3px; vertical-align: -.08em; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent); }
+
+.md-code .md-code-file { font-family: var(--mono); text-transform: none; color: var(--text); }
+.md-code-lines { margin-left: auto; font-weight: 500; text-transform: none; }
+details.md-code > summary { display: flex; align-items: center; gap: 8px; padding: 9px 8px 9px 14px; font: 600 12.5px var(--font); color: var(--text-3); cursor: pointer; list-style: none; }
+details.md-code > summary::-webkit-details-marker { display: none; }
+details.md-code > summary::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .18s var(--ease); }
+details.md-code[open] > summary::before { transform: rotate(45deg); }
+details.md-code[open] > summary { border-bottom: 1px solid var(--border); }
+details.md-code > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+
+/* Résultat. */
+.pv-run-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+.pv-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text-2); font: 500 13.5px var(--font); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.pv-toggle svg { width: 15px; height: 15px; }
+.pv-toggle:hover { color: var(--text); }
+.pv-toggle[aria-pressed="true"] { background: var(--mark); border-color: transparent; color: var(--mark-text); }
+.pv-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pv-stage { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.pv-stage .pv-frame { display: block; border: 0; border-radius: 0; transform-origin: 0 0; }
+.pv-stage[style] .pv-frame { position: absolute; inset: 0 auto auto 0; }
+.pv-stage.is-phone { width: min(100%, 390px); justify-self: center; }
+.pv-origin-line { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13.5px; color: var(--text-2); }
+.pv-origin-line svg { width: 15px; height: 15px; flex: none; color: var(--text); }
+.pv-defect { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); font-size: 13.5px; }
+.pv-defect svg { width: 16px; height: 16px; flex: none; color: var(--danger); }
+.pv-defect p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pv-defect code { font: 12.5px var(--mono); }
+.pv-doubts { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.pv-doubts section { display: grid; gap: 8px; justify-items: start; }
+.pv-doubts h3 { margin: 0; font-size: 14.5px; }
+.pv-doubts ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
+
+/* Palette du code. */
+.pv-palette { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.pv-palette > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 600; font-size: 14.5px; }
+.pv-palette-strip { display: inline-flex; gap: 3px; }
+.pv-palette-strip .swatch { width: 14px; height: 14px; margin: 0; border-radius: 4px; }
+.pv-palette ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 8px; }
+.pv-palette li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pv-palette li > .swatch, .pv-palette input[type="color"] { width: 38px; height: 38px; flex: none; margin: 0; padding: 0; border: 0; border-radius: 9px; background: none; }
+.pv-palette input[type="color"] { cursor: pointer; appearance: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent); }
+.pv-palette input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.pv-palette input[type="color"]::-webkit-color-swatch { border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: 9px; }
+.pv-palette input[type="color"]::-moz-color-swatch { border: 1px solid color-mix(in srgb, var(--text) 22%, transparent); border-radius: 9px; }
+.pv-palette input[type="color"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pv-palette li.is-changed input[type="color"] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pv-color { display: grid; min-width: 0; }
+.pv-color-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-color button { all: unset; cursor: pointer; font: 12.5px/1.5 var(--mono); color: var(--text-2); white-space: nowrap; }
+.pv-color button:hover { color: var(--text); text-decoration: underline; }
+.pv-color button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.pv-palette > .btn { margin-top: 12px; }
+
+/* Exemples consultés sur Internet. */
+.ws-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ws-examples .doc-chip { text-decoration: none; }
+.ws-reused svg { width: 13px; height: 13px; color: var(--ok); }
+@media (prefers-reduced-motion: reduce) { details.md-code > summary::before { transition: none; } }

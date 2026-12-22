@@ -1,7 +1,8 @@
 // Mise en forme des réponses : sous-ensemble sûr de Markdown (paragraphes, titres, listes, tableaux,
 // citations de bloc, gras, italique, code) rendu en éléments React. Aucun HTML n'est interprété, aucun
 // lien ni image n'est produit (le serveur les retire déjà) ; les renvois [n] deviennent des citations.
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { CodeText } from "./components/CodeText";
 
 export type Block =
   | { kind: "p"; text: string }
@@ -134,7 +135,13 @@ export function inline(text: string, cite: (rank: number, key: string) => ReactN
   return out;
 }
 
-export function Markdown({ text, cite, after }: { text: string; cite: (rank: number, key: string) => ReactNode; after?: ReactNode }) {
+export function Markdown({ text, cite, after, fold = false }: {
+  text: string;
+  cite: (rank: number, key: string) => ReactNode;
+  after?: ReactNode;
+  /** Fichiers repliés sous leur nom (site codé : on regarde le résultat, le code se déplie). */
+  fold?: boolean;
+}) {
   const blocks = parseBlocks(text);
   const line = (s: string, key: string) =>
     s.split("\n").map((part, i) => (
@@ -160,7 +167,7 @@ export function Markdown({ text, cite, after }: { text: string; cite: (rank: num
           case "code":
             return (
               <Fragment key={key}>
-                <CodeBlock lang={b.lang} text={b.text} />
+                <CodeBlock lang={b.lang} text={b.text} fold={fold} live={!!tail} />
                 {tail}
               </Fragment>
             );
@@ -203,30 +210,59 @@ export function Markdown({ text, cite, after }: { text: string; cite: (rank: num
   );
 }
 
-/** Bloc de code : texte brut (React échappe tout), langue affichée, copie en un geste. */
-function CodeBlock({ lang, text }: { lang: string; text: string }) {
+const FILE_HINT = /^\s*(?:#|\/\/|--|\/\*|<!--|;|')\s*(?:fichier|file)\s*:\s*([\w./ -]+?)\s*(?:\*\/|-->)?\s*$/i;
+
+/** Bloc de code : son fichier ou son langage, les mots en couleurs, les couleurs montrées (React échappe
+ * tout), copie en un geste. Pendant l'écriture, la dernière ligne reste en vue. */
+function CodeBlock({ lang, text, fold, live }: { lang: string; text: string; fold: boolean; live: boolean }) {
   const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    if (live && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [live, text]);
+  const name = FILE_HINT.exec(text.split("\n", 1)[0])?.[1] ?? "";
+  const lines = text.split("\n").length;
+  const code = (
+    <pre ref={box}>
+      <code>
+        <CodeText text={text} name={name} lang={lang} />
+      </code>
+    </pre>
+  );
+  const copy = (
+    <button
+      type="button"
+      className="md-code-copy"
+      onClick={(e) => {
+        e.preventDefault(); // dans un fichier replié, le bouton ne le déplie pas
+        void copyText(text).then((ok) => {
+          if (!ok) return;
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1600);
+        });
+      }}
+    >
+      {copied ? "Copié" : "Copier"}
+    </button>
+  );
+  if (fold && !live)
+    return (
+      <details className="md-code">
+        <summary>
+          <span className={name ? "md-code-file" : ""}>{name || lang || "code"}</span>
+          <span className="md-code-lines">{lines} lignes</span>
+          {copy}
+        </summary>
+        {code}
+      </details>
+    );
   return (
     <figure className="md-code">
       <figcaption>
-        <span>{lang || "code"}</span>
-        <button
-          type="button"
-          className="md-code-copy"
-          onClick={() => {
-            void copyText(text).then((ok) => {
-              if (!ok) return;
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1600);
-            });
-          }}
-        >
-          {copied ? "Copié" : "Copier"}
-        </button>
+        <span className={name ? "md-code-file" : ""}>{name || lang || "code"}</span>
+        {copy}
       </figcaption>
-      <pre>
-        <code>{text}</code>
-      </pre>
+      {code}
     </figure>
   );
 }

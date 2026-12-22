@@ -22,6 +22,7 @@ import time
 import uuid
 from collections.abc import Generator, Iterator
 from dataclasses import dataclass, replace
+from datetime import date
 from typing import TYPE_CHECKING
 
 from sqlalchemy import text
@@ -38,17 +39,28 @@ from ..atelier import (
     cite_examples,
     code_files,
     code_ranks,
+    controls,
     defects,
+    doubtful,
     example_queries,
     fenced,
+    has_code,
     in_block,
+    invented,
+    looping,
+    mend_links,
+    misquoted,
+    missing_targets,
     outline,
+    page_facts,
     parse_edits,
     pick_files,
     prove,
+    recite,
     renumber,
     replace_file,
     skeleton,
+    this_year,
     trim_cut,
 )
 from ..audit import record
@@ -58,6 +70,7 @@ from ..injection import suspicious_reason
 from ..permissions import AccessScope, late_check
 from ..productions import PRODUCTIONS, production_subject
 from ..retrieval import Passage, SearchBusy
+from ..site_socle import VOCABULARY, dress, enliven
 from ..usage import external_allowed
 from ..versions import version_counts
 
@@ -94,7 +107,9 @@ CODE
 - Un fichier par rôle quand cela aide. Chaque fichier est un bloc ``` avec son langage, et sa première ligne est un \
 commentaire « fichier : nom.ext ».
 - Entrées vérifiées, erreurs traitées avec un message clair, noms explicites, fonctions courtes, bibliothèque standard \
-d'abord, cas limites prévus. Un calcul est livré avec un essai qu'on peut lancer.
+d'abord, cas limites prévus. Types déclarés quand le langage les permet. Noms et messages dans la langue de la \
+demande, sans mélange. Un montant se calcule en entiers ou en décimal exact, jamais en virgule flottante.
+- Un calcul est livré avec un essai qu'on peut lancer, sur un cas chiffré des documents et un cas limite.
 - Une page web marche sans Internet : ni CDN, ni police, ni image extérieure. HTML sémantique, utilisable au clavier, \
 lisible sur téléphone ; couleurs écrites en rgb() et déclarées dans :root.
 - Les commentaires disent pourquoi, pas quoi.
@@ -131,40 +146,56 @@ data-source avec le ou les numéros d'extraits : data-source="3" ou data-source=
 PAGE
 - Écris seulement index.html (sans style ni script dedans) : <link rel="stylesheet" href="style.css"> dans <head>, \
 <script src="script.js" defer></script> avant </body>. Les deux autres fichiers seront écrits ensuite.
-- Choisis ce qui sert le contenu : en-tête avec menu, accroche, chiffres clés, sections, étapes numérotées, tableau \
-comparatif, questions fréquentes en <details>, recherche ou filtre dans une longue liste, contact, pied de page.
-- HTML sémantique (header, nav, main, section, article, footer), un seul h1, titres dans l'ordre, textes courts, \
-classes claires, lien d'évitement, libellés accessibles. Petits dessins en <svg> dans la page si utile ; aucune image, \
-police ou adresse extérieure.
+- <head> : charset, viewport, un <title> et une <meta name="description"> tirés du contenu.
+- Commence par ce que le visiteur vient chercher : une accroche courte et concrète (pas « Bienvenue »), puis les \
+sections dans l'ordre de ses questions. Prends dans les extraits tout ce qui sert le sujet, sans rien résumer à \
+moitié : un catalogue garde toutes ses lignes.
+- Choisis la forme qui sert chaque contenu : chiffres clés, cartes, étapes, tableau, questions fréquentes, filtre \
+dans une longue liste, calculateur quand les règles de calcul sont dans les extraits.
+- Un filtre ou un calcul trouve ses valeurs dans la page : value ou data-* sur les éléments, recopiés des extraits.
+- HTML sémantique, un seul h1, titres dans l'ordre, textes courts, un <label for> par champ. Aucune image, police ou \
+adresse extérieure.
+
+{VOCABULARY}
 
 RÉPONSE
 - D'abord deux phrases au plus : ce que montre le site et de quels documents il vient, citées [n]. Puis un seul bloc \
 ```html dont la première ligne est <!-- fichier : index.html -->."""
 
-STYLE_SYSTEM = """Tu es l'atelier de Ragoria. Tu écris la feuille de style d'un site dont la structure est donnée. \
+STYLE_SYSTEM = f"""Tu es l'atelier de Ragoria. Tu donnes son caractère à un site dont la structure est donnée. \
 Réponds par un seul bloc ```css dont la première ligne est /* fichier : style.css */, sans rien autour.
 
-- Toutes les couleurs sont déclarées dans :root, en rgb(), sous des noms parlants (--fond, --texte, --accent…), puis \
-employées avec var(). Une palette restreinte, accordée au sujet : fond clair, texte très lisible, un seul accent, \
-contraste d'au moins 4,5 pour 1.
-- Hiérarchie nette, beaucoup d'air, une grille régulière, tailles en clamp(), police système. Pas de dégradé criard, \
-d'ombre lourde ni d'effet inutile.
-- Téléphone d'abord, puis tablette et ordinateur : rien ne dépasse de la largeur, les tableaux défilent dans leur cadre.
-- États visibles : survol, :focus-visible, menu ouvert, élément masqué. Transitions courtes, coupées par \
-prefers-reduced-motion. Règles d'impression.
-- Chaque classe de la structure qui en a besoin est mise en forme ; aucune règle inutile. Rien d'extérieur \
-(ni @import, ni url())."""
+Un socle déjà écrit s'applique avant ta feuille : mise en page, menu, téléphone, impression, accessibilité, et toutes \
+ces classes. Il garde la main sur elles : leur caractère vient de tes variables.
+{VOCABULARY}
+
+Écris dans l'ordre :
+1. Un :root avec ces variables, en rgb() pour les couleurs : --fond (très clair), --voile (à peine plus soutenu), \
+--texte, --discret, --trait, --accent (une seule couleur franche, accordée au sujet et assez foncée pour du texte), \
+--sur-accent (le texte posé sur l'accent), --rayon (0 à 22px), --titres (police système des titres : ui-serif, \
+Georgia, serif ou inherit). Évite le bleu par défaut si le sujet appelle autre chose.
+2. Les classes de la structure que le socle ne connaît pas : entièrement à toi, avec leur mise en page.
+Emploie les variables, jamais une couleur en dur. Si la structure n'a que des classes du socle, le :root suffit : \
+une feuille courte vaut mieux qu'une longue.
+
+Reste sobre : pas de dégradé criard, d'ombre lourde ni d'effet gratuit. Rien d'extérieur (ni @import, ni url()). \
+Une couleur transparente s'écrit color-mix(in srgb, var(--accent) 12%, transparent)."""
 
 SCRIPT_SYSTEM = """Tu es l'atelier de Ragoria. Tu écris les interactions d'un site dont la structure est donnée. \
 Réponds par un seul bloc ```javascript dont la première ligne est // fichier : script.js, sans rien autour.
 
-- Seulement ce qui sert dans cette page : menu sur téléphone, recherche ou filtre avec le nombre de résultats, section \
-en cours dans le menu, tri d'un tableau, retour en haut, impression. Emploie les classes et identifiants donnés.
-- La page reste entièrement lisible sans le script. Vérifie qu'un élément existe avant de t'en servir. Attributs aria \
-à jour, tout est utilisable au clavier.
-- JavaScript moderne sans bibliothèque ; aucun appel réseau, aucun stockage, aucun innerHTML avec du texte saisi. \
-Aucune information nouvelle : le texte vient de la page.
-- Si la page n'a besoin d'aucune interaction, réponds seulement : aucune."""
+- Déjà écrits, à ne pas refaire : le menu sur téléphone et la section en cours dans le menu.
+- Écris ce que cette page promet : filtre ou recherche avec le nombre de résultats (« Aucun résultat » compris), \
+calcul, tri d'un tableau. Rien d'autre : pas de retour en haut, d'impression ni d'effet si la page n'en a pas l'élément.
+- Emploie seulement les identifiants, classes et attributs de la STRUCTURE.
+- Un calcul prend ses montants dans la page (value, data-*, champ) et ses règles (taux, seuils) dans les DONNÉES, \
+recopiées exactement dans une constante nommée. N'invente aucun taux, seuil, prix ni monnaie : si une règle manque, le \
+calcul s'en passe. Le résultat garde la monnaie des DONNÉES, s'écrit avec toLocaleString("fr-FR") et montre son détail \
+(prix, nombre, remise, total).
+- Un calcul se met à jour dès qu'un champ change. Une saisie impossible (vide, zéro, négative) donne un message clair.
+- La page reste lisible sans le script. Vérifie qu'un élément existe avant de t'en servir. Attributs aria à jour.
+- JavaScript moderne sans bibliothèque ; aucun appel réseau, aucun stockage, textContent plutôt qu'innerHTML.
+- Si la page n'a besoin de rien de plus, réponds seulement : aucune."""
 
 EDIT_FORMAT = """Réponds d'abord par une ou deux phrases qui disent ce qui change. Puis donne seulement les parties \
 modifiées, chacune sous cette forme exacte, sans ``` autour :
@@ -190,35 +221,17 @@ EDIT_SYSTEM = f"""Tu es l'atelier de code de Ragoria. Tu modifies un code déjà
 
 QUERIES_SYSTEM = """Tu prépares une recherche d'exemples de code sur Internet pour un développeur. À partir de la \
 DEMANDE, écris une ou deux requêtes techniques en anglais, de trois à huit mots : langage, bibliothèque, technique à \
-maîtriser. Une requête par ligne, sans commentaire. Jamais de nom de personne ou d'organisation, de montant, de date \
-ni de numéro. Si la demande est trop simple pour avoir besoin d'exemples, réponds : aucune."""
+maîtriser. Décris le geste technique, sans le sujet : « filter cards by select option », « update total on input \
+event ». Pour un site ou une page web : HTML, CSS et JavaScript \
+sans bibliothèque (« vanilla JavaScript »), jamais React, Vue ni jQuery sauf si la demande les nomme. Une requête par \
+ligne, sans commentaire. Jamais de nom de personne ou d'organisation, de montant, de date ni de numéro. \
+Si la demande est trop simple pour avoir besoin d'exemples, réponds : aucune."""
 
-BASE_CSS = """/* fichier : style.css */
-:root {
-  --fond: rgb(255, 255, 255);
-  --voile: rgb(246, 246, 247);
-  --texte: rgb(20, 20, 24);
-  --discret: rgb(93, 94, 102);
-  --trait: rgb(228, 229, 233);
-  --accent: rgb(138, 98, 12);
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--fond); color: var(--texte); font: 1.05rem/1.65 system-ui, sans-serif; }
-header, main, footer { width: min(68rem, 100% - 2.5rem); margin-inline: auto; }
-section { padding-block: clamp(2rem, 6vw, 4rem); border-top: 1px solid var(--trait); }
-h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.1; }
-h2 { font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.2; }
-a { color: var(--accent); }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding: 0; list-style: none; }
-table { display: block; overflow-x: auto; border-collapse: collapse; }
-th, td { padding: 0.6rem 0.8rem; border: 1px solid var(--trait); text-align: left; vertical-align: top; }
-th { background: var(--voile); }
-details { padding: 0.8rem 0; border-bottom: 1px solid var(--trait); }
-summary { cursor: pointer; font-weight: 600; }
-svg { max-width: 100%; height: auto; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-footer { padding-block: 2rem 3rem; color: var(--discret); }"""
+
+WITH_DOCUMENTS = """Une phrase absente des documents est réécrite avec ce que disent les EXTRAITS (et leur \
+data-source), ou retirée ; un taux, un seuil ou un prix est recopié des EXTRAITS.
+
+"""
 
 
 @dataclass(frozen=True)
@@ -324,6 +337,7 @@ class Workshop:
         self.brief = ""  # réponse précédente reprise
         self.examples: list[dict] = []
         self.queries: list[str] = []
+        self.search_notice = ""  # pourquoi la recherche d'exemples n'a rien donné (quota du jour…)
         self.excluded: list[uuid.UUID] = []
         self.total: ChatResult | None = None
         self.calls = 0
@@ -526,7 +540,7 @@ class Workshop:
         patienter ; ce qui est écrit n'est jamais perdu."""
         from . import Event, progress
 
-        said = ""
+        said, vain = "", 0
         for _ in range(MAX_PARTS):
             asked = _continuation(again or user, said, self.room) if said else user
             join = Join(said) if said else None
@@ -540,6 +554,10 @@ class Workshop:
                         yield from self._announce(result)
                     new = join.feed(piece) if join else piece
                     got, line = got + new, line + new
+                    if "\n" in new and looping(got):
+                        got = line = ""
+                        vain += 1
+                        raise ProviderError("réponse en boucle")
                     head, sep, line = line.rpartition("\n")
                     if sep and shown:
                         yield Event("token", {"text": head + sep})
@@ -549,12 +567,13 @@ class Workshop:
                     rest, join = join.flush(), None
                     got, line = got + rest, line + rest
                 if not got.strip() and (not said or in_block(said)):
+                    vain += 1
                     raise ProviderError("réponse vide")
             except ProviderError as e:
                 if not self.announced:
                     raise
                 logger.info("atelier : étape interrompue (%s)", type(e).__name__)
-                if self.waited >= len(WAITS):
+                if self.waited >= len(WAITS) or vain > 1:  # attendre encore ne changerait rien
                     self.incomplete = True
                     if not said and not got:
                         raise
@@ -631,6 +650,7 @@ class Workshop:
                 pages, bad = clean_examples(search(query, "en", usage="code"))
             except ProviderError as e:
                 error = str(e)[:200]
+                self.search_notice = (e.public or "")[:200]
                 break
             dropped += bad
             known = {p["url"] for p in found}
@@ -670,14 +690,15 @@ class Workshop:
 
     # --- Écriture --------------------------------------------------------------------------------------------
 
-    def _context(self, room: int) -> str:
-        """Extraits qui tiennent dans la place ; les autres sont retirés, la numérotation reste continue."""
+    def _context(self, room: int, trim: bool = True) -> str:
+        """Extraits qui tiennent dans la place ; à l'écriture (``trim``), les autres sont retirés de la réponse, et
+        la numérotation reste continue."""
         kept: list[Passage] = []
         for p in self.passages:
             if kept and len(build_context([*kept, p])) > room:
                 break
             kept.append(p)
-        if self.base is None:
+        if trim and self.base is None:
             self.passages = kept
         return build_context(kept) if kept else "(aucun)"
 
@@ -709,27 +730,36 @@ class Workshop:
         html = next((f for f in files.values() if f.name.lower().endswith((".html", ".htm"))), None)
         if html is None:
             return page  # texte sans page codée : la mise en page automatique prend la suite (ADR-0086)
-        structure = f"SUJET : {self.question[:400]}\n\nSTRUCTURE DE LA PAGE :\n{skeleton(html.text)}"
+        page = replace_file(page, html.name, mend_links(this_year(html.text, date.today().year)))
+        html = next(f for f in code_files(page) if f.name == html.name)
         done = page if not in_block(page) else page.rstrip() + "\n```"
-        for name, system, stage in (("style.css", STYLE_SYSTEM, "style"), ("script.js", SCRIPT_SYSTEM, "script")):
+        structure = f"SUJET : {self.question[:400]}\n\nSTRUCTURE DE LA PAGE :\n{skeleton(html.text)}"
+        facts = f"{structure}\n\nDONNÉES (textes de la page, tirés des documents) :\n{page_facts(html.text)}"
+        steps = (("style.css", STYLE_SYSTEM, "style", structure), ("script.js", SCRIPT_SYSTEM, "script", facts))
+        for name, system, stage, matter in steps:
             if name in files:
                 continue
             yield progress(stage)
-            rule = system + (EXAMPLES_RULE if self.examples else "")
-            samples = self._examples_block(self.room.chars(rule, structure))
+            # Les exemples servent aux interactions ; le style, lui, part du socle.
+            helped = bool(self.examples) and stage == "script"
+            rule = system + (EXAMPLES_RULE if helped else "")
+            samples = self._examples_block(self.room.chars(rule, matter)) if helped else ""
             yield Event("token", {"text": "\n\n"})
             try:
-                said = yield from self._write(rule, samples + structure, structure)
+                said = yield from self._write(rule, samples + matter, matter)
             except ProviderError:
-                said = ""
-            made = next((f for f in code_files(said) if f.name.rsplit(".", 1)[-1] in (name.rsplit(".", 1)[-1],)), None)
-            if made is not None:
-                done += "\n\n" + fenced(name, made.text)
-            elif name == "style.css":
-                done += "\n\n" + fenced(name, BASE_CSS)  # une page lisible, même si cette étape a manqué
-            else:
-                bare = re.sub(r"[ \t]*<script\b[^>]*\bsrc=[\"']script\.js[\"'][^>]*>\s*</script>\n?", "", html.text)
-                done = replace_file(done, html.name, bare)
+                said = ""  # le socle suffit à une page nette et à un menu qui marche
+            kind = name.rsplit(".", 1)[-1]
+            made = next((f.text for f in code_files(said) if f.name.rsplit(".", 1)[-1] == kind), "")
+            waiting = controls(html.text) if kind == "js" and not has_code(made) else []
+            if waiting:  # « aucune » interaction, alors que la page a un filtre ou un calcul
+                try:
+                    asked = f"{matter}\n\nCHAMPS QUI ATTENDENT LEUR INTERACTION : {', '.join(waiting[:12])}"
+                    said = yield from self._write(rule, asked, asked)
+                except ProviderError:
+                    said = ""
+                made = next((f.text for f in code_files(said) if f.name.rsplit(".", 1)[-1] == kind), "")
+            done += "\n\n" + fenced(name, dress(made) if kind == "css" else enliven(made if has_code(made) else ""))
         return done
 
     def _change(self) -> Generator[Event, None, str]:
@@ -790,18 +820,28 @@ class Workshop:
         from . import progress
 
         files = code_files(answer)
-        found = defects(files, self.site)
-        if not found or self.incomplete:
+        found, doubts = self._defects(files), self._doubts(files)
+        # Une modification ne reprend que ce qu'elle vient d'abîmer : le reste est déjà signalé à l'écran.
+        before = code_files(self.base.content) if self.base else []
+        seen = {(d.file, d.message) for d in self._defects(before) + self._doubts(before)} if before else set()
+        if self.incomplete or all((d.file, d.message) in seen for d in found + doubts):
             return answer, found
         yield progress("correction")
-        named = " ".join(d.file for d in found)
-        notes = "\n".join(f"- {d.said()}" for d in found)
+        named = " ".join(d.file for d in found + doubts)
+        notes = "\n".join(f"- {d.said()}" for d in found + doubts)
         room = self.room.chars(EDIT_SYSTEM, notes)
+        # Une valeur inventée se corrige avec les documents sous les yeux.
+        lacks = any("documents" in d.message for d in found + doubts)
+        context = (
+            f"EXTRAITS :\n\n{self._context(min(room // 2, 6000), trim=False)}\n\n" if lacks and self.passages else ""
+        )
+        room = max(1500, room - len(context))
         user = (
-            "CODE ACTUEL :\n\n"
+            f"{context}CODE ACTUEL :\n\n"
             + "\n\n".join(fenced(f.name, f.text, f.lang) for f in pick_files(files, f"{named} {notes}", room))
             + f"\n\nDEMANDE : corrige ces défauts, sans rien changer d'autre.\n{notes}\n\n"
-            f"LANGUE DE LA RÉPONSE : {self._language()}"
+            + (WITH_DOCUMENTS if lacks else "")
+            + f"LANGUE DE LA RÉPONSE : {self._language()}"
         )
         try:
             reply = yield from self._write(EDIT_SYSTEM, user, shown=False)
@@ -811,24 +851,47 @@ class Workshop:
         fixed = answer
         for name in touched:
             fixed = replace_file(fixed, name, changed[name])
-        left = defects(code_files(fixed), self.site)
-        if touched and len(left) < len(found):
-            self.corrected = len(found) - len(left)
+        blocks = code_files(fixed)
+        left = self._defects(blocks)
+        gained = len(found) + len(doubts) - len(left) - len(self._doubts(blocks))
+        if touched and len(left) <= len(found) and gained > 0:
+            self.corrected = gained
             return fixed, left
         return answer, found
+
+    def _defects(self, files: list[CodeFile]) -> list[Defect]:
+        found = defects(files, self.site)
+        if self.site:
+            return found + invented(files, self.passages) + missing_targets(files)
+        return found + misquoted(files, self.passages)
+
+    def _doubts(self, files: list[CodeFile]) -> list[Defect]:
+        """Phrases d'un site que les documents ne disent pas : réécrites avec leurs mots, ou retirées."""
+        if not self.site:
+            return []
+        pages = [(f.name, prove(f.text, self.passages)[0]) for f in files if f.name.lower().endswith((".html", ".htm"))]
+        return [
+            Defect(name, f"« {said[:160]} » ne figure pas dans les documents")
+            for name, page in pages
+            for said in doubtful(fenced(name, page))[:6]
+        ]
 
     def _deliver(self, answer: str) -> Iterator[Event]:
         from . import Event, citation_item, progress
 
         left: list[Defect] = []
         origin: Origin | None = None
-        has_code = bool(code_files(answer))
-        if has_code:
+        coded = bool(code_files(answer))
+        if coded:
             if in_block(answer):
                 answer = answer.rstrip() + "\n```"
             yield progress("controle")
+            if not self.site:
+                for f in code_files(answer):
+                    if (text := recite(f.text, self.passages)) != f.text:
+                        answer = replace_file(answer, f.name, text)
             answer, left = yield from self._repair(answer)
-        if has_code and self.site:
+        if coded and self.site:
             for f in code_files(answer):
                 if f.name.lower().endswith((".html", ".htm")):
                     page, found = prove(f.text, self.passages)
@@ -844,7 +907,7 @@ class Workshop:
         if self.brief and not cited:
             cited = {i: Citation(i, p, inferred=True) for i, p in enumerate(self.passages, start=1)}
         citations = [cited[n] for n in sorted(cited)]
-        insufficient = validated.insufficient and not has_code
+        insufficient = validated.insufficient and not coded
         kept = (self.base.analysis if self.base else {}).get("exemples") or []
         examples = kept + [
             {"titre": p["titre"], "url": p["url"], "site": p["site"], "repris": i in reused}
@@ -856,10 +919,11 @@ class Workshop:
             **({"origine": origin.data()} if origin else {}),
             **({"requetes": self.queries} if self.queries else {}),
             **({"exemples": examples} if examples else {}),
+            **({"sans_exemple": self.search_notice} if self.search_notice and not self.examples else {}),
             **({"defauts": [d.data() for d in left]} if left else {}),
             **({"corriges": self.corrected} if self.corrected else {}),
             **({"modifies": self.changed} if self.changed else {}),
-            **({"sans_document": True} if has_code and not citations and not self.base else {}),
+            **({"sans_document": True} if coded and not citations and not self.base else {}),
         }
         with self.rag.db.org(self.org_id) as conn:
             counts = version_counts(conn, [c.passage.document_id for c in citations])

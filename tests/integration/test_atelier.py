@@ -159,7 +159,7 @@ def env(database, tmp_path_factory):
     ).json()["id"]  # fmt: skip
     assert client.post(f"/api/v1/sources/{src}/sync", headers=h).status_code == 202
     Worker(state.db, state.ingestion).run_until_idle()
-    return {"client": client, "h": h, "bob": bob, "usual": usual, "coder": coder, "searches": searches,
+    return {"state": state, "client": client, "h": h, "bob": bob, "usual": usual, "coder": coder, "searches": searches,
             "admin": create_engine(database["admin_url"]), "org": ids["org_id"]}  # fmt: skip
 
 
@@ -287,13 +287,17 @@ def test_code_long_repris_puis_corrige(env):
 
 
 def test_site_code_dont_chaque_information_est_verifiee(env):
-    env["coder"].play(page=PAGE, style=STYLE, script=SCRIPT)
+    env["coder"].play(page=PAGE, style=STYLE, script=SCRIPT, change="Rien à changer.")
     data, events = _ask(env, "Crée un site web sur nos contrats de maintenance", examples=True)
     assert data["meta"]["livrable"] == "site"
-    assert env["coder"].stages() == ["requetes", "page", "style", "script"]
-    # Le style et les interactions s'écrivent d'après la structure : aucun contenu de document ne repart.
-    assert "p.chiffre" in env["coder"].calls[2][1] and "30 jours" not in env["coder"].calls[2][1]
-    assert [d["etape"] for n, d in events if n == "progression"][-3:] == ["style", "script", "controle"]
+    assert env["coder"].stages() == ["requetes", "page", "style", "script", "change"]
+    asked = [c[1] for c in env["coder"].calls]
+    # Le style s'écrit d'après la structure seule ; les interactions reçoivent en plus les chiffres de la page.
+    assert "p.chiffre" in asked[2] and "30 jours" not in asked[2] and "EXEMPLES" not in asked[2]
+    assert "30 jours" in asked[3] and "[E1]" in asked[3]
+    # La correction reçoit la phrase sans origine et les extraits où la reprendre.
+    assert "Une remise de 15 %" in asked[4] and "EXTRAITS" in asked[4]
+    assert [d["etape"] for n, d in events if n == "progression"][-4:] == ["style", "script", "controle", "correction"]
     analyse = data["done"]["analyse"]
     assert analyse["origine"] == {"sourcees": 2, "a_verifier": 1, "libres": 0, "a_completer": 1}
     answer = data["done"]["answer"]
@@ -306,7 +310,7 @@ def test_site_code_dont_chaque_information_est_verifiee(env):
     view = _get(env, data["meta"], "apercu").json()
     assert view["vue"] == "page" and view["codee"] is True
     publiee = _get(env, data["meta"], "fichier", format="html").text
-    assert "30 jours" in publiee and "--accent: rgb(138, 98, 12)" in publiee
+    assert "30 jours" in publiee and "--accent: rgb(138, 98, 12)" in publiee and "@media print" in publiee
     for trace in ("data-source", "data-origine", "contrat-alpha", "source 1"):
         assert trace not in publiee, trace
     assert "d'après https://docs.python.org" in publiee  # page publique : la mention d'origine du code reste
@@ -318,10 +322,40 @@ def test_site_code_dont_chaque_information_est_verifiee(env):
     assert "docs.python.org" in z.read("SOURCES.md").decode()
 
 
+def test_phrase_sans_document_reecrite_avec_eux(env):
+    env["coder"].play(
+        page=PAGE,
+        style=STYLE,
+        script="aucune",
+        change="La remise est retirée.\n\nfichier : index.html\n<<<<<<< AVANT\n"
+        '<p data-source="1">Une remise de 15 % est accordée aux clients fidèles.</p>\n=======\n>>>>>>> APRÈS',
+    )
+    data, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
+    analyse = data["done"]["analyse"]
+    assert "15 %" not in data["done"]["answer"] and analyse["corriges"] == 1
+    assert analyse["origine"]["a_verifier"] == 0
+
+
+def test_quota_de_recherche_atteint_est_dit(env):
+    def refuse(query, language="fr", usage=None):
+        raise ProviderError("429", public="Quota du jour atteint (10 recherches web).")
+
+    rag, before = env["state"].rag, env["state"].rag.web_search_for
+    rag.web_search_for = lambda org: refuse
+    try:
+        env["coder"].play(code=CALCUL)
+        data, _ = _ask(env, "Écris un script Python d'échéance", examples=True)
+    finally:
+        rag.web_search_for = before
+    assert "DELAI" in data["done"]["answer"]
+    assert data["done"]["analyse"]["sans_exemple"] == "Quota du jour atteint (10 recherches web)."
+
+
 def test_modification_du_code_precedent(env):
-    env["coder"].play(page=PAGE, style=STYLE, script="aucune")
+    env["coder"].play(page=PAGE, style=STYLE, script="aucune", change="Rien à changer.")
     first, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
-    assert "script.js" not in first["done"]["answer"]  # aucune interaction : le script n'est pas appelé
+    # Aucune interaction demandée : le script ne porte que le menu du socle.
+    assert "menu-bouton" in first["done"]["answer"] and "// exemple" not in first["done"]["answer"]
     conv = first["meta"]["conversation_id"]
     env["coder"].play(
         change="L'accent devient bleu.\n\nfichier : style.css\n<<<<<<< AVANT\n--accent: rgb(138, 98, 12);\n=======\n"
@@ -374,8 +408,8 @@ def test_etape_en_panne_sans_rien_perdre(env):
     env["usual"].play()
     data, _ = _ask(env, "Crée un site web sur nos contrats de maintenance")
     answer = data["done"]["answer"]
-    assert "30 jours" in answer and "--accent: rgb(138, 98, 12)" in answer  # style de secours, page lisible
-    assert "script.js" not in answer
+    assert "30 jours" in answer and "--accent: rgb(31, 78, 121)" in answer  # style du socle, page lisible
+    assert "script.js" in answer  # le menu du téléphone marche quand même
     for model in (env["coder"], env["usual"]):
         model.play(code=ProviderError("panne", public="Quota du jour atteint."))
     data, _ = _ask(env, "Écris un script Python d'échéance")

@@ -1,15 +1,20 @@
 // Aperçu d'une production dans l'application (ADR-0087) : le classeur, les diapositives, la page web, le code
 // ou le texte rédigé, vus sans téléchargement, avec les droits d'accès du moment. Le serveur envoie des
-// données (jamais de HTML), sauf la page web, affichée dans un cadre isolé (aucun script, origine opaque).
+// données (jamais de HTML), sauf la page web, affichée dans un cadre isolé (origine opaque, sans réseau).
 // Touche propre à Ragoria : toucher une cellule, une diapositive ou un renvoi montre l'extrait du document
 // d'où vient l'information, comme le commentaire de la cellule dans le fichier Excel.
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API, ApiError, api } from "../api";
+import type { CodeDefect, Example, Origin } from "../chat";
+import { encodeChanges, recolor, type Changes } from "../colors";
 import { t } from "../i18n";
+import { copyText } from "../markdown";
+import { CodeText } from "./CodeText";
 import { Panel, usePanelClose } from "./Panel";
 import { IconCheck, IconCopy, IconDownload } from "./icons";
-import { MODE_ICONS, PRODUCTION_FILES, type Production } from "./modes";
+import { MODE_ICONS, productionFiles, type Production } from "./modes";
+import { Doubts, Examples, OriginLine, Palette, RunFrame, type Picked } from "./Workshop";
 
 type Source = { rang: number; document: string; reference: string; extrait: string };
 type Cell = { texte: string; nombre: boolean; sources: number[] };
@@ -34,11 +39,19 @@ export type Preview = {
   explications?: string[];
   avertissement?: string;
   executable?: boolean;
+  // Site codé (ADR-0100) : la page est faite de fichiers, et chaque information connaît son origine.
+  codee?: boolean;
+  origine?: Origin | null;
+  a_verifier?: string[];
+  a_completer?: string[];
+  exemples?: Example[];
+  defauts?: CodeDefect[];
   blocs?: Block[];
 };
 
 const p = t.assistant.preview;
 const f = t.assistant.files;
+const w = t.assistant.workshop;
 
 const columnName = (i: number) => {
   let s = "";
@@ -278,91 +291,124 @@ export function Page({ conversationId, messageId }: { conversationId: string; me
 /** Code qu'un navigateur sait exécuter dans une réponse (HTML, SVG, CSS, JavaScript) : « Voir le résultat ». */
 export const RUNNABLE_CODE = /```(?:html?|svg|css|javascript|js|mjs)\b/i;
 
-/** Résultat du code, comme un artefact (ADR-0088) : exécuté dans un cadre fermé (origine opaque, aucun
- * réseau, aucun formulaire ni fenêtre), doublé côté serveur par la CSP `sandbox allow-scripts`. */
-export function RunFrame({ conversationId, messageId }: { conversationId: string; messageId: string }) {
-  const [run, setRun] = useState(0);
+type Ask = (question: string) => void;
+
+export function Code({
+  data,
+  conversationId,
+  messageId,
+  changes = {},
+  onChange,
+  onAsk,
+}: {
+  data: Preview;
+  conversationId?: string;
+  messageId?: string;
+  changes?: Changes;
+  onChange?: (next: Changes) => void;
+  onAsk?: Ask;
+}) {
+  const files = data.fichiers ?? [];
+  const runnable = !!data.executable && !!conversationId && !!messageId;
+  const [tab, setTab] = useState<"resultat" | "code">(runnable ? "resultat" : "code");
   return (
-    <div className="pv-run">
-      <div className="pv-run-bar">
-        <span className="pv-hint">{p.sandbox}</span>
-        <button type="button" className="btn btn-ghost small" onClick={() => setRun((n) => n + 1)}>
-          {p.rerun}
-        </button>
-      </div>
-      <iframe
-        key={run}
-        className="pv-frame"
-        src={`${API}/conversations/${conversationId}/messages/${messageId}/execution`}
-        sandbox="allow-scripts"
-        title={p.runTitle}
-        referrerPolicy="no-referrer"
-      />
+    <div className="pv-code">
+      {runnable && <Tabs tab={tab} onPick={setTab} />}
+      {runnable && tab === "resultat" && (
+        <RunFrame conversationId={conversationId!} messageId={messageId!} files={files} changes={changes} onAsk={onAsk} />
+      )}
+      {tab === "code" && (
+        <>
+          <p className="pv-warning" role="note">
+            {data.avertissement}
+          </p>
+          {data.explications?.map((e, i) => (
+            <p key={i} className="pv-note">
+              {inline(e)}
+            </p>
+          ))}
+          <CodeFiles files={files} changes={changes} />
+        </>
+      )}
+      <Palette files={files} changes={changes} onChange={runnable ? onChange : undefined} />
+      {data.exemples && <Examples items={data.exemples} />}
     </div>
   );
 }
 
-export function Code({ data, conversationId, messageId }: { data: Preview; conversationId?: string; messageId?: string }) {
+/** Site codé à partir des documents (ADR-0100) : le résultat, l'origine de chaque information, le code. */
+export function Site({
+  data,
+  conversationId,
+  messageId,
+  changes,
+  onChange,
+  peek,
+  onAsk,
+}: {
+  data: Preview;
+  conversationId: string;
+  messageId: string;
+  changes: Changes;
+  onChange: (next: Changes) => void;
+  peek: (r: number[]) => void;
+  onAsk?: Ask;
+}) {
+  const [tab, setTab] = useState<"resultat" | "code">("resultat");
+  const [unsure, setUnsure] = useState<string | null>(null);
   const files = data.fichiers ?? [];
-  const [current, setCurrent] = useState(0);
-  const [copied, setCopied] = useState(false);
-  const runnable = !!data.executable && !!conversationId && !!messageId;
-  const [tab, setTab] = useState<"resultat" | "code">(runnable ? "resultat" : "code");
-  const file = files[current];
-  async function copy() {
-    if (!file) return;
-    try {
-      await navigator.clipboard.writeText(file.contenu);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
+  function pick(x: Picked | null) {
+    peek(x?.sources ?? []);
+    setUnsure(x?.unsure ? x.text : null);
   }
   return (
     <div className="pv-code">
-      {runnable && (
-        <div className="pv-switch" role="tablist" aria-label={p.codeView}>
-          <button type="button" role="tab" aria-selected={tab === "resultat"} onClick={() => setTab("resultat")}>
-            {p.result}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "code"} onClick={() => setTab("code")}>
-            {p.code}
-          </button>
+      {data.origine && <OriginLine origin={data.origine} />}
+      <Tabs tab={tab} onPick={setTab} />
+      {tab === "resultat" ? (
+        <RunFrame conversationId={conversationId} messageId={messageId} files={files} changes={changes} site onPick={pick} onAsk={onAsk} />
+      ) : (
+        <CodeFiles files={files} changes={changes} />
+      )}
+      {unsure && (
+        <div className="pv-peek" role="region" aria-label={w.unsure}>
+          <div className="pv-peek-head">
+            <strong>{w.unsure}</strong>
+            <button type="button" className="link-btn" onClick={() => setUnsure(null)}>
+              {p.hide}
+            </button>
+          </div>
+          <p>{w.unsureText(unsure)}</p>
         </div>
       )}
-      {runnable && tab === "resultat" && <RunFrame conversationId={conversationId!} messageId={messageId!} />}
-      {tab === "code" && <CodeFiles data={data} files={files} current={current} setCurrent={setCurrent} copied={copied} copy={copy} />}
+      <Doubts doubts={data.a_verifier ?? []} blanks={data.a_completer ?? []} onAsk={onAsk} />
+      <Palette files={files} changes={changes} onChange={onChange} />
+      {data.exemples && <Examples items={data.exemples} />}
     </div>
   );
 }
 
-function CodeFiles({
-  data,
-  files,
-  current,
-  setCurrent,
-  copied,
-  copy,
-}: {
-  data: Preview;
-  files: NonNullable<Preview["fichiers"]>;
-  current: number;
-  setCurrent: (n: number) => void;
-  copied: boolean;
-  copy: () => Promise<void>;
-}) {
+function Tabs({ tab, onPick }: { tab: "resultat" | "code"; onPick: (tab: "resultat" | "code") => void }) {
+  return (
+    <div className="pv-switch" role="tablist" aria-label={p.codeView}>
+      <button type="button" role="tab" aria-selected={tab === "resultat"} onClick={() => onPick("resultat")}>
+        {p.result}
+      </button>
+      <button type="button" role="tab" aria-selected={tab === "code"} onClick={() => onPick("code")}>
+        {p.code}
+      </button>
+    </div>
+  );
+}
+
+/** Fichiers du code, en couleurs, avec les teintes choisies dans la palette. */
+function CodeFiles({ files, changes }: { files: NonNullable<Preview["fichiers"]>; changes: Changes }) {
+  const [current, setCurrent] = useState(0);
+  const [copied, setCopied] = useState(false);
   const file = files[current];
+  const text = file ? recolor(file.contenu, changes).replace(/\n$/, "") : "";
   return (
     <>
-      <p className="pv-warning" role="note">
-        {data.avertissement}
-      </p>
-      {data.explications?.map((e, i) => (
-        <p key={i} className="pv-note">
-          {inline(e)}
-        </p>
-      ))}
       {files.length > 1 && (
         <div className="pv-tabs" role="tablist" aria-label={p.files}>
           {files.map((x, i) => (
@@ -376,17 +422,22 @@ function CodeFiles({
         <figure className="pv-code-file">
           <figcaption>
             <span>{file.nom}</span>
-            <button type="button" className="btn btn-ghost small" onClick={() => void copy()}>
+            <button
+              type="button"
+              className="btn btn-ghost small"
+              onClick={() =>
+                void copyText(text).then((ok) => {
+                  setCopied(ok);
+                  if (ok) window.setTimeout(() => setCopied(false), 1600);
+                })
+              }
+            >
               {copied ? <IconCheck /> : <IconCopy />} {copied ? p.copied : p.copy}
             </button>
           </figcaption>
           <pre>
             <code>
-              {file.contenu.replace(/\n$/, "").split("\n").map((line, i) => (
-                <span key={i} className="pv-line">
-                  {line || " "}
-                </span>
-              ))}
+              <CodeText text={text} name={file.nom} lang={file.langage} numbered />
             </code>
           </pre>
         </figure>
@@ -442,15 +493,19 @@ export function ProductionPreview({
   livrable,
   vue,
   onClose,
+  onAsk,
 }: {
   conversationId: string;
   messageId: string;
   livrable: Production;
   vue?: Preview["vue"];
   onClose: () => void;
+  /** Demande une correction dans la conversation : l'aperçu se ferme, la réponse s'écrit. */
+  onAsk?: Ask;
 }) {
   const { closing, requestClose } = usePanelClose(onClose);
   const [peeked, setPeeked] = useState<number[] | null>(null);
+  const [changes, setChanges] = useState<Changes>({});
   const query = useQuery({
     queryKey: ["apercu", conversationId, messageId, vue ?? ""],
     queryFn: () => api<Preview>(`/conversations/${conversationId}/messages/${messageId}/apercu${vue ? `?vue=${vue}` : ""}`),
@@ -458,8 +513,18 @@ export function ProductionPreview({
     gcTime: 0,
     retry: false,
   });
-  useEffect(() => setPeeked(null), [messageId]);
+  useEffect(() => {
+    setPeeked(null);
+    setChanges({});
+  }, [messageId]);
   const data = query.data;
+  const colors = encodeChanges(changes);
+  const askAndClose = onAsk
+    ? (question: string) => {
+        onClose();
+        onAsk(question);
+      }
+    : undefined;
   const error = query.error instanceof ApiError && query.error.status === 409 ? p.masked : query.error ? p.failed : null;
   return (
     <Panel
@@ -472,11 +537,11 @@ export function ProductionPreview({
       onRequestClose={() => requestClose(true)}
       foot={
         <div className="agent-editor-actions">
-          {PRODUCTION_FILES[livrable].map((format) => (
+          {productionFiles(livrable, !!data?.codee).map((format) => (
             <a
               key={format}
               className={`btn small ${format === "html-relecture" ? "btn-ghost" : "btn-primary"}`}
-              href={`${API}/conversations/${conversationId}/messages/${messageId}/fichier?format=${format}`}
+              href={`${API}/conversations/${conversationId}/messages/${messageId}/fichier?format=${format}${colors ? `&couleurs=${encodeURIComponent(colors)}` : ""}`}
               download
               title={f.hints[format]}
             >
@@ -500,8 +565,30 @@ export function ProductionPreview({
         <div className="pv">
           {data.vue === "classeur" && <Workbook data={data} peek={setPeeked} />}
           {data.vue === "diapositives" && <Slides data={data} peek={setPeeked} />}
-          {data.vue === "page" && <Page conversationId={conversationId} messageId={messageId} />}
-          {data.vue === "code" && <Code data={data} conversationId={conversationId} messageId={messageId} />}
+          {data.vue === "page" &&
+            (data.codee ? (
+              <Site
+                data={data}
+                conversationId={conversationId}
+                messageId={messageId}
+                changes={changes}
+                onChange={setChanges}
+                peek={setPeeked}
+                onAsk={askAndClose}
+              />
+            ) : (
+              <Page conversationId={conversationId} messageId={messageId} />
+            ))}
+          {data.vue === "code" && (
+            <Code
+              data={data}
+              conversationId={conversationId}
+              messageId={messageId}
+              changes={changes}
+              onChange={setChanges}
+              onAsk={askAndClose}
+            />
+          )}
           {data.vue === "document" && <Document data={data} peek={setPeeked} />}
           {peeked && <SourcePeek ranks={peeked} sources={data.sources} onClose={() => setPeeked(null)} />}
           <details className="pv-trace">

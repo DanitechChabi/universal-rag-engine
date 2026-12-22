@@ -15,6 +15,7 @@ from ..retrieval import Passage
 
 OPEN, CLOSE = "<<<EXTRAIT", "EXTRAIT>>>"
 _CITE = re.compile(r"\[(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\]")
+_SPAN = re.compile(r"\[(\d{1,3})\s?[-–—‑]\s?(\d{1,3})\]")  # « [1-4] » : plusieurs renvois d'un coup
 _IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _LINK = re.compile(r"\[([^\]]+)\]\((?:https?|ftp|data|javascript):[^)]*\)", re.IGNORECASE)
 _HTML = re.compile(r"<\s*/?\s*(?:img|a|script|iframe|style|svg|object|embed)[^>]*>", re.IGNORECASE)
@@ -280,7 +281,12 @@ def validate(answer: str, passages: list[Passage], keep_code: bool = False) -> V
                 removed += 1
         return "".join(f"[{n}]" for n in kept)
 
-    cleaned = _CITE.sub(replace, sanitize(answer))
+    def spread(m: re.Match[str]) -> str:
+        first, last = int(m.group(1)), int(m.group(2))
+        inside = 1 <= first < last <= len(passages)
+        return "".join(f"[{n}]" for n in range(first, last + 1)) if inside else m.group(0)
+
+    cleaned = _CITE.sub(replace, _SPAN.sub(spread, sanitize(answer)))
     cleaned = re.sub(r"[ \t]+([.,])", r"\1", cleaned).strip()  # pas « : » ni « ; » (espace en français)
     cleaned, fixed, corrected = verify_support(cleaned, passages)
     removed += fixed

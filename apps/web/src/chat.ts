@@ -46,7 +46,26 @@ export type VersionsSummary = {
 };
 export type DeepSummary = { type: "approfondie"; questions: { question: string; trouves: number }[] };
 /** Production (ADR-0086) : forme demandée, d'où le fichier proposé sous la réponse. */
-export type LivrableSummary = { type: "livrable"; forme: string };
+export type LivrableSummary = {
+  type: "livrable";
+  forme: string;
+  // Atelier de code (ADR-0100).
+  origine?: Origin;
+  requetes?: string[];
+  exemples?: Example[];
+  /** Pourquoi la recherche d'exemples n'a rien rapporté (quota du jour…), écrit par le service. */
+  sans_exemple?: string;
+  /** Défauts que le contrôle a vus et que la correction n'a pas levés. */
+  defauts?: CodeDefect[];
+  corriges?: number;
+  modifies?: string[];
+  sans_document?: boolean;
+};
+/** Origine des informations d'un site : éléments tirés des documents, à vérifier, sans information, à compléter. */
+export type Origin = { sourcees: number; a_verifier: number; libres: number; a_completer: number };
+/** Page d'Internet consultée pour la technique ; ``repris`` : le code s'en sert et la cite. */
+export type Example = { titre: string; url: string; site: string; repris?: boolean };
+export type CodeDefect = { fichier: string; message: string; ligne?: number };
 /** « Comprendre un papier » (ADR-0090) : documents dont le relevé s'affiche sous l'explication. */
 export type PaperSummary = { type: "papier"; documents: string[] };
 /** Réponse de connaissance générale (ADR-0089) : les documents n'en parlaient pas. */
@@ -69,7 +88,7 @@ export type ChatEvent =
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; generale?: boolean; quota_ia?: QuotaIA } }
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; generale?: boolean; quota_ia?: QuotaIA; analyse?: Analysis } }
   | { name: "error"; data: { code: string; detail: string; message?: string; quota_ia?: QuotaIA } }
   // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
   | { name: "notice"; data: { code: string; message: string } }
@@ -108,7 +127,7 @@ export async function streamChat(
   task: string | null = null,
   documentIds: string[] = [],
   web = false,
-  scope: { agentId?: string | null; spaceIds?: string[] } = {},
+  scope: { agentId?: string | null; spaceIds?: string[]; examples?: boolean } = {},
 ): Promise<void> {
   const response = await raw("/chat", {
     method: "POST",
@@ -118,6 +137,7 @@ export async function streamChat(
       model_id: modelId,
       ...(task ? { task } : {}),
       ...(web ? { web: true } : {}),
+      ...(scope.examples ? { examples: true } : {}),
       ...(scope.agentId ? { agent_id: scope.agentId } : {}),
       ...(documentIds.length || scope.spaceIds?.length
         ? {
