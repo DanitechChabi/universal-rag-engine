@@ -41,6 +41,11 @@ CODE_WARNING = (
     "Code préparé automatiquement à partir des documents : Ragoria ne l'a pas exécuté. Relisez-le, complétez les "
     "valeurs marquées « À COMPLÉTER » et testez-le avant tout usage."
 )
+# Une page s'exécute dans l'aperçu, fermé et sans réseau : dire « pas exécuté » à côté de son résultat serait faux.
+PAGE_WARNING = (
+    "Code préparé automatiquement à partir des documents. L'onglet « Résultat » l'exécute dans un espace fermé : "
+    "relisez-le et complétez les valeurs marquées « À COMPLÉTER » avant de l'utiliser."
+)
 
 
 # --- Lecture du Markdown de la réponse -------------------------------------------------------------------
@@ -1285,12 +1290,14 @@ def preview(m: Material, view: str) -> dict:
         out["exemples"] = m.analysis.get("exemples") or []
         out["defauts"] = m.analysis.get("defauts") or []
         out["explications"] = [
-            cites(plain(b.text))[0] if b.kind != "bullets" else " · ".join(cites(plain(t))[0] for _, t in b.items)
+            cites(plain(b.text))[0]
+            if b.kind != "bullets"
+            else " · ".join(cites(plain(t))[0].rstrip(".") for _, t in b.items)
             for b in parse(m.answer)
             if b.kind in ("para", "bullets")
         ]
-        out["avertissement"] = CODE_WARNING
         out["executable"] = runnable_page(m) is not None
+        out["avertissement"] = PAGE_WARNING if out["executable"] else CODE_WARNING
     elif view == "document":
         blocks = []
         for b in parse(m.answer):

@@ -35,16 +35,16 @@ Fichiers principaux : `core/src/urag_core/rag/workshop.py`, `atelier.py`, `site_
 
 | Suite | Résultat |
 |---|---|
-| Python : moteur, API, bureau, licences | 374 réussis, 5 ignorés |
+| Python : moteur, API, bureau, licences | 375 réussis, 5 ignorés |
 | Python : intégration, avec PostgreSQL et Qdrant | 235 réussis, 1 ignoré |
 | Interface : `tsc`, vitest, construction | propre ; 142 réussis |
-| Parcours dans un vrai navigateur (Playwright) | 79 réussis |
+| Parcours dans un vrai navigateur (Playwright) | 79 réussis ; ils ne passent pas encore par l'atelier, contrôlé à la main dans l'application |
 | Passerelle | 30 réussis |
 | Site | 33 réussis |
 | Licences | 106 dépendances contrôlées, aucune refusée |
 | `ruff check`, `ruff format --check` | propres |
 
-Les essais ignorés demandent un modèle ou un service absent de cette machine.
+Ignorés : quatre demandent un modèle ou un service absent de cette machine, deux refusent de tourner en administrateur.
 
 ## Anomalies trouvées et corrigées
 

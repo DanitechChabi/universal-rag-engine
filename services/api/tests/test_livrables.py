@@ -205,6 +205,14 @@ def test_execution_situe_l_erreur_dans_son_fichier():
     assert page.count("<script>(function(){var F=") == 1
 
 
+def test_avertissement_selon_ce_qui_s_execute():
+    page = preview(_m("Une page.\n\n- Ouvrir le fichier.\n- Regarder.\n\n```html\n<p>Bonjour</p>\n```"), "code")
+    script = preview(_m("Un script.\n\n```python\nprint(1)\n```"), "code")
+    assert page["executable"] and "ne l'a pas exécuté" not in page["avertissement"]
+    assert not script["executable"] and "ne l'a pas exécuté" in script["avertissement"]
+    assert page["explications"][1] == "Ouvrir le fichier · Regarder"
+
+
 def test_couleurs_choisies():
     colors = parse_colors("138,98,12:20,60,160;255,255,255:250,250,250")
     page = FORMATS["html"][0](_site(colors=colors)).decode()
