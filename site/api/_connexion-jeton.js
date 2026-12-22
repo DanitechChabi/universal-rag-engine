@@ -1,6 +1,6 @@
 // Échange de serveur à serveur (ADR-0096) : billet + secret de l'installation contre un jeton, ou jeton de
 // rafraîchissement contre un nouveau jeton d'accès. Rien n'est gardé ni écrit dans un journal.
-import { echanger, json, rafraichir } from "../_connexion.js";
+import { echanger, json, rafraichir } from "./_connexion.js";
 
 export async function POST(request) {
   const texte = await request.text();

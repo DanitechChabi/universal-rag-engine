@@ -1,6 +1,6 @@
 // Départ vers le fournisseur (ADR-0096). Un serveur inconnu est montré à la personne avant de partir : un
 // lien piégé ne peut pas envoyer ses courriels vers le Ragoria de quelqu'un d'autre sans qu'elle le voie.
-import { application, connu, cookieHotes, hotesConfirmes, lireDemande, ORIGINE, page, pageAccord, pageConfirmation, pageExpiree, SERVICES, versAdresse } from "../_connexion.js";
+import { application, connu, cookieHotes, hotesConfirmes, lireDemande, ORIGINE, page, pageAccord, pageConfirmation, pageExpiree, SERVICES, versAdresse } from "./_connexion.js";
 
 const indisponible = () =>
   page("Bientôt disponible", "<h1>Cette connexion n'est pas encore ouverte</h1><p>Revenez dans Ragoria : les autres services restent disponibles.</p>", 503);

@@ -31,10 +31,10 @@ globalThis.fetch = async (url, init = {}) => {
 
 process.env.BLOB_READ_WRITE_TOKEN = "jeton-blob-faux";
 const C = await import("../api/_connexion.js");
-const depart = await import("../api/connexion/depart.js");
-const retour = (await import("../api/connexion/retour.js")).GET;
-const jeton = (await import("../api/connexion/jeton.js")).POST;
-const liste = (await import("../api/connexion/index.js")).GET;
+// Une seule fonction pour les quatre adresses : tout passe par elle, comme en ligne.
+const relais = await import("../api/connexion/[etape].js");
+const depart = relais, retour = relais.GET, jeton = relais.POST;
+const liste = () => relais.GET(new Request("https://ragoria.vercel.app/api/connexion"));
 
 const SITE = "https://ragoria.vercel.app";
 const V = crypto.randomBytes(48).toString("base64url");
@@ -171,4 +171,21 @@ test("rafraîchissement : nouveau jeton rendu ; accord retiré distingué d'une 
 test("la clé du relais est tirée une seule fois et gardée dans l'espace privé", () => {
   assert.deepEqual([...blob.keys()], ["connexion/cle.json"]);
   assert.equal(Buffer.from(JSON.parse(blob.get("connexion/cle.json")).cle, "base64").length, 32);
+});
+
+test("adresses du relais : services, étape inconnue, mauvaise méthode", async () => {
+  const lire = (chemin, init) => relais[init?.method || "GET"](new Request(`${SITE}${chemin}`, init));
+  assert.equal((await lire("/api/connexion")).status, 200);
+  assert.equal((await lire("/api/connexion/services?etape=services")).status, 200);
+  assert.equal((await lire("/api/connexion/autre")).status, 404);
+  assert.equal((await lire("/api/connexion/constructor")).status, 404);
+  assert.equal((await lire("/api/connexion/retour", { method: "POST", body: "" })).status, 405);
+  assert.equal((await lire("/api/connexion/jeton")).status, 405);
+});
+
+test("le site garde douze fonctions au plus (limite de l'offre Vercel)", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const fichiers = await readdir(new URL("../api/", import.meta.url), { recursive: true });
+  const fonctions = fichiers.filter((f) => f.endsWith(".js") && !f.split("/").some((m) => m.startsWith("_")));
+  assert.ok(fonctions.length <= 12, `${fonctions.length} fonctions : ${fonctions.join(", ")}`);
 });

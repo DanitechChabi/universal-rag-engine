@@ -1,6 +1,6 @@
 // Retour du fournisseur (ADR-0096) : la personne repart vers son Ragoria avec un billet scellé de trois
 // minutes, inutilisable sans le secret gardé par cette installation. Aucun jeton n'est demandé ici.
-import { BILLET_S, desceller, pageExpiree, sceller, versAdresse } from "../_connexion.js";
+import { BILLET_S, desceller, pageExpiree, sceller, versAdresse } from "./_connexion.js";
 
 export async function GET(request) {
   try {

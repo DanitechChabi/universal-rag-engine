@@ -3,6 +3,10 @@
     {
       "source": "/demo",
       "destination": "/api/demo"
+    },
+    {
+      "source": "/api/connexion",
+      "destination": "/api/connexion/services"
     }
   ],
   "headers": [
