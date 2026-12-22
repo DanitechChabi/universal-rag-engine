@@ -1,13 +1,14 @@
 // Modes de réponse de l'assistant (§8.5, ADR-0058, ADR-0061) : partagés par l'assistant et l'éditeur d'agents.
 import type { ReactNode } from "react";
 import {
-  IconChat, IconClock, IconCode, IconCompare, IconDeep, IconHistory, IconLayers, IconPen, IconQuestion, IconSheet, IconSlides,
+  IconChat, IconClock, IconCode, IconCompare, IconDeep, IconHistory, IconLayers, IconPaper, IconPen, IconQuestion, IconSheet, IconSlides,
   IconSplit, IconTable, IconWebPage,
 } from "./icons";
 
 export const MODES = [
   "question",
   "discussion",
+  "papier",
   "approfondie",
   "synthese",
   "comparaison",
@@ -35,6 +36,7 @@ export type Task = Mode | "versions";
 export const MODE_ICONS: Record<Task, ReactNode> = {
   question: <IconQuestion />,
   discussion: <IconChat />,
+  papier: <IconPaper />,
   approfondie: <IconDeep />,
   synthese: <IconLayers />,
   comparaison: <IconCompare />,
@@ -50,6 +52,7 @@ export const MODE_ICONS: Record<Task, ReactNode> = {
 };
 export const isMode = (x: string | null | undefined): x is Mode =>
   !!x && ((MODES as readonly string[]).includes(x) || isProduction(x));
-/** Mode qu'un agent peut avoir par défaut (pas de production). */
-export const isAgentMode = (x: string | null | undefined): x is (typeof MODES)[number] =>
-  !!x && (MODES as readonly string[]).includes(x);
+/** Modes qu'un agent peut avoir par défaut : ni production, ni « Comprendre un papier » (il faut un papier). */
+export const AGENT_MODES = MODES.filter((m) => m !== "papier") as Exclude<(typeof MODES)[number], "papier">[];
+export const isAgentMode = (x: string | null | undefined): x is (typeof AGENT_MODES)[number] =>
+  !!x && (AGENT_MODES as readonly string[]).includes(x);

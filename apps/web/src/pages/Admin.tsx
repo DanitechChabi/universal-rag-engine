@@ -954,6 +954,7 @@ function RagSettings() {
         log_question_text: boolean;
         context_passages: number;
         reconstruction: boolean;
+        general_knowledge: boolean;
         installation: { context_passages: number; retrieval_candidates: number; rerank_candidates: number };
       }>("/admin/settings"),
   });
@@ -977,6 +978,7 @@ function RagSettings() {
           log_question_text: Boolean(f.get("log")),
           context_passages: Number(f.get("passages")),
           reconstruction: Boolean(f.get("reconstruction")),
+          general_knowledge: Boolean(f.get("general")),
         });
       }}
     >
@@ -999,6 +1001,12 @@ function RagSettings() {
         <Why {...m.why.reconstruction} />
       </label>
       <p className="small muted span-all">{m.ragReconstructionHelp}</p>
+      <label className="check span-all">
+        <input type="checkbox" name="general" defaultChecked={current.data.general_knowledge} />
+        {m.ragGeneral}
+        <Why {...m.why.general} />
+      </label>
+      <p className="small muted span-all">{m.ragGeneralHelp}</p>
       <p className="small muted span-all">{m.ragInstallation(i.retrieval_candidates, i.rerank_candidates)}</p>
       <div>
         <button className="btn btn-primary" type="submit" disabled={save.isPending}>

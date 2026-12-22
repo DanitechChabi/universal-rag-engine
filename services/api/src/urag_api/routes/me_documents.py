@@ -30,6 +30,7 @@ router = APIRouter(tags=["mes documents"])
 
 SETTING = "user_uploads"
 DEFAULTS = {"enabled": False, "max_documents": 5, "max_size_mb": 20}
+DESKTOP_DEFAULTS = {"enabled": True, "max_documents": 100, "max_size_mb": 50}
 MAX_DOCUMENTS, MAX_SIZE_MB = 100, 50
 _INTERDITS = re.compile(r'[\x00-\x1f\x7f/\\:*?"<>|]')
 
@@ -37,11 +38,12 @@ _INTERDITS = re.compile(r'[\x00-\x1f\x7f/\\:*?"<>|]')
 # ------------------------------------------------------------------ réglages
 
 
-def _settings(conn, org_id) -> dict:
+def _settings(conn, org_id, state: AppState) -> dict:
     value = conn.execute(
         text("SELECT value FROM settings WHERE org_id = :o AND key = :k"), {"o": org_id, "k": SETTING}
     ).scalar_one_or_none()
-    out = dict(DEFAULTS)
+    # Application de bureau : l'ordinateur est celui de la personne, rien n'en sort ; ouvert sans réglage.
+    out = dict(DESKTOP_DEFAULTS if state.settings.mode == "desktop" else DEFAULTS)
     if isinstance(value, dict):
         out.update({k: value[k] for k in DEFAULTS if k in value})
     out["available"] = uploads_dir() is not None  # dossier de dépôt fixé par l'installation
@@ -57,7 +59,7 @@ class UploadSettingsIn(BaseModel):
 @router.get("/admin/settings/uploads")
 def get_upload_settings(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
-        return _settings(conn, user.org_id)
+        return _settings(conn, user.org_id, state)
 
 
 @router.put("/admin/settings/uploads", status_code=204)
@@ -174,7 +176,7 @@ def _lock(conn, user_id) -> None:
 
 def _open_settings(state: AppState, user: CurrentUser) -> dict:
     with state.db.org(user.org_id) as conn:
-        s = _settings(conn, user.org_id)
+        s = _settings(conn, user.org_id, state)
     if not s["available"] or not s["enabled"]:
         raise problem(403, "uploads.disabled", "« Mes documents » n'est pas ouvert dans votre organisation")
     return s
@@ -186,7 +188,7 @@ def _open_settings(state: AppState, user: CurrentUser) -> dict:
 @router.get("/me/documents")
 def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     with state.db.org(user.org_id) as conn:
-        s = _settings(conn, user.org_id)
+        s = _settings(conn, user.org_id, state)
         mine = _mine(conn, user.user_id)
         known = {}
         # Renommage assisté de ses propres dépôts (ADR-0040) : règle par défaut de l'organisation.

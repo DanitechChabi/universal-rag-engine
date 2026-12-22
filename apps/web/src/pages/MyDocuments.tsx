@@ -6,6 +6,8 @@ import { androidBridge, nativeScanner, onAndroidEvent, takePendingScan } from ".
 import { useAuth, ORG_ADMIN } from "../auth";
 import { DesktopOnlyCard } from "../components/DesktopOnly";
 import { IconCamera, IconDrive, IconTrash, IconUpload } from "../components/icons";
+import { OpenUploads } from "../components/OpenUploads";
+import { UpcomingDeadlines } from "../components/PaperCard";
 import { ScanSheet } from "../components/ScanSheet";
 import { LoadError, Status } from "../components/ui";
 import { t } from "../i18n";
@@ -205,10 +207,11 @@ export function MyDocuments() {
       <h1>{m.title}</h1>
       {!d.enabled && d.used === 0 ? (
         <div className="card card-pad">
-          <p className="muted">{m.closed}</p>
+          <OpenUploads limits={d} />
         </div>
       ) : (
         <>
+          <UpcomingDeadlines limit={5} />
           <section className="card card-pad stack" aria-label={m.title}>
             <p className="muted">{m.intro}</p>
             {notice && (

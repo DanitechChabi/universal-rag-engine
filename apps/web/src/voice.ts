@@ -241,6 +241,20 @@ export function lecturePossible(): boolean {
   return nativeVoice() || (typeof window !== "undefined" && "speechSynthesis" in window);
 }
 
+/** Une voix française installée sur l'appareil ? Les autres enverraient le texte lu au service du navigateur. */
+export async function voixSurAppareil(): Promise<boolean> {
+  if (nativeVoice()) return true;
+  if (!lecturePossible()) return false;
+  const synthese = window.speechSynthesis;
+  if (!synthese.getVoices().length)
+    await new Promise<void>((resolve) => {
+      const fini = () => resolve(); // la liste des voix arrive après coup dans certains navigateurs
+      synthese.addEventListener("voiceschanged", fini, { once: true });
+      window.setTimeout(fini, 800);
+    });
+  return !!voixFrancaise()?.localService;
+}
+
 let interrompre: (() => void) | null = null;
 
 /** Lit le texte à voix haute ; la promesse se résout à la fin ou à l'interruption (lireStop). */

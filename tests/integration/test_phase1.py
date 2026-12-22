@@ -222,13 +222,28 @@ def test_07_conversation_d_autrui_introuvable(env):
     assert r.status_code == 404
 
 
-def test_08_sans_passage_autorise_pas_d_appel_au_modele(env):
+def test_08_sans_passage_autorise_aucun_extrait_ne_part(env):
+    """Rien d'autorisé : le modèle peut recevoir la question seule (réponse générale, ADR-0089), jamais un extrait.
+    Réglage coupé : il n'est même pas appelé."""
+    c, admin = env["client"], env["admin_a"]
+    env["adapter"].last_messages = None
+    done = sse_events(
+        c.post("/api/v1/chat", headers=env["carol"], json={"question": "Quel est le loyer mensuel ?"}).text
+    )[-1][1]
+    assert done["insufficient"] is True
+    sent = "\n".join(m.content for m in env["adapter"].last_messages or [])
+    assert "<<<EXTRAIT\n" not in sent and "450 000" not in sent
+
+    settings = c.get("/api/v1/admin/settings", headers=admin).json()
+    body = {k: settings[k] for k in ("log_question_text", "context_passages", "reconstruction")}
+    assert c.put("/api/v1/admin/settings", headers=admin, json={**body, "general_knowledge": False}).status_code == 204
     env["adapter"].last_messages = None
     events = sse_events(
         env["client"].post("/api/v1/chat", headers=env["carol"], json={"question": "Quel est le loyer mensuel ?"}).text
     )
     assert events[-1][1]["insufficient"] is True
     assert env["adapter"].last_messages is None  # aucun extrait : le modèle n'est même pas appelé
+    assert c.put("/api/v1/admin/settings", headers=admin, json={**body, "general_knowledge": True}).status_code == 204
 
 
 def test_09_document_piege_traite_comme_donnee(env):

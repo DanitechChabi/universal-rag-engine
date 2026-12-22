@@ -45,7 +45,8 @@ class DemoAdapter:
         return True
 
     def chat(self, model, messages, result):
-        from urag_core.rag import PLAN_PROMPT, REWRITE_PROMPT
+        from urag_core.papiers import PAPER_FORM
+        from urag_core.rag import GENERAL_MARK, PLAN_PROMPT, REWRITE_PROMPT
         from urag_core.renommage import SYSTEM_PROMPT as NAMING_PROMPT
         from urag_core.workflows import SUGGEST_PROMPT
 
@@ -78,10 +79,18 @@ class DemoAdapter:
             yield f"Quelle est la {noun} du {subject} ?"
             return
         blocks = re.findall(r"<<<EXTRAIT\n(.*?)\nEXTRAIT>>>", content, flags=re.S)
-        if not blocks:
+        asked = content.rsplit("QUESTION :", 1)[-1].lower()
+        if "capitale" in asked and GENERAL_MARK in messages[0].content:
+            # Question de culture générale, absente des documents (ADR-0089).
+            words = f"{GENERAL_MARK}\nEn général : la capitale du Bénin est Porto-Novo.".split(" ")
+        elif not blocks or "capitale" in asked:
             from urag_core.citations import INSUFFICIENT
 
             words = INSUFFICIENT.split(" ")
+        elif any(PAPER_FORM in m.content for m in messages):  # « Comprendre un papier » (ADR-0090)
+            parts = [x.strip() for x in re.split(r"(?<=[.!?])\s", " ".join(blocks[0].split())) if len(x.strip()) > 20]
+            todo = "\n".join(f"{i}. {x} [1]" for i, x in enumerate(parts[1:4], start=1))
+            words = f"### En bref\n{parts[0]} [1]\n\n### Ce que vous devez faire\n{todo}".split(" ")
         else:
             # Phrase la plus proche de la question, parmi tous les extraits (citée avec son numéro) ;
             # un intertitre court (« Article 3 - Durée. ») est rattaché à la phrase qui le suit.

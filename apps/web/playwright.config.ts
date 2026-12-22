@@ -7,8 +7,9 @@ import { defineConfig } from "@playwright/test";
 // à chaque lancement, écrits hors du dépôt.
 export const INFO = process.env.URAG_E2E_INFO ?? join(tmpdir(), `urag-e2e-${process.pid}.json`);
 process.env.URAG_E2E_INFO = INFO;
-const API_PORT = 8011;
-const WEB_PORT = 5181;
+// Ports réglables : plusieurs lots de parcours tournent côte à côte, chacun avec sa base.
+const API_PORT = Number(process.env.URAG_E2E_API_PORT ?? 8011);
+const WEB_PORT = Number(process.env.URAG_E2E_WEB_PORT ?? 5181);
 
 export default defineConfig({
   testDir: "tests/e2e",

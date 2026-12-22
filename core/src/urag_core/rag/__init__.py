@@ -10,21 +10,32 @@ from __future__ import annotations
 import copy
 import dataclasses
 import hashlib
+import itertools
 import json
 import logging
 import re
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 from sqlalchemy import text
 
-from ..ai import ChatMessage, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
+from ..ai import ChatMessage, ChatResult, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
 from ..audit import record
-from ..citations import INSUFFICIENT, Citation, build_context, neutralize, pages_label, sanitize, validate
+from ..citations import (
+    INSUFFICIENT,
+    Citation,
+    ValidatedAnswer,
+    build_context,
+    neutralize,
+    pages_label,
+    sanitize,
+    validate,
+)
 from ..extraction import detect_language
+from ..papiers import PAPER_FORM
 from ..permissions import AccessScope, late_check
 from ..productions import (
     CODE_RULE,
@@ -408,6 +419,83 @@ def guard_reconstructions(answer: str) -> str:
 def strip_reconstructions(answer: str) -> str:
     """Réglage désactivé : aucune reconstitution ne doit apparaître (le texte entre ⟦ ⟧ est retiré)."""
     return re.sub(r"\s*⟦[^⟦⟧]*⟧", "", answer)
+
+
+# Deuxième lecture (ADR-0089) : quand les premiers extraits ne suffisent pas, le serveur cherche plus large et
+# relit. Une question de connaissance générale reçoit alors une réponse générale, à part, jamais citée et jamais
+# présentée comme venant des documents. Réglage de l'organisation, actif par défaut.
+GENERAL_KEY = "rag.general_knowledge"
+SECOND_PASSAGES = 12
+WHOLE_DOCUMENT_CHARS = 14_000  # document joint lu en entier jusqu'à cette taille (environ 4 000 jetons)
+GENERAL_MARK = "[HORS DOCUMENTS]"
+_GENERAL_MARK = re.compile(r"^[\s*«\"]*\[?\s*HORS[ -]DOCUMENTS?\s*\]?[\s*»\".:]*", re.IGNORECASE)
+GENERAL_RULE = f"""
+
+Deuxième lecture : les extraits qui suivent ont été cherchés plus largement. S'ils répondent, réponds avec eux, \
+citations [n] comprises. S'ils ne répondent toujours pas, choisis selon la QUESTION :
+- elle porte sur un fait qu'un document seul peut donner (une personne, une entreprise, un dossier, un contrat, \
+un lieu ou un évènement précis) ou sur une information qui change (prix, horaires, résultats, actualité) : écris \
+exactement « {INSUFFICIENT} »
+- elle porte sur une connaissance générale (sens d'un mot, explication, méthode, conseil pratique courant) : écris \
+d'abord, seule sur la première ligne, la marque {GENERAL_MARK}, puis réponds avec tes connaissances générales, en \
+mots simples, sans aucun numéro [n]. Dis ce qui peut varier selon le pays ou l'organisation, et ce qu'il faut \
+vérifier avant d'agir. N'invente ni chiffre, ni article de loi, ni adresse."""
+
+
+def general_answer(generated: str) -> str | None:
+    """Réponse générale marquée par le modèle (deuxième lecture), sans sa marque ni renvoi [n] ; ``None`` sinon."""
+    m = _GENERAL_MARK.match(generated)
+    if m is None:
+        return None
+    body = re.sub(r"[ \t]+([.,])", r"\1", _REFS.sub("", sanitize(generated[m.end() :]))).strip()
+    return body if len(body) >= 20 and "ne permettent pas de répondre" not in body.lower() else None
+
+
+GENERAL_ANALYSIS = {"type": "generale"}  # messages.analysis d'une réponse de connaissance générale
+
+
+@dataclass(frozen=True)
+class SecondReading:
+    """Issue de la deuxième lecture : une réponse citée, ou une réponse générale (jamais citée)."""
+
+    result: ChatResult
+    validated: ValidatedAnswer | None  # None : cette lecture a refusé elle aussi
+    general: bool = False
+
+
+def merge_usage(first: ChatResult, second: ChatResult) -> ChatResult:
+    """Consommation des deux lectures réunies : la réponse affichée a coûté les deux appels."""
+    return dataclasses.replace(
+        second,
+        tokens_in=first.tokens_in + second.tokens_in,
+        tokens_out=first.tokens_out + second.tokens_out,
+        latency_ms=first.latency_ms + second.latency_ms,
+    )
+
+
+def hold_back(stream, *refusals: str, mark: str | None = None) -> Iterator[tuple[str, str]]:
+    """(morceau, texte à montrer) : le début reste retenu tant qu'il peut être un refus, pour ne jamais afficher
+    puis effacer « Les documents disponibles ne permettent pas… » quand une autre lecture suit. Un refus complet
+    reste retenu jusqu'au bout ; une ``mark`` l'est jusqu'à la fin de sa ligne."""
+    held, shown = "", False
+    for piece in stream:
+        if shown:
+            yield piece, piece
+            continue
+        held += piece
+        start = held.lstrip(' \n«"*[').lower()
+        wait = any(r.lower().startswith(start) or start.startswith(r.lower()) for r in refusals)
+        if mark is not None and not wait:
+            word = mark.strip("[]").lower()
+            line = start.split("\n")[0]
+            wait = word.startswith(start) or (
+                start.startswith(word) and "\n" not in start and len(line) < len(word) + 8
+            )
+        if wait:
+            yield piece, ""
+            continue
+        shown = True
+        yield piece, held
 
 
 REWRITE_PROMPT = """Tu reformules la dernière question d'un utilisateur pour une recherche dans des documents.
@@ -851,6 +939,8 @@ TASKS: dict[str, str] = {
     "versions": "Explique ce qui a changé entre la VERSION ANTÉRIEURE et la VERSION ACTUELLE du document : une "
     "phrase d'ensemble, puis les changements importants en liste à puces, au format « avant → maintenant », en "
     "citant l'extrait de chaque version. Ne mentionne aucun changement absent du RELEVÉ.",
+    # « Comprendre un papier » (ADR-0090) : courrier, facture, contrat expliqués en mots simples.
+    "papier": PAPER_FORM,
     # Productions (ADR-0086) : texte rédigé, classeur, présentation, page web, code.
     **PRODUCTIONS,
 }
@@ -1008,6 +1098,26 @@ _FOLLOW_UP = re.compile(
 )
 
 _REFS = re.compile(r"\s*\[\d+\]")  # références [n] retirées de l'historique transmis
+
+
+def citation_item(c: Citation, versions: int | None = None, tag: str | None = None) -> dict:
+    """Citation au format de l'interface."""
+    return {
+        "rank": c.rank,
+        "chunk_id": str(c.passage.chunk_id),
+        "document_id": str(c.passage.document_id),
+        "title": c.passage.title,
+        "source": c.passage.source_name,
+        "pages": pages_label(c.passage),
+        "excerpt": c.passage.text[:600],
+        "version": c.passage.source_version,
+        "inferred": c.inferred,
+        "warning": c.passage.warning,
+        "also_in": [{"document_id": str(d), "title": t} for d, t in c.passage.also_in],
+        "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
+        **({"versions": versions} if versions is not None else {}),
+        **({"version_tag": tag} if tag else {}),
+    }
 
 
 def with_warnings(answer: str, citations, insufficient: bool) -> str:
@@ -1462,15 +1572,30 @@ class RagOrchestrator:
         web: bool = False,
         agent: AgentProfile | None = None,
         base_version_id: uuid.UUID | None = None,
+        general: bool = True,
     ) -> Iterator[Event]:
         """Réponse en flux d'événements. Une question qui n'aboutit pas à « done » (erreur, coupure du
-        client) ne laisse rien derrière elle : ni question orpheline, ni conversation vide."""
+        client) ne laisse rien derrière elle : ni question orpheline, ni conversation vide.
+
+        ``general`` : réponse de connaissance générale permise quand les documents ne suffisent pas (ADR-0089),
+        si l'organisation ne l'a pas coupée ; refusée à l'API publique, dont les clients attendent des réponses
+        tirées des seuls documents."""
         view = copy.copy(self)  # propre à cette question : rien n'est partagé entre deux requêtes
         view._pending = {}
         finished = False
         try:
             for event in view._answer(
-                org_id, user_id, question, conversation_id, filters, model_id, task, web, agent, base_version_id
+                org_id,
+                user_id,
+                question,
+                conversation_id,
+                filters,
+                model_id,
+                task,
+                web,
+                agent,
+                base_version_id,
+                general,
             ):
                 if event.name == "done":
                     finished = True
@@ -1491,13 +1616,14 @@ class RagOrchestrator:
         web: bool = False,
         agent: AgentProfile | None = None,
         base_version_id: uuid.UUID | None = None,
+        general: bool = True,
     ) -> Iterator[Event]:
         if agent is not None:
             # Copie légère, propre à cette question : l'agent n'est jamais partagé entre deux requêtes.
             view = copy.copy(self)
             view._agent = agent
             yield from view._answer(
-                org_id, user_id, question, conversation_id, filters, model_id, task, web, None, base_version_id
+                org_id, user_id, question, conversation_id, filters, model_id, task, web, None, base_version_id, general
             )
             return
         question = question.strip()[:4000]
@@ -1521,6 +1647,10 @@ class RagOrchestrator:
         rework = conversation_id is not None and (
             (task is None and rework_request(question)) or (production and refers_to_previous(question))
         )
+        if rework and self._last_was_general(org_id, user_id, conversation_id):
+            # « Plus court », « en anglais » après une réponse générale : rien à relire, la conversation suffit.
+            yield from self._discuss(org_id, user_id, conversation_id, question, model_id, filters)
+            return
         # La reformulation n'appelle le modèle que pour une question de suite (voir standalone_question).
         if not rework and task != "versions" and conversation_id is not None and looks_like_follow_up(question):
             yield progress("reformulation")
@@ -1540,6 +1670,10 @@ class RagOrchestrator:
             yield Event("etape", {"phase": "plan", "questions": plan})
         # Démarche gardée avec la réponse (messages.analysis) ; une production y garde sa forme (fichier proposé).
         analysis: dict | None = {"type": "livrable", "forme": task} if production else None
+        if task == "papier" and attached:
+            # Le relevé (dates, sommes, signes d'arnaque) se relit avec les droits du lecteur : seul le document
+            # expliqué est gardé avec la réponse (ADR-0090).
+            analysis = {"type": "papier", "documents": [str(d) for d in filters.document_ids]}
         comparison: Comparison | None = None
         inventory = task is None and not attached and (inventory_request(question) or inventory_request(asked))
         catalogue: tuple[int, list[str]] | None = None
@@ -1646,15 +1780,32 @@ class RagOrchestrator:
                         )
                     )
                 else:
-                    found = self.retriever.search(
-                        conn, scope, asked, limit=n_passages * 2, candidates=self.candidates, filters=filters
+                    # Document joint assez court : lu en entier, comme une personne le ferait (ADR-0089).
+                    found = (
+                        self.retriever.whole(conn, scope, filters.document_ids, WHOLE_DOCUMENT_CHARS)
+                        if attached
+                        else []
                     )
+                    if found:
+                        n_passages = len(found)
+                    else:
+                        found = self.retriever.search(
+                            conn, scope, asked, limit=n_passages * 2, candidates=self.candidates, filters=filters
+                        )
                 # Passages contenant des consignes adressées à une IA : jamais envoyés au modèle.
                 suspicious = [p for p in found if p.suspicious]
                 passages = [p for p in found if not p.suspicious][:n_passages]
                 excluded_ids = [p.chunk_id for p in suspicious] + (comparison.excluded if comparison else [])
                 policy = load_policy(conn, org_id)
                 allow_external = external_allowed(conn, org_id, user_id)  # plafond de consommation dépassé : non
+                # Périmètre choisi (agent, espace) : la réponse doit en venir, jamais des connaissances générales.
+                general_ok = (
+                    general
+                    and not task
+                    and previous is None
+                    and not (filters and filters.source_ids)
+                    and bool(org_setting(conn, org_id, GENERAL_KEY, True))
+                )
                 # Recherche web (ADR-0056) : demandée, autorisée par l'organisation et par sa politique d'IA
                 # (question envoyée hors de l'installation), hors analyse, pièce jointe ou reprise.
                 web_ok = (
@@ -1778,6 +1929,15 @@ class RagOrchestrator:
                 },
             )
             yield Event("sources", {"candidates": 0})
+            if general_ok:
+                second = yield from self._second_reading(
+                    org_id, user_id, question, asked, [], [], filters, policy, model_id, allow_external, True, style
+                )
+                if second is not None and second.general:
+                    yield from self._finish_general(
+                        org_id, user_id, conversation_id, message_id, second, len(excluded_ids)
+                    )
+                    return
             yield Event("token", {"text": INSUFFICIENT})
             yield from self._finish(
                 org_id,
@@ -1846,9 +2006,11 @@ class RagOrchestrator:
             yield Event("error", {"code": "ai.policy", "detail": str(e)})
             return
         chunks: list[str] = []
+        displayed = False
+        # Refus possible d'une question simple : relecture plus large (ADR-0089), sauf si le web prend la suite.
+        second_ok = task is None and previous is None and not catalogue and not web_fallback
         try:
             first = next(stream)
-            chunks.append(first)
             model = result.model
             yield Event(
                 "meta",
@@ -1863,10 +2025,13 @@ class RagOrchestrator:
                 },
             )
             yield Event("sources", {"candidates": len(passages)})
-            yield Event("token", {"text": first})
-            for piece in stream:
+            # Une deuxième lecture suit un refus : ce refus n'est montré qu'après elle, si elle échoue aussi.
+            pieces = itertools.chain([first], stream)
+            for piece, shown in hold_back(pieces, INSUFFICIENT) if second_ok else ((x, x) for x in pieces):
                 chunks.append(piece)
-                yield Event("token", {"text": piece})
+                if shown:
+                    displayed = True
+                    yield Event("token", {"text": shown})
         except (ProviderError, StopIteration) as e:
             yield Event("error", unavailable(e))
             return
@@ -1885,6 +2050,35 @@ class RagOrchestrator:
                 org_id, user_id, conversation_id, message_id, question, asked, policy, model_id, None, len(excluded_ids)
             )
             return
+        if validated.insufficient and second_ok:
+            spare = [p for p in found if not p.suspicious and p not in passages]
+            second = yield from self._second_reading(
+                org_id,
+                user_id,
+                question,
+                asked,
+                passages,
+                spare,
+                filters,
+                policy,
+                model_id,
+                allow_external,
+                general_ok,
+                style,
+                reconstruct,
+            )
+            if second is not None:
+                result = merge_usage(result, second.result)
+            if second is not None and second.general:
+                second = dataclasses.replace(second, result=result)
+                yield from self._finish_general(org_id, user_id, conversation_id, message_id, second, len(excluded_ids))
+                return
+            if second is not None and second.validated is not None:
+                validated = second.validated
+            else:
+                yield Event("token", {"text": validated.text})
+        elif second_ok and not displayed:
+            yield Event("token", {"text": validated.text})  # réponse retenue jusqu'au bout, finalement sourcée
         answer = with_warnings(validated.text, validated.citations, validated.insufficient)
         with self.db.org(org_id) as conn:
             counts = version_counts(conn, [c.passage.document_id for c in validated.citations])
@@ -1892,26 +2086,11 @@ class RagOrchestrator:
             "citations",
             {
                 "items": [
-                    {
-                        "rank": c.rank,
-                        "chunk_id": str(c.passage.chunk_id),
-                        "document_id": str(c.passage.document_id),
-                        "title": c.passage.title,
-                        "source": c.passage.source_name,
-                        "pages": pages_label(c.passage),
-                        "excerpt": c.passage.text[:600],
-                        "version": c.passage.source_version,
-                        "inferred": c.inferred,
-                        "warning": c.passage.warning,
-                        "also_in": [{"document_id": str(d), "title": t} for d, t in c.passage.also_in],
-                        "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
-                        "versions": counts.get(c.passage.document_id, 1),
-                        **(
-                            {"version_tag": version_tag(comparison, c.passage.version_id)}
-                            if comparison is not None
-                            else {}
-                        ),
-                    }
+                    citation_item(
+                        c,
+                        counts.get(c.passage.document_id, 1),
+                        version_tag(comparison, c.passage.version_id) if comparison is not None else None,
+                    )
                     for c in validated.citations
                 ]
             },
@@ -1929,6 +2108,124 @@ class RagOrchestrator:
             len(excluded_ids),
             extra={"documents_non_lus": self._unread(org_id, user_id)} if validated.insufficient else None,
             analysis=analysis,
+        )
+
+    def _last_was_general(self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
+        with self.db.org(org_id) as conn:
+            kind = conn.execute(
+                text("""SELECT m.analysis->>'type' FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                        WHERE m.conversation_id = :c AND c.user_id = :u AND c.deleted_at IS NULL
+                          AND m.role = 'assistant' ORDER BY m.created_at DESC, m.id DESC LIMIT 1"""),
+                {"c": conversation_id, "u": user_id},
+            ).scalar_one_or_none()
+        return kind == GENERAL_ANALYSIS["type"]
+
+    def _second_reading(
+        self,
+        org_id,
+        user_id,
+        question,
+        asked,
+        read: list[Passage],
+        spare: list[Passage],
+        filters,
+        policy,
+        model_id,
+        allow_external,
+        general: bool,
+        style: str | None = None,
+        reconstruct: bool = True,
+    ) -> Generator[Event, None, SecondReading | None]:
+        """Relit plus largement quand la première lecture n'a pas suffi (ADR-0089).
+
+        Au plus une fois : les voisins des meilleurs passages, les candidats non lus, puis une recherche sur la
+        question telle qu'elle a été posée. ``None`` ou lecture refusée : le refus déjà établi reste la réponse.
+        Une panne de cette relecture n'est jamais une erreur affichée."""
+        yield progress("relecture")
+        passages: list[Passage] = []
+        if read:
+            try:
+                with self.retriever.admit(), self.db.org(org_id) as conn:
+                    scope = AccessScope.for_user(conn, org_id, user_id)
+                    near = self.retriever.around(conn, scope, read[:3])
+                    wide = self.retriever.search(
+                        conn, scope, question, limit=SECOND_PASSAGES, candidates=self.candidates * 2, filters=filters
+                    )
+            except SearchBusy:
+                return None
+            unique = {p.chunk_id: p for p in [*near, *spare, *wide] if not p.suspicious}
+            passages = list(unique.values())[:SECOND_PASSAGES]
+            known = {p.chunk_id for p in read}
+            if not general and all(p.chunk_id in known for p in passages):
+                return None  # rien de neuf à lire : inutile de reposer la même question
+        elif not general:
+            return None
+        messages = [
+            ChatMessage(
+                "system",
+                SYSTEM_PROMPT
+                + (RECONSTRUCTION_RULE if reconstruct else "")
+                + (GENERAL_RULE if general else "")
+                + agent_rules(self._agent),
+            ),
+            ChatMessage(
+                "user",
+                f"EXTRAITS :\n\n{build_context(passages) if passages else '(aucun)'}\n\nQUESTION : {asked}\n\n"
+                + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else "")
+                + f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
+            ),
+        ]
+        if self.trace is not None:
+            self.trace(question, passages, messages)
+        kinds = {DataKind.QUESTION, DataKind.DOCUMENTS} if passages else {DataKind.QUESTION}
+        chunks: list[str] = []
+        try:
+            result, stream = self._router_for(org_id, user_id).chat(
+                policy, kinds, messages, requested=model_id, allow_external=allow_external
+            )
+            # Une réponse générale se reconnaît à sa première ligne : l'écran l'annonce avant de l'écrire.
+            announced = False
+            for piece, shown in hold_back(stream, INSUFFICIENT, mark=GENERAL_MARK):
+                chunks.append(piece)
+                if not shown:
+                    continue
+                if not announced and (mark := _GENERAL_MARK.match(shown)):
+                    yield Event("generale", {})
+                    shown = shown[mark.end() :]
+                announced = True
+                if shown:
+                    yield Event("token", {"text": shown})
+        except (PolicyError, ProviderError) as e:
+            logger.info("deuxième lecture abandonnée : %s", type(e).__name__)
+            return None
+        generated = "".join(chunks)
+        if general and (body := general_answer(generated)):
+            return SecondReading(result, ValidatedAnswer(body, [], 0, True), general=True)
+        generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
+        validated = validate(_GENERAL_MARK.sub("", generated), passages)
+        # Sans document cité, une réponse de cette lecture n'est ni sourcée ni annoncée comme générale : refusée.
+        refused = validated.insufficient or not validated.citations
+        return SecondReading(result, None if refused else validated)
+
+    def _finish_general(
+        self, org_id, user_id, conversation_id, message_id, second: SecondReading, excluded: int
+    ) -> Iterator[Event]:
+        """Réponse de connaissance générale : aucune citation, enregistrée comme « documents insuffisants »
+        (les statistiques et la suite de la conversation savent que les documents n'ont pas répondu)."""
+        yield Event("citations", {"items": []})
+        yield from self._finish(
+            org_id,
+            user_id,
+            conversation_id,
+            message_id,
+            second.validated.text,
+            [],
+            second.result,
+            0,
+            True,
+            excluded,
+            extra={"generale": True, "documents_non_lus": self._unread(org_id, user_id)},
+            analysis=dict(GENERAL_ANALYSIS),
         )
 
     def _finish(
@@ -2369,25 +2666,7 @@ class RagOrchestrator:
         reply, citations, removed = discussion_citations(sanitize("".join(chunks).strip(), keep_code=True), used)
         yield Event(
             "citations",
-            {
-                "items": [
-                    {
-                        "rank": c.rank,
-                        "chunk_id": str(c.passage.chunk_id),
-                        "document_id": str(c.passage.document_id),
-                        "title": c.passage.title,
-                        "source": c.passage.source_name,
-                        "pages": pages_label(c.passage),
-                        "excerpt": c.passage.text[:600],
-                        "version": c.passage.source_version,
-                        "inferred": False,
-                        "warning": c.passage.warning,
-                        "also_in": [{"document_id": str(d), "title": t} for d, t in c.passage.also_in],
-                        "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
-                    }
-                    for c in citations
-                ]
-            },
+            {"items": [citation_item(c) for c in citations]},
         )
         yield from self._finish(
             org_id,

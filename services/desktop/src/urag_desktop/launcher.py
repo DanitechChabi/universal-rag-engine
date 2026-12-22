@@ -311,6 +311,8 @@ class Launcher:
         from urag_worker.main import build
 
         os.environ.setdefault("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(Path.home()))
+        # Fichiers joints et « Mes documents » (ADR-0038, ADR-0090) : gardés dans le profil, sur ce poste.
+        os.environ.setdefault("URAG_UPLOADS_DIR", str(self.data / "depots"))
         port = self.bind_port or free_port()
         settings = self.settings(s, port)
         box = SecretBox(bytes.fromhex(s.master_key))

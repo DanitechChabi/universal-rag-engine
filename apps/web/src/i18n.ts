@@ -183,12 +183,60 @@ export const t = {
     applied: (n: number) => `${n} fichier${n > 1 ? "s" : ""} renommé${n > 1 ? "s" : ""}.`,
     reverted: (n: number) => `${n} fichier${n > 1 ? "s" : ""} remis à leur ancien nom.`,
   },
+  // « Comprendre un papier » (ADR-0090).
+  papers: {
+    title: (name: string) => `Relevé de « ${name} »`,
+    kinds: {
+      paiement: "À payer",
+      reponse: "À répondre",
+      rendez_vous: "Rendez-vous",
+      expiration: "Expire",
+      resiliation: "Préavis",
+      autre: "À ne pas rater",
+    } as Record<string, string>,
+    deadlines: (n: number) => (n > 1 ? "Les dates à ne pas rater" : "La date à ne pas rater"),
+    amounts: "Les sommes dont il parle",
+    upcoming: "À ne pas rater",
+    estimated: "Date calculée à partir du délai écrit et de la date du papier : comptez plutôt à partir du jour où vous l'avez reçu.",
+    doubtful: "Ce papier ressemble à une arnaque : vérifiez avant de répondre. Presser les gens est leur méthode.",
+    remind: "Me le rappeler",
+    reminderSet: "Rappel noté dans vos tâches",
+    settled: "C'est réglé",
+    calendar: "Mettre dans mon agenda",
+    calm: "Aucun signe habituel d'arnaque repéré. Cela ne prouve pas que le papier est vrai : en cas de doute, appelez l'organisme à un numéro que vous connaissez déjà.",
+    alertTitle: { attention: "Prudence : ce papier ressemble à une arnaque connue", verifier: "Un point à vérifier avant d'agir" } as Record<string, string>,
+    alertFoot: "Ne payez rien et ne donnez aucun code avant d'avoir vérifié. Appelez l'organisme à un numéro trouvé ailleurs que sur ce papier, ou montrez-le à un proche.",
+    otherSign: "Passage inhabituel",
+    signs: {
+      code_secret: { title: "On vous demande un code ou un mot de passe", advice: "Aucune banque, aucun opérateur et aucune administration ne le demande jamais." },
+      gain: { title: "On vous annonce un gain ou un héritage", advice: "On ne gagne pas à un jeu auquel on n'a pas joué." },
+      frais_avance: { title: "Il faut payer des frais pour recevoir de l'argent", advice: "C'est le principe même de cette arnaque : les frais partis, l'argent n'arrive jamais." },
+      paiement_insolite: { title: "Le moyen de paiement ne laisse pas de trace", advice: "Transfert d'argent, coupon ou cryptomonnaie : impossible de récupérer la somme ensuite." },
+      silence: { title: "On vous demande de n'en parler à personne", advice: "C'est pour que personne ne puisse vous prévenir : parlez-en justement à un proche." },
+      menace: { title: "On vous presse avec une menace", advice: "Une vraie administration laisse un délai et un moyen de contester. Vérifiez avant d'agir." },
+      numero_mobile: { title: "On vous demande de payer sur un numéro mobile", advice: "Vérifiez que ce numéro est bien celui de l'organisme ou de la personne que vous connaissez." },
+      lien_masque: { title: "Le lien cache sa vraie adresse", advice: "Ne l'ouvrez pas : allez vous-même sur le site de l'organisme." },
+      adresse_gratuite: { title: "Un organisme officiel qui écrit depuis une boîte gratuite", advice: "Une administration ou une banque a sa propre adresse, pas une boîte Gmail ou Yahoo." },
+    } as Record<string, { title: string; advice: string }>,
+    unreadable: "Le texte de ce papier n'a pas pu être lu. Reprenez la photo bien à plat, à la lumière du jour, sans ombre ni reflet.",
+    foot: "Relevé fait par Ragoria sans intelligence artificielle, à partir des phrases du papier.",
+    // Mode « Comprendre un papier » de l'assistant.
+    ask: "Explique-moi ce papier",
+    add: "Montrez-moi le papier",
+    addHint: "Courrier, facture, contrat, convocation, ordonnance… Je vous dis ce qu'il veut, avant quand, et s'il faut s'en méfier. Vous seul le voyez.",
+    photo: "Prendre en photo",
+    file: "Choisir un fichier",
+    needed: "Ajoutez d'abord le papier",
+  },
   myDocuments: {
     renameIntro: (rule: string) =>
       `Ragoria peut proposer pour vos documents un nom conforme à la règle « ${rule} » de votre organisation. Rien n'est renommé sans votre autorisation, et vous pouvez annuler.`,
     title: "Mes documents",
     intro: "Déposez vos documents pour interroger l'assistant à leur sujet. Vous seul les voyez dans vos recherches.",
     closed: "Le dépôt de documents n'est pas ouvert dans votre organisation. Adressez-vous à votre administrateur.",
+    closedAdmin: "Pour ajouter vos propres papiers et documents, ouvrez d'abord le dépôt. Chacun ne voit que les siens.",
+    openAction: "Ouvrir le dépôt de documents",
+    openHint: (max: number, mb: number) => `Jusqu'à ${max} documents de ${mb} Mo par personne, réglable ensuite dans Administration.`,
     used: (used: number, max: number) => `${used} sur ${max} document${max > 1 ? "s" : ""}`,
     full: "Vous avez atteint le nombre maximum de documents. Supprimez-en un pour en déposer un autre.",
     choose: "Déposer un document",
@@ -345,6 +393,7 @@ export const t = {
     renaming: "Renommage",
     agents: "Agents",
     tasks: "Tâches",
+    manage: "Gestion",
     tasksBadge: (n: number, fresh: boolean) => `${n} tâche${n > 1 ? "s" : ""} à faire${fresh ? ", dont des nouvelles" : ""}`,
   },
   actions: {
@@ -735,6 +784,11 @@ export const t = {
     modes: {
       question: { label: "Question", hint: "Une réponse précise, tirée uniquement de vos documents et citée", placeholder: "Posez votre question…" },
       discussion: { label: "Discussion", hint: "Échangez librement : idées, rédaction, code… vos documents sont cités s'ils en parlent", placeholder: "Écrivez votre message…" },
+      papier: {
+        label: "Comprendre un papier",
+        hint: "Courrier, facture, contrat : ce qu'il veut, avant quand, et s'il faut s'en méfier",
+        placeholder: "Explique-moi ce papier",
+      },
       synthese: { label: "Synthèse", hint: "Les points essentiels d'un ou plusieurs documents", placeholder: "Posez votre question…" },
       comparaison: { label: "Comparer", hint: "Tableau des différences entre documents", placeholder: "Posez votre question…" },
       chronologie: { label: "Chronologie", hint: "Les dates et évènements dans l'ordre", placeholder: "Posez votre question…" },
@@ -777,6 +831,19 @@ export const t = {
         placeholder: "Quel code écrire, et à partir de quelles règles ?",
       },
     } as Record<string, { label: string; hint: string; placeholder: string }>,
+    // Accueil : quatre gestes en grand, le reste à la demande.
+    gestures: {
+      title: "Que voulez-vous faire ?",
+      papier: { label: "Comprendre un papier", hint: "Une photo, et vous savez ce qu'il veut et avant quand" },
+      redaction: { label: "Écrire une lettre", hint: "Demande, réclamation, relance : prête en Word" },
+      synthese: { label: "Résumer un document", hint: "L'essentiel d'un long texte en quelques lignes" },
+      discussion: { label: "Demander un conseil", hint: "Une idée, une explication, un calcul, un mot juste" },
+      more: "Voir tout ce que je sais faire",
+      less: "Voir moins",
+    } as { title: string; more: string; less: string } & Record<"papier" | "redaction" | "synthese" | "discussion", { label: string; hint: string }>,
+    listen: "Écouter la réponse",
+    listenStop: "Arrêter la lecture",
+    listenNoVoice: "Aucune voix française n'est installée sur cet appareil.",
     produceGroup: "Produire un fichier",
     // Aperçu dans l'application (ADR-0087).
     preview: {
@@ -841,6 +908,7 @@ export const t = {
     examples: {
       question: "Quel est le délai de préavis prévu par le contrat ?",
       discussion: "Aide-moi à rédiger un courriel de relance",
+      papier: "Explique-moi ce papier",
       synthese: "Fais la synthèse du rapport annuel",
       comparaison: "Compare les deux devis informatiques",
       chronologie: "Retrace la chronologie du dossier",
@@ -895,6 +963,7 @@ export const t = {
       comparaison: "Comparaison des versions",
       lecture: (n: number) => (n > 1 ? `Lecture de ${n} passages` : n === 1 ? "Lecture d'un passage" : "En pleine réflexion"),
       reflexion: "En pleine réflexion",
+      relecture: "Pas encore trouvé : je cherche plus largement",
       webLecture: "Lecture des pages web",
       redaction: "Rédaction de la réponse",
     },
@@ -912,6 +981,9 @@ export const t = {
       `${asked ? "Recherche sur le web" : "Vos documents ne suffisent pas : recherche sur le web"}${query ? ` : « ${query} »` : ""}`,
     discussionNote: "Discussion : réponse générale, elle ne vient pas de vos documents.",
     discussionNoteDocs: "Discussion : seuls les passages suivis d'un renvoi viennent de vos documents ; le reste est une réponse générale.",
+    // Réponse de connaissance générale (ADR-0089).
+    generalNote: "Vos documents n'en parlent pas. Voici ce que je sais en général, à vérifier avant d'agir.",
+    generalHelp: "La réponse est peut-être dans un document que je n'ai pas",
     webNote: "Réponse tirée du web : vos documents ne contenaient pas la réponse. Vérifiez les sources, elles ne viennent pas de votre organisation.",
     webUnavailable: "La recherche web n'a pas pu être faite (service momentanément indisponible).",
     webNothing: "La recherche web n'a rien trouvé d'utile.",
@@ -997,6 +1069,8 @@ export const t = {
     attachRestricted: "Document qui ne vous est plus accessible",
     attachTimeout: "La lecture du document prend trop de temps : réessayez plus tard depuis « Mes documents ».",
     attachWait: "Patientez : le document joint est en cours de lecture",
+    dropHere: "Déposez le document ici",
+    dropHint: "Je le lis, puis vous posez vos questions dessus. Vous seul le voyez.",
     removeAttachment: (name: string) => `Retirer ${name}`,
     editQuestion: "Modifier la question",
     confirmEditEarlier: (later: number) =>
@@ -1847,6 +1921,9 @@ export const t = {
     ragReconstruction: "Reconstituer le texte mal reconnu (scans, OCR)",
     ragReconstructionHelp:
       "L'assistant complète les mots illisibles d'après le contexte. Chaque reconstitution est soulignée en pointillés ; les chiffres, dates, montants, noms et références ne sont jamais devinés.",
+    ragGeneral: "Répondre avec les connaissances générales de l'IA quand les documents ne disent rien",
+    ragGeneralHelp:
+      "La réponse porte alors une étiquette bien visible et ne cite aucun document. Seule la question est envoyée au modèle ; l'API publique et les agents limités à des documents ne s'en servent jamais.",
     ragLogHelp:
       "Utile pour les contrôles ; le journal devient alors sensible (lecture réservée aux auditeurs et administrateurs). Les réponses et extraits n'y figurent jamais.",
     ragInstallation: (candidates: number, rerank: number) =>
@@ -1892,6 +1969,10 @@ export const t = {
       log: {
         on: "Le texte des questions est gardé dans le journal d'audit (utile pour enquêter, plus sensible).",
         off: "Le journal garde qui a interrogé et quand, sans le texte des questions.",
+      },
+      general: {
+        on: "Une question restée sans réponse dans les documents reçoit une réponse générale, étiquetée comme telle et à vérifier.",
+        off: "L'assistant répond seulement à partir des documents, ou dit qu'il ne trouve pas.",
       },
       reconstruction: {
         on: "L'assistant complète les mots illisibles d'après le contexte, soulignés en pointillés ; chiffres, dates, montants et noms ne sont jamais devinés.",

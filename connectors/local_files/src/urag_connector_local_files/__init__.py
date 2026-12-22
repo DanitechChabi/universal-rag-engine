@@ -266,7 +266,8 @@ __all__ = ["LocalFilesConnector", "is_ignored_name"]
 # ------------------------------------------------------------------ « Mes documents » (ADR-0038)
 
 UPLOADS_DIR_ENV = "URAG_UPLOADS_DIR"
-UPLOAD_EXTENSIONS = (".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv")
+# Photo d'un papier comprise (ADR-0090) : elle est lue par la reconnaissance de texte.
+UPLOAD_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv")
 
 
 def uploads_dir() -> Path | None:

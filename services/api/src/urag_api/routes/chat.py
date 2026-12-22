@@ -133,6 +133,8 @@ class ChatIn(BaseModel):
             "approfondie",
             "contradictions",
             "versions",
+            # « Comprendre un papier » (ADR-0090) : explication en mots simples du document joint.
+            "papier",
             # Productions (ADR-0086) : le fichier se télécharge ensuite (GET …/messages/{id}/fichier).
             "redaction",
             "tableur",

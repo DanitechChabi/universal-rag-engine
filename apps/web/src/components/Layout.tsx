@@ -19,10 +19,12 @@ import {
   IconAdmin,
   IconAudit,
   IconBot,
+  IconChevron,
   IconDashboard,
   IconDocuments,
   IconEdit,
   IconLogout,
+  IconManage,
   IconMenu,
   IconPlus,
   IconSearch,
@@ -36,6 +38,18 @@ import {
 
 const a = t.assistant;
 const COLLAPSE_KEY = "urag.sidebar";
+
+const MANAGE_KEY = "ragoria.menu-gestion";
+type NavItem = { to: string; label: string; icon: ReactNode; show: boolean; badge?: number; fresh?: boolean };
+
+/** Groupe « Gestion » : replié tant qu'on ne l'a pas ouvert soi-même. */
+function readManage(): boolean {
+  try {
+    return localStorage.getItem(MANAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type ConversationSummary = { id: string; title: string | null; updated_at: string; agent?: AgentChip | null };
 
@@ -96,7 +110,7 @@ export function Layout() {
   const desktopOnly = !!me?.demo && !can(...ORG_ADMIN);
   // Tâches (ADR-0062) : pastille du nombre de tâches qui m'attendent, point si certaines sont nouvelles.
   const taskSummary = useQuery({ ...summaryQuery, enabled: asks });
-  const links: { to: string; label: string; icon: ReactNode; show: boolean; badge?: number; fresh?: boolean }[] = [
+  const links: NavItem[] = [
     {
       to: "/taches",
       label: t.nav.tasks,
@@ -110,8 +124,12 @@ export function Layout() {
       to: "/mes-documents",
       label: t.nav.myDocuments,
       icon: <IconUpload />,
-      show: asks && !!uploads.data && (uploads.data.enabled || uploads.data.used > 0),
+      // L'administrateur le voit toujours : il peut ouvrir le dépôt depuis cette page.
+      show: asks && !!uploads.data && (uploads.data.enabled || uploads.data.used > 0 || (can(...ORG_ADMIN) && !me?.demo)),
     },
+  ].filter((l) => l.show);
+  // Tout ce qui sert à gérer l'installation, rangé à part : le menu de tous les jours reste court.
+  const managing: NavItem[] = [
     { to: "/tableau-de-bord", label: t.nav.dashboard, icon: <IconDashboard />, show: can(...DOC_ADMIN) },
     { to: "/connecteurs", label: t.nav.sources, icon: <IconSources />, show: can(...DOC_ADMIN) && !desktopOnly },
     { to: "/documents", label: t.nav.documents, icon: <IconDocuments />, show: can(...DOC_ADMIN) },
@@ -119,6 +137,19 @@ export function Layout() {
     { to: "/journal", label: t.nav.audit, icon: <IconAudit />, show: can(...AUDIT) },
     { to: "/administration", label: t.nav.admin, icon: <IconAdmin />, show: can(...ORG_ADMIN) },
   ].filter((l) => l.show);
+
+  const onManaged = managing.some((l) => location.pathname.startsWith(l.to));
+  const [manage, setManage] = useState(readManage);
+  const manageOpen = manage || onManaged || links.length === 0;
+  function toggleManage() {
+    const next = !manage;
+    setManage(next);
+    try {
+      localStorage.setItem(MANAGE_KEY, next ? "1" : "0");
+    } catch {
+      // préférence non retenue
+    }
+  }
 
   // Indexation visible partout ; le lien mène à la liste que l'utilisateur peut consulter.
   const indexing = useIndexing(asks);
@@ -172,6 +203,19 @@ export function Layout() {
     </div>
   );
 
+  const navLink = (l: NavItem) => (
+    <NavLink key={l.to} to={l.to} title={l.label} onClick={animer}>
+      {/* Enveloppe animée : la classe du lien est réécrite par le routeur à chaque navigation. */}
+      <i className="ico" data-icon={l.to.slice(1)}>{l.icon}</i>
+      <span>{l.label}</span>
+      {!!l.badge && (
+        <b className={`nav-badge ${l.fresh ? "is-fresh" : ""}`} aria-label={t.nav.tasksBadge(l.badge, !!l.fresh)}>
+          {l.badge > 99 ? "99+" : l.badge}
+        </b>
+      )}
+    </NavLink>
+  );
+
   return (
     <div className={`shell ${collapsed ? "collapsed" : ""} ${drawer ? "drawer" : ""}`}>
       <TopProgress />
@@ -210,20 +254,32 @@ export function Layout() {
           </button>
         )}
         <div className="sb-scroll">
-          {links.length > 0 && (
+          {links.length + managing.length > 0 && (
             <nav className="nav" aria-label="Navigation principale">
-              {links.map((l) => (
-                <NavLink key={l.to} to={l.to} title={l.label} onClick={animer}>
-                  {/* Enveloppe animée : la classe du lien est réécrite par le routeur à chaque navigation. */}
-                  <i className="ico" data-icon={l.to.slice(1)}>{l.icon}</i>
-                  <span>{l.label}</span>
-                  {!!l.badge && (
-                    <b className={`nav-badge ${l.fresh ? "is-fresh" : ""}`} aria-label={t.nav.tasksBadge(l.badge, !!l.fresh)}>
-                      {l.badge > 99 ? "99+" : l.badge}
-                    </b>
-                  )}
-                </NavLink>
-              ))}
+              {links.map(navLink)}
+              {managing.length > 0 && links.length > 0 && (
+                <button
+                  type="button"
+                  className="nav-group"
+                  aria-expanded={manageOpen}
+                  aria-controls="nav-gestion"
+                  title={t.nav.manage}
+                  onClick={toggleManage}
+                >
+                  <i className="ico">
+                    <IconManage />
+                  </i>
+                  <span>{t.nav.manage}</span>
+                  <i className="nav-chevron" aria-hidden>
+                    <IconChevron />
+                  </i>
+                </button>
+              )}
+              {managing.length > 0 && manageOpen && (
+                <div id="nav-gestion" className={links.length ? "nav-sub" : "nav"}>
+                  {managing.map(navLink)}
+                </div>
+              )}
             </nav>
           )}
           {desktopOnly && <DesktopOnlyNav />}

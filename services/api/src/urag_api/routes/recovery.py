@@ -331,11 +331,12 @@ class RagSettingsIn(BaseModel):
     log_question_text: bool  # Q5 : texte des questions dans l'audit (oui par défaut)
     context_passages: int = Field(ge=2, le=12)  # extraits transmis au modèle
     reconstruction: bool = True  # ADR-0046 : texte mal reconnu reconstitué, signalé
+    general_knowledge: bool | None = None  # ADR-0089 : réponse générale, signalée, si les documents se taisent
 
 
 @router.get("/admin/settings")
 def get_settings_rag(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)):
-    from urag_core.rag import org_setting
+    from urag_core.rag import GENERAL_KEY, org_setting
 
     with state.db.org(user.org_id) as conn:
         return {
@@ -344,6 +345,7 @@ def get_settings_rag(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: Ap
                 org_setting(conn, user.org_id, "rag.context_passages", state.settings.context_passages)
             ),
             "reconstruction": bool(org_setting(conn, user.org_id, "rag.reconstruction", True)),
+            "general_knowledge": bool(org_setting(conn, user.org_id, GENERAL_KEY, True)),
             "installation": {
                 "context_passages": state.settings.context_passages,
                 "retrieval_candidates": state.settings.retrieval_candidates,
@@ -356,12 +358,17 @@ def get_settings_rag(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: Ap
 def set_settings_rag(
     body: RagSettingsIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
 ):
+    from urag_core.rag import GENERAL_KEY
+
     with state.db.org(user.org_id) as conn:
         for key, value in (
             ("audit.log_question_text", body.log_question_text),
             ("rag.context_passages", body.context_passages),
             ("rag.reconstruction", body.reconstruction),
+            (GENERAL_KEY, body.general_knowledge),
         ):
+            if value is None:
+                continue  # réglage inconnu de l'appelant (ancien écran) : laissé tel quel
             conn.execute(
                 text("""INSERT INTO settings (org_id, key, value, updated_by) VALUES (:o, :k, CAST(:v AS jsonb), :u)
                         ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(),

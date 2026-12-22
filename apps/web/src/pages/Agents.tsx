@@ -24,7 +24,7 @@ import {
 import { useAuth } from "../auth";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { AGENT_ICONS, IconFolder, IconGlobe, IconLock, IconPlus, IconSparkle, IconTrash, IconX, SPACE_ICONS } from "../components/icons";
-import { MODES, MODE_ICONS, isAgentMode } from "../components/modes";
+import { AGENT_MODES, MODE_ICONS, isAgentMode } from "../components/modes";
 import { t } from "../i18n";
 
 const g = t.agents;
@@ -469,7 +469,7 @@ function AgentEditor({
             <div className="field">
               <span id="agent-mode-label">{g.defaultMode}</span>
               <div className="agent-modes" role="radiogroup" aria-labelledby="agent-mode-label">
-                {MODES.map((m) => (
+                {AGENT_MODES.map((m) => (
                   <label key={m} className="agent-mode-choice" title={a.modes[m]!.hint}>
                     <input type="radio" name="agent-mode" value={m} checked={draft.default_task === m} onChange={() => set("default_task", m)} />
                     {MODE_ICONS[m]}

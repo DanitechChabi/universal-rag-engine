@@ -13,7 +13,7 @@ import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, typ
 import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Analysis, type Citation, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
 import { suggestions, type SuggestedDoc } from "../suggestions";
-import { ecouter, ecouterNatif, lire, lireStop, micPossible, transcrire, type Arret, type Disponibilite } from "../voice";
+import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
 import {
   IconAlert,
   IconBot,
@@ -46,7 +46,13 @@ import {
   IconX,
   IconDeep,
   IconHistory,
+  IconCamera,
+  IconListen,
+  IconUpload,
 } from "../components/icons";
+import { PaperAlert, PaperCard, UpcomingDeadlines } from "../components/PaperCard";
+import { ScanSheet } from "../components/ScanSheet";
+import { OpenUploads } from "../components/OpenUploads";
 import { GettingStarted } from "../components/GettingStarted";
 import { Tour, tourSeen } from "../components/Tour";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
@@ -56,12 +62,15 @@ import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
 import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
-import { isAndroidApp, nativeVoice } from "../android";
+import { androidBridge, isAndroidApp, nativeScanner, nativeVoice, onAndroidEvent, takePendingScan } from "../android";
 import { shareText } from "../pwa";
 
 // Feuille de partage du système : téléphones et tablettes (ADR-0048).
 const canShare =
   isAndroidApp() || (typeof navigator !== "undefined" && "share" in navigator && (window.matchMedia?.("(pointer: coarse)").matches ?? false));
+
+// « Prendre en photo » : seulement là où un appareil photo se tient dans la main (pas sur un ordinateur de bureau).
+const canPhotograph = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
 
 type Turn = {
   key: string;
@@ -102,6 +111,10 @@ type Turn = {
   progress?: ProgressStep;
   // Production (ADR-0086) : forme reconnue par le serveur, fichiers proposés sous la réponse.
   livrable?: Production;
+  // Réponse de connaissance générale, les documents n'en parlant pas (ADR-0089).
+  general?: boolean;
+  // « Comprendre un papier » (ADR-0090) : papiers dont le relevé s'affiche avec l'explication.
+  papers?: string[];
 };
 
 type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
@@ -111,6 +124,8 @@ function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
   if (!analysis) return {};
   if (analysis.type === "versions") return { task: "versions", versions: analysis };
   if (analysis.type === "livrable") return isProduction(analysis.forme) ? { task: analysis.forme, livrable: analysis.forme } : {};
+  if (analysis.type === "generale") return { general: true };
+  if (analysis.type === "papier") return { task: "papier", papers: analysis.documents };
   const searches = analysis.questions.map((q) => ({ ...q, done: true }));
   return { task: "approfondie", deep: { plan: searches.slice(1).map((q) => q.question), searches, writing: true } };
 }
@@ -433,6 +448,7 @@ export function Assistant() {
     e?.preventDefault();
     const text = (dictee ?? question).trim();
     if (!text || (streaming && dictee === undefined) || (attachBusy && !forcedDocs)) return null;
+    if (dictee === undefined && needsPaper) return null; // rien à expliquer sans papier
     const key = crypto.randomUUID();
     const task = forcedTask !== undefined ? forcedTask : mode === "question" ? null : mode;
     let final: string | null = null;
@@ -458,9 +474,13 @@ export function Assistant() {
         candidates: null,
         task,
         ...(task === "approfondie" ? { deep: { plan: null, searches: [] } } : {}),
+        // Le relevé du papier ne dépend pas de l'IA : il s'affiche sans attendre l'explication.
+        ...(task === "papier" ? { papers: joined.map((x) => x.documentId!) } : {}),
       },
     ]);
     setSelected(null);
+    // Le papier expliqué reste joint ; la suite (« et si je ne paie pas ? ») est une question ordinaire.
+    if (task === "papier" && mode === "papier") setMode("question");
     const controller = new AbortController();
     abortRef.current = controller;
     try {
@@ -526,6 +546,9 @@ export function Assistant() {
             case "versions":
               patch(key, { versions: ev.data });
               break;
+            case "generale":
+              patch(key, { general: true, content: "", citations: [] });
+              break;
             case "progression":
               patch(key, { progress: ev.data });
               break;
@@ -550,11 +573,12 @@ export function Assistant() {
               break;
             case "done":
               if (ev.data.quota_ia) queryClient.setQueryData(["chat-quota"], { quota: ev.data.quota_ia });
-              final = ev.data.insufficient ? a.insufficientTitle : ev.data.answer;
+              final = ev.data.insufficient && !ev.data.generale ? a.insufficientTitle : ev.data.answer;
               // Texte validé par le serveur : citations vérifiées, liens et images retirés.
               patch(key, {
                 content: ev.data.answer,
                 insufficient: ev.data.insufficient,
+                general: !!ev.data.generale,
                 unread: ev.data.documents_non_lus ?? 0,
                 incomplete: !!ev.data.reponse_incomplete,
                 webPhase: undefined,
@@ -826,8 +850,39 @@ export function Assistant() {
     setAttachments((all) => all.map((x) => (x.name === name ? { ...x, ...change } : x)));
   }
 
+  // « Comprendre un papier » : le papier ajouté est expliqué dès qu'il est lu, sans rien taper. Un appareil
+  // photo : celui du scanner de l'application Android s'il existe, sinon celui de la page (plusieurs pages).
+  const [scanning, setScanning] = useState(false);
+  const paperWaiting = useRef(false);
+  const scanWaiting = useRef(false);
+  function photograph() {
+    if (nativeScanner()) {
+      scanWaiting.current = true;
+      androidBridge()?.scan?.();
+    } else setScanning(true);
+  }
+  const attachRef = useRef(attach);
+  attachRef.current = attach;
+  useEffect(
+    () =>
+      onAndroidEvent((e) => {
+        if (e.type !== "scan" || !scanWaiting.current) return;
+        scanWaiting.current = false;
+        if (e.event === "done") void takePendingScan().then((scan) => attachRef.current(scan?.file), () => setRewindError(t.myDocuments.scanLost));
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (mode !== "papier" || !paperWaiting.current || !attachments.length || streaming) return;
+    if (attachments.some((x) => x.status !== "ready")) return;
+    paperWaiting.current = false;
+    void ask(undefined, question.trim() || t.papers.ask, "papier");
+    setQuestion("");
+  }, [attachments, mode, streaming]);
+
   async function attach(file: File | undefined) {
     if (!file || !uploads.data) return;
+    if (mode === "papier") paperWaiting.current = true;
     if (attachments.length >= MAX_ATTACHMENTS) return;
     let name = file.name;
     if (attachments.some((x) => x.name === name)) return;
@@ -891,7 +946,7 @@ export function Assistant() {
 
   function chooseMode(m: Mode, example = false) {
     setMode(m);
-    if (example && !question.trim()) setQuestion(a.examples[m]);
+    if (example && m !== "papier" && !question.trim()) setQuestion(a.examples[m]);
     inputRef.current?.focus();
   }
 
@@ -904,24 +959,35 @@ export function Assistant() {
     return () => window.clearTimeout(timer);
   }, [firstVisit]);
 
+  const needsPaper = mode === "papier" && attachments.length === 0;
+  const paperPanel = needsPaper && uploads.data && (
+    <section className="paper-add" aria-label={t.papers.add}>
+      <h2>{t.papers.add}</h2>
+      <p className="small">{t.papers.addHint}</p>
+      {canAttach ? (
+        <div className="upload-actions">
+          {(isAndroidApp() || canPhotograph) && (
+            <button type="button" className="btn btn-primary" onClick={photograph}>
+              <IconCamera /> {t.papers.photo}
+            </button>
+          )}
+          <button type="button" className={`btn ${isAndroidApp() || canPhotograph ? "" : "btn-primary"}`} onClick={() => fileRef.current?.click()}>
+            <IconUpload /> {t.papers.file}
+          </button>
+        </div>
+      ) : (
+        <OpenUploads limits={uploads.data} />
+      )}
+    </section>
+  );
+
   const composer = (
     <form
       className="composer"
       onSubmit={ask}
-      onDragOver={(e) => {
-        if (!canAttach || !e.dataTransfer.types.includes("Files")) return;
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        if (!canAttach) return;
-        e.preventDefault();
-        setDragging(false);
-        Array.from(e.dataTransfer.files).forEach((f) => void attach(f));
-      }}
     >
-      <div className={`composer-box ${dragging ? "dragging" : ""}`}>
+      {paperPanel}
+      <div className="composer-box">
         {attachments.length > 0 && (
           <ul className="attachments" aria-label={a.attachments}>
             {attachments.map((x) => (
@@ -950,7 +1016,7 @@ export function Assistant() {
           ref={inputRef}
           rows={1}
           maxLength={4000}
-          placeholder={mode === "question" ? a.placeholder : `${a.modes[mode].label} — ${a.examples[mode]}`}
+          placeholder={mode === "question" ? a.placeholder : mode === "papier" ? t.papers.ask : `${a.modes[mode].label} — ${a.examples[mode]}`}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={onKey}
@@ -1047,7 +1113,7 @@ export function Assistant() {
               <IconStop />
             </button>
           ) : (
-            <button className="send-btn" type="submit" disabled={!question.trim() || attachBusy} aria-label={a.send} title={attachBusy ? a.attachWait : a.send}>
+            <button className="send-btn" type="submit" disabled={!question.trim() || attachBusy || needsPaper} aria-label={a.send} title={needsPaper ? t.papers.needed : attachBusy ? a.attachWait : a.send}>
               <IconSend />
             </button>
           )}
@@ -1082,7 +1148,33 @@ export function Assistant() {
   );
 
   return (
-    <div className={`assistant ${current ? "with-sources" : ""}`}>
+    <div
+      className={`assistant ${current ? "with-sources" : ""}`}
+      // Un fichier se dépose n'importe où sur la page, pas seulement dans la zone de saisie.
+      onDragOver={(e) => {
+        if (!uploads.data || !e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
+      onDrop={(e) => {
+        if (!uploads.data || !e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDragging(false);
+        // Dépôt fermé : le panneau dit comment l'ouvrir, ou à qui s'adresser.
+        if (canAttach) Array.from(e.dataTransfer.files).forEach((f) => void attach(f));
+        else setMode("papier");
+      }}
+    >
+      {dragging && (
+        <div className="drop-over" aria-hidden>
+          <span>
+            <IconUpload />
+            <strong>{a.dropHere}</strong>
+            <span>{a.dropHint}</span>
+          </span>
+        </div>
+      )}
       <Tour open={touring} onClose={() => setTouring(false)} onAsk={(q) => void ask(undefined, q)} />
       <section className="thread" aria-label={a.conversation}>
         {empty ? (
@@ -1133,6 +1225,8 @@ export function Assistant() {
                 ))}
               </div>
             )}
+            {!pickedAgent && <Gestures mode={mode} onPick={(m) => chooseMode(m)} />}
+            {!pickedAgent && <UpcomingDeadlines />}
             {!pickedAgent && <GettingStarted onAsk={() => inputRef.current?.focus()} />}
             {!pickedAgent && (
               <p className="welcome-tour">
@@ -1141,15 +1235,12 @@ export function Assistant() {
                 </button>
               </p>
             )}
-            {!pickedAgent?.starters.length && (
-            <div className="starters">
-              {([...MODES.slice(1), ...PRODUCTIONS] as Mode[]).map((m) => (
-                <button key={m} type="button" className="starter" aria-pressed={mode === m} title={a.modes[m].hint} onClick={() => chooseMode(m, true)}>
-                  {MODE_ICONS[m]}
-                  {a.modes[m].label}
-                </button>
-              ))}
-            </div>
+            {pickedAgent && !pickedAgent.starters.length && <Starters mode={mode} onPick={(m) => chooseMode(m, true)} />}
+            {!pickedAgent && (
+              <details className="all-modes">
+                <summary>{a.gestures.more}</summary>
+                <Starters mode={mode} onPick={(m) => chooseMode(m, true)} />
+              </details>
             )}
             <div className="trust">
               {[IconAnchor, IconLock, IconShield].map((Icon, i) => (
@@ -1268,11 +1359,56 @@ export function Assistant() {
         />
       )}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
+      {scanning && uploads.data && (
+        <div className="scan-over" role="dialog" aria-modal="true" aria-label={t.papers.photo}>
+          <ScanSheet
+            maxSizeMb={uploads.data.max_size_mb}
+            onSend={async (file) => {
+              void attach(file);
+              return true;
+            }}
+            onClose={() => setScanning(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-/** « Pour aller plus loin » : analyses des documents que la réponse vient de citer (voir suggestions.ts). */
+const GESTURES = ["papier", "redaction", "synthese", "discussion"] as const;
+
+/** Accueil : les quatre gestes les plus utiles, en grand et en mots de tous les jours. */
+function Gestures({ mode, onPick }: { mode: Mode; onPick: (m: Mode) => void }) {
+  return (
+    <section className="gestures" aria-label={a.gestures.title}>
+      {GESTURES.map((m) => (
+        <button key={m} type="button" className={`gesture gesture-${m}`} aria-pressed={mode === m} onClick={() => onPick(mode === m ? "question" : m)}>
+          <span className="gesture-ico" aria-hidden>
+            {MODE_ICONS[m]}
+          </span>
+          <span className="gesture-text">
+            <strong>{a.gestures[m].label}</strong>
+            <span>{a.gestures[m].hint}</span>
+          </span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+function Starters({ mode, onPick }: { mode: Mode; onPick: (m: Mode) => void }) {
+  return (
+    <div className="starters">
+      {([...MODES.slice(1), ...PRODUCTIONS] as Mode[]).map((m) => (
+        <button key={m} type="button" className="starter" aria-pressed={mode === m} title={a.modes[m].hint} onClick={() => onPick(m)}>
+          {MODE_ICONS[m]}
+          {a.modes[m].label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * « Que faire ? » sous une réponse que les documents ne permettent pas de donner : des gestes concrets,
  * selon ce que la recherche a trouvé et le rôle de la personne. Ne dit jamais qu'un document existe
@@ -1311,6 +1447,7 @@ function InsufficientHelp({ candidates }: { candidates: number | null }) {
   );
 }
 
+/** « Pour aller plus loin » : analyses des documents que la réponse vient de citer (voir suggestions.ts). */
 function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof suggestions>[number]) => void }) {
   if (turn.status !== "done" || turn.insufficient) return null;
   const items = suggestions(turn.citations, turn.task);
@@ -1319,8 +1456,8 @@ function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof
     <nav className="follow-ups" aria-label={a.followUps}>
       <span className="follow-ups-title">{a.followUps}</span>
       {items.map((s) => (
-        <button key={s.task} type="button" className="follow-up" onClick={() => onPick(s)} title={s.question}>
-          {MODE_ICONS[s.task as Task]}
+        <button key={s.label} type="button" className="follow-up" onClick={() => onPick(s)} title={s.question}>
+          {MODE_ICONS[(s.task ?? "question") as Task]}
           <span>{s.label}</span>
         </button>
       ))}
@@ -1728,7 +1865,8 @@ function Answer({
   const [toast, setToast] = useState<string | null>(null);
   // Aperçu au survol, propre à chaque renvoi : un même numéro cité deux fois n'ouvre qu'un aperçu.
   const [hover, setHover] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
+  // S'ouvre du côté où il tient : sous une réponse courte, le menu vers le haut perdait ses premières lignes.
+  const menu = useMenu(250);
   const [previewing, setPreviewing] = useState(false);
   // Actions suggérées (ADR-0062) : ouvertes à la demande, jamais créées sans validation.
   const [actions, setActions] = useState(false);
@@ -1737,6 +1875,19 @@ function Answer({
   const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.web ? c.url : c.document_id, c])).values()];
   const webOnly = documents.length > 0 && documents.every((c) => c.web);
   const done = turn.status === "done";
+  // Lecture à voix haute, pour qui lit difficilement ou a les mains prises.
+  const [reading, setReading] = useState(false);
+  const readingRef = useRef(false);
+  readingRef.current = reading;
+  useEffect(() => () => void (readingRef.current && lireStop()), []);
+  async function listen() {
+    if (reading) return lireStop();
+    // Le texte lu ne quitte jamais l'appareil : sans voix installée, on le dit plutôt que de l'envoyer ailleurs.
+    if (!(await voixSurAppareil())) return setToast(a.listenNoVoice);
+    setReading(true);
+    await lire(turn.content);
+    setReading(false);
+  }
 
   useEffect(() => {
     if (!toast) return;
@@ -1802,7 +1953,7 @@ function Answer({
   return (
     <div className={`answer-row ${active ? "msg-active" : ""}`}>
       <ThemedLogo className="answer-avatar" thinking={turn.status === "streaming"} />
-      <div className={`msg msg-answer ${turn.insufficient ? "msg-insufficient" : ""}`}>
+      <div className={`msg msg-answer ${turn.insufficient && !turn.general ? "msg-insufficient" : ""}`}>
         {turn.rewritten && <div className="msg-note">{a.rewritten(turn.rewritten)}</div>}
         {turn.periods && turn.periods.length > 1 && <div className="msg-note">{a.periods(turn.periods)}</div>}
         {turn.reworked && <div className="msg-note">{a.reworked}</div>}
@@ -1811,6 +1962,12 @@ function Answer({
             <IconChat /> {turn.citations.length ? a.discussionNoteDocs : a.discussionNote}
           </div>
         )}
+        {turn.general && (
+          <div className="msg-note web-note general-note" role="note">
+            <IconAlert /> {a.generalNote}
+          </div>
+        )}
+        {turn.papers?.map((id) => <PaperAlert key={id} documentId={id} />)}
         {done && turn.web && !turn.insufficient && (
           <div className="msg-note web-note" role="note">
             <IconGlobe /> {a.webNote}
@@ -1830,7 +1987,7 @@ function Answer({
         )}
         {searching && turn.deep && <span className="visually-hidden">{a.searching}</span>}
         {searching && (!turn.deep || turn.deep.writing) && <AnswerSkeleton />}
-        {done && turn.insufficient && !turn.citations.length ? (
+        {done && turn.insufficient && !turn.general && !turn.citations.length ? (
           <div className="insufficient-card">
             <IconAlert />
             <div className="answer-text">
@@ -1854,7 +2011,14 @@ function Answer({
             {a.unread(turn.unread ?? 0)}
           </div>
         )}
-        {done && turn.insufficient && !turn.citations.length && <InsufficientHelp candidates={turn.candidates ?? null} />}
+        {done && turn.insufficient && !turn.general && !turn.citations.length && <InsufficientHelp candidates={turn.candidates ?? null} />}
+        {done && turn.general && (
+          <details className="general-help">
+            <summary>{a.generalHelp}</summary>
+            <InsufficientHelp candidates={turn.candidates ?? null} />
+          </details>
+        )}
+        {turn.papers?.map((id) => <PaperCard key={id} documentId={id} />)}
         {done && turn.content.includes("⟦") && (
           <div className="msg-note reconstructed-note">
             <span className="reconstructed-swatch" aria-hidden />
@@ -1932,6 +2096,11 @@ function Answer({
             <button type="button" className="icon-btn" onClick={() => void copy()} title={a.copy} aria-label={a.copy}>
               <IconCopy />
             </button>
+            {lecturePossible() && turn.content && (
+              <button type="button" className="icon-btn" aria-pressed={reading} onClick={() => void listen()} title={reading ? a.listenStop : a.listen} aria-label={reading ? a.listenStop : a.listen}>
+                {reading ? <IconStop /> : <IconListen />}
+              </button>
+            )}
             {canShare && (
               <button type="button" className="icon-btn" onClick={() => void share()} title={a.share} aria-label={a.share}>
                 <IconShare />
@@ -1956,31 +2125,20 @@ function Answer({
               </button>
             )}
             {turn.messageId && conversationId && (
-              <div
-                className="menu-wrap"
-                onKeyDown={(e) => {
-                  // Échap ferme le menu d'export (sans quitter la conversation), et rend la main au bouton.
-                  if (e.key === "Escape" && menu) {
-                    e.stopPropagation();
-                    setMenu(false);
-                    (e.currentTarget.querySelector("button") as HTMLButtonElement | null)?.focus();
-                  }
-                }}
-              >
+              <div {...menu.wrapProps}>
                 <button
                   type="button"
                   className="icon-btn"
                   aria-haspopup="menu"
-                  aria-expanded={menu}
+                  aria-expanded={menu.open}
                   title={a.exportMenu}
                   aria-label={a.exportMenu}
-                  onClick={() => setMenu(!menu)}
-                  onBlur={(e) => !e.currentTarget.parentElement?.contains(e.relatedTarget) && setMenu(false)}
+                  onClick={menu.toggle}
                 >
                   <IconDownload />
                 </button>
-                {menu && (
-                  <div className="menu menu-end" role="menu" aria-label={a.export}>
+                {menu.open && (
+                  <div className="menu menu-end" role="menu" aria-label={a.export} style={menu.style}>
                     {(
                       [
                         ["pdf", "PDF"],
@@ -1994,7 +2152,7 @@ function Answer({
                         href={`${API}/conversations/${conversationId}/export?format=${format}&message_id=${turn.messageId}`}
                         download
                         title={a.exportTitle(label)}
-                        onClick={() => setMenu(false)}
+                        onClick={() => menu.setOpen(false)}
                       >
                         <IconDownload /> {label}
                       </a>
@@ -2012,7 +2170,7 @@ function Answer({
                         href={`${API}/conversations/${conversationId}/messages/${turn.messageId}/fichier?format=${format}`}
                         download
                         title={a.exportTitle(label)}
-                        onClick={() => setMenu(false)}
+                        onClick={() => menu.setOpen(false)}
                       >
                         <IconDownload /> {label}
                       </a>

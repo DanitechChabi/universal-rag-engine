@@ -7,7 +7,7 @@
 import { t } from "./i18n";
 
 export type ProgressStep = {
-  etape: "reformulation" | "recherche" | "comparaison" | "lecture" | "reflexion";
+  etape: "reformulation" | "recherche" | "comparaison" | "lecture" | "reflexion" | "relecture";
   passages?: number;
   documents?: string[];
 };
@@ -44,6 +44,8 @@ export function stageOf({ progress, writing, webPhase, webQuery }: StageInput): 
       const n = progress.passages ?? 0;
       return { kind: n ? "lecture" : "reflexion", label: STAGE_TEXT.lecture(n), documents: n ? (progress.documents ?? []).slice(0, 3) : [] };
     }
+    case "relecture":
+      return { kind: "relecture", label: STAGE_TEXT.relecture, documents: [] };
     case "reflexion":
       return { kind: "reflexion", label: STAGE_TEXT.reflexion, documents: [] };
     default:

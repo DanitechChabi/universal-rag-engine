@@ -47,7 +47,11 @@ export type VersionsSummary = {
 export type DeepSummary = { type: "approfondie"; questions: { question: string; trouves: number }[] };
 /** Production (ADR-0086) : forme demandée, d'où le fichier proposé sous la réponse. */
 export type LivrableSummary = { type: "livrable"; forme: string };
-export type Analysis = VersionsSummary | DeepSummary | LivrableSummary;
+/** « Comprendre un papier » (ADR-0090) : documents dont le relevé s'affiche sous l'explication. */
+export type PaperSummary = { type: "papier"; documents: string[] };
+/** Réponse de connaissance générale (ADR-0089) : les documents n'en parlaient pas. */
+export type GeneralSummary = { type: "generale" };
+export type Analysis = VersionsSummary | DeepSummary | LivrableSummary | PaperSummary | GeneralSummary;
 
 /**
  * Lien d'ouverture d'un document cité, à la page de l'extrait quand elle est connue : le fragment
@@ -65,7 +69,7 @@ export type ChatEvent =
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; quota_ia?: QuotaIA } }
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; generale?: boolean; quota_ia?: QuotaIA } }
   | { name: "error"; data: { code: string; detail: string; message?: string; quota_ia?: QuotaIA } }
   // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
   | { name: "notice"; data: { code: string; message: string } }
@@ -75,7 +79,9 @@ export type ChatEvent =
   | { name: "etape"; data: DeepStep }
   // Progression (ADR-0080) : étape réellement en cours pendant l'attente.
   | { name: "progression"; data: ProgressStep }
-  | { name: "versions"; data: VersionsSummary };
+  | { name: "versions"; data: VersionsSummary }
+  // Réponse générale annoncée avant son premier mot (ADR-0089).
+  | { name: "generale"; data: Record<string, never> };
 
 export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {
   const events: ChatEvent[] = [];

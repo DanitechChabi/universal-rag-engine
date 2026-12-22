@@ -674,7 +674,15 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
                 }
             )
         events = state.rag.answer(
-            key.org_id, key.account_id, body.question, body.conversation_id, filters, None, task=body.task, web=body.web
+            key.org_id,
+            key.account_id,
+            body.question,
+            body.conversation_id,
+            filters,
+            None,
+            task=body.task,
+            web=body.web,
+            general=False,  # l'API ne rend que des réponses tirées des documents (ADR-0089)
         )
         run = _Run(state, key, month, used)
 

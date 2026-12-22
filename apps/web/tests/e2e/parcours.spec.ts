@@ -7,6 +7,8 @@ const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "ut
 async function login(page: Page, who: "admin" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
   // L'ouverture animée (≈ 4 s, une fois par session) est vérifiée par son propre test.
   if (!intro) await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
+  // Le groupe « Gestion » du menu est replié au départ (vérifié par son propre test) : déplié ici.
+  await page.addInitScript(() => localStorage.getItem("ragoria.menu-gestion") ?? localStorage.setItem("ragoria.menu-gestion", "1"));
   await page.goto("/connexion");
   await page.getByLabel("Identifiant").fill(info()[who]);
   await page.getByLabel("Mot de passe").fill(info().password);
@@ -166,8 +168,8 @@ test("paramètres : personnalisation avec aperçu vivant, portrait, agent par d�
   await page.goto("/mon-compte"); // ancienne adresse : redirigée
   await expect(page).toHaveURL(/\/parametres$/);
   await expect(page.getByRole("heading", { name: "Paramètres", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: /^Personnalisation/ }).first().click();
-  const preview = page.getByRole("figure", { name: "Aperçu vivant" });
+  await page.getByRole("button", { name: /^Réponses/ }).first().click();
+  const preview = page.getByRole("figure", { name: "Exemple de réponse" });
   await expect(preview.getByRole("listitem")).toHaveCount(0); // réglages par défaut : deux phrases en paragraphe
   const length = page.getByRole("radiogroup", { name: "Longueur" });
   await length.getByRole("radio", { name: "Détaillée" }).check();
@@ -175,14 +177,16 @@ test("paramètres : personnalisation avec aperçu vivant, portrait, agent par d�
   await expect(preview.getByRole("listitem")).toHaveCount(3); // l'aperçu suit tout de suite
   await page.getByRole("radiogroup", { name: "Ton" }).getByRole("radio", { name: "Direct" }).check();
   await page.getByRole("radiogroup", { name: "Niveau de langage" }).getByRole("radio", { name: "Simple" }).check();
-  await expect(preview).toContainText("Vous devez prévenir le bailleur");
-  await expect(page.getByText("Ragoria vous répond en détaillant chaque point, sur un ton direct et sans jargon.")).toBeVisible();
-  await page.reload();
+  await expect(preview).toContainText("Vous avez droit à 4 jours");
+  await page.goto("/parametres"); // le résumé des réglages, en une phrase
+  await expect(page.getByText("L'assistant vous répond en détaillant chaque point, sur un ton direct et sans jargon.")).toBeVisible();
+  await page.goto("/parametres?section=personnalisation");
   await expect(length.getByRole("radio", { name: "Détaillée" })).toBeChecked();
   for (const [group, value] of [["Longueur", "Normale"], ["Ton", "Neutre"], ["Niveau de langage", "Courant"]]) {
     await page.getByRole("radiogroup", { name: group }).getByRole("radio", { name: value }).check();
   }
-  await expect(page.getByText("Ragoria vous répond avec ses réglages par défaut.")).toBeVisible();
+  await page.goto("/parametres");
+  await expect(page.getByText("Réglages d'origine : vous n'avez rien changé.")).toBeVisible();
   // Thème : les trois aperçus, le choix s'applique tout de suite.
   await page.getByRole("button", { name: /^Apparence/ }).first().click();
   await page.getByRole("radio", { name: "Sombre" }).click();
@@ -208,6 +212,7 @@ test("paramètres : agent par défaut proposé à chaque nouvelle conversation, 
   const choice = page.getByRole("radiogroup", { name: "Agent par défaut" });
   await choice.getByRole("radio", { name: /Agent du matin/ }).click();
   await expect(choice.getByRole("radio", { name: /Agent du matin/ })).toHaveAttribute("aria-checked", "true");
+  await page.goto("/parametres");
   await expect(page.getByText(/s'ouvre avec l'agent « Agent du matin »/)).toBeVisible();
   await page.goto("/");
   await expect(page.locator(".agent-welcome")).toContainText("Agent du matin");
@@ -300,7 +305,7 @@ test("droits : un utilisateur sans accès ne reçoit ni réponse ni source, ni �
 test("documents : exclure un document le retire des réponses, le réintégrer le rétablit", async ({ browser }) => {
   const admin = await (await browser.newContext()).newPage();
   await login(admin, "admin");
-  await admin.getByRole("link", { name: "Documents" }).click();
+  await admin.getByRole("link", { name: "Documents", exact: true }).click();
   await admin.getByRole("searchbox", { name: "Rechercher par nom" }).fill("bail");
   await admin.getByRole("cell", { name: /contrat_bail_alpha/ }).click();
   const detail = admin.locator("aside.detail");
@@ -364,7 +369,7 @@ test("tableau de bord et thème sombre", async ({ page }) => {
   await login(page, "admin");
   await page.getByRole("link", { name: "Tableau de bord" }).click();
   await expect(page.getByText("Documents indexés")).toBeVisible();
-  await expect(page.getByText("postgres ✓")).toBeVisible();
+  await expect(page.getByText("Base de données ✓")).toBeVisible();
   const theme = page.getByRole("button", { name: "Changer de thème" });
   await theme.click(); // système → clair
   await theme.click(); // clair → sombre
@@ -631,8 +636,8 @@ test("journal d'audit : un auditeur arrive sur le journal et le filtre (§12.5)"
   await expect(page.getByRole("heading", { name: "Journal d'audit" })).toBeVisible();
   await page.getByLabel("Action").selectOption("user.create");
   const rows = page.locator("tbody tr");
-  await expect(rows.first()).toContainText("user.create");
-  for (const text of await rows.locator("td:nth-child(2)").allTextContents()) expect(text).toBe("user.create");
+  await expect(rows.first()).toContainText("Compte créé");
+  for (const text of await rows.locator("td:nth-child(2)").allTextContents()) expect(text).toBe("Compte créé");
   await expect(page.getByRole("link", { name: "Assistant" })).toHaveCount(0);
 });
 
@@ -1499,6 +1504,7 @@ test("prise en main : « Bien démarrer » suit l'état réel ; administration e
     "Activité",
     "Sauvegardes",
     "Licence",
+    "API",
   ]);
   await expect(page.locator(".tab-group-label")).toHaveText(["Personnes", "Documents", "Assistant", "Système"]);
   await expect(page.locator(".tab-help")).toContainText("Créez le compte de chaque collègue");
@@ -2292,4 +2298,136 @@ test("sources : un passage présent dans plusieurs documents nomme les autres, a
     "href",
     /\/documents\/20000000-0000-4000-8000-000000000002\/open$/,
   );
+});
+
+/** Un papier photographié : le texte est dessiné dans la page, puis rendu en image comme le ferait un téléphone. */
+async function papierEnPhoto(page: Page, lines: string[]): Promise<Buffer> {
+  const url = await page.evaluate((text) => {
+    const c = document.createElement("canvas");
+    c.width = 1240;
+    c.height = 200 + text.length * 62;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#fbf9f4";
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#15151a";
+    g.font = "34px Arial, sans-serif";
+    text.forEach((l, i) => g.fillText(l, 90, 130 + i * 62));
+    return c.toDataURL("image/jpeg", 0.92);
+  }, lines);
+  return Buffer.from(url.split(",")[1]!, "base64");
+}
+const jourEnLettres = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+test("comprendre un papier : photo expliquée sans rien taper, échéance rappelée, arnaque signalée (ADR-0090)", async ({ browser }) => {
+  test.setTimeout(150_000);
+  // Dépôt fermé : l'administrateur l'ouvre d'un geste, depuis l'accueil.
+  const admin = await (await browser.newContext({ locale: "fr-FR" })).newPage();
+  await login(admin, "admin");
+  await admin.getByRole("region", { name: "Que voulez-vous faire ?" }).getByRole("button", { name: /Comprendre un papier/ }).click();
+  const panel = admin.getByRole("region", { name: "Montrez-moi le papier" });
+  await expect(panel).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Envoyer" })).toBeDisabled();
+  const open = panel.getByRole("button", { name: "Ouvrir le dépôt de documents" });
+  if (await open.isVisible()) await open.click(); // un parcours précédent a pu l'ouvrir
+  await expect(panel.getByRole("button", { name: "Choisir un fichier" })).toBeVisible();
+
+  const page = await (await browser.newContext({ locale: "fr-FR" })).newPage();
+  await login(page, "esi");
+  const choose = async (name: string, lines: string[]) => {
+    const image = await papierEnPhoto(page, lines);
+    await page.goto("/");
+    await page.getByRole("region", { name: "Que voulez-vous faire ?" }).getByRole("button", { name: /Comprendre un papier/ }).click();
+    await page.locator(".composer input[type=file]").setInputFiles({ name, mimeType: "image/jpeg", buffer: image });
+    await expect(page.locator(".msg-answer .answer-foot")).toBeVisible({ timeout: 60_000 }); // envoyée toute seule
+  };
+  await choose("facture-eau.jpg", [
+    "Société des Eaux",
+    "Facture de décembre",
+    "Montant total à payer : 18 450 FCFA.",
+    `Cette facture est à régler avant le ${jourEnLettres(12)}.`,
+  ]);
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.getByRole("heading", { name: "Ce que vous devez faire" })).toBeVisible();
+  const card = answer.getByRole("region", { name: "Relevé de « facture-eau »" });
+  await expect(card).toContainText("Dans 12 jours");
+  await expect(card).toContainText("18 450 FCFA");
+  await expect(card).toContainText("Cela ne prouve pas que le papier est vrai");
+  const ics = await page.request.get((await card.getByRole("link", { name: "Mettre dans mon agenda" }).getAttribute("href"))!);
+  expect(await ics.text()).toContain("BEGIN:VEVENT");
+  await card.getByRole("button", { name: "Me le rappeler" }).click();
+  await expect(card.getByRole("link", { name: "Rappel noté dans vos tâches" })).toBeVisible();
+  // La suite est une question ordinaire sur ce papier, et l'on peut préparer sa réponse.
+  await expect(page.getByRole("button", { name: "Préparer ma réponse" })).toBeVisible();
+  await expect(page.locator("#question")).toHaveAttribute("placeholder", "Posez votre question…");
+  // Relevé retrouvé à la réouverture de la conversation.
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Relevé de « facture-eau »" })).toContainText("Rappel noté dans vos tâches");
+
+  await choose("loterie.jpg", [
+    "Félicitations, vous avez gagné la somme de 25 000 000 FCFA.",
+    "Envoyez-nous votre code secret Mobile Money.",
+    `Répondez avant le ${jourEnLettres(2)}.`,
+  ]);
+  const alerte = page.getByRole("note", { name: "Prudence : ce papier ressemble à une arnaque connue" });
+  await expect(alerte).toContainText("On vous demande un code ou un mot de passe");
+  await expect(alerte).toContainText("Envoyez-nous votre code secret Mobile Money.");
+  await expect(page.getByRole("button", { name: "Me le rappeler" })).toHaveCount(0); // on ne presse pas de répondre
+
+  // Accueil : ce qui reste à faire, puis « C'est réglé ».
+  await page.goto("/");
+  const todo = page.getByRole("region", { name: "À ne pas rater" });
+  await expect(todo).toContainText("vérifiez avant de répondre");
+  const facture = todo.locator(".deadline").filter({ hasText: "facture-eau" });
+  await facture.getByRole("button", { name: "C'est réglé" }).click();
+  await expect(facture).toHaveCount(0);
+});
+
+test("réponse générale : étiquetée, jamais citée, retrouvée telle quelle ; réglage coupé (ADR-0089)", async ({ page }) => {
+  await login(page, "alice");
+  const answer = await ask(page, "Quelle est la capitale du Bénin ?");
+  await expect(answer.getByRole("note").first()).toContainText("Vos documents n'en parlent pas");
+  await expect(answer).toContainText("Porto-Novo");
+  await expect(answer.locator(".cite")).toHaveCount(0);
+  await expect(answer).not.toContainText("HORS DOCUMENTS");
+  await page.reload();
+  await expect(page.locator(".msg-answer").getByRole("note").first()).toContainText("Vos documents n'en parlent pas");
+
+  const admin = await page.context().browser()!.newPage();
+  await login(admin, "admin");
+  const reglage = async (on: boolean) => {
+    await admin.goto("/administration?onglet=ia");
+    const form = admin.locator("#reglage-reponses");
+    await form.getByRole("checkbox", { name: /connaissances générales/ }).setChecked(on);
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(form.getByRole("status")).toBeVisible();
+  };
+  await reglage(false);
+  try {
+    await page.goto("/");
+    const refus = await ask(page, "Quelle est la capitale du Bénin ?");
+    await expect(refus).not.toContainText("Porto-Novo");
+    await expect(refus.locator(".insufficient-card")).toBeVisible();
+  } finally {
+    await reglage(true);
+  }
+});
+
+test("menu court : la gestion est rangée à part, se déplie et s'en souvient", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("menu-neuf")) localStorage.setItem("ragoria.menu-gestion", "0");
+    sessionStorage.setItem("menu-neuf", "1");
+  });
+  await login(page, "admin");
+  const group = page.getByRole("button", { name: "Gestion" });
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: "Journal d'audit" })).toHaveCount(0);
+  await group.click();
+  await expect(page.getByRole("link", { name: "Journal d'audit" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Connecteurs" })).toBeVisible();
+  // Tout le reste de l'assistant se déplie sous les quatre gestes.
+  await expect(page.locator(".starter").first()).toBeHidden();
+  await page.getByText("Voir tout ce que je sais faire").click();
+  await expect(page.getByRole("button", { name: "Classeur Excel" })).toBeVisible();
 });

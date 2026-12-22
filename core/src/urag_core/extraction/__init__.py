@@ -261,8 +261,11 @@ def extract_text_file(path: Path) -> ExtractedDocument:
     return ExtractedDocument(blocks, None, [], "text")
 
 
+PHOTO_MAX_SIDE = 3500  # pixels : page A4 à 300 points par pouce
+
+
 def extract_image(path: Path, ocr=None) -> ExtractedDocument:
-    from PIL import Image
+    from PIL import Image, ImageOps
 
     from ..ocr import LOW_CONFIDENCE
 
@@ -270,7 +273,11 @@ def extract_image(path: Path, ocr=None) -> ExtractedDocument:
         return ExtractedDocument([], 1, [1], "image", ["image : OCR désactivé"])
     try:
         with Image.open(path) as im:
-            result = ocr.recognize(im.convert("RGB"))
+            # Photo de téléphone : remise à l'endroit (l'appareil note la rotation à part), taille ramenée à celle
+            # d'une page bien numérisée.
+            photo = ImageOps.exif_transpose(im).convert("RGB")
+            photo.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
+            result = ocr.recognize(photo)
     except OSError as e:
         raise ExtractionError(f"image illisible : {e}") from e
     if result.read_online:

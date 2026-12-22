@@ -343,6 +343,46 @@ class Retriever:
             )
         return passages
 
+    def whole(
+        self, conn: Connection, scope: AccessScope, document_ids: tuple[uuid.UUID, ...], max_chars: int
+    ) -> list[Passage]:
+        """Documents désignés lus en entier, dans l'ordre, s'ils tiennent dans ``max_chars`` (ADR-0089) ; sinon
+        une liste vide (la recherche prend le relais). Mêmes droits qu'une recherche, revérifiés à la source."""
+        if not document_ids or not scope.keys:
+            return []
+        rows = conn.execute(
+            text("""SELECT id, length(text) AS n, document_id, ordinal FROM searchable_chunks
+                    WHERE document_id = ANY(CAST(:docs AS uuid[]))
+                      AND urag_doc_visible(access_keys, deny_keys, CAST(:keys AS text[]))
+                    ORDER BY document_id, ordinal LIMIT 400"""),
+            {"docs": [str(d) for d in document_ids], "keys": list(scope.keys)},
+        ).all()
+        if not rows or sum(r.n for r in rows) > max_chars:
+            return []
+        order = {d: i for i, d in enumerate(document_ids)}
+        rows = sorted(rows, key=lambda r: (order.get(r.document_id, 0), r.ordinal))
+        passages = self.load(conn, scope, [(r.id, 1.0, ("entier",)) for r in rows])
+        if self.late_check and passages:
+            allowed = late_check(conn, scope, list(dict.fromkeys(p.document_id for p in passages)))
+            passages = [p for p in passages if p.document_id in allowed]
+        return passages
+
+    def around(self, conn: Connection, scope: AccessScope, passages: list[Passage]) -> list[Passage]:
+        """Chaque passage entouré de celui qui le précède et de celui qui le suit dans son document (deuxième
+        lecture, ADR-0089) : la réponse est souvent de l'autre côté d'une coupure. Mêmes droits qu'une recherche."""
+        if not passages or not scope.keys:
+            return []
+        rows = conn.execute(
+            text("""SELECT o.id AS centre, v.id FROM searchable_chunks o
+                    JOIN searchable_chunks v ON v.version_id = o.version_id AND abs(v.ordinal - o.ordinal) <= 1
+                    WHERE o.id = ANY(CAST(:ids AS uuid[]))
+                      AND urag_doc_visible(v.access_keys, v.deny_keys, CAST(:keys AS text[]))
+                    ORDER BY array_position(CAST(:ids AS uuid[]), o.id), v.ordinal"""),
+            {"ids": [str(p.chunk_id) for p in passages], "keys": list(scope.keys)},
+        ).all()
+        ids = list(dict.fromkeys(r.id for r in rows))
+        return self.load(conn, scope, [(i, 1.0, ("voisin",)) for i in ids])
+
     def search(
         self,
         conn: Connection,

@@ -32,6 +32,13 @@ describe("suggestions « Pour aller plus loin »", () => {
     expect(suggestions([cite(1, "a", "Bail")], "synthese").map((x) => x.task)).toEqual(["extraction", "chronologie"]);
   });
 
+  it("après l'explication d'un papier : y répondre, plutôt que l'analyser encore", () => {
+    const s = suggestions([cite(1, "a", "Courrier des impôts")], "papier");
+    expect(s.map((x) => x.task)).toEqual(["redaction", null, null]);
+    expect(s[0]!.question).toContain("« Courrier des impôts »");
+    expect(s.every((x) => x.docs[0]!.id === "a")).toBe(true);
+  });
+
   it("plusieurs documents : la comparaison d'abord, au plus 5 documents", () => {
     const many = ["A", "B", "C", "D", "E", "F"].map((n, i) => cite(i + 1, n, `Doc ${n}`));
     const s = suggestions(many);

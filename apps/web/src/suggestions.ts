@@ -7,7 +7,7 @@ import type { Citation } from "./chat";
  * s'ajoute aux droits de l'utilisateur sans jamais les remplacer.
  */
 export type SuggestedDoc = { id: string; name: string };
-export type Suggestion = { task: string; label: string; question: string; docs: SuggestedDoc[] };
+export type Suggestion = { task: string | null; label: string; question: string; docs: SuggestedDoc[] };
 
 const MAX_DOCS = 5; // limite du filtre document_ids côté API
 const SHORT = 40;
@@ -38,6 +38,18 @@ export function suggestions(citations: Citation[], task?: string | null, max = 3
   const names = docs.map((d) => d.name);
   const one = docs.length === 1;
   const target = one ? `« ${short(names[0]!)} »` : `ces ${docs.length} documents`;
+  // Un papier vient d'être expliqué (ADR-0090) : la suite, c'est y répondre, pas l'analyser encore.
+  if (task === "papier")
+    return [
+      {
+        task: "redaction",
+        label: "Préparer ma réponse",
+        question: `Rédige ma réponse à ${list(names)} : une lettre courte et polie, avec les références du papier`,
+        docs,
+      },
+      { task: null, label: "Et si je ne fais rien ?", question: "Que se passe-t-il si je ne fais rien ?", docs },
+      { task: null, label: "Puis-je contester ?", question: "Est-ce que je peux contester, comment et avant quand ?", docs },
+    ];
   const all: Suggestion[] = [];
   // Un seul document, qui a déjà changé (ADR-0061) : voir ce qui a changé depuis la version précédente.
   if (one && citations.some((c) => c.document_id === docs[0]!.id && (c.versions ?? 1) > 1))
