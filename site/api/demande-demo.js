@@ -202,7 +202,9 @@ export async function POST(request) {
 
   const jour = new Date().toISOString().slice(0, 10);
   const ip = await empreinte(`${jour}|${ipDe(request)}`);
-  const parIp = await listPage(`demo/ip/${jour}/${ip}/`);
+  // Sans l'espace de stockage, ni limite par connexion ni trace du compte : aucun accès n'est ouvert.
+  const parIp = await listPage(`demo/ip/${jour}/${ip}/`).catch((e) => (console.error("demande-demo, stockage :", e.message), null));
+  if (!parIp) return json({ message: "Les nouveaux accès à la démonstration sont fermés pour le moment. Réessayez plus tard ou écrivez-nous." }, 503);
   if ((parIp.blobs || []).length >= cfg.parIp) {
     return json({ message: "Trop de demandes depuis cette connexion aujourd’hui. Réessayez demain ou écrivez-nous." }, 429);
   }

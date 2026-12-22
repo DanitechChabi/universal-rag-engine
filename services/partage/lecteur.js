@@ -15,6 +15,7 @@
         arrete: ["Cette page n'est plus partagée", "La personne qui vous l'a envoyée a arrêté le partage."],
         retire: ["Cette page a été retirée", "Elle a été signalée, puis retirée par Archivexa."],
         panne: ["La page n'a pas pu s'ouvrir", "Vérifiez votre connexion à Internet, puis réessayez."],
+        indisponible: ["Page momentanément indisponible", "Le service de partage ne répond pas. Le lien reste valable : gardez-le et réessayez plus tard."],
         encore: "Réessayer",
         origine: "Page partagée avec Ragoria",
         jusque: (d) => `Ouverte jusqu'au ${d}`,
@@ -30,6 +31,7 @@
         arrete: ["This page is no longer shared", "The person who sent it stopped sharing it."],
         retire: ["This page has been removed", "It was reported, then removed by Archivexa."],
         panne: ["The page could not be opened", "Check your internet connection, then try again."],
+        indisponible: ["Page unavailable for now", "The sharing service is not responding. The link is still valid: keep it and try again later."],
         encore: "Try again",
         origine: "Page shared with Ragoria",
         jusque: (d) => `Open until ${d}`,
@@ -45,7 +47,7 @@
     $("attente").hidden = false;
     $("attente").classList.toggle("is-loading", quoi === "ouverture");
     [$("titre").textContent, $("texte").textContent] = T[quoi];
-    $("encore").hidden = quoi !== "panne";
+    $("encore").hidden = quoi !== "panne" && quoi !== "indisponible";
     if (quoi !== "ouverture") document.title = T[quoi][0];
   }
 
@@ -104,7 +106,7 @@
     const corps = await r.json().catch(() => null);
     if (!r.ok) {
       const code = corps && corps.error && corps.error.code;
-      return dire(["inconnu", "fin", "arrete", "retire"].includes(code) ? code : "panne");
+      return dire(["inconnu", "fin", "arrete", "retire", "indisponible"].includes(code) ? code : "panne");
     }
     try {
       montrer(await dechiffrer(corps.contenu, brute), corps.fin);

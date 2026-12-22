@@ -212,6 +212,8 @@ export async function retirerPartage(request, { env, store, maintenant }) {
   if (refus) return refus;
   let corps;
   try { corps = await request.json(); } catch { return json({ message: "Requête invalide." }, 400); }
-  if (!(await retirer(corps?.lien, { env, store }))) return json({ message: "Aucune page partagée ne correspond à ce lien." }, 404);
+  const retiree = await retirer(corps?.lien, { env, store });
+  if (retiree === null) return json({ message: "L'espace de stockage ne répond pas : la page n'est pas retirée. Réessayez plus tard." }, 503);
+  if (!retiree) return json({ message: "Aucune page partagée ne correspond à ce lien." }, 404);
   return json({ ok: true, message: "Page retirée : le lien ne s'ouvre plus." });
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { connexion, retirerPartage } from "../api/_lib/admin.js";
 import { signerEssai } from "../api/_lib/jetons.js";
+import { StockageFerme } from "../api/_lib/compteurs.js";
 import { arreter, creer, idValide, lire, modifier } from "../api/_lib/partages.js";
 
 const T0 = 1_796_000_000;
@@ -93,6 +94,22 @@ test("identifiant inventé : refusé sans lire l'espace de stockage", async () =
 test("espace de stockage en panne : le lien n'est pas annoncé", async () => {
   const store = { ...memoire(), async ecrire(k) { return !k.startsWith("partages/"); } };
   assert.equal((await creer(req("POST", "", { contenu: CHIFFRE }), ctx(store))).status, 503);
+});
+
+test("stockage suspendu : un lien valable n'est ni « inconnu » ni « arrêté », et revient ensuite", async () => {
+  const store = memoire();
+  const p = await nouveau(store);
+  const ferme = { async lire(_, { sur } = {}) { if (sur) throw new StockageFerme("403"); return null; }, async ecrire() { return false; } };
+  const lu = await lire(req("GET", p.id), ctx(ferme));
+  assert.equal(lu.status, 503);
+  assert.equal(lu.headers.get("access-control-allow-origin"), "*");
+  assert.equal((await lu.json()).error.code, "indisponible"); // l'application ne note pas ce lien comme arrêté
+  const maj = await modifier(req("PUT", p.id, { contenu: CHIFFRE }, { "x-ragoria-gestion": p.gestion }), ctx(ferme));
+  assert.equal(maj.status, 503);
+  assert.match((await maj.json()).error.message, /restent valables/);
+  assert.equal((await arreter(req("DELETE", p.id, undefined, { "x-ragoria-gestion": p.gestion }), ctx(ferme))).status, 503);
+  assert.equal((await creer(req("POST", "", { contenu: CHIFFRE }), ctx(ferme))).status, 503);
+  assert.equal((await lire(req("GET", p.id), ctx(store))).status, 200);
 });
 
 test("retrait par Archivexa : session exigée, lien entier accepté, page arrêtée", async () => {

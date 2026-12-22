@@ -9,8 +9,10 @@ const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLen
 const intrus = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
 const rep = (corps, statut = 200) => new Response(JSON.stringify(corps), { status: statut, headers: { "content-type": "application/json" } });
 
+let suspendu = false; // ce que Vercel répond quand l'offre gratuite est dépassée
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
+  if (suspendu && url.includes("blob")) return rep({ error: { code: "forbidden" } }, 403);
   if (url === "https://token.actions.githubusercontent.com/.well-known/jwks") return rep({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1" }] });
   assert.equal(init.headers.authorization, `Bearer ${JETON}`);
   if (url === "https://vercel.com/api/blob/signed-token") {
@@ -137,6 +139,31 @@ test("au plafond du mois, le site s'arrête avant que Vercel ne coupe tout", asy
   const r = await demander();
   assert.equal(r.status, 503);
   assert.match((await r.json()).message, /Écrivez-nous/);
+});
+
+test("stockage suspendu : Windows fermé avec une phrase claire, Android toujours remis, rien de publié", async () => {
+  await publierVersion("0.2.0");
+  suspendu = true;
+  try {
+    const etat = await GET();
+    assert.equal(etat.status, 200);
+    const j = await etat.json();
+    assert.equal(j.ferme, true);
+    assert.equal(j.windows, null);
+    const w = await demander();
+    assert.equal(w.status, 503);
+    assert.match((await w.json()).message, /fermé pour le moment/);
+    const a = await POST(new Request("https://ragoria.vercel.app/api/telechargement", {
+      method: "POST", headers: { "content-type": "application/json", origin: "https://ragoria.vercel.app" },
+      body: JSON.stringify({ retour_id: "11111111-2222-4333-8444-555555555555", plateforme: "android" }),
+    }));
+    assert.equal(a.status, 200);
+    assert.equal((await a.json()).url, "/android/ragoria-android.apk");
+    await assert.rejects(publier({ etape: "ouvrir", version: "0.3.0", taille: TAILLE }));
+  } finally {
+    suspendu = false;
+  }
+  assert.equal((await demander()).status, 200);
 });
 
 test("l'ordre des versions est numérique", () => {

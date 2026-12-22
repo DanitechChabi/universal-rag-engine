@@ -689,6 +689,7 @@ body.dlm-lock { overflow: hidden; }
 .dlm-next { min-width: 150px; position: relative; }
 .dlm-next.loading span { opacity: 0; }
 .dlm-next.loading::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .35); border-top-color: var(--bg); animation: spin .7s linear infinite; }
+.dlm-next:disabled:not(.loading) { opacity: .4; cursor: not-allowed; box-shadow: none; }
 .dlm-done { text-align: center; padding: 8px 0 4px; animation: dlm-rise .5s var(--ease); }
 .dlm-check { width: 60px; height: 60px; margin: 4px auto 14px; }
 .dlm-check circle { fill: none; stroke: var(--ok); stroke-width: 2.5; stroke-dasharray: 190; stroke-dashoffset: 190; animation: draw .7s var(--ease) forwards; }

@@ -6,6 +6,7 @@
 //   DELETE /v1/partages/<id>                                                     clé de gestion seule : un lien
 //                                                    s'arrête même après la fin de l'essai ou de la licence
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { StockageFerme } from "./compteurs.js";
 import { empreinte, erreurOpenAI, identifier, jour, reglages } from "./passerelle.js";
 
 const ID = /^[A-Za-z0-9_-]{22}$/;
@@ -29,7 +30,17 @@ export function idValide(secret, id) {
 
 /** Écriture suivie : un lien n'est annoncé (ou arrêté) que si l'espace de stockage l'a vraiment pris. */
 const garder = async (store, id, page) => (await store.ecrire(cleStockage(id), page)) !== false;
-const enPanne = () => erreurOpenAI(503, "L'hébergement des pages partagées ne répond pas. Réessayez dans un instant.", "indisponible");
+const PANNE = "L'hébergement des pages partagées ne répond pas pour le moment. Les liens déjà créés restent valables : réessayez plus tard.";
+const enPanne = () => erreurOpenAI(503, PANNE, "indisponible");
+
+/** La page gardée, null si elle n'existe pas, FERME si l'espace de stockage ne répond pas. Confondre les deux ferait
+ *  dire « lien inconnu » au destinataire, et ferait noter le lien comme arrêté par l'application qui l'a créé. */
+const FERME = Symbol("stockage fermé");
+const chercher = (store, id) =>
+  store.lire(cleStockage(id), { sur: true }).catch((e) => {
+    if (e instanceof StockageFerme) return FERME;
+    throw e;
+  });
 
 const cleGestion = (secret, id) => signer(secret, "partage-gestion", id).toString("base64url");
 const cleStockage = (id) => `partages/${id}`;
@@ -104,7 +115,8 @@ export async function lire(request, { env, store, maintenant }) {
   const r = reglages(env);
   const id = idDe(request);
   if (!idValide(r.secret, id)) return refusLecture(404, "inconnu", "Lien inconnu.");
-  const page = await store.lire(cleStockage(id));
+  const page = await chercher(store, id);
+  if (page === FERME) return refusLecture(503, "indisponible", PANNE);
   if (!page) return refusLecture(404, "inconnu", "Lien inconnu.");
   if (page.fin && !page.arret && page.fin <= maintenant) {
     await store.ecrire(cleStockage(id), { arret: "fin" }); // contenu effacé à la première visite après la fin
@@ -132,7 +144,8 @@ export async function modifier(request, { env, store, maintenant }) {
   const { corps, refus: illisible } = await lireCorps(request, r);
   if (illisible) return illisible;
   if (corps.contenu !== undefined && !CONTENU.test(String(corps.contenu))) return erreurOpenAI(400, "Page chiffrée invalide.");
-  const page = await store.lire(cleStockage(id));
+  const page = await chercher(store, id);
+  if (page === FERME) return enPanne();
   if (!page || page.arret || page.fin <= maintenant) return erreurOpenAI(410, "Ce lien est arrêté : créez-en un nouveau.", "arrete");
   const plein = await compter(qui, r, store, maintenant);
   if (plein) return plein;
@@ -150,10 +163,13 @@ export async function arreter(request, { env, store }) {
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }
 
-/** Retrait par Archivexa après un signalement (page d'administration) : le lien entier ou son identifiant. */
+/** Retrait par Archivexa après un signalement (page d'administration) : le lien entier ou son identifiant.
+ *  true : retirée ; false : aucune page ; null : l'espace de stockage ne répond pas, rien n'est retiré. */
 export async function retirer(lien, { env, store }) {
   const id = (String(lien || "").match(/[A-Za-z0-9_-]{22}(?=$|[#?/])/) || [""])[0];
   if (!idValide(env.PASSERELLE_SECRET || "", id)) return false;
-  if (!(await store.lire(cleStockage(id)))) return false;
-  return garder(store, id, { arret: "retire" });
+  const page = await chercher(store, id);
+  if (page === FERME) return null;
+  if (!page) return false;
+  return (await garder(store, id, { arret: "retire" })) || null;
 }

@@ -63,6 +63,10 @@ async function visiter(url, { locale = "fr-FR", panne = false, ...options } = {}
   page.on("pageerror", (e) => erreurs.push(String(e)));
   const etat = { panne };
   await contexte.route("https://ragoria-ia.vercel.app/**", async (route) => {
+    if (etat.panne === "stockage") {
+      const corps = { error: { message: "", type: "ragoria_passerelle", code: "indisponible" } };
+      return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(corps) });
+    }
     if (etat.panne) return route.abort();
     const r = await fetch(route.request().url().replace("https://ragoria-ia.vercel.app", service.adresse));
     return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() });
@@ -151,6 +155,17 @@ test("lien arrêté, retiré après signalement, ou fini : chaque cas est dit si
   const { page, contexte } = await visiter(a.url, { locale: "en-GB" });
   await dit(page, "This page is no longer shared");
   assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+  await contexte.close();
+});
+
+test("stockage suspendu : le destinataire apprend que son lien reste valable, puis l'ouvre", async () => {
+  const { url } = await partager();
+  const { page, contexte, etat } = await visiter(url, { panne: "stockage" });
+  await dit(page, "Page momentanément indisponible");
+  await page.getByText("Le lien reste valable").waitFor();
+  etat.panne = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor();
   await contexte.close();
 });
 

@@ -65,10 +65,29 @@ ADR-0101. Aucune dépendance ajoutée.
 
 | Élément | État le 22 décembre 2026 |
 |---|---|
-| Passerelle IA | En ligne, avec l'hébergement des pages partagées |
+| Passerelle IA | En ligne ; hébergement des pages partagées suspendu, voir ci-dessous |
 | Page de lecture | En ligne : `https://ragoria-partage.vercel.app` |
-| Installateur Windows | 0.3.0 en ligne, 254 Mo, publié par sa fabrication après tous ses essais (ADR-0098) |
-| Serveur de démonstration | Image publiée ; l'hébergeur la prend de lui-même |
+| Installateur Windows | 0.3.0 publié à 20 h 15 (254 Mo, ADR-0098) ; téléchargement fermé depuis 20 h 24, voir ci-dessous |
+| Serveur de démonstration | À jour depuis 20 h 28, bouton « Partager » compris |
+
+### Stockage Vercel suspendu
+
+Le 22 décembre à 20 h 24 (heure du serveur), Vercel a suspendu les deux espaces de stockage du compte : état
+`limits-exceeded-suspended`, offre gratuite dépassée. D'après sa documentation, l'accès revient au bout de 30 jours
+(<https://vercel.com/docs/vercel-blob/usage-and-pricing>). Vercel ne dit pas ici quel plafond est franchi. Le plus probable
+est celui des 2 000 écritures par mois : la passerelle en fait au moins deux par question posée, essais compris.
+
+| Touché | Toujours ouvert |
+|---|---|
+| Créer, lire ou mettre à jour un lien de partage | Site, démonstration pour les comptes existants |
+| Téléchargement Windows | Téléchargement Android |
+| Nouveaux accès à la démonstration, demandes de contact | Réponses de l'IA |
+| Compteurs de questions de l'essai (plus de limite par jour) | |
+| Recherche sur Internet, dont la clé est gardée dans cet espace | |
+
+Corrigé aussitôt : la passerelle ne confond plus un lien absent et un stockage fermé. Avant, un destinataire lisait
+« Aucune page à cette adresse », et l'application aurait noté comme arrêté un lien mis à jour pendant la coupure. Le
+site annonce la fermeture avant le formulaire, et remet toujours l'application Android.
 
 ## Suite proposée
 

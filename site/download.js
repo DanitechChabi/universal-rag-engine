@@ -12,6 +12,7 @@
   var doneDemo = modal.querySelector(".dlm-done-demo"), pending = modal.querySelector(".dlm-done-pending");
   var step = 0, openedAt = 0, lastFocus = null, busy = false, mode = "telechargement";
   var KEY = "ragoria.prospect";
+  var ferme = false; // installateur Windows momentanément hors ligne : dit avant de remplir le formulaire
   var EN = document.documentElement.lang === "en";
   var L = function (fr, en) { return EN ? en : fr; };
   var MODES = {
@@ -80,6 +81,14 @@
     requestAnimationFrame(function () { modal.classList.add("open"); });
     openedAt = Date.now();
     done.hidden = true; doneDemo.hidden = true; pending.hidden = true;
+    var clos = ferme && mode === "telechargement";
+    next.disabled = clos;
+    if (clos) {
+      form.hidden = false;
+      show(0);
+      fail(L("Le téléchargement pour Windows est fermé pour le moment. Réessayez plus tard ou écrivez-nous.", "The Windows download is closed for now. Try again later or write to us."));
+      return;
+    }
     if ((mode === "telechargement" || mode === "android") && known && known.id) { quick(known); return; }
     form.hidden = false;
     show(0);
@@ -245,6 +254,7 @@
   if (meta && window.fetch) {
     fetch("/api/telechargement").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var w = j && j.windows;
+      if (j && j.ferme) { ferme = true; meta.textContent = L("Téléchargement fermé pour le moment", "Download closed for now"); }
       if (w && w.version && w.taille) meta.textContent = L("Préversion ", "Preview ") + w.version + " · " + Math.round(w.taille / 1e6) + L(" Mo", " MB");
     }).catch(function () { /* le texte de la page suffit */ });
   }

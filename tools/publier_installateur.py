@@ -112,7 +112,10 @@ def main() -> None:
     if not trouve:
         raise SystemExit(f"Nom inattendu : {fichier.name}")
     version, taille = trouve[1], fichier.stat().st_size
-    ligne = json.loads(requete(f"{SITE}/api/telechargement")).get("windows") or {}
+    etat = json.loads(requete(f"{SITE}/api/telechargement"))
+    if etat.get("ferme"):
+        raise SystemExit("L'espace de stockage du site ne répond pas : version en ligne inconnue, rien n'est publié.")
+    ligne = etat.get("windows") or {}
     nombres = [tuple(map(int, v.split("."))) for v in (version, ligne.get("version", "0.0.0"))]
     if nombres[0] <= nombres[1]:
         print(f"Version {version} : déjà publiée ({ligne['version']} en ligne). Rien à faire.")

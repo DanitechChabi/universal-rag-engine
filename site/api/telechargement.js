@@ -8,6 +8,10 @@ import { annoncer, derniere, jetonGithub, lienInstallateur, ouvrir } from "./_pu
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+/** Espace de stockage qui refuse de répondre (offre gratuite dépassée, panne) : le visiteur le sait tout de suite. */
+const FERME = { message: "Le téléchargement pour Windows est fermé pour le moment. Réessayez plus tard ou écrivez-nous.", ferme: true };
+const noter = (quoi) => (e) => (console.error(`telechargement, ${quoi} : ${e.message}`), null);
+
 const ANDROID_PAR_DEFAUT = { url: "/android/ragoria-android.apk", version: "0.3.2" };
 
 /** Fichier proposé selon la plateforme demandée (Windows par défaut). */
@@ -50,26 +54,28 @@ export async function POST(request) {
   } catch {
     return json({ message: "Requête invalide." }, 400);
   }
-  const c = await cible(corps);
+  const c = await cible(corps).catch(noter("version Windows"));
+  if (!c) return json(FERME, 503);
   if (!c.url && !c.compte) return json({ message: "Téléchargement momentanément indisponible." }, 503);
 
   // Visiteur déjà enregistré sur ce navigateur : on trace le nouveau téléchargement, sans redemander.
   if (corps && typeof corps.retour_id === "string") {
     if (!ID.test(corps.retour_id)) return json({ message: "Requête invalide." }, 400);
-    if (!(await exists(`prospects/${corps.retour_id}.json`))) {
+    if ((await exists(`prospects/${corps.retour_id}.json`).catch(noter("fiche"))) === false) {
       return json({ message: "Merci de remplir à nouveau le formulaire.", formulaire: true }, 404);
     }
     if (!c.url) return json(COMPLET, 503);
-    await tracer(request, c, corps.retour_id);
+    await tracer(request, c, corps.retour_id).catch(noter("trace"));
     return json({ url: c.url, version: c.version });
   }
 
   const v = valider(corps);
   if (!v.ok) return json({ message: v.message, champ: v.champ }, 400);
   const id = crypto.randomUUID();
-  await putPrivate(`prospects/${id}.json`, JSON.stringify({ id, ...v.valeur, ...contexte(request, c) }, null, 1));
+  // L'application Android est un fichier du site : une fiche qui ne s'enregistre pas ne la retient pas.
+  await putPrivate(`prospects/${id}.json`, JSON.stringify({ id, ...v.valeur, ...contexte(request, c) }, null, 1)).catch(noter("fiche"));
   if (!c.url) return json(COMPLET, 503);
-  if (c.compte) await tracer(request, c, id);
+  if (c.compte) await tracer(request, c, id).catch(noter("trace"));
   return json({ id, url: c.url, version: c.version });
 }
 
@@ -89,7 +95,11 @@ export async function PUT(request) {
 }
 
 export async function GET() {
-  const d = await derniere();
-  return json({ windows: d, android: { version: process.env.RAGORIA_ANDROID_VERSION || ANDROID_PAR_DEFAUT.version } }, 200,
-    { "cache-control": "public, max-age=60, s-maxage=600" });
+  const android = { version: process.env.RAGORIA_ANDROID_VERSION || ANDROID_PAR_DEFAUT.version };
+  try {
+    return json({ windows: await derniere(), android }, 200, { "cache-control": "public, max-age=60, s-maxage=600" });
+  } catch (e) {
+    noter("version Windows")(e);
+    return json({ windows: null, ferme: true, android }, 200, { "cache-control": "public, max-age=60, s-maxage=60" });
+  }
 }
