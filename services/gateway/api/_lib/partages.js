@@ -46,7 +46,11 @@ const refusLecture = (statut, code, message) => {
   return r;
 };
 
-const idDe = (request) => decodeURIComponent(new URL(request.url, "https://x").pathname.split("/").filter(Boolean).pop() || "");
+/** Identifiant : dernier morceau de l'adresse, ou paramètre « id » posé par la règle de vercel.json. */
+function idDe(request) {
+  const url = new URL(request.url, "https://x");
+  return url.searchParams.get("id") || url.pathname.split("/").filter(Boolean).pop() || "";
+}
 
 /** Fin du lien : la durée demandée, bornée (plus courte pendant un essai). */
 function finDe(jours, qui, r, maintenant) {

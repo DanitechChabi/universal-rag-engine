@@ -109,3 +109,23 @@ test("retrait par Archivexa : session exigée, lien entier accepté, page arrêt
   assert.equal((await retirerPartage(admin({ lien }, entetes), ctx(store, T0, env))).status, 200);
   assert.equal((await (await lire(req("GET", p.id), ctx(store))).json()).error.code, "retire");
 });
+
+test("offre gratuite de Vercel : douze fonctions au plus ; l'administration n'en utilise qu'une", async () => {
+  const { readdirSync } = await import("node:fs");
+  const fonctions = readdirSync(new URL("../api", import.meta.url), { recursive: true }).filter((f) => f.endsWith(".js") && !f.startsWith("_lib"));
+  assert.ok(fonctions.length <= 12, fonctions.join(", "));
+  const admin = await import("../api/admin/[action].js");
+  const appel = (action, methode) => admin[methode](new Request(`https://p.exemple/api/admin/${action}`, { method: methode }));
+  assert.equal((await appel("inconnue", "GET")).status, 404);
+  assert.equal((await appel("constructor", "GET")).status, 404);
+  assert.equal((await appel("session", "GET")).status, 404);
+  assert.equal((await appel("session", "DELETE")).status, 200);
+  assert.ok((await appel("fournisseurs", "GET")).status >= 400); // fermé sans session
+});
+
+test("adresse réécrite par Vercel : l'identifiant passe aussi en paramètre", async () => {
+  const store = memoire();
+  const p = await nouveau(store);
+  const r = await lire(new Request(`https://p.exemple/api/v1/partages?id=${p.id}`), ctx(store));
+  assert.equal((await r.json()).contenu, CHIFFRE);
+});
