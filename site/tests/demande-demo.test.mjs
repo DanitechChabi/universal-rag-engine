@@ -4,7 +4,7 @@ import { beforeEach, test } from "node:test";
 import { fiches, fins, panne, repondre } from "./faux-stockage.mjs";
 
 const SERVEUR = "https://demo.exemple";
-let comptes, ancien, statutAncien;
+let comptes, ancien, statutAncien, espaces;
 const rep = (corps, status = 200) => new Response(status === 204 ? null : JSON.stringify(corps), { status });
 
 /** Faux serveur Ragoria de démonstration et ancien espace Vercel Blob. */
@@ -27,13 +27,18 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (chemin === "GET /groups") return rep({ items: [{ id: "g", name: "Démonstration", members: comptes.slice(0, -1).map((_, i) => `u${i + 1}`).concat(comptes.length ? [`u${comptes.length}`] : []) }] });
   if (chemin === "POST /auth/entry-tickets") return rep({ ticket: "entree-unique" }, 201);
+  if (chemin === "GET /spaces") return rep({ items: espaces });
+  if (/^PUT \/spaces\/\w+\/grants$/.test(chemin)) {
+    espaces.find((x) => x.id === chemin.split("/")[2]).grants = JSON.parse(init.body);
+    return rep(null, 204);
+  }
   if (chemin === "GET /users") return rep({ items: [] });
   throw new Error(`appel inattendu : ${chemin}`);
 };
 
 process.env.RAGORIA_DEMO_URL = SERVEUR;
 process.env.PROSPECTS_PASSWORD = "mot-de-passe-essai";
-const { POST } = await import("../api/demande-demo.js");
+const { POST, GET } = await import("../api/demande-demo.js");
 const { GET: exporter } = await import("../api/prospects.js");
 const { rouvrir } = await import("../api/_stockage.js");
 
@@ -51,6 +56,7 @@ beforeEach(() => {
   fiches.clear();
   fins.clear();
   comptes = [];
+  espaces = [];
   ancien = new Map();
   statutAncien = 200;
   panne.active = false;
@@ -106,4 +112,28 @@ test("export : toutes les fiches, puis les anciennes dès que Vercel les rend, u
   console.error = () => {};
   assert.equal((await csv()).r.status, 503);
   console.error = journal;
+});
+
+const visiteurs = { principal_type: "group", principal_id: "g", name: "Démonstration" };
+const juristes = { principal_type: "group", principal_id: "j", name: "Juristes" };
+
+test("un serveur qui ouvrait ses dossiers aux visiteurs : accès retirés avant d'ouvrir le compte, les autres gardés", async () => {
+  espaces = [{ id: "s1", name: "Documents", grants: [visiteurs, juristes] }, { id: "s2", name: "Direction", grants: [juristes] }];
+  assert.ok((await demander(1)).ok);
+  assert.deepEqual(espaces.map((x) => x.grants.map((g) => g.principal_id)), [["j"], ["j"]]);
+});
+
+test("ouvrir l'adresse suffit à fermer, une fois par heure au plus", async () => {
+  espaces = [{ id: "s1", name: "Documents", grants: [visiteurs] }];
+  assert.equal((await GET()).status, 405);
+  assert.deepEqual(espaces[0].grants, []);
+  espaces[0].grants = [visiteurs];
+  await GET();
+  assert.equal(espaces[0].grants.length, 1);
+});
+
+test("dès que la bibliothèque publique existe, l'administrateur décide seul de ce qu'il ouvre", async () => {
+  espaces = [{ id: "s1", name: "Bibliothèque", grants: [visiteurs] }, { id: "s2", name: "Exemples", grants: [visiteurs] }];
+  assert.ok((await demander(1)).ok);
+  assert.ok(espaces.every((x) => x.grants.length === 1));
 });

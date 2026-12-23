@@ -140,6 +140,27 @@ class Ragoria {
     throw new Error("ajout au groupe non confirmé");
   }
 
+  /**
+   * Documents du serveur jamais montrés aux visiteurs (ADR-0106). Un serveur d'avant la bibliothèque publique
+   * ouvrait ses dossiers au groupe à chaque démarrage : le site retire ces accès. Dès que la bibliothèque existe, le
+   * serveur s'en charge lui-même et l'administrateur décide seul de ce qu'il ouvre. Rend le nombre d'espaces fermés.
+   */
+  async fermerPrives(nomGroupe) {
+    const e = await this.appel("/spaces");
+    if (e.statut !== 200) throw new Error(`liste des espaces refusée (${e.statut})`);
+    const espaces = e.donnees.items;
+    if (espaces.some((x) => x.name.startsWith("Bibliothèque"))) return 0;
+    const visiteurs = (g) => g.principal_type === "group" && g.name === nomGroupe;
+    let n = 0;
+    for (const x of espaces.filter((x) => x.grants.some(visiteurs))) {
+      const corps = x.grants.filter((g) => !visiteurs(g)).map(({ principal_type, principal_id }) => ({ principal_type, principal_id }));
+      const r = await this.appel(`/spaces/${x.id}/grants`, { method: "PUT", corps });
+      if (r.statut >= 300) throw new Error(`fermeture d'un espace refusée (${r.statut})`);
+      n++;
+    }
+    return n;
+  }
+
   /** Désactive les comptes de démonstration expirés ; renvoie leur nombre. */
   async menage(jours) {
     const u = await this.appel("/users");
@@ -234,6 +255,7 @@ export async function POST(request) {
   let entree = null;
   try {
     await r.connexion(cfg.login, cfg.password);
+    await r.fermerPrives(cfg.groupe); // avant tout : pas de compte ouvert sur des documents privés
     let cree = null;
     for (let essai = 0; essai < 3 && !cree; essai++) {
       login = nouvelIdentifiant();
@@ -293,6 +315,17 @@ export async function POST(request) {
   return json({ login, password, jours: cfg.jours, url: "/demo", courriel, ...(entree ? { entree } : {}) }, 201);
 }
 
-export function GET() {
+/** Ouvert dans un navigateur : rien à voir. Au passage, au plus une fois par heure, la fermeture est revérifiée. */
+export async function GET() {
+  const cfg = reglages();
+  try {
+    if (cfg.url && (await ecrire(`demo/fermeture/${new Date().toISOString().slice(0, 13)}`, true, { neuf: true, fin: Date.now() + 86400e3 }))) {
+      const r = new Ragoria(cfg.url);
+      await r.connexion(cfg.login, cfg.password);
+      console.log("demande-demo, espaces fermés aux visiteurs :", await r.fermerPrives(cfg.groupe));
+    }
+  } catch (e) {
+    console.error("demande-demo, fermeture :", e.message);
+  }
   return json({ message: "Utilisez le formulaire du site." }, 405, { allow: "POST" });
 }
