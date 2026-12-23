@@ -86,6 +86,10 @@ L'écran d'attente sans fin a une cause : `lecteur.js` a reçu un refus (403) de
 doute à cause des dizaines d'ouvertures faites par un robot depuis la même adresse. Depuis une autre adresse, le fichier répondait normalement. La page se
 recharge maintenant seule, deux fois au plus, puis propose « Réessayer ».
 
+Quatrième essai le 23 décembre au soir, sur la démonstration à jour (a808b4b), avec la même demande : site rendu en 4,2 s, les six
+prestations nommées et décrites, aucun lieu, matériel ni délai inventé, menu « Prestations, Comment ça se passe, Contact »,
+courriel intact, 27 fichiers. Aucune retouche n'a été nécessaire.
+
 L'écran Paramètres a été corrigé au passage. Trois réglages changés d'affilée partaient en même temps, et un ancien réglage
 pouvait arriver en dernier. Ils partent maintenant un par un, et le dernier part même si la personne quitte la page.
 
