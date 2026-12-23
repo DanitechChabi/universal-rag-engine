@@ -76,7 +76,7 @@ def test_photos_du_metier_par_les_mots_seuls(subject, expected):
 @pytest.mark.parametrize(
     ("subject", "first", "never"),
     [("cabinet comptable. Tenue de comptabilité ; Création d'entreprise ; Tableau de bord mensuel",
-      {"bureau-a-plat", "registres", "reunion"}, {"pelotes", "tension", "paniers-de-peche"}),
+      {"bureau-a-plat", "courbes", "reunion"}, {"registres", "pelotes", "tension", "paniers-de-peche"}),
      ("atelier de couture. Robes sur mesure ; Création de tenues",
       {"machine-a-coudre", "tissus-imprimes", "rouleaux-de-tissu", "robes-etal"}, {"pate-a-pain", "poterie"}),
      ("salon de coiffure. Tresses ; Coupe", {"tresses", "fauteuil-barbier"}, {"gateau-fraises"})],
@@ -128,6 +128,8 @@ def test_lieu_equipe_et_services_jamais_inventes():
          "Appelez ou remplissez le formulaire en ligne pour fixer un entretien.", False),
         ("Vous pouvez aussi prendre rendez-vous en ligne.", "", True),
         ("Nous tenons vos livres à jour chaque jour.", "Nous tenons vos livres à jour.", False),
+        ("Nous envoyons vos déclarations dans les délais légaux.", "Nous envoyons vos déclarations.", False),
+        ("Nous répondons dans les délais que fixe la loi.", "", True),
         ("Du pain de tous les jours.", "", True),
         ("Si vous avez des salariés et un parking, nous préparons les bulletins.", "", True),  # jamais une demi-phrase
         ("Nous recevons nos clients entre 8 h et 23 h.", "", True),
@@ -195,7 +197,7 @@ def test_site_construit_sans_l_ia_pour_un_cabinet_comptable():
     assert c.hero["titre"] == "Cabinet comptable" and c.title == "Cabinet Clairval · Cabinet comptable"
     assert c.description == "Nous tenons la comptabilité des petites entreprises et des commerçants de la ville."
     shown = [c.hero["photo"]] + [s["photo"] for s in c.sections if s["type"] == "recit"]
-    assert set(shown) == {"reunion", "bureau-a-plat", "registres"}
+    assert set(shown) == {"reunion", "bureau-a-plat", "courbes"}
     assert c.sections[-1]["points"] == ["Premier rendez-vous gratuit", "Des explications sans jargon"]
 
 

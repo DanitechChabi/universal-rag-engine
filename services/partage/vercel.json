@@ -5,7 +5,7 @@
     {
       "source": "/((?!cadre\\.html).*)",
       "headers": [
-        { "key": "content-security-policy", "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://ragoria-ia.vercel.app; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+        { "key": "content-security-policy", "value": "default-src 'none'; script-src 'self' 'sha256-WSt4GGBqZCuZ94kIqRkYzGSGwl8AvhgAQFLpaPc9AXg='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://ragoria-ia.vercel.app; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
         { "key": "referrer-policy", "value": "no-referrer" },
         { "key": "x-content-type-options", "value": "nosniff" },
         { "key": "x-robots-tag", "value": "noindex, nofollow" },

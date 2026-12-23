@@ -186,8 +186,9 @@ _PROMISES = re.compile(
 _EVERY_DAY = ("chaque jour", "tous les jours", "every day")
 # Précisions qui se retirent seules : « à jour chaque jour » devient « à jour », la phrase reste.
 _ADDED = re.compile(
-    r"(?<!\bde)(?<!\bpour)(?<!\bà)(?<!\bof)\s+(?:chaque jour|tous les jours|dans les d[ée]lais|en temps r[ée]el"
-    r"|every day|in real time)(?=[\s.,;!?]|$)",
+    r"(?<!\bde)(?<!\bpour)(?<!\bà)(?<!\bof)\s+(?:"
+    r"(?:chaque jour|tous les jours|en temps r[ée]el|every day|in real time)(?=[\s.,;!?]|$)"
+    r"|dans les d[ée]lais(?: l[ée]gaux| impartis| pr[ée]vus| requis| r[ée]glementaires)?(?=[.,;!?]| et |$))",
     re.I,
 )
 _YEARS_IN_WORDS = re.compile(

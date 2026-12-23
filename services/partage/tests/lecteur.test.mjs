@@ -196,3 +196,28 @@ test("cadre interrompu pendant son chargement : il est rechargé", async () => {
   await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor({ timeout: 9000 });
   await contexte.close();
 });
+
+test("lecteur refusé par l'hébergeur : la page se recharge seule et s'ouvre", async () => {
+  const { url } = await partager();
+  const { page, contexte, erreurs } = await visiter("about:blank");
+  let refus = 1;
+  await contexte.route("**/lecteur.js", (route) => (refus-- > 0 ? route.fulfill({ status: 403, body: "" }) : route.continue()));
+  await page.goto(url);
+  await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor({ timeout: 9000 });
+  assert.deepEqual(erreurs, []);
+  await contexte.close();
+});
+
+test("lecteur toujours refusé : la page le dit, puis s'ouvre avec « Réessayer »", async () => {
+  const { url } = await partager();
+  const { page, contexte } = await visiter("about:blank");
+  let refuse = true, demandes = 0;
+  await contexte.route("**/lecteur.js", (route) => (demandes++, refuse ? route.fulfill({ status: 403, body: "" }) : route.continue()));
+  await page.goto(url);
+  await dit(page, "La page n'a pas pu s'ouvrir");
+  assert.equal(demandes, 3); // jamais de rechargement sans fin
+  refuse = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor({ timeout: 9000 });
+  await contexte.close();
+});

@@ -29,11 +29,11 @@ prevu pour un site ».
 
 | Suite | Résultat |
 |---|---|
-| Python | 1 190 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
+| Python | 1 192 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
 | Interface, unitaires | 195 réussis |
 | Parcours dans le navigateur | 88 réussis, dont 1 nouveau ; un ancien parcours visait un bouton dont le libellé n'était plus unique, il a été précisé |
 | Schéma de la base | passé, avec l'isolement et les refus de `site_images` |
-| Site, stockage, page de lecture (Node) | 52 réussis |
+| Site, stockage, page de lecture (Node) | 54 réussis |
 | Licences des dépendances | 106 contrôlées |
 
 Le nouveau parcours remplit le formulaire sur un écran de téléphone, envoie une photo, retouche un titre et une photo, complète
@@ -66,7 +66,7 @@ sur téléphone. Cet essai a montré ce que les modèles d'essai ne montrent pas
 | Six prestations données, quatre montrées | Consigne ajoutée, puis vérification : une prestation oubliée par l'IA est nommée dans la section |
 | Quatre cartes : trois, puis une seule | Deux rangées de deux |
 | « Mets … au-dessus du titre » changeait aussi le titre de l'onglet | Consigne précisée |
-| Deux ouvertures du lien sur une quarantaine sont restées sur l'écran d'attente ; le serveur, lui, a toujours répondu | Nouvel essai automatique de la page de lecture. La cause exacte n'est pas établie |
+| Deux ouvertures du lien sur une quarantaine sont restées sur l'écran d'attente ; le serveur, lui, a toujours répondu | Voir plus bas : la protection automatique de Vercel |
 
 Le même site a été redemandé après ces corrections. Le courriel était intact, les six prestations présentes et la galerie
 absente. Ce second essai a montré trois autres défauts, corrigés à leur tour :
@@ -76,6 +76,15 @@ absente. Ce second essai a montré trois autres défauts, corrigés à leur tour
 | Une carte sans texte : sa seule phrase finissait par « et obtention des licences », donc elle était retirée en entier | Seule la fin inventée est retirée, si ce qui reste forme une phrase |
 | « à jour chaque jour », « dans les délais » : une fréquence et un délai que personne n'avait donnés | Ces mots sont retirés, la phrase reste |
 | Menu « offres, process, qui, venir » | Le titre de la section le remplace quand il est court |
+
+Un troisième site a été créé, puis ses textes et deux photos ont été repris avec « Retoucher », sans IA. C'est lui que montre le
+lien. Il a fait apparaître deux derniers défauts : la photo de volumes reliés proposée à un comptable montrait des romans
+(« Dostoïevski » se lit au dos), et « dans les délais légaux » perdait seulement ses trois premiers mots. Les mots du catalogue
+et la règle ont été corrigés.
+
+L'écran d'attente sans fin a une cause : `lecteur.js` a reçu un refus (403) de la protection automatique de Vercel, sans
+doute à cause des dizaines d'ouvertures faites par un robot depuis la même adresse. Depuis une autre adresse, le fichier répondait normalement. La page se
+recharge maintenant seule, deux fois au plus, puis propose « Réessayer ».
 
 L'écran Paramètres a été corrigé au passage. Trois réglages changés d'affilée partaient en même temps, et un ancien réglage
 pouvait arriver en dernier. Ils partent maintenant un par un, et le dernier part même si la personne quitte la page.

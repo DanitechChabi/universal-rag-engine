@@ -29,6 +29,23 @@
   <span id="fin"></span><span id="fin-courte"></span>
   <a id="signaler" href="#"></a>
 </footer>
+<script>
+  // Le lecteur n'arrive pas (coupure, ou contrôle de sécurité de l'hébergeur) : la page se recharge seule, deux fois au
+  // plus, puis le dit. Le lien entier est gardé, clé comprise.
+  addEventListener("error", function (e) {
+    if (!e.target || e.target.tagName !== "SCRIPT") return;
+    var n = 2;
+    try { n = Number(sessionStorage.getItem("essais")) || 0; sessionStorage.setItem("essais", n + 1); } catch (x) {}
+    if (n < 2) return setTimeout(function () { location.reload(); }, 1500);
+    var fr = /^fr/i.test(navigator.language);
+    var $ = function (id) { return document.getElementById(id); };
+    $("titre").textContent = fr ? "La page n'a pas pu s'ouvrir" : "The page could not open";
+    $("texte").textContent = fr ? "Attendez une minute, puis réessayez. Votre lien reste valable." : "Wait a minute, then try again. Your link is still valid.";
+    $("encore").textContent = fr ? "Réessayer" : "Try again";
+    $("encore").hidden = false;
+    $("encore").onclick = function () { location.reload(); };
+  }, true);
+</script>
 <script src="/lecteur.js"></script>
 </body>
 </html>

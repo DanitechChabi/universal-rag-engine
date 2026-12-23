@@ -120,6 +120,12 @@
     }
   }
 
+  try {
+    sessionStorage.removeItem("essais"); // le lecteur est arrivé : les reprises d'index.html repartent de zéro
+  } catch {
+    /* stockage interdit par le navigateur */
+  }
+
   async function ouvrir() {
     dire("ouverture");
     const id = (location.pathname.match(/^\/([A-Za-z0-9_-]{22})\/?$/) || [])[1];
