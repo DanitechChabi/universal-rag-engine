@@ -46,6 +46,7 @@ class DemoAdapter:
         return True
 
     def chat(self, model, messages, result):
+        from urag_core.calculs import CALCULATION_RULE
         from urag_core.papiers import PAPER_FORM
         from urag_core.rag import GENERAL_MARK, PLAN_PROMPT, REWRITE_PROMPT
         from urag_core.renommage import SYSTEM_PROMPT as NAMING_PROMPT
@@ -85,6 +86,21 @@ class DemoAdapter:
             yield site
             return
         blocks = re.findall(r"<<<EXTRAIT\n(.*?)\nEXTRAIT>>>", content, flags=re.S)
+        months = re.search(r"QUESTION : .*?loyer.*?(\d+) mois", content)
+        rent = next((i for i, b in enumerate(blocks, start=1) if "450 000 FCFA" in " ".join(b.split())), 0)
+        if CALCULATION_RULE in content and months and rent:
+            # Calcul posé par le modèle (ADR-0103), faux pour douze mois : le serveur doit le corriger.
+            n = int(months[1])
+            total = "5 040 000" if n == 12 else f"{450_000 * n:,}".replace(",", " ")
+            said = (
+                f"[CALCUL]\nLoyer de {n} mois : 450 000 × {n} = {total} FCFA [{rent}]\n[/CALCUL]\n\n"
+                f"Il faut prévoir {total} FCFA pour {n} mois de loyer."
+            )
+            result.tokens_in, result.tokens_out, result.finish_reason = len(content) // 4, 40, "STOP"
+            for piece in re.findall(r"\S+\s*", said):
+                time.sleep(self.delay)
+                yield piece
+            return
         asked = content.rsplit("QUESTION :", 1)[-1].lower()
         if "capitale" in asked and GENERAL_MARK in messages[0].content:
             # Question de culture générale, absente des documents (ADR-0089).

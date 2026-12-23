@@ -94,11 +94,11 @@ export function proofs(excerpt: string, said: string[]): [number, number][] {
   return [...chosen].sort((x, y) => x - y).map((i) => sentences[i]);
 }
 
-/** L'extrait découpé : `hit` marque la preuve. */
-export function highlightProof(excerpt: string, answer: string, rank: number): Piece[] {
+/** L'extrait découpé : `hit` marque la preuve. `more` : ce que le calcul affirme de cette source (ADR-0103). */
+export function highlightProof(excerpt: string, answer: string, rank: number, more: string[] = []): Piece[] {
   const out: Piece[] = [];
   let at = 0;
-  for (const [a, b] of proofs(excerpt, claims(answer, rank))) {
+  for (const [a, b] of proofs(excerpt, [...claims(answer, rank), ...more])) {
     if (a > at) out.push({ text: excerpt.slice(at, a), hit: false });
     out.push({ text: excerpt.slice(a, b), hit: true });
     at = b;

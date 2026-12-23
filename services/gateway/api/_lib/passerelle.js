@@ -185,9 +185,9 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const [q, tous] = await Promise.all([quotasQuestions(request, qui, r, store, maintenant), fournisseurs(env, store)]);
   const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous, cleSuites } = q;
   const code = request.headers.get("x-ragoria-usage") === "code";
-  // Autre étape d'une même demande de code (préparation, reprise, correction) : pas une question de plus. Le
-  // plafond est commun à l'installation, car c'est le serveur Ragoria qui annonce ces étapes.
-  const suites = code && request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
+  // Autre étape d'une même question (reformulation, deuxième lecture, correction d'un code) : pas une question de
+  // plus. Le plafond est commun à l'installation, car c'est le serveur Ragoria qui annonce ces étapes.
+  const suites = request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
   const suite = suites !== null && suites < plafond * r.suitesParQuestion;
   if (!suite && utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
   if (!suite && utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));

@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from html import escape
 from html.parser import HTMLParser
 
-from .citations import _norm, _numbers, _support_tokens, _supporting_text
+from .citations import _norm, _numbers, _support_tokens, supporting_text
 from .retrieval import Passage
 
 CODE_TASKS = ("code", "site")
@@ -391,7 +391,7 @@ def invented(files: Iterable[CodeFile], passages: list[Passage]) -> list[Defect]
         for f in files
         if f.name.lower().endswith((".html", ".htm"))
     )
-    known = " ".join(_supporting_text(p) for p in passages)
+    known = " ".join(supporting_text(p) for p in passages)
     percents = {_plain(n) for n in _PERCENT.findall(known)}
     numbers = {_plain(n) for n in re.findall(r"\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?", f"{known} {page}")}
     used = {name for name, form in _MONEY.items() if re.search(form, known, re.I)}
@@ -431,7 +431,7 @@ _IN_WORDS = {
 
 def _values(passage: Passage) -> set[str]:
     """Nombres d'un extrait, taux compris (« 15 % » vaut aussi 0,15), écrits en chiffres ou en lettres."""
-    text = _supporting_text(passage)
+    text = supporting_text(passage)
     found = {_plain(n) for n in re.findall(r"\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?", text)}
     found |= {_plain(f"{float(_plain(n)) / 100:.6f}") for n in _PERCENT.findall(text)}
     return found | {_IN_WORDS[w] for w in re.findall(r"[a-zà-ÿ]+", text.lower()) if w in _IN_WORDS}
@@ -817,7 +817,7 @@ def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tupl
     qui ne partage presque aucun mot avec son extrait est marquée de même. ``typed`` : valeurs écrites par la
     personne (coordonnées), qui n'ont pas à figurer dans les documents."""
     typed = sorted({re.sub(r"\s+", " ", v).strip() for v in typed} - {""}, key=len, reverse=True)
-    texts = [_norm(_supporting_text(p)) for p in passages]
+    texts = [_norm(supporting_text(p)) for p in passages]
     plain = [_flat(t) for t in texts]
     tokens = [_support_tokens(t) for t in texts]
     marks: list[tuple[_Element, list[int], bool]] = []

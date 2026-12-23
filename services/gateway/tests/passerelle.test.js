@@ -534,11 +534,13 @@ test("code : modèle de code d'abord, réponse plus longue, étapes d'une même 
   assert.equal(f.appels[1].corps.max_tokens, 6000);
   // Reprise d'un code coupé : elle passe bien que la seule question du jour soit posée.
   assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 200);
-  // Une nouvelle demande, elle, attend demain ; l'en-tête « suite » sans l'usage « code » n'y change rien.
+  // Une nouvelle demande, elle, attend demain.
   assert.equal((await demander(CODE)).status, 429);
-  assert.equal((await demander({ "x-ragoria-suite": "1" })).status, 429);
+  assert.equal((await demander({})).status, 429);
+  // Une question ordinaire a elle aussi des étapes (reformulation, deuxième lecture) : même règle, même plafond.
+  assert.equal((await demander({ "x-ragoria-suite": "1" })).status, 200);
   // Les étapes sont bornées elles aussi (2 questions pour l'installation, 3 étapes par question).
-  for (let i = 0; i < 4; i += 1) assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 200);
+  for (let i = 0; i < 3; i += 1) assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 200);
   assert.equal((await demander({ ...CODE, "x-ragoria-suite": "1" })).status, 429);
   viderCache();
 });

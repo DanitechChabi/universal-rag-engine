@@ -1,3 +1,4 @@
+import type { CalcSummary } from "./calcul";
 import type { QuotaIA } from "./quota";
 import type { ProgressStep } from "./progress";
 // Flux de réponse (SSE sur POST) : lu avec fetch, annulable (ADR-0023).
@@ -77,7 +78,9 @@ export type CodeDefect = { fichier: string; message: string; ligne?: number };
 export type PaperSummary = { type: "papier"; documents: string[] };
 /** Réponse de connaissance générale (ADR-0089) : les documents n'en parlaient pas. */
 export type GeneralSummary = { type: "generale" };
-export type Analysis = VersionsSummary | DeepSummary | LivrableSummary | PaperSummary | GeneralSummary;
+/** Réponse qu'aucun passage ne confirme (ADR-0103) : l'écran le dit. */
+export type UnprovenSummary = { type: "sans_source" };
+export type Analysis = VersionsSummary | DeepSummary | LivrableSummary | PaperSummary | GeneralSummary | CalcSummary | UnprovenSummary;
 
 /**
  * Lien d'ouverture d'un document cité, à la page de l'extrait quand elle est connue : le fragment
@@ -106,6 +109,8 @@ export type ChatEvent =
   // Progression (ADR-0080) : étape réellement en cours pendant l'attente.
   | { name: "progression"; data: ProgressStep }
   | { name: "versions"; data: VersionsSummary }
+  // Opérations refaites par le serveur, au fur et à mesure (ADR-0103).
+  | { name: "calcul"; data: CalcSummary }
   // Réponse générale annoncée avant son premier mot (ADR-0089).
   | { name: "generale"; data: Record<string, never> };
 

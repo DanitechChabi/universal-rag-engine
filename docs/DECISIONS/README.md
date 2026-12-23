@@ -106,5 +106,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0100](ADR-0100-atelier-de-code.md) | Atelier de code : une IA pour le code, exemples cherchés sur Internet, sites codés dont chaque information vient d'un document, champs à compléter soi-même, palette rgb modifiable | acceptée |
 | [ADR-0101](ADR-0101-partage-d-un-site-par-un-lien.md) | Partage d'un site par un lien : page chiffrée avant l'envoi, clé dans le lien seulement, ce qu'il révèle montré avant l'envoi, arrêt automatique avec les droits | acceptée |
 | [ADR-0102](ADR-0102-stockage-supabase-et-installateur-github.md) | Stockage en ligne chez Supabase sans clé à garder (identité signée par Vercel), installateur Windows dans un dépôt public GitHub | acceptée |
+| [ADR-0103](ADR-0103-calcul-refait-et-prouve.md) | Le calcul refait par le serveur et prouvé chiffre par chiffre, une réponse sans source le dit, une question posée compte une fois | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

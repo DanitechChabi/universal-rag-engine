@@ -231,7 +231,36 @@ def test_personne_et_role_envoyes_a_la_seule_passerelle_archivexa(monkeypatch):
     router = ModelRouter({"p": adapter}, [ModelSpec("a", "IA", "p", "external")])
     _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")])
     "".join(stream)
-    assert "x-ragoria-personne" not in vus[-1]
+    assert "x-ragoria-personne" not in vus[-1] and "x-ragoria-suite" not in vus[-1]
+
+
+def test_etapes_d_une_meme_question_annoncees_a_la_seule_passerelle(monkeypatch):
+    """ADR-0103 : une question posée compte une fois ; seules ses autres étapes portent l'en-tête « suite »."""
+    import httpx
+    from urag_core.ai import DataKind, ModelRouter, Policy, Requester
+    from urag_core.ai.catalog import build_adapter
+    from urag_core.rag import _ForPerson
+
+    monkeypatch.setenv("URAG_ONLINE_AI_URL", "https://passerelle.exemple/v1")
+    vus: list[str | None] = []
+
+    def service(request: httpx.Request) -> httpx.Response:
+        vus.append(request.headers.get("x-ragoria-suite"))
+        chunk = '{"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}'
+        return httpx.Response(200, text=f"data: {chunk}\n\ndata: [DONE]\n\n")
+
+    policy = Policy(mode="cloud_allowed", allow_external_questions=True, allow_external_documents=True)
+    cases = {"https://passerelle.exemple/v1": [None, "1", "1"], "https://autre.exemple/v1": [None] * 3}
+    for adresse, attendu in cases.items():
+        vus.clear()
+        adapter = build_adapter("openai_compatible", adresse, "jeton")
+        adapter._client = httpx.Client(transport=httpx.MockTransport(service))
+        inner = ModelRouter({"p": adapter}, [ModelSpec("a", "IA", "p", "external")])
+        router = _ForPerson(inner, Requester(person="ab" * 16, admin=False), [])
+        for _ in range(3):
+            _, stream = router.chat(policy, {DataKind.QUESTION}, [ChatMessage("user", "cc")])
+            assert "".join(stream) == "ok"
+        assert vus == attendu
 
 
 def test_questions_restantes_lues_de_la_seule_passerelle_archivexa(monkeypatch):

@@ -328,8 +328,8 @@ class OpenAICompatibleAdapter:
             h["x-ragoria-role"] = "admin" if result.requester.admin else "membre"
         if self._identify and result.usage:
             h["x-ragoria-usage"] = result.usage
-            if result.suite:
-                h["x-ragoria-suite"] = "1"
+        if self._identify and result.suite:  # autre étape d'une question déjà comptée
+            h["x-ragoria-suite"] = "1"
         return h
 
     @property

@@ -295,6 +295,11 @@ def test_detection_des_questions_de_suite():
     assert looks_like_follow_up("Et sa durée ?")
     assert looks_like_follow_up("Combien coûte-t-il par trimestre ?")
     assert looks_like_follow_up("What about its term?")
+    # « Il » impersonnel : la question est complète, elle n'est pas réécrite (ADR-0103).
+    assert not looks_like_follow_up("Combien faut-il payer de loyer pour 6 mois de bail ?")
+    assert not looks_like_follow_up("Y a-t-il un délai pour annuler une session de formation ?")
+    assert not looks_like_follow_up("Est-il possible de payer la formation Excel en deux fois ?")
+    assert looks_like_follow_up("Combien faut-il payer pour celle de secourisme dans ce cas ?")
     assert not looks_like_follow_up("Quel est le capital social minimum des banques dans l'UMOA depuis 2024 ?")
 
 

@@ -1864,6 +1864,62 @@ fieldset.agent-section:disabled { opacity: .75; }
 }
 .versions-more { margin: 0; }
 
+/* Le calcul refait (ADR-0103) : une petite facture. Le surligneur dit, comme partout, « lu dans un document ». */
+.calc {
+  max-width: 560px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  padding: 14px 16px 12px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; animation: rise .32s var(--ease) both;
+}
+.calc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.calc-head h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.calc-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; }
+.calc-state svg { width: 14px; height: 14px; }
+.calc-state.is-ok { color: var(--ok); }
+.calc-state.is-warn { color: var(--warn); }
+.calc-gap { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn); font-size: 13.5px; }
+.calc-lines { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.calc-line {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: baseline; padding: 8px 0;
+  border-top: 1px solid var(--border); animation: rise .28s var(--ease) both;
+}
+.calc-label { grid-column: 1 / -1; color: var(--text-3); font-size: 12.5px; overflow-wrap: anywhere; }
+.calc-op { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; color: var(--text-2); }
+.calc-sign { color: var(--text-3); }
+.calc-result { text-align: right; white-space: nowrap; font-weight: 600; color: var(--text); }
+.calc-result small { font-size: 12px; font-weight: 500; color: var(--text-3); }
+.calc-equal { color: var(--text-3); font-weight: 400; }
+.calc-line-last { border-top: 1.5px solid var(--text); }
+.calc-line-last .calc-result { font-size: 17px; font-weight: 700; }
+.calc-line:first-child { border-top: 1px solid var(--border); }
+.calc-num-doc { background: var(--mark); color: var(--mark-text); border-radius: 4px; }
+.calc-num.calc-num-doc { position: relative; border: 0; padding: 1px 5px; font: inherit; font-variant-numeric: inherit; cursor: pointer; }
+.calc-num.calc-num-doc::after { content: ""; position: absolute; inset: -9px -5px; } /* doigt : zone plus large que le chiffre */
+.calc-num.calc-num-doc:hover, .calc-num.calc-num-doc:focus-visible { box-shadow: inset 0 0 0 1.5px var(--text); }
+.calc-num.calc-num-doc:disabled { cursor: default; box-shadow: none; opacity: 1; }
+.calc-num-unknown { text-decoration: underline dotted 2px var(--warn); text-underline-offset: 4px; }
+.calc-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-3); }
+.calc-note-warn { color: var(--warn); }
+.calc-legend { margin: 0; font-size: 12.5px; color: var(--text-3); }
+.calc-key { padding: 0 4px; }
+.calc-key.calc-num-unknown { padding: 0; }
+.calc-again { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; border-top: 1px solid var(--border); padding-top: 12px; }
+.calc-again-title { font-weight: 600; font-size: 13.5px; }
+.calc-field { display: inline-flex; align-items: center; gap: 7px; color: var(--text-2); }
+.calc-field input {
+  min-width: 48px; max-width: 150px; height: 36px; padding: 0 8px; text-align: center; font: 600 15px/1 var(--font);
+  font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.calc-field input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.calc-again .btn { border: 1px solid var(--border-strong); padding-inline: 12px; }
+.calc-again-hint { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--text-3); }
+@media (max-width: 640px) {
+  .calc { padding: 12px 14px; }
+  .calc-line { column-gap: 10px; }
+  .calc-again { gap: 8px; }
+  .calc-again .btn { min-height: 40px; }
+  .calc-field input { font-size: 16px; height: 40px; } /* pas de zoom automatique à la saisie */
+}
+@media (prefers-reduced-motion: reduce) { .calc, .calc-line { animation: none; } }
+
 /* Sources : version d'où vient l'extrait, comparer avec la précédente. */
 .version-tag-ancienne { color: var(--danger); }
 .version-tag-actuelle { color: var(--ok); }

@@ -44,6 +44,27 @@ def readable(answer: str) -> str:
     return re.sub(r"⟦([^⟦⟧]*)⟧", r"[reconstitué : \1]", answer)
 
 
+UNPROVEN = "Aucun passage des documents ne confirme cette réponse : vérifiez-la avant de vous en servir."
+
+
+def calculation(answer: dict) -> tuple[str, list[tuple[str, str]]] | None:
+    """Calcul refait par le serveur (ADR-0103) : (titre, [(opération, résultat)]), ou ``None``."""
+    sheet = answer.get("analysis") or {}
+    if sheet.get("type") != "calcul":
+        return None
+    rows = []
+    for x in sheet["lignes"]:
+        operation = " ".join(t["t"] for t in x["termes"]).replace("( ", "(").replace(" )", ")")
+        result = f"{x['resultat']} {x.get('unite', '')}".rstrip()
+        rows.append((f"{x['libelle']} : {operation} = " if x["libelle"] else f"{operation} = ", result))
+    checked = "opérations refaites et vérifiées par Ragoria" if sheet["verifie"] else "à vérifier"
+    return f"Le calcul ({checked})", rows
+
+
+def unproven(answer: dict) -> bool:
+    return (answer.get("analysis") or {}).get("type") == "sans_source"
+
+
 def turns(view: dict) -> list[tuple[str, dict | None]]:
     """(question, réponse) dans l'ordre de la conversation."""
     out: list[tuple[str, dict | None]] = []
@@ -75,6 +96,10 @@ def to_markdown(view: dict, organization: str, author: str) -> bytes:
             lines += [f"## Question : {question}", ""]
         if answer:
             lines += [answer["content"], ""]
+            if calc := calculation(answer):
+                lines += [f"**{calc[0]}**", "", *(f"- {operation}**{result}**" for operation, result in calc[1]), ""]
+            if unproven(answer):
+                lines += [f"> {UNPROVEN}", ""]
             if answer["citations"]:
                 lines += ["**Sources**", ""]
                 for c in answer["citations"]:
@@ -164,6 +189,13 @@ def to_docx(view: dict, organization: str, author: str) -> bytes:
             for para in answer["content"].split("\n"):
                 if para.strip():
                     doc.add_paragraph(para)
+            if calc := calculation(answer):
+                doc.add_paragraph().add_run(calc[0]).bold = True
+                for operation, result in calc[1]:
+                    line = doc.add_paragraph(operation, style="List Bullet")
+                    line.add_run(result).bold = True
+            if unproven(answer):
+                doc.add_paragraph().add_run(UNPROVEN).italic = True
             if answer["citations"]:
                 doc.add_paragraph().add_run("Sources").bold = True
                 for c in answer["citations"]:
@@ -178,9 +210,24 @@ def to_docx(view: dict, organization: str, author: str) -> bytes:
     return buf.getvalue()
 
 
+# Signes courants absents des polices standard du PDF : l'espace fine des milliers sortait en « 969?000 ».
+_PDF_SIGNS = str.maketrans(
+    {
+        "\u202f": "\u00a0",
+        "\u2009": "\u00a0",
+        "\u2011": "-",
+        "\u2212": "\u2013",
+        "≥": ">=",
+        "≤": "<=",
+        "→": "->",
+        "≈": "~",
+    }
+)
+
+
 def _pdf_text(text: str) -> str:
     # Polices standard du PDF (WinAnsi) : les caractères hors de ce jeu sont remplacés, jamais perdus en silence.
-    safe = text.encode("cp1252", errors="replace").decode("cp1252")
+    safe = text.translate(_PDF_SIGNS).encode("cp1252", errors="replace").decode("cp1252")
     return escape(safe).replace("\n", "<br/>")
 
 
@@ -198,6 +245,7 @@ def to_pdf(view: dict, organization: str, author: str) -> bytes:
         "meta": ParagraphStyle("m", parent=base["Normal"], fontSize=8.5, textColor=HexColor(f"#{MUTED}")),
         "q": ParagraphStyle("q", parent=base["Heading3"], spaceBefore=12, textColor=HexColor(f"#{INK}")),
         "a": ParagraphStyle("a", parent=base["Normal"], fontSize=10.5, leading=15),
+        "calc": ParagraphStyle("c", parent=base["Normal"], fontSize=9.5, leading=13, leftIndent=8, spaceBefore=3),
         "src": ParagraphStyle("s", parent=base["Normal"], fontSize=8.5, leading=11, leftIndent=8, spaceBefore=3),
         "ex": ParagraphStyle(
             "e", parent=base["Italic"], fontSize=8, leading=10.5, leftIndent=16, textColor=HexColor(f"#{MUTED}")
@@ -214,6 +262,12 @@ def to_pdf(view: dict, organization: str, author: str) -> bytes:
             story.append(Paragraph(_pdf_text(question), styles["q"]))
         if answer:
             story.append(Paragraph(_pdf_text(answer["content"]), styles["a"]))
+            if calc := calculation(answer):
+                story.append(Paragraph(f"<b>{_pdf_text(calc[0])}</b>", styles["calc"]))
+                for operation, result in calc[1]:
+                    story.append(Paragraph(f"{_pdf_text(operation)}<b>{_pdf_text(result)}</b>", styles["calc"]))
+            if unproven(answer):
+                story.append(Paragraph(_pdf_text(UNPROVEN), styles["src"]))
             if answer["citations"]:
                 story.append(Paragraph("<b>Sources</b>", styles["src"]))
                 for c in answer["citations"]:

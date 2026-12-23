@@ -9,6 +9,7 @@ versions viennent de la base, jamais du texte généré.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from ..retrieval import Passage
@@ -145,19 +146,19 @@ def _norm(text: str) -> str:
     return re.sub(r"(\d) ?[-–—] ?(\d)", r"\1-\2", text)  # « loi n° 2025 — 19 » (OCR) = « 2025-19 »
 
 
-def _supporting_text(p: Passage) -> str:
+def supporting_text(p: Passage) -> str:
     """Ce que le modèle a lu pour un extrait : le contexte du document (titre, date) et le passage."""
     return f"{p.context}\n{p.text}" if p.context else p.text
 
 
-def attribute(answer: str, passages: list[Passage]) -> tuple[str, list[int]]:
+def attribute(answer: str, passages: list[Passage], known: frozenset[str] = frozenset()) -> tuple[str, list[int]]:
     """Attribution vérifiable quand le modèle n'a rien cité.
 
     Une phrase est rattachée à un extrait seulement si **tous** ses chiffres et références
     (montants, dates, numéros) figurent à l'identique dans l'extrait, et si au moins la
     moitié de ses mots significatifs s'y trouvent. Sinon, la phrase reste sans citation.
     """
-    texts = [_norm(_supporting_text(p)) for p in passages]
+    texts = [_norm(supporting_text(p)) for p in passages]
     tokens = [_support_tokens(t) for t in texts]
     out, used = [], []
     for k, sentence in enumerate(_pieces(answer)):
@@ -165,7 +166,7 @@ def attribute(answer: str, passages: list[Passage]) -> tuple[str, list[int]]:
             out.append(sentence)  # séparateur d'origine (espace, saut de ligne)
             continue
         low = _norm(sentence)
-        numbers = _numbers(sentence)
+        numbers = [n for n in _numbers(sentence) if n not in known]
         words = set(_WORD.findall(low))
         best, best_score = None, 0.0
         holders = [i for i, t in enumerate(texts) if numbers and set(numbers) <= tokens[i]]
@@ -210,24 +211,27 @@ def _numbers(sentence: str) -> list[str]:
     return [n for n in _number_tokens(_norm(_CITE.sub("", sentence))) if len(n) >= 2]
 
 
-def verify_support(answer: str, passages: list[Passage]) -> tuple[str, int, set[int]]:
+def verify_support(
+    answer: str, passages: list[Passage], known: frozenset[str] = frozenset()
+) -> tuple[str, int, set[int]]:
     """Vérifie qu'un extrait cité contient bien les chiffres et références de la phrase.
 
     Sinon la citation est remplacée par l'extrait qui les contient (citation déduite),
     ou retirée si aucun extrait ne les contient. Renvoie (texte, citations corrigées, rangs déduits).
+    ``known`` : chiffres d'un calcul refait par le serveur (ADR-0103) ; aucun extrait ne peut les contenir.
     """
-    tokens = [_support_tokens(_norm(_supporting_text(p))) for p in passages]
+    tokens = [_support_tokens(_norm(supporting_text(p))) for p in passages]
     fixed, inferred, out = 0, set(), []
     for k, sentence in enumerate(_pieces(answer)):
         if k % 2:
             out.append(sentence)  # séparateur d'origine (espace, saut de ligne)
             continue
         cited = [int(n) for group in _CITE.findall(sentence) for n in re.split(r"\s*[,;]\s*", group)]
-        numbers = _numbers(sentence)
+        numbers = [n for n in _numbers(sentence) if n not in known]
         if cited and numbers and not any(set(numbers) <= tokens[n - 1] for n in cited):
             fixed += 1
             bare = re.sub(r"[ \t]+([.,!?])", r"\1", _CITE.sub("", sentence)).rstrip()
-            replacement, used = attribute(bare, passages)
+            replacement, used = attribute(bare, passages, known)
             out.append(replacement)
             inferred.update(used)
             continue
@@ -248,8 +252,13 @@ def _code_mark(i: int) -> str:
     return f"\u2063BLOCCODE{letters}\u2063"
 
 
-def validate(answer: str, passages: list[Passage], keep_code: bool = False) -> ValidatedAnswer:
+def validate(
+    answer: str, passages: list[Passage], keep_code: bool = False, computed: Iterable[str] = ()
+) -> ValidatedAnswer:
     """Garde les citations valides et justifiées, dans l'ordre de première apparition ; retire les autres.
+
+    ``computed`` : résultats et chiffres d'un calcul refait par le serveur (ADR-0103), qui ne font pas tomber le
+    renvoi de leur phrase.
 
     ``keep_code`` (code demandé, ADR-0086) : les blocs ``` sont mis de côté avant la vérification puis remis
     tels quels ; ``liste[1]`` dans du code n'est pas une citation, et le code n'est jamais réécrit."""
@@ -267,6 +276,7 @@ def validate(answer: str, passages: list[Passage], keep_code: bool = False) -> V
         return ValidatedAnswer(text_out, checked.citations, checked.removed, checked.insufficient)
     used: list[int] = []
     removed = 0
+    known = frozenset(t for c in computed for t in _number_tokens(_norm(c)))
 
     def replace(match: re.Match[str]) -> str:
         nonlocal removed
@@ -288,7 +298,7 @@ def validate(answer: str, passages: list[Passage], keep_code: bool = False) -> V
 
     cleaned = _CITE.sub(replace, _SPAN.sub(spread, sanitize(answer)))
     cleaned = re.sub(r"[ \t]+([.,])", r"\1", cleaned).strip()  # pas « : » ni « ; » (espace en français)
-    cleaned, fixed, corrected = verify_support(cleaned, passages)
+    cleaned, fixed, corrected = verify_support(cleaned, passages, known)
     removed += fixed
     used = [
         n
@@ -301,6 +311,6 @@ def validate(answer: str, passages: list[Passage], keep_code: bool = False) -> V
     # affichée comme « documents insuffisants » ni remplacée par la recherche web.
     insufficient = says_insufficient and not used and not inferred
     if not used and not inferred and not says_insufficient:
-        cleaned, inferred = attribute(cleaned, passages)
+        cleaned, inferred = attribute(cleaned, passages, known)
     citations = [Citation(n, passages[n - 1]) for n in used] + [Citation(n, passages[n - 1], True) for n in inferred]
     return ValidatedAnswer(cleaned, citations, removed, insufficient)

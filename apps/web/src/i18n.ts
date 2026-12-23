@@ -1006,6 +1006,28 @@ export const t = typeset({
       trace: "Fiche de traçabilité",
     },
     // Atelier de code (ADR-0100) : résultat, origine des informations, palette.
+    // Le calcul refait par le serveur (ADR-0103)
+    calcul: {
+      title: "Le calcul",
+      verified: "Vérifié",
+      toCheck: "À vérifier",
+      how: "Opérations refaites par Ragoria, sans IA.",
+      keyWord: "Surligné",
+      keyDocument: ": lu dans vos documents, touchez le chiffre pour le voir.",
+      keyDotted: "Pointillé",
+      keyUnknown: ": chiffre absent de vos documents et de votre question.",
+      fromDocument: "Lu dans vos documents",
+      fromSource: (n: string, rank: number) => `${n}, lu dans la source ${rank}. Voir l'extrait`,
+      unknown: "chiffre absent de vos documents et de votre question",
+      corrected: (before: string) => `L'IA avait écrit ${before}. Ragoria a refait l'opération.`,
+      unread: "Ragoria n'a pas pu refaire cette opération. Vérifiez-la.",
+      gap: "La réponse ne reprend pas ce résultat. Fiez-vous au calcul ci-dessous.",
+      again: "Refaire avec",
+      field: (word: string) => `Nouveau nombre : ${word}`,
+      redo: "Recalculer",
+      againHint: "La question est reposée : une remise ou un délai peut changer avec ce nombre.",
+    },
+    unproven: "Aucun passage de vos documents ne confirme cette réponse. Vérifiez-la avant de vous en servir.",
     workshop: {
       counts: (o: { sourcees: number; a_verifier: number; a_completer: number; saisies?: number }) =>
         [
@@ -1206,7 +1228,7 @@ export const t = typeset({
         "Le document est peut-être dans une source à laquelle vous n'avez pas accès : demandez-le à votre administrateur.",
       deposer: "Vous l'avez sous la main ? Déposez-le, puis posez à nouveau la question.",
       deposerLink: "Mes documents",
-      admin: "Vérifiez que le document est bien indexé, et qui le voit, avec la radiographie des droits de sa source.",
+      admin: "Vérifiez que le document a bien été ajouté, et que cette personne a le droit de le voir.",
       adminLink: "Connecteurs",
     },
     evidence: "Sources de la réponse",
@@ -1281,8 +1303,8 @@ export const t = typeset({
       later > 1
         ? `Modifier cette question retirera aussi les ${later} échanges suivants. Continuer ?`
         : "Modifier cette question retirera aussi l'échange suivant. Continuer ?",
-    local: "Modèle local",
-    external: "Modèle externe",
+    local: "IA locale",
+    external: "IA en ligne",
     stopped: "Génération interrompue.",
     interrupted: "La réponse a été interrompue avant la fin.",
     unavailable: "Le modèle de réponse est indisponible. Réessayez dans un instant.",

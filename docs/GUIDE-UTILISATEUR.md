@@ -247,8 +247,8 @@ plutôt que de chercher ailleurs. Les documents joints à la question l'emporten
 
 Le nom du modèle s'affiche à droite de la zone de saisie ; s'il y en a plusieurs, vous pouvez le
 choisir (« Automatique » laisse Ragoria décider selon la politique de l'organisation). Un point
-**vert** indique un modèle **local** (rien ne quitte l'organisation), un point **orange** un modèle
-**externe**.
+**vert** indique une **IA locale** (rien ne quitte l'organisation), un point **orange** une **IA en
+ligne**.
 
 Avec l'**IA en ligne Archivexa**, un message vous rappelle que votre question et les extraits utiles
 lui sont transmis par une connexion chiffrée, sans être conservés. Si l'organisation a atteint son
@@ -266,6 +266,8 @@ la période suivante.
 - Pour une question qui compare plusieurs périodes (« à fin juin 2025 et à fin décembre 2025 »),
   Ragoria cherche chaque période séparément et l'indique au-dessus de la réponse ; si l'une
   d'elles n'est pas dans vos documents, la réponse le dit pour celle-là.
+- « **Aucun passage de vos documents ne confirme cette réponse** » : l'IA a répondu, mais Ragoria n'a
+  trouvé aucune phrase pour l'appuyer. Vérifiez avant de vous en servir.
 - « Ancrée dans N documents » résume les sources ; une source dont l'accès vous a été retiré depuis
   est signalée et n'est plus lisible.
 - Un avertissement peut indiquer que des documents de vos sources **n'ont pas pu être lus** ou sont
@@ -274,13 +276,31 @@ la période suivante.
 - **Vérifiez les points importants dans les sources citées** : Ragoria s'appuie sur vos documents,
   mais un modèle d'IA peut mal résumer.
 
+### Le calcul, chiffre par chiffre
+
+« Combien coûte la formation Excel pour 12 personnes ? » : quand la réponse demande un calcul (prix,
+remise, acompte, date limite, durée), la fiche **Le calcul** montre chaque opération.
+
+- Ragoria **refait lui-même** chaque opération, sans IA. Si l'IA s'était trompée, le bon résultat la
+  remplace et la fiche dit ce qu'elle avait écrit.
+- Un chiffre **surligné** vient d'un document : touchez-le pour lire la phrase qui le contient. Les
+  autres viennent de votre question ou d'une ligne précédente.
+- **Vérifié** : tous les résultats ont été refaits et tous les chiffres ont une origine. **À vérifier** :
+  la fiche indique le chiffre ou l'opération en cause. Les jours ouvrés restent toujours à vérifier,
+  car Ragoria ne connaît pas vos jours fériés.
+- **Refaire avec** : changez le nombre (8 personnes au lieu de 12), puis **Recalculer**. La question est
+  posée à nouveau, car une remise ou un délai peut changer avec ce nombre ; elle compte pour une
+  question.
+
+La fiche est jointe aux exports et au partage de la réponse.
+
 Sous chaque réponse :
 
 | Bouton | Effet |
 |---|---|
 | Copier | copie le texte de la réponse |
 | Réessayer (dernière réponse) | repose la même question ; la réponse précédente est remplacée |
-| Exporter | télécharge la réponse et ses sources en **PDF**, **Word (DOCX)** ou **Markdown** |
+| Exporter | télécharge la réponse, son calcul et ses sources en **PDF**, **Word (DOCX)** ou **Markdown** |
 | 👍 / 👎 | indique si la réponse était utile (aide l'administrateur à mesurer la qualité) |
 
 Le crayon à côté d'une **question** la remet dans la zone de saisie pour la corriger : la question

@@ -49,11 +49,47 @@ test("connexion : message d'erreur, session par cookie HttpOnly, déconnexion", 
   await expect(page).toHaveURL(/\/connexion$/);
 });
 
+test("assistant : calcul refait, résultat faux corrigé, preuve du chiffre, refait avec un autre nombre", async ({ page }) => {
+  const plain = async (l: Locator) => (await l.innerText()).replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ");
+  await login(page, "alice");
+  // L'IA simulée se trompe exprès : 5 040 000 au lieu de 5 400 000.
+  const answer = await ask(page, "Combien faut-il payer de loyer pour 12 mois de bail ?");
+  expect(await plain(answer.locator(".answer-text"))).toContain("5 400 000 FCFA");
+  const calc = answer.getByRole("region", { name: "Le calcul" });
+  await expect(calc.getByText("Vérifié")).toBeVisible();
+  expect(await plain(calc)).toContain("L'IA avait écrit 5 040 000. Ragoria a refait l'opération.");
+  await expect(answer.getByText(/Aucun passage de vos documents/)).toHaveCount(0);
+
+  // Le chiffre surligné ouvre le document, à la phrase qui le contient.
+  await calc.getByRole("button", { name: /450.000, lu dans la source/ }).click();
+  await expect(page.locator(".source-active .excerpt mark").first()).toContainText("450 000 FCFA");
+  await page.locator(".sources").getByRole("button", { name: "Fermer" }).click();
+
+  // Un autre nombre : la question est reposée, avec sa propre fiche.
+  const field = calc.getByLabel("Nouveau nombre : mois");
+  const redo = calc.getByRole("button", { name: "Recalculer" });
+  await expect(redo).toBeDisabled();
+  await field.fill("six");
+  await expect(redo).toBeDisabled();
+  await field.fill("6");
+  await redo.click();
+  await expect(page.locator(".msg-user").last()).toContainText("pour 6 mois de bail");
+  const second = page.locator(".msg-answer").last();
+  await expect(second.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  expect(await plain(second.locator(".calc"))).toContain("= 2 700 000 FCFA");
+  await expect(second.getByText(/L'IA avait écrit/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Recalculer" })).toHaveCount(1); // sous la dernière réponse seulement
+
+  // Conversation rouverte : les fiches sont toujours là.
+  await page.reload();
+  await expect(page.locator(".calc")).toHaveCount(2);
+});
+
 test("assistant : réponse sourcée, extrait, ouverture du document, historique", async ({ page }) => {
   await login(page, "alice");
   const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
   await expect(answer).toContainText("450 000 FCFA");
-  await expect(answer.getByText("Modèle local")).toBeVisible();
+  await expect(answer.getByText("IA locale")).toBeVisible();
   await answer.locator(".cite").first().click();
   const source = page.locator(".source").first();
   await expect(source).toContainText("contrat_bail_alpha");
@@ -431,10 +467,10 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
 
   const alice = await (await browser.newContext()).newPage();
   await login(alice, "alice");
-  await alice.getByLabel("Modèle de réponse").selectOption({ label: "demo-externe (Modèle externe)" });
+  await alice.getByLabel("Modèle de réponse").selectOption({ label: "demo-externe (IA en ligne)" });
   await expect(alice.getByRole("note")).toContainText("seront envoyés à « demo-externe », un service externe");
   const answer = await ask(alice, "Quel est le loyer mensuel du bail ?");
-  await expect(answer.getByText("Modèle externe · demo-externe")).toBeVisible();
+  await expect(answer.getByText("IA en ligne · demo-externe")).toBeVisible();
   await expect(answer).toContainText("450 000 FCFA");
 
   await admin.getByLabel(/IA locale uniquement/).check();
@@ -444,7 +480,7 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
   await expect(alice.getByLabel("Modèle de réponse")).toHaveCount(0); // un seul modèle autorisé : pas de choix
   await alice.getByRole("button", { name: "Nouvelle conversation" }).click();
   const local = await ask(alice, "Quel est le loyer mensuel du bail ?");
-  await expect(local.getByText("Modèle local · demo-local")).toBeVisible();
+  await expect(local.getByText("IA locale · demo-local")).toBeVisible();
 });
 
 test("historique : rechercher, renommer et supprimer une conversation (§8.4)", async ({ page }) => {
@@ -2282,7 +2318,7 @@ test("sources : un passage présent dans plusieurs documents nomme les autres, a
       accessible: true, also_in: [{ document_id: "20000000-0000-4000-8000-000000000002", title: "Copie du contrat Delta" }],
     };  // prettier-ignore
     const parts = [
-      sse("meta", { message_id: "10000000-0000-4000-8000-000000000080", conversation_id: cid, model: { id: "m", name: "Modèle local", locality: "local" } }),
+      sse("meta", { message_id: "10000000-0000-4000-8000-000000000080", conversation_id: cid, model: { id: "m", name: "IA locale", locality: "local" } }),
       sse("sources", { candidates: 1 }),
       sse("token", { text: "Le préavis est de trois mois [1]." }),
       sse("citations", { items: [citation] }),

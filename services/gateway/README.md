@@ -23,7 +23,8 @@ Jeton de licence : `licence.` suivi du fichier de licence signé (`{payload, sig
 base64url ; la signature Ed25519 est vérifiée avec `ARCHIVEXA_CLE_PUBLIQUE`.
 
 En-têtes facultatifs de `/v1/chat/completions` (ADR-0100) : `x-ragoria-usage: code` demande une longue réponse et le modèle
-de code du fournisseur ; `x-ragoria-suite: 1` désigne une autre étape de la même demande (reprise, correction).
+de code du fournisseur ; `x-ragoria-suite: 1` désigne une autre étape de la même demande (reformulation, deuxième lecture,
+reprise, correction). Elle n'est pas décomptée, dans la limite de trois étapes par question du quota (ADR-0103).
 `/v1/recherche` accepte `"usage": "code"` : sites techniques d'abord, extraits réduits aux exemples de code.
 
 Réponse : en-têtes `x-ragoria-fournisseur` (fournisseur qui a répondu) et `x-ragoria-restant`

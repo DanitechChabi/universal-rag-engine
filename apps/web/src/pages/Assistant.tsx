@@ -61,6 +61,7 @@ import { Tour, tourSeen } from "../components/Tour";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
 import { ShareLink } from "../components/ShareLink";
 import { WorkshopNotes } from "../components/Workshop";
+import { Calculation } from "../components/Calculation";
 import { MODES, MODE_ICONS, PRODUCTIONS, isAgentMode, isMode, isProduction, productionFiles, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
@@ -70,6 +71,7 @@ import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
 import { androidBridge, isAndroidApp, nativeScanner, nativeVoice, onAndroidEvent, takePendingScan } from "../android";
 import { canShare, shareText } from "../pwa";
+import { calcClaims, calcText, type CalcSummary } from "../calcul";
 import { useToast } from "../toast";
 
 // « Prendre en photo » : seulement là où un appareil photo se tient dans la main (pas sur un ordinateur de bureau).
@@ -121,6 +123,9 @@ type Turn = {
   general?: boolean;
   // « Comprendre un papier » (ADR-0090) : papiers dont le relevé s'affiche avec l'explication.
   papers?: string[];
+  // Opérations refaites par le serveur, et réponse qu'aucun passage ne confirme (ADR-0103).
+  calcul?: CalcSummary;
+  unproven?: boolean;
 };
 
 type DeepState = { plan: string[] | null; searches: { question: string; trouves: number; done: boolean }[]; writing?: boolean };
@@ -132,6 +137,9 @@ function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
   if (analysis.type === "livrable") return isProduction(analysis.forme) ? { task: analysis.forme, livrable: analysis.forme, made: analysis } : {};
   if (analysis.type === "generale") return { general: true };
   if (analysis.type === "papier") return { task: "papier", papers: analysis.documents };
+  if (analysis.type === "calcul") return { calcul: analysis };
+  if (analysis.type === "sans_source") return { unproven: true };
+  if (analysis.type !== "approfondie") return {}; // démarche d'une version plus récente du serveur
   const searches = analysis.questions.map((q) => ({ ...q, done: true }));
   return { task: "approfondie", deep: { plan: searches.slice(1).map((q) => q.question), searches, writing: true } };
 }
@@ -587,8 +595,11 @@ export function Assistant() {
             case "versions":
               patch(key, { versions: ev.data });
               break;
+            case "calcul":
+              patch(key, { calcul: ev.data });
+              break;
             case "generale":
-              patch(key, { general: true, content: "", citations: [] });
+              patch(key, { general: true, content: "", citations: [], calcul: undefined });
               break;
             case "progression":
               patch(key, { progress: ev.data });
@@ -599,6 +610,7 @@ export function Assistant() {
                 patch(key, {
                   content: "",
                   citations: [],
+                  calcul: undefined,
                   webPhase: "searching",
                   webQuery: ev.data.requete ? { text: String(ev.data.requete), asked: !!ev.data.demandee } : undefined,
                 });
@@ -624,6 +636,9 @@ export function Assistant() {
                 incomplete: !!ev.data.reponse_incomplete,
                 webPhase: undefined,
                 ...(ev.data.analyse?.type === "livrable" ? { made: ev.data.analyse } : {}),
+                // Un refus ou une réponse du web remplace le calcul commencé.
+                calcul: ev.data.analyse?.type === "calcul" ? ev.data.analyse : undefined,
+                unproven: ev.data.analyse?.type === "sans_source",
                 status: "done",
               });
               break;
@@ -1407,6 +1422,7 @@ export function Assistant() {
                     ))}
                     <Answer
                       turn={turn}
+                      question={turns[i - 1]?.role === "user" ? turn.rewritten || turns[i - 1]!.content : undefined}
                       conversationId={conversationId}
                       active={selected?.turn === turn.key}
                       onCite={(rank) => setSelected({ turn: turn.key, rank })}
@@ -1897,7 +1913,7 @@ function Evidence({
               ))}
             </p>
           )}
-          {c.excerpt && <Excerpt text={c.excerpt} answer={turn.content} rank={c.rank} />}
+          {c.excerpt && <Excerpt text={c.excerpt} answer={turn.content} rank={c.rank} calcul={turn.calcul} />}
           <div className="source-actions">
             {c.web && c.url ? (
               <a className="btn btn-ghost small" href={c.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
@@ -1923,9 +1939,9 @@ function Evidence({
 }
 
 /** L'extrait de la source, la phrase qui appuie la réponse surlignée et amenée sous les yeux. */
-function Excerpt({ text, answer, rank }: { text: string; answer: string; rank: number }) {
+function Excerpt({ text, answer, rank, calcul }: { text: string; answer: string; rank: number; calcul?: CalcSummary }) {
   const box = useRef<HTMLQuoteElement>(null);
-  const pieces = useMemo(() => highlightProof(text, answer, rank), [text, answer, rank]);
+  const pieces = useMemo(() => highlightProof(text, answer, rank, calcClaims(calcul, rank)), [text, answer, rank, calcul]);
   useEffect(() => {
     const mark = box.current?.querySelector("mark");
     if (box.current && mark) box.current.scrollTop = mark.offsetTop - box.current.offsetTop - 44;
@@ -1937,10 +1953,13 @@ function Excerpt({ text, answer, rank }: { text: string; answer: string; rank: n
   );
 }
 
-function CitePreview({ citation, answer }: { citation: Citation; answer: string }) {
+function CitePreview({ citation, answer, calcul }: { citation: Citation; answer: string; calcul?: CalcSummary }) {
   const proof = useMemo(
-    () => (citation.excerpt ? highlightProof(citation.excerpt, answer, citation.rank).find((p) => p.hit)?.text : undefined),
-    [citation, answer],
+    () =>
+      citation.excerpt
+        ? highlightProof(citation.excerpt, answer, citation.rank, calcClaims(calcul, citation.rank)).find((p) => p.hit)?.text
+        : undefined,
+    [citation, answer, calcul],
   );
   return (
     <span className="cite-pop" role="tooltip">
@@ -1954,6 +1973,7 @@ function CitePreview({ citation, answer }: { citation: Citation; answer: string 
 
 function Answer({
   turn,
+  question,
   conversationId,
   active,
   onCite,
@@ -1963,6 +1983,8 @@ function Answer({
   onAsk,
 }: {
   turn: Turn;
+  /** Question à laquelle répond ce tour (réécrite par le serveur dans une suite). */
+  question?: string;
   conversationId: string | null;
   active: boolean;
   onCite: (rank: number) => void;
@@ -1983,6 +2005,9 @@ function Answer({
   const [actions, setActions] = useState(false);
   const byRank = new Map(turn.citations.map((c) => [c.rank, c]));
   const local = (turn.model?.locality ?? turn.locality) !== "external";
+  // « IA en ligne Archivexa » se suffit : pas de « IA en ligne · IA en ligne Archivexa ».
+  const aiKind = local ? a.local : a.external;
+  const aiName = turn.model?.name;
   const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.web ? c.url : c.document_id, c])).values()];
   const webOnly = documents.length > 0 && documents.every((c) => c.web);
   const done = turn.status === "done";
@@ -2008,7 +2033,8 @@ function Answer({
   async function share() {
     const body = plainText(turn.content);
     const sources = documents.map((c) => (c.web ? `• ${c.title} — ${c.url}` : `• ${c.title}`)).join("\n");
-    const result = await shareText(a.shareTitle, sources ? `${body}\n\n${a.shareSources}\n${sources}` : body);
+    const parts = [body, turn.calcul && `${a.calcul.title}\n${calcText(turn.calcul)}`, sources && `${a.shareSources}\n${sources}`];
+    const result = await shareText(a.shareTitle, parts.filter(Boolean).join("\n\n"));
     if (result === "unsupported") await copy();
   }
 
@@ -2049,7 +2075,7 @@ function Answer({
         >
           {rank}
         </button>
-        {hover === key && <CitePreview citation={c} answer={turn.content} />}
+        {hover === key && <CitePreview citation={c} answer={turn.content} calcul={turn.calcul} />}
       </span>
     );
   };
@@ -2105,6 +2131,14 @@ function Answer({
               <Markdown text={turn.content} cite={cite} fold={turn.livrable === "site"} after={turn.status === "streaming" ? <span className="caret" aria-hidden /> : null} />
             </div>
           )
+        )}
+        {turn.calcul && !turn.insufficient && (
+          <Calculation sheet={turn.calcul} question={question} live={turn.status === "streaming"} onCite={onCite} onAsk={onAsk} />
+        )}
+        {done && turn.unproven && (
+          <div className="alert alert-warn small" role="note">
+            {a.unproven}
+          </div>
         )}
         {done && turn.webIssue && (
           <div className={turn.webIssue === "indisponible" ? "alert alert-warn small" : "msg-note"} role="note">
@@ -2308,8 +2342,7 @@ function Answer({
             )}
             {(turn.model || turn.locality) && (
               <span className={`badge ${local ? "badge-ok" : "badge-warn"}`} title={turn.model?.name}>
-                {local ? a.local : a.external}
-                {turn.model ? ` · ${turn.model.name}` : ""}
+                {!aiName ? aiKind : aiName.startsWith(aiKind) ? aiName : `${aiKind} · ${aiName}`}
               </span>
             )}
           </div>
