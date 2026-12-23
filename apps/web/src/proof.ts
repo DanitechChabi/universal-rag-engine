@@ -12,13 +12,21 @@ const EMPTY = new Set(
 );
 const NUMBER = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:[.,/-]\d+)*/g;
 
+/** Un nombre par sa valeur, quelle que soit son écriture : « 22.000 » et « 22 000 », « 4,50 » et « 4.5 ». */
+function value(written: string): string {
+  let n = written.replace(/[ \u00a0\u202f]/g, "");
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(n)) n = n.replace(/\./g, "");
+  if (/^\d+[.,]\d+$/.test(n)) n = n.replace(",", ".").replace(/\.?0+$/, "");
+  return n.replace(/^0+(?=\d)/, "");
+}
+
 const fold = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
 
 /** Mots porteurs de sens (racine courte : « mensuel » et « mensuelle » se valent) et nombres (« 450 000 » = 450000). */
 export function terms(text: string): Map<string, number> {
   const out = new Map<string, number>();
   const rest = fold(text).replace(NUMBER, (n) => {
-    out.set(`#${n.replace(/[ \u00a0\u202f]/g, "").replace(/^0+(?=\d)/, "")}`, 3);
+    out.set(`#${value(n)}`, 3);
     return " ";
   });
   for (const w of rest.match(/[a-z]{3,}/g) ?? []) if (!EMPTY.has(w)) out.set(w.replace(/(?:es|s|x|e)$/, "").slice(0, 6), 1);

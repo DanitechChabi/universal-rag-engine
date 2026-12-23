@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from html import escape
 from html.parser import HTMLParser
 
-from .citations import _norm, _numbers, _support_tokens, supporting_text
+from .citations import _holds, _norm, _numbers, _support_tokens, supporting_text
 from .retrieval import Passage
 
 CODE_TASKS = ("code", "site")
@@ -837,16 +837,16 @@ def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tupl
         for v in given:
             said = said.replace(v, " ")
         origin.typed += bool(given)
-        words, numbers = set(_SAID.findall(_norm(said))), set(_numbers(said))
+        words, numbers = set(_SAID.findall(_norm(said))), _numbers(said)
         if re.search(r"©|copyright", said, re.I):
-            numbers = {n for n in numbers if not re.fullmatch(r"(?:19|20)\d\d", n)}
+            numbers = [n for n in numbers if not all(re.fullmatch(r"(?:19|20)\d\d", t) for r in n for t in r)]
         cited = [n for n in dict.fromkeys(e.ranks or []) if 1 <= n <= len(passages)]
         held = set().union(*(tokens[n - 1] for n in cited)) if cited else set()
         holders = sorted(
-            (i for i in range(len(passages)) if numbers and numbers <= tokens[i]), key=lambda i: -share(words, i)
+            (i for i in range(len(passages)) if numbers and _holds(tokens[i], numbers)), key=lambda i: -share(words, i)
         )
         unsure = False
-        if numbers and not numbers <= held:
+        if numbers and not _holds(held, numbers):
             if holders and (cited or not words or share(words, holders[0]) >= 0.4):
                 cited = [holders[0] + 1]
             else:

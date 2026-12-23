@@ -9,8 +9,10 @@ versions viennent de la base, jamais du texte généré.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 
 from ..retrieval import Passage
 
@@ -160,16 +162,16 @@ def attribute(answer: str, passages: list[Passage], known: frozenset[str] = froz
     """
     texts = [_norm(supporting_text(p)) for p in passages]
     tokens = [_support_tokens(t) for t in texts]
+    texts = [_fold(t) for t in texts]
     out, used = [], []
     for k, sentence in enumerate(_pieces(answer)):
         if k % 2:
             out.append(sentence)  # séparateur d'origine (espace, saut de ligne)
             continue
-        low = _norm(sentence)
-        numbers = [n for n in _numbers(sentence) if n not in known]
-        words = set(_WORD.findall(low))
+        numbers = _numbers(sentence, known)
+        words = {_fold(w) for w in _WORD.findall(_norm(sentence))}
         best, best_score = None, 0.0
-        holders = [i for i, t in enumerate(texts) if numbers and set(numbers) <= tokens[i]]
+        holders = [i for i in range(len(texts)) if numbers and _holds(tokens[i], numbers)]
         for i in holders:
             score = len([w for w in words if w in texts[i]]) / max(1, len(words))
             if score >= 0.5 and score > best_score:
@@ -196,7 +198,7 @@ def _support_tokens(text: str) -> set[str]:
     de la réponse, elle, n'est pas transformée : la vérification ne devient jamais plus stricte.
     """
     dated = _norm_dates(text)
-    tokens = _number_tokens(text) | _number_tokens(dated)
+    tokens = _number_tokens(text) | _number_tokens(dated) | _written_values(text)
     for d, m, y in _DATE_NUM.findall(dated):
         tokens |= {d, m, y, str(int(d)), str(int(m))}
     return tokens
@@ -207,8 +209,85 @@ def _number_tokens(text: str) -> set[str]:
     return {n.strip(".-/") for n in _NUMERIC.findall(text)}
 
 
-def _numbers(sentence: str) -> list[str]:
-    return [n for n in _number_tokens(_norm(_CITE.sub("", sentence))) if len(n) >= 2]
+# Un même nombre s'écrit de plusieurs façons : « 22.000 », « 22 000 », « 4,5 », « 4.50 ». Il est comparé par sa valeur.
+_BEFORE = r"(?<![\w/.,])(?<!\w-)"
+_AFTER = r"(?!\d|[/-]\d|[.,]\d)"
+_GROUPED = re.compile(
+    rf"{_BEFORE}\d{{1,3}}(?:(?: \d{{3}})+|(?:\.\d{{3}})+|(?:,\d{{3}}){{2,}}|(?:['’]\d{{3}})+)(?:[.,]\d{{1,2}})?{_AFTER}"
+)
+_DECIMAL = re.compile(rf"{_BEFORE}(\d+)[.,](\d+){_AFTER}")
+_RANGE = re.compile(r"(?<=\d)-(?=\d{1,3}(?:[ .]\d{3})+(?!\d))")  # « 10 000-20 000 » : deux nombres
+
+
+def _groups(written: str) -> tuple[list[str], str]:
+    """« 1.234.567,89 » : ses groupes de chiffres, et sa partie décimale sans zéros inutiles (« .89 »)."""
+    m = re.fullmatch(r"(.*?)(?:[.,](\d{1,2}))?", written)
+    decimals = (m.group(2) or "").rstrip("0")
+    return re.split(r"[ .,'’]", m.group(1)), f".{decimals}" if decimals else ""
+
+
+def _written_values(text: str) -> set[str]:
+    """Valeurs des nombres d'un extrait, sous une écriture unique, avec les arrondis qu'une réponse peut en donner."""
+    text = _RANGE.sub(" - ", text)
+    values = _number_tokens(text)
+    for m in _GROUPED.finditer(text):
+        groups, decimals = _groups(m.group())
+        # Deux colonnes se touchent parfois (« 12 100 000 ») : chaque suite de groupes est une lecture possible.
+        for a in range(len(groups)):
+            for b in range(a + 2, len(groups) + 1):
+                values.add("".join(groups[a:b]) + (decimals if b == len(groups) else ""))
+        if len(groups) == 2 and not decimals:
+            values.add(".".join(groups))
+    for whole, part in _DECIMAL.findall(text):
+        value = Decimal(f"{whole}.{part}")
+        values.add(f"{whole}.{part}")
+        if len(part) == 3 and whole.strip("0"):
+            values.add(whole + part)  # « 22.000 », « 1,234 » d'un texte anglais : des milliers
+            if part == "000":
+                continue
+        values.add(_plain(value))
+        values |= {_plain(value.quantize(step, ROUND_HALF_UP)) for step in (Decimal("0.01"), Decimal("0.1"))}
+        if value < 1:
+            values.add(_plain(value * 100))  # « 0,045 » d'un tableur, dit « 4,5 % »
+    return values
+
+
+def _plain(value: Decimal) -> str:
+    out = f"{value:f}"
+    return out.rstrip("0").rstrip(".") if "." in out else out
+
+
+def _numbers(sentence: str, known: frozenset[str] = frozenset()) -> list[tuple[frozenset[str], ...]]:
+    """Nombres et références d'une phrase, chacun avec ses lectures possibles ; ``known`` : chiffres à ne pas vérifier.
+    Un chiffre seul (« 3 associés ») n'est pas vérifié : il figure partout."""
+    text = _RANGE.sub(" - ", _norm(_CITE.sub("", sentence)))
+    said: list[tuple[frozenset[str], ...]] = []
+
+    def grouped(m: re.Match[str]) -> str:
+        groups, decimals = _groups(m.group())
+        said.append((frozenset({"".join(groups) + decimals}),))
+        return " "
+
+    def decimal(m: re.Match[str]) -> str:
+        whole, part = m.groups()
+        value = f"{whole}.{part}" if len(part) == 3 else _plain(Decimal(f"{whole}.{part}"))
+        # « articles 12,13 » : une liste, si l'extrait contient chacun des deux.
+        said.append((frozenset({value}), frozenset({whole, part})))
+        return " "
+
+    rest = _DECIMAL.sub(decimal, _GROUPED.sub(grouped, text))
+    said += [(frozenset({n}),) for n in sorted(_number_tokens(rest)) if len(n) >= 2]
+    return [n for n in said if not any(reading <= known for reading in n)]
+
+
+def _holds(tokens: set[str] | frozenset[str], numbers: Iterable[tuple[frozenset[str], ...]]) -> bool:
+    """L'extrait contient chacun de ces nombres, sous une de ses lectures."""
+    return all(any(reading <= tokens for reading in readings) for readings in numbers)
+
+
+def _fold(text: str) -> str:
+    """Sans accents : « SOCIETE » d'un titre vaut « société »."""
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
 
 
 def verify_support(
@@ -227,8 +306,8 @@ def verify_support(
             out.append(sentence)  # séparateur d'origine (espace, saut de ligne)
             continue
         cited = [int(n) for group in _CITE.findall(sentence) for n in re.split(r"\s*[,;]\s*", group)]
-        numbers = [n for n in _numbers(sentence) if n not in known]
-        if cited and numbers and not any(set(numbers) <= tokens[n - 1] for n in cited):
+        numbers = _numbers(sentence, known)
+        if cited and numbers and not any(_holds(tokens[n - 1], numbers) for n in cited):
             fixed += 1
             bare = re.sub(r"[ \t]+([.,!?])", r"\1", _CITE.sub("", sentence)).rstrip()
             replacement, used = attribute(bare, passages, known)
@@ -276,7 +355,7 @@ def validate(
         return ValidatedAnswer(text_out, checked.citations, checked.removed, checked.insufficient)
     used: list[int] = []
     removed = 0
-    known = frozenset(t for c in computed for t in _number_tokens(_norm(c)))
+    known = frozenset(t for c in computed for t in _support_tokens(_norm(c)))
 
     def replace(match: re.Match[str]) -> str:
         nonlocal removed

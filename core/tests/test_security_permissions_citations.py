@@ -232,11 +232,70 @@ def test_dates_sous_une_autre_forme_equivalentes():
     v = validate("Le taux de l'adjudication n°36/H/2026 du 7 septembre 2026 est de 3,2973% [1].", [p])
     assert "[1]" in v.text and v.citations
     en = validate("The rate of auction 36/H/2026 of September 7, 2026 was 3.2973% [1].", [p])
-    assert "[1]" not in en.text  # 3.2973 n'est pas 3,2973 : la vérification reste stricte
+    assert "[1]" in en.text  # même valeur, écrite à l'anglaise
+    faux = validate("The rate of auction 36/H/2026 of September 7, 2026 was 3.2974% [1].", [p])
+    assert "[1]" not in faux.text  # une autre valeur : la vérification reste stricte
     autre = validate("Le taux de l'adjudication du 18 septembre 2026 est de 3,2973% [1].", [p])
     assert "[1]" not in autre.text  # une autre date ne justifie rien
     texte = _passage(1, "Les banques agréées avant le 1er janvier 2024 disposent de trois ans.")
     assert validate("Banks approved before 01/01/2024 have three years [1].", [texte]).citations
+
+
+BAREME = (
+    "5. Inscription au Registre du Commerce. Registre A (Etablissement) : 10.000 FCFA. "
+    "Registre B (Société) : 22.000 FCFA. Délai : 03 heures."
+)
+
+
+@pytest.mark.parametrize(
+    "said, written",
+    [
+        ("L'inscription d'une société coûte 22 000 FCFA", BAREME),
+        ("L'inscription d'une société coûte 22\u202f000 FCFA", BAREME),
+        ("Registration of a company (société) costs 22,000 FCFA", BAREME),
+        ("L'inscription coûte de 10 000 à 22 000 FCFA", BAREME),
+        ("Le capital minimum est de 1 500 000 FCFA", "Capital minimum : 1.500.000 FCFA"),
+        ("Le capital minimum est de 1 500 000,50 FCFA", "Capital minimum : 1.500.000,5 FCFA"),
+        ("Le capital minimum est de 1 500 000 FCFA", "Capital minimum : 1500000 FCFA"),
+        ("Le capital minimum est de 1.500 FCFA", "Capital minimum : 1 500 FCFA"),
+        ("La croissance atteint 7,5 %", "Croissance (% annuel) : 7.46"),
+        ("La croissance atteint 4,5 %", "Croissance : 0.045"),
+        ("Le taux est de 4,5 %", "Taux : 4,50 %"),
+        ("L'amende va de 10 000 à 20 000 FCFA", "Amende de 10.000-20.000 FCFA"),
+        ("Le montant est de 100 000 FCFA", "Colonne 12 100 000 FCFA"),
+        ("Voir les articles 12,13 du traité", "Les articles 12 et 13 du traité"),
+        ("Voir la loi n° 98-004 du 27 janvier 1998", "Loi n° 98-004 du 27 janvier 1998"),
+    ],
+)
+def test_un_nombre_vaut_par_sa_valeur_pas_par_son_ecriture(said, written):
+    """Constaté le 23 décembre 2026 : « 22.000 FCFA » dans un texte officiel, « 22 000 FCFA » dans la réponse, et la
+    bonne source retirée."""
+    v = validate(f"{said} [1].", [_passage(1, written)])
+    assert [(c.rank, c.inferred) for c in v.citations] == [(1, False)], v.text
+
+
+@pytest.mark.parametrize(
+    "said, written",
+    [
+        ("L'inscription coûte 23 000 FCFA", BAREME),
+        ("L'inscription coûte 22 FCFA", "Registre B : 22.000 FCFA"),
+        ("Le montant est de 5 000 FCFA", "Montant : 10 000 FCFA"),  # « 000 » seul ne prouve rien
+        ("Le montant est de 22 000 FCFA", "Lot 22 : 5 000 FCFA"),
+        ("Le montant est de 22 000 FCFA", "Montant : 220 000 FCFA"),
+        ("Le taux est de 4,5 %", "Taux : 45 %"),
+        ("Le taux est de 12,5 %", "Taux : 12,6 %"),
+        ("Le capital est de 1 500 000 FCFA", "Capital : 1 500 FCFA"),
+    ],
+)
+def test_une_autre_valeur_ne_prouve_rien(said, written):
+    v = validate(f"{said} [1].", [_passage(1, written)])
+    assert v.citations == [] and "[1]" not in v.text
+
+
+def test_source_deduite_malgre_l_ecriture_des_montants_et_les_accents():
+    said = "10 000 FCFA pour un établissement (Registre A)\n22 000 FCFA pour une société (Registre B)"
+    v = validate(said, [_passage(1, "Dépôt d'actes : 5.000 FCFA."), _passage(2, BAREME)])
+    assert [(c.rank, c.inferred) for c in v.citations] == [(2, True)] and v.text.count("[2]") == 2
 
 
 def test_adaptateur_gemini_reprise_et_flux():

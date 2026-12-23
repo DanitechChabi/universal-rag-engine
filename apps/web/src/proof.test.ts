@@ -39,5 +39,13 @@ describe("surligneur de preuve", () => {
 
   it("rapproche les nombres et les mots malgré l'écriture", () => {
     expect([...terms("450\u202f000 FCFA mensuelles").keys()]).toEqual([...terms("450000 fcfa mensuel").keys()]);
+    for (const [a, b] of [["22.000", "22 000"], ["1.234.567,50", "1 234 567,5"], ["4,50", "4.5"], ["100", "100"], ["31/12/2026", "31/12/2026"]])
+      expect([...terms(a).keys()], a).toEqual([...terms(b).keys()]);
+    expect([...terms("22.000").keys()]).not.toEqual([...terms("220").keys()]);
+  });
+
+  it("surligne un montant officiel écrit avec un point (« 22.000 FCFA »)", () => {
+    const bareme = "Inscription au Registre du Commerce.\nRegistre A : 10.000 FCFA ;\nRegistre B (Société) : 22.000 FCFA ;\nDélai : 3 heures.";
+    expect(hits(bareme, "- 22 000 FCFA pour une société (Registre B) [1]")).toEqual(["Registre B (Société) : 22.000 FCFA ;"]);
   });
 });

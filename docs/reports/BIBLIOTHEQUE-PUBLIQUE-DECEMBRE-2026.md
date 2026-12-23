@@ -52,6 +52,10 @@ Aucun fichier n'a été supprimé.
 - L'état « attend la connexion » ne s'affichait pas pendant l'attente entre deux essais : corrigé.
 - Une sauvegarde restaurée ailleurs aurait retiré la bibliothèque de l'index : les fichiers sont maintenant redemandés d'abord.
 
+- **Bonne source retirée** : à la première question posée sur la démonstration, la réponse était juste (22 000 FCFA) mais annoncée
+  sans preuve, car le document écrit « 22.000 ». Les nombres sont maintenant comparés par leur valeur (ADR-0107). Sur les 547
+  montants et décimales des 21 documents, 248 étaient dans ce cas ; plus aucun maintenant.
+
 ## Ce qui n'est pas prouvé
 
 - Les 42 questions n'ont pas toutes été posées à l'IA en ligne : la limite quotidienne de l'installation d'essai a été atteinte. Les
