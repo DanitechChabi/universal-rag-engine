@@ -24,7 +24,9 @@ cassait la page.
 2. **Un formulaire en trois étapes.** Seuls le nom et l'activité sont demandés. Le formulaire écrit un message lisible dans la
    conversation : la même description peut être tapée ou dictée.
 3. **Rien d'inventé.** Une phrase qui contient un prix, un nombre, une promesse ou un délai absent de la description est retirée
-   avant l'affichage. Un horaire ne prouve qu'un horaire : « 12 rue… » ne justifie pas « une équipe de 12 personnes ».
+   avant l'affichage. Il en va de même du lieu, de l'équipe et des services (livraison, paiement) dont elle n'a pas parlé. Une
+   galerie n'existe qu'avec ses photos : celles de la photothèque illustrent, elles ne montrent pas son établissement. Un horaire
+   ne prouve qu'un horaire : « 12 rue… » ne justifie pas « une équipe de 12 personnes ».
 4. **135 photos livrées avec Ragoria**, choisies une à une, toutes CC0, sans visage reconnaissable au premier plan. Leur recherche
    se fait sur place, par le sens quand le modèle local est présent, par les mots sinon. Aucune photo n'est cherchée sur Internet.
 5. **Les photos de la personne passent d'abord** et sont toutes placées. Elles sont réduites sur l'appareil, puis débarrassées de

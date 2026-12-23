@@ -70,7 +70,10 @@
     return JSON.parse(new TextDecoder().decode(clair));
   }
 
+  let oublier = () => {}; // attente d'une page précédente, abandonnée quand une autre s'ouvre
+
   function montrer(page, fin) {
+    oublier();
     const titre = String(page.titre || T.origine).slice(0, 200);
     document.title = titre;
     $("origine").textContent = T.origine;
@@ -81,15 +84,40 @@
     $("signaler").href = `mailto:${CONTACT}?subject=${encodeURIComponent(T.signalement[0])}&body=${encodeURIComponent(T.signalement[1].replace("{lien}", location.href))}`;
     const cadre = $("page");
     cadre.title = titre;
+    // Le cadre annonce qu'il est prêt. S'il se tait (chargement interrompu), il est rechargé, deux fois au plus.
+    let essais = 0;
+    const garde = setInterval(() => {
+      if (++essais > 2) return oublier(), dire("panne");
+      cadre.src = "/cadre.html";
+    }, 5000);
     const pret = (e) => {
       if (e.source !== cadre.contentWindow || !e.data || e.data.ragoria !== "cadre") return;
-      removeEventListener("message", pret);
+      oublier();
       cadre.contentWindow.postMessage({ page: String(page.html || "") }, "*");
       $("attente").hidden = true;
       cadre.hidden = $("pied").hidden = false;
     };
+    oublier = () => {
+      clearInterval(garde);
+      removeEventListener("message", pret);
+    };
     addEventListener("message", pret);
     cadre.src = "/cadre.html";
+  }
+
+  /** Réponse de l'hébergement. Une coupure passagère ne se montre pas : deux nouveaux essais, puis on le dit. */
+  async function demander(id) {
+    for (let essai = 0; ; essai++) {
+      let r = null, corps = null;
+      try {
+        r = await fetch(HEBERGEMENT + id, { credentials: "omit", referrerPolicy: "no-referrer" });
+        corps = await r.json();
+      } catch {
+        /* réseau coupé, ou réponse interrompue */
+      }
+      if ((corps && r.status < 500) || essai === 2) return { r, corps };
+      await new Promise((suite) => setTimeout(suite, 600 * (essai + 1)));
+    }
   }
 
   async function ouvrir() {
@@ -97,14 +125,8 @@
     const id = (location.pathname.match(/^\/([A-Za-z0-9_-]{22})\/?$/) || [])[1];
     const brute = cle(location.hash);
     if (!id || !brute) return dire("incomplet");
-    let r;
-    try {
-      r = await fetch(HEBERGEMENT + id, { credentials: "omit", referrerPolicy: "no-referrer" });
-    } catch {
-      return dire("panne");
-    }
-    const corps = await r.json().catch(() => null);
-    if (!r.ok) {
+    const { r, corps } = await demander(id);
+    if (!r || !r.ok || !corps) {
       const code = corps && corps.error && corps.error.code;
       return dire(["inconnu", "fin", "arrete", "retire", "indisponible"].includes(code) ? code : "panne");
     }

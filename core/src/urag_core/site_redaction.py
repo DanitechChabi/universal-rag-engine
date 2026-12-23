@@ -45,6 +45,9 @@ serait inventé : aucun prix, nombre, année, durée, délai, diplôme, label, g
 figure pas.
 - Un prix ou un chiffre donné est recopié à l'identique. S'il n'est pas donné, laisse le champ vide.
 - La section "chiffres" et la section "questions" n'existent que si la DESCRIPTION contient de quoi les remplir.
+- Ne décris ni le lieu, ni l'équipe, ni le matériel, ni un service (livraison, rendez-vous en ligne, paiement) dont la \
+DESCRIPTION ne parle pas.
+- Une prestation connue par son seul nom : dis en une phrase à quoi elle sert au client, sans en promettre d'autres.
 - N'écris ni téléphone, ni adresse, ni horaires : Ragoria les place lui-même.
 
 TEXTES
@@ -65,6 +68,8 @@ passe, qui vous êtes, combien ça coûte, comment venir. Un type ne sert qu'une
 PHOTOS
 - Utilise seulement les identifiants de la liste PHOTOS, chacun une seule fois, là où l'image montre ce que dit le \
 texte. Une photo marquée « de la personne » passe avant les autres.
+- Les autres sont des illustrations, pas cet établissement : jamais « nos locaux » ni « notre équipe » à leur propos. \
+La section "galerie" n'existe que si au moins une photo est « de la personne ».
 - L'accroche prend une photo marquée « large ». Dans "cartes", donne une photo à chaque carte ou à aucune.
 - Une photo sans rapport avec le texte est pire que pas de photo : laisse le champ vide."""
 
@@ -83,6 +88,8 @@ concerne et recopie tout le reste à l'identique.
 - Un fait nouveau vient seulement de la DEMANDE ou des EXTRAITS : aucun prix, chiffre ou promesse inventé.
 - Mots simples, phrases courtes, sans point d'exclamation, sans formule publicitaire, sans tiret long.
 - Une photo vient de la liste PHOTOS et ne sert qu'une fois.
+- Le grand titre de la page est "accroche.titre" ; la ligne au-dessus, "accroche.surtitre". Le "titre" en tête de \
+l'objet est celui de l'onglet du navigateur : ne le change que si la DEMANDE en parle.
 - Si la DEMANDE porte sur la mise en forme (taille, position, police, bouton, animation) ou ne peut pas s'exprimer \
 dans cet objet, réponds seulement : {{"code": true}}"""
 
@@ -163,7 +170,11 @@ _PROMISES = re.compile(
     r"\b(certifi|agree|accredit|homologu|labellis|garanti|leader|reconnu|meilleur|expert|diplom|officiel|gratuit"
     r"|illimit|recompens|numero un|n[o°] ?1\b|partenaire|award|certified|guarantee|free of charge|best|licensed"
     r"|centaines? de|milliers? de|dizaines? d|hundreds of|thousands of|depuis (?:toujours|des (?:annees|generations"
-    r"|decennies))|de (?:pere en fils|generation en generation)|bio\b|biologique|organic)"
+    r"|decennies))|de (?:pere en fils|generation en generation)|bio\b|biologique|organic"
+    # Le lieu, l'équipe et les services : autant de faits que seule la personne connaît.
+    r"|equipe\b|nos locaux|atmosphere|ambiance|parking|climatis|wi-?fi|terrasse|calme|convivial|chaleureu|moderne"
+    r"|dernier cri|temps reel|en ligne|livraison|a domicile|paiement|carte bancaire|mobile money|licences?\b"
+    r"|our team|our premises|cosy|delivery|online|real.time|state.of.the.art|modern)"
 )
 _YEARS_IN_WORDS = re.compile(
     r"\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|quarante|cinquante|cent|two|three"

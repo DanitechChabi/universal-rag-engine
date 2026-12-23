@@ -209,7 +209,11 @@ def test_dossier_a_mettre_en_ligne(env):  # noqa: F811
     # Aperçu et page partagée : tout est dedans, mentions légales comprises ; rien n'est chargé d'ailleurs.
     run = _get(env, out["meta"], "execution").text
     assert 'data-photo="petits-pains"' in run and 'id="volet-mentions-legales"' in run
-    page = _get(env, out["meta"], "fichier", format="html").text
+    served = _get(env, out["meta"], "fichier", format="html")
+    page = served.text
+    # Sans « no-transform », un relais comme Cloudflare remplace le courriel par « [email protected] ».
+    for r in (served, _get(env, out["meta"], "execution")):
+        assert r.headers["cache-control"] == "no-store, no-transform"
     assert "images/" not in page and "polices/" not in page and "data-photo" not in page
     assert 'href="#volet-confidentialite"' in page and "data:font/woff2;base64," in page
     z = zipfile.ZipFile(io.BytesIO(_get(env, out["meta"], "fichier", format="zip").content))

@@ -204,6 +204,9 @@ main > section:nth-of-type(odd):not(.accroche, .bandeau) { background: var(--voi
   padding: 0;
   list-style: none;
 }
+@media (min-width: 640px) {
+  .cartes.par-deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .carte {
   display: flex;
   flex-direction: column;

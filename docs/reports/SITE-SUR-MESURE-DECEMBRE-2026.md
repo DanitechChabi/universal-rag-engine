@@ -29,11 +29,11 @@ prevu pour un site ».
 
 | Suite | Résultat |
 |---|---|
-| Python | 1 176 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
+| Python | 1 181 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
 | Interface, unitaires | 195 réussis |
 | Parcours dans le navigateur | 88 réussis, dont 1 nouveau ; un ancien parcours visait un bouton dont le libellé n'était plus unique, il a été précisé |
 | Schéma de la base | passé, avec l'isolement et les refus de `site_images` |
-| Site, stockage, page de lecture (Node) | 50 réussis |
+| Site, stockage, page de lecture (Node) | 52 réussis |
 | Licences des dépendances | 106 contrôlées |
 
 Le nouveau parcours remplit le formulaire sur un écran de téléphone, envoie une photo, retouche un titre et une photo, complète
@@ -50,6 +50,22 @@ une mention, télécharge le dossier, crée un lien et l'ouvre sur la vraie page
 | « 1 photos », « 0 grands titres » | Accords corrigés |
 | Un nom accentué donnait un fichier « download » | Nom de dossier sans accent : `site-les-epis-d-akpakpa.zip` |
 | Cette dernière correction cassait le téléchargement ; le parcours du navigateur l'a montré avant l'envoi | Corrigé, avec un essai |
+
+## Essai réel, sur la démonstration
+
+Un site a été demandé à l'IA en ligne pour un cabinet comptable fictif, avec le compte d'un visiteur. Il était prêt en cinq
+secondes. Une demande de retouche en une phrase a pris le même temps. Le lien créé a été ouvert sans compte, sur ordinateur et
+sur téléphone. Cet essai a montré ce que les modèles d'essai ne montrent pas :
+
+| Constat | Correction |
+|---|---|
+| Le relais de l'hébergeur (Cloudflare) remplaçait le courriel par « [email protected] » dans la page téléchargée et dans l'aperçu | En-tête `no-transform`, prévu par sa documentation. Le dossier et le lien partagé n'étaient pas touchés |
+| « Nous travaillons dans un bureau calme », « en temps réel » : l'IA décrivait un lieu et un service que personne n'avait donnés | Lieu, équipe, livraison, paiement et rendez-vous en ligne sont retirés s'ils ne viennent pas de la personne |
+| Galerie « Notre environnement » faite de photos de la photothèque | Une galerie n'existe qu'avec des photos de la personne |
+| L'IA explique des prestations dont la personne n'a donné que le nom | Le contrôle demande de les relire |
+| Quatre cartes : trois, puis une seule | Deux rangées de deux |
+| « Mets … au-dessus du titre » changeait aussi le titre de l'onglet | Consigne précisée |
+| Deux ouvertures du lien sur une quarantaine sont restées sur l'écran d'attente ; le serveur, lui, a toujours répondu | Nouvel essai automatique de la page de lecture. La cause exacte n'est pas établie |
 
 ## Ce qui n'est pas prouvé
 

@@ -88,6 +88,36 @@ def test_mots_passe_partout_sans_effet_sur_les_photos(subject, first, never):
     assert not never & set(found)
 
 
+def test_lieu_equipe_et_services_jamais_inventes():
+    """Vu sur un vrai site : « un bureau calme », « en temps réel », et une galerie « Notre environnement » faite de
+    photos de la photothèque."""
+    b = Brief(name="Cabinet Clairval", activity="cabinet comptable", offers="Bulletins de paie ; Bilan", city="Cotonou")
+    pictures = site_images.pictures(b, {})
+    raw = {
+        "accroche": {"titre": "Vos comptes à jour"},
+        "sections": [
+            {"type": "cartes", "titre": "Prestations", "elements": [
+                {"titre": f"Prestation {x}", "texte": "Nous préparons ce document avec vous."} for x in "ABCD"]},
+            {"type": "recit", "titre": "Notre approche", "paragraphes": [
+                "Nous travaillons dans un bureau calme. Nous suivons vos comptes en temps réel. "
+                "Notre équipe vous écoute. Prenez rendez\u2011vous par téléphone."]},
+            {"type": "galerie", "titre": "Notre environnement", "photos": ["bureau-blanc", "immeubles", "plantes"]},
+        ],
+    }  # fmt: skip
+    c, removed = site_redaction.faithful(
+        site_page.tidy(site_page.place_own(raw, b, pictures), b, pictures), b.facts, b.hours
+    )
+    assert [s["type"] for s in c.sections] == ["cartes", "recit"]
+    assert c.sections[1]["paragraphes"] == ["Prenez rendez-vous par téléphone."] and len(removed) == 3
+    files = site_page.write(site_page.Sheet(b, c, STYLES["classique"], pictures, 2026))
+    page = next(f.text for f in files if f.name == "index.html")
+    assert 'class="cartes par-deux"' in page  # quatre cartes : jamais une seule sur la dernière rangée
+    points = {p.id: p for p in site_controle.review(files, b, lambda _: 1000, set())}
+    assert points["prestations"].state == site_controle.LOOK
+    # Dits par la personne, les mêmes mots restent.
+    assert site_redaction.grounded("Notre équipe livre à domicile", "une équipe de quartier, livraison à domicile")
+
+
 def test_site_construit_sans_l_ia_pour_un_cabinet_comptable():
     """L'IA n'a rien rendu : le site reste illustré, avec des photos du métier et des phrases entières."""
     b = Brief(

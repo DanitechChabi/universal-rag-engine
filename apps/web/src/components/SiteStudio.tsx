@@ -14,7 +14,7 @@ export type SitePhoto = { id: string; alt: string; a_vous: boolean };
 export type SiteView = { style: string | null; couleur: string; description: SiteDraft; textes: string[] };
 export type CheckPoint = {
   id: string; groupe: string; titre: string; etat: "bon" | "a_voir" | "a_faire"; detail: string;
-  action: "completer" | "verifier" | "photos" | "demander" | null; elements: string[]; demande: string | null;
+  action: "completer" | "verifier" | "photos" | "retoucher" | "demander" | null; elements: string[]; demande: string | null;
 };
 export type SiteCheck = { points: CheckPoint[]; bons: number; a_voir: number; a_faire: number };
 type Ask = (question: string) => void;
@@ -250,6 +250,7 @@ function Point({ point: p, photos, onAsk, onRetouch }: { point: CheckPoint; phot
         {onAsk && p.action === "verifier" && (
           <button type="button" className="btn small" onClick={() => onAsk(t.assistant.workshop.removeAsk)}>{t.assistant.workshop.remove}</button>
         )}
+        {p.action === "retoucher" && onRetouch && <button type="button" className="btn small" onClick={onRetouch}>{s.retouch}</button>}
         {p.action === "photos" && (photos ? onRetouch && <button type="button" className="btn small" onClick={onRetouch}>{s.choose}</button>
           : onAsk && <button type="button" className="btn small" onClick={() => onAsk(s.addPicturesAsk)}>{s.addPictures}</button>)}
         {onAsk && p.action === "demander" && p.demande && (open ? (

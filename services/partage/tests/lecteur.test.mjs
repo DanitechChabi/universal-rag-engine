@@ -67,7 +67,7 @@ async function visiter(url, { locale = "fr-FR", panne = false, ...options } = {}
       const corps = { error: { message: "", type: "ragoria_passerelle", code: "indisponible" } };
       return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(corps) });
     }
-    if (etat.panne) return route.abort();
+    if (etat.panne === true || (etat.panne > 0 && etat.panne--)) return route.abort();
     const r = await fetch(route.request().url().replace("https://ragoria-ia.vercel.app", service.adresse));
     return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() });
   });
@@ -176,5 +176,23 @@ test("sans réseau : « Réessayer » ouvre la page dès que la connexion revien
   etat.panne = false;
   await page.getByRole("button", { name: "Réessayer" }).click();
   await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor();
+  await contexte.close();
+});
+
+test("coupure passagère : la page s'ouvre seule, sans rien demander", async () => {
+  const { url } = await partager();
+  const { page, contexte, demandes } = await visiter(url, { panne: 1 });
+  await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor({ timeout: 6000 });
+  assert.equal(demandes.filter((x) => x.includes("/v1/partages/")).length, 2);
+  await contexte.close();
+});
+
+test("cadre interrompu pendant son chargement : il est rechargé", async () => {
+  const { url } = await partager();
+  const { page, contexte } = await visiter("about:blank");
+  let coupures = 1;
+  await contexte.route("**/cadre.html", (route) => (coupures-- > 0 ? route.abort() : route.continue()));
+  await page.goto(url);
+  await page.frameLocator("#page").getByRole("heading", { name: "Nos formations" }).waitFor({ timeout: 9000 });
   await contexte.close();
 });

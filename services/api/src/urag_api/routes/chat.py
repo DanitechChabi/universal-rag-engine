@@ -35,6 +35,9 @@ from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
 
 logger = logging.getLogger("urag.api")
+# Un relais placé devant le serveur (Cloudflare) réécrit les pages : « [email protected] » à la place d'un courriel.
+UNTOUCHED = "no-store, no-transform"
+
 router = APIRouter(tags=["recherche"])
 
 
@@ -440,7 +443,7 @@ def production_run(
         headers={
             "Content-Disposition": "inline",
             "Content-Security-Policy": RUN_CSP,
-            "Cache-Control": "no-store",
+            "Cache-Control": UNTOUCHED,
             "X-Content-Type-Options": "nosniff",
             "Cross-Origin-Resource-Policy": "same-origin",
         },
@@ -481,7 +484,7 @@ def production_file(
             headers={
                 "Content-Disposition": "inline",
                 "Content-Security-Policy": PREVIEW_PAGE_CSP,
-                "Cache-Control": "no-store",
+                "Cache-Control": UNTOUCHED,
                 "X-Content-Type-Options": "nosniff",
             },
         )
@@ -490,7 +493,7 @@ def production_file(
         media_type=media_type,
         headers={
             "Content-Disposition": f"attachment; filename=\"production.{ext}\"; filename*=UTF-8''{quote(name)}",
-            "Cache-Control": "no-store",
+            "Cache-Control": UNTOUCHED,
             "X-Content-Type-Options": "nosniff",
         },
     )

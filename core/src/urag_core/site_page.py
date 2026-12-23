@@ -157,6 +157,7 @@ def _said(value: object, limit: int = 600) -> str:
     text = _TAGS.sub("", str(value))
     text = re.sub(r"\*\*?|__|`|^#+\s*", "", text)
     text = re.sub(r"\s+—\s+|—", ", ", text) if "—" in text else text
+    text = re.sub(r"[\u2010\u2011]", "-", text)  # trait d'union insécable : absent de plusieurs polices
     text = re.sub(r"\s+", " ", text).strip()
     # Espaces insécables : « 9 000 FCFA » et « Quand ? » ne se coupent pas en fin de ligne.
     text = re.sub(r"(?<=\d) (?=\d{3}\b)|(?<=\d) (?=(?:F ?CFA|FCFA|CFA|XOF|€|%|h\b|kg\b|km\b))", "\u00a0", text)
@@ -258,6 +259,11 @@ def place_own(raw: dict, brief: Brief, pictures: dict[str, Picture]) -> dict:
     la page, dans un récit, puis dans « En images »."""
     raw = {**raw, "accroche": {**(raw.get("accroche") if isinstance(raw.get("accroche"), dict) else {})}}
     raw["sections"] = [dict(s) for s in raw.get("sections") or [] if isinstance(s, dict)]
+    # « Notre environnement » illustré par la photothèque montrerait un lieu qui n'est pas le sien.
+    raw["sections"] = [
+        s for s in raw["sections"] if s.get("type") != "galerie"
+        or any((p := pictures.get(str(n))) and p.own for n in s.get("photos") or [])
+    ]  # fmt: skip
     said = repr(raw)
     left = [n for n, p in pictures.items() if p.own and not re.search(rf"\b{re.escape(n)}\b", said)]
 
@@ -477,7 +483,9 @@ def _section(s: Sheet, x: dict, turn: int) -> str:
             cards += f"      <p>{escape(e['texte'])}</p>\n" if e["texte"] else ""
             cards += f'      <p class="prix">{escape(e["prix"])}</p>\n' if e["prix"] else ""
             cards += "    </article>\n"
-        return f'{open_}{head}  <div class="cartes">\n{cards}  </div>\n</section>'
+        # Quatre cartes : deux rangées de deux, plutôt qu'une carte seule sur la seconde.
+        rows = "cartes par-deux" if len(x["elements"]) == 4 else "cartes"
+        return f'{open_}{head}  <div class="{rows}">\n{cards}  </div>\n</section>'
     if kind == "tarifs":
         items = "".join(
             f"    <li><span>{escape(e['titre'])}"

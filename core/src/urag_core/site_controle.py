@@ -16,6 +16,7 @@ from .atelier import PLACEHOLDER, CodeFile, doubtful_in, missing_targets, rgb
 from .site_brief import Brief
 from .site_finitions import description_of, title_of, variables
 from .site_page import LEGAL, PRIVACY, photos_of
+from .site_redaction import _flat
 from .site_socle import contrast
 
 GOOD, LOOK, TODO = "bon", "a_voir", "a_faire"
@@ -37,7 +38,7 @@ class Check:
     title: str
     state: str
     detail: str = ""
-    action: str = ""  # « completer », « verifier », « photos », « demander »
+    action: str = ""  # « completer », « verifier », « photos », « retoucher », « demander »
     items: list[str] = field(default_factory=list)
     ask: str = ""  # demande prête à envoyer
 
@@ -105,6 +106,17 @@ def review(files: Iterable[CodeFile], brief: Brief, weigh: Callable[[str], int],
         )
     else:
         add("a_verifier", 0, GOOD, "Chaque chiffre et chaque promesse vient de vous ou de vos documents")
+    own = _flat(brief.own_words)
+    cards = re.findall(r"<article class=\"carte\">.*?</article>", page, re.S)
+    if brief.offers and any(_flat(t) not in own for c in cards for t in re.findall(r"<p>(.*?)</p>", c, re.S)):
+        add(
+            "prestations",
+            0,
+            LOOK,
+            "Relisez la description de vos prestations",
+            "Vous avez donné leur nom, l'IA les a expliquées. Touchez un texte pour le corriger.",
+            action="retoucher",
+        )
     said = _texts(page)
     dull = [t for t in said if CLICHES.search(t)]
     if dull:
