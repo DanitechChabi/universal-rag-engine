@@ -107,6 +107,23 @@ Demande du porteur du projet : « Déplace le stockage vers Supabase et l'instal
 | `/admin` n'affichait jamais l'état de la clé de recherche au chargement | L'état et la jauge se chargent avec la page |
 | L'essai du ménage échouait une fois sur cinquante environ | L'essai ne dépend plus du hasard |
 | Un essai d'écran échouait parfois dans GitHub Actions : composants laissés ouverts | Chaque essai referme ce qu'il affiche |
+| Les trois parcours de partage échouaient dans GitHub Actions depuis le déplacement : leur stockage de remplacement ignorait un geste ajouté à la passerelle. Le service en ligne n'était pas touché | Les parcours utilisent le même stockage de remplacement que les essais de la passerelle |
+| Un message bref (« Agent supprimé. ») pouvait être effacé aussitôt par le minuteur du message précédent, dans trois écrans | Le minuteur n'efface que son propre message ; un essai reproduit le défaut (`apps/web/src/toast.ts`) |
+
+### Installateur Windows dans un dépôt public
+
+Ragoria 0.3.1 est publiée le 22 décembre 2026 dans `ragoria-telechargements`, un dépôt sans code de Ragoria.
+
+| Vérifié | Résultat |
+|---|---|
+| Fabrication et essais sous Windows dans GitHub Actions | Réussis |
+| Envoi en six morceaux, assemblage, contrôle de l'empreinte, création de la version | Réussi |
+| Téléchargement depuis le site, dans un navigateur, formulaire compris | 253 567 710 octets, empreinte identique à celle du fichier fabriqué |
+| Ouverture du formulaire, ordinateur et téléphone, français et anglais | 12 sur 12 |
+| Parcours de l'application, tous lots | 81 sur 82 ; l'échec restant, pendant une surcharge de la machine d'essai, passe ensuite 6 fois sur 6 |
+
+Non vérifié : l'installation de la version téléchargée sur un ordinateur de particulier. L'installateur n'est pas signé : Windows
+affiche un avertissement au premier lancement. La correction des messages brefs arrivera avec la prochaine version Windows.
 
 Reste à faire par le porteur du projet : la nouvelle clé du site dans les variables du serveur de démonstration, et la clé de
 recherche web dans `/admin` (ou attendre la réouverture de l'ancien espace, vers le 21 janvier 2027 : elle reviendra seule).

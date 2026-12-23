@@ -70,6 +70,7 @@ import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
 import { androidBridge, isAndroidApp, nativeScanner, nativeVoice, onAndroidEvent, takePendingScan } from "../android";
 import { canShare, shareText } from "../pwa";
+import { useToast } from "../toast";
 
 // « Prendre en photo » : seulement là où un appareil photo se tient dans la main (pas sur un ordinateur de bureau).
 const canPhotograph = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
@@ -1971,7 +1972,7 @@ function Answer({
   /** Suite demandée d'un bouton (corriger, retirer) : dernière réponse seulement. */
   onAsk?: (question: string) => void;
 }) {
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useToast(1800);
   // Aperçu au survol, propre à chaque renvoi : un même numéro cité deux fois n'ouvre qu'un aperçu.
   const [hover, setHover] = useState<string | null>(null);
   // S'ouvre du côté où il tient : sous une réponse courte, le menu vers le haut perdait ses premières lignes.
@@ -1998,12 +1999,6 @@ function Answer({
     await lire(turn.content);
     setReading(false);
   }
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 1800);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   async function copy() {
     setToast((await copyText(plainText(turn.content))) ? a.copied : a.copyFailed);

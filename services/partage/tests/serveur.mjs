@@ -6,6 +6,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { signerEssai } from "../../gateway/api/_lib/jetons.js";
 import { arreter, creer, lire, modifier, retirer } from "../../gateway/api/_lib/partages.js";
+import { memoire } from "../../gateway/tests/memoire.js";
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
@@ -14,8 +15,8 @@ const env = { PASSERELLE_SECRET: SECRET };
 const maintenant = () => Math.floor(Date.now() / 1000);
 
 export async function demarrer(port = 0) {
-  const pages = new Map();
-  const store = { lire: async (k) => pages.get(k) ?? null, ecrire: async (k, v) => void pages.set(k, v) };
+  const store = memoire({ maintenant }); // le même que les essais de la passerelle : un nouveau geste ne peut pas y manquer
+  const pages = store.m;
   const jeton = signerEssai(SECRET, "3f1c2b9e-1d2c-4a5b-8c6d-112233445566", maintenant(), 7);
   const { rewrites, headers } = JSON.parse(await readFile(join(RACINE, "vercel.json"), "utf-8"));
   const motif = (source) => new RegExp(`^${source.replace(/:id\((.+)\)$/, "($1)")}$`);

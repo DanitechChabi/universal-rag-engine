@@ -60,6 +60,7 @@ import {
   type Workflow,
   type WorkflowDraft,
 } from "../tasks";
+import { useToast } from "../toast";
 
 const k = t.tasks;
 
@@ -82,7 +83,7 @@ export function Tasks() {
   const [creating, setCreating] = useState<null | { kind: "task"; draft: TaskDraft } | { kind: "workflow"; draft: WorkflowDraft }>(
     null,
   );
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useToast(3200);
 
   const list = useQuery({
     queryKey: ["tasks", "list", view, closed],
@@ -90,12 +91,6 @@ export function Tasks() {
       api<{ items: (Task | Workflow)[]; admin: boolean }>(`/tasks?view=${view}&etat=${closed ? "closes" : "ouvertes"}`),
   });
   const summary = useQuery({ queryKey: ["tasks", "summary"], queryFn: () => api<{ open: number; unseen: number; overdue: number }>("/tasks/summary") });
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 3200);
-    return () => window.clearTimeout(id);
-  }, [toast]);
 
   function setParam(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params);

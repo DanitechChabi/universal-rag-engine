@@ -27,6 +27,7 @@ import { AgentAvatar } from "../components/AgentAvatar";
 import { AGENT_ICONS, IconFolder, IconGlobe, IconLock, IconPlus, IconSparkle, IconTrash, IconX, SPACE_ICONS } from "../components/icons";
 import { AGENT_MODES, MODE_ICONS, isAgentMode } from "../components/modes";
 import { t } from "../i18n";
+import { useToast } from "../toast";
 
 const g = t.agents;
 const a = t.assistant;
@@ -37,7 +38,7 @@ export function Agents() {
   const agents = useQuery(agentsQuery);
   const templates = useQuery(templatesQuery);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useToast(3200);
   const [params, setParams] = useSearchParams();
 
   // Lien direct « /agents?modifier=<id> » (depuis l'assistant) : ouvre l'éditeur de cet agent.
@@ -48,12 +49,6 @@ export function Agents() {
     if (found) setEditing({ agent: found, draft: draftOf(found), template: null });
     setParams({}, { replace: true });
   }, [wanted, agents.data, setParams]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 3200);
-    return () => window.clearTimeout(id);
-  }, [toast]);
 
   const { mine, shared } = groupAgents(agents.data?.items ?? []);
   const canShare = !!agents.data?.can_share;
