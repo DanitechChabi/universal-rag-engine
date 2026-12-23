@@ -24,3 +24,5 @@ Un échec des points 1, 3 ou 4 empêche la publication : l'image précédente re
 
 - La publication prend quelques minutes de plus.
 - Une panne de huggingface.co (modèles) retarde une publication ; la relancer suffit.
+- Dans un script sous `pipefail`, ne pas écrire `commande | grep -q` après une commande bavarde : `grep` part à la première ligne
+  trouvée, la commande coupée échoue, et un succès passe pour un échec. Le premier passage sur GitHub a été bloqué ainsi, à tort.

@@ -38,7 +38,10 @@ attendre 300 "21 documents de la bibliothèque prêts" lus 21 || echo "::warning
 docker kill "$NOM" >/dev/null
 docker start "$NOM" >/dev/null
 attendre 180 "Reprise après un arrêt brutal" repond
-docker logs "$NOM" 2>&1 | grep -q "arrêt brutal la dernière fois" || { echo "ÉCHEC : l'arrêt brutal n'est pas raconté" >&2; exit 1; }
+# grep lit tout (« -c », pas « -q ») : s'il partait à la première ligne trouvée, « docker logs » coupé en pleine écriture
+# échouerait, et « pipefail » ferait passer ce succès pour un échec.
+raconte() { [ "$(docker logs "$NOM" 2>&1 | grep -c "arrêt brutal la dernière fois")" -ge 1 ]; }
+attendre 20 "Arrêt brutal raconté au démarrage suivant" raconte
 
 docker stop -t 30 "$NOM" >/dev/null
 [ "$(docker inspect -f '{{.State.OOMKilled}}' "$NOM")" = false ] || { echo "ÉCHEC : mémoire dépassée" >&2; exit 1; }

@@ -12,7 +12,7 @@ load_env() {
   [[ -f "$ENV_FILE" ]] || fail "$ENV_FILE introuvable : serveur non installé ?"
   set -a; source "$ENV_FILE"; set +a
   COMPOSE=(docker compose --project-directory "$INFRA" -f "$INFRA/compose.yml")
-  if docker info 2>/dev/null | grep -qi nvidia; then COMPOSE+=(-f "$INFRA/compose.gpu.yml"); fi
+  if docker info 2>/dev/null | grep -i nvidia >/dev/null; then COMPOSE+=(-f "$INFRA/compose.gpu.yml"); fi
 }
 
 # Requête SQL en superutilisateur, dans le conteneur PostgreSQL (aucun port publié).

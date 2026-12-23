@@ -81,7 +81,7 @@ if (( api_workers > 4 )); then api_workers=4; fi
 echo "processus de l'API : $api_workers"
 (( free_gb >= 40 )) || echo "ATTENTION : 40 Go d'espace libre au moins sont recommandés (modèles, index, sauvegardes)"
 if [[ "$GPU" == auto ]]; then
-  if command -v nvidia-smi >/dev/null && docker info 2>/dev/null | grep -qi nvidia; then GPU=oui; else GPU=non; fi
+  if command -v nvidia-smi >/dev/null && docker info 2>/dev/null | grep -i nvidia >/dev/null; then GPU=oui; else GPU=non; fi
 fi
 echo "GPU NVIDIA pour la génération : $GPU"
 if [[ -n "$TLS_CERT" ]]; then
