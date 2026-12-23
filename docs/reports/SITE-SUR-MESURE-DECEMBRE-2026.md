@@ -46,6 +46,7 @@ une mention, télécharge le dossier, crée un lien et l'ouvre sur la vraie page
 | Une photo envoyée par la personne pouvait ne pas être reprise par l'IA | Toutes ses photos sont placées par programme |
 | Une adresse « 12 rue… » justifiait « 12 personnes » dans un texte | Un horaire, une adresse ou un téléphone ne prouvent plus qu'eux-mêmes |
 | La progression annonçait une recherche d'exemples sur Internet, qui n'a pas lieu pour un site décrit | Étape retirée |
+| Sans le modèle local, un cabinet comptable recevait une photo de pelotes de laine : « création d'entreprise » rejoignait « loisirs créatifs » | Le métier compte double, un mot rare pèse plus, les mots passe-partout sont ignorés ; vérifié sur dix métiers |
 | « 1 photos », « 0 grands titres » | Accords corrigés |
 | Un nom accentué donnait un fichier « download » | Nom de dossier sans accent : `site-les-epis-d-akpakpa.zip` |
 | Cette dernière correction cassait le téléchargement ; le parcours du navigateur l'a montré avant l'envoi | Corrigé, avec un essai |

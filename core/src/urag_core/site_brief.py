@@ -108,8 +108,8 @@ class Brief:
 
     @property
     def subject(self) -> str:
-        """Ce que les photos doivent illustrer."""
-        return " ".join(x for x in (self.activity or self.free, self.offers, self.about[:400]) if x)
+        """Ce que les photos doivent illustrer, le métier d'abord."""
+        return ". ".join(x for x in (self.activity or self.free, self.offers, self.about[:400]) if x)
 
     @property
     def own_words(self) -> str:

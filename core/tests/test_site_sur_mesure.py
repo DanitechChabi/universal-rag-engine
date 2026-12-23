@@ -73,6 +73,21 @@ def test_photos_du_metier_par_les_mots_seuls(subject, expected):
     assert len({p.id for p in found}) == len(found) == 6
 
 
+@pytest.mark.parametrize(
+    ("subject", "first", "never"),
+    [("cabinet comptable. Tenue de comptabilité ; Création d'entreprise ; Tableau de bord mensuel",
+      {"bureau-a-plat", "registres", "reunion", "mains-ordinateur"}, {"pelotes", "tension", "paniers-de-peche"}),
+     ("atelier de couture. Robes sur mesure ; Création de tenues",
+      {"machine-a-coudre", "tissus-imprimes", "rouleaux-de-tissu", "robes-etal"}, {"pate-a-pain", "poterie"}),
+     ("salon de coiffure. Tresses ; Coupe", {"tresses", "fauteuil-barbier"}, {"gateau-fraises"})],
+)  # fmt: skip
+def test_mots_passe_partout_sans_effet_sur_les_photos(subject, first, never):
+    """« Création d'entreprise » amenait des pelotes de laine (« loisirs créatifs ») sur le site d'un comptable."""
+    found = [p.id for p in phototheque.search(subject, 7)]
+    assert set(found[: len(first)]) == first
+    assert not never & set(found)
+
+
 # --- Description --------------------------------------------------------------------------------------------------
 
 

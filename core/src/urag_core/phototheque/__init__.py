@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
 from functools import lru_cache
@@ -90,9 +92,17 @@ _EMPTY = set(
         "les des une sur avec dans pour par qui que est son ses leur aux pas plus nous vous mon notre votre the and "
         "for with our your cette ces tout tous toute toutes faire fait site web page crée creer image images photo "
         "photos artisan artisanal artisanale artisanales artisanaux "
+        "cabinet salon atelier agence creation creations creatif creatifs tableau bord mesure domicile table "
+        "vue dessus "
         "entreprise maison service services qualite clients client vente produits produit",
     )
 )
+
+
+@lru_cache(maxsize=1)
+def _used() -> Counter[str]:
+    """Nombre de photos décrites par chaque mot."""
+    return Counter(w for p in catalogue().values() for w in _stems(p.described))
 
 
 def search(
@@ -104,8 +114,10 @@ def search(
     Les vecteurs livrés servent quand le modèle de l'installation est celui qui les a calculés ; sinon les mots
     suffisent à un choix honnête."""
     photos = [p for p in catalogue().values() if p.id not in without and (p.wide or not wide)]
-    asked = _stems(subject)
-    scores = {p.id: WORD_WEIGHT * min(3, len(asked & _stems(p.described))) / 3 for p in photos}
+    # Le métier, écrit en premier, compte double ; un mot que beaucoup de photos portent pèse peu.
+    trade, used = _stems(re.split(r"[.;\n]", subject, maxsplit=1)[0]), _used()
+    weights = {w: (1 + (w in trade)) / math.sqrt(used[w]) for w in _stems(subject) if used[w]}
+    scores = {p.id: WORD_WEIGHT * min(3.0, sum(weights.get(w, 0.0) for w in _stems(p.described))) / 3 for p in photos}
     for name, likeness in _near(subject, encoder).items():
         if name in scores:
             scores[name] += likeness
