@@ -23,7 +23,7 @@ def _dina(env, monkeypatch, tmp_path):
     c = env["client"]
     monkeypatch.setenv("URAG_UPLOADS_DIR", str(tmp_path / "depots"))
     assert c.put("/api/v1/admin/settings/uploads", headers=env["admin_a"], json={"enabled": True}).status_code == 204
-    name = f"dina.{uuid.uuid4().hex[:5]}"
+    name = f"dina.{uuid.uuid4().hex[:12]}"
     r = c.post(
         "/api/v1/users",
         headers=env["admin_a"],
@@ -148,7 +148,7 @@ def test_deconnexion_apres_expiration_du_jeton(env):
     from urag_api.deps import ACCESS_COOKIE, CSRF_COOKIE
 
     c = env["client"]
-    name = f"eli.{uuid.uuid4().hex[:5]}"
+    name = f"eli.{uuid.uuid4().hex[:12]}"
     c.post(
         "/api/v1/users",
         headers=env["admin_a"],

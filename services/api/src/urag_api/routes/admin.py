@@ -96,6 +96,9 @@ def create_user(
             )
             welcome = _welcome(conn, request, background, state, user, uid, body)
     except IntegrityError as e:
+        # Seul un identifiant déjà pris se dit ainsi : un autre refus de la base est une panne, à voir dans le journal.
+        if e.orig is None or getattr(e.orig.diag, "constraint_name", None) != "users_login_uq":
+            raise
         raise problem(409, "user.exists", "Cet identifiant est déjà utilisé") from e
     return {"id": str(uid), "welcome": welcome}
 

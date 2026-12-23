@@ -73,7 +73,7 @@ def env(database, tmp_path_factory):
     ).json()["id"]  # fmt: skip
     assert client.post(f"/api/v1/sources/{source}/sync", headers=h).status_code == 202
     Worker(state.db, state.ingestion).run_until_idle()
-    other = f"bob.{uuid.uuid4().hex[:5]}"
+    other = f"bob.{uuid.uuid4().hex[:12]}"
     r = client.post(
         "/api/v1/users",
         headers=h,

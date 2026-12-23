@@ -36,7 +36,7 @@ def depot(monkeypatch, tmp_path):
 
 
 def _user(env, name: str) -> tuple[str, dict[str, str]]:
-    who = f"{name}.{uuid.uuid4().hex[:5]}"
+    who = f"{name}.{uuid.uuid4().hex[:12]}"
     r = env["client"].post(
         "/api/v1/users", headers=env["admin_a"],
         json={"login": who, "display_name": name, "password": PASSWORD, "roles": ["user"]},

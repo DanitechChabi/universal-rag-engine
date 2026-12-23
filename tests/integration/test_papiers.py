@@ -59,7 +59,7 @@ def env(database, tmp_path_factory):
     slug = f"pap-{uuid.uuid4().hex[:6]}"
     bootstrap(database["admin_url"], "Famille", slug, f"adm.{slug}", PASSWORD, "Awa", False)
     h = login(client, f"adm.{slug}", PASSWORD)
-    other = f"bob.{uuid.uuid4().hex[:5]}"
+    other = f"bob.{uuid.uuid4().hex[:12]}"
     r = client.post(
         "/api/v1/users",
         headers=h,

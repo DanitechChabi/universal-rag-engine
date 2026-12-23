@@ -106,7 +106,7 @@ def env(database, tmp_path_factory):
         logins = [c.execute(text("SELECT login FROM users WHERE id = :u"), {"u": o["user_id"]}).scalar() for o in orgs]
     admin = login(client, logins[0], PASSWORD)
     other_admin = login(client, logins[1], PASSWORD)
-    user_login = f"ines.{uuid.uuid4().hex[:5]}"
+    user_login = f"ines.{uuid.uuid4().hex[:12]}"
     r = client.post(
         "/api/v1/users",
         headers=admin,

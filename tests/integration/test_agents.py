@@ -55,7 +55,7 @@ def env(database, tmp_path_factory):
     h = login(client, f"adm.{slug}", PASSWORD)
     people = {}
     for who in ("bob", "carla"):
-        name = f"{who}.{uuid.uuid4().hex[:5]}"
+        name = f"{who}.{uuid.uuid4().hex[:12]}"
         r = client.post(
             "/api/v1/users", headers=h,
             json={"login": name, "display_name": who.capitalize(), "password": PASSWORD, "roles": ["user"]},

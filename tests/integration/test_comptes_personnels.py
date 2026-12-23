@@ -53,7 +53,7 @@ def cloud(monkeypatch):
 
 
 def _user(env, name: str) -> tuple[str, dict[str, str]]:
-    login_name = f"{name}.{uuid.uuid4().hex[:5]}"
+    login_name = f"{name}.{uuid.uuid4().hex[:12]}"
     r = env["client"].post(
         "/api/v1/users",
         headers=env["admin_a"],

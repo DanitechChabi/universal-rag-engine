@@ -852,7 +852,7 @@ def test_31_licence_signee_et_limites(env, database):
         r = c.post(
             "/api/v1/users",
             headers=admin,
-            json={"login": f"trop.{uuid.uuid4().hex[:5]}", "display_name": "x", "password": PASSWORD},
+            json={"login": f"trop.{uuid.uuid4().hex[:12]}", "display_name": "x", "password": PASSWORD},
         )
         assert r.status_code == 403 and r.json()["code"] == "license.limit"
         r = c.post(

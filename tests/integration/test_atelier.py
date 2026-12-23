@@ -139,7 +139,7 @@ def env(database, tmp_path_factory):
     ids = bootstrap(database["admin_url"], "Cabinet Kossou", slug, f"adm.{slug}", PASSWORD, "Awa", False)
     h = login(client, f"adm.{slug}", PASSWORD)
     awa = str(ids["user_id"])
-    name = f"bob.{uuid.uuid4().hex[:5]}"
+    name = f"bob.{uuid.uuid4().hex[:12]}"
     r = client.post(
         "/api/v1/users", headers=h,
         json={"login": name, "display_name": "Bob", "password": PASSWORD, "roles": ["user"]},

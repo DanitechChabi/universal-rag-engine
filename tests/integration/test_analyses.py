@@ -78,7 +78,7 @@ def env(database, tmp_path_factory):
     slug = f"analyses-{uuid.uuid4().hex[:6]}"
     ids = bootstrap(database["admin_url"], "Cabinet", slug, f"adm.{slug}", PASSWORD, "Awa", False)
     h = login(client, f"adm.{slug}", PASSWORD)
-    name = f"bob.{uuid.uuid4().hex[:5]}"
+    name = f"bob.{uuid.uuid4().hex[:12]}"
     r = client.post(
         "/api/v1/users", headers=h,
         json={"login": name, "display_name": "Bob", "password": PASSWORD, "roles": ["user"]},
