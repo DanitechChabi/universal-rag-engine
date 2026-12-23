@@ -3,8 +3,8 @@
 Lancé par ``preparer-demo-publique.sh`` (dans l'image de l'application) :
 
 1. connexion de l'administrateur (mot de passe lu dans un fichier ou demandé, jamais en argument) ;
-2. groupe « Démonstration » créé s'il manque, et ajouté aux autorisations de chaque espace
-   (les autorisations existantes sont conservées) ;
+2. groupe « Démonstration » créé s'il manque, et ajouté aux seuls espaces nommés avec ``--espace``
+   (les autorisations existantes sont conservées ; aucun espace n'est ouvert d'office, ADR-0106) ;
 3. compte de service ``site-demo`` (administrateur de l'organisation) créé avec un mot de passe tiré
    au hasard, affiché **une seule fois** pour être collé dans les réglages sensibles de Vercel.
 """
@@ -30,6 +30,7 @@ def main() -> int:
     p.add_argument("--login", help="administrateur de l'organisation (par défaut : celui du fichier, sinon admin)")
     p.add_argument("--password-file", type=Path, help="fichier du premier administrateur (sinon demandé)")
     p.add_argument("--compte", default="site-demo", help="identifiant du compte de service à créer")
+    p.add_argument("--espace", action="append", default=[], help="espace de documents PUBLICS à ouvrir (répétable)")
     args = p.parse_args()
 
     c = httpx.Client(base_url=f"{args.url.rstrip('/')}/api/v1", timeout=60, trust_env=False)
@@ -67,18 +68,15 @@ def main() -> int:
     else:
         print(f"groupe « {GROUPE} » déjà présent")
 
-    # Accès du groupe aux espaces de documents partagés, en gardant les autorisations existantes. Jamais
-    # aux espaces personnels (« Mes documents », Drive personnel) : seuls les espaces dont toutes les
-    # sources sont des dossiers du serveur sont ouverts.
-    sources = c.get("/sources", headers=h).raise_for_status().json()["items"]
-    types: dict[str, set[str]] = {}
-    for x in sources:
-        types.setdefault(x["space_id"], set()).add(x["kind"])
-    partages = {sid for sid, kinds in types.items() if kinds == {"local_files"}}
-    espaces = [s for s in c.get("/spaces", headers=h).raise_for_status().json()["items"] if s["id"] in partages]
-    if not espaces:
-        print("Aucun espace de documents : installez d'abord l'essai (essai-codespaces.sh).", file=sys.stderr)
+    # Accès du groupe aux seuls espaces nommés : un dossier du serveur peut contenir des documents privés.
+    tous = c.get("/spaces", headers=h).raise_for_status().json()["items"]
+    inconnus = set(args.espace) - {s["name"] for s in tous}
+    if inconnus:
+        print(f"Espace introuvable : {', '.join(sorted(inconnus))}", file=sys.stderr)
         return 1
+    espaces = [s for s in tous if s["name"] in args.espace]
+    if not espaces:
+        print("Aucun espace ouvert aux visiteurs (ajoutez --espace « Nom » pour des documents publics).")
     for s in espaces:
         actuelles = [{"principal_type": g["principal_type"], "principal_id": g["principal_id"]} for g in s["grants"]]
         if any(g["principal_type"] == "group" and g["principal_id"] == gid for g in actuelles):

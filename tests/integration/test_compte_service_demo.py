@@ -49,31 +49,43 @@ def test_compte_de_service_remis_en_etat(database, tmp_path):
     with pytest.raises(ValueError):
         ensure_demo_service(database["admin_url"], slug, "site-demo", "court")
 
-    # Premier démarrage : compte, groupe, espace partagé ouvert, « Mes documents » ouvert.
+    # Accès ouvert par une version précédente : tout dossier du serveur l'était, même privé.
+    with engine.begin() as c:
+        gid = c.execute(
+            text("INSERT INTO groups (org_id, name) VALUES (:o, 'Démonstration') RETURNING id"), {"o": ids["org_id"]}
+        ).scalar_one()
+        grant = text("""INSERT INTO space_grants (org_id, space_id, principal_type, principal_id)
+                        VALUES (:o, :s, 'group', :g)""")
+        c.execute(grant, {"o": ids["org_id"], "s": espace, "g": gid})
+
+    # Premier démarrage : compte créé, « Mes documents » ouvert, documents du serveur fermés aux visiteurs.
     faits = ensure_demo_service(database["admin_url"], slug, "site-demo", MDP)
     assert faits == {
         "compte": "créé",
         "role": "org_admin",
-        "groupe": "créé",
-        "espaces_ouverts": 1,
+        "espaces_fermés": 1,
         "mes_documents": "ouvert (2 documents de 10 Mo)",
         "partage_par_lien": "ouvert à tous les comptes",
     }
     assert _connexion(client, "site-demo", MDP) == 200
-    with engine.connect() as c:
-        ouverts = (
-            c.execute(
-                text("""SELECT s.name FROM space_grants g JOIN spaces s ON s.id = g.space_id
-                    JOIN groups gr ON gr.id = g.principal_id WHERE gr.name = 'Démonstration' AND g.org_id = :o"""),
-                {"o": ids["org_id"]},
-            )
-            .scalars()
-            .all()
-        )
-    assert ouverts == ["Documents"]  # jamais l'espace personnel
 
+    def ouverts() -> list[str]:
+        with engine.connect() as c:
+            found = c.execute(
+                text("""SELECT s.name FROM space_grants g JOIN spaces s ON s.id = g.space_id
+                    WHERE g.principal_id = :g AND g.org_id = :o"""),
+                {"o": ids["org_id"], "g": gid},
+            )
+            return list(found.scalars())
+
+    assert ouverts() == []
+
+    # Ce qu'un administrateur ouvre ensuite reste ouvert, et rien d'autre ne s'ouvre au redémarrage.
+    with engine.begin() as c:
+        c.execute(grant, {"o": ids["org_id"], "s": perso, "g": gid})
     # Redémarrage sans changement : rien n'est écrit.
     assert ensure_demo_service(database["admin_url"], slug, "site-demo", MDP) == {}
+    assert ouverts() == ["Drive perso"]
 
     # La panne : un autre mot de passe côté site, refusé jusqu'au verrou.
     codes = [_connexion(client, "site-demo", AUTRE) for _ in range(8)]

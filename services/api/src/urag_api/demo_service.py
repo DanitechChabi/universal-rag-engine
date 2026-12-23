@@ -7,8 +7,9 @@ le mot de passe du compte est alors donné par une variable de l'hébergeur, la 
 
 - compte ``site-demo`` créé s'il manque, sinon mot de passe aligné, verrou levé, compte réactivé,
   rôle d'administrateur de l'organisation assuré ;
-- groupe « Démonstration » créé s'il manque, et ouvert aux espaces dont toutes les sources sont des
-  dossiers du serveur (jamais aux espaces personnels) ;
+- groupe « Démonstration » créé s'il manque. **Aucun espace existant ne lui est ouvert** : un dossier du
+  serveur peut contenir des documents privés (constaté le 23 décembre 2026, ADR-0106). Les accès ouverts par
+  les versions précédentes sont retirés une fois ; ensuite, seul un administrateur en ouvre ;
 - « Mes documents » ouvert à 2 documents de 10 Mo si l'administrateur n'a encore rien réglé ;
 - partage d'un site par lien ouvert à tous les comptes, dans les mêmes conditions (ADR-0101).
 
@@ -25,6 +26,7 @@ from urag_core.security import PasswordHasher
 
 GROUPE = "Démonstration"
 MIN_PASSWORD = 24
+CLOSED = "demo_acces_fermes"
 UPLOADS = {"enabled": True, "max_documents": 2, "max_size_mb": 10}
 
 
@@ -93,21 +95,23 @@ def ensure_demo_service(url: str, org_slug: str, login: str, password: str | Non
                 ).scalar_one()
                 changes["groupe"] = "créé"
 
-            # Espaces partagés : au moins une source, et rien que des dossiers du serveur.
-            spaces = conn.execute(
-                text("""SELECT space_id FROM sources WHERE org_id = :o GROUP BY space_id
-                        HAVING bool_and(kind::text = 'local_files')"""),
-                {"o": org},
-            ).scalars().all()  # fmt: skip
-            opened = 0
-            for sid in spaces:
-                opened += conn.execute(
-                    text("""INSERT INTO space_grants (org_id, space_id, principal_type, principal_id)
-                            VALUES (:o, :s, 'group', :g) ON CONFLICT DO NOTHING"""),
-                    {"o": org, "s": sid, "g": gid},
+            # Jusqu'ici, tout espace alimenté par un dossier du serveur était ouvert aux visiteurs à chaque
+            # démarrage. Fermé une seule fois : ce qu'un administrateur ouvre ensuite lui appartient.
+            first = conn.execute(
+                text("""INSERT INTO settings (org_id, key, value) VALUES (:o, :k, '{"ferme": true}'::jsonb)
+                        ON CONFLICT DO NOTHING"""),
+                {"o": org, "k": CLOSED},
+            ).rowcount
+            closed = 0
+            if first:
+                closed = conn.execute(
+                    text(
+                        "DELETE FROM space_grants WHERE org_id = :o AND principal_type = 'group' AND principal_id = :g"
+                    ),
+                    {"o": org, "g": gid},
                 ).rowcount
-            if opened:
-                changes["espaces_ouverts"] = opened
+            if closed:
+                changes["espaces_fermés"] = closed
 
             uploads = conn.execute(
                 text("""INSERT INTO settings (org_id, key, value) VALUES (:o, 'user_uploads', CAST(:v AS jsonb))
