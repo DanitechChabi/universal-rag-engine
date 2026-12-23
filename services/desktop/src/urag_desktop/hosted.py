@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import profile
+from .boite_noire import BlackBox
 from .launcher import Launcher, Resources, configure_logging, new_secret
 
 log = logging.getLogger("urag.desktop")
@@ -135,14 +136,18 @@ def main() -> int:
     done = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: done.set())
+    box = BlackBox(data)
+    box.start()
     try:
         launcher.start()
     except Exception as e:  # noqa: BLE001
         log.exception("démarrage en échec")
         launcher.emit("error", message=str(e))
         launcher.stop()
+        box.close()
         return 1
     done.wait()
+    box.close()  # d'abord : un hébergeur pressé n'attend pas toujours la fin de l'arrêt
     launcher.stop()
     return 0
 

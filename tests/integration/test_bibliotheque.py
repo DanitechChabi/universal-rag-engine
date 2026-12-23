@@ -9,7 +9,7 @@ import uuid
 
 import pytest
 from sqlalchemy import create_engine, text
-from urag_core import library
+from urag_core import library, library_vectors
 
 from tests.fixtures.bibliotheque import FILES, catalogue
 from tests.fixtures.bibliotheque import depot as serve_depot
@@ -184,6 +184,34 @@ def test_bibliotheque_de_bout_en_bout(env, database, depot, monkeypatch):
     assert not any("cinq personnes" in x["excerpt"] for x in found)
     assert [p.name for p in depot["folder"].iterdir()] == ["intrus.txt"]
     assert c.get("/api/v1/library", headers=admin).json()["state"] == "absente"
+
+
+def test_bibliotheque_livree_deja_calculee(env, depot, monkeypatch, tmp_path):
+    """Passages livrés avec leurs vecteurs (ADR-0108) : lus et trouvés sans aucun calcul du modèle."""
+    c, admin, encoder = env["client"], env["admin_a"], env["worker"].ingestion.encoder
+    texts: list[str] = []
+    real = library_vectors.encode
+    monkeypatch.setattr(library_vectors, "encode", lambda e, asked: texts.extend(asked) or real(e, asked))
+    assert c.post("/api/v1/library", headers=admin).status_code == 202
+    env["worker"].run_until_idle()
+    assert c.get("/api/v1/library", headers=admin).json()["ready"] == 3 and len(texts) >= 3
+    assert c.delete("/api/v1/library", headers=admin).status_code == 204
+
+    vectors = dict(zip(map(library_vectors.key, texts), encoder.encode(texts), strict=True))
+    library_vectors.save(tmp_path / "bibliotheque.npz", encoder, vectors)
+    monkeypatch.setattr(library_vectors, "FILE", tmp_path / "bibliotheque.npz")
+    library_vectors.load.cache_clear()
+    asked: list[str] = []
+    compute = encoder.encode
+    monkeypatch.setattr(encoder, "encode", lambda t: asked.extend(t) or compute(t))
+    assert c.post("/api/v1/library", headers=admin).status_code == 202
+    env["worker"].run_until_idle()
+    assert c.get("/api/v1/library", headers=admin).json()["state"] == "prete"
+    assert asked == []  # le modèle n'a rien eu à calculer
+    found = c.post("/api/v1/search", headers=admin, json={"query": "coopérative cinq personnes"}).json()["items"]
+    assert found[0]["title"] == "Coopératives"
+    assert c.delete("/api/v1/library", headers=admin).status_code == 204
+    library_vectors.load.cache_clear()
 
 
 def test_demonstration_prete_des_le_demarrage(database, depot, tmp_path):

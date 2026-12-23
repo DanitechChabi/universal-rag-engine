@@ -56,8 +56,18 @@ Aucun fichier n'a été supprimé.
   sans preuve, car le document écrit « 22.000 ». Les nombres sont maintenant comparés par leur valeur (ADR-0107). Sur les 547
   montants et décimales des 21 documents, 248 étaient dans ce cas ; plus aucun maintenant.
 
+- **Lecture trop lourde pour un petit serveur** : la démonstration n'avait pas fini de lire la bibliothèque au bout
+  d'une heure, et elle a été interrompue deux fois pendant cette lecture (vers 11 h 25 pour dix-huit minutes, puis vers 11 h 54 pour
+  deux minutes, UTC). La bibliothèque est maintenant livrée déjà calculée
+  (ADR-0108). Dans l'application hébergée complète, bridée à 1,25 cœur et 4 Gio : 21 documents prêts en 31 secondes, 3 278
+  passages repris, aucun calculé. Avant, sur quatre cœurs : 12 minutes.
+- **Boîte noire** : après un arrêt brutal provoqué exprès, l'application est repartie et sa console a donné l'heure, la mémoire et
+  le disque du dernier état connu.
+
 ## Ce qui n'est pas prouvé
 
+- La cause de ces interruptions : ici, la même lecture n'a jamais dépassé 2,1 Go de mémoire sur 4. La seconde peut être une simple
+  mise à jour de l'image. La boîte noire le dira si cela se reproduit.
 - Les 42 questions n'ont pas toutes été posées à l'IA en ligne : la limite quotidienne de l'installation d'essai a été atteinte. Les
   quelques réponses obtenues étaient justes ; pour les autres, seules la page et la recherche sont vérifiées.
 - Ragoria ne sait pas si un texte officiel a été modifié depuis sa publication. L'année et l'adresse d'origine sont affichées.

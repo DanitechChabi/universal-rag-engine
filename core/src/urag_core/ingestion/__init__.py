@@ -29,6 +29,7 @@ from urag_connectors_base import (
     UnsupportedError,
 )
 
+from .. import library_vectors
 from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
 from ..extraction import ExtractionError, UnsupportedFormatError, detect_language, extract
@@ -688,7 +689,7 @@ class IngestionService:
             self._set_status(org_id, document_id, "failed", detail)
             return IngestReport(document_id, "failed", detail=detail)
         language = detect_language(extracted.text)
-        vectors = self.encoder.encode([d.embedding_text(doc.title, extracted.context) for d in drafts])
+        vectors = library_vectors.encode(self.encoder, [d.embedding_text(doc.title, extracted.context) for d in drafts])
         low_ocr = any("qualité OCR insuffisante" in w for w in extracted.warnings)
         status = "indexed_with_warning" if extracted.pages_without_text or low_ocr else "indexed"
 
@@ -859,7 +860,8 @@ class IngestionService:
                 {"v": doc.version_id},
             ).all()
         drafts = [ChunkDraft(c.ordinal, c.text, c.kind, tuple(c.section_path or ()), None, None) for c in chunks]
-        vectors = self.encoder.encode([d.embedding_text(doc.title, doc.context) for d in drafts]) if drafts else []
+        texts = [d.embedding_text(doc.title, doc.context) for d in drafts]
+        vectors = library_vectors.encode(self.encoder, texts) if texts else []
         payload = {
             "org_id": str(org_id),
             "document_id": str(document_id),

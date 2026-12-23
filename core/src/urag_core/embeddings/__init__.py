@@ -82,7 +82,7 @@ class OnnxEncoder:
         self,
         model_dir: str | Path,
         model_file: str = "model_int8.onnx",
-        batch_size: int = 8,
+        batch_size: int = 1,
         threads: int | None = None,
         max_tokens: int = 512,
     ) -> None:
@@ -105,11 +105,12 @@ class OnnxEncoder:
         self.dimension = 1024
 
     def encode(self, texts: Sequence[str]) -> list[list[float]]:
-        """Vecteurs dans l'ordre des textes.
+        """Vecteurs dans l'ordre des textes, calculés un par un (mesures : ADR-0108).
 
-        Les textes sont regroupés par longueur avant le calcul : un lot est complété jusqu'à son
-        texte le plus long, si bien qu'un titre de 20 jetons placé avec des passages de 400 coûtait
-        autant qu'eux. Trier évite ce remplissage inutile ; chaque vecteur reste celui de son texte.
+        Le modèle quantifié règle ses calculs sur tout le lot : un passage encodé avec des voisins plus longs
+        n'avait pas tout à fait le même vecteur que seul (similarité 0,98). Un par un, il ne dépend que de son
+        texte. Sur processeur, c'est aussi plus rapide (aucun remplissage), et une question posée pendant une
+        lecture n'attend que le passage en cours.
         """
         import numpy as np
 

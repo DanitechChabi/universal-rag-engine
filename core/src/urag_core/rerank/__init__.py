@@ -33,7 +33,7 @@ class OnnxReranker:
         self,
         model_dir: str | Path,
         model_file: str = "model_int8.onnx",
-        batch_size: int = 8,
+        batch_size: int = 1,  # un par un : plus rapide sur processeur, et une note indépendante des voisins (ADR-0108)
         max_tokens: int = 512,
         threads: int | None = None,
     ) -> None:

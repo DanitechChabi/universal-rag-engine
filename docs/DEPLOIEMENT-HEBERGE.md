@@ -76,9 +76,21 @@ dossiers et vos sources restent à ceux que vous avez autorisés. Pour montrer u
 « Démonstration » dans Espaces, après avoir vérifié que tout ce qu'il contient est public. Pour retirer la bibliothèque : Mes
 documents → « Retirer la bibliothèque publique » ; elle ne revient pas au démarrage suivant.
 
+La bibliothèque est livrée déjà calculée (ADR-0108) : elle est prête peu après le premier démarrage, sans occuper le processeur.
+
 Ancienne méthode, encore acceptée : même mot de passe dans `URAG_DEMO_SERVICE_PASSWORD` (Altare) et
 `RAGORIA_DEMO_SERVICE_PASSWORD` (Vercel). Ce mot de passe ne doit jamais être collé dans une
 conversation ni dans le dépôt.
+
+### Si l'application s'arrête toute seule
+
+Un hébergeur arrête une application qui dépasse sa mémoire ou son disque, sans lui laisser le temps d'écrire. Relancez-la depuis
+la console de l'hébergeur (Altare : bouton « Start »). Au démarrage, une ligne `arrêt brutal la dernière fois` donne le dernier
+état connu : `heure`, `memoire_mo` sur `memoire_limite_mo`, `disque_libre_mo`.
+
+- Mémoire proche de la limite : donner plus de mémoire à l'application.
+- Disque libre proche de zéro : agrandir le disque ou supprimer d'anciennes sauvegardes dans `/data/backups`.
+- Ni l'un ni l'autre : la cause est du côté de l'hébergeur ou dans les lignes qui précèdent.
 
 ### Connecteurs en un clic (ADR-0071)
 

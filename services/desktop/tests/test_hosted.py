@@ -50,3 +50,55 @@ def test_reglages_server(tmp_path, monkeypatch):
     assert st.rerank_backend == "none"  # trop lent sur 1,25 CPU (ADR-0045)
     monkeypatch.setenv("ALTARE_URL", "http://non-chiffre.exemple")
     assert h.settings(profile.ProfileSecrets.new(), 8080).public_url is None
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {
+            "memory.current": "1800000000",
+            "memory.max": "4294967296",
+            "memory.stat": "anon 1\ninactive_file 227136000\n",
+        },
+        {
+            "memory/memory.usage_in_bytes": "1800000000",
+            "memory/memory.limit_in_bytes": "4294967296",
+            "memory/memory.stat": "cache 5\ninactive_file 7\ntotal_inactive_file 227136000\n",
+        },
+    ],
+)
+def test_boite_noire_apres_un_arret_brutal(tmp_path, monkeypatch, caplog, files):
+    """Tué par l'hébergeur : la console du démarrage suivant dit quand, et l'état de la mémoire et du disque."""
+    from urag_desktop import boite_noire
+
+    monkeypatch.setattr(boite_noire, "CGROUP", tmp_path / "cgroup")
+    for name, content in files.items():
+        (tmp_path / "cgroup" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "cgroup" / name).write_text(content)
+    (tmp_path / "logs").mkdir()
+    state = boite_noire.BlackBox(tmp_path).note()  # puis plus rien : aucun arrêt propre
+    assert (state["memoire_mo"], state["memoire_limite_mo"]) == (1500, 4096) and state["disque_libre_mo"] > 0
+
+    box = boite_noire.BlackBox(tmp_path)
+    with caplog.at_level("WARNING"):
+        box.start()
+    assert [r.etat for r in caplog.records if "arrêt brutal" in r.message] == [state]
+    box.close()
+    assert not box.file.exists()
+
+    caplog.clear()
+    calm = boite_noire.BlackBox(tmp_path)  # arrêt normal : rien à raconter
+    calm.start()
+    calm.close()
+    assert not caplog.records
+
+
+def test_boite_noire_sans_limite_visible(tmp_path, monkeypatch):
+    from urag_desktop import boite_noire
+
+    monkeypatch.setattr(boite_noire, "CGROUP", tmp_path / "absent")
+    (tmp_path / "logs").mkdir()
+    state = boite_noire.BlackBox(tmp_path).note()
+    assert state["memoire_mo"] > 5 and state["memoire_limite_mo"] is None
+    (tmp_path / "logs" / "dernier-etat.json").write_text("{abimé")
+    assert boite_noire.BlackBox(tmp_path).previous() is None

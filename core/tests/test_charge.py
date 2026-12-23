@@ -63,6 +63,17 @@ def test_encodeur_un_calcul_a_la_fois():
     assert e._session.peak == 1
 
 
+def test_passages_encodes_un_par_un():
+    """Le modèle quantifié règle ses calculs sur le lot : un vecteur dépendait de ses voisins (ADR-0108)."""
+    import inspect
+
+    from urag_core.embeddings import OnnxEncoder
+    from urag_core.rerank import OnnxReranker
+
+    for model in (OnnxEncoder, OnnxReranker):
+        assert inspect.signature(model).parameters["batch_size"].default == 1
+
+
 def test_admission_limitee_puis_refus():
     r = Retriever(None, None, "c", concurrency=2, queue_timeout=0.1)
     with r.admit(), r.admit():
