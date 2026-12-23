@@ -36,6 +36,7 @@ montré une IA hors ligne qui s'éteignait à sa première réponse.
 | Parcours dans le navigateur | 85 réussis, dont 2 nouveaux ; 2 anciens adaptés, car le formulaire complet s'ouvre maintenant par « Tout remplir moi-même » |
 | IA en ligne réelle, dix demandes sur quatre documents inventés | 10 propositions lisibles sur 10, une à deux secondes chacune |
 | IA en ligne réelle : agent créé, puis première question | traduction rendue sans refus ; prix juste, avec sa source |
+| Contrôles GitHub de l'envoi `7c9d216` | essais, image hébergée et installateur Windows réussis |
 | Vrai modèle hors ligne (Qwen3 1,7B) en mode prudent, trois questions | 3 réponses justes, quatre à six secondes chacune |
 
 ## Anomalies trouvées et corrigées
@@ -50,8 +51,9 @@ montré une IA hors ligne qui s'éteignait à sa première réponse.
 
 ## Ce qui n'est pas prouvé
 
-- La cause de l'arrêt du moteur sur la machine de GitHub est inconnue : son journal n'avait pas été gardé. La relance et le mode
-  prudent sont prouvés contre un moteur d'essai qui s'éteint, pas contre cet arrêt-là. L'essai Windows de cet envoi le dira.
+- La cause de l'arrêt du moteur sur la machine de GitHub est inconnue : son journal n'avait pas été gardé. L'essai Windows de cet
+  envoi a réussi avec le moteur habituel (IA installée en 19 secondes, 10,5 mots par seconde, deux réponses justes), donc sans
+  passer par le mode prudent. Celui-ci reste prouvé contre un moteur d'essai qui s'éteint, pas contre cet arrêt-là.
 - Un document qui parle d'un sujet ne répond pas toujours à la question proposée.
 - La proposition de l'IA hors ligne la plus légère est moins bonne : quand elle recopie l'exemple, Ragoria l'écarte et donne un
   point de départ.
