@@ -286,22 +286,38 @@ def place_own(raw: dict, brief: Brief, pictures: dict[str, Picture]) -> dict:
     return raw
 
 
-def fallback(brief: Brief) -> dict:
-    """Contenu tiré de la seule description, quand l'IA n'a rien rendu d'utilisable : un site simple, exact."""
+def _short(text: str, limit: int) -> str:
+    """Texte ramené à une longueur : à la fin d'une phrase si possible, sinon à la fin d'un mot, jamais au milieu."""
+    if len(text) <= limit:
+        return text
+    cut = text[: limit + 1]
+    if (end := max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "))) > limit // 3:
+        return cut[: end + 1]
+    return cut[:limit].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
+def fallback(brief: Brief, pictures: dict[str, Picture] | None = None) -> dict:
+    """Contenu tiré de la seule description, quand l'IA n'a rien rendu d'utilisable : un site simple, exact, illustré
+    par les photos les plus proches du métier."""
     about = [p for p in brief.about.split("\n") if p.strip()]
+    trade = brief.activity[:1].upper() + brief.activity[1:]
+    left = list((pictures or {}).values())
+    hero = min(left, key=lambda p: (not p.own, not p.wide), default=None)
+    others = iter([p.id for p in left if p is not hero])
     sections = []
     if offers := pieces(brief.offers):
         sections.append({"type": "tarifs", "titre": TITLES[brief.lang]["offers"], "elements": offers})
     if about:
-        sections.append({"type": "recit", "titre": TITLES[brief.lang]["about"], "paragraphes": about[:4]})
+        sections.append({"type": "recit", "titre": TITLES[brief.lang]["about"], "paragraphes": about[:4],
+                         "photo": next(others, "")})  # fmt: skip
     if points := [x["titre"] for x in pieces(brief.strengths)]:
-        sections.append({"type": "etapes", "titre": TITLES[brief.lang]["strengths"], "elements": [
-            {"titre": p, "texte": ""} for p in points]})  # fmt: skip
+        sections.append({"type": "recit", "titre": TITLES[brief.lang]["strengths"], "points": points,
+                         "photo": next(others, "")})  # fmt: skip
     return {
-        "titre": " · ".join(x for x in (brief.name, brief.activity) if x),
-        "description": (about[0] if about else brief.activity)[:160],
-        "accroche": {"surtitre": brief.city, "titre": brief.activity or brief.name,
-                     "chapeau": about[0] if about else ""},
+        "titre": " · ".join(x for x in (brief.name, trade) if x),
+        "description": _short(about[0] if about else trade, 160),
+        "accroche": {"surtitre": brief.city, "titre": trade or brief.name, "chapeau": about[0] if about else "",
+                     "photo": hero.id if hero else ""},
         "sections": sections,
     }  # fmt: skip
 

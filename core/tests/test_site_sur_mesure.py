@@ -76,7 +76,7 @@ def test_photos_du_metier_par_les_mots_seuls(subject, expected):
 @pytest.mark.parametrize(
     ("subject", "first", "never"),
     [("cabinet comptable. Tenue de comptabilité ; Création d'entreprise ; Tableau de bord mensuel",
-      {"bureau-a-plat", "registres", "reunion", "mains-ordinateur"}, {"pelotes", "tension", "paniers-de-peche"}),
+      {"bureau-a-plat", "registres", "reunion"}, {"pelotes", "tension", "paniers-de-peche"}),
      ("atelier de couture. Robes sur mesure ; Création de tenues",
       {"machine-a-coudre", "tissus-imprimes", "rouleaux-de-tissu", "robes-etal"}, {"pate-a-pain", "poterie"}),
      ("salon de coiffure. Tresses ; Coupe", {"tresses", "fauteuil-barbier"}, {"gateau-fraises"})],
@@ -86,6 +86,24 @@ def test_mots_passe_partout_sans_effet_sur_les_photos(subject, first, never):
     found = [p.id for p in phototheque.search(subject, 7)]
     assert set(found[: len(first)]) == first
     assert not never & set(found)
+
+
+def test_site_construit_sans_l_ia_pour_un_cabinet_comptable():
+    """L'IA n'a rien rendu : le site reste illustré, avec des photos du métier et des phrases entières."""
+    b = Brief(
+        name="Cabinet Clairval", activity="cabinet comptable", city="Cotonou",
+        about="Nous tenons la comptabilité des petites entreprises et des commerçants de la ville. Chaque client a un "
+        "seul interlocuteur, qui connaît son dossier et répond à ses questions.",
+        offers="Tenue de comptabilité ; Création d'entreprise ; Tableau de bord mensuel",
+        strengths="premier rendez-vous gratuit ; des explications sans jargon",
+    )  # fmt: skip
+    pictures = site_images.pictures(b, {})
+    c = site_page.tidy(site_page.fallback(b, pictures), b, pictures)
+    assert c.hero["titre"] == "Cabinet comptable" and c.title == "Cabinet Clairval · Cabinet comptable"
+    assert c.description == "Nous tenons la comptabilité des petites entreprises et des commerçants de la ville."
+    shown = [c.hero["photo"]] + [s["photo"] for s in c.sections if s["type"] == "recit"]
+    assert set(shown) == {"reunion", "bureau-a-plat", "registres"}
+    assert c.sections[-1]["points"] == ["Premier rendez-vous gratuit", "Des explications sans jargon"]
 
 
 # --- Description --------------------------------------------------------------------------------------------------

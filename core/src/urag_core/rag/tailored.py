@@ -103,7 +103,9 @@ class TailoredSite:
         content = tidy(raw, self.sheet, pictures)
         content, removed = site_redaction.faithful(content, self._words(self.sheet.facts), self.sheet.hours)
         if not content.sections:
-            content = tidy({**fallback(self.sheet), "accroche": raw.get("accroche") or {}}, self.sheet, pictures)
+            content = tidy(
+                {**fallback(self.sheet, pictures), "accroche": raw.get("accroche") or {}}, self.sheet, pictures
+            )
             content, more = site_redaction.faithful(content, self._words(self.sheet.facts), self.sheet.hours)
             removed += more
         style = self._style()
@@ -160,7 +162,7 @@ class TailoredSite:
             yield from self._announce(ChatResult())
         self.sheet = site_redaction.complete(self.sheet, raw)
         yield progress("page")
-        files = self._render(place_own(raw or fallback(self.sheet), self.sheet, pictures), pictures)
+        files = self._render(place_own(raw or fallback(self.sheet, pictures), self.sheet, pictures), pictures)
         return (yield from self._said_files(self._presentation(files, alone or not raw), files))
 
     def _presentation(self, files: list[CodeFile], alone: bool) -> str:
