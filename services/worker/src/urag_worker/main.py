@@ -17,7 +17,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 from urag_connectors_base import AuthenticationError, AwayError, TransientError, relais
-from urag_core import sharing
+from urag_core import library, sharing
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
@@ -43,6 +43,11 @@ class Worker:
         """Exécute une tâche ; rend le compte rendu d'une synchronisation."""
         payload = job.payload
         if job.kind == "sync_source":
+            with self.db.org(job.org_id) as conn:
+                if library.lost(conn, job.org_id, payload["source_id"]):
+                    library.request(conn, job.org_id, payload["source_id"])
+                    log.info("bibliothèque : fichiers disparus, redemandés avant toute lecture")
+                    return None
             report = self.ingestion.sync_source(
                 job.org_id, uuid.UUID(payload["source_id"]), payload.get("mode", "auto")
             )
@@ -51,6 +56,14 @@ class Worker:
         elif job.kind == "ingest_document":
             report = self.ingestion.ingest_document(job.org_id, uuid.UUID(payload["document_id"]))
             log.info("document %s : %s", payload["document_id"], report.status)
+        elif job.kind == library.JOB:
+            try:
+                library.fetch()
+            finally:  # ce qui est arrivé se lit déjà ; le reste revient au prochain essai
+                with self.db.org(job.org_id) as conn:
+                    if library.installed(conn, job.org_id):  # retirée entre-temps : rien à lire
+                        enqueue(conn, job.org_id, "sync_source", {"source_id": payload["source_id"], "mode": "full"},
+                                dedup_key=f"sync:{payload['source_id']}", priority=20)  # fmt: skip
         elif job.kind == "restore_vectors":
             n = self.ingestion.restore_vectors(job.org_id, uuid.UUID(payload["document_id"]))
             log.info("document %s : %s passage(s) remis dans l'index", payload["document_id"], n)

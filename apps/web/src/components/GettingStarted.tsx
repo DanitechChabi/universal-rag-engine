@@ -12,7 +12,7 @@ import { myDocumentsQuery } from "../pages/MyDocuments";
 const g = t.gettingStarted;
 
 type Dash = {
-  documents: { by_status: Record<string, number>; total: number };
+  documents: { by_status: Record<string, number>; total: number; library?: number };
   jobs: { queued: number; running: number };
 };
 
@@ -70,7 +70,7 @@ export function GettingStarted({ onAsk }: { onAsk: () => void }) {
       id: "documents",
       title: g.addDocuments,
       hint: g.addDocumentsHint,
-      done: d.documents.total > 0,
+      done: d.documents.total > (d.documents.library ?? 0), // la bibliothèque publique n'est pas à elle
       to: me?.demo ? undefined : "/connecteurs",
       action: g.addDocumentsAction,
     });

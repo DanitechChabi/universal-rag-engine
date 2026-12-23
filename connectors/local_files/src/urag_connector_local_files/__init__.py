@@ -4,6 +4,7 @@ Configuration (non secrète) :
     roots              liste de dossiers (locaux, partages réseau, montages)
     include_extensions extensions acceptées (défaut : formats prioritaires)
     exclude_globs      motifs de chemins relatifs à exclure (ex. "archives/**")
+    only_names         seuls noms de fichiers acceptés (bibliothèque publique, ADR-0106)
     max_size_bytes     taille maximale (défaut 200 Mo)
 
 Dossiers autorisés : fixés par l'installation dans la variable d'environnement
@@ -44,6 +45,7 @@ from urag_connectors_base import (
     SourceDocument,
     UnsupportedError,
 )
+from urag_connectors_base.bibliotheque import library_dir
 
 DEFAULT_EXTENSIONS = (
     ".pdf",
@@ -110,6 +112,7 @@ def is_ignored_name(name: str) -> bool:
 class LocalFilesConnector(BaseConnector):
     kind: ClassVar[str] = "local_files"
     capabilities: ClassVar[Capabilities] = Capabilities(incremental=False, access=True, browse=True)
+    only_names: frozenset[str] = frozenset()  # vide : tous les noms (cas des dépôts personnels)
 
     def __init__(self, config, secrets=None) -> None:
         super().__init__(config, secrets)
@@ -117,7 +120,12 @@ class LocalFilesConnector(BaseConnector):
         if not roots:
             raise UnsupportedError("au moins un dossier racine est requis")
         self.roots = [Path(r).expanduser().resolve() for r in roots]
-        permitted = allowed_roots()
+        self.only_names = frozenset(config.get("only_names") or ())
+        library = library_dir()
+        # La bibliothèque n'est ouverte qu'avec la liste de ses fichiers : un autre document rangé là par erreur
+        # ne serait jamais lu.
+        public = [r for r in self.roots if r == library and self.only_names]
+        permitted = allowed_roots() + public
         depots = uploads_dir()
         self.never = excluded_folders()
         aside = depots is not None and any(depots.is_relative_to(e) for e in self.never)  # jamais parcouru
@@ -134,7 +142,7 @@ class LocalFilesConnector(BaseConnector):
                 f"dossier non autorisé par l'installation : {', '.join(outside)} "
                 f"(dossiers autorisés : {', '.join(map(str, permitted)) or 'aucun'} ; {ALLOWED_ROOTS_ENV})"
             )
-        system = [str(r) for r in self.roots if any(r.is_relative_to(e) for e in self.never)]
+        system = [str(r) for r in self.roots if r not in public and any(r.is_relative_to(e) for e in self.never)]
         if system:
             raise AccessDeniedError(f"dossier du système ou d'un logiciel, jamais lu : {', '.join(system)}")
         self.extensions = tuple(e.lower() for e in config.get("include_extensions") or DEFAULT_EXTENSIONS)
@@ -204,6 +212,8 @@ class LocalFilesConnector(BaseConnector):
                     if is_ignored_name(name) or path.is_symlink():
                         continue
                     if path.suffix.lower() not in self.extensions:
+                        continue
+                    if self.only_names and name not in self.only_names:
                         continue
                     if self._excluded(path.relative_to(root).as_posix()):
                         continue

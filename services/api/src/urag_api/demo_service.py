@@ -10,6 +10,8 @@ le mot de passe du compte est alors donné par une variable de l'hébergeur, la 
 - groupe « Démonstration » créé s'il manque. **Aucun espace existant ne lui est ouvert** : un dossier du
   serveur peut contenir des documents privés (constaté le 23 décembre 2026, ADR-0106). Les accès ouverts par
   les versions précédentes sont retirés une fois ; ensuite, seul un administrateur en ouvre ;
+- bibliothèque publique (ADR-0106) préparée et ouverte à ce groupe : des textes officiels et des documents sous
+  licence libre, que le visiteur voit et questionne dès son arrivée ;
 - « Mes documents » ouvert à 2 documents de 10 Mo si l'administrateur n'a encore rien réglé ;
 - partage d'un site par lien ouvert à tous les comptes, dans les mêmes conditions (ADR-0101).
 
@@ -22,6 +24,7 @@ import json
 import secrets
 
 from sqlalchemy import create_engine, text
+from urag_core import library
 from urag_core.security import PasswordHasher
 
 GROUPE = "Démonstration"
@@ -112,6 +115,14 @@ def ensure_demo_service(url: str, org_slug: str, login: str, password: str | Non
                 ).rowcount
             if closed:
                 changes["espaces_fermés"] = closed
+
+            # Bibliothèque publique (ADR-0106) : de vrais documents à questionner dès l'ouverture du compte. Retirée
+            # par un administrateur, elle ne revient pas ; mise à jour de Ragoria, elle suit le catalogue.
+            if library.available() and not library.touched(conn, org):
+                library.install(conn, org, "group", gid)
+                changes["bibliothèque"] = "préparée"
+            elif library.refresh(conn, org) is not None:
+                changes["bibliothèque"] = "mise à jour"
 
             uploads = conn.execute(
                 text("""INSERT INTO settings (org_id, key, value) VALUES (:o, 'user_uploads', CAST(:v AS jsonb))

@@ -358,6 +358,8 @@ class IngestionService:
                 report.principals, report.link_proposals = self._sync_principals(conn, org_id, source_id, principals)
             external_ids = self._external_ids(conn, source_id)
             seen: list[str] = []
+            if source.kind in FILE_SHARES:  # les petits d'abord : la première question n'attend pas
+                documents = sorted(documents, key=lambda d: d.size_bytes or 0)
             for doc in documents:
                 report.seen += 1
                 seen.append(doc.ref.external_id)

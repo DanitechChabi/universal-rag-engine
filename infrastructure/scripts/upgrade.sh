@@ -17,6 +17,9 @@ echo "en cas de problème : $INFRA/scripts/restore.sh prepare $(ls -1d "$URAG_DA
 step "Images"
 if [[ -n "$ARCHIVE" ]]; then docker load -i "$ARCHIVE"; else echo "images locales utilisées (docker load ou construction préalables)"; fi
 
+# Bibliothèque publique (ADR-0106) : son dossier manque sur un serveur installé avant elle.
+mkdir -p "$URAG_DATA_DIR/bibliotheque" && chown 10001:10001 "$URAG_DATA_DIR/bibliotheque" && chmod 700 "$URAG_DATA_DIR/bibliotheque"
+
 step "Migrations"
 export URAG_ADMIN_DATABASE_URL="postgresql+psycopg://postgres:${URAG_PG_SUPERUSER_PASSWORD}@postgres:5432/urag"
 "${COMPOSE[@]}" run --rm --no-deps -T -e URAG_ADMIN_DATABASE_URL api urag-admin migrate

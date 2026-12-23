@@ -445,6 +445,16 @@ la sauvegarde ; pour les effacer, supprimez le dossier `depots/<organisation>/<u
 dossier de données. Le réglage est grisé si l'installation n'a pas de dossier de dépôt
 (`URAG_UPLOADS_DIR`, prévu par défaut en mode Server).
 
+**Bibliothèque publique** (ADR-0106) : 21 textes officiels ou sous licence libre, pour essayer Ragoria sans rien lui confier.
+- **Installer** : accueil (si vous n'avez aucun document) ou **Mes documents** → « Essayer la bibliothèque publique ». Réservé aux
+  administrateurs et aux gestionnaires de documents. 40 Mo sont téléchargés depuis GitHub, et chaque fichier est contrôlé.
+- **Partager** : elle n'est d'abord visible que de vous. Ouvrez l'espace « Bibliothèque » à d'autres personnes comme tout espace.
+- **Licence** : elle ne compte pas dans vos sources.
+- **Retirer** : **Mes documents** → « Retirer la bibliothèque publique » efface les fichiers, l'espace et l'index. Vos documents ne
+  changent pas.
+- Ces textes portent leur année de publication. Ragoria ne dit pas s'ils ont été modifiés depuis : vérifiez auprès de l'éditeur
+  avant de vous appuyer sur l'un d'eux.
+
 ## 10. Licence (Administration → Licence)
 
 **Activer une licence** : choisir le fichier fourni par Archivexa. Sa signature est vérifiée **sur

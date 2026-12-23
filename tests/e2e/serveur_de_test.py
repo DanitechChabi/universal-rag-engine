@@ -489,6 +489,16 @@ def main() -> int:
     nextcloud.put("Maison/Bail.txt", b"Le loyer de la maison est de 60 000 FCFA par mois.")
     webdav.TRANSPORT = nextcloud.transport()
     fake_one_click()
+    # Bibliothèque publique (ADR-0106) : trois textes et un dépôt simulé ; le vrai n'est jamais demandé.
+    from urag_core import library
+
+    from tests.fixtures import bibliotheque
+
+    os.environ.setdefault("URAG_LIBRARY_DIR", str(work / "bibliotheque"))
+    shelf = bibliotheque.catalogue()
+    library.catalogue = lambda: shelf
+    library.by_name = lambda: {d["fichier"]: d for d in shelf["documents"]}
+    library.TRANSPORT = bibliotheque.depot({"files": bibliotheque.FILES, "down": set(), "asked": []})
     app = create_app(state)
     app.mount("/demo-llm", fake_openai_app(DemoAdapter(args.delay)))  # faux fournisseur « compatible OpenAI »
 

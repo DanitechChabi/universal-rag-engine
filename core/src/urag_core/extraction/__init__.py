@@ -86,6 +86,12 @@ def _ocr_blocks(page_text: str, page: int | None) -> list[Block]:
     return [Block(b.text, "paragraph", page, ocr=True) for b in _paragraphs(clean_text(page_text), page)]
 
 
+def _blank(page) -> bool:
+    """Page vraiment vide : son image réduite n'a qu'une seule teinte. Un simple numéro de page suffit à la lire."""
+    low, high = page.render(scale=0.3, grayscale=True).to_pil().convert("L").getextrema()
+    return high - low <= 4
+
+
 def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
     """Texte de chaque page ; les pages sans texte passent par l'OCR.
 
@@ -123,6 +129,8 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
             cleaned = clean_text(raw)
             if len(cleaned) >= MIN_TEXT_CHARS_PER_PAGE:
                 page_blocks[index + 1] = _paragraphs(cleaned, index + 1)
+            elif _blank(page):  # rien à lire, donc rien à signaler : ni image en grand, ni OCR
+                page_blocks[index + 1] = []
             elif ocr is not None:
                 image = page.render(scale=RENDER_DPI / 72).to_pil()
                 if pool is None:

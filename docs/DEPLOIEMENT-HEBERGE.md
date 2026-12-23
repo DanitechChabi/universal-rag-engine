@@ -70,6 +70,12 @@ Pour que le formulaire « Essayer Ragoria » du site ouvre des comptes sur ce se
 Au démarrage, la console d'Altare affiche « Démonstration publique : compte « site-demo » prêt ». Le
 compte est remis en état à chaque démarrage. Rien à régler dans Vercel.
 
+**Ce que voit un visiteur** (ADR-0106) : la bibliothèque publique, 21 textes officiels ou sous licence libre, téléchargée au
+premier démarrage (40 Mo, dans `/data/bibliotheque`), et ses propres dépôts. **Aucun autre espace ne lui est ouvert** : vos
+dossiers et vos sources restent à ceux que vous avez autorisés. Pour montrer un espace aux visiteurs, ajoutez vous-même le groupe
+« Démonstration » dans Espaces, après avoir vérifié que tout ce qu'il contient est public. Pour retirer la bibliothèque : Mes
+documents → « Retirer la bibliothèque publique » ; elle ne revient pas au démarrage suivant.
+
 Ancienne méthode, encore acceptée : même mot de passe dans `URAG_DEMO_SERVICE_PASSWORD` (Altare) et
 `RAGORIA_DEMO_SERVICE_PASSWORD` (Vercel). Ce mot de passe ne doit jamais être collé dans une
 conversation ni dans le dépôt.
@@ -111,6 +117,7 @@ Google Workspace ; avec un simple compte Gmail, utiliser « Mon Google Drive » 
 | `URAG_DEMO` | démonstration publique : sources, renommage, sauvegardes et licence grisés pour les comptes non administrateurs (ADR-0047) | `false` |
 | `URAG_DEMO_SITE_KEY` | démonstration publique : clé publique du site (https://ragoria.vercel.app/api/demo-cle) ; le site se connecte au compte de service par signature, sans mot de passe (ADR-0077) | — |
 | `URAG_DEMO_SERVICE_PASSWORD` | démonstration publique : mot de passe du compte de service `site-demo` (24 caractères au moins), le même que `RAGORIA_DEMO_SERVICE_PASSWORD` dans Vercel ; compte, verrou, groupe « Démonstration » et accès remis en état à chaque démarrage (ADR-0077) | — |
+| `URAG_LIBRARY_DIR` | dossier de la bibliothèque publique (ADR-0106) | `/data/bibliotheque` |
 | `URAG_FORWARDED_ALLOW_IPS` | relais dont l'adresse cliente transmise est crue | `*` |
 
 ## Mesures (4 Gio, 1,25 CPU, comme l'offre gratuite d'Altare)

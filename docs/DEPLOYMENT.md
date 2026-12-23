@@ -94,6 +94,11 @@ python infrastructure/scripts/verify-install.py --url https://rag.cabinet.local 
   (`URAG_UPLOADS_DIR`), propriété de l'uid 10001, créé par `install-server.sh`. Jamais indexable
   par une source « fichiers locaux ». Compris dans la sauvegarde vérifiée (`depots.tar`) et restauré
   avec elle. La fonction reste fermée tant qu'un administrateur ne l'ouvre pas.
+- **Bibliothèque publique** (ADR-0106) : `$URAG_DATA_DIR/bibliotheque`, monté dans `/bibliotheque`
+  (`URAG_LIBRARY_DIR`), mêmes droits. Vide tant qu'un administrateur ne demande pas la bibliothèque ;
+  40 Mo ensuite, téléchargés de `raw.githubusercontent.com` et contrôlés par leur empreinte. Hors de la
+  sauvegarde, car tout se retélécharge : après une restauration, les fichiers sont redemandés avant toute
+  lecture du dossier et aucun document ne quitte l'index. Sans cette variable, la bibliothèque n'existe pas.
 - **Proxy d'entreprise** : `docker build --secret id=extra_ca,src=<autorité du proxy>` (le
   certificat ne reste pas dans l'image) ; images de base surchargeables (`--build-arg
   PYTHON_IMAGE=…`, `NODE_IMAGE`, `CADDY_IMAGE`) pour passer par un miroir.

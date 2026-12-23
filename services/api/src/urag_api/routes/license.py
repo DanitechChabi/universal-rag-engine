@@ -22,7 +22,10 @@ router = APIRouter(tags=["administration"])
 
 # Sources comptées par la licence : les sources personnelles (Drive, boîte mail, Nextcloud, « Mes
 # documents ») n'en font pas partie (ADR-0032, ADR-0038, ADR-0092).
-COUNTED_SOURCES = f"SELECT count(*) FROM sources s WHERE NOT {personal_sql()}"
+# Ni les comptes personnels ni la bibliothèque publique offerte à l'essai (ADR-0106) n'entament la licence.
+COUNTED_SOURCES = f"""SELECT count(*) FROM sources s WHERE NOT {personal_sql()} AND NOT EXISTS (
+    SELECT 1 FROM settings b WHERE b.org_id = s.org_id AND b.key = 'bibliotheque'
+    AND b.value->>'source_id' = s.id::text)"""
 
 
 def current_license(conn) -> LicenseState:

@@ -1,0 +1,59 @@
+# Bibliothèque publique et « Vos documents » — compte rendu
+
+23 décembre 2026. ADR-0106.
+
+## Pourquoi
+
+Le porteur du projet a demandé trois choses : une vingtaine de documents pour Ragoria, des documents privés qui ne servent plus à
+la démonstration, et un accueil qui montre à chaque personne ce qu'elle peut questionner.
+
+En vérifiant, nous avons constaté que **les visiteurs de la démonstration pouvaient lire les documents privés du serveur** : chaque
+démarrage ouvrait d'office au groupe « Démonstration » les espaces alimentés par un dossier (ADR-0077). Un compte d'essai en
+voyait 25 à 10 h 14 (UTC). L'accès a été retiré depuis le site le même jour ; à 10 h 16, le même compte n'en voyait plus aucun.
+Aucun fichier n'a été supprimé.
+
+## Ce qui change
+
+| Avant | Maintenant |
+|---|---|
+| Démonstration : espaces du serveur ouverts aux visiteurs à chaque démarrage | Aucun espace ouvert d'office ; accès anciens retirés une fois ; seul un administrateur en ouvre |
+| Rien de public à questionner | 21 documents officiels ou sous licence libre, en six thèmes, avec éditeur, licence et adresse d'origine |
+| L'accueil ne disait pas quels documents la personne a | « Vos documents » : le nombre, six exemples variés, la liste complète et la recherche d'un titre |
+| Des questions à inventer | Deux questions prêtes par document, avec la page où se trouve la réponse |
+| Compte sans document : aucun point de départ | « Ajouter un document », ou « Essayer la bibliothèque publique » |
+| Page blanche d'un PDF : lue comme une image et signalée comme illisible | Ni lue ni signalée |
+
+## Fichiers
+
+- Moteur : `core/src/urag_core/library.py` et `bibliotheque.json` (catalogue), `extraction` (pages blanches), `ingestion` (petits
+  fichiers d'abord), lecteur de dossiers (`only_names`), worker (tâche `fetch_library`).
+- Interface de programmation : `routes/library.py` (`/me/readable`, `/library`).
+- Écrans : `components/ReadableDocuments.tsx`, `pages/Assistant.tsx`, `pages/MyDocuments.tsx`.
+- Démonstration : `demo_service.py`, `site/api/demande-demo.js`.
+- Installation : `compose.yml`, `install-server.sh`, `upgrade.sh`, `codespaces-maj.sh`, `preparer-demo-publique.sh`.
+- Documents : dépôt public `ragoria-telechargements`, dossier `bibliotheque`.
+
+## Essais exécutés
+
+| Essai | Résultat |
+|---|---|
+| Suites Python | 1 071 essais réussis, dont 260 d'intégration ; 25 ignorés (modèles ou services absents ici) |
+| Écrans (vitest) | 180 réussis |
+| Parcours dans le navigateur | 87 réussis, dont 2 nouveaux |
+| Vrai téléchargement des 21 fichiers par le code livré | 21 reçus, empreintes conformes |
+| Lecture des 21 documents dans une application d'essai | 21 prêts, 31 secondes |
+| 42 questions prêtes : page annoncée relue dans le texte | 42 sur 42 |
+| 42 questions prêtes : page annoncée parmi les 10 passages trouvés, recherche limitée au document | 42 sur 42 (31 sur 42 dans toute la bibliothèque, avec le moteur d'essai, moins fin que le vrai) |
+| Site | 38 réussis |
+
+## Anomalies trouvées et corrigées pendant le travail
+
+- La liste de noms du lecteur de dossiers cassait la lecture de « Mes documents » : vu par les suites, corrigé avant tout envoi.
+- L'état « attend la connexion » ne s'affichait pas pendant l'attente entre deux essais : corrigé.
+- Une sauvegarde restaurée ailleurs aurait retiré la bibliothèque de l'index : les fichiers sont maintenant redemandés d'abord.
+
+## Ce qui n'est pas prouvé
+
+- Les 42 questions n'ont pas toutes été posées à l'IA en ligne : la limite quotidienne de l'installation d'essai a été atteinte. Les
+  quelques réponses obtenues étaient justes ; pour les autres, seules la page et la recherche sont vérifiées.
+- Ragoria ne sait pas si un texte officiel a été modifié depuis sa publication. L'année et l'adresse d'origine sont affichées.

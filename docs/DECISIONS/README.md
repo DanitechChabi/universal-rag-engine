@@ -109,5 +109,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0103](ADR-0103-calcul-refait-et-prouve.md) | Le calcul refait par le serveur et prouvé chiffre par chiffre, une réponse sans source le dit, une question posée compte une fois | acceptée |
 | [ADR-0104](ADR-0104-agent-prepare-en-une-phrase.md) | Un agent préparé à partir d'une phrase : chaque question proposée montre le document qui en parle, ce qui manque est annoncé, rien n'est enregistré avant relecture | acceptée |
 | [ADR-0105](ADR-0105-ia-hors-ligne-qui-s-arrete.md) | IA hors ligne : un moteur qui s'arrête est relancé, puis passe en mode prudent, retenu pour la suite | acceptée |
+| [ADR-0106](ADR-0106-bibliotheque-publique-et-vos-documents.md) | Aucun espace ouvert d'office aux visiteurs de la démonstration, bibliothèque publique de 21 documents vérifiés par empreinte, et « Vos documents » à l'accueil avec la page de chaque réponse | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -13,6 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from urag_core import library
 from urag_core.audit import record
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
@@ -33,6 +34,14 @@ def dashboard(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
             conn.execute(
                 text("SELECT status::text, count(*) FROM documents WHERE deleted_at IS NULL GROUP BY status")
             ).all()
+        )
+        here = library.installed(conn, user.org_id)
+        public = (
+            here
+            and conn.execute(
+                text("SELECT count(*) FROM documents WHERE source_id = CAST(:s AS uuid) AND deleted_at IS NULL"),
+                {"s": here["source_id"]},
+            ).scalar_one()
         )
         fragments = conn.execute(
             text("""SELECT coalesce(sum(v.chunk_count), 0) FROM documents d
@@ -58,7 +67,12 @@ def dashboard(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppState 
     model = state.router.models[0] if state.router.models else None
     return {
         "sources": {"active": sources[0], "error": sources[1]},
-        "documents": {"by_status": docs, "total": sum(docs.values()), "failed": docs.get("failed", 0)},
+        "documents": {
+            "by_status": docs,
+            "total": sum(docs.values()),
+            "failed": docs.get("failed", 0),
+            "library": public or 0,  # bibliothèque publique (ADR-0106) : à ne pas prendre pour ses propres documents
+        },
         "fragments": fragments,
         "jobs": {"queued": jobs[0], "running": jobs[1], "failed_24h": jobs[2]},
         "services": health(state)["services"],

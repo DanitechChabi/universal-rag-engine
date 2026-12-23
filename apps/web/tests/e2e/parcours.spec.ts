@@ -2682,6 +2682,57 @@ test("choisir son IA : installer celle de l'ordinateur, voir que plus rien ne so
   await expect(card.getByRole("button", { name: /^Installer/ })).toBeVisible();
 });
 
+test("accueil : une personne voit les documents qu'elle a et les questionne en deux gestes (ADR-0106)", async ({ page }) => {
+  await login(page, "alice");
+  const block = page.getByRole("region", { name: "Vos documents" });
+  await expect(block.getByText(/\d+ documents lus, que vous pouvez questionner/)).toBeVisible();
+  // Un espace qui n'est pas ouvert à Alice n'est ni compté ni nommé.
+  await expect(block).not.toContainText("scan0034");
+  await expect(block.getByRole("button", { name: "Archives" })).toHaveCount(0);
+  const first = block.getByRole("listitem").first();
+  const name = (await first.locator("strong").first().textContent())!;
+  await first.getByRole("button").first().click();
+  await first.getByRole("button", { name: "De quoi parle ce document ?" }).click();
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".msg-user").last()).toContainText("De quoi parle ce document ?");
+  await expect(page.locator(".msg-user").last()).toContainText(name); // la réponse porte sur ce seul document
+  // « Poser ma question » joint le document et place le curseur dans la zone de saisie.
+  await page.goto("/");
+  await block.getByRole("button", { name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
+  await block.getByRole("button", { name: "Poser ma question" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeFocused();
+  await expect(page.locator(".composer")).toContainText(name);
+});
+
+test("bibliothèque publique : rien au départ, un geste, des documents à questionner, puis retirée (ADR-0106)", async ({ page }) => {
+  test.setTimeout(90_000);
+  expect((await page.request.post(`${info().base_url}/demo-poste`)).ok()).toBe(true); // organisation neuve, sans document
+  await login(page, "poste");
+  const empty = page.getByRole("region", { name: "Aucun document à questionner pour l'instant" });
+  await expect(empty).toContainText("3 textes officiels ou libres");
+  await empty.getByRole("button", { name: "Essayer la bibliothèque publique" }).click();
+  const block = page.getByRole("region", { name: "Vos documents", exact: true });
+  await expect(block.getByText("3 documents lus, que vous pouvez questionner.")).toBeVisible({ timeout: 40_000 });
+  // Rangés par thème ; chaque question dit où se trouve sa réponse.
+  await block.getByRole("button", { name: "Travail", exact: true }).click();
+  await expect(block.locator(".rd-row")).toHaveCount(1);
+  await block.locator(".rd-row").click();
+  await expect(block).toContainText("Éditeur public. Texte officiel.");
+  await expect(block.getByText("réponse page 1")).toBeVisible();
+  await block.getByRole("button", { name: /Question sur Guide des congés/ }).click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  // Retrait depuis « Mes documents », après confirmation.
+  await page.goto("/mes-documents");
+  const all = page.getByRole("region", { name: "Tout ce que vous pouvez questionner" });
+  await all.getByRole("button", { name: "Retirer la bibliothèque publique" }).click();
+  await expect(all).toContainText("Vos propres documents ne changent pas.");
+  await all.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Essayer la bibliothèque publique" })).toBeVisible();
+  await page.goto("/");
+  await expect(empty).toBeVisible();
+});
+
 test("choisir son IA : les réglages techniques restent repliés, la recherche les ouvre", async ({ page }) => {
   await login(page, "admin");
   await page.goto("/administration?onglet=ia");

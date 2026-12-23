@@ -64,9 +64,9 @@ export function useFirstFolders(): { show: boolean } {
   const { can } = useAuth();
   const wanted = isDesktop() && can(...ORG_ADMIN);
   const folders = useQuery({ ...foldersQuery, enabled: wanted });
-  const sources = useQuery({ queryKey: ["sources"], queryFn: () => api<{ items: unknown[] }>("/sources"), enabled: wanted });
+  const sources = useQuery({ queryKey: ["sources"], queryFn: () => api<{ items: { library?: boolean }[] }>("/sources"), enabled: wanted });
   const items = folders.data?.items;
-  return { show: wanted && !!items?.length && !items.some((x) => x.added) && sources.data?.items.length === 0 && !readHidden() };
+  return { show: wanted && !!items?.length && !items.some((x) => x.added) && sources.data?.items.every((s) => s.library) === true && !readHidden() };
 }
 
 export function MyFolders({ place }: { place: "accueil" | "connecteurs" }) {

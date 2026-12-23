@@ -22,6 +22,7 @@ except ImportError:  # pragma: no cover
         return []
 
 
+from urag_core import library
 from urag_core import mail as mailer
 from urag_core.audit import record
 from urag_core.ingestion import HANDWRITING_KEY
@@ -406,6 +407,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                    count(d.id) FILTER (WHERE d.status = 'failed') AS errors
             FROM sources s LEFT JOIN documents d ON d.source_id = s.id GROUP BY s.id ORDER BY s.name""")
         ).all()
+        here = library.installed(conn, user.org_id)
     return {
         "items": [
             {
@@ -423,6 +425,7 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                 "space_id": str(r.space_id),
                 "rename_enabled": r.rename_enabled,
                 "naming_rule_id": str(r.naming_rule_id) if r.naming_rule_id else None,
+                "library": here is not None and here["source_id"] == str(r.id),  # bibliothèque publique (ADR-0106)
             }
             for r in rows
         ],

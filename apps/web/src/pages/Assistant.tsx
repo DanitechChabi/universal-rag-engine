@@ -58,6 +58,7 @@ import { GettingStarted } from "../components/GettingStarted";
 import { LocalAiOffer } from "../components/LocalAiOffer";
 import { MyFolders, useFirstFolders } from "../components/MyFolders";
 import { Tour, tourSeen } from "../components/Tour";
+import { ReadableDocuments } from "../components/ReadableDocuments";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
 import { ShareLink } from "../components/ShareLink";
 import { WorkshopNotes } from "../components/Workshop";
@@ -1327,6 +1328,17 @@ export function Assistant() {
               </div>
             )}
             {firstFolders && <MyFolders place="accueil" />}
+            {!pickedAgent && !isWorkshop(mode) && (
+              <ReadableDocuments
+                place="accueil"
+                onAsk={(q, doc, task) => void ask(undefined, q, task ?? null, [doc])}
+                onJoin={(doc) => {
+                  setMode("question");
+                  setAttachments([{ name: doc.name, documentId: doc.id, status: "ready" }]);
+                  inputRef.current?.focus();
+                }}
+              />
+            )}
             {!pickedAgent && <Gestures mode={mode} onPick={(m) => chooseMode(m)} />}
             {!pickedAgent && <UpcomingDeadlines />}
             {!pickedAgent && !firstFolders && <GettingStarted onAsk={() => inputRef.current?.focus()} />}

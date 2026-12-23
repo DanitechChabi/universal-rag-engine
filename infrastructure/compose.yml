@@ -30,6 +30,8 @@ x-app-env: &app-env
   # Dépôts « Mes documents » (ADR-0038) : écrits par l'API, lus par le worker ; jamais indexables
   # par une source « fichiers locaux ». La fonction reste fermée tant qu'un administrateur ne l'ouvre pas.
   URAG_UPLOADS_DIR: /depots
+  # Bibliothèque publique (ADR-0106) : téléchargée seulement si un administrateur la demande.
+  URAG_LIBRARY_DIR: /bibliotheque
 
 x-app: &app
   image: ${URAG_APP_IMAGE:-urag-app:latest}
@@ -41,6 +43,7 @@ x-app: &app
     - ${URAG_DATA_DIR}/models:/models:ro
     - ${URAG_DOCUMENTS_DIR}:/documents:ro
     - ${URAG_DATA_DIR}/depots:/depots
+    - ${URAG_DATA_DIR}/bibliotheque:/bibliotheque
   networks: [internal, egress]
   depends_on:
     postgres: {condition: service_healthy}

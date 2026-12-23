@@ -1,0 +1,494 @@
+{
+ "version": 1,
+ "depot": "https://raw.githubusercontent.com/DanitechChabi/ragoria-telechargements/231155399312ab92bf57a4a27e26666ae396b997/bibliotheque/documents/",
+ "themes": [
+  {
+   "id": "entreprise",
+   "nom": "Entreprise et commerce"
+  },
+  {
+   "id": "travail",
+   "nom": "Travail et protection sociale"
+  },
+  {
+   "id": "marches",
+   "nom": "Marchés publics"
+  },
+  {
+   "id": "numerique",
+   "nom": "Numérique et propriété intellectuelle"
+  },
+  {
+   "id": "banque",
+   "nom": "Banque et monnaie"
+  },
+  {
+   "id": "chiffres",
+   "nom": "Économie en chiffres"
+  }
+ ],
+ "documents": [
+  {
+   "fichier": "Tribunal de commerce de Cotonou - Coûts et délais des actes.pdf",
+   "theme": "entreprise",
+   "editeur": "Tribunal de commerce de Cotonou",
+   "source": "https://tcc.justice.bj/documents/actes-internes/CO%C3%9BTS%20ET%20DELAIS%20DES%20ACTES%20NON-JURIDICTIONNELS%20AU%20TC%20COTONOU.pdf",
+   "annee": "2024",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 7,
+   "octets": 162392,
+   "sha256": "e5902e05581800ffb7896b7a8cc9e256210bbe9f35023976b45bf047051756f1",
+   "questions": [
+    {
+     "texte": "Combien coûte l'inscription d'une société au registre du commerce ?",
+     "lieu": "page 2"
+    },
+    {
+     "texte": "Quelles pièces faut-il pour un certificat de nationalité ?",
+     "lieu": "page 1"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Arrêté sur la procédure des petites créances.pdf",
+   "theme": "entreprise",
+   "editeur": "Ministère de la Justice et de la Législation du Bénin",
+   "source": "https://tcc.justice.bj/documents/informations-et-documents/ARRETE-MISE-EN-OEUVRE-DE-LA-PROCEDURE-DES-PETITES-CREANCES-ET-LA-PROCEDURE-TRANSITOIRE-DE-DISTRIBUTION-DES-AFFAIRES.pdf",
+   "annee": "2020",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 23,
+   "octets": 3731129,
+   "sha256": "2a4708b551f7b46462b9323d3c3c7c0beb1224a9ba312e2efedb836203487524",
+   "questions": [
+    {
+     "texte": "Comment saisir le tribunal pour une petite créance ?",
+     "lieu": "page 2"
+    },
+    {
+     "texte": "Jusqu'à quel montant un litige est-il une petite créance ?",
+     "lieu": "page 2"
+    }
+   ]
+  },
+  {
+   "fichier": "OHADA - Acte uniforme sur le droit commercial général (2010).pdf",
+   "theme": "entreprise",
+   "editeur": "OHADA, Journal officiel n° 23 (copie du ministère de la Justice du Sénégal)",
+   "source": "https://justice.sec.gouv.sn/wp-content/uploads/textes-reglements/OHADA/Acte-uniforme-portant-sur-le-droit-commercial-general-lome-15102010.pdf",
+   "annee": "2010",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 78,
+   "octets": 210778,
+   "sha256": "9c5648a34994140a8487dfd3257733d1799bd44384fccbb315a8d332aed0f092",
+   "questions": [
+    {
+     "texte": "Dans quel délai faut-il demander le renouvellement d'un bail professionnel ?",
+     "lieu": "page 44"
+    },
+    {
+     "texte": "Qui a la qualité de commerçant ?",
+     "lieu": "page 6"
+    }
+   ]
+  },
+  {
+   "fichier": "OHADA - Acte uniforme sur les sociétés commerciales et le GIE (2014).pdf",
+   "theme": "entreprise",
+   "editeur": "OHADA (copie du Tribunal de commerce de Cotonou)",
+   "source": "https://tcc.justice.bj/documents/texte-communautaires/acte-uniforme-relatif-au-droit-des-societes-commerciales-et-du-groupement-d-interet-economique.pdf",
+   "annee": "2014",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 234,
+   "octets": 565469,
+   "sha256": "8319f9a71a47ff76b6762b90c7357dafacc00bf87216b5ab23e75e806ede3224",
+   "questions": [
+    {
+     "texte": "Quel est le capital minimum d'une société anonyme ?",
+     "lieu": "page 111"
+    },
+    {
+     "texte": "Une seule personne peut-elle constituer une société à responsabilité limitée ?",
+     "lieu": "page 90"
+    }
+   ]
+  },
+  {
+   "fichier": "OHADA - Acte uniforme sur les sociétés coopératives (2010).pdf",
+   "theme": "entreprise",
+   "editeur": "OHADA, Journal officiel n° 23",
+   "source": "https://www.ohada.org/wp-content/uploads/2016/05/JO_OHADA_Journal_officiel_n_23.pdf",
+   "annee": "2010",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 96,
+   "octets": 265588,
+   "sha256": "6896a0c64cc1547c6d6acc0e119eb4bc062156cf6a055f624c53a90bb01527f7",
+   "questions": [
+    {
+     "texte": "Combien de personnes faut-il pour créer une coopérative simplifiée ?",
+     "lieu": "page 50"
+    },
+    {
+     "texte": "Quels sont les principes coopératifs ?",
+     "lieu": "page 4"
+    }
+   ]
+  },
+  {
+   "fichier": "OHADA - Acte uniforme sur les sûretés (2010).pdf",
+   "theme": "entreprise",
+   "editeur": "OHADA, Journal officiel n° 22",
+   "source": "https://www.ohada.org/wp-content/uploads/2016/05/JO_OHADA_Journal_officiel_n_22.pdf",
+   "annee": "2010",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 60,
+   "octets": 182808,
+   "sha256": "893d7567416e8a9eb2dbc8d9a4cdddf0de6ccdc8bd777b072822cf1e3b6699e3",
+   "questions": [
+    {
+     "texte": "Que doit contenir un acte de cautionnement pour être valable ?",
+     "lieu": "page 6"
+    },
+    {
+     "texte": "Qu'est-ce qu'une garantie autonome ?",
+     "lieu": "page 13"
+    }
+   ]
+  },
+  {
+   "fichier": "OHADA - Acte uniforme sur le recouvrement et les voies d'exécution (2023).pdf",
+   "theme": "entreprise",
+   "editeur": "OHADA, Journal officiel, numéro spécial du 15 novembre 2023",
+   "source": "https://www.ohada.com/uploads/actualite/7010/J.O._special_AUVE_15.11.2023.pdf",
+   "annee": "2023",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 122,
+   "octets": 10024692,
+   "sha256": "d6c580213c00f2ec9adf5cc8776e5dcd64b39ca4653cfd42249fdbed475d877c",
+   "questions": [
+    {
+     "texte": "Quel est le délai pour faire opposition à une injonction de payer ?",
+     "lieu": "page 20"
+    },
+    {
+     "texte": "Quels biens sont insaisissables ?",
+     "lieu": "page 32"
+    }
+   ]
+  },
+  {
+   "fichier": "OHADA - Acte uniforme sur l'arbitrage (2017).pdf",
+   "theme": "entreprise",
+   "editeur": "OHADA (copie du Tribunal de commerce de Cotonou)",
+   "source": "https://tcc.justice.bj/documents/texte-communautaires/ACTE%20UNIFORME%20RELATIF%20AU%20DROIT%20DE%20L%27%20ARBITRAGE.pdf",
+   "annee": "2017",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 11,
+   "octets": 847196,
+   "sha256": "0bc26235dcd95691c3d9f41320087d8b2e7936eb2747d41e986df3a1a361ff0c",
+   "questions": [
+    {
+     "texte": "Dans quel délai les arbitres doivent-ils rendre leur sentence ?",
+     "lieu": "page 4"
+    },
+    {
+     "texte": "Qui peut recourir à l'arbitrage ?",
+     "lieu": "page 1"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Code du travail (loi 98-004 de 1998).pdf",
+   "theme": "travail",
+   "editeur": "République du Bénin, Secrétariat général du Gouvernement",
+   "source": "https://sgg.gouv.bj/doc/loi-98-004/download",
+   "annee": "1998",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 61,
+   "octets": 5966501,
+   "sha256": "796990a696e18caa0859bd1603cb8a11b6f801102cb82afc85da72fbe427e803",
+   "questions": [
+    {
+     "texte": "À combien de jours de congés payés un salarié a-t-il droit ?",
+     "lieu": "page 30"
+    },
+    {
+     "texte": "Combien de semaines de repos une salariée a-t-elle pour son accouchement ?",
+     "lieu": "page 32"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Embauche et rupture du contrat de travail (loi 2017-05).pdf",
+   "theme": "travail",
+   "editeur": "République du Bénin, Secrétariat général du Gouvernement",
+   "source": "https://sgg.gouv.bj/doc/loi-2017-05/download",
+   "annee": "2017",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 16,
+   "octets": 5728942,
+   "sha256": "f27a469aa9cf8af60fea3ecd9e6dbb32f085ceb533cdd5c2eec60ebba8544ead",
+   "questions": [
+    {
+     "texte": "La période d'essai doit-elle être écrite dans le contrat ?",
+     "lieu": "page 3"
+    },
+    {
+     "texte": "Combien de fois un contrat à durée déterminée peut-il être renouvelé ?",
+     "lieu": "page 3"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Salaire minimum SMIG (décret 2022-692).pdf",
+   "theme": "travail",
+   "editeur": "République du Bénin, Secrétariat général du Gouvernement",
+   "source": "https://sgg.gouv.bj/doc/decret-2022-692/download",
+   "annee": "2022",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 2,
+   "octets": 221298,
+   "sha256": "57ce6f106c9589de4bc2066dd357b5998b83215e4860efaf25a957f810f5ab70",
+   "questions": [
+    {
+     "texte": "Quel est le montant du SMIG au Bénin ?",
+     "lieu": "page 1"
+    },
+    {
+     "texte": "Depuis quand ce salaire minimum s'applique-t-il ?",
+     "lieu": "page 1"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Code de sécurité sociale (loi 98-019).pdf",
+   "theme": "travail",
+   "editeur": "République du Bénin, Secrétariat général du Gouvernement",
+   "source": "https://sgg.gouv.bj/doc/loi-98-019/download",
+   "annee": "2003",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 44,
+   "octets": 3508431,
+   "sha256": "406fc9640d80fc585040536156254751e645c3fb05e5252712cec332abcc04fc",
+   "questions": [
+    {
+     "texte": "À quel âge l'assuré a-t-il droit à une pension de vieillesse ?",
+     "lieu": "page 28"
+    },
+    {
+     "texte": "Qui paie la cotisation des prestations familiales ?",
+     "lieu": "page 11"
+    }
+   ]
+  },
+  {
+   "fichier": "OIT - Comment accompagner un employeur (2025).pdf",
+   "theme": "travail",
+   "editeur": "Organisation internationale du Travail",
+   "source": "https://www.ilo.org/sites/default/files/2025-07/HowToEmployer_FR_04_RGB%5B1%5D.pdf",
+   "annee": "2025",
+   "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+   "modification": "",
+   "pages": 54,
+   "octets": 2241461,
+   "sha256": "52c0bf5712cb83c43d802eab073ebc2c6c4fb8fae72a6aba167cbda090257890",
+   "questions": [
+    {
+     "texte": "Pourquoi certains employeurs se méfient-ils des services de l'emploi ?",
+     "lieu": "page 14"
+    },
+    {
+     "texte": "Comment organiser un forum de recrutement ou un job dating ?",
+     "lieu": "page 27"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Seuils des marchés publics (décret 2020-599).pdf",
+   "theme": "marches",
+   "editeur": "République du Bénin, Secrétariat général du Gouvernement",
+   "source": "https://sgg.gouv.bj/doc/decret-2020-599/download",
+   "annee": "2020",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "couche de texte refaite (l'image du document est celle publiée)",
+   "pages": 7,
+   "octets": 2341146,
+   "sha256": "31377870fe59a648bf90b076abda5349f408f4cbd099d47ef89f5688e884d977",
+   "questions": [
+    {
+     "texte": "À partir de quel montant faut-il passer un marché public pour des travaux ?",
+     "lieu": "page 3"
+    },
+    {
+     "texte": "Jusqu'à quel montant peut-on faire une simple demande de cotation ?",
+     "lieu": "page 4"
+    }
+   ]
+  },
+  {
+   "fichier": "Bénin - Code du numérique (loi 2017-20).pdf",
+   "theme": "numerique",
+   "editeur": "Assemblée nationale du Bénin (copie du Cyber Policy Portal, UNIDIR)",
+   "source": "https://database.cyberpolicyportal.org/api/files/1663679910216euq2m15qn6f.pdf",
+   "annee": "2017",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 201,
+   "octets": 1533121,
+   "sha256": "ab90e6cec60e0cbe19f465d8350886ca7e6ad7045a1a61db613ccabda404a37b",
+   "questions": [
+    {
+     "texte": "Quels sont les droits d'une personne sur ses données personnelles ?",
+     "lieu": "page 139"
+    },
+    {
+     "texte": "Quelle est la valeur d'une signature électronique ?",
+     "lieu": "page 86"
+    }
+   ]
+  },
+  {
+   "fichier": "ANSSI - La cybersécurité pour les TPE et PME en 13 questions.pdf",
+   "theme": "numerique",
+   "editeur": "Agence nationale de la sécurité des systèmes d'information (France)",
+   "source": "https://draaf.grand-est.agriculture.gouv.fr/IMG/pdf/20221001_anssi-guide-tpe_pme-2.pdf",
+   "annee": "2022",
+   "licence": "Licence Ouverte / Open Licence (Etalab, V1)",
+   "modification": "",
+   "pages": 19,
+   "octets": 475595,
+   "sha256": "5dce00c90d87b45f5ccd3c884f46513112e990efd5db5813c497b2651d551820",
+   "questions": [
+    {
+     "texte": "Comment choisir de bons mots de passe dans mon entreprise ?",
+     "lieu": "page 8"
+    },
+    {
+     "texte": "Que faire en cas de cyberattaque ?",
+     "lieu": "page 16"
+    }
+   ]
+  },
+  {
+   "fichier": "OAPI - Accord de Bangui sur la propriété intellectuelle.pdf",
+   "theme": "numerique",
+   "editeur": "OAPI (copie de l'OMPI)",
+   "source": "https://wipo.int/export/sites/www/scp/en/meetings/session_33/comments_received/cote_divoire_1_fr.pdf",
+   "annee": "1999",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 272,
+   "octets": 1255837,
+   "sha256": "f37c2e85dcf238e35c651b37921b1309ec768b34ab0a35287292472c1025ca73",
+   "questions": [
+    {
+     "texte": "Combien de temps une marque enregistrée est-elle protégée ?",
+     "lieu": "page 119"
+    },
+    {
+     "texte": "Quelle est la durée d'un brevet ?",
+     "lieu": "page 46"
+    }
+   ]
+  },
+  {
+   "fichier": "UMOA - Loi uniforme sur les chèques et cartes bancaires (2012).pdf",
+   "theme": "banque",
+   "editeur": "BCEAO",
+   "source": "https://www.bceao.int/sites/default/files/2017-11/loi_uniforme2012.pdf",
+   "annee": "2012",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 28,
+   "octets": 199340,
+   "sha256": "fce5a40ba0c8626cfa9cdcdb5e2f1e6ba579809320bf248413dcd4512295ead9",
+   "questions": [
+    {
+     "texte": "Que risque-t-on en émettant un chèque sans provision ?",
+     "lieu": "page 15"
+    },
+    {
+     "texte": "Que risque une personne qui falsifie une carte bancaire ?",
+     "lieu": "page 21"
+    }
+   ]
+  },
+  {
+   "fichier": "Statuts de la BCEAO (2010).pdf",
+   "theme": "banque",
+   "editeur": "BCEAO",
+   "source": "https://www.bceao.int/sites/default/files/inline-files/StatutsBCEAO2010%20%281%29.pdf",
+   "annee": "2010",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 38,
+   "octets": 212804,
+   "sha256": "449cbeb15b590759d46a7285c180649680183518f124996ecaba2b0e2a4f959e",
+   "questions": [
+    {
+     "texte": "Quelles sont les missions fondamentales de la BCEAO ?",
+     "lieu": "page 5"
+    },
+    {
+     "texte": "Quel est l'objectif principal de la politique monétaire ?",
+     "lieu": "page 4"
+    }
+   ]
+  },
+  {
+   "fichier": "Traité de l'Union monétaire ouest-africaine (2010).pdf",
+   "theme": "banque",
+   "editeur": "BCEAO",
+   "source": "https://www.bceao.int/sites/default/files/inline-files/TraiteUMOA2010.pdf",
+   "annee": "2010",
+   "licence": "Texte officiel, non protégé (Accord de Bangui, annexe VII)",
+   "modification": "",
+   "pages": 22,
+   "octets": 170494,
+   "sha256": "8a5eba27160ba0915a5b63753ebab2bd933d5554ed731c65a47312b94c87e48c",
+   "questions": [
+    {
+     "texte": "Quels pays sont membres de l'Union monétaire ouest-africaine ?",
+     "lieu": "page 2"
+    },
+    {
+     "texte": "Quels sont les organes de l'UMOA ?",
+     "lieu": "page 6"
+    }
+   ]
+  },
+  {
+   "fichier": "Indicateurs économiques du Bénin et de l'UEMOA (Banque mondiale).xlsx",
+   "theme": "chiffres",
+   "editeur": "Banque mondiale, Indicateurs du développement dans le monde",
+   "source": "https://donnees.banquemondiale.org/pays/benin",
+   "annee": "2026",
+   "licence": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+   "modification": "sélection de 22 indicateurs, noms en français, valeurs arrondies",
+   "pages": null,
+   "octets": 11102,
+   "sha256": "8509431eff276db9c3ebdd80391e1514f06dd885671d0062e72f4e95474383eb",
+   "questions": [
+    {
+     "texte": "Quelle a été la croissance du Bénin en 2024 ?",
+     "lieu": "feuille Bénin"
+    },
+    {
+     "texte": "Quelle part de la population du Bénin utilise Internet ?",
+     "lieu": "feuille Bénin"
+    }
+   ]
+  }
+ ]
+}

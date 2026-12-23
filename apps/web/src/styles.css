@@ -3695,3 +3695,63 @@ details.md-code > summary:focus-visible { outline: 2px solid var(--focus); outli
   .share-list-head .share-doc { display: grid; }
   .share-until select { flex: 1; }
 }
+
+/* « Vos documents » (ADR-0106) : ce que la personne peut questionner, sur l'accueil et dans « Mes documents ». */
+.readable { width: min(760px, 100%); display: grid; gap: 14px; text-align: left; animation: rise .6s .12s var(--ease) both; }
+.page > .readable { width: 100%; }
+.readable h2, .readable p { margin: 0; }
+.readable h2 { font-size: 17px; letter-spacing: -.01em; }
+.rd-head { display: grid; gap: 2px; }
+.rd-head p, .readable.is-empty > p { color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.readable.is-empty { justify-items: start; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.rd-progress { width: 100%; height: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.rd-progress span { display: block; height: 100%; background: var(--gold); transform-origin: left; transition: transform .6s var(--ease); }
+.rd-groups { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-groups button { flex: none; min-height: 36px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .2s, color .2s; }
+.rd-groups button:hover { border-color: var(--text-3); color: var(--text); }
+.rd-groups button[aria-pressed="true"] { border-color: var(--text); background: var(--text); color: var(--bg); }
+.rd-search { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); color: var(--text-3); }
+.rd-search:focus-within { border-color: var(--text); }
+.rd-search svg { width: 17px; height: 17px; flex: none; }
+.rd-search input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; color: var(--text); font: inherit; outline: none; box-shadow: none; }
+.rd-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.rd-list > li + li { border-top: 1px solid var(--border); }
+.rd-row { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .rd-row:hover { background: var(--surface-2); } }
+.rd-row:focus-visible, .rd-questions button:focus-visible, .rd-groups button:focus-visible, .rd-more:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rd-row .doc-ext { justify-self: start; padding: 5px 6px; }
+.rd-row > svg { width: 17px; height: 17px; color: var(--text-3); transition: transform .25s var(--ease); }
+.is-open > .rd-row > svg { transform: rotate(180deg); }
+.rd-text { display: grid; gap: 2px; min-width: 0; }
+.rd-text strong { font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.rd-text span { font-size: 13px; color: var(--text-3); line-height: 1.4; }
+.rd-open { display: grid; gap: 14px; padding: 2px 14px 16px 66px; animation: rise .3s var(--ease) both; }
+.rd-questions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rd-questions button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; gap: 4px 12px; min-height: 44px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; line-height: 1.4; text-align: left; cursor: pointer; transition: border-color .2s; }
+.rd-questions button:hover { border-color: var(--text-3); }
+.rd-questions em { font-style: normal; font-size: 12.5px; color: var(--text-3); white-space: nowrap; }
+.rd-questions svg { width: 15px; height: 15px; color: var(--text-3); grid-column: 3; }
+.rd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-origin { font-size: 12.5px; color: var(--text-3); line-height: 1.5; }
+.rd-origin a { color: inherit; }
+.rd-more { justify-self: center; min-height: 40px; padding: 6px 16px; border: 0; background: none; color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; border-radius: 999px; }
+.rd-more:hover { background: var(--surface-2); }
+.rd-nothing { padding: 14px; border: 1px dashed var(--border-strong); border-radius: 12px; font-size: 14px; color: var(--text-2); }
+.rd-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.rd-offer > p { flex: 1 1 100%; font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
+/* Compte sans document : les deux gestes côte à côte, l'explication dessous ; empilés à la même largeur au téléphone. */
+.rd-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.rd-start:empty { display: none; }
+.rd-start .rd-offer { display: contents; }
+@media (max-width: 620px) {
+  .rd-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px; }
+  .rd-groups::-webkit-scrollbar { display: none; }
+  .rd-start .btn { flex: 1 1 100%; justify-content: center; }
+  .rd-row { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 10px; }
+  .rd-open { padding-left: 14px; }
+  .rd-questions button { grid-template-columns: minmax(0, 1fr) 16px; }
+  .rd-questions em { grid-row: 2; }
+  .rd-questions svg { grid-column: 2; grid-row: 1; }
+  .rd-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .readable, .rd-open { animation: none; } .rd-row > svg, .rd-progress span { transition: none; } }

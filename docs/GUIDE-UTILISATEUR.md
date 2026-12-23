@@ -70,6 +70,24 @@ Tant que vos premiers pas ne sont pas faits, l'accueil de l'assistant affiche un
 Seule l'étape suivante est détaillée, avec un bouton qui y mène. La carte disparaît quand tout
 est fait ; la croix la masque pour de bon.
 
+### Vos documents
+
+Sous la zone de question, l'accueil montre **les documents que vous pouvez questionner** : combien ils sont, et quelques-uns pour
+commencer. Touchez un document pour l'ouvrir :
+
+- deux questions prêtes, à poser d'un geste. Dans la bibliothèque publique, chacune indique la page où se trouve la réponse :
+  vous pouvez vérifier Ragoria dès la première question ;
+- **Poser ma question** joint le document : la réponse ne portera que sur lui ;
+- **Résumer** et **Lire**.
+
+« Voir les N documents » déplie la liste et permet de chercher un titre. Un document que vous n'avez pas le droit de lire n'y
+figure pas. La liste complète est aussi dans **Mes documents**.
+
+**Pas encore de document ?** Si vous gérez les documents (c'est le cas sur votre propre ordinateur), l'accueil propose « Essayer
+la bibliothèque publique » : 21 textes officiels ou libres (OHADA, travail, marchés publics, numérique, banque, chiffres de
+l'économie), 40 Mo téléchargés une fois. Vous seul les voyez. Pour les retirer : **Mes documents** → « Retirer la bibliothèque
+publique ».
+
 ## 3. Poser une question
 
 Tapez votre question dans la zone de saisie, puis **Entrée** (Maj + Entrée pour aller à la ligne).

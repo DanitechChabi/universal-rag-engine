@@ -61,11 +61,13 @@ executer() {
     echo "Ragoria n'est pas encore installé (infrastructure/.env absent) : rien à relancer"
     return 0
   fi
-  # Dossier des dépôts « Mes documents » (ADR-0038), au nom du compte de l'application : sans lui,
-  # Docker le créerait au nom de root et l'application ne pourrait pas y écrire.
+  # Dépôts « Mes documents » (ADR-0038) et bibliothèque (ADR-0106), au nom du compte de l'application :
+  # sinon Docker les créerait au nom de root et l'application ne pourrait pas y écrire.
   donnees=$(sed -n 's/^URAG_DATA_DIR=//p' infrastructure/.env | tail -n 1)
   if [ -n "$donnees" ]; then  # aussi s'il existe déjà au nom de root (version précédente)
-    mkdir -p "$donnees/depots" && chown 10001:10001 "$donnees/depots" && chmod 700 "$donnees/depots"
+    for d in depots bibliotheque; do
+      mkdir -p "$donnees/$d" && chown 10001:10001 "$donnees/$d" && chmod 700 "$donnees/$d"
+    done
   fi
   (cd infrastructure && docker compose up -d) >/tmp/compose.log 2>&1 \
     || { tail -n 5 /tmp/compose.log; echo "relance : échec"; return 1; }

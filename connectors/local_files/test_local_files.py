@@ -113,3 +113,23 @@ def test_renommage_dans_le_dossier_sans_ecraser_ni_reindexer(tmp_path):
         c.rename(doc.ref.external_id, "y.pdf")  # l'ancien nom n'existe plus
     back = c.rename(new_id, "CONTRAT.pdf")
     assert c.rename(back, "contrat.pdf").endswith("|a/contrat.pdf")  # simple changement de casse
+
+
+def test_bibliotheque_ouverte_avec_la_liste_de_ses_fichiers_seulement(tmp_path, monkeypatch):
+    """ADR-0106 : la bibliothèque ne se lit qu'avec les noms du catalogue et n'ouvre aucun autre dossier."""
+    library, documents = tmp_path / "bibliotheque", tmp_path / "documents"
+    for folder in (library, documents):
+        folder.mkdir()
+    (library / "guide.txt").write_text("texte officiel")
+    (library / "note privée.txt").write_text("rangée là par erreur")
+    monkeypatch.setenv("URAG_LOCAL_FILES_ALLOWED_ROOTS", str(documents))
+    monkeypatch.setenv("URAG_LIBRARY_DIR", str(library))
+    c = LocalFilesConnector({"roots": [str(library)], "only_names": ["guide.txt"]})
+    assert [d.filename for d in c.list_documents()] == ["guide.txt"]
+    with pytest.raises(AccessDeniedError):  # sans la liste, c'est un dossier comme un autre : refusé
+        LocalFilesConnector({"roots": [str(library)]})
+    with pytest.raises(AccessDeniedError):  # la liste n'ouvre pas un autre dossier
+        LocalFilesConnector({"roots": [str(tmp_path)], "only_names": ["guide.txt"]})
+    monkeypatch.delenv("URAG_LIBRARY_DIR")
+    with pytest.raises(AccessDeniedError):
+        LocalFilesConnector({"roots": [str(library)], "only_names": ["guide.txt"]})

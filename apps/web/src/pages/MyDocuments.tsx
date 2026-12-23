@@ -10,6 +10,7 @@ import { DesktopOnlyCard } from "../components/DesktopOnly";
 import { IconCamera, IconTrash, IconUpload } from "../components/icons";
 import { OpenUploads } from "../components/OpenUploads";
 import { UpcomingDeadlines } from "../components/PaperCard";
+import { ReadableDocuments } from "../components/ReadableDocuments";
 import { ScanSheet } from "../components/ScanSheet";
 import { LoadError, Status } from "../components/ui";
 import { t } from "../i18n";
@@ -223,14 +224,25 @@ export function MyDocuments() {
   const full = d.used >= d.max_documents;
   const accept = d.formats.map((f) => `.${f}`).join(",");
 
+  // Une question prête arrive écrite dans l'assistant, document joint : la personne la relit et l'envoie.
+  const readable = (
+    <ReadableDocuments
+      place="mes-documents"
+      onAsk={(draft, doc) => navigate("/", { state: { fresh: Date.now(), draft, documents: [doc] } })}
+      onJoin={(doc) => navigate("/", { state: { fresh: Date.now(), documents: [doc] } })}
+    />
+  );
   return (
     <div className="page">
       <PageHead title={m.title} intro={m.intro} />
       <UpcomingDeadlines limit={5} />
       {!d.enabled && d.used === 0 ? (
-        <div className="card card-pad">
-          <OpenUploads limits={d} />
-        </div>
+        <>
+          <div className="card card-pad">
+            <OpenUploads limits={d} />
+          </div>
+          {readable}
+        </>
       ) : (
         <>
           <section className="card card-pad stack" aria-label={m.title}>
@@ -320,6 +332,7 @@ export function MyDocuments() {
           {scanning !== null && d.enabled && !full && (
             <ScanSheet initial={scanning} maxSizeMb={d.max_size_mb} onSend={upload} onClose={() => setScanning(null)} />
           )}
+          {readable}
           <Elsewhere />
           {desktopOnly && d.naming_rule && d.items.length > 0 && (
             <DesktopOnlyCard label={t.desktopOnly.renaming} why={t.desktopOnly.renamingWhy} />

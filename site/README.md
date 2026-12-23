@@ -66,8 +66,9 @@ Mise en service, une seule fois :
 
 1. Port 8443 du codespace **public** et `RAGORIA_DEMO_URL` réglé (section précédente).
 2. Dans le codespace : `bash infrastructure/scripts/preparer-demo-publique.sh`. Il crée le groupe
-   « Démonstration », l'autorise sur les espaces existants et crée le compte de service `site-demo`,
-   dont il affiche le mot de passe une seule fois.
+   « Démonstration » et crée le compte de service `site-demo`, dont il affiche le mot de passe une seule
+   fois. Aucun espace existant n'est ouvert aux visiteurs (ADR-0106) ; pour en ouvrir un qui ne contient
+   que des documents publics : `--espace "Nom"`.
 3. Dans Vercel (projet `ragoria` → Settings → Environment Variables, type **Sensitive**) :
    `RAGORIA_DEMO_SERVICE_LOGIN` et `RAGORIA_DEMO_SERVICE_PASSWORD`. Jamais dans Git ni dans une
    conversation. Puis redéployer.
@@ -75,6 +76,9 @@ Mise en service, une seule fois :
 Facultatifs : `RAGORIA_DEMO_JOURS` (7), `RAGORIA_DEMO_PAR_IP` (3 demandes par adresse IP et par
 jour), `RAGORIA_DEMO_GROUPE` (« Démonstration »). Un compte par adresse électronique.
 
+- Avant chaque création de compte, la fonction retire au groupe « Démonstration » les espaces du serveur tant que la
+  bibliothèque publique n'est pas en place : un serveur resté sur une ancienne version ouvrait ses dossiers aux visiteurs
+  (ADR-0106).
 - Tant que ces réglages manquent, ou si la démonstration est arrêtée, le formulaire répond que la
   démonstration n'est pas ouverte et n'enregistre rien.
 - Pour fermer la création de comptes : retirer `RAGORIA_DEMO_SERVICE_PASSWORD` et redéployer, ou

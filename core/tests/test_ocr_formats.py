@@ -23,6 +23,33 @@ def test_pdf_scanne_lu_par_ocr(tmp_path):
     assert chunks and all(c.kind == "ocr" and c.page_start == 1 for c in chunks)
 
 
+def test_page_blanche_ni_lue_ni_signalee(tmp_path):
+    """Une page blanche ne coûte rien et n'est pas un défaut ; un numéro de page isolé, lui, se lit."""
+    from PIL import Image, ImageDraw
+
+    seen = []
+
+    class Ocr:
+        name = "essai"
+
+        def recognize(self, image):
+            seen.append(image.size)
+            from urag_core.ocr import OcrPage
+
+            return OcrPage("Texte de la page numérotée, lu par le moteur.", 0.9)
+
+    blank = Image.new("RGB", (1240, 1754), "white")
+    numbered = blank.copy()
+    ImageDraw.Draw(numbered).text((600, 1690), "3", fill=(120, 120, 120))
+    pdf = tmp_path / "scan.pdf"
+    blank.save(pdf, save_all=True, append_images=[Image.new("RGB", (1240, 1754), (250, 246, 235)), numbered])
+    doc = extract(pdf, Ocr())
+    assert len(seen) == 1 and doc.pages_without_text == [] and doc.warnings == []
+    assert [b.page for b in doc.blocks] == [3]
+    sans_ocr = extract(pdf)
+    assert sans_ocr.pages_without_text == [3]
+
+
 @needs_tesseract
 def test_image_lue_par_ocr(tmp_path):
     doc = extract(write_scanned_png(tmp_path / "facture.png"), TesseractEngine())
