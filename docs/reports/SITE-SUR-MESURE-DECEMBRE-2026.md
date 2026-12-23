@@ -29,7 +29,7 @@ prevu pour un site ».
 
 | Suite | Résultat |
 |---|---|
-| Python | 1 182 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
+| Python | 1 190 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
 | Interface, unitaires | 195 réussis |
 | Parcours dans le navigateur | 88 réussis, dont 1 nouveau ; un ancien parcours visait un bouton dont le libellé n'était plus unique, il a été précisé |
 | Schéma de la base | passé, avec l'isolement et les refus de `site_images` |
@@ -67,6 +67,21 @@ sur téléphone. Cet essai a montré ce que les modèles d'essai ne montrent pas
 | Quatre cartes : trois, puis une seule | Deux rangées de deux |
 | « Mets … au-dessus du titre » changeait aussi le titre de l'onglet | Consigne précisée |
 | Deux ouvertures du lien sur une quarantaine sont restées sur l'écran d'attente ; le serveur, lui, a toujours répondu | Nouvel essai automatique de la page de lecture. La cause exacte n'est pas établie |
+
+Le même site a été redemandé après ces corrections. Le courriel était intact, les six prestations présentes et la galerie
+absente. Ce second essai a montré trois autres défauts, corrigés à leur tour :
+
+| Constat | Correction |
+|---|---|
+| Une carte sans texte : sa seule phrase finissait par « et obtention des licences », donc elle était retirée en entier | Seule la fin inventée est retirée, si ce qui reste forme une phrase |
+| « à jour chaque jour », « dans les délais » : une fréquence et un délai que personne n'avait donnés | Ces mots sont retirés, la phrase reste |
+| Menu « offres, process, qui, venir » | Le titre de la section le remplace quand il est court |
+
+L'écran Paramètres a été corrigé au passage. Trois réglages changés d'affilée partaient en même temps, et un ancien réglage
+pouvait arriver en dernier. Ils partent maintenant un par un, et le dernier part même si la personne quitte la page.
+
+Un lien partagé depuis un compte de visiteur de la démonstration se ferme avec ce compte, au bout de 7 jours, alors que la
+fenêtre de partage propose une durée plus longue. Ce point reste à traiter.
 
 ## Ce qui n'est pas prouvé
 

@@ -46,7 +46,7 @@ figure pas.
 - Un prix ou un chiffre donné est recopié à l'identique. S'il n'est pas donné, laisse le champ vide.
 - La section "chiffres" et la section "questions" n'existent que si la DESCRIPTION contient de quoi les remplir.
 - Ne décris ni le lieu, ni l'équipe, ni le matériel, ni un service (livraison, rendez-vous en ligne, paiement) dont la \
-DESCRIPTION ne parle pas.
+DESCRIPTION ne parle pas. Ne dis ni à quelle fréquence, ni dans quel délai un travail est fait si elle ne le dit pas.
 - Une prestation connue par son seul nom : dis en une phrase à quoi elle sert au client, sans en promettre d'autres.
 - N'écris ni téléphone, ni adresse, ni horaires : Ragoria les place lui-même.
 
@@ -61,11 +61,13 @@ qu'on peut voir, toucher ou compter. Une idée par phrase, des phrases complète
 
 CONSTRUCTION
 - Cinq à sept sections, dans l'ordre où un visiteur se pose les questions : ce que vous proposez, comment ça se \
-passe, qui vous êtes, combien ça coûte, comment venir. Un type ne sert qu'une fois, sauf "recit" (deux au plus).
+passe, qui vous êtes, combien ça coûte. Ragoria ajoute lui-même l'adresse, les horaires et le formulaire. \
+Un type ne sert qu'une fois, sauf "recit" (deux au plus).
 - Les prestations avec un prix vont dans "tarifs" ; celles qui méritent une explication, dans "cartes" (une carte \
 par prestation, neuf au plus). Chaque prestation de la DESCRIPTION figure sur la page sous son nom : \
 aucune n'est oubliée.
-- "menu" : le nom de la section dans le menu, 1 à 3 mots. Le "bandeau" vient en dernier.
+- "menu" : le nom de la section tel qu'un visiteur le lira en haut de la page (« Prestations », « Qui nous sommes », \
+« Tarifs »), avec une majuscule. Le "bandeau" vient en dernier.
 
 PHOTOS
 - Utilise seulement les identifiants de la liste PHOTOS, chacun une seule fois, là où l'image montre ce que dit le \
@@ -175,8 +177,18 @@ _PROMISES = re.compile(
     r"|decennies))|de (?:pere en fils|generation en generation)|bio\b|biologique|organic"
     # Le lieu, l'équipe et les services : autant de faits que seule la personne connaît.
     r"|equipe\b|nos locaux|atmosphere|ambiance|parking|climatis|wi-?fi|terrasse|calme|convivial|chaleureu|moderne"
-    r"|dernier cri|temps reel|en ligne|livraison|a domicile|paiement|carte bancaire|mobile money|licences?\b"
+    r"|dernier cri|temps reel|livraison|a domicile|paiement|carte bancaire|mobile money|licences?\b"
+    r"|(?:(?<=rendez-vous )|(?<=reservation )|(?<=reservez )|(?<=commande )|(?<=commandez )|(?<=payez )"
+    r"|(?<=boutique ))en ligne"
+    r"|dans les delais|chaque jour|tous les jours|every day"
     r"|our team|our premises|cosy|delivery|online|real.time|state.of.the.art|modern)"
+)
+_EVERY_DAY = ("chaque jour", "tous les jours", "every day")
+# Précisions qui se retirent seules : « à jour chaque jour » devient « à jour », la phrase reste.
+_ADDED = re.compile(
+    r"(?<!\bde)(?<!\bpour)(?<!\bà)(?<!\bof)\s+(?:chaque jour|tous les jours|dans les d[ée]lais|en temps r[ée]el"
+    r"|every day|in real time)(?=[\s.,;!?]|$)",
+    re.I,
 )
 _YEARS_IN_WORDS = re.compile(
     r"\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|quarante|cinquante|cent|two|three"
@@ -196,9 +208,31 @@ def grounded(text: str, known: str, hours: str = "") -> bool:
         return False
     if _figures(_TIME.sub(" ", text.replace("\u00a0", " ").replace("\u202f", " "))) - _figures(known):
         return False
-    if any(m.group(1)[:7] not in ground for m in _PROMISES.finditer(low)):
-        return False
+    for m in _PROMISES.finditer(low):
+        word = m.group(1)
+        same = _EVERY_DAY if word in _EVERY_DAY else (word if " " in word else word[:7],)
+        if not any(x in ground for x in same):
+            return False
     return all(m.group(0) in ground for m in _YEARS_IN_WORDS.finditer(low))
+
+
+def without_added(sentence: str, known: str, hours: str = "") -> str:
+    """Phrase sans ses précisions inventées, si cela suffit à la rendre exacte ; sinon rien."""
+    shorter = _ADDED.sub(lambda m: m.group(0) if grounded(m.group(0), known, hours) else "", sentence)
+    return shorter if shorter != sentence and grounded(shorter, known, hours) else ""
+
+
+def without_end(sentence: str, known: str, hours: str = "") -> str:
+    """« Nous préparons vos statuts et obtenons vos licences. » : sans sa fin, la phrase reste juste et entière."""
+    if re.match(r"(?:si|que|quand|lorsque|avec|pour|entre|if|when|whether|with|for)\b", _flat(sentence)):
+        return ""
+    for m in reversed(list(re.finditer(r"\s(?:et|and)\s(?!\d)", sentence))):
+        start = sentence[: m.start()].rstrip(" ,;:")
+        if "," in sentence[m.end() :] or re.search(r"\b(?:entre|between)\b", start) or len(start.split()) < 5:
+            continue
+        if grounded(start, known, hours):
+            return f"{start}."
+    return ""
 
 
 def faithful(content: Content, known: str, hours: str = "") -> tuple[Content, list[str]]:
@@ -209,8 +243,17 @@ def faithful(content: Content, known: str, hours: str = "") -> tuple[Content, li
         if not text or grounded(text, known, hours):
             return text
         parts = re.split(r"(?<=[.!?…])\s+", text)
-        good = [p for p in parts if grounded(p, known, hours)]
-        removed.extend(p for p in parts if p not in good)
+        good = []
+        for p in parts:
+            if grounded(p, known, hours):
+                good.append(p)
+                continue
+            if shorter := without_added(p, known, hours):
+                good.append(shorter)
+                continue
+            removed.append(p)
+            if shorter := without_end(p, known, hours):
+                good.append(shorter)
         return " ".join(good)
 
     content.title, content.description = kept(content.title), kept(content.description)

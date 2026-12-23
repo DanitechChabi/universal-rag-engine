@@ -292,6 +292,20 @@ def place_own(raw: dict, brief: Brief, pictures: dict[str, Picture]) -> dict:
     return raw
 
 
+def name_menu(raw: dict) -> dict:
+    """À la création, un menu qui se lit : l'IA y met parfois un nom technique (« qui », « process »), alors que le
+    titre de la section, s'il est court, dit la même chose à un visiteur."""
+    sections = []
+    for s in raw.get("sections") or []:
+        if isinstance(s, dict) and (word := _said(s.get("menu"), 22)):
+            title = _said(s.get("titre"), 90)
+            if word[0].islower() or (len(word) <= 3 and not word.isupper()) or word.lower() in ("process", "processus"):
+                word = title if title and len(title) <= 22 else word[:1].upper() + word[1:]
+            s = {**s, "menu": word}
+        sections.append(s)
+    return {**raw, "sections": sections}
+
+
 def place_offers(raw: dict, brief: Brief) -> dict:
     """À la création, chaque prestation donnée est nommée sur la page : l'IA en choisit volontiers quatre sur six, et
     la personne découvre plus tard que son site oublie une partie de son métier."""

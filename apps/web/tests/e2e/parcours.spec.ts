@@ -227,9 +227,22 @@ test("paramètres : personnalisation avec aperçu vivant, portrait, agent par d�
   await expect(page.getByText("L'assistant vous répond en détaillant chaque point, sur un ton direct et sans jargon.")).toBeVisible();
   await page.goto("/parametres?section=personnalisation");
   await expect(length.getByRole("radio", { name: "Détaillée" })).toBeChecked();
+  // Réseau lent, trois choix d'affilée : un seul envoi à la fois, sinon un ancien réglage peut arriver en dernier.
+  let open = 0;
+  let most = 0;
+  await page.route("**/me/preferences", async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    most = Math.max(most, ++open);
+    await new Promise((done) => setTimeout(done, 400));
+    const response = await route.fetch();
+    open--;
+    await route.fulfill({ response });
+  });
   for (const [group, value] of [["Longueur", "Normale"], ["Ton", "Neutre"], ["Niveau de langage", "Courant"]]) {
     await page.getByRole("radiogroup", { name: group }).getByRole("radio", { name: value }).check();
   }
+  await expect(page.getByRole("status").filter({ hasText: "Préférence enregistrée" })).toBeVisible(); // les trois
+  expect(most).toBe(1);
   await page.goto("/parametres");
   await expect(page.getByText("Réglages d'origine : vous n'avez rien changé.")).toBeVisible();
   // Thème : les trois aperçus, le choix s'applique tout de suite.

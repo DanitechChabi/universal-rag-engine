@@ -19,7 +19,7 @@ from .. import site_images, site_redaction
 from ..ai import ChatResult, PolicyError, ProviderError
 from ..atelier import PLACEHOLDER, CodeFile, code_files, fenced, fill
 from ..site_brief import Brief, completed, from_words, read
-from ..site_page import Picture, Sheet, fallback, parse, photos_of, place_offers, place_own, tidy, write
+from ..site_page import Picture, Sheet, fallback, name_menu, parse, photos_of, place_offers, place_own, tidy, write
 from ..site_styles import STYLES, choose, named
 
 if TYPE_CHECKING:
@@ -162,7 +162,7 @@ class TailoredSite:
             yield from self._announce(ChatResult())
         self.sheet = site_redaction.complete(self.sheet, raw)
         yield progress("page")
-        content = place_offers(raw or fallback(self.sheet, pictures), self.sheet)
+        content = place_offers(name_menu(raw or fallback(self.sheet, pictures)), self.sheet)
         files = self._render(place_own(content, self.sheet, pictures), pictures)
         return (yield from self._said_files(self._presentation(files, alone or not raw), files))
 

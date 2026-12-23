@@ -128,6 +128,15 @@ function Segmented({ name, label, value, options, onChange }: { name: string; la
   );
 }
 
+/** ``keepalive`` : le réglage part même si la personne quitte la page aussitôt. */
+function send(prefs: Preferences) {
+  return api("/me/preferences", {
+    method: "PUT",
+    keepalive: true,
+    body: JSON.stringify(Object.fromEntries(Object.entries(prefs).filter(([, v]) => v))),
+  });
+}
+
 function Personalisation() {
   const qc = useQueryClient();
   const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api<Preferences>("/me/preferences") });
@@ -136,29 +145,47 @@ function Personalisation() {
   const timer = useRef<number | undefined>(undefined);
   // Choix affiché à l'instant même du clic (l'aperçu suit), avant la réponse du serveur.
   const [draft, setDraft] = useState<Preferences | null>(null);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Un envoi à la fois, toujours le dernier état : deux envois croisés pourraient remettre l'ancien réglage.
+  const waiting = useRef<Preferences | null>(null);
+  const sending = useRef(false);
+  useEffect(() => {
+    const leave = () => {
+      if (waiting.current) void send(waiting.current).catch(() => undefined);
+      waiting.current = null;
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      window.clearTimeout(timer.current);
+    };
+  }, []);
   if (!prefs.data) {
     return prefs.isError ? <LoadError onRetry={() => void prefs.refetch()} /> : <div className="settings-skeleton" aria-hidden />;
   }
   const current = draft ?? prefs.data;
 
   async function save(change: Partial<Preferences>) {
-    const next = { ...current, ...change };
-    const previous = prefs.data!;
-    setDraft(next); // annulé si l'enregistrement échoue
+    waiting.current = { ...current, ...waiting.current, ...change };
+    setDraft(waiting.current); // annulé si l'enregistrement échoue
     setNotice(null);
+    if (sending.current) return; // l'envoi en cours prendra ce changement à son tour
+    sending.current = true;
     try {
-      await api("/me/preferences", {
-        method: "PUT",
-        body: JSON.stringify(Object.fromEntries(Object.entries(next).filter(([, v]) => v))),
-      });
-      qc.setQueryData(["preferences"], next);
+      while (waiting.current) {
+        const next: Preferences = waiting.current;
+        waiting.current = null;
+        await send(next);
+        qc.setQueryData(["preferences"], next);
+      }
       setNotice({ tone: "ok", text: m.prefsSaved });
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setNotice(null), 3500);
     } catch (err) {
-      setDraft(previous);
+      waiting.current = null;
+      setDraft(qc.getQueryData<Preferences>(["preferences"]) ?? null);
       setNotice({ tone: "error", text: err instanceof ApiError ? err.message : t.errors.generic });
+    } finally {
+      sending.current = false;
     }
   }
 

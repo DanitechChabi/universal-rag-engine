@@ -108,7 +108,8 @@ def test_lieu_equipe_et_services_jamais_inventes():
         site_page.tidy(site_page.place_own(raw, b, pictures), b, pictures), b.facts, b.hours
     )
     assert [s["type"] for s in c.sections] == ["cartes", "recit"]
-    assert c.sections[1]["paragraphes"] == ["Prenez rendez-vous par téléphone."] and len(removed) == 3
+    assert c.sections[1]["paragraphes"] == ["Nous suivons vos comptes. Prenez rendez-vous par téléphone."]
+    assert len(removed) == 2
     files = site_page.write(site_page.Sheet(b, c, STYLES["classique"], pictures, 2026))
     page = next(f.text for f in files if f.name == "index.html")
     assert 'class="cartes par-deux"' in page  # quatre cartes : jamais une seule sur la dernière rangée
@@ -116,6 +117,39 @@ def test_lieu_equipe_et_services_jamais_inventes():
     assert points["prestations"].state == site_controle.LOOK
     # Dits par la personne, les mêmes mots restent.
     assert site_redaction.grounded("Notre équipe livre à domicile", "une équipe de quartier, livraison à domicile")
+
+
+@pytest.mark.parametrize(
+    ("said", "left", "shown"),  # « shown » : la phrase figure dans la liste de ce que Ragoria a retiré
+    [
+        ("Nous vous guidons dans l'immatriculation, la rédaction des statuts et obtention des licences.",
+         "Nous vous guidons dans l'immatriculation, la rédaction des statuts.", True),
+        ("Appelez ou remplissez le formulaire en ligne pour fixer un entretien.",
+         "Appelez ou remplissez le formulaire en ligne pour fixer un entretien.", False),
+        ("Vous pouvez aussi prendre rendez-vous en ligne.", "", True),
+        ("Nous tenons vos livres à jour chaque jour.", "Nous tenons vos livres à jour.", False),
+        ("Du pain de tous les jours.", "", True),
+        ("Si vous avez des salariés et un parking, nous préparons les bulletins.", "", True),  # jamais une demi-phrase
+        ("Nous recevons nos clients entre 8 h et 23 h.", "", True),
+    ],
+)  # fmt: skip
+def test_seule_la_partie_inventee_d_une_phrase_disparait(said, left, shown):
+    known = "cabinet comptable, bulletins de paie, rendez-vous au bureau"
+    raw = {"accroche": {"titre": "Vos comptes"}, "sections": [
+        {"type": "recit", "titre": "Méthode", "paragraphes": [said, "Nous classons vos pièces."]}]}  # fmt: skip
+    c, removed = site_redaction.faithful(site_page.tidy(raw, Brief(name="X"), {}), known, "8 h - 12 h")
+    assert " ".join(c.sections[0]["paragraphes"]).replace("\u00a0", " ") == f"{left} Nous classons vos pièces.".strip()
+    assert bool(removed) is shown
+
+
+def test_un_menu_qui_se_lit():
+    """Vu sur un vrai site : « offres, process, qui, venir »."""
+    raw = {"sections": [
+        {"menu": "process", "titre": "Comment ça se passe"}, {"menu": "qui", "titre": "Qui nous sommes"},
+        {"menu": "offres", "titre": "Tout ce que le cabinet fait pour vous"}, {"menu": "FAQ", "titre": "Questions"},
+        {"menu": "Tarifs", "titre": "Combien ça coûte"}, {"titre": "Sans menu"}]}  # fmt: skip
+    assert [s.get("menu") for s in site_page.name_menu(raw)["sections"]] == [
+        "Comment ça se passe", "Qui nous sommes", "Offres", "FAQ", "Tarifs", None]  # fmt: skip
 
 
 def test_chaque_prestation_donnee_figure_sur_la_page():
