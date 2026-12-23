@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useId, useState } from "react";
 import type { Stage } from "../progress";
 
@@ -102,6 +103,11 @@ export function ThinkingIndicator({ stage }: { stage: Stage }) {
         >
           {stage.label}
         </span>
+        {stage.countdown !== undefined && (
+          <span className="thinking-count" aria-hidden>
+            {t.assistant.stage.dans(stage.countdown)}
+          </span>
+        )}
         {doc && (
           <span className="thinking-doc" key={doc} title={doc}>
             {doc}

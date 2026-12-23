@@ -1251,6 +1251,9 @@ export const t = typeset({
       lecture: (n: number) => (n > 1 ? `Lecture de ${n} passages` : n === 1 ? "Lecture d'un passage" : "En pleine réflexion"),
       reflexion: "En pleine réflexion",
       relecture: "Pas encore trouvé : je cherche plus largement",
+      // IA occupée (ADR-0110) : la question repart seule, le compte à rebours vient du serveur.
+      depart: "L'IA est très demandée : votre question repart seule",
+      dans: (s: number) => `dans ${s} s`,
       webLecture: "Lecture des pages web",
       // Atelier de code (ADR-0100).
       exemples: (queries: string[]) =>

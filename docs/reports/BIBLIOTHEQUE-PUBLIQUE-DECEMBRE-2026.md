@@ -64,10 +64,17 @@ Aucun fichier n'a été supprimé.
 - **Boîte noire** : après un arrêt brutal provoqué exprès, l'application est repartie et sa console a donné l'heure, la mémoire et
   le disque du dernier état connu.
 
+- **Questions prêtes posées à la démonstration**, une par document, avec l'IA en ligne : 21 réponses sur 21, dont 19 justes avec
+  la bonne page. Les deux autres ont servi à corriger Ragoria (ADR-0110) : congés payés, réponse juste annoncée sans source, car
+  la loi écrit « trente jours » ; arbitrage, délai d'un cas particulier donné comme règle générale.
+- **IA occupée** : la question était abandonnée pour deux secondes d'attente. Elle attend maintenant et repart seule.
+- **Image publiée sans avoir démarré** : GitHub la démarre désormais pour de bon, la tue et la relance avant de la publier
+  (ADR-0109).
+
 ## Ce qui n'est pas prouvé
 
-- La cause de ces interruptions : ici, la même lecture n'a jamais dépassé 2,1 Go de mémoire sur 4. La seconde peut être une simple
-  mise à jour de l'image. La boîte noire le dira si cela se reproduit.
-- Les 42 questions n'ont pas toutes été posées à l'IA en ligne : la limite quotidienne de l'installation d'essai a été atteinte. Les
-  quelques réponses obtenues étaient justes ; pour les autres, seules la page et la recherche sont vérifiées.
+- La cause de ces interruptions : ici, la même lecture n'a jamais dépassé 2,1 Go de mémoire sur 4. Une troisième, vers 12 h 19, a duré
+  vingt-trois minutes et s'est terminée avec la nouvelle version en place : au moins une partie vient des mises à jour chez
+  l'hébergeur. La boîte noire le dira si cela se reproduit.
+- La deuxième question prête de chaque document n'a pas été posée à l'IA en ligne : seules sa page et la recherche sont vérifiées.
 - Ragoria ne sait pas si un texte officiel a été modifié depuis sa publication. L'année et l'adresse d'origine sont affichées.

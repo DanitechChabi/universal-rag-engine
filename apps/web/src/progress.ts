@@ -13,6 +13,8 @@ export type ProgressStep = {
   /** Exemples d'Internet (ADR-0100) : requêtes envoyées, puis sites trouvés. */
   requetes?: string[];
   trouves?: string[];
+  /** IA occupée : secondes avant que la question reparte seule (ADR-0110). */
+  secondes?: number;
 };
 /** Étapes de l'atelier de code (ADR-0100) : montrées même quand le début de la réponse est déjà écrit. */
 type WorkshopStep = "exemples" | "style" | "script" | "modification" | "attente" | "controle" | "correction";
@@ -30,6 +32,8 @@ export type Stage = {
   label: string;
   /** Documents en cours de lecture, montrés l'un après l'autre sous la phrase. */
   documents: string[];
+  /** Secondes restantes, montrées à part : la phrase ne bouge pas et n'est lue qu'une fois à voix haute. */
+  countdown?: number;
 };
 
 const STAGE_TEXT = { ...t.assistant.stage, web: t.assistant.webSearching };
@@ -37,6 +41,7 @@ const STAGE_TEXT = { ...t.assistant.stage, web: t.assistant.webSearching };
 export function stageOf({ progress, writing, webPhase, webQuery }: StageInput): Stage {
   if (progress && WORKSHOP.includes(progress.etape)) {
     const step = progress.etape as Exclude<WorkshopStep, "exemples">;
+    if (step === "attente" && progress.secondes) return { kind: step, label: STAGE_TEXT.depart, documents: [], countdown: progress.secondes };
     return { kind: step, label: STAGE_TEXT.workshop[step], documents: [] };
   }
   if (writing) return { kind: "redaction", label: STAGE_TEXT.redaction, documents: [] };

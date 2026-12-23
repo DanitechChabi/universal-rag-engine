@@ -112,5 +112,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0106](ADR-0106-bibliotheque-publique-et-vos-documents.md) | Aucun espace ouvert d'office aux visiteurs de la démonstration, bibliothèque publique de 21 documents vérifiés par empreinte, et « Vos documents » à l'accueil avec la page de chaque réponse | acceptée |
 | [ADR-0107](ADR-0107-un-nombre-vaut-par-sa-valeur.md) | Un nombre vaut par sa valeur, pas par son écriture : « 22.000 » du document prouve « 22 000 » de la réponse, et « 5 000 » n'est plus prouvé par « 10 000 » | acceptée |
 | [ADR-0108](ADR-0108-bibliotheque-deja-calculee.md) | La bibliothèque publique est livrée déjà calculée ; passages encodés un par un ; boîte noire après un arrêt brutal du mode hébergé | acceptée |
+| [ADR-0109](ADR-0109-image-essayee-avant-publication.md) | L'image hébergée démarre pour de bon, puis repart après un arrêt brutal, avant d'être publiée | acceptée |
+| [ADR-0110](ADR-0110-question-qui-attend-ia-occupee.md) | IA occupée : la question attend et repart seule, avec un compte à rebours ; nombres en lettres lus par leur valeur ; un délai reste attaché à sa situation | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

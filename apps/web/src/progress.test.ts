@@ -41,6 +41,13 @@ describe("progression d'une réponse (ADR-0080)", () => {
     expect(stageOf({ writing: true, progress: { etape: "style" } }).kind).toBe("style");
   });
 
+  it("IA occupée : compte à rebours, puis retour à la lecture (ADR-0110)", () => {
+    const s = stageOf({ writing: false, progress: { etape: "attente", secondes: 12 } });
+    expect(plainSpaces(s.label)).toBe("L'IA est très demandée : votre question repart seule");
+    expect([s.kind, s.countdown]).toEqual(["attente", 12]);
+    expect(stageOf({ writing: false, progress: { etape: "attente" } }).label).toContain("Limite du service d'IA");
+  });
+
   it("recherche web, puis lecture des pages", () => {
     expect(plainSpaces(stageOf({ writing: false, progress: { etape: "lecture", passages: 2 }, webPhase: "searching", webQuery: { text: "taux directeur", asked: true } }).label)).toBe(
       "Recherche sur le web : « taux directeur »",

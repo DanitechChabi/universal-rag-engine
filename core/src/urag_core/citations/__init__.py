@@ -19,6 +19,9 @@ from ..retrieval import Passage
 OPEN, CLOSE = "<<<EXTRAIT", "EXTRAIT>>>"
 _CITE = re.compile(r"\[(\d{1,3}(?:\s*[,;]\s*\d{1,3})*)\]")
 _SPAN = re.compile(r"\[(\d{1,3})\s?[-–—‑]\s?(\d{1,3})\]")  # « [1-4] » : plusieurs renvois d'un coup
+_CORNERS = re.compile(
+    r"\s*【\s*(\d{1,3})(?:\s*[†:,][^】]*)?】"
+)  # « 【1】 », « 【1†L3】 » : notation propre à certaines IA
 _IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _LINK = re.compile(r"\[([^\]]+)\]\((?:https?|ftp|data|javascript):[^)]*\)", re.IGNORECASE)
 _HTML = re.compile(r"<\s*/?\s*(?:img|a|script|iframe|style|svg|object|embed)[^>]*>", re.IGNORECASE)
@@ -76,7 +79,7 @@ def sanitize(answer: str, keep_code: bool = False) -> str:
     if keep_code:
         parts = re.split(r"(```[\s\S]*?```)", answer)
         return "".join(p if p.startswith("```") else sanitize(p) for p in parts)
-    answer = _IMAGE.sub("", answer)
+    answer = _IMAGE.sub("", _CORNERS.sub(r" [\1]", answer))
     answer = _LINK.sub(r"\1", answer)
     answer = _HTML.sub("", answer)
     return _RAW_URL.sub("[lien retiré]", answer)
@@ -219,6 +222,75 @@ _DECIMAL = re.compile(rf"{_BEFORE}(\d+)[.,](\d+){_AFTER}")
 _RANGE = re.compile(r"(?<=\d)-(?=\d{1,3}(?:[ .]\d{3})+(?!\d))")  # « 10 000-20 000 » : deux nombres
 
 
+# Les textes officiels écrivent souvent leurs nombres en lettres : « trente jours », « deux cent mille » (ADR-0110).
+_SPELLED_VALUES = {
+    w: n
+    for n, w in enumerate(
+        [
+            "un",
+            "deux",
+            "trois",
+            "quatre",
+            "cinq",
+            "six",
+            "sept",
+            "huit",
+            "neuf",
+            "dix",
+            "onze",
+            "douze",
+            "treize",
+            "quatorze",
+            "quinze",
+            "seize",
+        ],
+        start=1,
+    )
+} | {"une": 1, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60}
+_SPELLED_VALUES |= {"septante": 70, "huitante": 80, "octante": 80, "nonante": 90}
+
+
+def _spelled_pattern() -> re.Pattern[str]:
+    sep = r"(?: ?[-‐‑–] ?| )"
+    unit = "(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf)"
+    teen = f"(?:dix(?:{sep}(?:sept|huit|neuf))?|onze|douze|treize|quatorze|quinze|seize)"
+    tens = "(?:vingt|trente|quarante|cinquante|septante|huitante|octante|nonante)"
+    hundred = (
+        f"(?:quatre{sep}vingts?(?:{sep}(?:{teen}|{unit}))?|soixante(?:(?:{sep}et)?{sep}(?:{teen}|{unit}))?"
+        f"|{tens}(?:(?:{sep}et)?{sep}{unit})?|{teen}|{unit})"
+    )
+    thousand = f"(?:(?:{unit}{sep}cents?|cent)(?:{sep}{hundred})?|{hundred})"
+    million = f"(?:(?:{thousand}{sep})?mille(?:{sep}{thousand})?|{thousand})"
+    whole = (
+        f"(?:{thousand}{sep}milliards?(?:{sep}{thousand}{sep}millions?)?(?:{sep}{million})?"
+        f"|{thousand}{sep}millions?(?:{sep}{million})?|{million})"
+    )
+    return re.compile(rf"(?<![\w-])(?<!pour ){whole}(?!\w)")  # « dix pour cent » : dix, pas cent
+
+
+_SPELLED = _spelled_pattern()
+
+
+def _spelled(text: str) -> set[str]:
+    """Valeurs des nombres écrits en lettres, à partir de dix (un chiffre seul n'est jamais vérifié)."""
+    values = set()
+    for m in _SPELLED.finditer(text):
+        total = current = 0
+        for word in re.findall(r"[a-z]+", m.group()):
+            if word.startswith("vingt") and current % 100 == 4:
+                current += 76  # quatre-vingt
+            elif word in _SPELLED_VALUES:
+                current += _SPELLED_VALUES[word]
+            elif word.startswith("cent"):
+                current = max(current, 1) * 100
+            elif word != "et":
+                scale = 1000 if word == "mille" else 10**9 if word.startswith("milliard") else 10**6
+                total, current = total + max(current, 1) * scale, 0
+        if total + current >= 10:
+            values.add(str(total + current))
+    return values
+
+
 def _groups(written: str) -> tuple[list[str], str]:
     """« 1.234.567,89 » : ses groupes de chiffres, et sa partie décimale sans zéros inutiles (« .89 »)."""
     m = re.fullmatch(r"(.*?)(?:[.,](\d{1,2}))?", written)
@@ -229,7 +301,7 @@ def _groups(written: str) -> tuple[list[str], str]:
 def _written_values(text: str) -> set[str]:
     """Valeurs des nombres d'un extrait, sous une écriture unique, avec les arrondis qu'une réponse peut en donner."""
     text = _RANGE.sub(" - ", text)
-    values = _number_tokens(text)
+    values = _number_tokens(text) | _spelled(text)
     for m in _GROUPED.finditer(text):
         groups, decimals = _groups(m.group())
         # Deux colonnes se touchent parfois (« 12 100 000 ») : chaque suite de groupes est une lecture possible.

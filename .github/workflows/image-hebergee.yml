@@ -16,6 +16,7 @@ on:
       - "uv.lock"
       - "pnpm-lock.yaml"
       - "infrastructure/docker/hosted*"
+      - "tools/essai_image_hebergee.sh"
       - ".github/workflows/image-hebergee.yml"
       - "!apps/web/tests/**"
 
@@ -42,7 +43,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Construction et essai de démarrage
+      - name: Construction et refus sans mot de passe
         run: |
           docker build -f infrastructure/docker/hosted.Dockerfile -t ragoria-heberge:essai .
           # Essai : le conteneur doit refuser de démarrer sans mot de passe administrateur (premier démarrage).
@@ -50,6 +51,8 @@ jobs:
             echo "démarrage accepté sans mot de passe administrateur" >&2; exit 1
           fi
           grep -q "URAG_ADMIN_PASSWORD" sortie.txt
+      - name: Démarrage réel et reprise après un arrêt brutal (ADR-0109)
+        run: tools/essai_image_hebergee.sh ragoria-heberge:essai
       - name: Publication
         run: |
           IMG=${{ steps.nom.outputs.image }}

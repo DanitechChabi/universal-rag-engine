@@ -28,11 +28,14 @@ class Modele:
     def __init__(self) -> None:
         self.calls: list = []
         self.panne = False
+        self.occupee: list[int | None] = []  # avant chaque appel : secondes annoncées par l'IA occupée, ou rien
 
     def health(self):
         return True
 
     def chat(self, model, messages, result: ChatResult):
+        if self.occupee and (seconds := self.occupee.pop(0)):
+            raise ProviderError("limite", public=f"Elle revient dans {seconds} secondes.", retry_after=seconds)
         self.calls.append(messages)
         result.tokens_in, result.tokens_out = 100, 10
         last = messages[-1].content
@@ -174,3 +177,49 @@ def test_panne_de_la_deuxieme_lecture(env):
     finally:
         env["model"].panne = False
     assert d["done"]["answer"] == shown == INSUFFICIENT and "error" not in d
+
+
+# ------------------------------------------------------------ IA occupée : la question attend (ADR-0110)
+
+
+@pytest.fixture
+def pauses(env, monkeypatch):
+    done: list[int] = []
+    monkeypatch.setattr("urag_core.rag.sleep", done.append)
+    yield done
+    env["model"].occupee = []
+
+
+def attentes(env, question: str, **extra):
+    r = env["c"].post("/api/v1/chat", headers=env["h"], json={"question": question, **extra})
+    events = sse_events(r.text)
+    return dict(events), [d for n, d in events if n == "progression"]
+
+
+@pytest.mark.parametrize("occupee", [[7], [None, 7]], ids=["première lecture", "deuxième lecture"])
+def test_ia_occupee_la_question_attend_et_repart_seule(env, pauses, occupee):
+    env["model"].occupee = list(occupee)
+    d, steps = attentes(env, "Remise de la caution du logement : quand ?")
+    assert d["done"]["answer"].startswith("Elle est rendue sous vingt et un") and "error" not in d
+    left = [x["secondes"] for x in steps if x["etape"] == "attente"]
+    assert left == list(range(len(pauses), 0, -1)) and 8 <= len(left) <= 10  # 7 s annoncées, plus 1 à 3
+    after = steps[[x["etape"] for x in steps].index("attente") + len(left)]["etape"]
+    assert after == ("lecture" if occupee == [7] else "relecture")  # l'écran reprend l'étape en cours
+
+
+def test_ia_occupee_en_discussion(env, pauses):
+    env["model"].occupee = [3]
+    d, steps = attentes(env, "Bonjour", task="discussion")
+    assert d["done"]["answer"] == "Version courte." and 4 <= len(pauses) <= 6
+    assert steps[-1]["etape"] == "reflexion"
+
+
+@pytest.mark.parametrize("occupee, most", [([90], 0), ([40, 40, 40], 86), ([None], None)])
+def test_ia_occupee_l_attente_reste_bornee(env, pauses, occupee, most):
+    env["model"].occupee = list(occupee)
+    d, _ = attentes(env, "Remise de la caution du logement : quand ?")
+    if most is None:
+        assert "error" not in d and not pauses  # rien à attendre
+        return
+    assert d["error"]["code"] == "ai.unavailable" and "Elle revient dans" in d["error"]["message"]
+    assert "done" not in d and len(pauses) <= most

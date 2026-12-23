@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claims, highlightProof, terms } from "./proof";
+import { claims, highlightProof, spelled, terms } from "./proof";
 
 const BAIL =
   "Article 1 - Objet. Le bailleur donne à bail des locaux situés à Cotonou, quartier\nGanhi.\n\n" +
@@ -47,5 +47,13 @@ describe("surligneur de preuve", () => {
   it("surligne un montant officiel écrit avec un point (« 22.000 FCFA »)", () => {
     const bareme = "Inscription au Registre du Commerce.\nRegistre A : 10.000 FCFA ;\nRegistre B (Société) : 22.000 FCFA ;\nDélai : 3 heures.";
     expect(hits(bareme, "- 22 000 FCFA pour une société (Registre B) [1]")).toEqual(["Registre B (Société) : 22.000 FCFA ;"]);
+  });
+
+  it("lit les nombres écrits en lettres, comme dans les lois (ADR-0110)", () => {
+    for (const [words, n] of [["vingt-quatre", 24], ["soixante et onze", 71], ["quatre-vingt-dix-huit", 98], ["deux cent mille", 200000], ["mille neuf cent soixante", 1960], ["un million cinq cent mille", 1500000]] as const)
+      expect(spelled(words), words).toBe(n);
+    expect([...terms("dix pour cent").keys()]).not.toContain("#100");
+    const loi = "Le salarié a droit à deux jours ouvrables de congé par mois.\nLes jeunes gens âgés de moins de 18 ans ont droit, s'ils le demandent, à un congé de trente jours ouvrables.";
+    expect(hits(loi, "Les jeunes de moins de 18 ans ont droit à 30 jours ouvrables [1].")).toEqual([loi.split("\n")[1]]);
   });
 });

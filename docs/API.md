@@ -417,7 +417,8 @@ renvoi [n] du modèle, ces sources sont rattachées comme citations déduites.
   `reformulation` (question de suite envoyée au modèle), `recherche`, `comparaison` (versions),
   `lecture` `{passages, documents}` (juste avant l'appel au modèle ; 3 titres au plus, ceux des
   passages transmis) ou `reflexion` (discussion sans extrait). Chercher les événements par leur nom :
-  `meta` n'est pas forcément le premier.
+  `meta` n'est pas forcément le premier. IA occupée (ADR-0110) : `attente` `{secondes}`, une fois par
+  seconde, puis l'étape interrompue est annoncée de nouveau ; 90 secondes au plus par question.
 - Analyses avancées (ADR-0061) : `etape` `{phase: "plan", questions}`, puis `{phase: "recherche", index,
   total, question, trouves}` pour chaque recherche, puis `{phase: "redaction"}` (recherche approfondie,
   avant `meta`) ; `versions` `{document, ancienne, actuelle, ajouts, retraits, modifications,

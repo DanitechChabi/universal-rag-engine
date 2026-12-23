@@ -20,13 +20,57 @@ function value(written: string): string {
   return n.replace(/^0+(?=\d)/, "");
 }
 
+// Nombres en lettres (ADR-0110) : « trente jours » d'une loi appuie « 30 jours » de la réponse.
+const LETTERS: Record<string, number> = {
+  une: 1, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, octante: 80, nonante: 90,
+};
+"un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize".split(" ").forEach((w, i) => (LETTERS[w] = i + 1));
+const SPELLED = (() => {
+  const sep = "(?: ?[-‐‑–] ?| )";
+  const unit = "(?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf)";
+  const teen = `(?:dix(?:${sep}(?:sept|huit|neuf))?|onze|douze|treize|quatorze|quinze|seize)`;
+  const tens = "(?:vingt|trente|quarante|cinquante|septante|huitante|octante|nonante)";
+  const hundred =
+    `(?:quatre${sep}vingts?(?:${sep}(?:${teen}|${unit}))?|soixante(?:(?:${sep}et)?${sep}(?:${teen}|${unit}))?` +
+    `|${tens}(?:(?:${sep}et)?${sep}${unit})?|${teen}|${unit})`;
+  const thousand = `(?:(?:${unit}${sep}cents?|cent)(?:${sep}${hundred})?|${hundred})`;
+  const million = `(?:(?:${thousand}${sep})?mille(?:${sep}${thousand})?|${thousand})`;
+  const whole =
+    `(?:${thousand}${sep}milliards?(?:${sep}${thousand}${sep}millions?)?(?:${sep}${million})?` +
+    `|${thousand}${sep}millions?(?:${sep}${million})?|${million})`;
+  return new RegExp(`(?<![\\w-])(?<!pour )${whole}(?!\\w)`, "g"); // « dix pour cent » : dix, pas cent
+})();
+
+/** Valeur d'un nombre écrit en lettres : « deux cent mille » = 200000. */
+export function spelled(words: string): number {
+  let total = 0;
+  let current = 0;
+  for (const w of words.match(/[a-z]+/g) ?? []) {
+    if (w.startsWith("vingt") && current % 100 === 4) current += 76; // quatre-vingt
+    else if (LETTERS[w]) current += LETTERS[w];
+    else if (w.startsWith("cent")) current = Math.max(current, 1) * 100;
+    else if (w !== "et") {
+      total += Math.max(current, 1) * (w === "mille" ? 1e3 : w.startsWith("milliard") ? 1e9 : 1e6);
+      current = 0;
+    }
+  }
+  return total + current;
+}
+
 const fold = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
 
 /** Mots porteurs de sens (racine courte : « mensuel » et « mensuelle » se valent) et nombres (« 450 000 » = 450000). */
 export function terms(text: string): Map<string, number> {
   const out = new Map<string, number>();
-  const rest = fold(text).replace(NUMBER, (n) => {
+  const digits = fold(text).replace(NUMBER, (n) => {
     out.set(`#${value(n)}`, 3);
+    return " ";
+  });
+  // Les petits nombres (« deux parties ») sont partout : ils comptent comme un mot.
+  const rest = digits.replace(/\s+/g, " ").replace(SPELLED, (words) => {
+    const n = spelled(words);
+    const key = `#${n}`;
+    if (n > 1) out.set(key, Math.max(out.get(key) ?? 0, n < 10 ? 1 : 3));
     return " ";
   });
   for (const w of rest.match(/[a-z]{3,}/g) ?? []) if (!EMPTY.has(w)) out.set(w.replace(/(?:es|s|x|e)$/, "").slice(0, 6), 1);

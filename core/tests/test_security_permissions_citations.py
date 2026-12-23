@@ -375,3 +375,71 @@ def test_limite_de_generations_conservee_quand_le_routeur_est_reconstruit():
     list(stream)  # fin de la première génération : la place est rendue
     _, again = rebuilt.chat(Policy(), {DataKind.DOCUMENTS}, [ChatMessage("user", "q")], queue_timeout_s=0.05)
     assert list(again) == ["réponse de m"]
+
+
+def _en_lettres(n: int) -> str:
+    unites = [
+        "zéro",
+        "un",
+        "deux",
+        "trois",
+        "quatre",
+        "cinq",
+        "six",
+        "sept",
+        "huit",
+        "neuf",
+        "dix",
+        "onze",
+        "douze",
+        "treize",
+        "quatorze",
+        "quinze",
+        "seize",
+    ]
+    unites += ["dix-sept", "dix-huit", "dix-neuf"]
+    if n < 20:
+        return unites[n]
+    if n < 70:
+        d, u = divmod(n, 10)
+        mot = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante"}[d]
+        return mot + ("" if u == 0 else " et un" if u == 1 else f"-{unites[u]}")
+    if n < 80:
+        return "soixante et onze" if n == 71 else f"soixante-{unites[n - 60]}"
+    if n < 100:
+        return "quatre-vingts" if n == 80 else f"quatre-vingt-{unites[n - 80]}"
+    for valeur, mot in ((10**6, "million"), (1000, "mille"), (100, "cent")):
+        if n >= valeur:
+            q, r = divmod(n, valeur)
+            tete = mot if q == 1 and valeur < 10**6 else f"{_en_lettres(q)} {mot}"
+            return tete + (f" {_en_lettres(r)}" if r else "")
+    raise AssertionError(n)
+
+
+def test_nombres_en_lettres_lus_par_leur_valeur():
+    """Constaté le 23 décembre 2026 : la loi écrit « trente jours », la réponse « 30 jours » ; sa page était retirée."""
+    from urag_core.citations import _spelled
+
+    for n in [*range(10, 2100), 5000, 10_000, 52_000, 200_000, 999_999, 10**6, 1_500_000, 71_071_071]:
+        assert _spelled(f"soit {_en_lettres(n)} francs") == {str(n)}, _en_lettres(n)
+    assert _spelled("dix pour cent des voix, les deux parties, le trentième jour") == {"10"}
+
+
+@pytest.mark.parametrize(
+    "said, kept",
+    [
+        ("Les jeunes de moins de 18 ans ont droit à 30 jours de congé [1].", True),
+        ("Les jeunes de moins de 18 ans ont droit à 35 jours de congé [1].", False),
+    ],
+)
+def test_une_loi_en_lettres_prouve_une_reponse_en_chiffres(said, kept):
+    loi = "Les jeunes gens âgés de moins de 18 ans ont droit, s'ils le demandent, à un congé de trente jours."
+    assert ("[1]" in validate(said, [_passage(1, loi)]).text) is kept
+
+
+def test_renvois_entre_crochets_d_une_autre_notation():
+    """« 【1】 » s'affichait tel quel, suivi du vrai renvoi."""
+    tableau = _passage(1, "Croissance du PIB réel | % par an | 6.4 | 7.6")
+    for said in ("La croissance était de 7,6 %【1】.", "La croissance était de 7,6 % 【1†L3-L5】."):
+        checked = validate(said, [tableau])
+        assert checked.text == "La croissance était de 7,6 % [1]." and len(checked.citations) == 1
