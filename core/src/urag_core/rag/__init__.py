@@ -25,7 +25,7 @@ from sqlalchemy import text
 from ..ai import ChatMessage, ChatResult, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
 from ..atelier import CODE_TASKS
 from ..audit import record
-from ..calculs import CALCULATION_RULE, CalculationReader, asks_calculation
+from ..calculs import CalculationReader, asks_calculation, calculation_rule
 from ..citations import (
     INSUFFICIENT,
     Citation,
@@ -479,16 +479,34 @@ class SecondReading:
     sheet: dict | None = None  # calcul refait par le serveur (ADR-0103)
 
 
+def repeats_question(question: str, answer: str) -> bool:
+    """« Quand a lieu la réunion ? [2] » : une petite IA répète parfois la question au lieu d'y répondre (constaté
+    avec Qwen3 1,7B). Ce n'est pas une réponse, même avec un renvoi."""
+    said = _REFS.sub("", answer).strip(" *\n")
+    words = re.findall(r"\w+", said.lower())
+    if not said.endswith("?") or len(words) < 4:
+        return False
+    asked = set(re.findall(r"\w+", question.lower()))
+    return sum(w in asked for w in words) >= 0.8 * len(words)
+
+
+def with_calculation_rule(asked: str, before: str, after: str) -> ChatMessage:
+    """Demande au modèle, avec la consigne de calcul qui convient à l'IA en ligne et celle d'une IA locale."""
+    online, local = (calculation_rule(asked, x) if asked else "" for x in (False, True))
+    text, small = (before + (f"{rule}\n\n" if rule else "") + after for rule in (online, local))
+    return ChatMessage("user", text, None if small == text else small)
+
+
 def _with_calculation(
     generated: str, passages: list[Passage], reader: CalculationReader | None
 ) -> tuple[ValidatedAnswer, dict | None]:
     """Réponse validée et fiche de calcul. Les résultats refaits ne font pas tomber les citations, et les
     documents d'où viennent les chiffres sont toujours parmi les sources."""
     calculation = reader.calculation if reader is not None else None
-    if calculation is not None and not calculation.lines:
-        calculation.read_answer(generated)
     if calculation is None or not calculation.lines:
         return validate(generated, passages), None
+    # Un résultat faux annoncé avant son opération (« 500 000, car 85 000 × 6 = 500 000 ») est corrigé ici.
+    generated = calculation.correct(generated)
     if not generated.strip():
         generated = calculation.sentence()
     checked = validate(generated, passages, computed=calculation.known_numbers())
@@ -2082,8 +2100,8 @@ class RagOrchestrator:
         else:
             messages = [
                 ChatMessage("system", system + agent_rules(self._agent)),
-                ChatMessage(
-                    "user",
+                with_calculation_rule(
+                    asked if reader is not None else "",
                     (f"{catalogue_block(*catalogue)}\n\n" if catalogue else "")
                     + f"EXTRAITS :\n\n{build_context(passages)}\n\nQUESTION : {asked}\n\n"
                     + (f"SOUS-QUESTIONS DE RECHERCHE :\n{deep_outline(analysis)}\n\n" if task == "approfondie" else "")
@@ -2094,9 +2112,8 @@ class RagOrchestrator:
                     )
                     + (f"FORME DE LA RÉPONSE : {TASKS[task]}\n\n" if task else "")
                     + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else "")
-                    + (f"{hint}\n\n" if (hint := period_rule(asked)) else "")
-                    + (f"{CALCULATION_RULE}\n\n" if reader is not None else "")
-                    + f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
+                    + (f"{hint}\n\n" if (hint := period_rule(asked)) else ""),
+                    f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
                 ),
             ]
         if self.trace is not None:
@@ -2154,6 +2171,8 @@ class RagOrchestrator:
         generated = "".join(chunks)
         generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
         validated, sheet = _with_calculation(generated, passages, reader)
+        if task is None and previous is None and sheet is None and repeats_question(question, validated.text):
+            validated = ValidatedAnswer(INSUFFICIENT, [], validated.removed, True)
         if previous is not None and not validated.citations and not validated.insufficient:
             # Reprise (traduction, résumé…) sans renvoi [n] : ses sources sont par construction les passages
             # de la réponse précédente (§8.3 : toute réponse affiche ses sources), marquées « déduites ».
@@ -2330,12 +2349,11 @@ class RagOrchestrator:
                 + (GENERAL_RULE if general else "")
                 + agent_rules(self._agent),
             ),
-            ChatMessage(
-                "user",
+            with_calculation_rule(
+                asked if reader is not None else "",
                 f"EXTRAITS :\n\n{build_context(passages) if passages else '(aucun)'}\n\nQUESTION : {asked}\n\n"
-                + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else "")
-                + (f"{CALCULATION_RULE}\n\n" if reader is not None else "")
-                + f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
+                + (f"PRÉFÉRENCE DE L'UTILISATEUR (forme seulement) : {style}\n\n" if style else ""),
+                f"LANGUE DE LA RÉPONSE : {'anglais' if detect_language(question) == 'en' else 'français'}",
             ),
         ]
         if self.trace is not None:
@@ -2369,6 +2387,8 @@ class RagOrchestrator:
             return SecondReading(result, ValidatedAnswer(body, [], 0, True), general=True)
         generated = guard_reconstructions(generated) if reconstruct else strip_reconstructions(generated)
         validated, sheet = _with_calculation(_GENERAL_MARK.sub("", generated), passages, reader)
+        if sheet is None and repeats_question(question, validated.text):
+            return None
         # Sans document cité, une réponse de cette lecture n'est ni sourcée ni annoncée comme générale : refusée.
         refused = validated.insufficient or not validated.citations
         return SecondReading(result, None if refused else validated, sheet=None if refused else sheet)

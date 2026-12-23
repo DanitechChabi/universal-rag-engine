@@ -36,20 +36,39 @@ complète en une ou deux phrases avec ses numéros d'extraits [n], sans refaire 
 chiffre pour une partie de la QUESTION, pose les autres opérations et dis ce qu'il faut préciser. Sans opération à \
 faire, n'écris pas ce bloc."""
 
+# Une petite IA d'ordinateur, mesurée (Qwen3 1,7B et 4B) : avec la consigne complète, elle recopie l'exemple ou répète
+# la question ; avec celle-ci, elle pose ses opérations dans sa phrase.
+CALCULATION_RULE_LOCAL = """CALCUL. Si la réponse demande une opération, écris d'abord chaque opération sur sa \
+ligne, avec son résultat, par exemple « Total : 45 000 × 12 = 540 000 FCFA [2] ». Donne ensuite la réponse."""
+
 _ASKS = re.compile(
-    r"\b(combien|total|totaux|somme|co[uû]te?r?|co[uû]ts?|prix|tarifs?|montants?|calcul\w*|factur\w*|devis|budget|pay\w+|"
-    r"pai\w+|vers\w+|rembours\w+|perd\w*|remises?|r[ée]ductions?|rabais|pourcent\w*|moyennes?|diff[ée]rence|[ée]cart|"
-    r"reste\w*|solde|acompte|p[ée]nalit\w+|int[ée]r[êe]ts?|avant quand|jusqu\w*|date limite|d[ée]lais?|"
-    r"[ée]ch[ée]ances?|"
-    r"expir\w+|quel jour|quand|dur[ée]es?|anciennet[ée]|[âa]ge|how (?:much|many|long)|cost|price|amount|sum|deadline|"
-    r"discount|average|refund|pay|due|when)\b|%",
+    r"\b(combien|total|totaux|somme|co[uû]te?r?|co[uû]ts?|calcul\w*|"
+    r"rembours\w+|perd\w*|remises?|r[ée]ductions?|rabais|pourcent\w*|moyennes?|diff[ée]rence|[ée]cart|"
+    r"reste\w*|solde|acompte|p[ée]nalit\w+|int[ée]r[êe]ts?|avant quand|jusqu\w*|date limite|"
+    r"[ée]ch[ée]ances?|expir\w+|anciennet[ée]|how (?:much|many|long)|cost|sum|deadline|discount|average|refund)\b|%",
+    re.IGNORECASE,
+)
+# « Quel est le montant de la facture ? », « quand a lieu la réunion ? » : la réponse est écrite dans le document. Avec
+# un nombre dans la question (« le prix pour 12 personnes »), il peut y avoir une opération.
+_MAY_ASK = re.compile(
+    r"\b(prix|tarifs?|montants?|factur\w*|devis|budget|pay\w+|pai\w+|vers\w+|d[ée]lais?|quel jour|quand|dur[ée]es?|"
+    r"[âa]ge|price|amount|pay|due|when)\b",
     re.IGNORECASE,
 )
 
 
 def asks_calculation(question: str) -> bool:
-    """La question peut-elle demander une opération ? Large exprès : la consigne laisse le modèle s'en passer."""
-    return bool(_ASKS.search(question))
+    """La question peut-elle demander une opération ? Large exprès : une opération écrite dans la réponse est alors
+    refaite et montrée, même quand aucune consigne n'est donnée."""
+    return bool(_ASKS.search(question) or _MAY_ASK.search(question))
+
+
+def calculation_rule(question: str, local: bool = False) -> str:
+    """Consigne donnée au modèle avec cette question ; vide si la réponse se lit telle quelle."""
+    counted = bool(re.search(r"\d", question)) and asks_calculation(question)
+    if local:
+        return CALCULATION_RULE_LOCAL if counted else ""
+    return CALCULATION_RULE if counted or _ASKS.search(question) else ""
 
 
 # --- Nombres et dates -------------------------------------------------------------------------------------------
@@ -465,21 +484,24 @@ class Calculation:
         self.lines.append(line)
         return True
 
-    def read_answer(self, answer: str) -> None:
-        """Sans bloc : opérations écrites dans la réponse, « 5 mars 2027 (15 mars 2027 − 10 jours) » ou
-        « 95 000 × 12 = 1 140 000 ». Seules les opérations justes sont retenues : une parenthèse peut dire autre
-        chose qu'un calcul."""
-        for m in _INLINE.finditer(answer):
+    def read_answer(self, answer: str, start: int = 0) -> None:
+        """Opérations écrites dans une phrase : « 95 000 × 12 = 1 140 000 » ou « 5 mars 2027 (15 mars 2027 −
+        10 jours) ». Un résultat faux n'est corrigé qu'après un signe « = » et si chaque chiffre a une origine :
+        une parenthèse peut dire autre chose qu'un calcul."""
+        for m in _INLINE.finditer(answer, start):
             operation, result = (m["op"], m["res"]) if m["op"] else (m["op2"], m["res2"])
             before = re.split(r"[.!?;\n]", _REF.sub(" ", answer[: m.start()]))[-1]
             label = re.sub(r"[*_`#>]", "", before).strip(" :,-–—•")
             refs = "".join(_REF.findall(answer[m.end() :].split("\n")[0])[:1])
-            count = len(self.lines)
+            count, fixed, wrong = len(self.lines), len(self.corrections), dict(self._wrong)
             line = f"{label if len(label) <= 60 else ''} : {operation} = {result}" + (f" [{refs}]" if refs else "")
-            if self.add(line) and (self.lines[-1].state != "juste" or not self.lines[-1].value):
-                del self.lines[count:]
-                self.corrections.clear()
-                self._wrong.clear()
+            if not self.add(line):
+                continue
+            last = self.lines[-1]
+            sure = m["op2"] and all(t.is_sign or t.origin != "inconnu" for t in last.terms)
+            if not last.value or not (last.state == "juste" or (last.state == "corrige" and sure)):
+                del self.lines[count:], self.corrections[fixed:]
+                self._wrong = wrong
 
     def _stated(self, right: str) -> tuple[Decimal | date, str, str] | None:
         right = _WEEKDAY.sub("", right).strip()
@@ -608,6 +630,15 @@ _INLINE = re.compile(
 )
 
 
+# Début possible d'une opération : la suite est attendue avant d'être montrée, le temps de la refaire.
+_MAY_COUNT = re.compile(
+    rf"{_VALUE}[{_SP}*]{{0,4}}(?:[-+−–×÷*/x=≈(]|\Z)|"
+    rf"\d[\d{_SP}.,/]{{0,24}}\Z|\d{{1,2}}(?:er)?[{_SP}][^\W\d_]{{1,10}}[{_SP}]\d{{0,4}}\Z",  # chiffre ou date en cours
+    re.IGNORECASE,
+)
+_PHRASE_END = re.compile(r"\n|[.!?;](?=\s)")
+
+
 def _rounds_to(value: Decimal, said: Decimal) -> bool:
     return abs(value - said) <= Decimal(5).scaleb(said.as_tuple().exponent - 1)
 
@@ -644,7 +675,40 @@ class CalculationReader:
         return self.calculation.to_json()
 
     def read(self, stream: Iterable[str]) -> Iterator[str]:
-        """Texte de la réponse sans le bloc. Un morceau vide signale qu'une ligne vient d'être refaite."""
+        """Texte de la réponse sans le bloc. Un morceau vide signale qu'une ligne vient d'être refaite.
+
+        Sans bloc, une phrase qui pose une opération attend sa fin : un résultat faux y est corrigé avant d'être vu."""
+        said = held = ""
+        block = False  # le modèle a posé son bloc : ses phrases ne sont plus relues
+        for piece in self._without_block(stream):
+            if not piece:
+                block = True
+                yield piece
+                continue
+            if block and not held:
+                yield piece
+                continue
+            held += piece
+            while m := _MAY_COUNT.search(held):
+                end = _PHRASE_END.search(held, m.start())
+                if end is None:
+                    break
+                yield from self._phrase(said, held[: end.end()])
+                said, held = said + held[: end.end()], held[end.end() :]
+            cut = m.start() if m else len(held)
+            if cut:
+                yield self.calculation.correct(held[:cut])
+                said, held = said + held[:cut], held[cut:]
+        if held:
+            yield from self._phrase(said, held)
+
+    def _phrase(self, said: str, phrase: str) -> Iterator[str]:
+        self.calculation.read_answer(said + phrase, len(said))
+        yield self.calculation.correct(phrase)
+        if len(self.calculation.lines) > self._sent:
+            yield ""
+
+    def _without_block(self, stream: Iterable[str]) -> Iterator[str]:
         held, inside, late = "", False, ""
         started, facts = False, []  # bloc sans [CALCUL] au début : lignes lues, rendues si ce n'en était pas un
         for piece in stream:

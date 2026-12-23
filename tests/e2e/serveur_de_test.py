@@ -46,7 +46,7 @@ class DemoAdapter:
         return True
 
     def chat(self, model, messages, result):
-        from urag_core.calculs import CALCULATION_RULE
+        from urag_core.calculs import CALCULATION_RULE_LOCAL
         from urag_core.papiers import PAPER_FORM
         from urag_core.rag import GENERAL_MARK, PLAN_PROMPT, REWRITE_PROMPT
         from urag_core.renommage import SYSTEM_PROMPT as NAMING_PROMPT
@@ -88,7 +88,7 @@ class DemoAdapter:
         blocks = re.findall(r"<<<EXTRAIT\n(.*?)\nEXTRAIT>>>", content, flags=re.S)
         months = re.search(r"QUESTION : .*?loyer.*?(\d+) mois", content)
         rent = next((i for i, b in enumerate(blocks, start=1) if "450 000 FCFA" in " ".join(b.split())), 0)
-        if CALCULATION_RULE in content and months and rent:
+        if CALCULATION_RULE_LOCAL in content and months and rent:
             # Calcul posé par le modèle (ADR-0103), faux pour douze mois : le serveur doit le corriger.
             n = int(months[1])
             total = "5 040 000" if n == 12 else f"{450_000 * n:,}".replace(",", " ")

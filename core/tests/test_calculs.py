@@ -5,7 +5,18 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from urag_core.calculs import Calculation, CalculationReader, add_months, asks_calculation, number, show_number
+from urag_core.ai import ChatMessage, ModelSpec, messages_for
+from urag_core.calculs import (
+    CALCULATION_RULE,
+    CALCULATION_RULE_LOCAL,
+    Calculation,
+    CalculationReader,
+    add_months,
+    asks_calculation,
+    calculation_rule,
+    number,
+    show_number,
+)
 from urag_core.citations import validate
 from urag_core.retrieval import Passage
 
@@ -138,6 +149,29 @@ def test_questions_qui_peuvent_demander_un_calcul():
     for q in ("combien ca coute pour 12 personnes", "avant quand payer", "how much for 4", "et avec 20 % de remise ?"):
         assert asks_calculation(q)
     assert not asks_calculation("qui signe le contrat ?")
+
+
+def test_consigne_selon_la_question_et_l_ia():
+    """Mesuré avec l'IA d'un ordinateur : la consigne complète lui fait recopier l'exemple ou répéter la question."""
+    assert calculation_rule("Quand a lieu la réunion de quartier ?") == ""
+    assert calculation_rule("Quel est le montant de la facture d'électricité ?", local=True) == ""
+    assert calculation_rule("Avant quand faut-il payer l'électricité ?", local=True) == ""
+    assert calculation_rule("Combien reste-t-il à payer ?") == CALCULATION_RULE
+    assert calculation_rule("Combien reste-t-il à payer ?", local=True) == ""
+    assert calculation_rule("Quel est le prix pour 12 personnes ?") == CALCULATION_RULE
+    assert calculation_rule("Quel est le prix pour 12 personnes ?", local=True) == CALCULATION_RULE_LOCAL
+    assert calculation_rule("Que dit l'article 12 ?") == ""
+
+
+def test_chaque_ia_recoit_sa_consigne():
+    models = {x: ModelSpec(x, x, "f", x) for x in ("local", "external")}
+    asked = [ChatMessage("system", "s"), ChatMessage("user", "longue", local="courte"), ChatMessage("user", "x")]
+    assert [m.content for m in messages_for(models["external"], asked)] == ["s", "longue", "x"]
+    assert [(m.content, m.local) for m in messages_for(models["local"], asked)] == [
+        ("s", None),
+        ("courte", None),
+        ("x", None),
+    ]
 
 
 BLOCK = "[CALCUL]\nPrix : 95 000 × 12 = 1 140 000 FCFA [1]\nTotal : 1 140 000 − 15 % = 969 000 FCFA\n[/CALCUL]\n\n"
@@ -280,3 +314,59 @@ def test_une_ia_qui_n_ecrit_que_des_espaces_ne_bloque_rien():
     start = time.perf_counter()
     said = "".join(CalculationReader("combien pour 12 ?", [CATALOGUE]).read(iter(["Prix 12", " " * 20_000, "fin."])))
     assert said.endswith("fin.") and time.perf_counter() - start < 1
+
+
+@pytest.mark.parametrize("size", [1, 3, 8, 400])
+@pytest.mark.parametrize(
+    ("said", "shown", "states"),
+    [
+        (  # résultat faux après « = », chiffres du document et de la question : corrigé avant d'être vu
+            "Le prix est de 95 000 FCFA [1]. Pour 12 personnes, le total est de 95 000 × 12 = 1 040 000 FCFA [1]. "
+            "Prévoyez donc 1 040 000 FCFA.",
+            "Le prix est de 95 000 FCFA [1]. Pour 12 personnes, le total est de 95 000 × 12 = "
+            f"1{NNB}140{NNB}000 FCFA [1]. "
+            f"Prévoyez donc 1{NNB}140{NNB}000 FCFA.",
+            ["corrige"],
+        ),
+        ("Voici. Pour 12 : 95 000 × 12 = 1 140 000 FCFA.", "Voici. Pour 12 : 95 000 × 12 = 1 140 000 FCFA.", ["juste"]),
+        (
+            "Voici. Au plus tard : 15 mars 2027 − 10 jours = 6 mars 2027 [2].",
+            "Voici. Au plus tard : 15 mars 2027 − 10 jours = 5 mars 2027 [2].",
+            ["corrige"],
+        ),
+        # Chiffre venu de nulle part, ou fourchette : rien n'est réécrit.
+        ("Voici. On compte 77 000 × 12 = 900 000 FCFA.", "Voici. On compte 77 000 × 12 = 900 000 FCFA.", []),
+        ("Des groupes de 10 (10 - 12 en moyenne), 3 jours.", "Des groupes de 10 (10 - 12 en moyenne), 3 jours.", []),
+        (
+            "La session dure 3 jours, du 15 au 17 mars 2027 [2].",
+            "La session dure 3 jours, du 15 au 17 mars 2027 [2].",
+            [],
+        ),
+    ],
+)
+def test_operation_dans_une_phrase_corrigee_avant_d_etre_vue(said, shown, states, size):
+    r = CalculationReader("combien pour 12 personnes ?", [CATALOGUE, PROCEDURE])
+    out = ""
+    for piece in r.read(said[i : i + size] for i in range(0, len(said), size)):
+        out += piece
+        assert "1 040 000" not in out and "6 mars" not in out
+    assert out == shown and [x.state for x in r.calculation.lines] == states
+
+
+def test_une_phrase_sans_operation_s_affiche_au_fil_de_l_eau():
+    text = (
+        "Le prix de la formation est de 95 000 FCFA par personne [1] et la formation Excel dure 3 jours en tout, " * 4
+    )
+    r, given, shown = CalculationReader("combien ?", [CATALOGUE]), 0, 0
+
+    def stream():
+        nonlocal given
+        for i in range(0, len(text), 5):
+            given += len(text[i : i + 5])
+            yield text[i : i + 5]
+
+    late = []
+    for piece in r.read(stream()):
+        shown += len(piece)
+        late.append(given - shown)
+    assert shown == len(text) and max(late) < 40  # jamais retenue jusqu'au point

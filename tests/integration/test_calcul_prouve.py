@@ -9,8 +9,9 @@ from fastapi.testclient import TestClient
 from urag_api.cli import bootstrap
 from urag_api.main import create_app
 from urag_core.ai import ChatResult, ModelRouter, ModelSpec, ProviderError
-from urag_core.calculs import CALCULATION_RULE
+from urag_core.calculs import CALCULATION_RULE_LOCAL
 from urag_core.embeddings import HashingEncoder
+from urag_core.rag import repeats_question
 from urag_worker.main import Worker
 
 from tests.integration.conftest import login, make_state, sse_events
@@ -103,7 +104,7 @@ Q = "Combien coûte la formation Excel pour 12 personnes ?"
 
 def test_calcul_refait_montre_et_source(env):
     d, shown, names = ask(env, Q)
-    assert env["model"].calls[0][-1].content.count(CALCULATION_RULE) == 1
+    assert env["model"].calls[0][-1].content.count(CALCULATION_RULE_LOCAL) == 1
     assert "CALCUL" not in shown and shown.strip() == d["done"]["answer"]
     assert d["done"]["answer"].startswith("La formation Excel coûte 969 000 FCFA")
     sheet = d["done"]["analyse"]
@@ -154,7 +155,7 @@ def test_reponse_que_rien_ne_prouve(env):
 
 def test_question_sans_operation(env):
     d, shown, names = ask(env, "Qui forme les participants à Excel ?", "La formation Excel dure 3 jours [{n}].")
-    assert CALCULATION_RULE not in env["model"].calls[0][-1].content
+    assert CALCULATION_RULE_LOCAL not in env["model"].calls[0][-1].content
     assert "calcul" not in names and "analyse" not in d["done"]
     assert len(d["citations"]["items"]) == 1
 
@@ -197,3 +198,16 @@ def test_le_calcul_suit_la_reponse_exportee(env):
     d, *_ = ask(env, "Qui signe les attestations de formation ?", "Mme Zinsou les signe toutes elle-même.")
     md = env["c"].get(f"/api/v1/conversations/{d['meta']['conversation_id']}/export?format=md", headers=env["h"]).text
     assert "Aucun passage des documents ne confirme cette réponse" in md
+
+
+def test_question_repetee_n_est_pas_une_reponse(env):
+    """Une petite IA répète la question avec un renvoi : relue plus largement, sinon refus honnête."""
+    question = "Quand ouvre la salle de formation Excel ?"
+    d, shown, _ = ask(env, question, "Quand ouvre la salle de formation Excel ? [1]")
+    assert "?" not in d["done"]["answer"] and not d["citations"]["items"]
+    assert d["done"]["answer"].startswith("Les documents")
+    assert repeats_question(
+        "8 personnes : combien il reste à payer après l'acompte ?", "Combien il reste à payer ? [2]"
+    )
+    assert not repeats_question(question, "Pour quelle date voulez-vous réserver la salle ?")
+    assert not repeats_question(question, "La salle de formation Excel ouvre à 8 heures [1].")

@@ -45,12 +45,27 @@ Quatre documents d'une entreprise inventée, questions tapées dans l'applicatio
 Le compteur affiché est passé de 50 à 49, puis à 48, pour deux questions posées. Relu à la main : les trois montants et la
 date sont justes.
 
+Sur la passerelle publiée : une question, sa suite, une autre question. Il restait 2, puis 2, puis 1 : la suite ne compte pas.
+
+## Essai réel, avec l'IA hors ligne de l'application Windows
+
+Les deux modèles proposés par l'application, avec le même moteur, sur ce serveur (4 cœurs, sans carte graphique). Douze
+questions, dont onze ont une réponse attendue.
+
+| IA | Première version de la consigne | Sans consigne | Version retenue |
+|---|---|---|---|
+| Légère (Qwen3 1,7B) | 1 sur 6 questions essayées | 8 sur 11 | 10 sur 11 |
+| Précise (Qwen3 4B) | 3 sur 4 questions essayées | 3 sur 4 | 10 sur 11 |
+
+Le seul échec restant est le même pour les deux : « former 12 personnes sur Excel » donne 1 140 000 FCFA, sans la remise de
+15 %. La fiche montre l'opération, donc l'oubli se voit, mais la petite IA ne le signale pas.
+
 ## Tests exécutés
 
 | Suite | Résultat |
 |---|---|
-| Python, unitaires | 507 réussis, 5 ignorés (PostgreSQL embarqué, lancement en root) |
-| Python, intégration | 254 réussis, 1 ignoré (pas de modèle local) |
+| Python, unitaires | 534 réussis, 5 ignorés (PostgreSQL embarqué, lancement en root) |
+| Python, intégration | 255 réussis, 1 ignoré (pas de modèle local) |
 | Interface, unitaires | 159 réussis |
 | Parcours dans le navigateur | 83 réussis, dont un nouveau où l'IA simulée se trompe exprès |
 | Passerelle ; site, stockage et page de lecture | 50 ; 47 réussis |
@@ -65,15 +80,18 @@ date sont justes.
 | « Prix de la formation : 150 000 FCFA », posé en tête du calcul, faisait sortir du bloc | Un fait chiffré n'est plus pris pour une phrase de la réponse |
 | Un modèle écrivait son calcul entre parenthèses, au milieu d'une phrase | Les opérations justes d'une phrase sont lues aussi |
 | « Combien faut-il payer… » passait pour la suite de la question précédente et était réécrite | Le « il » impersonnel n'est plus un indice de suite |
+| L'essai Windows de GitHub a échoué après le premier envoi : la consigne complète faisait répéter la question à l'IA légère, ou recopier l'exemple (« 513 000 FCFA » pour un loyer) | Une consigne d'une phrase pour l'IA d'un ordinateur, seulement si la question contient un nombre |
+| Une petite IA répond parfois en répétant la question | Ce n'est plus affiché comme une réponse : relecture plus large, puis refus |
+| Une opération fausse dans une phrase s'affichait telle quelle | Corrigée avant d'être vue, si chaque chiffre a une origine |
 | PDF exporté : « 969?000 » | Espace fine remplacée par une espace que le PDF sait écrire |
 | Une réponse faite de milliers d'espaces (modèle en boucle) bloquait la lecture 5 secondes | 0,02 seconde |
 
 ## Ce qui n'est pas prouvé
 
-- Les petits modèles d'un ordinateur sans Internet n'ont pas été essayés sur cette consigne. S'ils ne posent pas leurs
-  opérations, la réponse s'affiche comme avant, avec l'avertissement si aucune source ne la confirme.
-- L'IA peut choisir la mauvaise opération (oublier une remise). Ragoria vérifie les résultats et l'origine des chiffres, pas
+- L'IA peut choisir la mauvaise opération (oublier une remise, surtout hors ligne). Ragoria vérifie les résultats et l'origine des chiffres, pas
   le raisonnement : c'est pour cela que chaque ligne est montrée.
+
+- Le nouvel essai Windows de GitHub, sur l'envoi qui corrige la consigne, est suivi après cet envoi.
 
 ## Décisions
 

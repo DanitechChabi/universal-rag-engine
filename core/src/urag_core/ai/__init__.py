@@ -51,6 +51,7 @@ class Policy:
 class ChatMessage:
     role: Literal["system", "user", "assistant"]
     content: str
+    local: str | None = None  # texte donné à la place de ``content`` à un modèle local (consigne plus courte)
 
 
 @dataclass(frozen=True)
@@ -718,6 +719,12 @@ def strip_reasoning(pieces: Iterator[str]) -> Iterator[str]:
             yield text
 
 
+def messages_for(model: ModelSpec, messages: list[ChatMessage]) -> list[ChatMessage]:
+    """Messages tels que ce modèle les reçoit : une petite IA d'ordinateur peut avoir sa propre consigne."""
+    local = model.locality == "local"
+    return [ChatMessage(m.role, m.local) if local and m.local is not None else m for m in messages]
+
+
 @dataclass
 class ModelRouter:
     adapters: dict[str, ProviderAdapter]
@@ -795,7 +802,8 @@ class ModelRouter:
                         room = max(model.max_output_tokens, model.context_window // 2)
                         model = dataclasses.replace(model, max_output_tokens=min(min_output_tokens, room))
                     result.model = model
-                    for piece in strip_reasoning(self.adapters[model.provider].chat(model, messages, result)):
+                    given = messages_for(model, messages)
+                    for piece in strip_reasoning(self.adapters[model.provider].chat(model, given, result)):
                         produced = True
                         yield piece
                     result.latency_ms = int((time.monotonic() - started) * 1000)
