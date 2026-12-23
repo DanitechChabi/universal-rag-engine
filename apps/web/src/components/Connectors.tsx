@@ -169,8 +169,8 @@ const LOGOS: Record<string, () => ReactNode> = {
   mfiles: () => <Monogram letter="M" color="#2F5D8C" />,
   simulator: () => <Monogram letter="S" color="#5B6470" />,
   user_upload: () => <Monogram letter="D" color="#8A6A1A" />,
+  alfresco: () => <Monogram letter="A" color="#2E7D4F" />,
   // Feuille de route (CONNECTORS §9) : simples initiales sur un fond neutre, jamais présentées comme disponibles.
-  alfresco: () => <Monogram letter="A" color="#4A4F57" />,
   sftp: () => <Monogram letter="S" color="#4A4F57" />,
   s3: () => <Monogram letter="S3" color="#4A4F57" />,
   sql: () => <Monogram letter="DB" color="#4A4F57" />,
@@ -191,7 +191,7 @@ export function ConnectorLogo({ kind, size = "md" }: { kind: string; size?: "sm"
 export function cadenceMinutes(kind: string, own?: number | null): number | null {
   if (own) return own;
   if (["google_drive", "microsoft365", "mfiles", "imap", "outlook", "gmail", "onedrive", "dropbox"].includes(kind)) return 15;
-  if (kind === "webdav") return 30;
+  if (kind === "webdav" || kind === "alfresco") return 30;
   if (kind === "notion" || kind === "slack") return 60;
   return null;
 }
@@ -248,11 +248,12 @@ export const CATALOG: CatalogEntry[] = [
   { kind: "local_files", form: "new", category: "fichiers" },
   { kind: "google_drive", form: "new-drive", category: "cloud" },
   { kind: "microsoft365", form: "new-m365", category: "cloud" },
+  { kind: "alfresco", form: "new-alfresco", category: "ged" },
+  { kind: "mfiles", form: "new-mfiles", category: "ged" },
   { kind: "webdav", form: "new-webdav", category: "cloud" },
   { kind: "imap", form: "new-imap", category: "messagerie" },
   { kind: "notion", form: "new-notion", category: "wiki" },
   { kind: "slack", form: "new-slack", category: "messagerie" },
-  { kind: "mfiles", form: "new-mfiles", category: "ged" },
 ];
 
 /** Carte du catalogue : logo, nom, promesse, état (reliés, disponible, bientôt).
@@ -264,6 +265,7 @@ export function ConnectorCard({
   onAdd,
   link,
   onLink,
+  onAddress,
   busy = false,
   index = 0,
 }: {
@@ -273,6 +275,8 @@ export function ConnectorCard({
   link?: string;
   /** Un clic aussi, par l'application d'Archivexa (ADR-0096) : rien à déclarer. */
   onLink?: () => void;
+  /** L'adresse du logiciel suffit pour commencer (ADR-0113) : la carte mène au champ en haut de la page. */
+  onAddress?: () => void;
   busy?: boolean;
   index?: number;
 }) {
@@ -291,10 +295,10 @@ export function ConnectorCard({
     </>
   );
   const plain = body(connected ? c.connected(connected) : soon ? c.soon : c.available, connected ? "is-on" : soon ? "is-soon" : "");
-  if ((link || onLink) && !soon) {
+  if ((link || onLink || onAddress) && !soon) {
     const content = (
       <>
-        {body(connected ? c.connected(connected) : c.oneClick, connected ? "is-on" : "is-link")}
+        {body(connected ? c.connected(connected) : onAddress ? c.byAddress : c.oneClick, connected ? "is-on" : "is-link")}
         <span className="connector-go" aria-hidden>
           <svg viewBox="0 0 24 24" width="14" height="14">
             <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -318,11 +322,11 @@ export function ConnectorCard({
           <button
             type="button"
             className="connector-card is-link"
-            aria-label={c.connectLink(info.name)}
-            title={c.linkHint}
+            aria-label={onAddress ? c.connectAddress(info.name) : c.connectLink(info.name)}
+            title={onAddress ? undefined : c.linkHint}
             data-leaving={busy ? "" : undefined}
             disabled={busy}
-            onClick={onLink}
+            onClick={onAddress ?? onLink}
           >
             {content}
           </button>
@@ -353,7 +357,7 @@ export function ConnectorCard({
 }
 
 /** Connecteurs annoncés dans la feuille de route (CONNECTORS §9), affichés « Prévu » dans le ruban. */
-export const ROADMAP = ["alfresco", "sftp", "s3", "sql"];
+export const ROADMAP = ["sftp", "s3", "sql"];
 
 export type RibbonLive = "fresh" | "on" | "error";
 

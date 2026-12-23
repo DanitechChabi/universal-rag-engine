@@ -108,7 +108,22 @@ Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organi
 | **Boîte mail** ou **Nextcloud** personnels (chacun, dans « Paramètres ») | visibles de leur propriétaire seul ; vous n'en voyez ni l'adresse ni les noms de fichiers |
 | **Boîte mail partagée** (contact@, factures@), **Nextcloud** d'équipe | autorisations de l'espace, si la case est cochée ; sinon **personne** |
 | **Slack** (canaux où l'application est invitée) | **membres du canal**, reconnus par leur adresse (correspondances à confirmer dans « Identités ») ; un canal privé reste privé |
+| **Alfresco** (tout le dépôt ou un dossier) | **ceux qu'Alfresco autorise**, document par document ; relu dans Alfresco à chaque question. Demande un compte administrateur en lecture ; avec un compte ordinaire, seule la personne qui relie voit les documents |
 | **M-Files** (un coffre ; en attente de validation sur un vrai coffre) | **ceux que M-Files autorise**, document par document, reconnus par leur adresse ; revérifié auprès de M-Files à chaque question |
+
+**Relier par une adresse (ADR-0113).** En haut de « Connecteurs », collez l'adresse que vous ouvrez tous les jours : celle
+d'Alfresco, de M-Files, de Nextcloud, de SharePoint ou de Google Drive, une adresse mail, ou le chemin d'un dossier. Ragoria affiche
+le logiciel reconnu et sa version, puis demande seulement ce qui manque :
+- **Alfresco** : un compte. « Ne lire qu'un dossier » limite la lecture, par exemple à `Sites/rh/documentLibrary` ;
+- **M-Files** : un compte M-Files, ou `DOMAINE\nom` pour un compte Windows. Le coffre est trouvé tout seul ; s'il y en a plusieurs, vous
+  choisissez son nom ;
+- **Nextcloud** : votre accord, dans la page de Nextcloud. Aucun mot de passe à taper.
+
+La case « Me montrer tout de suite ce que ce compte peut lire » relie votre propre compte. Pour vos collègues, Ragoria affiche ensuite
+les personnes reconnues par leur adresse ou leur identifiant : décochez les erreurs, puis confirmez en une fois. Avant cela, elles ne
+voient rien. Un Ragoria hébergé en ligne ne peut pas entrer dans le réseau de l'entreprise : si la GED ne s'ouvre qu'au bureau, utilisez
+Ragoria pour Windows sur un ordinateur du bureau. Pour un rendez-vous, suivez
+[ESSAI-CHEZ-UN-PROSPECT.md](ESSAI-CHEZ-UN-PROSPECT.md).
 
 **Comptes personnels (ADR-0092).** Paramètres → Connecteurs → « Autoriser » : chacun peut alors relier sa
 boîte mail et son Nextcloud (cinq comptes au plus). Fermé par défaut sur un serveur.
@@ -124,12 +139,12 @@ Une application non publiée sur la Marketplace Slack ne lit qu'une page d'histo
 première synchronisation d'un gros canal peut prendre plusieurs heures.
 
 **M-Files (ADR-0085).** Connecteur développé mais **pas encore validé sur un vrai coffre** : essayez-le
-d'abord sur un coffre de test. « Ajouter M-Files » propose deux voies :
+d'abord sur un coffre de test. Le plus simple est de coller son adresse, comme ci-dessus. Deux voies existent :
 - **en un clic**, si le coffre utilise une connexion d'entreprise (M-Files Login Service ou Microsoft
   Entra ID) : tapez l'adresse du serveur (443 pour M-Files Cloud), connectez-vous sur la page
   habituelle ; l'administrateur du coffre doit avoir autorisé une fois l'adresse de retour affichée ;
 - **avec un compte technique** M-Files ou Windows : adresse (`hôte:port`, 7766 par défaut sur site),
-  identifiant du coffre (GUID, dans M-Files Admin), compte et mot de passe.
+  compte et mot de passe ; le coffre se choisit dans une liste.
 Donnez au compte technique la lecture de tout le coffre ; avec le droit « gérer les utilisateurs »,
 Ragoria lit aussi les adresses électroniques et propose les correspondances. Le bouton « Tester » dit ce
 que le compte peut vraiment lire. Synchronisation toutes les 15 minutes, contrôle complet chaque nuit.
@@ -244,8 +259,7 @@ Actions sur une source :
 | Désactiver / Réactiver | plus de synchronisation ; les documents restent interrogeables |
 | Supprimer | retire la source **et tous ses documents de l'index** ; les fichiers d'origine ne sont jamais touchés |
 
-> **M-Files** : le connecteur n'est pas encore livré (il doit être validé sur un coffre de test
-> réel ; voir ADR-0022).
+> **M-Files** : connecteur livré, à valider sur un vrai coffre avant de compter dessus (ADR-0085, ADR-0113).
 
 ### 5.3 Comptes liés (Administration → Comptes liés)
 
@@ -254,6 +268,9 @@ Pour une source qui a ses propres droits (Google Drive Workspace), chaque compte
 adresse électronique) ne donne **aucun droit** avant d'être **confirmée**. Un compte sans
 correspondance ne voit aucun document de la source. Les groupes de la source transmettent leurs
 droits à leurs membres.
+
+Quand des personnes attendent une confirmation, une carte s'affiche dans « Connecteurs » : liste, cases à cocher, un seul bouton
+(ADR-0113).
 
 Import en masse : fichier CSV, une ligne par compte `login_local;identifiant_externe`. **Tout ou
 rien** : une seule ligne invalide et rien n'est importé.

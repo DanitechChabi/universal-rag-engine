@@ -484,7 +484,7 @@ def main() -> int:
     fake_slack.reply(direction, thread, awa, "Décision : 4 000 euros, validés en comité.")
     slack.TRANSPORT = fake_slack.transport()
     # Boîte mail et Nextcloud (ADR-0092) : faux serveurs ; l'accord Nextcloud est donné au troisième essai.
-    for kind in ("imap", "webdav"):
+    for kind in ("imap", "webdav", "alfresco", "mfiles"):
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / kind))
     import imaplib
 
@@ -511,6 +511,23 @@ def main() -> int:
     nextcloud.user_id = "alice"
     nextcloud.put("Maison/Bail.txt", b"Le loyer de la maison est de 60 000 FCFA par mois.")
     webdav.TRANSPORT = nextcloud.transport()
+    # Alfresco et M-Files, reliés par leur adresse (ADR-0113).
+    import urag_connector_alfresco as alfresco
+    from fake_alfresco import FakeAlfresco
+    from fake_mfiles import FakeMFiles
+
+    ged = FakeAlfresco()
+    ged.host = "ged.exemple.test"
+    ged.person("amensah", "Alice", "Mensah", "alice.ged@exemple.test")
+    ged.person("cadjovi", "Chloé", "Adjovi", "chloe.ged@exemple.test")
+    ged.group("PAIE", ["amensah"])
+    paie = ged.node(ged.root, "Paie", folder=True, inherit=False, local=[("GROUP_PAIE", "Consumer")])
+    ged.node(paie, "Prime de garde.txt", content=b"La prime de garde est de 18 500 FCFA par nuit.")
+    ged.node(ged.root, "Horaires de la GED.txt", content="La salle des archives ouvre à 8 heures.".encode())
+    alfresco.TRANSPORT = ged.transport()
+    coffre = FakeMFiles()
+    coffre.vaults["{11111111-2222-4333-8444-555555555555}"] = "Archives 2010"
+    coffre.add_document("Caution Zogbodomey", "La caution est de 12 millions FCFA.", readers=(20,))
     fake_one_click()
     # Bibliothèque publique (ADR-0106) : trois textes et un dépôt simulé ; le vrai n'est jamais demandé.
     from urag_core import library
@@ -551,7 +568,13 @@ def main() -> int:
         r = client.post(
             "/api/v1/users",
             headers=h,
-            json={"login": login, "display_name": display, "password": password, "roles": roles},
+            json={
+                "login": login,
+                "display_name": display,
+                "password": password,
+                "roles": roles,
+                "email": f"{login.split('.')[0]}.ged@exemple.test",
+            },
         )
         r.raise_for_status()
         users[login.split(".")[0]] = {"id": r.json()["id"], "login": login}
@@ -687,6 +710,7 @@ def main() -> int:
                 "admin": f"admin.{sfx}",
                 "poste": f"poste.{sfx}",
                 "alice": users["alice"]["login"],
+                "mfiles": {"address": coffre.address, "username": coffre.username, "password": coffre.password},
                 "chloe": users["chloe"]["login"],
                 "doc_admin": users["doc"]["login"],
                 "esi": users["esi"]["login"],

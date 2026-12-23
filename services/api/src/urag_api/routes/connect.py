@@ -78,7 +78,7 @@ MS_CONSENT = "https://login.microsoftonline.com/organizations/v2.0/adminconsent"
 GOOGLE_EXTRA = "openid email"
 
 SPACES = {"notion": "Notion", "microsoft365": "Microsoft 365", "google_drive": "Google Drive", "slack": "Slack",
-          "mfiles": "M-Files"}  # fmt: skip
+          "mfiles": "M-Files", "alfresco": "Alfresco"}  # fmt: skip
 
 
 def _setting_key(kind: str) -> str:
@@ -702,15 +702,29 @@ def _save(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, kind: str, fou
             created = False
         else:
             check_limit(conn, "sources")
-            space = conn.execute(
+            own = found.get("space")  # service sans droits par document : espace propre, ouvert à qui connecte
+            space, fresh = conn.execute(
                 text("""INSERT INTO spaces (org_id, name) VALUES (:o, :n)
-                        ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id"""),
-                {"o": org_id, "n": SPACES[kind]},
-            ).scalar_one()
+                        ON CONFLICT (org_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id, xmax = 0"""),
+                {"o": org_id, "n": own or SPACES[kind]},
+            ).one()
+            if own and fresh:
+                conn.execute(
+                    text("""INSERT INTO space_grants (org_id, space_id, principal_type, principal_id)
+                            VALUES (:o, :sp, 'user', :u)"""),
+                    {"o": org_id, "sp": space, "u": user_id},
+                )
             source_id = conn.execute(
                 text("""INSERT INTO sources (org_id, space_id, kind, name, config, inherit_space_access)
-                        VALUES (:o, :sp, CAST(:k AS source_kind), :n, CAST(:c AS jsonb), false) RETURNING id"""),
-                {"o": org_id, "sp": space, "k": kind, "n": found["name"], "c": json.dumps(config)},
+                        VALUES (:o, :sp, CAST(:k AS source_kind), :n, CAST(:c AS jsonb), :inh) RETURNING id"""),
+                {
+                    "o": org_id,
+                    "sp": space,
+                    "k": kind,
+                    "n": found["name"],
+                    "c": json.dumps(config),
+                    "inh": bool(own),
+                },  # fmt: skip
             ).scalar_one()
             created = True
         store_source_secret(conn, org_id, source_id, found["secrets"])

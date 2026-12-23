@@ -582,6 +582,15 @@ SELECT pg_temp.check((SELECT count(*) FROM dues_27) = 2, 'Nextcloud relu après 
 UPDATE sources SET status = 'error' WHERE name = 'Boîte du secrétariat';
 SELECT pg_temp.check((SELECT string_agg(name, ',') FROM dues_27) = 'Nuage de l''équipe', 'mot de passe refusé : plus aucun essai avant de nouveaux identifiants');
 
+INSERT INTO sources (org_id, space_id, name, kind, config, last_sync_at, last_full_sync_at) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001', 'GED Alfresco', 'alfresco',
+   '{"url": "https://ged.exemple.test/alfresco"}', now() - interval '20 minutes', now());
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind::text = 'alfresco') = 0, 'Alfresco : pas avant 30 minutes');
+UPDATE sources SET last_sync_at = now() - interval '31 minutes' WHERE kind::text = 'alfresco';
+SELECT pg_temp.check((SELECT count(*) FROM urag_sources_due() d JOIN sources s ON s.id = d.source_id
+    WHERE s.kind::text = 'alfresco') = 1, 'Alfresco relu après 30 minutes');
+
 -- §28 Pages partagées par un lien (ADR-0101)
 INSERT INTO shared_pages (org_id, user_id, title, remote_id, fingerprint, expires_at)
   SELECT u.org_id, u.id, 'Nos formations', 'AAAAAAAAAAAAAAAAAAAAAA', sha256('page'), now() + interval '30 days'

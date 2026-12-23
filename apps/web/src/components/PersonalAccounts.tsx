@@ -7,6 +7,7 @@ import { Link, useSearchParams } from "react-router";
 import { api, ApiError, del, post, put } from "../api";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
+import { useApproval, type ApprovalFlow } from "../approval";
 import { canComeBack, PERSONAL, useOneClick, useServices } from "../oneclick";
 import { ConnectorLogo } from "./Connectors";
 import { IconRefresh, IconTrash } from "./icons";
@@ -245,43 +246,20 @@ function MailForm({ initial, quick, onQuick, onDone }: { initial: string; quick:
 function NextcloudForm({ initial, onDone }: { initial: string; onDone: (text: string) => void }) {
   const [url, setUrl] = useState(initial.includes("@") ? initial.slice(initial.lastIndexOf("@") + 1) : initial);
   const [manual, setManual] = useState(false);
-  const [flow, setFlow] = useState<{ login_url: string; ticket: string } | null>(null);
+  const [flow, setFlow] = useState<ApprovalFlow | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
-  const done = useRef(onDone);
-  done.current = onDone;
 
   const start = useMutation({
-    mutationFn: () => post<{ login_url: string; ticket: string }>("/me/connections/nextcloud/start", { url: url.trim() }),
+    mutationFn: () => post<ApprovalFlow>("/me/connections/nextcloud/start", { url: url.trim() }),
     onMutate: () => setFailure(null),
     onSuccess: setFlow,
     onError: setFailure,
   });
-  // L'accord se donne dans la page Nextcloud : on demande toutes les deux secondes et demie s'il est là.
-  useEffect(() => {
-    if (!flow) return;
-    let stopped = false;
-    let timer = 0;
-    const ask = async () => {
-      try {
-        const r = await post<{ state: "waiting" | "connected" }>("/me/connections/nextcloud/wait", { ticket: flow.ticket });
-        if (stopped) return;
-        if (r.state === "connected") return done.current(c.cloud.done);
-      } catch (e) {
-        if (stopped) return;
-        // Coupure passagère (téléphone passé dans une autre application) : on continue d'attendre.
-        if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
-          setFailure(e);
-          return setFlow(null);
-        }
-      }
-      timer = window.setTimeout(ask, 2500);
-    };
-    timer = window.setTimeout(ask, 2500);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
-  }, [flow]);
+  // L'accord se donne dans la page Nextcloud ; cet écran avance tout seul.
+  useApproval("/me/connections/nextcloud/wait", flow, () => onDone(c.cloud.done), (e) => {
+    setFailure(e);
+    setFlow(null);
+  });
 
   const connect = useMutation({
     mutationFn: (f: FormData) =>

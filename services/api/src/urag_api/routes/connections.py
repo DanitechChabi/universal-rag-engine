@@ -141,12 +141,12 @@ def _open(state: AppState, user: CurrentUser) -> None:
             raise problem(403, "connections.disabled", "L'administrateur n'a pas ouvert les comptes personnels")
 
 
-def _slow_down(user: CurrentUser) -> None:
+def slow_down(user: CurrentUser, what: str = "", limit: int = 0) -> None:
     """Un essai de connexion part du serveur : sans limite, il servirait à deviner des mots de passe."""
-    now, key = time.monotonic(), str(user.user_id)
+    now, key = time.monotonic(), f"{what}:{user.user_id}"
     with _attempts_lock:
         recent = [t for t in _attempts.get(key, []) if now - t < WINDOW_S]
-        if len(recent) >= ATTEMPTS:
+        if len(recent) >= (limit or ATTEMPTS):
             raise problem(429, "connections.too_many", "Trop d'essais : réessayez dans quelques minutes")
         _attempts[key] = [*recent, now]
 
@@ -307,7 +307,7 @@ def mail_provider(address: str, user: CurrentUser = Depends(require(*CAN_ASK))):
 @router.post("/me/connections/mail", status_code=201)
 def connect_mail(body: MailIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     _open(state, user)
-    _slow_down(user)
+    slow_down(user)
     address = body.address.strip().lower()
     config: dict = {"address": address, "days": body.days, "newsletters": body.newsletters}
     if body.host and body.host.strip():
@@ -335,7 +335,7 @@ def start_nextcloud(
     from urag_connector_webdav import start_login
 
     _open(state, user)
-    _slow_down(user)
+    slow_down(user)
     try:
         flow = start_login(body.url, public_only=state.settings.mode != "desktop")
     except ConnectorError as e:
@@ -383,7 +383,7 @@ def connect_nextcloud(
 ):
     """Autre serveur WebDAV, ou Nextcloud avec un mot de passe d'application créé à la main."""
     _open(state, user)
-    _slow_down(user)
+    slow_down(user)
     return _nextcloud(state, user, body.url, body.login.strip(), body.password.strip(), body.folder, False)
 
 

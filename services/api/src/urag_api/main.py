@@ -17,6 +17,7 @@ from urag_core.config import get_settings
 
 from . import metrics, public_api
 from .routes import (
+    address,
     admin,
     agents,
     ai_admin,
@@ -180,6 +181,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
     for router in (
         auth.router,
         mail.router,
+        address.router,  # avant « connect » : « /sources/connect/alfresco » n'est pas un service générique
         connect.router,  # avant admin : « /sources/connect » ne doit pas passer pour un identifiant
         admin.router,
         chat.router,

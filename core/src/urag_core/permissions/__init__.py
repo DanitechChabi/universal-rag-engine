@@ -101,14 +101,19 @@ def late_check(conn: Connection, scope: AccessScope, document_ids: list[uuid.UUI
         if not cls.capabilities.late_check:
             allowed |= {d.id for d in docs}
             continue
-        principal = conn.execute(
-            text("""
+        # Une personne peut avoir deux comptes dans la source (le sien et celui de connexion) : chacun compte.
+        principals = (
+            conn.execute(
+                text("""
             SELECT ep.external_id FROM principal_links pl
             JOIN external_principals ep ON ep.id = pl.external_principal_id
             WHERE pl.user_id = :u AND pl.verified AND ep.source_id = :s AND ep.kind = 'user'"""),
-            {"u": scope.user_id, "s": source_id},
-        ).scalar()
-        if principal is None:
+                {"u": scope.user_id, "s": source_id},
+            )
+            .scalars()
+            .all()
+        )
+        if not principals:
             denied += len(docs)
             continue
         refs = {DocumentRef(d.external_id, d.source_version): d.id for d in docs}
@@ -117,7 +122,11 @@ def late_check(conn: Connection, scope: AccessScope, document_ids: list[uuid.UUI
 
             first = docs[0]
             with open_connector(conn, scope.org_id, source_id, first.kind, first.config, first.secret_id) as connector:
-                verdict = connector.check_access(ExternalPrincipalRef("user", principal), list(refs))
+                verdict: dict[DocumentRef, bool] = {}
+                for principal in principals:
+                    left = [r for r in refs if verdict.get(r) is not True]
+                    if left:
+                        verdict.update(connector.check_access(ExternalPrincipalRef("user", principal), left))
         except ConnectorError:
             denied += len(docs)  # source injoignable : rien n'est montré
             continue

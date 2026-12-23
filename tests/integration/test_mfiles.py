@@ -36,7 +36,7 @@ def test_mfiles_de_bout_en_bout(env, database):
     fake = FakeMFiles()
     try:
         suffix = uuid.uuid4().hex[:6]
-        alice_mail, bruno_mail = f"alice.{suffix}@afgc.test", f"bruno.{suffix}@afgc.test"
+        alice_mail, bruno_mail = f"alice.{suffix}@entreprise.test", f"bruno.{suffix}@entreprise.test"
         fake.users[10] = ("Alice Adjovi", "alice", alice_mail)
         fake.users[11] = ("Bruno Houngbo", "bruno", bruno_mail)
         contrat = fake.add_document("Contrat de caution Zinsou", "Le montant garanti M-Files est de 12 millions FCFA.",
@@ -57,14 +57,14 @@ def test_mfiles_de_bout_en_bout(env, database):
                            "config": {**config, "vault_guid": "coffre"}, "credentials": {"password": "p"}})  # fmt: skip
         assert bad.status_code == 422
         r = c.post("/api/v1/sources", headers=env["admin_a"],
-                   json={"kind": "mfiles", "name": "Archives AFGC", "space_id": space, "config": config,
+                   json={"kind": "mfiles", "name": "Archives générales", "space_id": space, "config": config,
                          "credentials": {"password": fake.password}})  # fmt: skip
         assert r.status_code == 201, r.text
         source = r.json()["id"]
         detail = c.get(f"/api/v1/sources/{source}", headers=env["admin_a"])
         assert detail.json()["credentials_configured"] is True and fake.password not in detail.text
         test = c.post(f"/api/v1/sources/{source}/test", headers=env["admin_a"]).json()
-        assert test["ok"] is True and "Archives AFGC" in test["message"]
+        assert test["ok"] is True and "Archives générales" in test["message"]
         with create_engine(database["admin_url"]).connect() as conn:
             stored = conn.execute(
                 text("SELECT ciphertext FROM secrets s JOIN sources src ON src.secret_id = s.id WHERE src.id = :s"),

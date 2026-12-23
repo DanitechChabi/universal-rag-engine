@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "universal-rag-engine",
     "urag-api",
+    "urag-connector-alfresco",
     "urag-connector-dropbox",
     "urag-connector-google-drive",
     "urag-connector-imap",
@@ -1718,6 +1719,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "urag-api" },
+    { name = "urag-connector-alfresco" },
     { name = "urag-connector-dropbox" },
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-imap" },
@@ -1747,6 +1749,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "urag-api", editable = "services/api" },
+    { name = "urag-connector-alfresco", editable = "connectors/alfresco" },
     { name = "urag-connector-dropbox", editable = "connectors/dropbox" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-imap", editable = "connectors/imap" },
@@ -1782,6 +1785,7 @@ dependencies = [
     { name = "prometheus-client" },
     { name = "python-docx" },
     { name = "reportlab" },
+    { name = "urag-connector-alfresco" },
     { name = "urag-connector-dropbox" },
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-imap" },
@@ -1802,6 +1806,7 @@ requires-dist = [
     { name = "prometheus-client", specifier = ">=0.21" },
     { name = "python-docx", specifier = ">=1.1" },
     { name = "reportlab", specifier = ">=4.2" },
+    { name = "urag-connector-alfresco", editable = "connectors/alfresco" },
     { name = "urag-connector-dropbox", editable = "connectors/dropbox" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-imap", editable = "connectors/imap" },
@@ -1814,6 +1819,21 @@ requires-dist = [
     { name = "urag-connector-webdav", editable = "connectors/webdav" },
     { name = "urag-core", editable = "core" },
     { name = "uvicorn", specifier = ">=0.32" },
+]
+
+[[package]]
+name = "urag-connector-alfresco"
+version = "0.1.0"
+source = { editable = "connectors/alfresco" }
+dependencies = [
+    { name = "httpx" },
+    { name = "urag-connectors-base" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "urag-connectors-base", editable = "connectors/base" },
 ]
 
 [[package]]
@@ -2070,6 +2090,7 @@ name = "urag-worker"
 version = "0.1.0"
 source = { editable = "services/worker" }
 dependencies = [
+    { name = "urag-connector-alfresco" },
     { name = "urag-connector-dropbox" },
     { name = "urag-connector-google-drive" },
     { name = "urag-connector-imap" },
@@ -2085,6 +2106,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "urag-connector-alfresco", editable = "connectors/alfresco" },
     { name = "urag-connector-dropbox", editable = "connectors/dropbox" },
     { name = "urag-connector-google-drive", editable = "connectors/google_drive" },
     { name = "urag-connector-imap", editable = "connectors/imap" },

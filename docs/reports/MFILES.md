@@ -61,3 +61,10 @@ Date : 20 décembre 2026. Branche : `claude/connecteur-m-files` (partie de `clau
 
 Essai sur un coffre de test (M-Files Cloud d'évaluation ou coffre d'un client), puis
 `tests/integration/test_mfiles.py` et Playwright dans la session Claude Code de Daniel.
+
+## Complément du 23 décembre 2026 (ADR-0113)
+
+- L'adresse suffit : version lue sans compte (`QueryVersion`), vérifiée sur un serveur M-Files Cloud public (27.1, 0,9 s).
+- Le coffre n'est plus à taper : session sur le serveur, puis `GetVaults`.
+- Lecture et droits : toujours essayés contre un faux serveur seulement. **Un vrai coffre reste nécessaire** avant de déclarer le
+  connecteur opérationnel.

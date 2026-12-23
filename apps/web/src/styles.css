@@ -1092,7 +1092,7 @@ dialog.permission h2 { margin-top: 0; }
 .ix-card:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .ix-body { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .ix-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.ix-title { font-size: 13px; font-weight: 640; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-title { font-size: 13px; font-weight: 640; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ix-count { margin-left: auto; font-size: 12px; color: var(--sb-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ix-file { font-size: 12px; color: var(--sb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ix-bar { position: relative; height: 3px; border-radius: 3px; background: var(--sb-line); overflow: hidden; margin-top: 2px; }
@@ -1180,7 +1180,7 @@ dialog.permission h2 { margin-top: 0; }
   background: var(--sb-hover); border: 1px solid var(--sb-line); color: var(--sb-text); font-size: 13px;
   line-height: 1.45; white-space: normal; animation: desk-in .24s var(--ease) both;
 }
-.desk-note strong { color: #fff; font-weight: 650; }
+.desk-note strong { color: var(--text); font-weight: 650; }
 .desk-note a { color: var(--gold); font-weight: 600; text-decoration: none; }
 .desk-note a:hover { text-decoration: underline; }
 @keyframes desk-in { from { opacity: 0; transform: translateY(-4px); } }
@@ -1202,19 +1202,19 @@ dialog.permission h2 { margin-top: 0; }
 .install-banner {
   position: absolute; z-index: 30; top: 10px; left: 10px; right: 10px; margin: 0 auto; max-width: 560px;
   display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 14px;
-  background: var(--sidebar-bg); color: #f4f4f5; border-radius: 16px;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 22%), 0 0 0 1px rgb(255 255 255 / 6%);
+  background: var(--surface); color: var(--text); border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 14%), 0 0 0 1px var(--border-strong);
   animation: install-in .42s var(--ease) .6s both;
 }
-.install-ico { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: rgb(255 255 255 / 8%); color: var(--gold); }
+.install-ico { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--surface-2); color: var(--text); }
 .install-ico svg { width: 19px; height: 19px; }
-.install-text { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.4; color: #c8c9cf; }
-.install-text strong { color: #fff; font-size: 14px; font-weight: 650; }
-.install-share { display: inline-grid; place-items: center; vertical-align: -3px; color: #fff; }
+.install-text { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.install-text strong { color: var(--text); font-size: 14px; font-weight: 650; }
+.install-share { display: inline-grid; place-items: center; vertical-align: -3px; color: var(--text); }
 .install-share svg { width: 15px; height: 15px; }
-.install-banner .btn { flex: none; background: #f4f4f5; color: #131313; border-color: transparent; }
-.install-banner .icon-btn { flex: none; color: #8f9099; }
-.install-banner .icon-btn:hover { color: #fff; background: rgb(255 255 255 / 8%); }
+.install-banner .btn { flex: none; background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.install-banner .icon-btn { flex: none; color: var(--text-3); }
+.install-banner .icon-btn:hover { color: var(--text); background: var(--surface-2); }
 @keyframes install-in { from { opacity: 0; transform: translateY(-14px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .install-banner { animation: none; } }
 
@@ -3930,3 +3930,48 @@ dialog.agent-editor.photo-picker { width: min(860px, 100vw); }
   .site-form .input, .photo-picker .input, .site-text .input { font-size: 16px; } /* iOS n'agrandit pas la page */
 }
 @media (prefers-reduced-motion: reduce) { .site-invite, .site-fields, .site-bar { animation: none; } .site-card img { transition: none; } .site-card:hover img { transform: none; } }
+
+/* ---------- Une adresse pour tout relier (ADR-0113) ---------- */
+.address-card { display: grid; gap: 16px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); scroll-margin: 90px; }
+.address-card .alert, .address-card p { margin: 0; }
+.address-ask { display: grid; gap: 10px; }
+.address-title { font-size: 1.06rem; font-weight: 650; }
+.address-line { display: flex; gap: 10px; }
+.address-line .input { flex: 1 1 auto; min-width: 0; min-height: 46px; font-size: 1rem; }
+.address-line .btn { flex: none; min-height: 46px; min-width: 128px; justify-content: center; }
+.address-found { display: grid; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border); animation: settings-in .28s var(--ease) both; }
+.address-product { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.address-product > div { min-width: 0; }
+.address-where { overflow-wrap: anywhere; }
+.address-form { display: grid; gap: 14px; justify-items: start; max-width: 640px; }
+.address-form > .alert, .address-form > .address-fields, .address-form > details { width: 100%; }
+.address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.address-sso { display: grid; gap: 10px; justify-items: start; }
+.address-clear { padding-left: 12px; border-left: 2px solid var(--border-strong); color: var(--text-2); }
+.address-vaults { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; animation: settings-in .28s var(--ease) both; }
+.address-vaults legend { padding: 0; margin-bottom: 8px; font-size: .94rem; font-weight: 600; }
+.people-card { display: grid; gap: 14px; justify-items: start; padding: 18px 20px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+.people-head { display: flex; align-items: flex-start; gap: 12px; }
+.people-head h2 { margin: 0 0 2px; font-size: 1.02rem; }
+.people-head p { margin: 0; }
+.people-list { list-style: none; width: 100%; max-height: 292px; margin: 0; padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.people-list li + li { border-top: 1px solid var(--border); }
+.people-list label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; cursor: pointer; }
+.people-list label:hover { background: var(--surface-2); }
+.people-who { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.people-who strong { font-weight: 600; }
+.people-account { flex: none; max-width: 45%; color: var(--text-2); text-align: right; overflow-wrap: anywhere; }
+.sources-page.has-sources > .address-card { order: -3; }
+.sources-page.has-sources > .people-card { order: -1; }
+@media (max-width: 640px) {
+  .address-card { padding: 16px; }
+  .address-line { flex-direction: column; }
+  .address-line .btn, .address-form > .btn, .address-sso, .address-sso .btn { width: 100%; justify-content: center; }
+  .address-fields { grid-template-columns: 1fr; }
+  .people-card { padding: 16px; }
+  .people-card > .btn { width: 100%; justify-content: center; }
+  .people-list label { flex-wrap: wrap; gap: 2px 12px; }
+  .people-who { flex-basis: calc(100% - 40px); }
+  .people-account { max-width: none; margin-left: 32px; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { .address-found, .address-vaults { animation: none; } }

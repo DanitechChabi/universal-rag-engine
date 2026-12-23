@@ -19,6 +19,7 @@ dependencies = [
     "urag-connector-messagerie",
     "urag-connector-dropbox",
     "urag-connector-webdav",
+    "urag-connector-alfresco",
     "urag-connector-local-files",
 ]
 

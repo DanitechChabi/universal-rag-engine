@@ -34,6 +34,7 @@ export function SharedAccountForm({
   kind,
   sourceId,
   detail,
+  start,
   spaces,
   onDone,
   onCancel,
@@ -41,6 +42,7 @@ export function SharedAccountForm({
   kind: "imap" | "webdav";
   sourceId: string | null;
   detail?: SharedDetail;
+  start?: string;
   spaces: { id: string; name: string }[];
   onDone: (message: string) => void;
   onCancel: () => void;
@@ -105,7 +107,7 @@ export function SharedAccountForm({
       {mail ? (
         <div className="field">
           <label htmlFor="sa-address">{s.mailAddress}</label>
-          <input className="input" id="sa-address" name="address" type="email" required maxLength={320} autoComplete="off" placeholder="contact@exemple.com" defaultValue={conf.address} />
+          <input className="input" id="sa-address" name="address" type="email" required maxLength={320} autoComplete="off" placeholder="contact@exemple.com" defaultValue={conf.address ?? start} />
         </div>
       ) : (
         <>

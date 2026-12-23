@@ -92,7 +92,9 @@ def test_configuration_fermee_par_defaut(fake):
 
 def test_adresses_et_identifiants():
     assert parse_address("archives.entreprise.bj") == "archives.entreprise.bj:7766"  # sur site
-    assert parse_address("afgc.cloudvault.m-files.com") == "afgc.cloudvault.m-files.com:443"  # M-Files Cloud
+    assert (
+        parse_address("entreprise.cloudvault.m-files.com") == "entreprise.cloudvault.m-files.com:443"
+    )  # M-Files Cloud
     assert parse_address("https://10.0.0.5:7767/") == "10.0.0.5:7767"
     with pytest.raises(UnsupportedError):
         parse_address("serveur:99999")
@@ -108,7 +110,7 @@ def test_connexion_et_diagnostic(fake):
     with connector(fake) as c:
         report = c.test_connection()
     assert report.ok
-    assert "Archives AFGC" in report.message and "26.11.16500.0" in report.message
+    assert "Archives générales" in report.message and "26.11.16500.0" in report.message
     assert report.details["voit_tout_le_coffre"] and report.details["adresses_lisibles"]
     assert report.details["classes"] == 3
 
@@ -175,7 +177,7 @@ def test_un_document_par_fichier_et_metadonnees(fake):
     first = docs[0]
     assert first.title == "Dossier client Zinsou · Contrat" and first.filename == "Contrat.txt"
     assert first.doc_class == "Contrat" and first.author == "Alice Adjovi"
-    assert first.location == "M-Files · Archives AFGC · Contrat"
+    assert first.location == "M-Files · Archives générales · Contrat"
     assert first.metadata["Classe"] == "Contrat"
     assert first.source_metadata["objectId"] == obj.id and first.content_hash
 
@@ -441,3 +443,57 @@ def test_un_clic_exige_tls(fake):
     with pytest.raises(UnsupportedError):
         mf.oauth_config({"plugin_name": "p", "client_id": "c", "authorization_endpoint": "https://a",
                          "token_endpoint": "http://t"})  # fmt: skip
+
+
+# ------------------------------------------------------------------ par la seule adresse (ADR-0113)
+
+
+def test_adresse_collee(monkeypatch):
+    import urag_connector_mfiles as mf
+    from urag_connectors_base import AccessDeniedError, net
+
+    def at(ip):
+        monkeypatch.setattr(net, "RESOLVE", lambda *a, **k: [(2, 1, 6, "", (ip, 0))])
+
+    at("8.8.8.8")
+    cloud = f"https://entreprise.cloudvault.m-files.com/Default.aspx#{VAULT}/views/_all"
+    assert mf.endpoints(cloud) == [("entreprise.cloudvault.m-files.com:443", True)]
+    assert mf.vault_in(cloud) == VAULT == mf.vault_in("m-files://show/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0-12")
+    assert mf.endpoints("mfiles.entreprise.bj") == [
+        ("mfiles.entreprise.bj:7766", True),
+        ("mfiles.entreprise.bj:443", True),
+    ]
+    at("10.0.0.7")  # réseau interne : le serveur d'origine parle en clair, essayé en dernier
+    assert mf.endpoints("srv-ged") == [("srv-ged:7766", True), ("srv-ged:443", True), ("srv-ged:7766", False)]
+    at("169.254.169.254")
+    with pytest.raises(AccessDeniedError):
+        mf.endpoints("metadonnees")
+    for wrong in ("m-files://show/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d/0-12", "", "deux mots", "hote:99999"):
+        with pytest.raises(UnsupportedError):
+            mf.endpoints(wrong)
+
+
+def test_reconnu_puis_coffres_du_compte(fake):
+    """Sans fabrique de test : vrai canal gRPC, chiffré essayé d'abord, puis le clair du réseau interne."""
+    import urag_connector_mfiles as mf
+
+    found = mf.recognize(fake.address)
+    assert found == {"address": fake.address, "tls": False, "version": "26.11.16500.0", "vault": "", "sso": False}
+    assert fake.logins == 0
+    other = "{11111111-2222-4333-8444-555555555555}"
+    fake.vaults[other] = "Archives 2010"
+    vaults = mf.list_vaults(fake.address, False, fake.username, fake.password)
+    assert vaults == [{"guid": VAULT, "name": "Archives générales"}, {"guid": other, "name": "Archives 2010"}]
+    assert fake.logins == 1 and not fake.sessions  # session du serveur refermée : licence rendue
+    with pytest.raises(AuthenticationError, match="identifiants"):
+        mf.list_vaults(fake.address, False, fake.username, "faux")
+    assert fake.logins == 2  # une seule tentative par essai
+    assert mf.list_vaults(fake.address, False, f"{fake.domain}\\{fake.username}", fake.password) == vaults
+    with connector(fake) as c:
+        assert c.account_id() == "20"
+
+
+def test_autre_serveur_non_reconnu():
+    import urag_connector_mfiles as mf
+
+    assert mf.recognize("127.0.0.1:1") is None

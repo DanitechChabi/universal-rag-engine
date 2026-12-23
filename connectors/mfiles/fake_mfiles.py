@@ -37,11 +37,14 @@ from mfiles import (
     IRPCUsersAdmin_pb2_grpc,
     IRPCVault_pb2,
     IRPCVault_pb2_grpc,
+    IRPCVaults_pb2,
+    IRPCVaults_pb2_grpc,
     enums_pb2,
     structs_pb2,
 )
 
 VAULT = "{0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D}"
+SERVER_LEVEL = "{00000000-0000-0000-0000-000000000000}"  # session sur le serveur, sans coffre
 SESSION_KEY = "mfiles-session-id-bin"
 E_AUTHENTICATION_FAILED = 0x8004001A
 E_NOT_FOUND = 0x8004000B
@@ -166,6 +169,7 @@ class FakeMFiles:
         self.calls: list[str] = []
         self.idp = FakeIdP()
         self.oauth_enabled = True
+        self.vaults = {VAULT: "Archives générales"}
         self._next_id = 100
         self._next_file = 500
         self._next_download = 1
@@ -173,6 +177,7 @@ class FakeMFiles:
         IRPCLogin_pb2_grpc.add_IRPCLoginServicer_to_server(_Login(self), self.server)
         IRPCQueryVersion_pb2_grpc.add_IRPCQueryVersionServicer_to_server(_QueryVersion(self), self.server)
         IRPCVault_pb2_grpc.add_IRPCVaultServicer_to_server(_Vault(self), self.server)
+        IRPCVaults_pb2_grpc.add_IRPCVaultsServicer_to_server(_Vaults(self), self.server)
         IRPCUsersAdmin_pb2_grpc.add_IRPCUsersAdminServicer_to_server(_UsersAdmin(self), self.server)
         IRPCLoginsAdmin_pb2_grpc.add_IRPCLoginsAdminServicer_to_server(_LoginsAdmin(self), self.server)
         IRPCPropertyDefs_pb2_grpc.add_IRPCPropertyDefsServicer_to_server(_PropertyDefs(self), self.server)
@@ -325,7 +330,7 @@ class _Login(IRPCLogin_pb2_grpc.IRPCLoginServicer):
     def LogIn(self, request, context):  # noqa: N802 - nom de la méthode gRPC
         f = self.f
         f.logins += 1
-        if request.login_data.vault_guid != VAULT:
+        if request.login_data.vault_guid != SERVER_LEVEL and request.login_data.vault_guid not in f.vaults:
             f.fail(context, E_UNKNOWN_VAULT, "The vault was not found.")
         if request.authentication_data.type == enums_pb2.AUTH_DATA_TYPE_PLUGIN:
             plugin = request.authentication_data.data.plugin
@@ -418,13 +423,27 @@ class _Vault(IRPCVault_pb2_grpc.IRPCVaultServicer):
 
     def GetVault(self, request, context):  # noqa: N802
         self.f.check(context, "GetVault")
-        return IRPCVault_pb2.GetVaultResponse(vault=structs_pb2.VaultBasic(guid=VAULT, display_name="Archives AFGC"))
+        return IRPCVault_pb2.GetVaultResponse(
+            vault=structs_pb2.VaultBasic(guid=VAULT, display_name=self.f.vaults[VAULT])
+        )
 
     def GetUsersAndUserContainers(self, request, context):  # noqa: N802
         self.f.check(context, "GetUsersAndUserContainers")
         return IRPCVault_pb2.GetUsersAndUserContainersResponse(
             users=[structs_pb2.KeyNamePair(key=k, name=v[0]) for k, v in self.f.users.items()],
             groups=[structs_pb2.UserGroupBasic(id=k, name=n, members=m) for k, (n, m) in self.f.groups.items()],
+        )
+
+
+class _Vaults(IRPCVaults_pb2_grpc.IRPCVaultsServicer):
+    def __init__(self, fake: FakeMFiles) -> None:
+        self.f = fake
+
+    def GetVaults(self, request, context):  # noqa: N802 - coffres ouverts au compte connecté
+        self.f.check(context, "GetVaults")
+        return IRPCVaults_pb2.GetVaultsResponse(
+            vaults=[structs_pb2.VaultBasic(guid=g, display_name=n) for g, n in self.f.vaults.items()],
+            online_states=[True] * len(self.f.vaults),
         )
 
 

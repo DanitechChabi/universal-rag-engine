@@ -61,6 +61,10 @@ class FakeNextcloud:
         self.requests.append((request.method, path))
         if request.url.host != self.host:
             raise httpx.ConnectError("hôte inconnu", request=request)
+        if self.nextcloud and path == "/status.php":
+            return httpx.Response(200, json={"installed": True, "maintenance": False, "needsDbUpgrade": False,
+                                             "version": "31.0.2.1", "versionstring": "31.0.2", "edition": "",
+                                             "productname": "Nextcloud", "extendedSupport": False})  # fmt: skip
         if self.nextcloud and path == "/index.php/login/v2":
             base = f"https://{self.host}"
             return httpx.Response(200, json={

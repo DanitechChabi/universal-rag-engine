@@ -58,6 +58,12 @@ d'indexation des documents (écran Documents), pas leur contenu.
   (permission dépendant de métadonnées non résolue, refus explicite, objet
   inaccessible au compte technique), le document passe en `acl_status =
   'uncertain'` : **aucune clé, invisible**, et apparaît dans le rapport d'erreurs.
+- **Alfresco** (ADR-0113) : rôles de chaque document traduits en clés `xu:` / `xg:` ; un refus l'emporte, un rôle inconnu n'ouvre rien ;
+  relu dans Alfresco à chaque question. Mesuré compte par compte sur deux vraies versions : aucun écart.
+- **Relier par une adresse** (ADR-0113) : réservé aux administrateurs documentaires, essais limités, adresses de métadonnées refusées ; un
+  mot de passe ne part en clair que vers le réseau interne. La personne qui relie obtient l'identité du compte dont elle a prouvé le mot
+  de passe, jamais une identité déjà confirmée pour une autre. Les autres correspondances restent sans effet jusqu'à la confirmation
+  d'un administrateur : dans une GED, chacun peut souvent changer sa propre adresse.
 - Les refus explicites (deny) de la source sont résolus à l'indexation : si un
   refus ne peut pas être représenté par des clés positives, le document est
   marqué incertain.

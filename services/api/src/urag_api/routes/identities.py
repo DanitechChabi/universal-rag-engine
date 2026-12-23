@@ -136,6 +136,39 @@ def confirm(
         )
 
 
+class ConfirmIn(BaseModel):
+    identities: list[uuid.UUID] = Field(min_length=1, max_length=5000)
+
+
+@router.post("/sources/{source_id}/principal-links/confirm")
+def confirm_together(
+    source_id: uuid.UUID,
+    body: ConfirmIn,
+    user: CurrentUser = Depends(require(*ORG_ADMIN)),
+    state: AppState = Depends(get_state),
+):
+    """Confirme d'un geste les correspondances que l'administrateur a sous les yeux (ADR-0113). La liste vient de
+    l'écran : une proposition apparue entre-temps, donc jamais lue, n'est pas confirmée."""
+    with state.db.org(user.org_id) as conn:
+        done = conn.execute(
+            text("""UPDATE principal_links pl SET verified = true FROM external_principals ep, sources s
+                    WHERE ep.id = pl.external_principal_id AND s.id = ep.source_id AND ep.source_id = :s
+                      AND NOT pl.verified AND pl.external_principal_id = ANY(CAST(:ids AS uuid[]))
+                      AND coalesce(s.config->>'mode', '') <> 'personal'"""),
+            {"s": source_id, "ids": [str(i) for i in body.identities]},
+        ).rowcount
+        record(
+            conn,
+            user.org_id,
+            "identity.confirm_together",
+            actor=user.user_id,
+            target_type="source",
+            target_id=str(source_id),
+            details={"links": done, "asked": len(body.identities)},
+        )
+    return {"confirmed": done}
+
+
 @router.delete("/principal-links/{external_principal_id}", status_code=204)
 def unlink(
     external_principal_id: uuid.UUID,

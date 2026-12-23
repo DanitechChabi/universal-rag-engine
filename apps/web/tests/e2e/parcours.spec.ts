@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; poste: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; smtp_port: number; outbox: string };
+type Info = { password: string; admin: string; poste: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; mfiles: { address: string; username: string; password: string }; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "poste" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -312,9 +312,10 @@ test("thème Encre et or : ruban vivant, pause retenue, heure dorée, mouvement 
   await expect(ribbon).toHaveAttribute("aria-hidden", "true"); // décoratif : le catalogue porte les actions
   // Vivant : le dossier relié montre l'état réel de ses sources ; la feuille de route est « Prévu », jamais disponible.
   await expect(ribbon.locator(".ribbon-chip.is-on, .ribbon-chip.is-fresh").filter({ hasText: "Dossier de documents" }).first()).toBeVisible();
-  await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Alfresco" }).first()).toContainText("Prévu");
+  await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "SFTP" }).first()).toContainText("Prévu");
   await expect(ribbon.locator(".ribbon-chip.is-planned").filter({ hasText: "Disponible" })).toHaveCount(0);
   const track = ribbon.locator(".ribbon-track").first();
+  await ribbon.scrollIntoViewIfNeeded(); // immobile hors de l'écran ; les cartes du dessus peuvent le pousser plus bas
   await expect.poll(() => track.evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
   // Pause au clavier, retenue d'une visite à l'autre.
   const toggle = page.getByRole("button", { name: "Mettre le défilement en pause" });
@@ -2610,6 +2611,101 @@ test("mes comptes : boîte mail, Nextcloud en un geste, retrait (ADR-0092)", asy
   await alice.getByRole("alertdialog").getByRole("button", { name: "Retirer", exact: true }).click();
   await expect(alice.getByText("alice@exemple.test n'est plus relié à Ragoria.")).toBeVisible();
   await context.close();
+});
+
+test("une adresse suffit : Alfresco reconnu, relié, collègues confirmés ensemble (ADR-0113)", async ({ page, browser }) => {
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  // La carte du catalogue mène au champ ; l'adresse se colle telle qu'elle est dans le navigateur.
+  await page.getByRole("button", { name: "Connecter Alfresco par son adresse" }).click();
+  const box = page.getByRole("region", { name: "Relier un logiciel par son adresse" });
+  const address = page.getByLabel("Collez l'adresse où vous ouvrez Alfresco");
+  await expect(address).toBeFocused();
+  await address.fill("https://ged.exemple.test/share/page/user/amensah/dashboard");
+  await page.keyboard.press("Enter");
+  await expect(box.getByText("Alfresco 26.3.0 Community reconnu")).toBeVisible();
+  await expect(box.getByText("https://ged.exemple.test/alfresco")).toBeVisible();
+  const form = box.getByRole("form", { name: "Relier Alfresco" });
+  await expect(form.getByLabel("Nom d'utilisateur")).toBeFocused();
+  await form.getByLabel("Nom d'utilisateur").fill("admin");
+  await form.getByLabel("Mot de passe").fill("mauvais");
+  await form.getByRole("button", { name: "Relier Alfresco" }).click();
+  await expect(form.getByRole("alert")).toContainText("mot de passe refusé");
+  await form.getByLabel("Mot de passe").fill("mdp-admin");
+  await form.getByRole("button", { name: "Relier Alfresco" }).click();
+  await expect(page.getByText(/Alfresco · ged\.exemple\.test est relié\./)).toBeInViewport();
+  const row = page.getByRole("row", { name: /Alfresco · ged\.exemple\.test/ });
+  await expect(row.getByRole("cell").nth(2)).toHaveText("2", { timeout: 30_000 });
+
+  // Reconnues par leur adresse, lues par l'administrateur, confirmées d'un geste.
+  const people = page.getByRole("region", { name: "2 personnes reconnues dans Alfresco · ged.exemple.test" });
+  await expect(people.getByRole("checkbox", { name: /Alice Mensah alice\.ged@exemple\.test compte Ragoria/ })).toBeChecked();
+  await people.getByRole("button", { name: "Confirmer ces 2 personnes" }).click();
+  await expect(page.getByText("2 personnes confirmées : chacune voit maintenant ses documents.")).toBeVisible();
+  await expect(people).toHaveCount(0);
+
+  for (const [who, sees] of [["alice", true], ["chloe", false]] as const) {
+    const context = await browser.newContext({ locale: "fr-FR" });
+    const tab = await context.newPage();
+    await login(tab, who);
+    await tab.getByLabel("Posez votre question…").fill("De combien est la prime de garde par nuit ?");
+    await tab.keyboard.press("Enter");
+    const answer = tab.locator(".msg-answer").last();
+    await expect(answer).toBeVisible({ timeout: 30_000 });
+    if (sees) await expect(answer).toContainText("18 500", { timeout: 30_000 });
+    else await expect(tab.locator("main")).not.toContainText("18 500");
+    await context.close();
+  }
+
+  // Modifier : le compte et le dossier, jamais le mot de passe enregistré.
+  await row.getByRole("button", { name: /Alfresco/ }).last().click();
+  await page.getByRole("menuitem", { name: "Modifier" }).click();
+  const edit = page.getByRole("form", { name: /Alfresco/ });
+  await expect(edit.getByLabel("Nom d'utilisateur")).toHaveValue("admin");
+  await expect(edit.getByLabel("Mot de passe")).toHaveValue("");
+  await edit.getByRole("button", { name: "Annuler" }).click();
+});
+
+test("une adresse suffit : M-Files, Nextcloud d'équipe, services en ligne, mail, dossier, adresse inconnue (ADR-0113)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  const ask = async (value: string) => {
+    await page.getByLabel(/^Collez l'adresse/).fill(value);
+    await page.getByRole("button", { name: "Reconnaître" }).click();
+  };
+  const box = page.locator(".address-card");
+  // M-Files : aucun identifiant de coffre à trouver, il se choisit par son nom.
+  const mf = info().mfiles;
+  await ask(mf.address);
+  await expect(box.getByText(/^M-Files 26\..* reconnu$/)).toBeVisible();
+  await expect(box.getByText(/n'est pas chiffrée/)).toBeVisible();
+  await box.getByLabel("Nom d'utilisateur").fill(mf.username);
+  await box.getByLabel("Mot de passe").fill(mf.password);
+  await box.getByRole("button", { name: "Relier M-Files" }).click();
+  await expect(box.getByRole("group", { name: "Ce compte ouvre plusieurs coffres. Lequel relier ?" })).toBeVisible();
+  await box.getByRole("button", { name: "Archives générales" }).click();
+  await expect(page.getByText(/M-Files · Archives générales est relié\./)).toBeVisible();
+
+  // Nextcloud : la demande est prête dès que l'adresse est reconnue ; un bouton, aucun mot de passe.
+  await ask("cloud.exemple.test/index.php/apps/files");
+  await expect(box.getByText("Nextcloud 31.0.2 reconnu")).toBeVisible();
+  await expect(box.getByRole("link", { name: "Ouvrir Nextcloud et donner mon accord" })).toHaveAttribute("href", "https://cloud.exemple.test/login/v2/flow/abc");
+  await expect(page.getByText(/Nextcloud · cloud\.exemple\.test est relié\./)).toBeVisible({ timeout: 30_000 });
+
+  await ask("https://entreprise.sharepoint.com/sites/rh");
+  await expect(box.getByText("SharePoint / OneDrive reconnu")).toBeVisible();
+  await ask("https://www.dropbox.com/home");
+  await expect(box.getByRole("link", { name: "Ouvrir « Mes comptes »" })).toBeVisible();
+  await ask("secretariat@entreprise.test");
+  await box.getByRole("button", { name: "Boîte de l'équipe" }).click();
+  await expect(page.getByLabel("Adresse de la boîte")).toHaveValue("secretariat@entreprise.test");
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await ask("\\\\serveur\\commun\\Contrats");
+  await box.getByRole("button", { name: "Ouvrir le formulaire" }).click();
+  await expect(page.locator("#sf-roots")).toHaveValue("\\\\serveur\\commun\\Contrats");
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await ask("http://127.0.0.1:9/share");
+  await expect(box.getByText(/appartient à un réseau interne/)).toBeVisible();
 });
 
 /** Page d'accord du fournisseur : le relais de l'essai rend un billet, ou un refus, à l'adresse de retour demandée. */

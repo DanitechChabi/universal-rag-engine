@@ -58,7 +58,7 @@ from urag_connectors_base import (
     TransientError,
     UnsupportedError,
 )
-from urag_connectors_base.net import resolve
+from urag_connectors_base.net import inside, resolve
 
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Nextcloud (httpx.MockTransport)
 USER_AGENT = "Ragoria"  # nom montré par Nextcloud dans « Appareils et sessions »
@@ -114,6 +114,30 @@ def clean_url(value: str, *, public_only: bool) -> str:
     return f"{parts.scheme}://{parts.netloc}{path}".rstrip("/")
 
 
+def recognize(value: str) -> dict[str, str] | None:
+    """Nextcloud ou ownCloud à cette adresse ? Sans compte : ``/status.php``, page d'état publique du serveur."""
+    raw = value.strip()
+    given = [raw] if "://" in raw else [f"https://{raw}", f"http://{raw}"]
+    for address in given:
+        base = clean_url(address, public_only=False)
+        parts = urlsplit(base)
+        try:
+            if TRANSPORT is None:
+                local = inside(parts.hostname or "", parts.port or (443 if parts.scheme == "https" else 80))
+                if parts.scheme == "http" and not local:
+                    continue  # mot de passe en clair sur Internet : jamais
+            with make_client(False) as client:
+                client.timeout = httpx.Timeout(8, connect=4)
+                r = client.get(f"{base}/status.php")
+                state = json.loads(r.content[:20_000]) if r.status_code == 200 else {}
+        except (httpx.HTTPError, ConnectorError, ValueError):
+            continue
+        if isinstance(state, dict) and state.get("installed") and state.get("versionstring"):
+            product = str(state.get("productname") or "Nextcloud")
+            return {"url": base, "product": product, "version": str(state["versionstring"])}
+    return None
+
+
 @dataclass
 class _File:
     path: str  # chemin relatif au dossier racine, sans barre initiale
@@ -164,9 +188,7 @@ class WebdavConnector(BaseConnector):
         parts = urlsplit(self.url)
         if TRANSPORT is not None:
             return
-        try:
-            resolve(parts.hostname or "", parts.port or 80, public_only=True)
-        except AccessDeniedError:
+        if inside(parts.hostname or "", parts.port or 80):
             return  # adresse interne : accepté
         raise UnsupportedError("l'adresse doit commencer par https:// : le mot de passe doit voyager chiffré")
 
@@ -475,4 +497,4 @@ def _http_date(value: str | None) -> Any:
         return None
 
 
-__all__ = ["WebdavConnector", "clean_url", "poll_login", "revoke_password", "start_login"]
+__all__ = ["WebdavConnector", "clean_url", "poll_login", "recognize", "revoke_password", "start_login"]

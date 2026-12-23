@@ -10,6 +10,8 @@ import { t } from "../i18n";
 import { RightsXray } from "../components/RightsXray";
 import { MyFolders } from "../components/MyFolders";
 import { CATALOG, ConnectorCard, ConnectorRibbon, FreshLogo, ribbonLive } from "../components/Connectors";
+import { AddressConnect, BY_ADDRESS, type AddressHandle } from "../components/AddressConnect";
+import { KnownPeople } from "../components/KnownPeople";
 import { SourceForm, type SourceKind } from "./SourceForm";
 import { ORG_ADMIN, useAuth } from "../auth";
 import { isAndroidApp } from "../android";
@@ -27,6 +29,8 @@ type Source = {
   waiting: string | null;
   documents: number;
   errors: number;
+  /** Personnes reconnues par leur adresse, en attente d'un administrateur (ADR-0113). */
+  to_confirm?: number;
 };
 
 const s = t.sources;
@@ -89,6 +93,12 @@ export function Sources() {
     shownForm.current = form;
     page.current?.scrollIntoView({ block: "start" });
   }, [form]);
+  const [start, setStart] = useState<string | undefined>(); // adresse déjà collée, reprise par le formulaire
+  const address = useRef<AddressHandle>(null);
+  function openForm(kind: string, value?: string) {
+    setStart(value);
+    setForm(CATALOG.find((e) => e.kind === kind)?.form ?? null);
+  }
   const [xray, setXray] = useState<Source | null>(null); // radiographie des droits ouverte (ADR-0067)
   // « /connecteurs?ajouter=notion » (depuis Paramètres) : ouvre directement le formulaire de ce connecteur.
   const [params, setParams] = useSearchParams();
@@ -123,7 +133,8 @@ export function Sources() {
   useEffect(() => {
     const entry = CATALOG.find((e) => e.kind === wanted && e.form);
     if (entry) {
-      setForm(entry.form);
+      if (BY_ADDRESS.has(entry.kind)) address.current?.ask(entry.kind);
+      else setForm(entry.form);
       setParams({}, { replace: true });
     }
   }, [wanted, setParams]);
@@ -170,6 +181,24 @@ export function Sources() {
   return (
     <div ref={page} className={`page sources-page${hasSources ? " has-sources" : ""}`}>
       <PageHead title={s.title} intro={s.intro} />
+      {form === null && (
+        <AddressConnect
+          ref={address}
+          linkFor={(kind) => (linkable.has(kind) ? `${API}/sources/connect/${kind}` : relayed(kind) ? "" : null)}
+          onLink={(kind) => void quick.start(relayed(kind)!)}
+          onForm={openForm}
+          onConnected={(text) => {
+            setBack(null);
+            setNotice({ tone: "ok", text });
+            void refresh();
+          }}
+        />
+      )}
+      {form === null &&
+        can(...ORG_ADMIN) &&
+        sources.data?.items
+          .filter((x) => (x.to_confirm ?? 0) > 0)
+          .map((x) => <KnownPeople key={x.id} source={{ ...x, to_confirm: x.to_confirm! }} onDone={(text) => setNotice({ tone: "ok", text })} />)}
       {form === null && <ConnectorRibbon counts={counts} live={ribbonLive(sources.data?.items ?? [])} />}
       {form === null && <MyFolders place="connecteurs" />}
       {form === null && (
@@ -185,7 +214,8 @@ export function Sources() {
                 entry={entry}
                 index={i}
                 connected={counts[entry.kind] ?? 0}
-                onAdd={entry.form ? () => setForm(entry.form) : undefined}
+                onAdd={entry.form && entry.kind !== "alfresco" ? () => openForm(entry.kind) : undefined}
+                onAddress={BY_ADDRESS.has(entry.kind) ? () => address.current?.ask(entry.kind) : undefined}
                 link={linkable.has(entry.kind) ? `${API}/sources/connect/${entry.kind}` : undefined}
                 onLink={relayed(entry.kind) ? () => void quick.start(relayed(entry.kind)!) : undefined}
                 busy={quick.pending !== null && quick.pending === relayed(entry.kind)}
@@ -223,6 +253,7 @@ export function Sources() {
           sourceId={NEW_FORMS.has(form) ? null : form}
           kind={CATALOG.find((e) => e.form === form)?.kind as SourceKind | undefined}
           allowedRoots={sources.data?.local_roots ?? []}
+          start={start}
           onCancel={() => setForm(null)}
           onDone={(text) => {
             setForm(null);

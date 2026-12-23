@@ -165,7 +165,7 @@ def start(service: str, request: Request, response: Response, user: CurrentUser 
             return {"url": f"{drive_personal.PATH}/connect", "etat": None}
     if personal:
         connections._open(state, user)
-    connections._slow_down(user)
+    connections.slow_down(user)
     found, reason = offered()
     back = _return_url(request, state)
     if reason == "injoignable":

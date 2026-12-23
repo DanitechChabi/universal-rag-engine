@@ -3,6 +3,7 @@ import { useRef, type FormEvent } from "react";
 import { API, api, post, put } from "../api";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
+import { AlfrescoForm } from "./AlfrescoForm";
 import { SharedAccountForm } from "./SharedAccountForm";
 
 const s = t.sources;
@@ -41,7 +42,7 @@ type Detail = {
   handwriting?: { enabled: boolean; available: boolean; reason: string | null };
 };
 
-export type SourceKind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack" | "mfiles" | "imap" | "webdav";
+export type SourceKind = "local_files" | "google_drive" | "microsoft365" | "notion" | "slack" | "mfiles" | "imap" | "webdav" | "alfresco";
 
 const toLines = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -70,11 +71,14 @@ export function SourceForm({
   sourceId,
   kind: newKind = "local_files",
   allowedRoots,
+  start,
   onDone,
   onCancel,
 }: {
   sourceId: string | null;
   kind?: SourceKind;
+  /** Adresse mail ou chemin déjà collé dans le champ d'adresse (ADR-0113) : pas à retaper. */
+  start?: string;
   allowedRoots: string[];
   onDone: (message: string) => void;
   onCancel: () => void;
@@ -351,8 +355,9 @@ export function SourceForm({
   const d = detail.data;
   if (kind === "imap" || kind === "webdav") {
     if (!spaces.data) return null;
-    return <SharedAccountForm kind={kind} sourceId={sourceId} detail={d} spaces={spaces.data.items} onDone={onDone} onCancel={onCancel} />;
+    return <SharedAccountForm kind={kind} sourceId={sourceId} detail={d} start={start} spaces={spaces.data.items} onDone={onDone} onCancel={onCancel} />;
   }
+  if (kind === "alfresco" && sourceId && d) return <AlfrescoForm sourceId={sourceId} detail={d} onDone={onDone} onCancel={onCancel} />;
 
   const title = d
     ? s.formEdit(d.name)
@@ -399,7 +404,7 @@ export function SourceForm({
             <div className="field">
               <label htmlFor="oc-address">{s.mfilesAddress}</label>
               <input className="input mono" id="oc-address" ref={ocAddress} maxLength={300} spellCheck={false}
-                placeholder="afgc.cloudvault.m-files.com" />
+                placeholder="entreprise.cloudvault.m-files.com" />
             </div>
             <div className="field">
               <label htmlFor="oc-vault">{s.mfilesVaultOptional}</label>
@@ -791,6 +796,7 @@ export function SourceForm({
             required
             defaultValue={
               (d?.config.roots ?? []).join("\n") ||
+              start ||
               (allowedRoots[0] ? `${allowedRoots[0]}/` : "")
             }
           />

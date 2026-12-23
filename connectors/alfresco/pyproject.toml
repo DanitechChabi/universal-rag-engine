@@ -1,0 +1,13 @@
+[project]
+name = "urag-connector-alfresco"
+version = "0.1.0"
+description = "Connecteur Alfresco Content Services (Community et Enterprise), lecture seule, droits compris"
+requires-python = ">=3.12"
+dependencies = ["urag-connectors-base", "httpx>=0.28"]
+
+[project.entry-points."urag.connectors"]
+alfresco = "urag_connector_alfresco:AlfrescoConnector"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

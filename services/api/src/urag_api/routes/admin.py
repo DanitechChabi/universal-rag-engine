@@ -28,7 +28,7 @@ from urag_core.audit import record
 from urag_core.ingestion import HANDWRITING_KEY
 from urag_core.jobs import enqueue
 from urag_core.security import WeakPasswordError
-from urag_core.sources import DESKTOP_SYNC_MINUTES, is_personal, open_connector, store_source_secret
+from urag_core.sources import DESKTOP_SYNC_MINUTES, is_personal, load_source_secret, open_connector, store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, desktop_only, get_state, problem, require
 from ..state import AppState
@@ -257,7 +257,16 @@ def set_grants(
 
 class SourceIn(BaseModel):
     kind: Literal[
-        "local_files", "mfiles", "simulator", "google_drive", "microsoft365", "notion", "slack", "imap", "webdav"
+        "local_files",
+        "mfiles",
+        "simulator",
+        "google_drive",
+        "microsoft365",
+        "notion",
+        "slack",
+        "imap",
+        "webdav",
+        "alfresco",
     ]
     name: str = Field(min_length=1, max_length=200)
     space_id: uuid.UUID
@@ -301,10 +310,10 @@ def _check_credentials(kind: str, config: dict, credentials: dict) -> dict:
         if not re.fullmatch(r"xox[bp]-[A-Za-z0-9-]{10,500}", token):
             raise problem(422, "source.credentials", "Jeton Slack invalide (jeton de robot « xoxb-… » attendu)")
         return {"token": token}
-    if kind == "mfiles":
+    if kind in ("mfiles", "alfresco"):
         password = credentials.get("password")
         if not isinstance(password, str) or not 1 <= len(password) <= 1024:
-            raise problem(422, "source.credentials", "Mot de passe du compte technique M-Files invalide")
+            raise problem(422, "source.credentials", "Mot de passe du compte de connexion invalide")
         return {"password": password}
     if kind in ("imap", "webdav"):
         password = credentials.get("password")
@@ -342,7 +351,17 @@ def create_source(
     if is_personal(body.kind, body.config):
         raise problem(422, "source.personal", "Un compte personnel se connecte depuis « Mon compte »")
     credentials = _check_credentials(body.kind, body.config, body.credentials) if body.credentials else None
-    if body.kind in ("local_files", "google_drive", "microsoft365", "notion", "slack", "mfiles", "imap", "webdav"):
+    if body.kind in (
+        "local_files",
+        "google_drive",
+        "microsoft365",
+        "notion",
+        "slack",
+        "mfiles",
+        "imap",
+        "webdav",
+        "alfresco",
+    ):
         # Contrôle des paramètres (et, pour les fichiers locaux, des dossiers autorisés par l'installation).
         try:
             load_connector_class(body.kind)(dict(body.config))
@@ -407,7 +426,11 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                    s.inherit_space_access, s.space_id, s.rename_enabled, s.naming_rule_id,
                    (s.config->>'sync_minutes')::integer AS cadence, s.last_sync_status AS last,
                    count(d.id) FILTER (WHERE d.deleted_at IS NULL) AS documents,
-                   count(d.id) FILTER (WHERE d.status = 'failed') AS errors
+                   count(d.id) FILTER (WHERE d.status = 'failed') AS errors,
+                   (SELECT count(*) FROM external_principals ep JOIN principal_links pl
+                        ON pl.external_principal_id = ep.id
+                    WHERE ep.source_id = s.id AND NOT pl.verified
+                      AND coalesce(s.config->>'mode', '') <> 'personal') AS to_confirm
             FROM sources s LEFT JOIN documents d ON d.source_id = s.id GROUP BY s.id ORDER BY s.name""")
         ).all()
         here = library.installed(conn, user.org_id)
@@ -424,6 +447,8 @@ def list_sources(user: CurrentUser = Depends(require(*DOC_ADMIN)), state: AppSta
                 "waiting": waiting_reason(r.last),
                 "documents": r.documents,
                 "errors": r.errors,
+                # Personnes reconnues dans le service, à confirmer par l'administrateur (ADR-0113).
+                "to_confirm": r.to_confirm if user.has(*ORG_ADMIN) else 0,
                 "inherit_space_access": r.inherit_space_access,
                 "space_id": str(r.space_id),
                 "rename_enabled": r.rename_enabled,
@@ -867,12 +892,17 @@ def delete_source(
     with state.db.org(user.org_id) as conn:
         row = _source_row(conn, source_id)
         collection = state.ingestion.profile(conn).collection
+        given = load_source_secret(conn, user.org_id, source_id, row.secret_id) if row.kind == "webdav" else None
         conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": str(source_id)})
         conn.execute(text("DELETE FROM sources WHERE id = :s"), {"s": source_id})  # documents, fragments en cascade
         if row.secret_id is not None:  # identifiants chiffrés effacés avec la source
             conn.execute(text("DELETE FROM secrets WHERE id = :k"), {"k": row.secret_id})
         record(conn, user.org_id, "source.delete", actor=user.user_id, target_type="source", target_id=str(source_id))
     state.vectors.delete_where(collection, user.org_id, "source_id", source_id)
+    if row.kind == "webdav" and (row.config or {}).get("granted") and given:
+        from urag_connector_webdav import revoke_password
+
+        revoke_password(dict(row.config), given)  # au mieux : Nextcloud peut être injoignable
 
 
 @router.post("/sources/{source_id}/test", dependencies=[Depends(desktop_only)])

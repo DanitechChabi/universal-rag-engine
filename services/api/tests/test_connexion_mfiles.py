@@ -44,7 +44,7 @@ def test_connexion_complete(fake):
     verifier = "v" * 64
     code = fake.idp.authorize(_challenge(verifier), BACK)
     found = _mfiles_connect(fake.address, VAULT, code, BACK, verifier)
-    assert found["name"] == "M-Files · Archives AFGC" and found["config"]["auth"] == "oauth"
+    assert found["name"] == "M-Files · Archives générales" and found["config"]["auth"] == "oauth"
     assert found["secrets"]["refresh_token"] in fake.idp.refresh_tokens
     assert "refresh_token" not in str(found["config"]) and found["config"]["username"] == "alice"
     assert sso.OAuthConfig  # réglages relus par le connecteur

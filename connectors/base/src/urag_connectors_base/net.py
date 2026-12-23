@@ -35,6 +35,20 @@ def _public(address: str) -> bool:
     return ip.is_global and not ip.is_multicast
 
 
+# Adresses de métadonnées d'hébergeurs qui ne sont pas de liaison locale (169.254.169.254 l'est déjà).
+METADATA = frozenset({"fd00:ec2::254", "100.100.100.200", "168.63.129.16"})
+
+
+def inside(host: str, port: int) -> bool:
+    """Adresse donnée par un **administrateur** : son réseau local est permis, l'adresse de métadonnées d'un
+    hébergeur jamais. Vrai si le nom mène au réseau interne, seul cas où l'absence de chiffrement s'accepte."""
+    ip = ipaddress.ip_address(resolve(host, port, public_only=False).partition("%")[0])
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    if ip.is_link_local or ip.is_multicast or ip.is_unspecified or str(ip) in METADATA:
+        raise AccessDeniedError(f"adresse refusée : {host}")
+    return not ip.is_global
+
+
 def resolve(host: str, port: int, *, public_only: bool) -> str:
     """Adresse IP à joindre. ``AccessDeniedError`` si le nom mène au réseau interne."""
     try:

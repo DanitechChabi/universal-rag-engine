@@ -6,7 +6,7 @@ import httpx
 import pytest
 import urag_connector_webdav as dav
 from fake_nextcloud import FakeNextcloud
-from urag_connector_webdav import WebdavConnector, clean_url, poll_login, revoke_password, start_login
+from urag_connector_webdav import WebdavConnector, clean_url, poll_login, recognize, revoke_password, start_login
 from urag_connectors_base import (
     AccessDeniedError,
     ConnectorError,
@@ -174,6 +174,15 @@ def test_reseau_interne_refuse(monkeypatch):
     with pytest.raises(UnsupportedError, match="https"):
         monkeypatch.setattr(net, "RESOLVE", lambda *a, **k: [(2, 1, 6, "", ("8.8.8.8", 80))])
         WebdavConnector({"url": "http://cloud.exemple.test", "login": "a"}, {"password": "p"}).open()
+
+
+def test_reconnu_sans_compte(fake):
+    found = {"url": f"https://{fake.host}", "product": "Nextcloud", "version": "31.0.2"}
+    assert (
+        recognize(f"https://{fake.host}/index.php/apps/files/files/12?dir=/Contrats") == found == recognize(fake.host)
+    )
+    fake.nextcloud = False
+    assert recognize(fake.host) is None
 
 
 def test_serveur_occupe(fake, monkeypatch):

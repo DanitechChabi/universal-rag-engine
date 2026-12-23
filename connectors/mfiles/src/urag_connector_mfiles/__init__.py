@@ -57,10 +57,11 @@ import re
 import tempfile
 import time
 from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import grpc
 import httpx
@@ -80,6 +81,8 @@ from mfiles import (
     IRPCUsersAdmin_pb2_grpc,
     IRPCVault_pb2,
     IRPCVault_pb2_grpc,
+    IRPCVaults_pb2,
+    IRPCVaults_pb2_grpc,
     enums_pb2,
     structs_pb2,
 )
@@ -116,6 +119,7 @@ from urag_connectors_base import (
     TransientError,
     UnsupportedError,
 )
+from urag_connectors_base.net import inside
 
 # Identifiants fixes, d'après la documentation (guides « Search » et « Read an object ») :
 PROP_TITLE, PROP_CREATED, PROP_LAST_MODIFIED, PROP_CREATED_BY, PROP_CLASS = 0, 20, 21, 25, 100
@@ -183,6 +187,102 @@ def parse_address(value: str) -> str:
             raise UnsupportedError("port du serveur M-Files invalide")
         return value
     return f"{value}:{443 if value.lower().endswith(CLOUD_SUFFIX) else 7766}"
+
+
+# ------------------------------------------------------------------ connexion par la seule adresse (ADR-0113)
+
+SERVER_LEVEL = "{00000000-0000-0000-0000-000000000000}"  # session sur le serveur, sans coffre (page « Authentication »)
+GUID_ANYWHERE = re.compile(r"\{?([0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})\}?")
+PROBE_S = 6
+
+
+def vault_in(value: str) -> str:
+    """Identifiant de coffre lu dans une adresse collée (``m-files://show/…``, M-Files Web), sinon vide."""
+    m = GUID_ANYWHERE.search(unquote(value))
+    return f"{{{m.group(1).upper()}}}" if m else ""
+
+
+def endpoints(value: str) -> list[tuple[str, bool]]:
+    """Adresse collée → (``hôte:port``, chiffré) à essayer, le plus sûr d'abord. Ports de la page
+    « Connecting » : 443 chez M-Files Cloud, 7766 par défaut sur site, où le serveur parle en clair tant que son
+    administrateur n'a pas posé de certificat. Le clair n'est proposé que sur le réseau interne."""
+    raw = value.strip()
+    if raw.lower().startswith("m-files:"):
+        raise UnsupportedError("ce lien M-Files ne dit pas sur quel serveur il ouvre : donnez l'adresse du serveur")
+    parts = urlsplit(raw if "://" in raw else f"//{raw}")
+    try:
+        host, port = parts.hostname or "", parts.port
+    except ValueError:
+        host, port = "", None
+    if not ADDRESS_RE.match(f"[{host}]" if ":" in host else host):
+        raise UnsupportedError("adresse du serveur M-Files invalide (exemple : mfiles.entreprise.bj)")
+    name = f"[{host}]" if ":" in host else host
+    if host.lower().endswith(CLOUD_SUFFIX):
+        return [(f"{name}:{port or 443}", True)]
+    ports = [port, 7766] if port and port != 7766 else [7766, 443]
+    local = CLIENT_FACTORY is not None or inside(host, ports[0])
+    out = [(f"{name}:{p}", True) for p in ports]
+    return out + ([(f"{name}:{p}", False) for p in ports if p != 443] if local else [])
+
+
+def _anonymous(address: str, tls: bool, vault: str = "") -> MFilesClient:
+    cfg = Config(address=address, vault=vault, tls=tls)
+    return (CLIENT_FACTORY or (lambda c: MFilesClient(c, client_name="Ragoria")))(cfg)
+
+
+def recognize(value: str) -> dict[str, Any] | None:
+    """M-Files répond-il à cette adresse ? ``QueryVersion`` est permis sans session (page « Authentication »)."""
+
+    def ask(endpoint: tuple[str, bool]) -> dict[str, Any] | None:
+        address, tls = endpoint
+        client = _anonymous(address, tls)
+        try:
+            stub = client.stub(IRPCQueryVersion_pb2_grpc.IRPCQueryVersionStub)
+            version = stub.QueryVersion(IRPCQueryVersion_pb2.QueryVersionRequest(), timeout=PROBE_S).server_version
+            if not version:
+                return None
+            return {"address": address, "tls": tls, "version": decode_version(version), "vault": vault_in(value),
+                    "sso": tls and _has_sso(client, vault_in(value))}  # fmt: skip
+        except (MFilesError, grpc.RpcError):
+            return None
+        finally:
+            client.close()
+
+    found = endpoints(value)
+    with ThreadPoolExecutor(len(found)) as pool:
+        return next((r for r in pool.map(ask, found) if r), None)
+
+
+def _has_sso(client: MFilesClient, vault: str) -> bool:
+    """Connexion d'entreprise proposée par le serveur (extension OAuth) : l'accord se donne alors en un clic."""
+    try:
+        settings = sso.find_oauth_config(client, vault)
+        return bool(vault or settings.vault_guid)
+    except (sso.SsoError, MFilesError, grpc.RpcError, OSError):
+        return False
+
+
+def account_kind(username: str) -> dict[str, str]:
+    """``DOMAINE\\nom`` : compte Windows ; ``nom`` : compte M-Files. Une seule tentative, jamais les deux : un
+    mot de passe faux essayé deux fois rapprocherait la personne du blocage de son compte."""
+    domain, sep, name = username.strip().partition("\\")
+    if sep and domain and name:
+        return {"auth": "windows", "domain": domain, "username": name}
+    return {"auth": "mfiles", "username": username.strip()}
+
+
+def list_vaults(address: str, tls: bool, username: str, password: str) -> list[dict[str, str]]:
+    """Coffres ouverts à ce compte : session sur le serveur (coffre nul), puis ``IRPCVaults.GetVaults``."""
+    connector = MFilesConnector(
+        {"address": address, "vault_guid": SERVER_LEVEL, "tls": tls, **account_kind(username)}, {"password": password}
+    )
+    with connector:
+        r = connector._call(
+            IRPCVaults_pb2_grpc.IRPCVaultsStub,
+            "GetVaults",
+            IRPCVaults_pb2.GetVaultsRequest(exclude_vaults_user_cannot_access=True),
+        )
+    return [{"guid": v.guid.upper(), "name": v.display_name or v.guid} for v in r.vaults]
 
 
 def object_key(object_type: int, object_id: int) -> str:
@@ -680,6 +780,12 @@ class MFilesConnector(BaseConnector):
             for page, _after, _more in self._scan(self._conditions(otype), 0):
                 for ov, props in page:
                     yield from self._documents(ov, props)
+
+    def account_id(self) -> str:
+        """Identifiant, dans le coffre, du compte connecté (celui des droits lus)."""
+        self.open()
+        assert self._session is not None
+        return str(self._session.vault_data.user_id)
 
     def test_connection(self) -> ConnectionReport:
         try:

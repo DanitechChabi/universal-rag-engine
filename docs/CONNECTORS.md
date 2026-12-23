@@ -1,8 +1,8 @@
 # Connecteurs — Universal RAG Engine
 
-Statut : **contrat de phase 0**. Aucun connecteur n'est implémenté. Le connecteur
-M-Files (développé, ADR-0085) ne sera déclaré opérationnel qu'après des tests sur un vrai coffre
-(directive 27.5).
+Statut au 23 décembre 2026 : dossiers, Alfresco, Nextcloud et boîte mail essayés sur de vrais serveurs ; services en ligne et M-Files
+développés et testés contre de faux serveurs. M-Files ne sera déclaré opérationnel qu'après des tests sur un vrai coffre
+(directive 27.5). Détail : [ESSAI-CHEZ-UN-PROSPECT.md](ESSAI-CHEZ-UN-PROSPECT.md) §5.
 
 ---
 
@@ -341,7 +341,9 @@ vrai espace de travail.**
 Réseau des comptes personnels : adresses publiques seulement sur un serveur, connexion vers l'adresse
 vérifiée (`urag_connectors_base.net`).
 
-Statut des deux : **développés et testés contre de faux serveurs ; à essayer sur un vrai compte.**
+Statut : **essayés sur de vrais serveurs**, Nextcloud 31.0.14 (accord, lecture, modification, suppression, mot de passe rendu) et
+Dovecot 2.4 (IMAP chiffré, conversation, pièce jointe, accents) ; `tests/integration/test_vrais_serveurs.py`. Les boîtes Gmail, Yahoo
+et iCloud restent à essayer avec un vrai compte.
 
 ## 8 quinquies. Comptes reliés en un clic (ADR-0096)
 
@@ -361,8 +363,29 @@ Statut des deux : **développés et testés contre de faux serveurs ; à essayer
 Statut : **développés et testés contre de faux fournisseurs ; à essayer avec de vrais comptes**
 ([CONNEXIONS-EN-UN-CLIC.md](CONNEXIONS-EN-UN-CLIC.md)).
 
+## 8 sexies. Alfresco (ADR-0113)
+
+| Point | Comportement |
+|---|---|
+| Protocole | API REST publique v1 (5.2 et suivantes), en lecture seule ; ticket réutilisé, jamais supprimé (Alfresco donne le même à toutes les fenêtres d'une personne) |
+| Reconnaissance | `/service/api/server`, sans compte : édition et version ; l'adresse de Share, d'ACA ou d'une page quelconque suffit |
+| Périmètre | `folder` (vide : tout), `include_extensions`, `max_size_bytes` |
+| Droits | `permissions` de chaque document ; un refus l'emporte, le propriétaire et les administrateurs lisent toujours ; rôle inconnu : rien |
+| Groupes | `/service/api/groups/{nom}/children` ; l'API v1 répond « vide » quand l'index manque |
+| À la question | droits relus dans Alfresco avant de montrer un passage |
+| Suivi | relecture des dossiers toutes les 30 minutes, sans dépendre de Solr ni d'Elasticsearch |
+
+Statut : **essayé sur de vrais serveurs Community 26.3.0 et 7.4.2**, sans écart de droits
+([reports/ALFRESCO.md](reports/ALFRESCO.md)). Édition Enterprise : à essayer.
+
+## 8 septies. Relier par une adresse (ADR-0113)
+
+`POST /sources/discover` interroge Alfresco, Nextcloud et M-Files en même temps, sans compte, et reconnaît les services en ligne à leur
+domaine. Un connecteur qui veut en profiter fournit `recognize(adresse)` : il renvoie l'adresse exacte et la version, ou `None`. Il ne
+suit pas de redirection vers un autre hôte et refuse les adresses de métadonnées (`urag_connectors_base.net`).
+
 ## 9. Connecteurs futurs
 
-Alfresco, SFTP, S3, bases SQL : même
+SFTP, S3, bases SQL : même
 interface, même suite de conformité. La difficulté principale sera toujours la
 traduction des droits ; la règle « incertain ⇒ invisible » s'applique à tous.
