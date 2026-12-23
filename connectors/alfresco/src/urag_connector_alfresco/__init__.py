@@ -23,7 +23,8 @@ Ragoria montre moins, jamais plus.
 
 Configuration : ``url`` (adresse du dépôt, terminée par ``/alfresco``), ``username``, ``folder``
 (facultatif, par exemple ``Sites/rh/documentLibrary``), ``front_url`` (adresse de Share, pour ouvrir un
-document), ``read_roles``, ``include_extensions``, ``max_size_bytes``. Identifiants : ``{"password": …}``.
+document), ``read_roles``, ``include_extensions``, ``max_size_bytes``, ``certificate``
+(certificat interne accepté, ADR-0114). Identifiants : ``{"password": …}``.
 """
 
 from __future__ import annotations
@@ -64,7 +65,7 @@ from urag_connectors_base import (
     TransientError,
     UnsupportedError,
 )
-from urag_connectors_base.net import inside
+from urag_connectors_base.net import CERTIFICATE_CHANGED, certificate_refused, inside, trust
 
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Alfresco (httpx.MockTransport)
 USER_AGENT = "Ragoria"
@@ -134,9 +135,15 @@ _LOCK = threading.Lock()
 TICKET_S = 1800
 
 
-def make_client() -> httpx.Client:
+def make_client(certificate: str = "") -> httpx.Client:
     # Aucune redirection suivie : un serveur ne peut pas renvoyer Ragoria vers une autre adresse.
-    return httpx.Client(timeout=60, transport=TRANSPORT, follow_redirects=False, headers={"User-Agent": USER_AGENT})
+    return httpx.Client(
+        timeout=60,
+        transport=TRANSPORT,
+        follow_redirects=False,
+        headers={"User-Agent": USER_AGENT},
+        verify=trust(certificate),
+    )
 
 
 def guard(url: str) -> None:
@@ -180,14 +187,14 @@ def candidates(value: str) -> list[str]:
     return out
 
 
-def recognize(value: str) -> dict[str, str] | None:
+def recognize(value: str, certificate: str = "") -> dict[str, str] | None:
     """Alfresco répond-il à cette adresse ? Sans compte : édition et version (``/service/api/server``), ou, si
     cette page est fermée, le refus signé de l'API publique (``WWW-Authenticate: AlfTicket``)."""
 
     def ask(url: str) -> dict[str, str] | None:
         try:
             guard(url)
-            with make_client() as client:
+            with make_client(certificate) as client:
                 client.timeout = httpx.Timeout(8, connect=4)
                 found = _recognize_at(client, url)
                 return found and {**found, "front_url": _share(client, url)}
@@ -241,6 +248,7 @@ class AlfrescoConnector(BaseConnector):
         self.read_roles = READ_ROLES | {str(r).strip() for r in config.get("read_roles") or [] if str(r).strip()}
         self.extensions = tuple(str(e).lower() for e in config.get("include_extensions") or EXTENSIONS)
         self.max_size = int(config.get("max_size_bytes") or 100 * 1024 * 1024)
+        self.certificate = str(config.get("certificate") or "")
         self._client: httpx.Client | None = None
         self._nodes: dict[str, dict[str, Any]] | None = None
         self._people: dict[str, dict[str, Any]] | None = None
@@ -259,7 +267,7 @@ class AlfrescoConnector(BaseConnector):
             if not self.secrets.get("password"):
                 raise AuthenticationError("mot de passe du compte Alfresco absent")
             guard(self.url)
-            self._client = make_client()
+            self._client = make_client(self.certificate)
 
     def close(self) -> None:
         """Le ticket n'est pas supprimé : c'est aussi celui de la personne dans son propre Alfresco."""
@@ -303,6 +311,8 @@ class AlfrescoConnector(BaseConnector):
             try:
                 r = self._client.request(method, url, **kwargs)
             except httpx.HTTPError as e:
+                if certificate_refused(e):
+                    raise ConnectorError(CERTIFICATE_CHANGED.format(host=host)) from e
                 raise TransientError(f"Alfresco injoignable : {host} ({type(e).__name__})") from e
             if r.status_code in (429, 502, 503, 504) and attempt < 2:
                 wait = r.headers.get("Retry-After", "")

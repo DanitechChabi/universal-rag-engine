@@ -178,6 +178,13 @@ export function Sources() {
   // Une fois des sources reliées, ce qu'on a déjà passe avant le catalogue (sur téléphone, il fallait
   // dérouler tout le catalogue pour retrouver ses propres sources).
   const hasSources = form === null && (sources.data?.items.length ?? 0) > 0;
+  // Le résultat d'un geste se voit toujours. À la toute première source, le catalogue le poussait hors de l'écran,
+  // puis passait dessous une fois la liste arrivée : d'où le second passage quand la page change d'ordre.
+  const said = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = said.current?.getBoundingClientRect();
+    if (box && (box.top < 72 || box.bottom > window.innerHeight)) said.current!.scrollIntoView({ block: "center" });
+  }, [notice, hasSources]);
   return (
     <div ref={page} className={`page sources-page${hasSources ? " has-sources" : ""}`}>
       <PageHead title={s.title} intro={s.intro} />
@@ -283,7 +290,7 @@ export function Sources() {
         </div>
       )}
       {notice && (
-        <div className={`alert alert-${notice.tone}`} role="status">
+        <div ref={said} className={`alert alert-${notice.tone}`} role="status">
           {notice.text}
         </div>
       )}
@@ -324,7 +331,7 @@ export function Sources() {
                   </div>
                 </td>
                 <td>
-                  <Status value={src.enabled ? src.status : "disabled"} />
+                  <Status value={!src.enabled ? "disabled" : src.status === "active" && src.waiting ? "halted" : src.status} />
                   <div className="small muted sync-date" title={s.lastSync}>
                     {src.last_sync_at ? formatDate(src.last_sync_at, true) : s.never}
                   </div>

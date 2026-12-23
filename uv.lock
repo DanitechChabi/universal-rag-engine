@@ -1912,6 +1912,7 @@ name = "urag-connector-mfiles"
 version = "0.1.0"
 source = { editable = "connectors/mfiles" }
 dependencies = [
+    { name = "cryptography" },
     { name = "httpx" },
     { name = "mfiles-grpc" },
     { name = "urag-connectors-base" },
@@ -1919,6 +1920,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=43" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "mfiles-grpc", specifier = ">=26.11.0,<27" },
     { name = "urag-connectors-base", editable = "connectors/base" },
@@ -2064,6 +2066,7 @@ name = "urag-desktop"
 version = "0.1.0"
 source = { editable = "services/desktop" }
 dependencies = [
+    { name = "certifi" },
     { name = "httpx" },
     { name = "urag-api" },
     { name = "urag-core" },
@@ -2077,6 +2080,7 @@ local-ai = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2024.7" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "openvino-genai", marker = "extra == 'local-ai'", specifier = "==2026.5.1.0" },
     { name = "urag-api", editable = "services/api" },

@@ -14,6 +14,9 @@ Sécurité : réservé aux administrateurs documentaires (administrateur de l'or
 essais limités par personne ; l'adresse de métadonnées d'un hébergeur est refusée ; un mot de passe ne part sans
 chiffrement que sur le réseau interne ; il est essayé avant d'être enregistré, puis chiffré, jamais renvoyé.
 
+Certificat signé par l'entreprise (ADR-0114) : il est montré à la personne, jamais accepté tout seul. Si elle
+l'accepte, son empreinte revient avec la demande ; le certificat est relu sur le serveur et doit être le même.
+
 Droits : la personne qui connecte connaît le mot de passe du compte. Ce que ce compte lit, elle peut déjà le lire :
 son identité lui est donc reliée tout de suite si elle l'accepte. Les autres personnes sont proposées par leur
 adresse et confirmées ensemble (``identities.py``) ; avant cela, elles ne voient rien.
@@ -27,6 +30,8 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import unquote, urlsplit
 
+from cryptography import x509
+from cryptography.x509.oid import ExtensionOID, NameOID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -58,6 +63,7 @@ ONLINE: tuple[tuple[tuple[str, ...], str, bool], ...] = (
 
 class AddressIn(BaseModel):
     address: str = Field(min_length=2, max_length=2000)
+    trust: str = Field(default="", pattern=r"^([0-9a-fA-F]{64})?$")  # empreinte du certificat accepté (ADR-0114)
 
 
 def by_name(value: str) -> dict | None:
@@ -79,7 +85,65 @@ def by_name(value: str) -> dict | None:
     return None
 
 
-def by_asking(value: str) -> dict | None:
+def _doors(value: str) -> tuple[str, list[int]]:
+    """Nom et ports où un serveur chiffré peut répondre à cette adresse (443, ou 7766 pour M-Files)."""
+    parts = urlsplit(value if "://" in value else f"https://{value}")
+    try:
+        host, port = parts.hostname or "", parts.port
+    except ValueError:
+        return "", []
+    if not host or parts.scheme == "http" or value.lower().startswith("m-files:") or any(c.isspace() for c in host):
+        return "", []
+    return host, [port] if port else [443, 7766]
+
+
+def _doubtful(value: str) -> tuple[str, bool, list[net.Doubtful]]:
+    """Certificats refusés à cette adresse. ``inside`` écarte d'abord l'adresse de métadonnées d'un hébergeur."""
+    host, ports = _doors(value)
+    try:
+        local = bool(ports) and net.inside(host, ports[0])
+        with ThreadPoolExecutor(2) as pool:
+            return host, local, [d for d in pool.map(lambda p: net.doubtful(host, p), ports) if d]
+    except ConnectorError:
+        return host, False, []
+
+
+def accepted(value: str, fingerprint: str) -> str:
+    """Certificat accepté à l'écran, relu sur le serveur. S'il a changé entre-temps, on s'arrête."""
+    if not fingerprint:
+        return ""
+    for d in _doubtful(value)[2]:
+        if d.fingerprint == fingerprint.lower():
+            return d.pem
+    raise problem(422, "connect.certificate", "Le certificat de ce serveur n'est plus celui que vous avez accepté : "
+                                              "collez de nouveau son adresse pour le vérifier")  # fmt: skip
+
+
+def _describe(d: net.Doubtful) -> dict:
+    """Ce qu'une personne peut comparer avec son informaticien : pour qui, par qui, jusqu'à quand, empreinte."""
+    out = {"why": d.why, "fingerprint": d.fingerprint, "names": [], "issuer": "", "until": None}
+    try:
+        cert = x509.load_pem_x509_certificate(d.pem.encode())
+        out["until"] = cert.not_valid_after_utc.date().isoformat()
+
+        def named(who: x509.Name) -> str:
+            found = [*who.get_attributes_for_oid(NameOID.ORGANIZATION_NAME),
+                     *who.get_attributes_for_oid(NameOID.COMMON_NAME)]  # fmt: skip
+            return " · ".join(dict.fromkeys(str(a.value) for a in found))[:200]
+
+        out["issuer"] = "" if cert.issuer == cert.subject else named(cert.issuer)
+        try:
+            san = cert.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME).value
+            names = [str(n.value) for n in san]  # type: ignore[attr-defined]
+        except x509.ExtensionNotFound:
+            names = [str(a.value) for a in cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)]
+        out["names"] = names[:4]
+    except (ValueError, TypeError):  # certificat mal formé : l'empreinte suffit
+        pass
+    return out
+
+
+def by_asking(value: str, certificate: str = "") -> dict | None:
     """Demande au serveur ce qu'il est, sans compte. Les trois questions partent ensemble."""
     import urag_connector_alfresco as alfresco
     import urag_connector_mfiles as mfiles
@@ -87,7 +151,7 @@ def by_asking(value: str) -> dict | None:
 
     def ask(recognize):
         try:
-            return recognize(value)
+            return recognize(value, certificate)
         except (UnsupportedError, AccessDeniedError, ConnectorError):
             return None
 
@@ -130,7 +194,15 @@ def discover(body: AddressIn, user: CurrentUser = Depends(require(*DOC_ADMIN)), 
     """Quel logiciel répond à cette adresse, et ce qu'il faut pour le relier. Aucun compte n'est demandé."""
     slow_down(user, "adresse", 40)
     value = body.address.strip().strip("\"'<>")
-    found = by_name(value) or by_asking(value) or why_nothing(value, state.settings.mode != "desktop")
+    found = by_name(value) or by_asking(value, accepted(value, body.trust))
+    if found is None and not body.trust:
+        host, local, refused = _doubtful(value)
+        if refused:
+            return {"kind": None, "reason": "certificate", "host": host, "local": local,
+                    "certificate": _describe(refused[0])}  # fmt: skip
+    found = found or why_nothing(value, state.settings.mode != "desktop")
+    if body.trust and found["kind"]:
+        found["trust"] = body.trust.lower()
     if found.get("sso") and not _available(state):
         found["sso"] = False  # application de bureau : l'accord par lien passe par le compte et son mot de passe
     if found["kind"] == "imap":
@@ -151,7 +223,17 @@ class AccountIn(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
     folder: str = Field(default="", max_length=500)  # Alfresco : un dossier seulement
     vault: str = Field(default="", max_length=40)  # M-Files : coffre choisi dans la liste
+    trust: str = Field(default="", pattern=r"^([0-9a-fA-F]{64})?$")
     mine: bool = True  # ce que ce compte lit s'ouvre à la personne qui en connaît le mot de passe
+
+
+def _kept(certificate: str) -> dict:
+    return {"certificate": certificate} if certificate else {}
+
+
+def _noted(fingerprint: str) -> dict:
+    """Au journal : quelle empreinte a été acceptée, et par qui."""
+    return {"certificat accepté": fingerprint.lower()} if fingerprint else {}
 
 
 def _sentence(e: Exception) -> str:
@@ -191,12 +273,13 @@ def connect_alfresco(
 
     slow_down(user, "compte")
     try:
-        server = recognize(body.address)
+        certificate = accepted(body.address, body.trust)
+        server = recognize(body.address, certificate)
         if server is None:
             raise problem(422, "connect.not_found", "Aucun Alfresco ne répond à cette adresse")
         folder = body.folder.strip().strip("/")
         config = {"url": server["url"], "front_url": server["front_url"], "username": body.username.strip(),
-                  "folder": folder}  # fmt: skip
+                  "folder": folder, **_kept(certificate)}  # fmt: skip
         with AlfrescoConnector(config, {"password": body.password}) as connector:
             me = connector.account()
             report = connector.test_connection()
@@ -210,7 +293,7 @@ def connect_alfresco(
         "name": f"Alfresco · {host}" + (f" · {folder.rsplit('/', 1)[-1]}" if folder else ""),
         "config": {**config, "username": me["id"]},
         "secrets": {"password": body.password},
-        "summary": {"compte": me["id"], "administrateur": me["admin"]},
+        "summary": {"compte": me["id"], "administrateur": me["admin"], **_noted(body.trust)},
     }
     return _done(state, user, "alfresco", found, me["id"], me["email"], body.mine, report.message)
 
@@ -224,7 +307,8 @@ def connect_mfiles(
 
     slow_down(user, "compte")
     try:
-        server = mf.recognize(body.address)
+        certificate = accepted(body.address, body.trust)
+        server = mf.recognize(body.address, certificate)
         if server is None:
             raise problem(422, "connect.not_found", "Aucun serveur M-Files ne répond à cette adresse")
         address, tls = server["address"], server["tls"]
@@ -232,7 +316,7 @@ def connect_mfiles(
         if body.vault and not mf.GUID_RE.match(wanted):
             raise problem(422, "connect.vault", "Coffre inconnu")
         try:
-            vaults = mf.list_vaults(address, tls, body.username, body.password)
+            vaults = mf.list_vaults(address, tls, body.username, body.password, certificate)
         except AuthenticationError:
             raise
         except ConnectorError:
@@ -244,7 +328,8 @@ def connect_mfiles(
             if not vaults:
                 raise problem(422, "connect.empty", "Ce compte n'ouvre aucun coffre sur ce serveur M-Files")
             return {"choose": sorted(vaults, key=lambda v: v["name"].casefold())}
-        config = {"address": address, "vault_guid": chosen["guid"], "tls": tls, **mf.account_kind(body.username)}
+        config = {"address": address, "vault_guid": chosen["guid"], "tls": tls, **mf.account_kind(body.username),
+                  **_kept(certificate)}  # fmt: skip
         with mf.MFilesConnector(config, {"password": body.password}) as connector:
             report = connector.test_connection()
             account = connector.account_id() if report.ok else ""
@@ -257,7 +342,7 @@ def connect_mfiles(
         "name": f"M-Files · {report.details.get('coffre') or chosen['name'] or chosen['guid']}",
         "config": config,
         "secrets": {"password": body.password},
-        "summary": {"compte": body.username.strip()},
+        "summary": {"compte": body.username.strip(), **_noted(body.trust)},
     }
     return _done(state, user, "mfiles", found, account, None, body.mine, report.message)
 
@@ -278,10 +363,11 @@ def start_nextcloud(
 
     slow_down(user, "compte")
     try:
-        server = recognize(body.address)
+        certificate = accepted(body.address, body.trust)
+        server = recognize(body.address, certificate)
         if server is None:
             raise problem(422, "connect.not_found", "Aucun Nextcloud ne répond à cette adresse")
-        flow = start_login(server["url"], public_only=False)
+        flow = start_login(server["url"], public_only=False, certificate=certificate)
     except ConnectorError as e:
         raise _refused(e) from None
     payload = {
@@ -289,6 +375,7 @@ def start_nextcloud(
         "url": flow["url"],
         "e": flow["endpoint"],
         "t": flow["token"],
+        "c": body.trust.lower(),
         "exp": int(time.time()) + 20 * 60,
     }  # fmt: skip — durée de la demande chez Nextcloud
     return {"login_url": flow["login"], "ticket": oauth._sign(state, payload, TICKET)}
@@ -304,10 +391,12 @@ def wait_nextcloud(
     if saved is None or saved.get("u") != str(user.user_id):
         raise problem(422, "connections.expired", "Demande expirée : recommencez la connexion")
     try:
-        got = poll_login(saved["e"], saved["t"], public_only=False)
+        certificate = accepted(saved["url"], saved.get("c", ""))
+        got = poll_login(saved["e"], saved["t"], public_only=False, certificate=certificate)
         if got is None:
             return {"state": "waiting"}
-        config = {"url": saved["url"], "login": got["login"], "folder": "", "mode": "shared", "granted": True}
+        config = {"url": saved["url"], "login": got["login"], "folder": "", "mode": "shared", "granted": True,
+                  **_kept(certificate)}  # fmt: skip
         with WebdavConnector(config, {"password": got["password"]}) as connector:
             report = connector.test_connection()
     except ConnectorError as e:
@@ -320,7 +409,7 @@ def wait_nextcloud(
         "name": f"Nextcloud · {host}",
         "config": config,
         "secrets": {"password": got["password"]},
-        "summary": {"compte": got["login"]},
+        "summary": {"compte": got["login"], **_noted(saved.get("c", ""))},
         # Nextcloud ne dit pas ici qui lit quoi : espace propre à ces fichiers, ouvert à la seule personne qui
         # vient de donner son accord. Elle l'ouvre ensuite à qui elle veut.
         "space": f"Nextcloud · {host} · {got['login']}",

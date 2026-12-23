@@ -49,6 +49,7 @@ log = logging.getLogger(__name__)
 PIPELINE_VERSION = 3
 # Dossiers de fichiers sans droits par document : seule la liste compte pour savoir si quelque chose a changé.
 FILE_SHARES = ("local_files", "webdav")
+PICTURES = ("png", "jpg", "jpeg")
 
 
 @dataclass
@@ -600,6 +601,7 @@ class IngestionService:
             doc = conn.execute(
                 text("""
                 SELECT d.id, d.external_id, d.source_version, d.title, d.doc_class, d.access_keys, d.deny_keys,
+                       lower(ltrim(d.extension, '.')) AS extension,
                        d.current_version_id, d.deleted_at, s.id AS source_id, s.space_id, s.kind::text AS kind,
                        s.config, s.secret_id
                 FROM documents d JOIN sources s ON s.id = d.source_id WHERE d.id = :i"""),
@@ -678,6 +680,12 @@ class IngestionService:
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)
+        if not drafts and self.ocr is not None and doc.kind != "user_upload" and doc.extension in PICTURES:
+            # Logo ou photo rangé dans la GED : lu, sans texte. Ce n'est pas une panne à signaler ; une photo déposée
+            # par une personne, elle, reste signalée (elle attend une réponse dessus).
+            detail = "image sans texte lisible (photo, logo ou écriture à la main)"
+            self._set_status(org_id, document_id, "excluded", detail)
+            return IngestReport(document_id, "excluded", detail=detail)
         if not drafts:
             detail = "aucun texte extractible" + (
                 " (document scanné, OCR désactivé)"

@@ -1,7 +1,7 @@
 // « Collez l'adresse que vous ouvrez tous les jours » (ADR-0113) : Ragoria reconnaît le logiciel et sa version sans
 // compte, puis ne demande que ce qui manque. Un seul champ pour la GED, le nuage, la boîte mail et les dossiers.
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
+import { Fragment, useEffect, useImperativeHandle, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
 import { Link } from "react-router";
 import { API, post } from "../api";
 import { useApproval, type ApprovalFlow } from "../approval";
@@ -25,9 +25,15 @@ export type Found = {
   vault?: string;
   blocked?: string | null;
   help_url?: string | null;
-  reason?: "unknown" | "unreachable" | "local" | "address";
+  reason?: "unknown" | "unreachable" | "local" | "address" | "certificate";
   host?: string;
+  /** Adresse du réseau interne ; sinon le serveur est sur Internet et l'empreinte se vérifie avant d'accepter. */
+  local?: boolean;
+  certificate?: Certificate;
+  /** Empreinte du certificat que la personne vient d'accepter : jointe à chaque demande vers ce serveur. */
+  trust?: string;
 };
+export type Certificate = { why: "unknown" | "name" | "expired"; fingerprint: string; names: string[]; issuer: string; until: string | null };
 type Vault = { guid: string; name: string };
 type Connected = { id: string; created: boolean; name: string; message: string; linked?: boolean };
 
@@ -71,6 +77,7 @@ function AccountForm({ found, onDone }: { found: Found; onDone: (r: Connected) =
         password: String(f.get("password") ?? ""),
         folder: String(f.get("folder") ?? "").trim(),
         vault,
+        trust: found.trust ?? "",
         mine: Boolean(f.get("mine")),
       });
     },
@@ -141,12 +148,63 @@ function AccountForm({ found, onDone }: { found: Found; onDone: (r: Connected) =
   );
 }
 
+/** Certificat signé par l'entreprise (ADR-0114) : montré, jamais accepté tout seul. */
+function DoubtfulCertificate({ found, busy, onAccept }: { found: Found; busy: boolean; onAccept: (fingerprint: string) => void }) {
+  const c = found.certificate!;
+  const k = a.certificate;
+  const pairs = c.fingerprint.toUpperCase().match(/.{2}/g) ?? [];
+  return (
+    <section className="address-found address-cert" aria-label={k.region}>
+      <h3>{k.title(found.host ?? "")}</h3>
+      <p className="small">{k.why[c.why](c.names.join(", "), found.host ?? "")}</p>
+      <dl className="cert-facts">
+        {c.names.length > 0 && (
+          <div>
+            <dt>{k.names}</dt>
+            <dd>{c.names.join(", ")}</dd>
+          </div>
+        )}
+        <div>
+          <dt>{k.issuer}</dt>
+          <dd>{c.issuer || k.self}</dd>
+        </div>
+        {c.until && (
+          <div>
+            <dt>{k.until}</dt>
+            <dd>{new Date(`${c.until}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</dd>
+          </div>
+        )}
+        <div>
+          <dt>{k.print}</dt>
+          <dd className="cert-print">
+            {pairs.map((p, i) => (
+              <Fragment key={i}>
+                {i > 0 && (
+                  <>
+                    :<wbr />
+                  </>
+                )}
+                {p}
+              </Fragment>
+            ))}
+          </dd>
+        </div>
+      </dl>
+      {!found.local && <p className="small address-clear">{k.online}</p>}
+      <button className="btn btn-primary" type="button" disabled={busy} onClick={() => onAccept(c.fingerprint)}>
+        <Busy on={busy}>{k.accept}</Busy>
+      </button>
+      <p className="small muted">{k.only}</p>
+    </section>
+  );
+}
+
 /** Nextcloud : la demande part dès que l'adresse est reconnue, il ne reste qu'un bouton. */
 function Approval({ found, onDone }: { found: Found; onDone: (r: Connected) => void }) {
   const [flow, setFlow] = useState<ApprovalFlow | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const start = useMutation({
-    mutationFn: () => post<ApprovalFlow>("/sources/connect/nextcloud/start", { address: found.address }),
+    mutationFn: () => post<ApprovalFlow>("/sources/connect/nextcloud/start", { address: found.address, trust: found.trust ?? "" }),
     onMutate: () => setFailure(null),
     onSuccess: setFlow,
     onError: setFailure,
@@ -203,7 +261,7 @@ export function AddressConnect({
   const [wanted, setWanted] = useState<string | undefined>();
   const input = useRef<HTMLInputElement>(null);
   const card = useRef<HTMLElement>(null);
-  const look = useMutation({ mutationFn: (address: string) => post<Found>("/sources/discover", { address }), onSuccess: setFound });
+  const look = useMutation({ mutationFn: (ask: { address: string; trust?: string }) => post<Found>("/sources/discover", ask), onSuccess: setFound });
   const folder = useMutation({
     mutationFn: (path: string) => post("/desktop/folders", { paths: [path] }),
     onSuccess: () => finish(a.folder.done),
@@ -240,7 +298,7 @@ export function AddressConnect({
         onSubmit={(e) => {
           e.preventDefault();
           setFound(null);
-          if (value.trim().length > 1) look.mutate(value.trim());
+          if (value.trim().length > 1) look.mutate({ address: value.trim() });
         }}
       >
         <label className="address-title" htmlFor="address-input">
@@ -269,7 +327,8 @@ export function AddressConnect({
         {!found && !look.isPending && <p className="small muted">{a.help}</p>}
       </form>
       <Failure error={look.error} />
-      {found && !kind && (
+      {found?.certificate && !kind && <DoubtfulCertificate found={found} busy={look.isPending} onAccept={(trust) => look.mutate({ address: value.trim(), trust })} />}
+      {found && !kind && !found.certificate && (
         <p className="alert alert-warn" role="status">
           {a.nothing[found.reason ?? "unknown"]!(found.host ?? "")}
         </p>

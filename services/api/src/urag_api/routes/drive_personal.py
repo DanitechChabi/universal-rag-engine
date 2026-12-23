@@ -25,7 +25,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import text
 from urag_core.ai.catalog import read_secret
 from urag_core.audit import record
-from urag_core.jobs import enqueue
+from urag_core.jobs import ask_sync
 from urag_core.sources import store_source_secret
 
 from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
@@ -196,8 +196,7 @@ def _complete(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, verifier: 
         )
         # L'utilisateur vient de prouver qu'il contrôle ce compte Google : correspondance confirmée.
         prove_account(conn, org_id, user_id, source_id, email)
-        enqueue(conn, org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
-                dedup_key=f"sync:{source_id}", priority=20)  # fmt: skip
+        ask_sync(conn, org_id, source_id)
         record(conn, org_id, "drive.connect", actor=user_id, target_type="source", target_id=str(source_id))
     return "ok"
 

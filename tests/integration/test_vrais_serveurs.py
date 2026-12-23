@@ -18,12 +18,13 @@ import subprocess
 import uuid
 from email.message import EmailMessage
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 import pytest
 from sqlalchemy import create_engine, text
 
+from tests.fixtures.serveur_https import HttpsServer
 from tests.integration.test_connexion_par_adresse import _discover, _titles, _user
 from tests.integration.test_phase1 import env  # noqa: F401
 
@@ -72,6 +73,36 @@ def test_vrai_alfresco_de_bout_en_bout(env, database):
     assert gaps == []
     assert 0 < opened < len(people) * len(documents)  # les témoins ne lisent pas tous la même chose
     print(f"{len(documents)} documents, {len(people)} personnes : {opened} ouvertures permises, aucun écart")
+
+
+@pytest.mark.skipif("RAGORIA_ALFRESCO_URL" not in os.environ, reason="aucun vrai Alfresco donné")
+def test_vrai_alfresco_derriere_un_certificat_d_entreprise(env):
+    """Le même serveur, ouvert en https avec un certificat signé par « l'entreprise » (ADR-0114)."""
+    c, admin = env["client"], env["admin_a"]
+    real = "http://{0.hostname}:{0.port}".format(urlsplit(os.environ["RAGORIA_ALFRESCO_URL"]))
+    with httpx.Client(trust_env=False, timeout=60) as inner:
+
+        def forward(r: httpx.Request) -> httpx.Response:
+            headers = {k: v for k, v in r.headers.items() if k not in ("host", "accept-encoding", "content-length")}
+            got = inner.request(r.method, real + r.url.raw_path.decode(), headers=headers, content=r.content)
+            kept = {k: v for k, v in got.headers.items() if k not in ("content-encoding", "content-disposition")}
+            return httpx.Response(got.status_code, headers=kept, content=got.content)
+
+        with HttpsServer(forward) as server:
+            seen = _discover(env, f"{server.url}/share").json()
+            assert (seen["kind"], seen["reason"]) == (None, "certificate")
+            trust = seen["certificate"]["fingerprint"]
+            ask = {"address": server.url, "trust": trust}
+            found = c.post("/api/v1/sources/discover", headers=admin, json=ask).json()
+            assert found["kind"] == "alfresco", found
+            body = {**ask, "username": os.environ["RAGORIA_ALFRESCO_COMPTE"],
+                    "password": os.environ["RAGORIA_ALFRESCO_MOT_DE_PASSE"]}  # fmt: skip
+            r = c.post("/api/v1/sources/connect/alfresco", headers=admin, json=body)
+            assert r.status_code == 200, r.text
+            env["worker"].run_until_idle()
+            row = next(s for s in c.get("/api/v1/sources", headers=admin).json()["items"] if s["id"] == r.json()["id"])
+            assert row["documents"] > 0 and row["waiting"] is None and row["errors"] == 0
+            print(f"\n{found['version']} en https : {row['documents']} documents lus")
 
 
 @pytest.mark.skipif("RAGORIA_NEXTCLOUD_URL" not in os.environ, reason="aucun vrai Nextcloud donné")

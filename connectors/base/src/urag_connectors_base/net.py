@@ -13,10 +13,15 @@ leur propre réseau local.
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 import re
 import socket
+import ssl
+from dataclasses import dataclass
 from typing import Any
+
+import httpx
 
 from . import AccessDeniedError, TransientError
 
@@ -60,3 +65,71 @@ def resolve(host: str, port: int, *, public_only: bool) -> str:
     if public_only and not all(_public(a) for a in found):
         raise AccessDeniedError(f"adresse interne refusée : {host}")
     return found[0]
+
+
+# ------------------------------------------------------------------ certificats d'entreprise (ADR-0114)
+#
+# Un serveur interne présente souvent un certificat signé par l'entreprise elle-même. Vérification jamais
+# désactivée : la personne voit ce certificat, et si elle l'accepte, **lui seul** est accepté ensuite, à cette adresse.
+
+NO_CHECK_TIME = 0x200000  # X509_V_FLAG_NO_CHECK_TIME : absent du module ssl
+_WHY = {10: "expired", 62: "name", 64: "name"}  # codes X509_V_ERR_* d'OpenSSL ; les autres : autorité inconnue
+
+
+@dataclass(frozen=True)
+class Doubtful:
+    """Certificat présenté par un serveur et refusé par la vérification ordinaire."""
+
+    pem: str
+    fingerprint: str  # SHA-256, hexadécimal
+    why: str  # "unknown" (autorité inconnue), "name" (autre nom), "expired"
+
+
+def _shake(address: str, host: str, port: int, context: ssl.SSLContext, timeout: float) -> bytes:
+    with (
+        socket.create_connection((address, port), timeout=timeout) as raw,
+        context.wrap_socket(raw, server_hostname=host) as tls,
+    ):
+        return tls.getpeercert(binary_form=True) or b""
+
+
+def doubtful(host: str, port: int, timeout: float = 4) -> Doubtful | None:
+    """``None`` si le certificat est reconnu, ou si aucun serveur chiffré ne répond. Rien n'est envoyé au serveur."""
+    address = resolve(host, port, public_only=False)
+    try:
+        _shake(address, host, port, httpx.create_ssl_context(), timeout)
+        return None
+    except ssl.SSLCertVerificationError as e:
+        why = _WHY.get(e.verify_code, "unknown")
+    except (OSError, ValueError):
+        return None
+    look = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # sert à lire le certificat, jamais à échanger des données
+    look.check_hostname = False
+    look.verify_mode = ssl.CERT_NONE
+    try:
+        der = _shake(address, host, port, look, timeout)
+    except (OSError, ValueError):
+        return None
+    return Doubtful(ssl.DER_cert_to_PEM_cert(der), hashlib.sha256(der).hexdigest(), why) if der else None
+
+
+def trust(certificate: str = "") -> ssl.SSLContext | bool:
+    """Valeur ``verify`` de httpx. Avec un certificat accepté : lui et aucun autre, même d'une autorité connue. Le nom
+    et la date ne sont plus regardés, puisque c'est exactement ce certificat que la personne a vu et accepté."""
+    if not certificate:
+        return True
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.load_verify_locations(cadata=certificate)
+    context.verify_flags = ssl.VerifyFlags(ssl.VERIFY_X509_PARTIAL_CHAIN | NO_CHECK_TIME)
+    return context
+
+
+def certificate_refused(e: BaseException) -> bool:
+    return "CERTIFICATE_VERIFY_FAILED" in str(e)
+
+
+CERTIFICATE_CHANGED = (
+    "le certificat de {host} n'est pas reconnu, ou il a changé : collez de nouveau son adresse dans "
+    "« Connecteurs » pour le vérifier"
+)

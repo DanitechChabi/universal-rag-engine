@@ -1617,6 +1617,7 @@ export const t = typeset({
     active: "Active",
     disabled: "Désactivée",
     error: "En erreur",
+    halted: "Interrompue", // source active, mais pas lue en ce moment : la cause est sous son nom
     complete: "Droits complets",
     uncertain: "Droits incertains",
   } as Record<string, string>,
@@ -1848,6 +1849,23 @@ export const t = typeset({
           `${host} appartient à un réseau interne, et le serveur de Ragoria n'y trouve aucun logiciel connu. Si Ragoria est hébergé en ligne, il ne peut pas entrer dans ce réseau : installez Ragoria pour Windows sur un ordinateur du bureau, puis recommencez.`,
         address: () => "Ceci n'est pas une adresse que Ragoria peut ouvrir. Copiez celle qui s'affiche en haut du navigateur quand votre logiciel est ouvert.",
       } as Record<string, (host: string) => string>,
+      certificate: {
+        region: "Certificat du serveur",
+        title: (host: string) => `Est-ce bien votre serveur ${host} ?`,
+        why: {
+          unknown: () => "Son certificat est signé par votre entreprise, pas par un organisme connu de tous. C'est courant sur un réseau interne. Ragoria ne peut donc pas vérifier seul qu'il s'agit du bon serveur.",
+          name: (names: string, host: string) => `Son certificat est fait pour ${names || "un autre nom"}, pas pour ${host}. C'est courant quand on ouvre un serveur interne par un nom court ou par son numéro.`,
+          expired: () => "Son certificat a expiré. Prévenez votre informaticien ; en attendant, vous pouvez continuer si vous reconnaissez ce serveur.",
+        } as Record<string, (names: string, host: string) => string>,
+        names: "Fait pour",
+        issuer: "Signé par",
+        self: "le serveur lui-même",
+        until: "Valable jusqu'au",
+        print: "Empreinte SHA-256",
+        online: "Cette adresse est sur Internet, hors de votre réseau. Avant de continuer, demandez à votre informaticien si l'empreinte ci-dessus est la bonne.",
+        accept: "C'est notre serveur, continuer",
+        only: "Ragoria n'acceptera que ce certificat, à cette adresse. S'il change, la lecture s'arrête et Ragoria vous le dit.",
+      },
       intro: {
         alfresco: "Entrez un compte Alfresco. Avec un compte administrateur, Ragoria connaît les droits de chacun : vos collègues ne verront que leurs documents.",
         mfiles: "Entrez un compte M-Files, ou DOMAINE\\nom pour un compte Windows. Le coffre est trouvé tout seul.",

@@ -43,6 +43,21 @@ def enqueue(
         return None
 
 
+def ask_sync(conn: Connection, org_id: uuid.UUID, source_id: uuid.UUID | str, mode: str = "full") -> int | None:
+    """Synchronisation demandée par une personne. Après un échec, une reprise attend déjà, parfois une heure :
+    elle part tout de suite, avec tous ses essais. ``None`` : une synchronisation tourne ou va partir."""
+    payload = {"source_id": str(source_id), "mode": mode}
+    job_id = enqueue(conn, org_id, "sync_source", payload, dedup_key=f"sync:{source_id}", priority=20)
+    if job_id is not None:
+        return job_id
+    return conn.execute(
+        text("""
+        UPDATE jobs SET run_after = now(), attempts = 0, priority = 20, payload = CAST(:p AS jsonb)
+        WHERE org_id = :o AND dedup_key = :d AND status = 'queued' AND run_after > now() RETURNING id"""),
+        {"o": org_id, "d": f"sync:{source_id}", "p": json.dumps(payload)},
+    ).scalar_one_or_none()
+
+
 def take(conn: Connection, worker: str, kinds: tuple[str, ...] | None = None) -> Job | None:
     """Prend la prochaine tâche prête de l'organisation courante, sans bloquer les autres workers."""
     row = conn.execute(

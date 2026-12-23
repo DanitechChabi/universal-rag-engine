@@ -25,7 +25,7 @@ from pathlib import Path
 
 import httpx
 
-from . import models, profile
+from . import certificats, models, profile
 from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
 from .maintenance import KEPT, Maintenance, dump_date, dumps
@@ -124,6 +124,7 @@ class Launcher:
             (self.data / d).mkdir(parents=True, exist_ok=True)
         if sys.platform != "win32":
             os.chmod(self.data, 0o700)
+        certificats.install(self.data)  # avant tout service : ils héritent du réglage (ADR-0114)
         # Bibliothèque publique (ADR-0106) : parmi les données de Ragoria, créée seulement si on la demande.
         os.environ.setdefault("URAG_LIBRARY_DIR", str(self.data / "bibliotheque"))
         self.progress("profile", "Ouverture de vos réglages")

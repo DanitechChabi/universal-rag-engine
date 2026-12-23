@@ -384,6 +384,10 @@ Statut : **essayé sur de vrais serveurs Community 26.3.0 et 7.4.2**, sans écar
 domaine. Un connecteur qui veut en profiter fournit `recognize(adresse)` : il renvoie l'adresse exacte et la version, ou `None`. Il ne
 suit pas de redirection vers un autre hôte et refuse les adresses de métadonnées (`urag_connectors_base.net`).
 
+Certificat d'entreprise (ADR-0114) : `recognize(adresse, certificat)` et le réglage `certificate` de la source portent le certificat que
+la personne a accepté, en PEM. Le connecteur le passe à `net.trust(certificat)`, qui n'accepte que lui, et traduit un refus par
+`net.CERTIFICATE_CHANGED`. Il ne propose jamais de désactiver la vérification.
+
 ## 9. Connecteurs futurs
 
 SFTP, S3, bases SQL : même

@@ -36,6 +36,11 @@ Ragoria est relié par un compte administrateur.
 | Mauvais mot de passe : 403, et non 401 | message clair, aucun nouvel essai automatique |
 | Connexion par SAML seule : 501 | dit à l'écran : il faut un compte interne d'Alfresco |
 
+## Derrière un certificat d'entreprise (ADR-0114)
+
+Le même serveur 26.3 a été placé derrière une adresse `https://` avec un certificat signé localement : certificat montré, accepté, puis
+36 documents lus, aucune erreur. Onze des images du site d'exemple d'Alfresco n'ont pas de texte ; elles sont classées « Exclu ».
+
 ## Rejouer l'essai
 
 ```

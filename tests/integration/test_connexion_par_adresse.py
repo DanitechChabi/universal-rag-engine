@@ -140,6 +140,25 @@ def test_alfresco_par_son_adresse(env, database, ged):
         assert "mdp-admin" not in config and b"mdp-admin" not in bytes(secret)
 
 
+def test_logo_sans_texte_n_est_pas_une_erreur(env, ged):
+    """Une GED est pleine de logos et de photos : lus, sans texte, ils ne se comptent pas comme des pannes."""
+    import io
+
+    from PIL import Image
+
+    picture = io.BytesIO()
+    Image.new("RGB", (240, 160), (30, 90, 160)).save(picture, "PNG")
+    ged.node(ged.root, "Logo.png", content=picture.getvalue(), mime="image/png")
+    body = {"address": f"https://{ged.host}/alfresco", "username": "admin", "password": "mdp-admin"}
+    source = env["client"].post("/api/v1/sources/connect/alfresco", headers=env["admin_a"], json=body).json()["id"]
+    env["worker"].run_until_idle()
+    rows = env["client"].get(f"/api/v1/documents?source_id={source}", headers=env["admin_a"]).json()["items"]
+    logo = next(d for d in rows if d["title"].startswith("Logo"))
+    assert logo["status"] == "excluded"
+    listed = env["client"].get("/api/v1/sources", headers=env["admin_a"]).json()["items"]
+    assert next(s["errors"] for s in listed if s["id"] == source) == 0
+
+
 def test_compte_deja_relie_a_une_autre_personne(env, ged):
     """Le compte d'Alfresco déjà confirmé pour quelqu'un ne lui est jamais repris."""
     c, admin = env["client"], env["admin_a"]

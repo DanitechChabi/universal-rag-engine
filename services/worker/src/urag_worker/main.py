@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 from sqlalchemy import text
-from urag_connectors_base import AuthenticationError, AwayError, TransientError, relais
+from urag_connectors_base import AuthenticationError, AwayError, ConnectorError, TransientError, relais
 from urag_core import library, sharing
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
@@ -109,10 +109,12 @@ class Worker:
                 except TransientError as e:
                     with self.db.org(org_id) as conn:
                         fail(conn, job, str(e))
+                        self._say_trouble(conn, job, str(e))
                 except Exception as e:  # noqa: BLE001 - une tâche ne doit jamais arrêter le worker
                     log.exception("tâche %s en échec", job.id)
                     with self.db.org(org_id) as conn:
                         fail(conn, job, f"{type(e).__name__}: {e}")
+                        self._say_trouble(conn, job, str(e) if isinstance(e, ConnectorError) else "lecture interrompue")
                 else:
                     with self.db.org(org_id) as conn:
                         complete(conn, job.id)
@@ -123,6 +125,24 @@ class Worker:
                                     dedup_key=f"sync:{job.payload['source_id']}", priority=60)  # fmt: skip
                 done += 1
         return done
+
+    @staticmethod
+    def _say_trouble(conn, job: Job, reason: str) -> None:
+        """L'écran « Connecteurs » dit pourquoi une source n'est plus lue ; la prochaine lecture réussie l'efface."""
+        if job.kind != "sync_source":
+            return
+        last = conn.execute(
+            text("SELECT last_sync_status FROM sources WHERE id = :s"), {"s": job.payload["source_id"]}
+        ).scalar_one_or_none()
+        try:
+            kept = json.loads(last or "{}")
+        except ValueError:
+            kept = {}
+        kept.pop("waiting", None)
+        conn.execute(
+            text("UPDATE sources SET last_sync_status = :e WHERE id = :s"),
+            {"e": json.dumps({**kept, "trouble": reason[:500]}), "s": job.payload["source_id"]},
+        )
 
     def run_until_idle(self, max_rounds: int = 100) -> int:
         total = 0

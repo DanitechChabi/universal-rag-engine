@@ -121,7 +121,17 @@ le logiciel reconnu et sa version, puis demande seulement ce qui manque :
 
 La case « Me montrer tout de suite ce que ce compte peut lire » relie votre propre compte. Pour vos collègues, Ragoria affiche ensuite
 les personnes reconnues par leur adresse ou leur identifiant : décochez les erreurs, puis confirmez en une fois. Avant cela, elles ne
-voient rien. Un Ragoria hébergé en ligne ne peut pas entrer dans le réseau de l'entreprise : si la GED ne s'ouvre qu'au bureau, utilisez
+voient rien.
+
+**« Est-ce bien votre serveur ? » (ADR-0114).** Cet écran apparaît quand le certificat du serveur est signé par votre entreprise, fait
+pour un autre nom, ou expiré. Comparez l'empreinte avec votre informaticien, puis « C'est notre serveur, continuer ». Ragoria
+n'accepte que ce certificat, à cette adresse. S'il est renouvelé, la source l'indique : collez de nouveau son adresse. Dans
+l'application Windows, cet écran n'apparaît pas si l'autorité de l'entreprise est déjà installée sur l'ordinateur.
+
+**Une source qui n'est plus lue** dit pourquoi sous son nom (« Dernière lecture interrompue : … »). « Synchroniser » la relance tout
+de suite. Les logos et photos sans texte sont marqués « Exclu » : ce n'est pas une erreur.
+
+Un Ragoria hébergé en ligne ne peut pas entrer dans le réseau de l'entreprise : si la GED ne s'ouvre qu'au bureau, utilisez
 Ragoria pour Windows sur un ordinateur du bureau. Pour un rendez-vous, suivez
 [ESSAI-CHEZ-UN-PROSPECT.md](ESSAI-CHEZ-UN-PROSPECT.md).
 

@@ -12,6 +12,7 @@ const TONE: Record<string, string> = {
   disabled: "",
   failed: "badge-danger",
   error: "badge-danger",
+  halted: "badge-warn",
   excluded: "",
 };
 

@@ -56,7 +56,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_core.ai.catalog import read_secret
 from urag_core.audit import record
-from urag_core.jobs import enqueue
+from urag_core.jobs import ask_sync
 from urag_core.sources import store_source_secret
 
 from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
@@ -728,8 +728,7 @@ def _save(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, kind: str, fou
             ).scalar_one()
             created = True
         store_source_secret(conn, org_id, source_id, found["secrets"])
-        enqueue(conn, org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
-                dedup_key=f"sync:{source_id}", priority=20)  # fmt: skip
+        ask_sync(conn, org_id, source_id)
         record(conn, org_id, "source.connect", actor=user_id, target_type="source", target_id=str(source_id),
                details={"kind": kind, "nouvelle": created, **found["summary"]})  # fmt: skip
     return str(source_id), created

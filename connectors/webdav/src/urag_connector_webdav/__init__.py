@@ -58,7 +58,7 @@ from urag_connectors_base import (
     TransientError,
     UnsupportedError,
 )
-from urag_connectors_base.net import inside, resolve
+from urag_connectors_base.net import CERTIFICATE_CHANGED, certificate_refused, inside, resolve, trust
 
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Nextcloud (httpx.MockTransport)
 USER_AGENT = "Ragoria"  # nom montré par Nextcloud dans « Appareils et sessions »
@@ -88,12 +88,17 @@ class PinnedTransport(httpx.HTTPTransport):
         return super().handle_request(request)
 
 
-def make_client(public_only: bool, auth: tuple[str, str] | None = None) -> httpx.Client:
+def make_client(public_only: bool, auth: tuple[str, str] | None = None, certificate: str = "") -> httpx.Client:
     transport = TRANSPORT or (PinnedTransport() if public_only else None)
     basic = httpx.BasicAuth(*(p.encode("utf-8") for p in auth)) if auth else None
     # Aucune redirection suivie : un serveur ne peut pas renvoyer Ragoria vers une autre adresse.
     return httpx.Client(
-        timeout=60, transport=transport, follow_redirects=False, auth=basic, headers={"User-Agent": USER_AGENT}
+        timeout=60,
+        transport=transport,
+        follow_redirects=False,
+        auth=basic,
+        headers={"User-Agent": USER_AGENT},
+        verify=trust(certificate),
     )
 
 
@@ -114,7 +119,7 @@ def clean_url(value: str, *, public_only: bool) -> str:
     return f"{parts.scheme}://{parts.netloc}{path}".rstrip("/")
 
 
-def recognize(value: str) -> dict[str, str] | None:
+def recognize(value: str, certificate: str = "") -> dict[str, str] | None:
     """Nextcloud ou ownCloud à cette adresse ? Sans compte : ``/status.php``, page d'état publique du serveur."""
     raw = value.strip()
     given = [raw] if "://" in raw else [f"https://{raw}", f"http://{raw}"]
@@ -126,7 +131,7 @@ def recognize(value: str) -> dict[str, str] | None:
                 local = inside(parts.hostname or "", parts.port or (443 if parts.scheme == "https" else 80))
                 if parts.scheme == "http" and not local:
                     continue  # mot de passe en clair sur Internet : jamais
-            with make_client(False) as client:
+            with make_client(False, certificate=certificate) as client:
                 client.timeout = httpx.Timeout(8, connect=4)
                 r = client.get(f"{base}/status.php")
                 state = json.loads(r.content[:20_000]) if r.status_code == 200 else {}
@@ -166,6 +171,8 @@ class WebdavConnector(BaseConnector):
         self.extensions = tuple(str(e).lower() for e in config.get("include_extensions") or EXTENSIONS)
         self.max_size = int(config.get("max_size_bytes") or 100 * 1024 * 1024)
         self.max_documents = int(config.get("max_documents") or 20_000)
+        # Certificat interne accepté (ADR-0114) : jamais pour un compte personnel, qui vise une adresse publique.
+        self.certificate = "" if self.public_only else str(config.get("certificate") or "")
         self._client: httpx.Client | None = None
         self._root: str | None = None  # chemin (encodé) du dossier lu
         self._nextcloud = False
@@ -181,7 +188,7 @@ class WebdavConnector(BaseConnector):
                 raise AuthenticationError("mot de passe d'application absent")
             if self.url.startswith("http://"):
                 self._refuse_public_http()
-            self._client = make_client(self.public_only, (self.login, password))
+            self._client = make_client(self.public_only, (self.login, password), self.certificate)
 
     def _refuse_public_http(self) -> None:
         """Sans chiffrement, seulement sur le réseau local de l'organisation."""
@@ -205,6 +212,8 @@ class WebdavConnector(BaseConnector):
             try:
                 r = self._client.request(method, url, **kwargs)
             except httpx.HTTPError as e:
+                if certificate_refused(e):
+                    raise ConnectorError(CERTIFICATE_CHANGED.format(host=urlsplit(self.url).hostname)) from e
                 raise TransientError(f"serveur injoignable : {urlsplit(self.url).hostname} ({type(e).__name__})") from e
             if r.status_code == 429 or (r.status_code in (502, 503, 504) and attempt < 2):
                 wait = r.headers.get("Retry-After", "")
@@ -423,10 +432,10 @@ class WebdavConnector(BaseConnector):
 # ------------------------------------------------------------------ connexion en un geste (Login Flow v2)
 
 
-def start_login(url: str, *, public_only: bool) -> dict[str, str]:
+def start_login(url: str, *, public_only: bool, certificate: str = "") -> dict[str, str]:
     """Ouvre une demande : ``login`` (page à approuver) et ``endpoint`` + ``token`` pour attendre la réponse."""
     base = clean_url(url, public_only=public_only)
-    with make_client(public_only) as client:
+    with make_client(public_only, certificate=certificate) as client:
         try:
             r = client.post(f"{base}/index.php/login/v2")
         except httpx.HTTPError as e:
@@ -447,9 +456,9 @@ def start_login(url: str, *, public_only: bool) -> dict[str, str]:
     return out
 
 
-def poll_login(endpoint: str, token: str, *, public_only: bool) -> dict[str, str] | None:
+def poll_login(endpoint: str, token: str, *, public_only: bool, certificate: str = "") -> dict[str, str] | None:
     """``None`` tant que la personne n'a pas approuvé ; sinon ``login`` et ``password`` (donnés une seule fois)."""
-    with make_client(public_only) as client:
+    with make_client(public_only, certificate=certificate) as client:
         try:
             r = client.post(endpoint, data={"token": token})
         except httpx.HTTPError as e:

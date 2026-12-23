@@ -117,5 +117,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0111](ADR-0111-site-sur-mesure-decrit-par-la-personne.md) | Site sur mesure : la personne décrit, l'IA écrit les textes, Ragoria construit la page ; 135 photos livrées, photos de la personne d'abord, retouche au doigt, contrôle avant ouverture, dossier complet | acceptée |
 | [ADR-0112](ADR-0112-ouverture-une-encre-un-geste.md) | Ouverture : le nom est là, l'encre le remplit une fois, la page s'ouvre ; la même partout, progression réelle sous Windows | acceptée |
 | [ADR-0113](ADR-0113-une-adresse-suffit.md) | Une adresse suffit : le logiciel est reconnu (Alfresco, M-Files, Nextcloud, services en ligne), seul ce qui manque est demandé ; connecteur Alfresco ; collègues confirmés ensemble | acceptée |
+| [ADR-0114](ADR-0114-certificats-d-entreprise.md) | Certificats d'entreprise : autorités de Windows reprises au démarrage ; sinon le certificat est montré, puis lui seul est accepté ; lecture interrompue dite et reprise tout de suite | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

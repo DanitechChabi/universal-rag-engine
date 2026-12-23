@@ -64,6 +64,9 @@ d'indexation des documents (écran Documents), pas leur contenu.
   mot de passe ne part en clair que vers le réseau interne. La personne qui relie obtient l'identité du compte dont elle a prouvé le mot
   de passe, jamais une identité déjà confirmée pour une autre. Les autres correspondances restent sans effet jusqu'à la confirmation
   d'un administrateur : dans une GED, chacun peut souvent changer sa propre adresse.
+- **Certificats d'entreprise** (ADR-0114) : la vérification n'est jamais désactivée. L'application Windows reprend les autorités racines
+  de Windows, sauf les bannies. Sinon, le certificat est montré avant tout envoi ; accepté, il est épinglé (lui seul, à cette adresse),
+  relu et comparé à chaque demande, et l'accord est écrit au journal. S'il change, la lecture s'arrête.
 - Les refus explicites (deny) de la source sont résolus à l'indexation : si un
   refus ne peut pas être représenté par des clés positives, le document est
   marqué incertain.

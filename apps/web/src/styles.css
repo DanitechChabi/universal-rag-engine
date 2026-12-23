@@ -3514,6 +3514,7 @@ div.acc-closed .btn { flex: none; }
 .folders-card.is-reading p { margin: 3px 0 0; color: var(--text-2); font-size: .925rem; line-height: 1.45; }
 .folders-tick { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--accent-text); }
 .folders-tick svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.source-name .small { font-weight: 400; }
 .source-waiting { margin-top: 3px; max-width: 46ch; color: var(--warn); }
 .share-count { margin-left: auto; padding-left: 10px; flex: none; color: var(--text-3); font-size: .875rem; }
 
@@ -3947,6 +3948,15 @@ dialog.agent-editor.photo-picker { width: min(860px, 100vw); }
 .address-form > .alert, .address-form > .address-fields, .address-form > details { width: 100%; }
 .address-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .address-sso { display: grid; gap: 10px; justify-items: start; }
+/* Certificat signé par l'entreprise (ADR-0114) : ce qu'on compare avec son informaticien, l'empreinte entière. */
+.address-cert h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.address-cert > p { margin: 0; max-width: 62ch; }
+.address-cert > .btn { justify-self: start; }
+.cert-facts { display: grid; gap: 10px 28px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.cert-facts dt { color: var(--text-2); font-size: 12.5px; }
+.cert-facts dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.cert-facts > div:last-child { grid-column: 1 / -1; }
+.cert-print { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px !important; line-height: 1.6; }
 .address-clear { padding-left: 12px; border-left: 2px solid var(--border-strong); color: var(--text-2); }
 .address-vaults { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; animation: settings-in .28s var(--ease) both; }
 .address-vaults legend { padding: 0; margin-bottom: 8px; font-size: .94rem; font-weight: 600; }

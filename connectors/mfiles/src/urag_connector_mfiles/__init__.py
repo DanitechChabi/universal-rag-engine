@@ -38,7 +38,8 @@ l'empreinte de chaque fichier est contrôlée au téléchargement ; le test de c
 compte technique peut réellement lire.
 
 Configuration : ``address`` (``hôte:port`` ; port 443 pour M-Files Cloud, 7766 par défaut sur site),
-``vault_guid`` (``{…}``), ``tls`` (vrai par défaut), ``ca_certificate`` (PEM, certificat interne),
+``vault_guid`` (``{…}``), ``tls`` (vrai par défaut), ``ca_certificate`` (PEM, autorité interne),
+``certificate`` (PEM, certificat accepté à l'écran, ADR-0114),
 ``auth`` (``mfiles`` | ``windows`` | ``oauth`` : connexion en un clic par l'extension OAuth du coffre),
 ``username``, ``domain`` (Windows), ``oauth`` (réglages de l'extension, sans secret), ``object_types`` (``[0]`` :
 documents), ``classes`` (identifiants ; vide = toutes), ``include_extensions``, ``max_bytes``,
@@ -65,8 +66,11 @@ from urllib.parse import unquote, urlsplit
 
 import grpc
 import httpx
+from cryptography import x509
+from cryptography.x509.oid import NameOID
 from mfiles import (
     IRPCLogin_pb2,
+    IRPCLogin_pb2_grpc,
     IRPCLoginsAdmin_pb2,
     IRPCLoginsAdmin_pb2_grpc,
     IRPCObjectOperations_pb2,
@@ -87,6 +91,7 @@ from mfiles import (
     structs_pb2,
 )
 from mfiles_grpc import Config, MFilesClient, MFilesError, decode_version, sso
+from mfiles_grpc import client as mfiles_client
 from mfiles_grpc.values import (
     integer,
     is_not_deleted,
@@ -225,17 +230,65 @@ def endpoints(value: str) -> list[tuple[str, bool]]:
     return out + ([(f"{name}:{p}", False) for p in ports if p != 443] if local else [])
 
 
-def _anonymous(address: str, tls: bool, vault: str = "") -> MFilesClient:
-    cfg = Config(address=address, vault=vault, tls=tls)
-    return (CLIENT_FACTORY or (lambda c: MFilesClient(c, client_name="Ragoria")))(cfg)
+def _open(cfg: Config, certificate: str = "", *, authority: str = "") -> MFilesClient:
+    """Canal vers le serveur. ``certificate`` : celui que la personne a accepté à l'écran, lui seul (ADR-0114) ;
+    ``authority`` : autorité de l'entreprise collée par l'administrateur, vérification ordinaire."""
+    factory = CLIENT_FACTORY or (lambda c: MFilesClient(c, client_name="Ragoria"))
+    pem = certificate or authority
+    if not (pem and cfg.tls):
+        return factory(cfg)
+    fd, cfg.ca_cert = tempfile.mkstemp(suffix=".pem")  # le paquet lit un fichier : copie retirée aussitôt lue
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(pem)
+        client = factory(cfg)
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(cfg.ca_cert)
+    if certificate and CLIENT_FACTORY is None:
+        _expect(client, cfg, certificate)
+    return client
 
 
-def recognize(value: str) -> dict[str, Any] | None:
+def _expect(client: MFilesClient, cfg: Config, certificate: str) -> None:
+    """gRPC compare toujours le nom du certificat à l'adresse. Un serveur ouvert par son nom court présente souvent
+    un autre nom : c'est alors celui du certificat accepté qui est attendu. Le paquet n'a pas de réglage pour cela ;
+    son canal est refait à l'identique, avec ce nom en plus."""
+    name = _name_in(certificate)
+    if not name or name == urlsplit(f"//{cfg.address}").hostname:
+        return
+    client._channel.close()
+    client._channel = grpc.secure_channel(
+        cfg.address,
+        grpc.ssl_channel_credentials(root_certificates=certificate.encode()),
+        options=[
+            ("grpc.max_receive_message_length", mfiles_client.MAX_RECEIVE_MESSAGE_BYTES),
+            ("grpc.max_send_message_length", mfiles_client.MAX_SEND_MESSAGE_BYTES),
+            ("grpc.ssl_target_name_override", name),
+        ],
+    )
+    client.channel = grpc.intercept_channel(client._channel, mfiles_client._MetadataInterceptor(client))
+    client.login = IRPCLogin_pb2_grpc.IRPCLoginStub(client.channel)
+
+
+def _name_in(certificate: str) -> str:
+    try:
+        cert = x509.load_pem_x509_certificate(certificate.encode())
+        try:
+            names = [str(n.value) for n in cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value]
+        except x509.ExtensionNotFound:
+            names = [str(a.value) for a in cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)]
+    except ValueError:
+        return ""
+    return names[0].replace("*.", "ragoria.", 1) if names else ""  # *.mairie.bj vaut pour tout nom de ce domaine
+
+
+def recognize(value: str, certificate: str = "") -> dict[str, Any] | None:
     """M-Files répond-il à cette adresse ? ``QueryVersion`` est permis sans session (page « Authentication »)."""
 
     def ask(endpoint: tuple[str, bool]) -> dict[str, Any] | None:
         address, tls = endpoint
-        client = _anonymous(address, tls)
+        client = _open(Config(address=address, vault="", tls=tls), certificate)
         try:
             stub = client.stub(IRPCQueryVersion_pb2_grpc.IRPCQueryVersionStub)
             version = stub.QueryVersion(IRPCQueryVersion_pb2.QueryVersionRequest(), timeout=PROBE_S).server_version
@@ -271,11 +324,10 @@ def account_kind(username: str) -> dict[str, str]:
     return {"auth": "mfiles", "username": username.strip()}
 
 
-def list_vaults(address: str, tls: bool, username: str, password: str) -> list[dict[str, str]]:
+def list_vaults(address: str, tls: bool, username: str, password: str, certificate: str = "") -> list[dict[str, str]]:
     """Coffres ouverts à ce compte : session sur le serveur (coffre nul), puis ``IRPCVaults.GetVaults``."""
-    connector = MFilesConnector(
-        {"address": address, "vault_guid": SERVER_LEVEL, "tls": tls, **account_kind(username)}, {"password": password}
-    )
+    config = {"address": address, "vault_guid": SERVER_LEVEL, "tls": tls, "certificate": certificate}
+    connector = MFilesConnector({**config, **account_kind(username)}, {"password": password})
     with connector:
         r = connector._call(
             IRPCVaults_pb2_grpc.IRPCVaultsStub,
@@ -329,8 +381,7 @@ def _format(value: structs_pb2.TypedValue) -> Any:
 def anonymous_client(address: str, vault: str = "") -> MFilesClient:
     """Canal TLS sans session, pour les appels permis sans connexion (``QueryVersion``,
     ``GetAuthenticationConfiguration``) : sert au départ de la connexion en un clic."""
-    cfg = Config(address=parse_address(address), vault=vault, tls=True)
-    return (CLIENT_FACTORY or (lambda c: MFilesClient(c, client_name="Ragoria")))(cfg)
+    return _open(Config(address=parse_address(address), vault=vault, tls=True))
 
 
 def oauth_config(values: dict[str, Any]) -> sso.OAuthConfig:
@@ -406,7 +457,8 @@ class MFilesConnector(BaseConnector):
         if not GUID_RE.match(self.vault):
             raise UnsupportedError("identifiant du coffre M-Files invalide (attendu : {xxxxxxxx-xxxx-…})")
         self.tls = config.get("tls", True) is not False
-        self.ca_certificate = str(config.get("ca_certificate") or "").strip()
+        self.ca_certificate = str(config.get("ca_certificate") or "").strip()  # autorité collée par l'administrateur
+        self.certificate = str(config.get("certificate") or "").strip()  # accepté à l'écran (ADR-0114)
         self.auth = str(config.get("auth") or "mfiles")
         if self.auth not in ("mfiles", "windows", "oauth"):
             raise UnsupportedError("mode d'authentification M-Files inconnu (mfiles, windows ou oauth)")
@@ -439,26 +491,14 @@ class MFilesConnector(BaseConnector):
     # ------------------------------------------------------------------ connexion
 
     def _new_client(self) -> MFilesClient:
-        cert_path = ""
-        if self.ca_certificate:  # le paquet lit un fichier PEM : copie temporaire, retirée aussitôt lue
-            fd, cert_path = tempfile.mkstemp(suffix=".pem")
-            with os.fdopen(fd, "w") as f:
-                f.write(self.ca_certificate)
-        try:
-            cfg = Config(
-                address=self.address,
-                vault=self.vault,
-                tls=self.tls,
-                username=self.username,
-                password=str(self.secrets.get("password") or ""),
-                ca_cert=cert_path,
-            )
-            factory = CLIENT_FACTORY or (lambda c: MFilesClient(c, client_name="Ragoria"))
-            return factory(cfg)
-        finally:
-            if cert_path:
-                with contextlib.suppress(OSError):
-                    os.unlink(cert_path)
+        cfg = Config(
+            address=self.address,
+            vault=self.vault,
+            tls=self.tls,
+            username=self.username,
+            password=str(self.secrets.get("password") or ""),
+        )
+        return _open(cfg, self.certificate, authority=self.ca_certificate)
 
     def _log_in(self, client: MFilesClient) -> None:
         if self.auth == "oauth":

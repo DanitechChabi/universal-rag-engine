@@ -525,6 +525,27 @@ def main() -> int:
     ged.node(paie, "Prime de garde.txt", content=b"La prime de garde est de 18 500 FCFA par nuit.")
     ged.node(ged.root, "Horaires de la GED.txt", content="La salle des archives ouvre à 8 heures.".encode())
     alfresco.TRANSPORT = ged.transport()
+    # Un second Alfresco, sur le réseau interne, avec un certificat signé par l'entreprise (ADR-0114) : vraie
+    # connexion chiffrée, vraie vérification.
+    from tests.fixtures.serveur_https import HttpsServer
+
+    mairie = FakeAlfresco()
+    mairie.host = "127.0.0.1"
+    mairie.node(mairie.root, "Arrêté du marché.txt", content="Le marché ouvre à 5 heures 40.".encode())
+    interne = HttpsServer(mairie.handle)
+
+    en_ligne = ged.transport()
+
+    def alfresco_client(certificate: str = "") -> httpx.Client:
+        return httpx.Client(
+            timeout=20,
+            follow_redirects=False,
+            trust_env=False,
+            verify=alfresco.trust(certificate),
+            mounts={"all://ged.exemple.test": en_ligne},
+        )
+
+    alfresco.make_client = alfresco_client
     coffre = FakeMFiles()
     coffre.vaults["{11111111-2222-4333-8444-555555555555}"] = "Archives 2010"
     coffre.add_document("Caution Zogbodomey", "La caution est de 12 millions FCFA.", readers=(20,))
@@ -710,6 +731,7 @@ def main() -> int:
                 "admin": f"admin.{sfx}",
                 "poste": f"poste.{sfx}",
                 "alice": users["alice"]["login"],
+                "alfresco_interne": interne.url,
                 "mfiles": {"address": coffre.address, "username": coffre.username, "password": coffre.password},
                 "chloe": users["chloe"]["login"],
                 "doc_admin": users["doc"]["login"],

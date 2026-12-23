@@ -144,7 +144,7 @@ class FakeObject:
 
 
 class FakeMFiles:
-    def __init__(self) -> None:
+    def __init__(self, pair: tuple[bytes, bytes] | None = None) -> None:
         self.username, self.password, self.domain = "ragoria-lecture", "secret-de-test", "ENTREPRISE"
         self.users = {
             1: ("Administrateur", "admin", "admin@entreprise.bj"),
@@ -183,7 +183,10 @@ class FakeMFiles:
         IRPCPropertyDefs_pb2_grpc.add_IRPCPropertyDefsServicer_to_server(_PropertyDefs(self), self.server)
         IRPCSearch_pb2_grpc.add_IRPCSearchServicer_to_server(_Search(self), self.server)
         IRPCObjectOperations_pb2_grpc.add_IRPCObjectOperationsServicer_to_server(_Objects(self), self.server)
-        self.port = self.server.add_insecure_port("127.0.0.1:0")
+        if pair is None:
+            self.port = self.server.add_insecure_port("127.0.0.1:0")
+        else:  # (certificat, clé) en PEM : serveur chiffré, certificat de l'entreprise (ADR-0114)
+            self.port = self.server.add_secure_port("127.0.0.1:0", grpc.ssl_server_credentials([(pair[1], pair[0])]))
         self.server.start()
 
     @property

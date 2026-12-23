@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
-type Info = { password: string; admin: string; poste: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; mfiles: { address: string; username: string; password: string }; smtp_port: number; outbox: string };
+type Info = { password: string; admin: string; poste: string; alice: string; chloe: string; doc_admin: string; esi: string; base_url: string; to_rename: string; notion_root: string; notion_token: string; notion_app: { client_id: string; client_secret: string }; notion_code: string; slack_token: string; alfresco_interne: string; mfiles: { address: string; username: string; password: string }; smtp_port: number; outbox: string };
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "poste" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
@@ -2664,6 +2664,28 @@ test("une adresse suffit : Alfresco reconnu, relié, collègues confirmés ensem
   await expect(edit.getByLabel("Nom d'utilisateur")).toHaveValue("admin");
   await expect(edit.getByLabel("Mot de passe")).toHaveValue("");
   await edit.getByRole("button", { name: "Annuler" }).click();
+});
+
+test("une adresse suffit : certificat signé par l'entreprise, montré puis accepté (ADR-0114)", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/connecteurs");
+  const url = info().alfresco_interne;
+  await page.getByLabel(/^Collez l'adresse/).fill(`${url}/share`);
+  await page.getByRole("button", { name: "Reconnaître" }).click();
+  const card = page.getByRole("region", { name: "Certificat du serveur" });
+  await expect(card.getByRole("heading", { name: "Est-ce bien votre serveur 127.0.0.1 ?" })).toBeVisible();
+  await expect(card.getByText("le serveur lui-même")).toBeVisible();
+  await expect(card.locator(".cert-print")).toHaveText(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  await expect(card.getByText(/est sur Internet/)).toHaveCount(0); // réseau interne : pas d'avertissement de plus
+  await card.getByRole("button", { name: "C'est notre serveur, continuer" }).click();
+  const box = page.locator(".address-card");
+  await expect(box.getByText("Alfresco 26.3.0 Community reconnu")).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await box.getByLabel("Nom d'utilisateur").fill("admin");
+  await box.getByLabel("Mot de passe").fill("mdp-admin");
+  await box.getByRole("button", { name: "Relier Alfresco" }).click();
+  await expect(page.getByText(/Alfresco · 127\.0\.0\.1 est relié\./)).toBeVisible();
+  await expect(page.getByRole("row", { name: /Alfresco · 127\.0\.0\.1/ }).getByRole("cell").nth(2)).toHaveText("1", { timeout: 30_000 });
 });
 
 test("une adresse suffit : M-Files, Nextcloud d'équipe, services en ligne, mail, dossier, adresse inconnue (ADR-0113)", async ({ page }) => {

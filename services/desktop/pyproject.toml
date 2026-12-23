@@ -3,7 +3,7 @@ name = "urag-desktop"
 version = "0.1.0"
 description = "Lanceur des services embarqués du mode Desktop (ADR-0033)"
 requires-python = ">=3.12"
-dependencies = ["urag-core", "urag-api", "urag-worker", "httpx>=0.27"]
+dependencies = ["urag-core", "urag-api", "urag-worker", "httpx>=0.27", "certifi>=2024.7"]
 
 [project.optional-dependencies]
 # IA de cet ordinateur (ADR-0094) : seulement dans l'installateur du poste, pas dans l'image hébergée.

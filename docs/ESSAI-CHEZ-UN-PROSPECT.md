@@ -18,6 +18,11 @@ Une page à suivre avant, puis pendant le rendez-vous. Comptez une demi-heure de
 
 Le serveur de démonstration ne peut pas entrer dans le réseau d'une entreprise. Ce n'est pas une panne.
 
+**Avec l'application Windows, préparez l'ordinateur la veille.** Il faut la version 0.4.0 ou une plus récente : les précédentes ne
+connaissent ni Alfresco ni « Collez l'adresse ». L'installateur pèse environ 250 Mo ; à la première ouverture, Ragoria télécharge encore
+environ 1,2 Go, une seule fois. Ouvrez-la donc une fois avec une bonne connexion, avant le rendez-vous. Les réponses de l'IA en ligne
+demandent Internet ; si le réseau du prospect le bloque, partagez la connexion de votre téléphone.
+
 ## 3. Relier
 
 1. **Connecteurs**, puis collez l'adresse que le prospect ouvre tous les jours.
@@ -41,7 +46,7 @@ Pour le troisième point, créez d'abord le compte du collègue avec la même ad
 | Service | Geste demandé | Essayé sur | Reste à faire |
 |---|---|---|---|
 | Dossier de l'ordinateur ou du réseau | choisir le dossier | de vrais fichiers | rien |
-| **Alfresco** | adresse, compte | vrais serveurs 26.3 et 7.4 (Community) | essai en édition Enterprise |
+| **Alfresco** | adresse, compte | vrais serveurs 26.3 et 7.4 (Community), en http et derrière un certificat d'entreprise | essai en édition Enterprise |
 | **Nextcloud** | adresse, accord dans sa page | vrai serveur 31 | rien |
 | **Boîte mail d'équipe** (IMAP) | adresse, mot de passe | vrai serveur Dovecot | chez Gmail, Yahoo, iCloud : un code d'application |
 | **M-Files** | adresse, compte | reconnaissance sur un vrai serveur M-Files Cloud ; lecture contre un faux serveur | **un vrai coffre** |
@@ -55,7 +60,10 @@ Ne promettez pas M-Files avant un premier essai sur un coffre du prospect ou un 
 | Message | Cause habituelle | Que faire |
 |---|---|---|
 | L'adresse « est introuvable d'ici » ou « appartient à un réseau interne » | GED ouverte seulement au bureau, ou VPN coupé | application Windows sur un ordinateur du bureau |
+| « Est-ce bien votre serveur … ? » | certificat signé par l'entreprise, normal sur un réseau interne | faire comparer l'empreinte par l'informaticien, puis « C'est notre serveur, continuer » |
+| « Dernière lecture interrompue » sous une source | GED arrêtée, réseau coupé ou certificat changé | lire la cause affichée, corriger, puis « Synchroniser » : la lecture repart aussitôt |
 | « Aucun logiciel connu ne répond » | adresse d'un portail devant la GED | demander l'adresse du serveur lui-même |
 | « Connexion d'entreprise (SAML) » | la GED refuse les mots de passe | demander un compte interne à la GED |
 | Peu ou pas de documents | compte aux droits réduits | compte administrateur en lecture |
+| Des images « Exclu » | logos et photos sans texte | rien : ce n'est pas une erreur |
 | Un collègue ne voit rien | compte pas encore confirmé | Connecteurs, puis « Confirmer » |

@@ -157,6 +157,15 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     check("session ouverte", app.login() == 303)
     me = app.web.get("/api/v1/auth/me")
     check("compte local administrateur", me.status_code == 200 and "org_admin" in me.json()["roles"], me.text[:200])
+    if os.name == "nt":  # autorités de l'ordinateur (ADR-0114) : seul un vrai Windows peut le montrer
+        import certifi
+
+        def known(p: Path) -> int:
+            return p.read_text(encoding="ascii", errors="ignore").count("BEGIN CERTIFICATE") if p.exists() else 0
+
+        ours, public = known(data / "autorites.pem"), known(Path(certifi.where()))
+        check("autorités de Windows reprises", ours > public, f"{ours} pour {public} publiques")
+        print(f"     {ours - public} autorités de Windows ajoutées aux {public} publiques")
     page = app.web.get("/")
     check("interface servie", page.status_code == 200 and '<div id="root">' in page.text, page.status_code)
     spaces = app.call("GET", "/spaces").json()["items"]

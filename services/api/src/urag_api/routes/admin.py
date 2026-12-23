@@ -26,7 +26,7 @@ from urag_core import library
 from urag_core import mail as mailer
 from urag_core.audit import record
 from urag_core.ingestion import HANDWRITING_KEY
-from urag_core.jobs import enqueue
+from urag_core.jobs import ask_sync
 from urag_core.security import WeakPasswordError
 from urag_core.sources import DESKTOP_SYNC_MINUTES, is_personal, load_source_secret, open_connector, store_source_secret
 
@@ -410,11 +410,14 @@ def create_source(
 
 
 def waiting_reason(last: str | None) -> str | None:
-    """Pourquoi la source attend (disque débranché, dossier soudain vide), en clair ; ``None`` sinon."""
+    """Pourquoi la source n'est plus lue (disque débranché, dossier soudain vide, serveur injoignable, certificat
+    changé, mot de passe refusé), en clair ; ``None`` si tout va bien."""
     try:
-        return json.loads(last or "{}").get("waiting")
+        said = json.loads(last or "{}")
     except ValueError:
         return None
+    trouble = said.get("trouble") or said.get("error")
+    return said.get("waiting") or (f"Dernière lecture interrompue : {trouble}" if trouble else None)
 
 
 @router.get("/sources")
@@ -471,6 +474,19 @@ def _source_row(conn, source_id):
     return row
 
 
+# Posés par Ragoria à la connexion, inconnus des formulaires : la source reliée deux fois reste une seule, l'accès
+# donné par Nextcloud est rendu au retrait, le certificat accepté reste accepté (ADR-0071, 0113, 0114).
+CONNECTION_KEYS = ("connect_key", "granted", "certificate")
+SAME_SERVER = ("url", "address", "login", "host")
+
+
+def keep_connection(before: dict, after: dict) -> dict:
+    """Paramètres modifiés ; ce que la connexion avait posé reste, tant que serveur et compte sont les mêmes."""
+    if any(k in after and after[k] != before.get(k) for k in SAME_SERVER if k in before):
+        return {k: v for k, v in after.items() if k not in CONNECTION_KEYS}
+    return {**{k: before[k] for k in CONNECTION_KEYS if k in before}, **after}
+
+
 class SourcePatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     config: dict | None = None
@@ -498,6 +514,7 @@ def update_source(
         if is_personal(row.kind, body.config):
             raise problem(422, "source.personal", "Une source partagée ne devient pas un compte personnel")
         body.config.pop(HANDWRITING_KEY, None)  # réglé par sa propre route (ADR-0046)
+        body.config = keep_connection(row.config or {}, body.config)
         try:
             load_connector_class(row.kind)(dict(body.config))  # dossiers autorisés, paramètres valides
         except AccessDeniedError as e:
@@ -524,14 +541,7 @@ def update_source(
             )
         job_id = None
         if resync and conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one():
-            job_id = enqueue(
-                conn,
-                user.org_id,
-                "sync_source",
-                {"source_id": str(source_id), "mode": "full"},
-                dedup_key=f"sync:{source_id}",
-                priority=20,
-            )
+            job_id = ask_sync(conn, user.org_id, source_id)
         record(
             conn,
             user.org_id,
@@ -587,14 +597,7 @@ def set_handwriting(
         job_id = None
         enabled = conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one()
         if body.enabled and enabled:
-            job_id = enqueue(
-                conn,
-                user.org_id,
-                "sync_source",
-                {"source_id": str(source_id), "mode": "full"},
-                dedup_key=f"sync:{source_id}",
-                priority=20,
-            )
+            job_id = ask_sync(conn, user.org_id, source_id)
         record(
             conn,
             user.org_id,
@@ -834,10 +837,7 @@ def link_site_group(
         )
         job_id = None
         if conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one():
-            job_id = enqueue(
-                conn, user.org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
-                dedup_key=f"sync:{source_id}", priority=20,
-            )  # fmt: skip
+            job_id = ask_sync(conn, user.org_id, source_id)
         record(
             conn,
             user.org_id,
@@ -938,14 +938,7 @@ def sync_source(
         _source_row(conn, source_id)
         if not conn.execute(text("SELECT enabled FROM sources WHERE id = :s"), {"s": source_id}).scalar_one():
             raise problem(409, "source.disabled", "Source désactivée : réactivez-la avant de la synchroniser")
-        job_id = enqueue(
-            conn,
-            user.org_id,
-            "sync_source",
-            {"source_id": str(source_id), "mode": "full" if mode == "full" else "auto"},
-            dedup_key=f"sync:{source_id}",
-            priority=20,
-        )
+        job_id = ask_sync(conn, user.org_id, source_id, "full" if mode == "full" else "auto")
         record(
             conn,
             user.org_id,

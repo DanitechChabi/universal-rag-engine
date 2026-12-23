@@ -5,7 +5,7 @@ description = "Connecteur M-Files (API gRPC officielle), lecture seule — non v
 requires-python = ">=3.12"
 # mfiles-grpc : paquet officiel de M-Files (licence MIT), une version par version du serveur ;
 # une version fonctionne avec son serveur et les suivants (README du paquet, section « Versions »).
-dependencies = ["urag-connectors-base", "mfiles-grpc>=26.11.0,<27", "httpx>=0.28"]
+dependencies = ["urag-connectors-base", "mfiles-grpc>=26.11.0,<27", "httpx>=0.28", "cryptography>=43"]
 
 [project.entry-points."urag.connectors"]
 mfiles = "urag_connector_mfiles:MFilesConnector"

@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_connectors_base import AuthenticationError, ConnectorError, load_connector_class
 from urag_core.audit import record
-from urag_core.jobs import enqueue
+from urag_core.jobs import ask_sync
 from urag_core.sources import load_source_secret, store_source_secret
 
 from ..deps import CAN_ASK, ORG_ADMIN, CurrentUser, get_state, problem, require
@@ -271,8 +271,7 @@ def connect_account(state: AppState, org_id: uuid.UUID, user_id: uuid.UUID, kind
             source_id = create_personal(conn, org_id, user_id, kind, label, label, config)
         store_source_secret(conn, org_id, source_id, secrets)
         prove_account(conn, org_id, user_id, source_id, account)
-        enqueue(conn, org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
-                dedup_key=f"sync:{source_id}", priority=20)  # fmt: skip
+        ask_sync(conn, org_id, source_id)
         record(conn, org_id, f"{service}.connect", actor=user_id, target_type="source",
                target_id=str(source_id))  # fmt: skip
     return {"id": str(source_id), "message": report.message, "updated": old is not None}
@@ -419,8 +418,7 @@ def sync_mine(
         row = _one(conn, user, source_id)
         if row.status == "error":
             raise problem(409, "connections.refused", "Reconnectez d'abord ce compte")
-        job = enqueue(conn, user.org_id, "sync_source", {"source_id": str(source_id), "mode": "full"},
-                      dedup_key=f"sync:{source_id}", priority=20)  # fmt: skip
+        job = ask_sync(conn, user.org_id, source_id)
     return {"already_queued": job is None}
 
 
