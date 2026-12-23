@@ -62,7 +62,9 @@ qu'on peut voir, toucher ou compter. Une idée par phrase, des phrases complète
 CONSTRUCTION
 - Cinq à sept sections, dans l'ordre où un visiteur se pose les questions : ce que vous proposez, comment ça se \
 passe, qui vous êtes, combien ça coûte, comment venir. Un type ne sert qu'une fois, sauf "recit" (deux au plus).
-- Les prestations avec un prix vont dans "tarifs" ; celles qui méritent une explication, dans "cartes" (3, 4 ou 6).
+- Les prestations avec un prix vont dans "tarifs" ; celles qui méritent une explication, dans "cartes" (une carte \
+par prestation, neuf au plus). Chaque prestation de la DESCRIPTION figure sur la page sous son nom : \
+aucune n'est oubliée.
 - "menu" : le nom de la section dans le menu, 1 à 3 mots. Le "bandeau" vient en dernier.
 
 PHOTOS

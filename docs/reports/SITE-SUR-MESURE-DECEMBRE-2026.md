@@ -29,7 +29,7 @@ prevu pour un site ».
 
 | Suite | Résultat |
 |---|---|
-| Python | 1 181 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
+| Python | 1 182 réussis, dont 277 d'intégration ; 25 ignorés (modèles ou services absents ici) |
 | Interface, unitaires | 195 réussis |
 | Parcours dans le navigateur | 88 réussis, dont 1 nouveau ; un ancien parcours visait un bouton dont le libellé n'était plus unique, il a été précisé |
 | Schéma de la base | passé, avec l'isolement et les refus de `site_images` |
@@ -63,6 +63,7 @@ sur téléphone. Cet essai a montré ce que les modèles d'essai ne montrent pas
 | « Nous travaillons dans un bureau calme », « en temps réel » : l'IA décrivait un lieu et un service que personne n'avait donnés | Lieu, équipe, livraison, paiement et rendez-vous en ligne sont retirés s'ils ne viennent pas de la personne |
 | Galerie « Notre environnement » faite de photos de la photothèque | Une galerie n'existe qu'avec des photos de la personne |
 | L'IA explique des prestations dont la personne n'a donné que le nom | Le contrôle demande de les relire |
+| Six prestations données, quatre montrées | Consigne ajoutée, puis vérification : une prestation oubliée par l'IA est nommée dans la section |
 | Quatre cartes : trois, puis une seule | Deux rangées de deux |
 | « Mets … au-dessus du titre » changeait aussi le titre de l'onglet | Consigne précisée |
 | Deux ouvertures du lien sur une quarantaine sont restées sur l'écran d'attente ; le serveur, lui, a toujours répondu | Nouvel essai automatique de la page de lecture. La cause exacte n'est pas établie |

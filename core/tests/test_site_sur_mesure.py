@@ -118,6 +118,35 @@ def test_lieu_equipe_et_services_jamais_inventes():
     assert site_redaction.grounded("Notre équipe livre à domicile", "une équipe de quartier, livraison à domicile")
 
 
+def test_chaque_prestation_donnee_figure_sur_la_page():
+    """Vu sur un vrai site : six prestations données, quatre montrées."""
+    b = Brief(
+        name="Cabinet Clairval", activity="cabinet comptable",
+        offers="Tenue de comptabilité ; Bulletins de paie ; Création d'entreprise ; Bilan et comptes annuels ; "
+        "Tableau de bord mensuel 15 000 FCFA",
+    )  # fmt: skip
+    cards = [
+        {"titre": "Tenue de comptabilité", "texte": "Nous classons vos pièces."},
+        {"titre": "Paie", "texte": "Les bulletins de paie de vos salariés, chaque mois."},
+        {"titre": "Création d'entreprise", "texte": "Nous préparons le dossier."},
+    ]
+    steps = {"type": "etapes", "elements": [{"titre": "Suivi", "texte": "Le tableau de bord mensuel arrive."}] * 2}
+    raw = {
+        "sections": [{"type": "cartes", "titre": "Nos services", "intro": "Six services.", "elements": cards}, steps]
+    }
+    out = site_page.place_offers(raw, b)
+    assert out["sections"][0]["intro"] == (
+        "Six services. Également\u00a0: Bilan et comptes annuels, Tableau de bord mensuel (15 000 FCFA)."
+    )
+    c, removed = site_redaction.faithful(site_page.tidy(out, b, {}), b.facts)
+    assert not removed and "15\u00a0000\u00a0FCFA" in c.sections[0]["intro"]
+    assert site_page.place_offers(out, b) is out  # déjà complet : rien ne bouge
+    # Une liste de prix reçoit les lignes qui manquent ; sans aucune section de prestations, elle est créée.
+    prices = {"sections": [{"type": "tarifs", "elements": [{"titre": "Tenue de comptabilité", "prix": ""}]}]}
+    assert len(site_page.place_offers(prices, b)["sections"][0]["elements"]) == 5
+    assert [s["type"] for s in site_page.place_offers({"sections": [steps]}, b)["sections"]] == ["tarifs", "etapes"]
+
+
 def test_site_construit_sans_l_ia_pour_un_cabinet_comptable():
     """L'IA n'a rien rendu : le site reste illustré, avec des photos du métier et des phrases entières."""
     b = Brief(

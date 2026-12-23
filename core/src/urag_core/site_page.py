@@ -17,7 +17,7 @@ from urllib.parse import quote_plus
 
 from .atelier import CodeFile
 from .phototheque import Photo
-from .site_brief import DAYS, Brief
+from .site_brief import DAYS, Brief, _flat
 from .site_socle import enliven
 from .site_styles import Style, stylesheet
 
@@ -292,6 +292,42 @@ def place_own(raw: dict, brief: Brief, pictures: dict[str, Picture]) -> dict:
     return raw
 
 
+def place_offers(raw: dict, brief: Brief) -> dict:
+    """À la création, chaque prestation donnée est nommée sur la page : l'IA en choisit volontiers quatre sur six, et
+    la personne découvre plus tard que son site oublie une partie de son métier."""
+
+    def stems(text: str) -> set[str]:
+        return {w[:6] for w in re.findall(r"[^\W_]{4,}", _flat(text))}
+
+    sections = [s for s in raw.get("sections") or [] if isinstance(s, dict)]
+    told: list[str] = []
+    for s in sections:
+        if s.get("type") not in ("cartes", "tarifs", "recit"):
+            continue  # citée au passage dans une étape, une prestation n'est pas présentée
+        told += [str(s.get("titre") or ""), str(s.get("intro") or "")]
+        told += [str(x) for k in ("paragraphes", "points") for x in s.get(k) or []]
+        told += [f"{e.get('titre')} {e.get('texte')}" for e in s.get("elements") or [] if isinstance(e, dict)]
+    known = [stems(t) for t in told]
+    left = [
+        o for o in pieces(brief.offers) if (w := stems(o["titre"])) and not any(len(w & k) * 2 > len(w) for k in known)
+    ]
+    if not left:
+        return raw
+    prices = next((s for s in sections if s.get("type") == "tarifs" and isinstance(s.get("elements"), list)), None)
+    cards = next((s for s in sections if s.get("type") == "cartes"), None)
+    names = ", ".join(o["titre"] + (f" ({o['prix']})" if o["prix"] else "") for o in left)
+    also = f"{TITLES[brief.lang]['also']}{names}."
+    intro = f"{cards.get('intro') or ''} {also}".strip() if cards else ""
+    if prices is not None:
+        prices["elements"] = [*prices["elements"], *left]
+    elif intro and len(intro) <= 320:
+        cards["intro"] = intro
+    else:
+        title = TITLES[brief.lang]["others" if cards else "offers"]
+        sections.insert(sections.index(cards) + 1 if cards else 0, {"type": "tarifs", "titre": title, "elements": left})
+    return {**raw, "sections": sections}
+
+
 def _short(text: str, limit: int) -> str:
     """Texte ramené à une longueur : à la fin d'une phrase si possible, sinon à la fin d'un mot, jamais au milieu."""
     if len(text) <= limit:
@@ -334,8 +370,17 @@ TITLES = {
         "about": "Qui nous sommes",
         "strengths": "Pourquoi nous choisir",
         "gallery": "En images",
+        "also": "Également\u00a0: ",
+        "others": "Nos autres prestations",
     },
-    "en": {"offers": "What we offer", "about": "About us", "strengths": "Why choose us", "gallery": "Pictures"},
+    "en": {
+        "offers": "What we offer",
+        "about": "About us",
+        "strengths": "Why choose us",
+        "gallery": "Pictures",
+        "also": "Also: ",
+        "others": "Other services",
+    },
 }
 _PRICE = re.compile(
     r"[\s:,(-]*((?:à partir de |dès |from )?(?:[€$£]\s?)?\d[\d \u00a0\u202f.,]*\s?(?:F\s?CFA|FCFA|CFA|XOF|XAF|€|euros?|EUR|\$|£|GHS|NGN|₦)"
