@@ -30,7 +30,7 @@ FAKE = textwrap.dedent("""
     class Engine:
         def generate(self, messages, limit, temperature, emit):
             question = messages[-1]["content"]
-            if "PANNE" in question:
+            if "PANNE" in question or ({trouble!r} and "--prudent" not in sys.argv):
                 os._exit(3)
             text = {answer!r} if "Facture d'eau" in question else "Vu : " + question
             n = 0
@@ -69,8 +69,10 @@ class Poste:
         self.serve = lambda request: httpx.Response(200, content=FILES[request.url.path.rsplit("/", 1)[-1]])
         self.engine()
 
-    def engine(self, answer="Il faut payer 12 500 FCFA avant le 14 mars.", pause=0.01, broken=False) -> None:
-        script = FAKE.format(src=str(SRC), answer=answer, pause=pause, broken=broken)
+    def engine(
+        self, answer="Il faut payer 12 500 FCFA avant le 14 mars.", pause=0.01, broken=False, trouble=False
+    ) -> None:
+        script = FAKE.format(src=str(SRC), answer=answer, pause=pause, broken=broken, trouble=trouble)
         (self.tmp / "moteur.py").write_text(script, encoding="utf-8")
 
     def open(self, **options) -> LocalAI:
@@ -237,6 +239,43 @@ def test_panne_du_moteur_sans_consequence(poste):
     with pytest.raises(ProviderError):
         ask("PANNE")
     assert ask("suite")[0].strip() == "Vu : suite"  # processus relancé à la question suivante
+
+
+def test_moteur_qui_s_arrete_mode_prudent_retenu(poste):
+    """Constaté sur une machine d'essai Windows : le moteur s'éteint à la première réponse."""
+    poste.engine(trouble=True)
+    ai = poste.open()
+    ai.install("legere")
+    s = wait(ai, "ready", "error")
+    assert s["state"] == "ready" and s["careful"] is True and poste.changes == ["legere"]
+    ai.close()
+    again = poste.open()  # le choix survit au redémarrage : aucun nouvel arrêt à subir
+    set_engine(again)
+    assert again.status()["careful"] is True and ask("bonjour")[0].strip() == "Vu : bonjour"
+
+
+def test_arrets_en_cours_d_usage_puis_mode_prudent(poste):
+    ai = poste.open()
+    ai.install("legere")
+    assert wait(ai, "ready")["careful"] is False
+    set_engine(ai)
+    for expected in (False, True):  # un arrêt isolé ne change rien, le second oui
+        with pytest.raises(ProviderError):
+            ask("PANNE")
+        assert ask("ça va ?")[0].strip() == "Vu : ça va ?"
+        assert ai.status()["careful"] is expected
+
+
+def test_moteur_qui_s_arrete_toujours(poste, monkeypatch):
+    asked = []
+    monkeypatch.setattr(local_ai, "TRIAL", [{"role": "user", "content": "PANNE"}])
+    ai = poste.open()
+    start = ai._launch
+    monkeypatch.setattr(ai, "_launch", lambda choice: (asked.append(ai._careful), start(choice)))
+    ai.install("legere")
+    s = wait(ai, "ready", "error")
+    assert s["state"] == "error" and "même en mode prudent" in s["message"] and not s["running"]
+    assert asked == [False, False, True] and s["careful"] is False and poste.changes == []
 
 
 def test_serveur_ferme_sans_cle(poste):

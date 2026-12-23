@@ -49,13 +49,15 @@ def test_mes_documents_de_bout_en_bout(env, monkeypatch, tmp_path):
 
     # 1. Installation sans dossier de dépôt : la fonction n'existe pas et ne peut pas être ouverte.
     monkeypatch.delenv("URAG_UPLOADS_DIR", raising=False)
-    assert c.get("/api/v1/me/documents", headers=dina).json()["enabled"] is False
+    mine = c.get("/api/v1/me/documents", headers=dina).json()
+    assert mine["enabled"] is False and mine["available"] is False  # l'écran ne propose pas de l'ouvrir
     r = c.put("/api/v1/admin/settings/uploads", headers=env["admin_a"], json={"enabled": True})
-    assert r.status_code == 422
+    assert r.status_code == 422 and "URAG" not in r.text
 
     # 2. Dossier fixé, mais fermé par l'organisation (défaut) : dépôt refusé.
     depots = tmp_path / "depots"
     monkeypatch.setenv("URAG_UPLOADS_DIR", str(depots))
+    assert c.get("/api/v1/me/documents", headers=dina).json()["available"] is True
     assert c.get("/api/v1/admin/settings/uploads", headers=env["admin_a"]).json()["enabled"] is False
     assert _send(env, dina, "note.txt", TEXTE_A).status_code == 403
 

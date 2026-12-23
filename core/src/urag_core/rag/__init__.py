@@ -22,6 +22,7 @@ from typing import Any
 
 from sqlalchemy import text
 
+from .. import agent_express
 from ..ai import ChatMessage, ChatResult, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
 from ..atelier import CODE_TASKS
 from ..audit import record
@@ -1604,6 +1605,68 @@ class RagOrchestrator:
                 details={"suggestions": len(items)},
             )
         return {"items": items, "available": True, "cached": False}
+
+    def prepare_agent(self, org_id: uuid.UUID, user_id: uuid.UUID, need: str) -> agent_express.Prepared:
+        """Agent proposé à partir d'une phrase (ADR-0104) : rien n'est enregistré, la personne relit et décide.
+
+        La recherche se fait avec les droits de la personne : les questions proposées ne révèlent l'existence
+        d'aucun document qu'elle ne peut pas lire."""
+
+        def search(query: str, limit: int) -> list[Passage]:
+            with self.retriever.admit(), self.db.org(org_id) as conn:
+                return self.retriever.search(conn, AccessScope.for_user(conn, org_id, user_id), query, limit=limit)
+
+        found = agent_express.varied(search(need, 24))
+        with self.db.org(org_id) as conn:
+            policy = load_policy(conn, org_id)
+            allow_external = external_allowed(conn, org_id, user_id)
+        messages = [
+            ChatMessage("system", agent_express.PREPARE_PROMPT, local=agent_express.PREPARE_PROMPT_LOCAL),
+            ChatMessage("user", f"BESOIN : {need}\n\nEXTRAITS :\n{build_context(found) or 'aucun document'}"),
+        ]
+        kinds = {DataKind.QUESTION, DataKind.DOCUMENTS} if found else {DataKind.QUESTION}
+        prepared, calls = None, []
+        try:
+            for again in (False, True):  # réponse illisible : redemandée une fois, sans être comptée deux fois
+                result, stream = self._router_for(org_id, user_id).chat(
+                    policy, kinds, messages, allow_external=allow_external, suite=again
+                )
+                calls.append(result)
+                prepared = agent_express.read_proposal("".join(stream), need, found)
+                if prepared is not None or result.model is None or result.model.locality != "external":
+                    break  # l'IA d'un ordinateur redirait la même chose, après une longue attente
+        except (PolicyError, ProviderError):
+            pass
+        if prepared is None:
+            prepared = agent_express.without_ai(need)
+        elif prepared.missing:
+            missing = agent_express.really_missing(prepared.missing, lambda topic: search(topic, 6))
+            prepared = dataclasses.replace(prepared, missing=missing)
+        with self.db.org(org_id) as conn:
+            for result in calls:
+                if result.model is None:
+                    continue
+                record_usage(conn, org_id, user_id, result)
+                if result.model.locality == "external":
+                    details = {
+                        "model": result.model.name,
+                        "tokens_in": result.tokens_in,
+                        "tokens_out": result.tokens_out,
+                        "etape": "agent",
+                    }
+                    record(conn, org_id, "ai.external_call", actor=user_id, details=details)
+            record(
+                conn,
+                org_id,
+                "agent.prepare",
+                actor=user_id,
+                details={
+                    "ia": prepared.by_ai,
+                    "questions": len(prepared.starters),
+                    "manques": len(prepared.missing),
+                },
+            )
+        return prepared
 
     def standalone_question(
         self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID | None, question: str

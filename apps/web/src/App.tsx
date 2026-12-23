@@ -1,9 +1,9 @@
+import { DeadEnd } from "./components/DeadEnd";
 import { PageLoader } from "./components/Loaders";
 import { useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "./auth";
 import { Layout } from "./components/Layout";
-import { t } from "./i18n";
 import { Settings } from "./pages/Settings";
 import { Admin } from "./pages/Admin";
 import { Agents } from "./pages/Agents";
@@ -65,7 +65,7 @@ function KeepSearch({ to }: { to: string }) {
 
 function RequireRole({ roles, children }: { roles: string[]; children: ReactNode }) {
   const { can } = useAuth();
-  return can(...roles) ? children : <div className="center">{t.errors.forbidden}</div>;
+  return can(...roles) ? children : <DeadEnd forbidden />;
 }
 
 export function App() {
@@ -96,7 +96,7 @@ export function App() {
           <Route path="mon-compte" element={<KeepSearch to="/parametres" />} />
           <Route path="mes-documents" element={<RequireRole roles={CAN_ASK}><MyDocuments /></RequireRole>} />
           <Route path="partager" element={<RequireRole roles={CAN_ASK}><Share /></RequireRole>} />
-          <Route path="*" element={<div className="center">{t.errors.notFound}</div>} />
+          <Route path="*" element={<DeadEnd />} />
         </Route>
       </Routes>
     </BrowserRouter>

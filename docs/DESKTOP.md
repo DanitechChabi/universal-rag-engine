@@ -37,7 +37,8 @@ fichiers ne sont ni déplacés ni modifiés, et chaque nouveau papier est lu tou
 **Qui répond aux questions ?** (Administration → Intelligence artificielle, ADR-0094) : l'IA en ligne d'Archivexa, ou
 **l'IA de cet ordinateur**, à installer une fois (1,2 ou 2,4 Go). Avec cette dernière, rien ne sort et tout marche sans
 Internet, mais les réponses sont moins justes et plus lentes : voir [les mesures](reports/IA-DU-POSTE.md). Si l'IA en
-ligne ne répond pas, celle de l'ordinateur prend la suite.
+ligne ne répond pas, celle de l'ordinateur prend la suite. Si son moteur s'arrête tout seul, Ragoria le relance, puis passe
+en **mode prudent** (ADR-0105) : chaque réponse commence quelques secondes plus tard, et l'écran le dit.
 
 **Clé USB, disque externe ou partage réseau** : tant qu'il est débranché, ses documents restent dans Ragoria et l'écran
 Connecteurs dit qu'il attend. Un dossier soudain vide garde ses documents vingt-quatre heures.

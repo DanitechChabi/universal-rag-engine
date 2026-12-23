@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, del, post, put } from "../api";
 import {
   agentsQuery,
+  applyPrepared,
   cleanDraft,
   COLORS,
   draftFrom,
@@ -15,16 +16,19 @@ import {
   ICON_KEYS,
   LIMITS,
   mySpacesQuery,
+  NEED,
   scopeLabel,
   templatesQuery,
   type Agent,
   type AgentDraft,
   type AgentTemplate,
+  type PreparedAgent,
   type Visibility,
 } from "../agents";
 import { useAuth } from "../auth";
 import { AgentAvatar } from "../components/AgentAvatar";
-import { AGENT_ICONS, IconFolder, IconGlobe, IconLock, IconPlus, IconSparkle, IconTrash, IconX, SPACE_ICONS } from "../components/icons";
+import { Findings, NeedStep } from "../components/AgentExpress";
+import { AGENT_ICONS, IconChevron, IconFolder, IconGlobe, IconLock, IconPlus, IconSparkle, IconTrash, IconX, SPACE_ICONS } from "../components/icons";
 import { AGENT_MODES, MODE_ICONS, isAgentMode } from "../components/modes";
 import { t } from "../i18n";
 import { useToast } from "../toast";
@@ -204,17 +208,7 @@ function AgentCard({ agent, index, onEdit }: { agent: Agent; index: number; onEd
 
 type Principal = { id: string; name: string };
 
-function AgentEditor({
-  editing,
-  canShare,
-  onClose,
-  onDone,
-}: {
-  editing: Editing;
-  canShare: boolean;
-  onClose: () => void;
-  onDone: (message: string) => void;
-}) {
+function AgentEditor({ editing, canShare, onClose, onDone }: { editing: Editing; canShare: boolean; onClose: () => void; onDone: (message: string) => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { me } = useAuth();
@@ -226,12 +220,17 @@ function AgentEditor({
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const problems = draftProblems(draft);
+  // Nouvel agent : une phrase, une proposition à relire, puis tous les réglages si on les demande (ADR-0104).
+  const [stage, setStage] = useState<"besoin" | "relire" | "complet">(agent || template ? "complet" : "besoin");
+  const [need, setNeed] = useState("");
+  const [short, setShort] = useState(false);
+  const [found, setFound] = useState<PreparedAgent | null>(null);
+  const full = stage === "complet";
 
   const spaces = useQuery(mySpacesQuery);
   const models = useQuery({
     queryKey: ["models"],
-    queryFn: () =>
-      api<{ items: { id: string; name: string; locality: "local" | "external" }[]; web_search?: boolean }>("/models"),
+    queryFn: () => api<{ items: { id: string; name: string; locality: "local" | "external" }[]; web_search?: boolean }>("/models"),
     staleTime: 30_000,
   });
   const webAvailable = !!(models.data?.web_search ?? me?.web_search);
@@ -268,8 +267,9 @@ function AgentEditor({
     onSuccess: (saved) => {
       void qc.invalidateQueries({ queryKey: ["agents"] });
       void qc.invalidateQueries({ queryKey: ["conversations"] });
-      if (agent) onDone(g.saved);
-      else onDone(g.created(saved.name));
+      if (found)
+        navigate(`/?agent=${saved.id}`, { state: { fresh: Date.now() } }); // essayé aussitôt
+      else onDone(agent ? g.saved : g.created(saved.name));
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : t.assistant.actionFailed),
   });
@@ -283,7 +283,24 @@ function AgentEditor({
     onError: (err) => setError(err instanceof ApiError ? err.message : t.assistant.actionFailed),
   });
 
+  const prepare = useMutation({
+    mutationFn: (said: string) => post<PreparedAgent>("/agents/prepare", { need: said }),
+    onSuccess: (got) => {
+      setFound(got);
+      setDraft((d) => applyPrepared(d, got));
+      setStage("relire");
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : t.assistant.actionFailed),
+  });
+  function startPreparing() {
+    const said = need.trim();
+    setError(null);
+    setShort(said.length < NEED.min);
+    if (said.length >= NEED.min && !prepare.isPending) prepare.mutate(said);
+  }
+
   function submit() {
+    if (stage === "besoin") return startPreparing();
     setTried(true);
     setError(null);
     if (problems.length) return;
@@ -360,252 +377,320 @@ function AgentEditor({
         </header>
 
         <div className="agent-editor-body">
+          {stage === "besoin" && (
+            <NeedStep
+              need={need}
+              onChange={(v) => {
+                setNeed(v);
+                setShort(false);
+              }}
+              onPrepare={startPreparing}
+              pending={prepare.isPending}
+              short={short}
+              error={error}
+            />
+          )}
           {/* Aperçu : la carte telle qu'elle apparaîtra, mise à jour pendant la saisie. */}
-          <div className={`agent-preview tint-${draft.color}`} aria-label={g.preview}>
-            <AgentAvatar key={`${draft.icon}-${draft.color}`} icon={draft.icon} color={draft.color} size="xl" />
-            <div className="agent-preview-text">
-              <strong>{draft.name.trim() || g.namePlaceholder}</strong>
-              <span>{draft.description.trim() || g.descriptionPlaceholder}</span>
-              <span className="agent-preview-meta">
-                <ModeBadge task={draft.default_task} />
-                <span className="agent-meta">
-                  <IconFolder />
-                  {scopeLabel(scopeNames)}
+          {stage !== "besoin" && (
+            <div className={`agent-preview tint-${draft.color}`} aria-label={g.preview}>
+              <AgentAvatar key={`${draft.icon}-${draft.color}`} icon={draft.icon} color={draft.color} size="xl" />
+              <div className="agent-preview-text">
+                <strong>{draft.name.trim() || g.namePlaceholder}</strong>
+                <span>{draft.description.trim() || g.descriptionPlaceholder}</span>
+                <span className="agent-preview-meta">
+                  <ModeBadge task={draft.default_task} />
+                  <span className="agent-meta">
+                    <IconFolder />
+                    {scopeLabel(scopeNames)}
+                  </span>
                 </span>
-              </span>
+              </div>
             </div>
-          </div>
+          )}
+
+          {stage === "relire" && found && (
+            <Findings
+              draft={draft}
+              found={found}
+              onDrop={(q) =>
+                set(
+                  "starters",
+                  draft.starters.filter((x) => x !== q),
+                )
+              }
+            />
+          )}
 
           {readOnly && <p className="alert alert-info small">{g.readOnly}</p>}
 
-          <fieldset className="agent-section" disabled={readOnly}>
-            <legend>{g.identity}</legend>
-            <label className="field">
-              <span>{g.name}</span>
-              <input
-                className="input"
-                value={draft.name}
-                maxLength={LIMITS.name}
-                placeholder={g.namePlaceholder}
-                onChange={(e) => set("name", e.target.value)}
-                aria-invalid={tried && draft.name.trim().length < 2}
-                autoFocus={!agent}
-              />
-            </label>
-            <label className="field">
-              <span>{g.description}</span>
-              <input
-                className="input"
-                value={draft.description}
-                maxLength={LIMITS.description}
-                placeholder={g.descriptionPlaceholder}
-                onChange={(e) => set("description", e.target.value)}
-              />
-            </label>
-            <div className="field">
-              <span id="agent-icon-label">{g.icon}</span>
-              <div className="agent-icons" role="radiogroup" aria-labelledby="agent-icon-label">
-                {ICON_KEYS.map((key) => {
-                  const Icon = AGENT_ICONS[key]!;
-                  return (
-                    <label key={key} className={`agent-icon-choice tint-${draft.color}`} title={g.iconNames[key] ?? key}>
-                      <input
-                        type="radio"
-                        name="agent-icon"
-                        value={key}
-                        aria-label={g.iconNames[key] ?? key}
-                        checked={draft.icon === key}
-                        onChange={() => set("icon", key)}
-                      />
-                      <Icon />
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="field">
-              <span id="agent-color-label">{g.color}</span>
-              <div className="agent-colors" role="radiogroup" aria-labelledby="agent-color-label">
-                {COLORS.map((c) => (
-                  <label key={c} className={`agent-color-choice tint-${c}`} title={g.colors[c]}>
-                    <input type="radio" name="agent-color" value={c} checked={draft.color === c} onChange={() => set("color", c)} aria-label={g.colors[c]} />
-                    <span />
-                  </label>
-                ))}
-              </div>
-            </div>
-          </fieldset>
-
-          <fieldset className="agent-section" disabled={readOnly}>
-            <legend>{g.behaviour}</legend>
-            <label className="field">
-              <span className="field-row">
-                {g.instructions}
-                <span className={`counter ${instructionsLength > LIMITS.instructions * 0.9 ? "is-near" : ""}`} aria-live="polite">
-                  {g.counter(instructionsLength, LIMITS.instructions)}
-                </span>
-              </span>
-              <textarea
-                className="input agent-instructions"
-                rows={7}
-                value={draft.instructions}
-                maxLength={LIMITS.instructions}
-                placeholder={g.instructionsPlaceholder}
-                onChange={(e) => set("instructions", e.target.value)}
-                aria-describedby="agent-instructions-hint"
-              />
-              <span id="agent-instructions-hint" className="small muted field-hint">
-                {g.instructionsHint}
-              </span>
-            </label>
-            <div className="field">
-              <span id="agent-mode-label">{g.defaultMode}</span>
-              <div className="agent-modes" role="radiogroup" aria-labelledby="agent-mode-label">
-                {AGENT_MODES.map((m) => (
-                  <label key={m} className="agent-mode-choice" title={a.modes[m]!.hint}>
-                    <input type="radio" name="agent-mode" value={m} checked={draft.default_task === m} onChange={() => set("default_task", m)} />
-                    {MODE_ICONS[m]}
-                    <span>{a.modes[m]!.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="field">
-              <span>{g.starters}</span>
-              <span className="small muted field-hint">{g.startersHint}</span>
-              <ol className="agent-starters">
-                {starters.map((s, i) => (
-                  <li key={i}>
-                    <input
-                      className="input"
-                      value={s}
-                      maxLength={LIMITS.starter}
-                      placeholder={g.starterPlaceholder(i + 1)}
-                      aria-label={g.starterPlaceholder(i + 1)}
-                      onChange={(e) => set("starters", starters.map((x, j) => (j === i ? e.target.value : x)))}
-                    />
-                    {(starters.length > 1 || s) && (
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        aria-label={g.removeStarter(i + 1)}
-                        title={g.removeStarter(i + 1)}
-                        onClick={() => set("starters", starters.filter((_, j) => j !== i))}
-                      >
-                        <IconTrash />
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ol>
-              {starters.length < LIMITS.starters && (
-                <button type="button" className="btn btn-ghost small agent-add" onClick={() => set("starters", [...starters, ""])}>
-                  <IconPlus />
-                  {g.addStarter}
-                </button>
-              )}
-            </div>
-            {(models.data?.items.length ?? 0) > 1 && (
-              <label className="field">
-                <span>{g.model}</span>
-                <select className="input" value={draft.model_id ?? ""} onChange={(e) => set("model_id", e.target.value || null)}>
-                  <option value="">{g.autoModel}</option>
-                  {models.data!.items.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name} ({x.locality === "local" ? a.local : a.external})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {webAvailable && (
-              <label className="check agent-check">
-                <input type="checkbox" checked={draft.web} onChange={(e) => set("web", e.target.checked)} />
-                <span>
-                  <strong>{g.web}</strong>
-                  <span className="small muted">{g.webHint}</span>
-                </span>
-              </label>
-            )}
-          </fieldset>
-
-          <fieldset className="agent-section" disabled={readOnly}>
-            <legend>{g.scope}</legend>
-            <p className="small muted field-hint">{g.scopeHint}</p>
-            {spaces.data && shownSpaces.length + hiddenSpaces.length === 0 ? (
-              <p className="small muted">{g.noSpaces}</p>
-            ) : (
-              <div className="agent-spaces">
-                {[...shownSpaces, ...hiddenSpaces.map((s) => ({ ...s, description: null, sources: 0, member: true }))].map((s) => {
-                  const Icon = SPACE_ICONS[s.kind] ?? IconFolder;
-                  return (
-                    <label key={s.id} className="agent-space-choice">
-                      <input type="checkbox" checked={draft.scope.space_ids.includes(s.id)} onChange={(e) => toggleSpace(s.id, e.target.checked)} />
-                      <span className="agent-space-icon">
-                        <Icon />
-                      </span>
-                      <span className="agent-space-text">
-                        <strong>{s.name}</strong>
-                        <span className="small muted">
-                          {g.spaceKinds[s.kind]}
-                          {!s.member && ` · ${g.notMember}`}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-            {draft.scope.space_ids.length === 0 && draft.scope.source_ids.length === 0 && (
-              <p className="small agent-scope-all">
-                <IconFolder /> {g.scopeAll}
-              </p>
-            )}
-            {draft.scope.source_ids.length > 0 && <p className="small muted">{g.sourcesKept(draft.scope.source_ids.length)}</p>}
-          </fieldset>
-
-          {(canShare || (agent && agent.visibility !== "private")) && (
-            <fieldset className="agent-section" disabled={readOnly || !canShare}>
-              <legend>{g.sharing}</legend>
-              <div className="agent-visibility" role="radiogroup" aria-label={g.sharing}>
-                {(["private", "shared", "organization"] as const).map((v) => (
-                  <label key={v} className="agent-visibility-choice">
-                    <input type="radio" name="agent-visibility" value={v} checked={draft.visibility === v} onChange={() => setVisibility(v)} />
-                    <span>
-                      <strong>{g.visibility[v]}</strong>
-                      <span className="small muted">{g.visibilityHint[v]}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-              {draft.visibility === "shared" && canShare && (
-                <div className="field">
-                  <span>{g.people}</span>
-                  {principals.map(({ type, items }) =>
-                    items.length ? (
-                      <div key={type} className="checks agent-principals">
-                        {items.map((p) => (
-                          <label key={p.id} className="check">
+          {stage !== "besoin" && (
+            <>
+              <fieldset className="agent-section" disabled={readOnly}>
+                {full && <legend>{g.identity}</legend>}
+                <label className="field">
+                  <span>{g.name}</span>
+                  <input
+                    className="input"
+                    value={draft.name}
+                    maxLength={LIMITS.name}
+                    placeholder={g.namePlaceholder}
+                    onChange={(e) => set("name", e.target.value)}
+                    aria-invalid={tried && draft.name.trim().length < 2}
+                    autoFocus={!agent && full}
+                  />
+                </label>
+                <label className="field">
+                  <span>{g.description}</span>
+                  <input
+                    className="input"
+                    value={draft.description}
+                    maxLength={LIMITS.description}
+                    placeholder={g.descriptionPlaceholder}
+                    onChange={(e) => set("description", e.target.value)}
+                  />
+                </label>
+                {full && (
+                  <>
+                    <div className="field">
+                      <span id="agent-icon-label">{g.icon}</span>
+                      <div className="agent-icons" role="radiogroup" aria-labelledby="agent-icon-label">
+                        {ICON_KEYS.map((key) => {
+                          const Icon = AGENT_ICONS[key]!;
+                          return (
+                            <label key={key} className={`agent-icon-choice tint-${draft.color}`} title={g.iconNames[key] ?? key}>
+                              <input
+                                type="radio"
+                                name="agent-icon"
+                                value={key}
+                                aria-label={g.iconNames[key] ?? key}
+                                checked={draft.icon === key}
+                                onChange={() => set("icon", key)}
+                              />
+                              <Icon />
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="field">
+                      <span id="agent-color-label">{g.color}</span>
+                      <div className="agent-colors" role="radiogroup" aria-labelledby="agent-color-label">
+                        {COLORS.map((c) => (
+                          <label key={c} className={`agent-color-choice tint-${c}`} title={g.colors[c]}>
                             <input
-                              type="checkbox"
-                              checked={draft.grants.some((x) => x.principal_type === type && x.principal_id === p.id)}
-                              onChange={(e) => togglePrincipal(type, p.id, e.target.checked)}
+                              type="radio"
+                              name="agent-color"
+                              value={c}
+                              checked={draft.color === c}
+                              onChange={() => set("color", c)}
+                              aria-label={g.colors[c]}
                             />
-                            {p.name}
+                            <span />
                           </label>
                         ))}
                       </div>
-                    ) : null,
+                    </div>
+                  </>
+                )}
+              </fieldset>
+
+              <fieldset className="agent-section" disabled={readOnly}>
+                {full && <legend>{g.behaviour}</legend>}
+                <label className="field">
+                  <span className="field-row">
+                    {g.instructions}
+                    <span className={`counter ${instructionsLength > LIMITS.instructions * 0.9 ? "is-near" : ""}`} aria-live="polite">
+                      {g.counter(instructionsLength, LIMITS.instructions)}
+                    </span>
+                  </span>
+                  <textarea
+                    className="input agent-instructions"
+                    rows={7}
+                    value={draft.instructions}
+                    maxLength={LIMITS.instructions}
+                    placeholder={g.instructionsPlaceholder}
+                    onChange={(e) => set("instructions", e.target.value)}
+                    aria-describedby="agent-instructions-hint"
+                  />
+                  <span id="agent-instructions-hint" className="small muted field-hint">
+                    {g.instructionsHint}
+                  </span>
+                </label>
+                {full && (
+                  <>
+                    <div className="field">
+                      <span id="agent-mode-label">{g.defaultMode}</span>
+                      <div className="agent-modes" role="radiogroup" aria-labelledby="agent-mode-label">
+                        {AGENT_MODES.map((m) => (
+                          <label key={m} className="agent-mode-choice" title={a.modes[m]!.hint}>
+                            <input type="radio" name="agent-mode" value={m} checked={draft.default_task === m} onChange={() => set("default_task", m)} />
+                            {MODE_ICONS[m]}
+                            <span>{a.modes[m]!.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="field">
+                      <span>{g.starters}</span>
+                      <span className="small muted field-hint">{g.startersHint}</span>
+                      <ol className="agent-starters">
+                        {starters.map((s, i) => (
+                          <li key={i}>
+                            <input
+                              className="input"
+                              value={s}
+                              maxLength={LIMITS.starter}
+                              placeholder={g.starterPlaceholder(i + 1)}
+                              aria-label={g.starterPlaceholder(i + 1)}
+                              onChange={(e) =>
+                                set(
+                                  "starters",
+                                  starters.map((x, j) => (j === i ? e.target.value : x)),
+                                )
+                              }
+                            />
+                            {(starters.length > 1 || s) && (
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label={g.removeStarter(i + 1)}
+                                title={g.removeStarter(i + 1)}
+                                onClick={() =>
+                                  set(
+                                    "starters",
+                                    starters.filter((_, j) => j !== i),
+                                  )
+                                }
+                              >
+                                <IconTrash />
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                      {starters.length < LIMITS.starters && (
+                        <button type="button" className="btn btn-ghost small agent-add" onClick={() => set("starters", [...starters, ""])}>
+                          <IconPlus />
+                          {g.addStarter}
+                        </button>
+                      )}
+                    </div>
+                    {(models.data?.items.length ?? 0) > 1 && (
+                      <label className="field">
+                        <span>{g.model}</span>
+                        <select className="input" value={draft.model_id ?? ""} onChange={(e) => set("model_id", e.target.value || null)}>
+                          <option value="">{g.autoModel}</option>
+                          {models.data!.items.map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {x.name} ({x.locality === "local" ? a.local : a.external})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {webAvailable && (
+                      <label className="check agent-check">
+                        <input type="checkbox" checked={draft.web} onChange={(e) => set("web", e.target.checked)} />
+                        <span>
+                          <strong>{g.web}</strong>
+                          <span className="small muted">{g.webHint}</span>
+                        </span>
+                      </label>
+                    )}
+                  </>
+                )}
+              </fieldset>
+
+              {full && (
+                <fieldset className="agent-section" disabled={readOnly}>
+                  <legend>{g.scope}</legend>
+                  <p className="small muted field-hint">{g.scopeHint}</p>
+                  {spaces.data && shownSpaces.length + hiddenSpaces.length === 0 ? (
+                    <p className="small muted">{g.noSpaces}</p>
+                  ) : (
+                    <div className="agent-spaces">
+                      {[...shownSpaces, ...hiddenSpaces.map((s) => ({ ...s, description: null, sources: 0, member: true }))].map((s) => {
+                        const Icon = SPACE_ICONS[s.kind] ?? IconFolder;
+                        return (
+                          <label key={s.id} className="agent-space-choice">
+                            <input type="checkbox" checked={draft.scope.space_ids.includes(s.id)} onChange={(e) => toggleSpace(s.id, e.target.checked)} />
+                            <span className="agent-space-icon">
+                              <Icon />
+                            </span>
+                            <span className="agent-space-text">
+                              <strong>{s.name}</strong>
+                              <span className="small muted">
+                                {g.spaceKinds[s.kind]}
+                                {!s.member && ` · ${g.notMember}`}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   )}
-                </div>
+                  {draft.scope.space_ids.length === 0 && draft.scope.source_ids.length === 0 && (
+                    <p className="small agent-scope-all">
+                      <IconFolder /> {g.scopeAll}
+                    </p>
+                  )}
+                  {draft.scope.source_ids.length > 0 && <p className="small muted">{g.sourcesKept(draft.scope.source_ids.length)}</p>}
+                </fieldset>
               )}
-              <p className="small muted field-hint">{g.sharingNote}</p>
-            </fieldset>
+
+              {full && (canShare || (agent && agent.visibility !== "private")) && (
+                <fieldset className="agent-section" disabled={readOnly || !canShare}>
+                  <legend>{g.sharing}</legend>
+                  <div className="agent-visibility" role="radiogroup" aria-label={g.sharing}>
+                    {(["private", "shared", "organization"] as const).map((v) => (
+                      <label key={v} className="agent-visibility-choice">
+                        <input type="radio" name="agent-visibility" value={v} checked={draft.visibility === v} onChange={() => setVisibility(v)} />
+                        <span>
+                          <strong>{g.visibility[v]}</strong>
+                          <span className="small muted">{g.visibilityHint[v]}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {draft.visibility === "shared" && canShare && (
+                    <div className="field">
+                      <span>{g.people}</span>
+                      {principals.map(({ type, items }) =>
+                        items.length ? (
+                          <div key={type} className="checks agent-principals">
+                            {items.map((p) => (
+                              <label key={p.id} className="check">
+                                <input
+                                  type="checkbox"
+                                  checked={draft.grants.some((x) => x.principal_type === type && x.principal_id === p.id)}
+                                  onChange={(e) => togglePrincipal(type, p.id, e.target.checked)}
+                                />
+                                {p.name}
+                              </label>
+                            ))}
+                          </div>
+                        ) : null,
+                      )}
+                    </div>
+                  )}
+                  <p className="small muted field-hint">{g.sharingNote}</p>
+                </fieldset>
+              )}
+              {!full && (
+                <button type="button" className="agent-all" onClick={() => setStage("complet")}>
+                  <span>
+                    <strong>{g.express.all}</strong>
+                    <span className="small muted">{g.express.allHint}</span>
+                  </span>
+                  <IconChevron />
+                </button>
+              )}
+            </>
           )}
         </div>
 
         <footer className="agent-editor-foot">
-          {(tried && problems.length > 0) || error ? (
+          {stage !== "besoin" && ((tried && problems.length > 0) || error) ? (
             <div className="alert alert-error small" role="alert">
               {error ?? problems.join(" ")}
             </div>
@@ -639,13 +724,36 @@ function AgentEditor({
               <button type="button" className="btn" onClick={() => requestClose(true)}>
                 {g.close}
               </button>
+            ) : stage === "besoin" ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={prepare.isPending}
+                  onClick={() => {
+                    setError(null);
+                    setStage("complet");
+                  }}
+                >
+                  {g.express.byHand}
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={prepare.isPending}>
+                  {prepare.isPending ? g.express.pending : g.express.prepare}
+                </button>
+              </>
             ) : (
               <>
-                <button type="button" className="btn" onClick={() => requestClose()}>
-                  {g.cancel}
-                </button>
+                {stage === "relire" ? (
+                  <button type="button" className="btn" onClick={() => setStage("besoin")}>
+                    {g.express.again}
+                  </button>
+                ) : (
+                  <button type="button" className="btn" onClick={() => requestClose()}>
+                    {g.cancel}
+                  </button>
+                )}
                 <button type="submit" className="btn btn-primary" disabled={save.isPending}>
-                  {save.isPending ? g.saving : agent ? g.save : g.createIt}
+                  {save.isPending ? g.saving : agent ? g.save : found ? g.express.create : g.createIt}
                 </button>
               </>
             )}

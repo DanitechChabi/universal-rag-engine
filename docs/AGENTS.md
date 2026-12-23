@@ -65,6 +65,7 @@ règles ci-dessus l'emportent.
 |---|---|---|---|
 | GET | `/agents` | CAN_ASK | agents visibles : `mine`, `shared`, `organization` |
 | GET | `/agents/templates` | CAN_ASK | les 8 modèles |
+| POST | `/agents/prepare` | CAN_ASK | proposer un agent à partir d'une phrase, sans l'enregistrer (ADR-0104) |
 | POST | `/agents` | CAN_ASK | créer (privé ; `shared` et `organization` : administrateur) |
 | GET | `/agents/{id}` | visible | détail, périmètre et partage (si l'on peut modifier) |
 | PUT | `/agents/{id}` | créateur ou administrateur | modifier |
@@ -87,16 +88,20 @@ Erreurs (format problème RFC 9457 déjà en usage) :
   - trois rangées : « Mes agents », « Partagés avec moi », « Modèles » ;
   - chaque carte montre l'icône colorée, le nom, la description, le mode, le périmètre et le
     badge de partage, avec les boutons « Discuter » et « Modifier ».
-- **Éditeur** (panneau latéral) :
+- **Création en une phrase** (ADR-0104, `components/AgentExpress.tsx`) :
+  - « Que doit faire cet agent ? », trois exemples, « Préparer l'agent » ou « Tout remplir moi-même » ;
+  - relecture : aperçu, questions avec le titre du document qui en parle, sujets introuvables, nom et consignes modifiables ;
+  - « Créer et essayer » ouvre l'agent.
+- **Éditeur complet** (panneau latéral : modèles, modification, « Voir tous les réglages ») :
   - identité ;
   - consignes, avec compteur de caractères et exemples ;
-  - mode par défaut, questions d'amorce, web et modèle ;
+  - mode par défaut, questions de départ, web et modèle ;
   - périmètre (espaces et sources) ;
   - partage (administrateur).
   - Un aperçu de la carte se met à jour pendant la saisie.
 - **Assistant** :
   - pastille de l'agent dans l'en-tête, avec un menu pour changer d'agent ;
-  - accueil propre à l'agent : son icône, sa description et ses questions d'amorce ;
+  - accueil propre à l'agent : son icône, sa description et ses questions de départ ;
   - puce « Dans : Tous mes documents / <espace> » à côté des modes ;
   - le mode par défaut de l'agent est appliqué à l'ouverture.
 - **Historique** : l'icône de l'agent devant les conversations qui en ont un.

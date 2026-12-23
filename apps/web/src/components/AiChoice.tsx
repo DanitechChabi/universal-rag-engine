@@ -23,6 +23,7 @@ export type LocalStatus =
       pct: number | null;
       model: string | null;
       speed: number | null;
+      careful?: boolean;
       memory: number;
       recommended: string | null;
       choices: LocalModel[];
@@ -239,7 +240,7 @@ function LocalAI({ status: s, asked, last, onChanged }: { status: Ready; asked: 
       <div className="ai-local is-ready" ref={box}>
         <h3><IconCheck /> {l.ready}</h3>
         <p className="small">
-          {s.speed != null && l.speed(fr(Math.min(s.speed, 60)), feel(s.speed))} {l.start}
+          {s.speed != null && l.speed(fr(Math.min(s.speed, 60)), feel(s.speed))} {s.careful ? l.careful : l.start}
         </p>
         <div className="ai-local-actions">
           {others.map((x) => (

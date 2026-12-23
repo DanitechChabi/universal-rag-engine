@@ -13,6 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
+from urag_core.agent_express import NEED_MAX, NEED_MIN
 from urag_core.agents import (
     COLORS,
     ICONS,
@@ -22,6 +23,7 @@ from urag_core.agents import (
     member_space_ids,
 )
 from urag_core.audit import record
+from urag_core.retrieval import SearchBusy
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
@@ -286,6 +288,42 @@ def templates(user: CurrentUser = Depends(require(*CAN_ASK))):
             }
             for t in TEMPLATES
         ]
+    }
+
+
+class NeedIn(BaseModel):
+    need: str = Field(min_length=NEED_MIN, max_length=NEED_MAX)
+
+    @field_validator("need")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < NEED_MIN:
+            raise ValueError("besoin trop court")
+        return v
+
+
+@router.post("/agents/prepare")
+def prepare(body: NeedIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
+    """Agent proposé à partir d'une phrase (ADR-0104) : une proposition à relire, rien n'est enregistré."""
+    try:
+        p = state.rag.prepare_agent(user.org_id, user.user_id, body.need)
+    except SearchBusy as e:
+        raise problem(503, "search.busy", "Beaucoup de recherches en cours. Réessayez dans un instant.") from e
+    return {
+        "draft": {
+            "name": p.name,
+            "description": p.description,
+            "icon": p.icon,
+            "color": p.color,
+            "instructions": p.instructions,
+            "default_task": p.default_task,
+            "template": p.template,
+            "starters": [q for q, _ in p.starters],
+        },
+        "proofs": [{"question": q, "document_id": str(d.document_id), "title": d.title} for q, d in p.starters],
+        "missing": p.missing,
+        "by_ai": p.by_ai,
     }
 
 

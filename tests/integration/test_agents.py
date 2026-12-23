@@ -83,7 +83,7 @@ def env(database, tmp_path_factory):
                            [awa, people["bob"]["id"]])  # fmt: skip
     rh, _ = space("Ressources", "equipe", "Congés annuels : trente jours ouvrables par an et par salarié.", [awa])
     Worker(state.db, state.ingestion).run_until_idle()
-    return {"client": client, "h": h, "bob": people["bob"], "carla": people["carla"], "model": model,
+    return {"client": client, "h": h, "bob": people["bob"], "carla": people["carla"], "model": model, "state": state,
             "db": database, "org": ids["org_id"], "baux": baux, "baux_src": baux_src, "rh": rh}  # fmt: skip
 
 
@@ -222,3 +222,69 @@ def test_agents_et_espaces(env, database):
     other = login(c, f"adm.{slug}", PASSWORD)
     assert c.get(f"/api/v1/agents/{mine['id']}", headers=other).status_code == 404
     assert c.get("/api/v1/agents", headers=other).json()["items"] == []
+
+
+def test_agent_prepare_en_une_phrase(env, monkeypatch):
+    """ADR-0104 : la proposition suit les droits de la personne, rien n'est enregistré."""
+    c, model = env["client"], env["model"]
+    url, need = "/api/v1/agents/prepare", {"need": "  Répondre aux questions sur le loyer du bail et sur les congés  "}
+    reply = (
+        "NOM : Gestionnaire du bail\nDESCRIPTION : Répond sur le bail.\nIMAGE : balance\nCONSIGNES :\n"
+        "- Cite toujours l'article du bail.\nQUESTIONS :\n- Quel est le loyer mensuel du bail ? [1]\n"
+        "- Combien de jours de congés annuels ? [2]\nMANQUE :\n- le stationnement\n"
+    )
+
+    def chat(chosen, messages, result):
+        model.last = messages
+        yield reply
+
+    monkeypatch.setattr(model, "chat", chat)
+    before = c.get("/api/v1/agents", headers=env["h"]).json()["items"]
+    r = c.post(url, headers=env["h"], json=need)
+    assert r.status_code == 200, r.text
+    got = r.json()
+    assert got["draft"]["name"] == "Gestionnaire du bail" and got["draft"]["color"] == "bleu" and got["by_ai"] is True
+    assert {p["question"]: p["title"] for p in got["proofs"]} == {
+        "Quel est le loyer mensuel du bail ?": "Baux",
+        "Combien de jours de congés annuels ?": "Ressources",
+    }
+    assert got["missing"] == ["le stationnement"]
+    assert c.get("/api/v1/agents", headers=env["h"]).json()["items"] == before
+    # Le brouillon s'enregistre tel quel.
+    made = c.post("/api/v1/agents", headers=env["h"], json=got["draft"])
+    assert made.status_code == 201, made.text
+    c.delete(f"/api/v1/agents/{made.json()['id']}", headers=env["h"])
+    # Bob ne lit pas le document des congés : ni extrait envoyé, ni question qui en trahirait l'existence.
+    bob = c.post(url, headers=env["bob"]["h"], json=need).json()
+    assert [p["title"] for p in bob["proofs"]] == ["Baux"] and "trente jours" not in model.sent()
+    # Carla ne lit rien : aucune question annoncée comme sûre.
+    carla = c.post(url, headers=env["carla"]["h"], json=need).json()
+    assert carla["proofs"] == [] and "aucun document" in model.sent()
+    details = _audit(env, "agent.prepare")[0]
+    assert details == {"ia": True, "questions": 2, "manques": 1}  # jamais le texte
+    # IA muette ou incompréhensible : un point de départ, annoncé comme tel.
+    reply = "Je ne sais pas."
+    alone = c.post(url, headers=env["h"], json={"need": "Suivre les clauses et les échéances des contrats"}).json()
+    assert alone["by_ai"] is False and alone["draft"]["template"] == "juriste" and alone["proofs"] == []
+    assert c.post(url, headers=env["h"], json={"need": "  aide   "}).status_code == 422
+
+
+def test_agent_reponse_illisible_redemandee_une_fois(env, monkeypatch):
+    """IA en ligne : la seconde demande est une suite, la personne ne perd qu'une question de son compte."""
+    replies, asked = ["Voici votre agent."], []
+    good = "NOM : Gestionnaire du bail\nCONSIGNES :\n- Cite toujours l'article du bail.\n"
+
+    class Router:
+        def chat(self, policy, kinds, messages, *, allow_external, suite=False):
+            asked.append(suite)
+            online = ModelSpec("en-ligne", "modele-en-ligne", "fake", "external")
+            return ChatResult(model=online, suite=suite), iter([replies.pop(0) if replies else good])
+
+    monkeypatch.setattr(env["state"].rag, "_router_for", lambda *_: Router())
+    before = len(_audit(env, "ai.external_call"))
+    r = env["client"].post("/api/v1/agents/prepare", headers=env["h"], json={"need": "Répondre sur le loyer du bail"})
+    assert r.json()["by_ai"] is True and asked == [False, True]
+    assert len(_audit(env, "ai.external_call")) == before + 2  # chaque envoi reste tracé
+    replies[:], asked[:] = ["?", "?"], []
+    r = env["client"].post("/api/v1/agents/prepare", headers=env["h"], json={"need": "Répondre sur le loyer du bail"})
+    assert r.json()["by_ai"] is False and asked == [False, True]

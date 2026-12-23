@@ -107,5 +107,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0101](ADR-0101-partage-d-un-site-par-un-lien.md) | Partage d'un site par un lien : page chiffrée avant l'envoi, clé dans le lien seulement, ce qu'il révèle montré avant l'envoi, arrêt automatique avec les droits | acceptée |
 | [ADR-0102](ADR-0102-stockage-supabase-et-installateur-github.md) | Stockage en ligne chez Supabase sans clé à garder (identité signée par Vercel), installateur Windows dans un dépôt public GitHub | acceptée |
 | [ADR-0103](ADR-0103-calcul-refait-et-prouve.md) | Le calcul refait par le serveur et prouvé chiffre par chiffre, une réponse sans source le dit, une question posée compte une fois | acceptée |
+| [ADR-0104](ADR-0104-agent-prepare-en-une-phrase.md) | Un agent préparé à partir d'une phrase : chaque question proposée montre le document qui en parle, ce qui manque est annoncé, rien n'est enregistré avant relecture | acceptée |
+| [ADR-0105](ADR-0105-ia-hors-ligne-qui-s-arrete.md) | IA hors ligne : un moteur qui s'arrête est relancé, puis passe en mode prudent, retenu pour la suite | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -13,6 +13,7 @@ import importlib.util
 import json
 import logging
 import os
+import platform
 import secrets
 import shutil
 import subprocess
@@ -26,6 +27,7 @@ from pathlib import Path
 import httpx
 
 from . import models
+from .local_ai_server import CAREFUL
 from .models import ModelFile
 from .services import NO_WINDOW
 
@@ -159,6 +161,10 @@ class Cancelled(Exception):
     pass
 
 
+class EngineStopped(RuntimeError):
+    """Le moteur s'est éteint tout seul : à réessayer, au besoin en mode prudent."""
+
+
 TRIAL = [
     {"role": "system", "content": "Tu réponds en français, en une phrase, à partir du texte fourni."},
     {
@@ -196,6 +202,8 @@ class LocalAI:
         saved = self._read()
         self._active = next((c for c in CHOICES if saved and c.id == saved.get("model")), None)
         self._speed = saved.get("speed") if self._active else None
+        self._careful = bool(saved.get("careful")) and self._active is not None  # mode prudent (ADR-0105)
+        self._stops = 0  # arrêts du moteur par lui-même depuis l'ouverture de Ragoria
         if self._active is not None:
             self._state["state"] = "ready"
 
@@ -219,6 +227,7 @@ class LocalAI:
                 **self._state,
                 "model": self._active.id if self._active else None,
                 "speed": self._speed,
+                "careful": self._careful,
                 "running": self._proc is not None and self._proc.poll() is None,
                 "memory": memory,
                 "recommended": recommend(memory),
@@ -271,6 +280,13 @@ class LocalAI:
         """Arrête l'installation. Ce qui est déjà téléchargé est gardé : reprendre ne repart pas de zéro."""
         self._cancel.set()
 
+    def _save(self) -> None:
+        assert self._active is not None
+        target = self.folder / "etat.json"
+        state = {"model": self._active.id, "speed": self._speed, "careful": self._careful}
+        target.with_suffix(".tmp").write_text(json.dumps(state), encoding="utf-8")
+        target.with_suffix(".tmp").replace(target)
+
     def _install(self, choice: Choice) -> None:
         previous = self._active
         try:
@@ -291,11 +307,7 @@ class LocalAI:
             speed = self._try(choice)
             with self._lock:
                 self._active, self._speed = choice, speed
-                target = self.folder / "etat.json"
-                target.with_suffix(".tmp").write_text(
-                    json.dumps({"model": choice.id, "speed": speed}), encoding="utf-8"
-                )
-                target.with_suffix(".tmp").replace(target)
+                self._save()
             self.on_change(choice)
             if previous is not None and previous.id != choice.id:
                 shutil.rmtree(self.folder / previous.id, ignore_errors=True)
@@ -314,6 +326,39 @@ class LocalAI:
             )
 
     def _try(self, choice: Choice) -> float:
+        """Essai sur ce poste. Un moteur qui s'éteint tout seul a droit à un second essai, puis au mode prudent :
+        une personne ne doit pas perdre l'IA hors ligne pour une panne passagère ou un processeur mal reconnu."""
+        before = self._careful
+        for careful in (False, False, True):
+            self._careful = careful
+            try:
+                return self._trial(choice)
+            except EngineStopped as e:
+                stopped = e
+                self._log_stop("essai de l'IA locale : moteur arrêté")
+                if self._cancel.is_set() or self._closing.is_set():
+                    self._careful = before
+                    raise Cancelled from e
+            except Exception:
+                self._careful = before
+                raise
+        self._careful = before
+        raise stopped
+
+    def _log_stop(self, what: str) -> None:
+        """Code d'arrêt et dernières lignes du moteur, qui n'écrit jamais de question."""
+        try:
+            code = self._proc.wait(1) if self._proc is not None else None
+        except subprocess.TimeoutExpired:
+            code = None  # encore là : une erreur du moteur, pas une panne du processus
+        try:
+            words = (self.folder.parent / "logs" / "ia-locale.log").read_text("utf-8", "replace")[-600:].strip()
+        except OSError:
+            words = ""
+        details = {"code": code, "prudent": self._careful, "processeur": platform.processor(), "moteur": words}
+        log.warning(what, extra=details)
+
+    def _trial(self, choice: Choice) -> float:
         """Une vraie question, posée sur ce poste : le modèle sait-il répondre, et à quelle vitesse ?"""
         self._stop_engine()
         url, key = self._start(choice)
@@ -333,12 +378,16 @@ class LocalAI:
                             last = time.monotonic()
                             first = first or last
                             said += piece
+        except httpx.TimeoutException:
+            raise RuntimeError("Cet ordinateur répond trop lentement avec ce modèle. Gardez l'IA en ligne.") from None
         except httpx.HTTPError:
             complete = False
         finally:
             self.release()
         if not complete:
-            raise RuntimeError("Le modèle s'est arrêté pendant l'essai : cet ordinateur ne semble pas lui convenir.")
+            raise EngineStopped(
+                "Le moteur de l'IA s'arrête sur cet ordinateur, même en mode prudent. Gardez l'IA en ligne."
+            )
         if "12" not in said or "14" not in said:
             log.warning("essai de l'IA locale, réponse inattendue : %r", said[:300])
             raise RuntimeError("Le modèle n'a pas su répondre à la question d'essai. Rien n'a été activé.")
@@ -359,6 +408,7 @@ class LocalAI:
         self._stop_engine()
         with self._lock:
             self._active = self._speed = None
+            self._careful = False
         self.on_change(None)
         shutil.rmtree(self.folder, ignore_errors=True)
         self._set("absent")
@@ -371,10 +421,22 @@ class LocalAI:
             raise RuntimeError("L'IA de cet ordinateur n'est pas installée.")
         with self._engine_lock:
             if not self._alive():
+                self._after_stop()
                 self._launch(choice)
             self._users += 1
             self._last_use = time.monotonic()
             return self._url, self._key
+
+    def _after_stop(self) -> None:
+        """Deux arrêts du moteur par lui-même : le mode prudent est retenu pour la suite."""
+        if self._proc is None or self._proc.poll() in (None, 0):
+            return  # mis au repos, ou jamais démarré
+        self._stops += 1
+        self._log_stop("IA locale arrêtée toute seule, redémarrée")
+        if self._stops >= 2 and not self._careful:
+            self._careful = True
+            with self._lock:
+                self._save()
 
     def release(self) -> None:
         with self._engine_lock:
@@ -407,11 +469,12 @@ class LocalAI:
         """Démarre le processus et attend son adresse (verrou du moteur tenu par l'appelant)."""
         key = secrets.token_urlsafe(32)
         env = dict(os.environ, URAG_LOCAL_AI_KEY=key, PYTHONUTF8="1")
+        command = [*self._command(self.folder / choice.id), *([CAREFUL] if self._careful else [])]
         logs = self.folder.parent / "logs"
         logs.mkdir(parents=True, exist_ok=True)
         with (logs / "ia-locale.log").open("wb") as err:
             proc = subprocess.Popen(  # noqa: S603 - interpréteur embarqué, arguments construits ici
-                self._command(self.folder / choice.id), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
+                command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
                 env=env, creationflags=NO_WINDOW,
             )  # fmt: skip
         answer: dict = {}
@@ -419,10 +482,11 @@ class LocalAI:
         reader.start()
         reader.join(START_TIMEOUT_S)
         if "port" not in answer:
+            alone = not reader.is_alive()  # éteint tout seul, et non trop lent à démarrer
             proc.kill()
             proc.wait()
             log.error("IA locale non démarrée : %s", answer.get("error") or f"code {proc.returncode}")
-            raise RuntimeError(
+            raise (EngineStopped if alone else RuntimeError)(
                 "L'IA de cet ordinateur n'a pas pu démarrer. Fermez quelques applications, puis réessayez."
             )
         self._proc, self._key, self._url = proc, key, f"http://127.0.0.1:{int(answer['port'])}/v1"

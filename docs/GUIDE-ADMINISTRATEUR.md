@@ -315,8 +315,8 @@ enregistre la clé d'un service que vous payez déjà. Tout le reste est replié
 | Mode | Effet |
 |---|---|
 | IA locale uniquement | rien ne quitte l'organisation : seuls les modèles locaux répondent ; dictée vocale indisponible |
-| IA locale et externe | modèles locaux par défaut ; envois externes selon les cases ci-dessous |
-| IA externe autorisée | les modèles externes peuvent recevoir questions et extraits |
+| IA locale et en ligne | modèles locaux par défaut ; envois externes selon les cases ci-dessous |
+| IA en ligne autorisée | les modèles externes peuvent recevoir questions et extraits |
 
 Cases : autoriser l'envoi des **questions**, des **extraits de documents**, la **bascule** vers
 l'externe si le modèle local est indisponible, **prévenir l'utilisateur** quand un modèle externe

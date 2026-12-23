@@ -20,6 +20,7 @@ const m = t.myDocuments;
 
 export type MyDocumentsData = {
   enabled: boolean;
+  available?: boolean; // faux : l'installation n'a pas de dossier de dépôt
   max_documents: number;
   max_size_mb: number;
   formats: string[];

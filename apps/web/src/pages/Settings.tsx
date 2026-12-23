@@ -471,7 +471,7 @@ function Profile({ go }: { go: (id: SectionId) => void }) {
         <p className="muted">{me?.login}</p>
         <p className="small muted">{me?.organization}</p>
         <ul className="role-chips" aria-label={p.roles}>
-          {me?.roles.map((r) => (
+          {(me?.roles ?? []).filter((r, _, all) => r !== "user" || all.length === 1).map((r) => (
             <li key={r}>{t.roles[r] ?? r}</li>
           ))}
         </ul>

@@ -220,6 +220,8 @@ def offline(app: App) -> None:
     status = app.wait("/admin/ai/local", lambda s: s["state"] in ("ready", "error"), 1500)
     if not check("IA de l'ordinateur prête", status["state"] == "ready", status.get("message")):
         return
+    if status["careful"]:  # réussite, mais à savoir : le moteur habituel s'est arrêté sur cette machine
+        print("::warning::IA hors ligne en mode prudent : le moteur s'arrête sur cette machine", flush=True)
     print(f"installée en {time.monotonic() - start:.0f} s, {status['speed']:.1f} mots par seconde", flush=True)
     app.call("PUT", "/admin/ai/choice", json={"choice": "computer"})
     for question, expected in (("Quel est le montant de la facture d'électricité ?", "12 500"),

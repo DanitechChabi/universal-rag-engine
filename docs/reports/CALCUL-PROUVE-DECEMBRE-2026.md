@@ -91,7 +91,8 @@ Le seul échec restant est le même pour les deux : « former 12 personnes sur E
 - L'IA peut choisir la mauvaise opération (oublier une remise, surtout hors ligne). Ragoria vérifie les résultats et l'origine des chiffres, pas
   le raisonnement : c'est pour cela que chaque ligne est montrée.
 
-- Le nouvel essai Windows de GitHub, sur l'envoi qui corrige la consigne, est suivi après cet envoi.
+- Le nouvel essai Windows de GitHub, sur l'envoi qui corrige la consigne, a échoué pour une autre raison : le moteur de l'IA
+  hors ligne s'est arrêté tout seul sur cette machine (ADR-0105). La suite est dans `VISITE-NOUVELLE-PERSONNE.md`.
 
 ## Décisions
 

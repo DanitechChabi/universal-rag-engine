@@ -67,7 +67,11 @@ def set_upload_settings(
     body: UploadSettingsIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
 ):
     if body.enabled and uploads_dir() is None:
-        raise problem(422, "uploads.unavailable", "Dépôt non configuré par l'installation (URAG_UPLOADS_DIR)")
+        raise problem(
+            422,
+            "uploads.unavailable",
+            "Ce serveur n'a pas encore de dossier où ranger les documents déposés : à prévoir dans son installation",
+        )
     value = body.model_dump()
     with state.db.org(user.org_id) as conn:
         conn.execute(
@@ -215,6 +219,7 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
             )
     return {
         "enabled": bool(s["available"] and s["enabled"]),
+        "available": s["available"],
         "max_documents": s["max_documents"],
         "max_size_mb": s["max_size_mb"],
         "formats": [e[1:] for e in UPLOAD_EXTENSIONS],

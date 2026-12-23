@@ -249,6 +249,7 @@ test("paramètres : agent par défaut proposé à chaque nouvelle conversation, 
   await page.goto("/agents");
   await page.getByRole("button", { name: "Créer un agent" }).click();
   const editor = page.getByRole("dialog", { name: "Nouvel agent" });
+  await editor.getByRole("button", { name: "Tout remplir moi-même" }).click();
   await editor.getByLabel("Nom", { exact: true }).fill("Agent du matin");
   await editor.getByRole("button", { name: "Créer l'agent" }).click();
   await expect(page.locator(".agent-card").filter({ has: page.getByRole("heading", { name: "Agent du matin" }) })).toBeVisible();
@@ -460,7 +461,7 @@ test("IA hybride : choisir un modèle externe (scénario 14), puis couper l'exte
   await admin.reload();
   await admin.locator("details.advanced > summary").click();
   await expect(admin.getByLabel("Réponses simultanées de demo-local")).toHaveValue("4");
-  await admin.getByLabel(/IA externe autorisée/).check();
+  await admin.getByLabel(/IA en ligne autorisée/).check();
   await admin.getByLabel("Autoriser l'envoi des extraits de documents vers l'externe").check();
   await admin.locator("details.advanced").getByRole("button", { name: "Enregistrer" }).first().click();
   await expect(admin.getByText("Politique enregistrée")).toBeVisible();
@@ -1755,7 +1756,7 @@ test("agents : créer un agent depuis un modèle, discuter avec lui, choisir un 
   await expect(card).toContainText("Juridique");
   await expect(card).toContainText("Privé");
 
-  // Discuter : accueil propre à l'agent, questions d'amorce, puis réponse limitée à son périmètre.
+  // Discuter : accueil propre à l'agent, questions de départ, puis réponse limitée à son périmètre.
   await card.getByRole("link", { name: "Discuter" }).click();
   await expect(page).toHaveURL(/\/\?agent=/);
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
@@ -1798,6 +1799,56 @@ test("agents : créer un agent depuis un modèle, discuter avec lui, choisir un 
   await expect(page.locator(".history-item .agent-avatar")).toHaveCount(0);
 });
 
+test("agents : une phrase, une proposition vérifiée sur les documents, un essai aussitôt (ADR-0104)", async ({ page }) => {
+  await login(page, "alice");
+  await page.goto("/agents");
+  await page.getByRole("button", { name: "Créer un agent" }).click();
+  const editor = page.getByRole("dialog", { name: "Nouvel agent" });
+  const need = editor.getByLabel("Que doit faire cet agent ?");
+  await need.fill("aide");
+  await editor.getByRole("button", { name: "Préparer l'agent" }).click();
+  await expect(editor.getByRole("alert")).toContainText("quelques mots de plus");
+  await need.fill("Répondre aux locataires qui demandent le loyer du bail");
+  await need.press("Enter");
+
+  // Relecture : la question sans document et le chiffre figé ont disparu, le sujet absent est annoncé.
+  await expect(editor.locator(".agent-preview")).toContainText("Conseiller du bail");
+  const proofs = editor.locator(".agent-findings li");
+  await expect(proofs).toHaveCount(1);
+  await expect(proofs).toContainText("Quel est le loyer mensuel du bail ?");
+  await expect(proofs).toContainText("dans « ");
+  await expect(editor.locator(".agent-missing")).toContainText("le prix du stationnement souterrain");
+  await expect(editor.getByLabel("Consignes")).toHaveValue("- Réponds avec politesse, en deux phrases.");
+  await expect(editor.getByRole("radio", { name: "Vert" })).toHaveCount(0);
+  await editor.getByRole("button", { name: /Voir tous les réglages/ }).click();
+  await expect(editor.getByRole("radio", { name: "Bleu" })).toBeChecked();
+  const name = `Conseiller ${Date.now() % 100000}`;
+  await editor.getByLabel("Nom", { exact: true }).fill(name);
+  await editor.getByRole("button", { name: "Créer et essayer" }).click();
+
+  // L'agent s'ouvre, sa question de départ attend.
+  await expect(page).toHaveURL(/\/\?agent=/);
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(page.locator(".agent-starter")).toHaveText(["Quel est le loyer mensuel du bail ?"]);
+  await page.goto("/agents");
+  await page.getByRole("button", { name: `Modifier : ${name}` }).click();
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("dialog", { name: "Modifier l'agent" }).getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("status")).toContainText("Agent supprimé.");
+});
+
+test("adresse fausse ou réservée : une explication et une sortie", async ({ page }) => {
+  await login(page, "alice");
+  await page.goto("/mes-comptes");
+  await expect(page.getByRole("heading", { name: "Cette page n'existe pas." })).toBeVisible();
+  await page.locator(".dead-end").getByRole("link", { name: "Connecteurs" }).click();
+  await expect(page.getByRole("heading", { name: "Mes comptes" })).toBeVisible();
+  await page.goto("/administration");
+  await expect(page.getByRole("heading", { name: "Vous n'avez pas accès à cette page." })).toBeVisible();
+  await page.getByRole("link", { name: "Revenir à l'accueil" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+});
+
 test("agents : un administrateur partage un agent ; type et description d'un espace (ADR-0060)", async ({ page, browser }) => {
   await login(page, "admin");
   await page.goto("/administration?onglet=espaces");
@@ -1813,6 +1864,7 @@ test("agents : un administrateur partage un agent ; type et description d'un esp
   await page.goto("/agents");
   await page.getByRole("button", { name: "Créer un agent" }).click();
   const editor = page.getByRole("dialog", { name: "Nouvel agent" });
+  await editor.getByRole("button", { name: "Tout remplir moi-même" }).click();
   await editor.getByLabel("Nom", { exact: true }).fill(name);
   await editor.getByLabel("Consignes").fill("Réponds en trois points au plus.");
   await editor.getByRole("radio", { name: /Toute l'organisation/ }).check();

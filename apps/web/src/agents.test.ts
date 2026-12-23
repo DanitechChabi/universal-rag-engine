@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { cleanDraft, draftFrom, draftOf, draftProblems, groupAgents, pickableSpaces, scopeLabel, type Agent, type MySpace } from "./agents";
+import {
+  applyPrepared,
+  cleanDraft,
+  draftFrom,
+  draftOf,
+  draftProblems,
+  groupAgents,
+  listing,
+  pickableSpaces,
+  provenStarters,
+  scopeLabel,
+  type Agent,
+  type MySpace,
+  type PreparedAgent,
+} from "./agents";
 import { parseSse } from "./chat";
 
 const agent = (over: Partial<Agent> = {}): Agent => ({
@@ -28,6 +42,44 @@ const space = (id: string, kind: MySpace["kind"] = "client", member = true): MyS
   description: null,
   sources: 1,
   member,
+});
+
+describe("agent préparé à partir d'une phrase (ADR-0104)", () => {
+  const prepared: PreparedAgent = {
+    draft: {
+      name: "Conseiller formations",
+      description: "Renseigne les clients.",
+      icon: "chat",
+      color: "turquoise",
+      instructions: "- Réponds avec politesse.",
+      default_task: "question",
+      template: null,
+      starters: ["Combien coûte la formation Excel ?", "Quand commence la session ?"],
+    },
+    proofs: [
+      { question: "Combien coûte la formation Excel ?", document_id: "d1", title: "Tarifs" },
+      { question: "Quand commence la session ?", document_id: "d2", title: "Calendrier" },
+    ],
+    missing: ["les conditions d'annulation"],
+    by_ai: true,
+  };
+
+  it("remplit le brouillon sans toucher au périmètre ni au partage", () => {
+    const before = { ...draftFrom(), scope: { space_ids: ["s1"], source_ids: [] }, web: true };
+    const after = applyPrepared(before, prepared);
+    expect(after).toMatchObject({ name: "Conseiller formations", web: true, scope: { space_ids: ["s1"] }, visibility: "private" });
+    expect(draftProblems(after)).toEqual([]);
+  });
+
+  it("montre le document des seules questions gardées", () => {
+    const draft = applyPrepared(draftFrom(), prepared);
+    expect(provenStarters(draft, prepared).map((x) => x.title)).toEqual(["Tarifs", "Calendrier"]);
+    expect(provenStarters({ ...draft, starters: draft.starters.slice(1) }, prepared).map((x) => x.title)).toEqual(["Calendrier"]);
+  });
+
+  it("énumère les sujets introuvables", () => {
+    expect([listing([]), listing(["a"]), listing(["a", "b"]), listing(["a", "b", "c"])]).toEqual(["", "a", "a et b", "a, b et c"]);
+  });
 });
 
 describe("agents", () => {

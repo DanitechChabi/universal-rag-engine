@@ -46,6 +46,7 @@ class DemoAdapter:
         return True
 
     def chat(self, model, messages, result):
+        from urag_core.agent_express import PREPARE_PROMPT_LOCAL
         from urag_core.calculs import CALCULATION_RULE_LOCAL
         from urag_core.papiers import PAPER_FORM
         from urag_core.rag import GENERAL_MARK, PLAN_PROMPT, REWRITE_PROMPT
@@ -56,6 +57,15 @@ class DemoAdapter:
         if messages[0].content == NAMING_PROMPT:  # renommage (ADR-0040) : champs relevés dans le texte
             result.finish_reason = "STOP"
             yield json.dumps(naming_fields(content), ensure_ascii=False)
+            return
+        if messages[0].content == PREPARE_PROMPT_LOCAL:  # agent préparé à partir d'une phrase (ADR-0104)
+            result.finish_reason = "stop"
+            yield (
+                "NOM : Conseiller du bail\nDESCRIPTION : Répond sur le loyer et le bail.\nIMAGE : balance\n"
+                "CONSIGNES :\n- Réponds avec politesse, en deux phrases.\n- Rappelle le loyer de 450 000 FCFA.\n"
+                "QUESTIONS :\n- Quel est le loyer mensuel du bail ? [1]\n- Où garer son hélicoptère personnel ? [1]\n"
+                "MANQUE :\n- le prix du stationnement souterrain\n"
+            )
             return
         if messages[0].content == PLAN_PROMPT:  # recherche approfondie (ADR-0061) : deux angles fixes
             topic = content.split("QUESTION : ", 1)[-1].strip().rstrip(" ?")

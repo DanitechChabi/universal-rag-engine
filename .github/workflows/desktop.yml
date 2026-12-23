@@ -119,7 +119,9 @@ jobs:
 
       - name: Journal de cette journée (en cas d'échec)
         if: failure()
-        run: cat "$RUNNER_TEMP"/ragoria-data/logs/*.log | tail -200 || true
+        run: |
+          # Un journal à la fois : celui de l'IA hors ligne, court, se perdait au milieu des autres (ADR-0105).
+          for f in "$RUNNER_TEMP"/ragoria-data/logs/*.log; do echo "== $f"; tail -n 60 "$f"; done || true
 
       - name: Installateur NSIS
         working-directory: apps/desktop

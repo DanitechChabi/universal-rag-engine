@@ -1,6 +1,9 @@
 """Processus de l'IA de cet ordinateur (ADR-0094) : un modèle OpenVINO derrière une adresse locale.
 
-    python -m urag_desktop.local_ai_server <dossier du modèle>
+    python -m urag_desktop.local_ai_server <dossier du modèle> [--prudent]
+
+``--prudent`` : sans les optimisations propres à chaque processeur ni la mémoire des consignes. Plus lent au début
+de chaque réponse ; réservé aux postes où le moteur s'arrête tout seul (constaté sur une machine d'essai Windows).
 
 Processus à part, et non un fil du service : une panne du moteur ou un manque de mémoire n'emporte pas
 Ragoria, et l'arrêter rend toute la mémoire au poste. Il écrit une ligne JSON sur sa sortie standard
@@ -21,6 +24,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 KEY_ENV = "URAG_LOCAL_AI_KEY"
+CAREFUL = "--prudent"
 MAX_BODY = 8 * 1024 * 1024
 MAX_OUTPUT = 4096
 
@@ -29,17 +33,20 @@ class OpenVinoEngine:
     """Modèle texte OpenVINO GenAI. Le début commun des questions (les consignes) est gardé en mémoire :
     la première réponse le lit, les suivantes commencent aussitôt."""
 
-    def __init__(self, folder: str, cache_gb: int = 1) -> None:
+    def __init__(self, folder: str, cache_gb: int = 1, careful: bool = False) -> None:
         # 1 Go : 14 000 mots-clés de contexte au moins pour les deux modèles ; au-delà, un poste de 8 Go peine.
         # Mesures d'usage de la bibliothèque : jamais chargées (rien ne part de cet ordinateur).
         sys.modules.setdefault("openvino_telemetry", None)  # type: ignore[arg-type]
         import openvino_genai as genai
 
         self._genai = genai
-        scheduler = genai.SchedulerConfig()
-        scheduler.cache_size = cache_gb
-        scheduler.enable_prefix_caching = True
-        self._pipe = genai.LLMPipeline(folder, "CPU", scheduler_config=scheduler)
+        if careful:
+            self._pipe = genai.LLMPipeline(folder, "CPU", ATTENTION_BACKEND="SDPA", INFERENCE_PRECISION_HINT="f32")
+        else:
+            scheduler = genai.SchedulerConfig()
+            scheduler.cache_size = cache_gb
+            scheduler.enable_prefix_caching = True
+            self._pipe = genai.LLMPipeline(folder, "CPU", scheduler_config=scheduler)
         self._tokenizer = self._pipe.get_tokenizer()
 
     def generate(self, messages: list[dict], max_tokens: int, temperature: float, emit) -> dict:
@@ -162,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     out = sys.stdout
     started = time.monotonic()
     try:
-        server = make_server(OpenVinoEngine(args[0]), key)
+        server = make_server(OpenVinoEngine(args[0], careful=CAREFUL in args[1:]), key)
     except Exception as e:  # noqa: BLE001 - rendu au lanceur, qui l'explique
         print(json.dumps({"error": f"{type(e).__name__} : {e}"[:500]}), file=out, flush=True)
         return 1

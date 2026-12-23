@@ -161,6 +161,31 @@ export function draftOf(agent: Agent): AgentDraft {
   };
 }
 
+/** Agent proposé à partir d'une phrase (ADR-0104) : tout reste modifiable avant d'être créé. */
+export type PreparedAgent = {
+  draft: Pick<AgentDraft, "name" | "description" | "icon" | "color" | "instructions" | "default_task" | "starters" | "template">;
+  proofs: { question: string; document_id: string; title: string }[];
+  missing: string[];
+  by_ai: boolean;
+};
+
+export const NEED = { min: 8, max: 600 } as const;
+
+/** La proposition remplit le brouillon ; ce que la personne a déjà choisi (périmètre, partage) reste. */
+export function applyPrepared(draft: AgentDraft, prepared: PreparedAgent): AgentDraft {
+  return { ...draft, ...prepared.draft, starters: prepared.draft.starters.slice(0, LIMITS.starters) };
+}
+
+/** Questions gardées dans le brouillon, avec le document qui en parle. */
+export function provenStarters(draft: AgentDraft, prepared: PreparedAgent): PreparedAgent["proofs"] {
+  return prepared.proofs.filter((x) => draft.starters.includes(x.question));
+}
+
+/** « a », « a et b », « a, b et c ». */
+export function listing(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} et ${items[items.length - 1]}`;
+}
+
 /** Problèmes bloquants avant l'envoi (mêmes limites que l'API) ; liste vide si le brouillon est valable. */
 export function draftProblems(d: AgentDraft): string[] {
   const out: string[] = [];
@@ -169,8 +194,8 @@ export function draftProblems(d: AgentDraft): string[] {
   if (name.length > LIMITS.name) out.push(`Nom : ${LIMITS.name} caractères au plus.`);
   if (d.description.trim().length > LIMITS.description) out.push(`Description : ${LIMITS.description} caractères au plus.`);
   if (d.instructions.trim().length > LIMITS.instructions) out.push(`Consignes : ${LIMITS.instructions} caractères au plus.`);
-  if (d.starters.filter((s) => s.trim()).length > LIMITS.starters) out.push(`${LIMITS.starters} questions d'amorce au plus.`);
-  if (d.starters.some((s) => s.trim().length > LIMITS.starter)) out.push(`Question d'amorce : ${LIMITS.starter} caractères au plus.`);
+  if (d.starters.filter((s) => s.trim()).length > LIMITS.starters) out.push(`${LIMITS.starters} questions de départ au plus.`);
+  if (d.starters.some((s) => s.trim().length > LIMITS.starter)) out.push(`Question de départ : ${LIMITS.starter} caractères au plus.`);
   if (d.visibility === "shared" && d.grants.length === 0) out.push("Choisissez au moins une personne ou un groupe.");
   return out;
 }

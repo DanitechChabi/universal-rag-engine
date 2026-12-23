@@ -66,7 +66,7 @@ import { MODES, MODE_ICONS, PRODUCTIONS, isAgentMode, isMode, isProduction, prod
 import { HelpCard } from "../components/HelpCard";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
-import { plainSpaces } from "../typography";
+import { french, plainSpaces } from "../typography";
 import { type QuotaIA, texteQuota, tonQuota } from "../quota";
 import { copyText, Markdown, plainText } from "../markdown";
 import { androidBridge, isAndroidApp, nativeScanner, nativeVoice, onAndroidEvent, takePendingScan } from "../android";
@@ -1296,7 +1296,7 @@ export function Assistant() {
               <div key={`s-${pickedAgent.id}`} className="agent-starter-list">
                 {pickedAgent.starters.map((q) => (
                   <button
-                    key={q}
+                    key={french(q)}
                     type="button"
                     className="agent-starter"
                     onClick={() => {

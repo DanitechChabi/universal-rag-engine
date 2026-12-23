@@ -215,18 +215,22 @@ recherche, jamais vos documents. Pas de recherche web pour une analyse ni avec u
 
 Un **agent** est un assistant préparé pour un usage : ses **consignes** (rôle, ton, points
 d'attention), ses **documents** (certains espaces seulement), son **mode** par défaut et quelques
-**questions d'amorce**. Un agent ne voit jamais plus que vous : vos droits d'accès s'appliquent
+**questions de départ**. Un agent ne voit jamais plus que vous : vos droits d'accès s'appliquent
 toujours, et les règles de Ragoria (citer ses sources, ne rien inventer) restent les plus fortes.
 
 - **Agents** (menu de gauche) : vos agents, ceux que l'organisation partage avec vous, et des
   **modèles** prêts à l'emploi (juriste, ressources humaines, conformité, marchés publics,
   archiviste, banque et finance, rédacteur, analyste).
-- **Créer un agent** ou **Utiliser ce modèle** : un panneau s'ouvre, avec un aperçu de la carte
-  qui suit votre saisie. Choisissez le nom, l'icône, la couleur, les consignes (4 000 caractères au
-  plus), le mode par défaut, jusqu'à 4 questions d'amorce et, si vous le souhaitez, les espaces
+- **Créer un agent** : écrivez en une phrase ce que vous attendez de lui, par exemple « Répondre aux clients qui
+  demandent nos prix ». Ragoria cherche dans vos documents, puis propose un nom, des consignes et des questions à lui
+  poser ; sous chaque question figure le document qui en parle. Ce qu'il n'a pas trouvé est annoncé. Relisez, corrigez,
+  puis **Créer et essayer**. Cette préparation compte pour une question de votre quota du jour.
+- **Voir tous les réglages**, **Tout remplir moi-même** ou **Utiliser ce modèle** : le panneau complet, avec un aperçu de
+  la carte qui suit votre saisie. Choisissez le nom, l'icône, la couleur, les consignes (4 000 caractères au
+  plus), le mode par défaut, jusqu'à 4 questions de départ et, si vous le souhaitez, les espaces
   auxquels l'agent se limite.
 - **Discuter** : l'accueil devient celui de l'agent (son icône, sa description, ses questions
-  d'amorce). Sur l'accueil, la pastille au-dessus du titre permet aussi de changer d'agent ou de
+  de départ). Sur l'accueil, la pastille au-dessus du titre permet aussi de changer d'agent ou de
   revenir à l'**Assistant général**.
 - Une conversation **garde son agent** : sa pastille s'affiche en haut de la conversation et devant
   son titre dans l'historique ; le bouton **+** à côté ouvre une nouvelle conversation avec le même
