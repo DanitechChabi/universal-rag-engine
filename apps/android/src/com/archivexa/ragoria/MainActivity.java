@@ -56,7 +56,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -541,6 +540,10 @@ public final class MainActivity extends Activity {
         web.loadUrl(serveur + chemin);
     }
 
+    /**
+     * Ouverture (ADR-0112) : le nom en gris clair, au centre. La page le reprend à la même place, à la même taille, et le
+     * remplit d'encre. Une phrase ne vient que si le serveur se fait attendre.
+     */
     private void montrerDemarrage() {
         if (demarrage != null) return;
         FrameLayout f = new FrameLayout(this);
@@ -549,11 +552,15 @@ public final class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(sombre ? R.drawable.wordmark_craie : R.drawable.wordmark_encre);
         logo.setAdjustViewBounds(true);
-        f.addView(logo, new FrameLayout.LayoutParams(dp(200), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        ProgressBar p = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER);
-        pp.topMargin = dp(80);
-        f.addView(p, pp);
+        logo.setContentDescription("Ouverture de Ragoria");
+        logo.setAlpha(sombre ? 0.22f : 0.14f);
+        f.addView(logo, new FrameLayout.LayoutParams(dp(176), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        TextView attente = texte("Encore un instant…", 13, sombre ? 0xFF8F9099 : 0xFF6B6C74, false);
+        FrameLayout.LayoutParams pa = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        pa.topMargin = dp(92);
+        f.addView(attente, pa);
+        attente.setAlpha(0f);
+        attente.animate().alpha(1f).setStartDelay(3000).setDuration(300).start();
         f.setClickable(true);
         demarrage = f;
         racine.addView(f, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -630,6 +637,11 @@ public final class MainActivity extends Activity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             return memeOrigine(r.getUrl()) ? partage.repondre(MainActivity.this, r.getUrl().getPath()) : null;
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView v, String url) {
+            cacherDemarrage(); // la page montre déjà le même nom
         }
 
         @Override

@@ -24,7 +24,18 @@
     restore: "Vos fichiers ne sont pas touchés. Quelques minutes au plus.",
   };
 
+  // Où en est l'encre à la fin de chaque étape (%). Dans une étape, elle avance de plus en plus lentement vers ce repère
+  // sans l'atteindre trop tôt ; elle ne recule jamais.
+  const REACH = { profile: 10, database: 32, backup: 40, restore: 40, migrate: 46, bootstrap: 52, vectors: 66, models: 84, api: 94 };
+
   let failure = null;
+  let reached = 0;
+
+  function ink(to) {
+    reached = Math.max(reached, to);
+    $("mot").style.setProperty("--encre", reached * 1.09 + "%");
+    $("mot").setAttribute("aria-valuenow", String(Math.round(reached)));
+  }
 
   /** La panne, et le geste qui la règle : remettre la dernière sauvegarde, quand le lanceur en a trouvé une. */
   function showFailure() {
@@ -52,6 +63,7 @@
   function render(s) {
     if (!s) return;
     const error = s.state === "error";
+    document.body.classList.toggle("panne", error);
     $("starting").hidden = error;
     $("error").hidden = !error;
     if (error) {
@@ -59,18 +71,17 @@
       showFailure();
       return;
     }
-    $("status").textContent = s.message || STEPS[s.step] || "Un instant…";
+    const pct = typeof s.pct === "number" ? Math.min(100, Math.max(0, s.pct)) : null;
+    $("status").textContent = (s.message || STEPS[s.step] || "Un instant…") + (pct === null ? "" : " · " + Math.round(pct) + " %");
     $("hint").textContent = HINTS[s.step] || "";
-    const fill = $("fill");
-    if (typeof s.pct === "number") {
-      fill.classList.add("determinate");
-      fill.style.width = Math.max(2, Math.min(100, s.pct)) + "%";
-      $("fill").parentElement.setAttribute("aria-valuenow", String(Math.round(s.pct)));
-    } else {
-      fill.classList.remove("determinate");
-      fill.style.width = "";
+    if (s.state === "ready") {
+      ink(100);
+      $("status").textContent = "Ouverture de votre espace…";
+    } else if (pct !== null) {
+      ink(REACH.vectors + ((REACH.models - REACH.vectors) * pct) / 100);
+    } else if (REACH[s.step]) {
+      ink(REACH[s.step]);
     }
-    if (s.state === "ready") $("status").textContent = "Ouverture de votre espace…";
   }
 
   if (!tauri) {
@@ -82,13 +93,16 @@
   invoke("backend_status").then(render);
   invoke("app_info").then((i) => { $("version").textContent = "Version " + i.version; });
   $("retry").addEventListener("click", () => {
+    reached = 0;
     render({ state: "starting", message: "Nouvel essai…" });
+    ink(0);
     invoke("restart_backend");
   });
   $("logs").addEventListener("click", () => invoke("open_logs"));
   $("restore").addEventListener("click", askRestore);
   $("confirm-no").addEventListener("click", showFailure);
   $("confirm-yes").addEventListener("click", () => {
+    reached = 0;
     render({ state: "starting", step: "restore", message: STEPS.restore + "…" });
     invoke("restore_backup");
   });

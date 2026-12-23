@@ -1,9 +1,9 @@
 import { DeadEnd } from "./components/DeadEnd";
-import { PageLoader } from "./components/Loaders";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN, useAuth } from "./auth";
 import { Layout } from "./components/Layout";
+import { closeOpening } from "./opening";
 import { Settings } from "./pages/Settings";
 import { Admin } from "./pages/Admin";
 import { Agents } from "./pages/Agents";
@@ -18,35 +18,18 @@ import { Renaming } from "./pages/Renaming";
 import { Sources } from "./pages/Sources";
 import { Tasks } from "./pages/Tasks";
 
-/** Ouverture animée jouée en entier une fois par session du navigateur, puis plus jamais attendue. */
-function useIntro(): boolean {
-  const [done, setDone] = useState(() => {
-    try {
-      return sessionStorage.getItem("ragoria-intro") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      return true;
-    }
-  });
+/** L'écran est prêt dès que la session est connue : l'ouverture se lève (ADR-0112). */
+function useOpening() {
+  const { loading } = useAuth();
   useEffect(() => {
-    if (done) return;
-    const id = window.setTimeout(() => {
-      try {
-        sessionStorage.setItem("ragoria-intro", "1");
-      } catch {
-        /* stockage indisponible : l'ouverture rejouera, sans conséquence */
-      }
-      setDone(true);
-    }, 3500);
-    return () => window.clearTimeout(id);
-  }, [done]);
-  return done;
+    if (!loading) void closeOpening();
+  }, [loading]);
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, loading } = useAuth();
   const location = useLocation();
-  const intro = useIntro();
-  if (loading || !intro) return <PageLoader />;
+  if (loading) return null; // l'ouverture couvre la page
   if (!me) return <Navigate to="/connexion" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }
@@ -69,6 +52,7 @@ function RequireRole({ roles, children }: { roles: string[]; children: ReactNode
 }
 
 export function App() {
+  useOpening();
   return (
     // Navigations appliquées tout de suite : en transition, « Nouvelle conversation » pouvait
     // passer après une question tapée aussitôt et l'effacer (aucun Suspense ici à ménager).

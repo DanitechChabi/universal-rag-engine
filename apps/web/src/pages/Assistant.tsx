@@ -1,4 +1,4 @@
-import { ChalkWordmark, ThemedLogo } from "../components/ThemedLogo";
+import { BrandWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
 import { ThinkingIndicator } from "../components/Thinking";
@@ -1313,8 +1313,7 @@ export function Assistant() {
               </div>
             ) : (
               <div key="general" className="welcome-head">
-                {/* « Ragoria » écrit à la craie en boucle tant qu'aucune question n'est partie : l'accueil disparaît ensuite. */}
-                <ChalkWordmark className="welcome-wordmark" />
+                <BrandWordmark alt="Ragoria" className="welcome-wordmark" />
                 <h1 className="welcome-title">{a.greeting(me?.display_name ?? "")}</h1>
                 <p className="welcome-sub">{a.welcomeSub(me?.organization ?? "")}</p>
               </div>

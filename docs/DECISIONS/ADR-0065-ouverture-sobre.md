@@ -1,6 +1,6 @@
 # ADR-0065 — Ouverture animée sobre : le mot s'écrit, le point d'or se pose
 
-- Statut : **acceptée** (10 décembre 2026, demandée par le porteur du projet : « quelque chose
+- Statut : **remplacée par l'ADR-0112** ; acceptée le 10 décembre 2026 (demandée par le porteur du projet : « quelque chose
   de plus sobre, moins extravagant, élégant et qui en tape un peu aussi », essai validé : « vasy »)
 - Remplace la partie « ouverture animée » de l'ADR-0034 (scène de la lampe, des lettres qui
   tombent et de la feuille PDF). Le reste de l'ADR-0034 (logo, palette, craie) est inchangé.

@@ -12,7 +12,6 @@ export const t = typeset({
   product: "Ragoria",
   productLong: "Universal RAG Engine",
   tagline: "Vos documents répondent, avec leurs sources.",
-  loading: "Chargement de Ragoria…",
   desktop: {
     sessionTitle: "Ragoria sur ce poste",
     sessionIntro: "Votre espace local est protégé par votre session Windows. Rouvrez-le en un clic.",

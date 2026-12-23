@@ -5,7 +5,7 @@ type Info = { password: string; admin: string; poste: string; alice: string; chl
 const info = (): Info => JSON.parse(readFileSync(process.env.URAG_E2E_INFO!, "utf-8"));
 
 async function login(page: Page, who: "admin" | "poste" | "alice" | "chloe" | "doc_admin" | "esi", intro = false) {
-  // L'ouverture animée (≈ 4 s, une fois par session) est vérifiée par son propre test.
+  // L'ouverture (≈ 1 s, une fois par session) est vérifiée par son propre test.
   if (!intro) await page.addInitScript(() => sessionStorage.setItem("ragoria-intro", "1"));
   // Le groupe « Gestion » du menu est replié au départ (vérifié par son propre test) : déplié ici.
   await page.addInitScript(() => localStorage.getItem("ragoria.menu-gestion") ?? localStorage.setItem("ragoria.menu-gestion", "1"));
@@ -1001,17 +1001,36 @@ test("Slack : jeton du robot, canaux choisis, droits des membres du canal, fil c
   await expect(page.locator(".connect-back")).toContainText("3 canaux seront lus");
 });
 
-test("identité : ouverture animée une fois par session, mot-symbole, réponse en préparation", async ({ page }) => {
+test("ouverture : écrite avant le code, une fois par session, jamais retenue après (ADR-0112)", async ({ page }) => {
+  const opening = page.locator("#ouverture");
+  // Le code n'arrive pas : le nom est déjà dans la page, au thème choisi.
+  await page.addInitScript(() => localStorage.setItem("urag.theme", "dark"));
+  await page.route("**/src/main.tsx", (route) => route.abort());
   await page.goto("/connexion");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("status", { name: "Ouverture de Ragoria" })).toBeVisible();
+  await page.unroute("**/src/main.tsx");
+  // Le serveur tarde : le nom reste, une phrase vient. Il répond : l'ouverture se lève seule.
+  let answer = () => {};
+  const late = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/v1/auth/me", async (route) => (await late, route.continue()));
+  await page.goto("/connexion");
+  await expect(opening).toHaveCSS("background-color", "rgb(11, 11, 12)");
+  await expect(opening.getByText("Encore un instant…")).toHaveCSS("opacity", "1", { timeout: 6_000 });
+  answer();
+  await expect(opening).toHaveCount(0, { timeout: 2_000 });
+  await page.unroute("**/api/v1/auth/me");
+  // Elle ne revient ni à la connexion, ni au rechargement.
   await page.getByLabel("Identifiant").fill(info().admin);
   await page.getByLabel("Mot de passe").fill(info().password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  const loader = page.getByRole("status").filter({ has: page.locator('img[src^="/logo-intro.svg"]') });
-  await expect(loader).toBeVisible();
-  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 5_000 });
   await expect(page.locator('.sidebar img.brand-wordmark[alt="Ragoria"]:visible')).toBeVisible();
-  await page.reload(); // même session : plus d'attente
+  await expect(page.locator('img.welcome-wordmark[alt="Ragoria"]:visible')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-ouverture", "vue");
   await expect(page.getByLabel("Posez votre question…")).toBeVisible({ timeout: 3_000 });
+  await expect(opening).toHaveCount(0);
   await page.getByLabel("Posez votre question…").fill("Quel est le montant du loyer ?");
   await page.keyboard.press("Enter");
   await expect(page.locator('img.answer-avatar[data-logo="logo-think"]:visible')).toHaveCount(1);

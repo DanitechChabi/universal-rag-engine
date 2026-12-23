@@ -68,7 +68,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0062](ADR-0062-workflows.md) | Workflows : tâches, affectation, validation humaine, circuits, actions suggérées | acceptée |
 | [ADR-0063](ADR-0063-recherche-web-demandee.md) | Recherche web : demande explicite, requête nettoyée, pages trouvées montrées | acceptée |
 | [ADR-0064](ADR-0064-entreprise-sso-scim.md) | Entreprise : connexion unique OpenID Connect et provisionnement SCIM 2.0 | acceptée |
-| [ADR-0065](ADR-0065-ouverture-sobre.md) | Ouverture animée sobre : le mot s'écrit, le point d'or se pose | remplacée par ADR-0099 pour le site |
+| [ADR-0065](ADR-0065-ouverture-sobre.md) | Ouverture animée sobre : le mot s'écrit, le point d'or se pose | remplacée par ADR-0112 |
 | [ADR-0066](ADR-0066-connecteur-microsoft-365.md) | Connecteur Microsoft 365 : SharePoint et OneDrive (Microsoft Graph), lecture seule | acceptée |
 | [ADR-0067](ADR-0067-radiographie-des-droits.md) | Radiographie des droits d'une source : qui voit réellement quoi, pourquoi, et le geste qui corrige | acceptée |
 | [ADR-0068](ADR-0068-connecteur-notion.md) | Connecteur Notion : pages nommées, lecture seule, droits de l'espace, bloc synchronisé indexé une fois | acceptée |
@@ -102,7 +102,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0096](ADR-0096-domaine-professionnel-et-connexion-en-un-clic.md) | Domaine strictement professionnel (WhatsApp retiré), et chaque service relié par un seul bouton : relais d'Archivexa qui ne garde rien | acceptée |
 | [ADR-0097](ADR-0097-theme-blanc-et-surligneur-de-preuve.md) | Thème « Blanc » : blanc et encre partout, une seule couleur réservée à la preuve, et la phrase qui appuie la réponse surlignée dans l'extrait | acceptée ; site modifié par ADR-0099 |
 | [ADR-0098](ADR-0098-publication-de-l-installateur.md) | L'installateur Windows publié par sa propre fabrication : identité signée par GitHub, aucun secret, adresse d'une heure, plafond du mois | remplacée par ADR-0102 |
-| [ADR-0099](ADR-0099-dessins-couleur-et-ouverture.md) | Site : dessins remis et coloriés, blanc et or, ouverture où le trait d'or du logo va souligner le titre | acceptée |
+| [ADR-0099](ADR-0099-dessins-couleur-et-ouverture.md) | Site : dessins remis et coloriés, blanc et or, ouverture où le trait d'or du logo va souligner le titre | acceptée, sauf l'ouverture (ADR-0112) |
 | [ADR-0100](ADR-0100-atelier-de-code.md) | Atelier de code : une IA pour le code, exemples cherchés sur Internet, sites codés dont chaque information vient d'un document, champs à compléter soi-même, palette rgb modifiable | acceptée |
 | [ADR-0101](ADR-0101-partage-d-un-site-par-un-lien.md) | Partage d'un site par un lien : page chiffrée avant l'envoi, clé dans le lien seulement, ce qu'il révèle montré avant l'envoi, arrêt automatique avec les droits | acceptée |
 | [ADR-0102](ADR-0102-stockage-supabase-et-installateur-github.md) | Stockage en ligne chez Supabase sans clé à garder (identité signée par Vercel), installateur Windows dans un dépôt public GitHub | acceptée |
@@ -115,5 +115,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0109](ADR-0109-image-essayee-avant-publication.md) | L'image hébergée démarre pour de bon, puis repart après un arrêt brutal, avant d'être publiée | acceptée |
 | [ADR-0110](ADR-0110-question-qui-attend-ia-occupee.md) | IA occupée : la question attend et repart seule, avec un compte à rebours ; nombres en lettres lus par leur valeur ; un délai reste attaché à sa situation | acceptée |
 | [ADR-0111](ADR-0111-site-sur-mesure-decrit-par-la-personne.md) | Site sur mesure : la personne décrit, l'IA écrit les textes, Ragoria construit la page ; 135 photos livrées, photos de la personne d'abord, retouche au doigt, contrôle avant ouverture, dossier complet | acceptée |
+| [ADR-0112](ADR-0112-ouverture-une-encre-un-geste.md) | Ouverture : le nom est là, l'encre le remplit une fois, la page s'ouvre ; la même partout, progression réelle sous Windows | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -9,115 +9,24 @@
   var body = document.body;
   var EN = document.documentElement.lang === "en";
 
-  /* Ouverture : une fois par session, passable, jamais bloquante
-     Les documents plongent dans le O de RAGORIA, qui se remplit d'encre d'or ; l'encre coule en un trait
-     sous le mot, puis ce même trait part souligner « page à l'appui » dans le titre. */
-  var introReady = !body.classList.contains("intro-on");
-  var introWaiters = [], lineReady = false, lineFlies = false;
-  function whenIntroDone(fn) { if (introReady && !introWaiters.length) fn(); else introWaiters.push(fn); }
+  /* Ouverture (ADR-0112) : une fois par visite. La feuille de style la joue et la lève ; ici, la suite de la page
+     l'attend, et un geste la passe. */
+  var introReady = !body.classList.contains("intro-on"), introWaiters = [];
+  function whenIntroDone(fn) { if (introReady) fn(); else introWaiters.push(fn); }
   function endIntro() {
     if (introReady) return;
     introReady = true;
     try { sessionStorage.setItem("ragoria.intro", "1"); } catch (e) { /* stockage indisponible */ }
-    flyLine();
-    flyWord();
     body.classList.add("intro-done");
-    // Le titre attend que le mot ait dégagé le passage.
-    setTimeout(function () { introWaiters.splice(0).forEach(function (fn) { fn(); }); }, 400);
-  }
-  /** Copie fixe d'un élément, qui voyage de son cadre d'origine jusqu'au cadre visé. */
-  function travel(el, cls, from, to, lift, opts, done) {
-    el.setAttribute("class", cls);
-    el.style.cssText = "left:" + to.left + "px;top:" + to.top + "px;width:" + to.width + "px;height:" + to.height + "px";
-    body.appendChild(el);
-    var kx = from.width / to.width, ky = from.height / to.height, dx = from.left - to.left, dy = from.top - to.top;
-    opts.fill = "both";
-    el.animate([
-      { transform: "translate(" + dx + "px," + dy + "px) scale(" + kx + "," + ky + ")" },
-      { transform: "translate(" + dx * 0.5 + "px," + (dy * 0.5 - lift) + "px) scale(" + (1 + (kx - 1) * 0.45) + "," + (1 + (ky - 1) * 0.45) + ")", offset: 0.48 },
-      { transform: "none" }
-    ], opts).onfinish = function () { done(el); };
-  }
-  // Le mot vole jusqu'à sa place dans la barre du haut.
-  function flyWord() {
-    var land = function () { body.classList.add("logo-landed"); };
-    var word = $(".intro-word"), target = $(".brand img");
-    if (!word || !target || !word.animate) return land();
-    var from = word.getBoundingClientRect(), to = target.getBoundingClientRect();
-    if (!from.width || !to.width) return land();
-    var fly = document.createElement("img");
-    fly.src = target.currentSrc || target.src; fly.alt = "";
-    word.style.visibility = "hidden";
-    travel(fly, "intro-fly", from, to, 24, { duration: 820, easing: "cubic-bezier(.6,0,.2,1)" }, function (el) {
-      land(); el.remove();
-      target.animate([{ transform: "scale(1)" }, { transform: "scale(1.07)" }, { transform: "scale(1)" }], { duration: 280, easing: "ease-out" });
-    });
-  }
-  // Le trait d'or vole jusque sous les mots soulignés du titre et y reste.
-  function flyLine() {
-    var line = $(".intro-line"), hand = $(".hero-title .hand"), mark = hand && $(".mark", hand);
-    if (!lineReady || !line || !mark || !line.animate) return;
-    var from = line.getBoundingClientRect(), r = mark.getBoundingClientRect(), w = hand.closest(".w");
-    // Le titre attend un peu plus bas (il monte en apparaissant) : on vise sa place finale.
-    var rise = w && window.DOMMatrixReadOnly ? new DOMMatrixReadOnly(getComputedStyle(w).transform).m42 : 0;
-    var to = { left: r.left, top: r.top - rise, width: r.width, height: r.height };
-    if (!to.width || to.top < 0 || to.top > window.innerHeight) return;
-    lineFlies = true;
-    var fly = line.cloneNode(true);
-    line.style.visibility = "hidden";
-    travel(fly, "intro-fly-line", from, to, -14, { duration: 1050, delay: 220, easing: "cubic-bezier(.6,0,.2,1)" }, function (el) {
-      hand.classList.add("posed", "drawn");
-      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = function () { el.remove(); };
-    });
-  }
-  function playIntro() {
-    var stage = $(".intro-stage"), sheets = $$(".intro-sheets li", stage), ink = $(".intro-ink"), o = $(".il-o");
-    var draw = "cubic-bezier(.5,.05,.3,1)", spring = "cubic-bezier(.2,1.25,.4,1)";
-    // 1. Le mot s'écrit, lettre après lettre.
-    $$(".il", stage).forEach(function (g, i) {
-      $$("path", g).forEach(function (p, j) {
-        p.animate([{ strokeDashoffset: 1.1 }, { strokeDashoffset: 0 }], { duration: g === o ? 520 : 340, delay: 120 + i * 105 + j * 95, easing: draw, fill: "both" });
-      });
-    });
-    // 2. Quatre documents se posent autour, chacun avec le logo de sa source.
-    var w = stage.clientWidth, h = stage.clientHeight, tall = h > w * 0.8;
-    var spots = tall ? [[-0.31, -0.35, -9], [0.3, -0.37, 8], [-0.27, 0.37, 7], [0.32, 0.35, -8]] : [[-0.4, -0.3, -10], [0.37, -0.34, 8], [-0.35, 0.34, 8], [0.41, 0.31, -9]];
-    var box = $("svg.intro-word").getBoundingClientRect(), st = stage.getBoundingClientRect();
-    var ox = box.left + box.width * 177 / 340 - st.left - w / 2, oy = box.top + box.height * 0.5 - st.top - h / 2;
-    var T = function (x, y, a, s) { return "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + a + "deg) scale(" + s + ")"; };
-    var dive = 1280, step = 165, fall = 500;
-    sheets.forEach(function (li, i) {
-      var x = spots[i][0] * w, y = spots[i][1] * h, a = spots[i][2];
-      li.animate([{ transform: T(x * 1.35, y * 1.35, a * 2.4, 0.7), opacity: 0 }, { transform: T(x, y, a, 1), opacity: 1 }],
-        { duration: 620, delay: 180 + i * 110, easing: spring, fill: "both" });
-      // 3. Ils plongent l'un après l'autre dans le O, qui se remplit d'or.
-      li.animate([
-        { transform: T(x, y, a, 1), opacity: 1, easing: "cubic-bezier(.3,0,.6,.4)" },
-        { transform: T(x * 1.05, y * 1.12, a * 1.5, 1.04), opacity: 1, offset: 0.22, easing: "cubic-bezier(.55,0,.7,.5)" },
-        { transform: T(ox + (x - ox) * 0.2, oy + (y - oy) * 0.16, a * -1.2, 0.42), opacity: 1, offset: 0.82 },
-        { transform: T(ox, oy, 0, 0.12), opacity: 0 }
-      ], { duration: fall, delay: dive + i * step, fill: "forwards" });
-      ink.animate([{ transform: "translateY(" + (62 - i * 15.5) + "px)" }, { transform: "translateY(" + (46.5 - i * 15.5) + "px)" }],
-        { duration: 240, delay: dive + i * step + fall - 60, easing: "ease-out", fill: "forwards" });
-      o.animate([{ transform: "scale(1)" }, { transform: "scale(1.13,1.07)" }, { transform: "scale(1)" }],
-        { duration: 220, delay: dive + i * step + fall - 60, easing: "ease-out" });
-    });
-    // 4. Une goutte tombe du O et s'étale en un trait sous le mot.
-    var pour = dive + 3 * step + fall + 200, line = $(".intro-line");
-    ink.animate([{ transform: "translateY(0)" }, { transform: "translateY(62px)" }], { duration: 460, delay: pour, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" });
-    $(".intro-drop").animate([{ transform: "translateY(-6px) scale(.5)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1, offset: 0.4 }, { transform: "translateY(13px) scale(1.25,.8)", opacity: 1, offset: 0.95 }, { transform: "translateY(13px) scale(1.4,.4)", opacity: 0 }],
-      { duration: 260, delay: pour - 20, easing: "ease-in", fill: "forwards" });
-    line.animate([{ clipPath: "inset(-60% 46% -60% 54%)" }, { clipPath: "inset(-60% -3% -60% -3%)" }], { duration: 560, delay: pour + 190, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" })
-      .onfinish = function () { lineReady = true; };
-    return pour + 1000;
+    introWaiters.splice(0).forEach(function (fn) { fn(); });
   }
   if (!introReady) {
-    var intro = $(".intro");
-    if (!intro || !intro.animate) endIntro();
+    var opening = $(".ouverture"), lift = opening && opening.getAnimations ? opening.getAnimations()[0] : null;
+    if (!lift) endIntro();
     else {
-      setTimeout(endIntro, playIntro());
-      intro.addEventListener("click", endIntro);
-      document.addEventListener("keydown", function (e) { if (e.key === "Escape") endIntro(); }, { once: true });
+      lift.finished.then(endIntro, endIntro);
+      opening.addEventListener("click", endIntro);
+      document.addEventListener("keydown", endIntro, { once: true });
     }
   }
 
@@ -368,7 +277,7 @@
     whenIntroDone(function () {
       if (heroTitle) heroTitle.classList.add("go");
       if (heroCopy) heroCopy.classList.add("go");
-      if (heroHand && !lineFlies) draw(heroHand, 900);
+      if (heroHand) draw(heroHand, 900);
       heroDoodles.forEach(function (d, i) { draw(d, d.classList.contains("hero-arrow") ? 1700 : 700 + i * 350); });
     });
     var others = $$(".hand, .doodle").filter(function (el) { return el !== heroHand && heroDoodles.indexOf(el) < 0; });

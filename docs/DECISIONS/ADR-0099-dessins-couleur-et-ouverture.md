@@ -1,6 +1,6 @@
 # ADR-0099 — Site : les dessins reviennent, l'or habite le blanc, une ouverture qui raconte Ragoria
 
-- Statut : acceptée
+- Statut : acceptée ; l'ouverture (point 3) est remplacée par l'ADR-0112
 - Date : 22 décembre 2026
 - Modifie : ADR-0097 (pour le site seulement ; l'application garde le thème « Blanc » tel quel)
 - Remplace : l'ouverture de l'ADR-0065

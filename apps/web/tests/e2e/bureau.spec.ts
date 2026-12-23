@@ -1,6 +1,8 @@
 // La page dans la fenêtre Windows (ADR-0095), contre la vraie API : seules la fenêtre (Tauri) et les routes réservées
 // au poste (/desktop/*) sont simulées. Leur vrai comportement est couvert par tests/integration/test_bureau.py.
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 type Info = { password: string; admin: string };
@@ -193,4 +195,46 @@ test("IA en ligne muette : l'IA de l'ordinateur s'installe sous l'erreur, puis r
   await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
   await expect(offer).toHaveCount(0);
   expect(asked).toBe(2);
+});
+
+test("écran de démarrage : le nom s'encre avec les vraies étapes, sans jamais reculer (ADR-0112)", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__TAURI__ = {
+      core: { invoke: async (cmd: string) => (cmd === "app_info" ? { version: "1.0.0" } : null) },
+      event: { listen: (_: string, on: (e: object) => void) => (w.etape = (payload: object) => on({ payload })) },
+    };
+  });
+  await page.goto(pathToFileURL(resolve(import.meta.dirname, "../../../desktop/ui/index.html")).href);
+  const word = page.getByRole("progressbar", { name: "Démarrage de Ragoria" });
+  const step = (s: object) => page.evaluate((x) => (window as unknown as { etape: (y: object) => void }).etape(x), s);
+  const inked = async () => Number(await word.getAttribute("aria-valuenow"));
+  let before = 0;
+  for (const s of [{ step: "profile" }, { step: "database" }, { step: "vectors" }, { step: "models", pct: 50, message: "Téléchargement" }, { step: "api" }]) {
+    await step({ state: "starting", ...s });
+    expect(await inked()).toBeGreaterThan(before);
+    before = await inked();
+    if ("pct" in s) await expect(page.getByText("Téléchargement · 50 %")).toBeVisible();
+  }
+  await step({ state: "starting", step: "database" }); // une étape revient : l'encre reste où elle est
+  expect(await inked()).toBe(before);
+  await step({ state: "error", message: "Le disque est plein." });
+  await expect(page.getByText("Le disque est plein.")).toBeVisible();
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  expect(await inked()).toBe(0);
+  await step({ state: "ready" });
+  expect(await inked()).toBe(100);
+});
+
+test("fenêtre Windows : l'application reprend le nom déjà encré, sans rejouer l'ouverture (ADR-0112)", async ({ page }) => {
+  await page.addInitScript(() => ((window as unknown as { isTauri: boolean }).isTauri = true));
+  let answer = () => {};
+  const late = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/v1/auth/me", async (route) => (await late, route.continue()));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-ouverture", "suite");
+  await expect(page.locator("#ouverture .encre")).toHaveCSS("mask-image", "none");
+  await expect(page.locator("#ouverture .encre")).toHaveCSS("animation-name", "none");
+  answer();
+  await expect(page.locator("#ouverture")).toHaveCount(0, { timeout: 2_000 });
 });
