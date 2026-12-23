@@ -21,9 +21,14 @@ Demande : « Le ragoria de chargement est trop tap oeil et trop ia, je le veux p
 
 | Essai | Résultat |
 |---|---|
-| Interface : types, essais unitaires, construction | 198 réussis, dont lettres identiques au logo dans les quatre pages |
+| Interface : types, essais unitaires, construction | 199 réussis, dont lettres identiques au logo dans les quatre pages |
 | Parcours de bout en bout | 90 réussis, dont trois nouveaux : ouverture, écran de démarrage Windows, reprise du nom dans la fenêtre |
 | Site, ordinateur et téléphone, français et anglais | ouverture levée, titre souligné, rien au retour, clic qui passe, sans script |
+| Fichiers refusés un à un (code, style, une fois ou toujours) | la page se répare seule, ou affiche « Réessayer », qui l'ouvre |
+
+Anomalie trouvée sur la vraie démonstration : la protection de l'hébergeur refusait par moments des fichiers à l'adresse des essais,
+et l'ouverture restait affichée sans issue (auparavant, une page blanche). D'où le point 7 de la décision. Sur le site, une page neuve
+servie avec l'ancienne feuille de style, pendant une mise en ligne, étalait le nom en tête de page : il reste maintenant caché.
 
 Contrôlé image par image : thème clair, thème sombre, serveur lent, code absent, écran de panne Windows.
 

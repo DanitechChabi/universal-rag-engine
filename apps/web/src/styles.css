@@ -876,8 +876,13 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 .mot .encre { opacity: 1; -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--encre) - 9%), transparent var(--encre)); mask-image: linear-gradient(90deg, #000 calc(var(--encre) - 9%), transparent var(--encre)); }
 .mot .encre { animation: encre .9s cubic-bezier(.45, .05, .3, 1) .1s both; }
 @keyframes encre { from { --encre: 0%; } to { --encre: 109%; } }
-.ouverture p { position: absolute; top: calc(50% + 38px); margin: 0; font-size: 13px; color: var(--text-3); animation: tard .3s ease 3s both; }
-@keyframes tard { from { opacity: 0; } }
+.ouverture p { position: absolute; top: calc(50% + 38px); margin: 0; font-size: 13px; text-align: center; color: var(--text-3); animation: tard .3s ease 3s both; }
+.ouverture p a { display: block; width: max-content; margin: 6px auto 0; padding: 8px 12px; color: var(--text); text-underline-offset: 3px; animation: tard .3s ease 15s both; }
+.ouverture .panne { display: none; animation: none; }
+.ouverture .panne a { animation: none; }
+@keyframes tard { from { opacity: 0; visibility: hidden; } }
+[data-ouverture="panne"] .ouverture .attente { display: none; }
+[data-ouverture="panne"] .ouverture .panne { display: block; }
 [data-ouverture="suite"] .mot .encre { animation: none; -webkit-mask-image: none; mask-image: none; } /* Windows : déjà encré */
 [data-ouverture="vue"] .mot { animation: tard .2s ease .5s both; } /* page rechargée : le nom ne vient que si l'attente dure */
 [data-ouverture="vue"] .mot .encre { animation-delay: .5s; }

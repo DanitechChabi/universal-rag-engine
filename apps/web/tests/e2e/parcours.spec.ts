@@ -1009,6 +1009,9 @@ test("ouverture : écrite avant le code, une fois par session, jamais retenue ap
   await page.goto("/connexion");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByRole("status", { name: "Ouverture de Ragoria" })).toBeVisible();
+  // Il se recharge seul, deux fois, puis le dit et laisse la main.
+  await expect(page.locator("html")).toHaveAttribute("data-ouverture", "panne", { timeout: 12_000 });
+  await expect(page.getByRole("link", { name: "Réessayer" })).toHaveAttribute("href", "");
   await page.unroute("**/src/main.tsx");
   // Le serveur tarde : le nom reste, une phrase vient. Il répond : l'ouverture se lève seule.
   let answer = () => {};

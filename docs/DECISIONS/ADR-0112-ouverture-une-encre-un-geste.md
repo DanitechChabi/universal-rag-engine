@@ -34,6 +34,10 @@ L'ouverture attirait l'attention sur elle-même et retardait la personne.
 5. **Le thème choisi dès la première image.** Un petit fichier (`ouverture.js`) lit la préférence avant l'affichage : plus
    d'éclair blanc chez les personnes qui ont choisi le thème sombre.
 6. **L'accueil montre le nom, immobile.** La boucle est supprimée.
+7. **Elle n'est jamais une impasse.** Si le code ou le style de l'application est refusé (réseau coupé, contrôle passager de
+   l'hébergeur), la page se recharge seule, deux fois au plus, le nom restant en place. Ensuite elle le dit : « Le chargement a été
+   interrompu. Réessayer ». Si même ce petit fichier n'arrive pas, le lien « Recharger la page » vient seul au bout de quinze
+   secondes.
 
 ## Alternatives écartées
 

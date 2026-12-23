@@ -4,13 +4,15 @@ const LIFT = 240; // ms, durée du fondu (.ouverture.fin)
 /** Lève l'ouverture écrite dans index.html (ADR-0112) : l'écran est prêt, on attend seulement que le nom soit encré. */
 export async function closeOpening(): Promise<void> {
   const screen = document.getElementById("ouverture");
-  if (!screen) return;
+  const state = document.documentElement.dataset.ouverture;
+  if (!screen || state === "reprise") return; // « reprise » : le style a été refusé, la page va se recharger
   try {
     sessionStorage.setItem("ragoria-intro", "1");
+    if (state !== "panne") sessionStorage.removeItem("ragoria-essais");
   } catch {
     /* stockage indisponible : l'ouverture rejouera, sans conséquence */
   }
-  if (document.documentElement.dataset.ouverture === "vue") {
+  if (state === "vue") {
     screen.remove();
     return;
   }

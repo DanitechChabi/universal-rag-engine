@@ -35,6 +35,15 @@ describe("ouverture (ADR-0112)", () => {
     expect(sessionStorage.getItem("ragoria-intro")).toBe("1");
   });
 
+  it("laisse la page se recharger quand le style a été refusé, sans oublier le compte des essais", () => {
+    document.documentElement.dataset.ouverture = "reprise";
+    sessionStorage.setItem("ragoria-essais", "1");
+    document.body.innerHTML = '<div id="ouverture"></div>';
+    void closeOpening();
+    expect(document.getElementById("ouverture")).not.toBeNull();
+    expect(sessionStorage.getItem("ragoria-essais")).toBe("1");
+  });
+
   it("ne retient pas une page rechargée", () => {
     document.documentElement.dataset.ouverture = "vue";
     document.body.innerHTML = '<div id="ouverture"></div>';
