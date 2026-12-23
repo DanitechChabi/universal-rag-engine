@@ -158,7 +158,7 @@ def share(
     if known and keys is None:
         raise problem(409, "share.keys", "La clé de ce lien n'est plus lisible : créez un nouveau lien")
     found = _recolored(_production(state, user, conversation_id, message_id, None, {}), body.couleurs)
-    page = shared_page(found)
+    page = shared_page(found, sharing.MAX_BYTES - 20_000)
     if page is None:
         raise problem(422, "share.not_a_page", "Seul un site ou une page se partage par un lien")
     if len(page) > sharing.MAX_BYTES:

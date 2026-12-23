@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from typing import Literal
 from urllib.parse import quote
@@ -12,6 +13,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from urag_core import site_images
 from urag_core.agents import (
     NO_SOURCE,
     VISIBLE,
@@ -363,6 +365,8 @@ def _production(state: AppState, user: CurrentUser, conversation_id: uuid.UUID, 
             if masked:
                 raise problem(409, "message.masked", MASKED)
             raise problem(404, "message.not_found", "Réponse introuvable")
+        if refs := set(re.findall(r"\bimages/(p-[0-9a-f]{12})\.webp", found.answer)):
+            found.images = site_images.source(site_images.content(conn, user.user_id, refs))
         if action is None:
             return found
         record(
@@ -379,7 +383,9 @@ def _production(state: AppState, user: CurrentUser, conversation_id: uuid.UUID, 
 
 # Page web vue dans l'application : isolée (aucun script, aucune requête, origine opaque), encadrable par
 # l'application seulement.
-PREVIEW_PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; sandbox"
+PREVIEW_PAGE_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'self'; sandbox"
+)
 
 
 @router.get("/conversations/{conversation_id}/messages/{message_id}/apercu")

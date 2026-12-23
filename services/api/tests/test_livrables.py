@@ -15,6 +15,7 @@ from urag_api.livrables import (
     Material,
     cell_value,
     cites,
+    filename,
     parse,
     parse_colors,
     preview,
@@ -198,9 +199,14 @@ def test_site_code_a_publier_sans_trace_interne():
     assert 'data-source="1" title="Règlement intérieur' in review and "noindex" in review
     assert "<li>Une prime de 50 000 F est versée.</li>" in review and "24 jours ouvrables.</details>" in review
     with zipfile.ZipFile(io.BytesIO(FORMATS["zip"][0](m))) as z:
-        assert z.namelist() == ["LISEZMOI.md", "SOURCES.md", "index.html", "style.css", "script.js"]
+        names = z.namelist()
+        assert names[:2] == ["LISEZMOI.md", "SOURCES.md"] and all(n.startswith("site/") for n in names[2:])
+        assert {"site/index.html", "site/style.css", "site/script.js", "site/404.html", "site/favicon.ico"} <= set(
+            names
+        )
         assert (
-            'href="style.css"' in z.read("index.html").decode() and "data-source" not in z.read("index.html").decode()
+            'href="style.css"' in z.read("site/index.html").decode()
+            and "data-source" not in z.read("site/index.html").decode()
         )
         assert "Une prime de 50 000 F" in z.read("LISEZMOI.md").decode()
         assert "https://developer.mozilla.org/x" in z.read("SOURCES.md").decode()
@@ -258,3 +264,14 @@ def test_page_partagee_et_ce_qu_elle_revele():
     assert "24 jours" in page and "data-source" not in page and "Règlement intérieur" not in page
     counts = dict(revealed(m))
     assert set(counts) == {"Règlement intérieur"} and counts["Règlement intérieur"] >= 1
+
+
+def test_nom_du_fichier_d_un_site_decrit():
+    """Nom sans accent ni espace : il sert de dossier chez l'hébergeur ; les autres productions gardent leur titre."""
+    page = "```html\n<!-- fichier : index.html -->\n<!doctype html><title>Accueil</title><main></main>\n```"
+    m = Material("Demande", page, [], "site", "Société Démo", "A", datetime(2026, 12, 21, 10), "c1")
+    assert filename(m, "zip") == "Accueil_20261221.zip"
+    m.analysis = {"site": {"description": {"name": "Les Épis d'Akpakpa"}}}
+    assert [filename(m, f) for f in ("zip", "html")] == [
+        "site-les-epis-d-akpakpa.zip", "site-les-epis-d-akpakpa.html"
+    ]  # fmt: skip

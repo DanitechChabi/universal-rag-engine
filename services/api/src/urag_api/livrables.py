@@ -26,10 +26,12 @@ import json
 import re
 import unicodedata
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import date, datetime
 
-from urag_core import atelier
+from urag_core import atelier, site_controle, site_finitions, site_images, site_page, site_un_fichier
+from urag_core.site_brief import Brief
+from urag_core.site_styles import FONT_FOLDER, named
 
 from .export import INK, LINE, MARK, MUTED, NOTE, TINT, readable, word_document, word_mark, word_table
 
@@ -42,6 +44,7 @@ CODE_WARNING = (
     "valeurs marquées « À COMPLÉTER » et testez-le avant tout usage."
 )
 # Une page s'exécute dans l'aperçu, fermé et sans réseau : dire « pas exécuté » à côté de son résultat serait faux.
+SITE_WARNING = "Votre site, prêt à mettre en ligne. Relisez-le d'abord : ce qui reste à faire est écrit plus bas."
 PAGE_WARNING = (
     "Code préparé automatiquement à partir des documents. L'onglet « Résultat » l'exécute dans un espace fermé : "
     "relisez-le et complétez les valeurs marquées « À COMPLÉTER » avant de l'utiliser."
@@ -184,6 +187,7 @@ class Material:
     conversation_id: str
     analysis: dict = field(default_factory=dict)
     colors: dict[tuple[int, int, int], tuple[int, int, int]] = field(default_factory=dict)  # couleurs choisies
+    images: site_images.Load = site_images.bundled  # contenu d'une photo du site, par son identifiant
 
     def __post_init__(self) -> None:
         # Caractères de contrôle (OCR, documents abîmés) retirés : Word, Excel et PowerPoint refuseraient le
@@ -195,6 +199,13 @@ class Material:
     @property
     def sources(self) -> dict[int, dict]:
         return {c["rank"]: c for c in self.citations if c.get("accessible", True)}
+
+    @property
+    def brief(self) -> Brief:
+        """Description du site donnée par la personne (ADR-0111) ; vide pour un site tiré des documents."""
+        told = (self.analysis.get("site") or {}).get("description") or self.analysis.get("fiche")
+        known = {f.name for f in fields(Brief)}
+        return Brief(**{k: str(v) for k, v in told.items() if k in known}) if isinstance(told, dict) else Brief()
 
     @property
     def title(self) -> str:
@@ -881,6 +892,70 @@ def _numbered(files: list[tuple[str, str]], publish: bool) -> list[tuple[str, st
     return [(n, atelier.publishable(n, c)) for n, c in files] if publish else files
 
 
+def _site_folder(files: dict[str, str], m: Material) -> dict[str, bytes]:
+    """Dossier à mettre en ligne, complet : pages, photos, polices, icônes, image de partage, page introuvable, plan
+    du site (ADR-0111)."""
+    out = {n: t.encode("utf-8") for n, t in files.items()} | site_finitions.finish(files, m.brief, m.images)
+    text = "\n".join(files.values())
+    for name in dict.fromkeys(re.findall(r"\bimages/([\w-]+)\.webp\b", text)):
+        if (content := m.images(name)) is not None:
+            out[f"images/{name}.webp"] = content
+    fonts = [n for n in dict.fromkeys(re.findall(r"\bpolices/([\w-]+\.woff2)", text)) if (FONT_FOLDER / n).is_file()]
+    for name in fonts:
+        out[f"polices/{name}"] = (FONT_FOLDER / name).read_bytes()
+    if fonts:
+        out["polices/LICENCES.txt"] = (FONT_FOLDER / "LICENCES.txt").read_bytes()
+    return out
+
+
+def _site_guide(m: Material) -> list[str]:
+    """Mise en ligne, pour quelqu'un qui ne l'a jamais fait."""
+    address = m.brief.site_url
+    out = [
+        "## Voir le site", "", "Ouvrez le dossier `site`, puis le fichier `index.html`.", "",
+        "## Mettre le site en ligne", "",
+        "1. Ouvrez l'espace client de votre hébergeur, puis son gestionnaire de fichiers.",
+        "2. Envoyez **tout le contenu** du dossier `site` (avec les dossiers `images` et `polices`) dans le dossier "
+        "public, souvent nommé `www`, `public_html` ou `htdocs`.",
+        f"3. Ouvrez {address or 'votre adresse'} : le site est en ligne.", "",
+        "Le dossier `site` ne contient aucune référence à vos documents. `LISEZMOI.md` et `SOURCES.md` sont pour "
+        "vous : ne les mettez pas en ligne.", "",
+    ]  # fmt: skip
+    if not address:
+        out += [
+            "Quand vous aurez choisi votre nom de domaine, écrivez-le dans Ragoria (bouton « Compléter », ligne "
+            "« adresse du site ») et téléchargez à nouveau : l'image qui s'affiche quand on partage le lien et le "
+            "plan pour les moteurs de recherche en ont besoin.", "",
+        ]  # fmt: skip
+    out += [
+        "## Ce que contient le dossier `site`", "",
+        "- `index.html` : la page d'accueil ; `mentions-legales.html` et `confidentialite.html` si elles existent ;",
+        "- `404.html` : la page montrée quand une adresse n'existe pas ;",
+        "- `style.css`, `script.js`, `polices/`, `images/` : l'apparence, le menu et les photos ;",
+        "- `favicon.ico`, `icone-*.png`, `site.webmanifest` : l'icône de l'onglet et de l'écran d'accueil ;",
+        "- `partage.jpg` : l'image affichée quand quelqu'un envoie le lien ;",
+        "- `robots.txt`" + (", `sitemap.xml`" if address else "") + " : pour les moteurs de recherche.", "",
+    ]  # fmt: skip
+    todo = [p for p in site_check(m)["points"] if p["etat"] != "bon"]
+    if todo:
+        out += ["## Avant l'ouverture", "", *(f"- {p['titre']}. {p['detail']}".rstrip() for p in todo), ""]
+    return out
+
+
+def site_check(m: Material) -> dict:
+    """Contrôle avant ouverture (ADR-0111)."""
+    files = [atelier.CodeFile(n, n.rsplit(".", 1)[-1], t) for n, t in code_files(m)]
+
+    def weigh(name: str) -> int:
+        if name.startswith("images/"):
+            return len(m.images(name[7:].rsplit(".", 1)[0]) or b"")
+        path = FONT_FOLDER / name.removeprefix("polices/")
+        return path.stat().st_size if path.is_file() else 0
+
+    own = {i for f in files for i in re.findall(r"\bimages/(p-[0-9a-f]{12})\.webp", f.text)}
+    return site_controle.summary(site_controle.review(files, m.brief, weigh, own))
+
+
 def to_zip(m: Material) -> bytes:
     site = coded_page(m) is not None
     files = _numbered(code_files(m), publish=site)
@@ -900,14 +975,10 @@ def to_zip(m: Material) -> bytes:
             explained += ["|" + "---|" * len(b.rows[0])]
             explained += ["| " + " | ".join(r) + " |" for r in b.rows[1:]]
         explained.append("")
-    readme = [f"# {m.title}", "", f"> {CODE_WARNING}", "", f"Demande : {m.question}", "", *explained]
+    readme = [f"# {m.title}", "", f"> {SITE_WARNING if site else CODE_WARNING}", ""]
+    readme += [] if m.analysis.get("site") else [f"Demande : {m.question}", "", *explained]
     if site:
-        readme += [
-            "## Mettre le site en ligne", "",
-            "Ouvrez `index.html` pour voir le site, puis envoyez les fichiers `index.html`, `style.css` et "
-            "`script.js` à votre hébergeur. Ces fichiers ne contiennent aucune référence à vos documents ; "
-            "`LISEZMOI.md` et `SOURCES.md` sont pour vous : ne les mettez pas en ligne.", "",
-        ]  # fmt: skip
+        readme += _site_guide(m)
         for title, items in (
             ("À vérifier : ces informations ne figurent pas dans les documents cités", atelier.doubtful(m.answer)),
             ("À compléter", list(dict.fromkeys(atelier.PLACEHOLDER.findall(m.answer)))),
@@ -923,12 +994,20 @@ def to_zip(m: Material) -> bytes:
         sources_md += [f"- {x['titre']} : {x['url']}" + (" (technique reprise)" if x.get("repris") else "")
                        for x in examples] + [""]  # fmt: skip
     sources_md += ["# Traçabilité", ""] + [f"- **{k}** : {v}" for k, v in traceability(m)]
+    extra: dict[str, bytes] = {}
+    if site:
+        extra = _site_folder(dict(files), m)
+        files = []
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("LISEZMOI.md", "\n".join(readme).strip() + "\n")
         z.writestr("SOURCES.md", "\n".join(sources_md).strip() + "\n")
         for name, content in files:
             z.writestr(name, content)
+        for name, content in extra.items():
+            # Une photo ou une police est déjà compressée : la recompresser ne ferait que ralentir.
+            packed = name.endswith((".webp", ".woff2", ".png", ".jpg"))
+            z.writestr(f"site/{name}", content, zipfile.ZIP_STORED if packed else zipfile.ZIP_DEFLATED)
     return buf.getvalue()
 
 
@@ -1024,6 +1103,11 @@ html.ragoria-origine [data-source]{outline:2px solid rgb(201,151,38)!important;\
 outline-offset:2px;cursor:help!important}\
 html.ragoria-origine [data-origine]{outline:2px dashed rgb(190,60,40)!important;\
 outline-offset:2px;cursor:help!important}\
+html.ragoria-retouche [data-retouche]{outline:1.5px dashed rgb(120,120,128)!important;outline-offset:4px;\
+cursor:text!important}\
+html.ragoria-retouche img[data-photo]{outline:3px solid rgb(201,151,38)!important;outline-offset:-3px;\
+cursor:pointer!important}\
+html.ragoria-retouche .choisi{outline-style:solid!important;outline-width:3px!important}\
 </style><script>(function(){var F=/*FICHIERS*/[],P=window.parent,D=document;\
 function dire(x){try{P.postMessage(x,"*")}catch(e){}}\
 function erreur(m,l){var f=null;F.forEach(function(x){if(l>=x[1]&&l<=x[2])f=x});\
@@ -1043,7 +1127,31 @@ if(d.ragoria==="origine")D.documentElement.classList.toggle("ragoria-origine",!!
 if(d.ragoria==="couleurs"&&d.valeurs){D.querySelectorAll("style").forEach(function(s){if(!S.has(s))S.set(s,s.textContent);\
 s.textContent=peindre(S.get(s),d.valeurs)});D.querySelectorAll("[style],[fill],[stroke],[stop-color]").forEach(function(n){\
 ["style","fill","stroke","stop-color"].forEach(function(k){if(!n.hasAttribute(k))return;var i=A.get(n)||{};\
-if(!(k in i))i[k]=n.getAttribute(k);A.set(n,i);n.setAttribute(k,peindre(i[k],d.valeurs))})})}});\
+if(!(k in i))i[k]=n.getAttribute(k);A.set(n,i);n.setAttribute(k,peindre(i[k],d.valeurs))})})}\
+if(d.ragoria==="retouche")retoucher(!!d.actif,d.textes||[]);\
+if(d.ragoria==="essai")essayer(d.photos||{},d.textes||[])});\
+function net(t){return String(t||"").replace(/[\\s\\u00a0\\u202f]+/g," ").trim()}\
+var T=new Map(),I=new Map(),V=null;\
+function retoucher(actif,textes){D.documentElement.classList.toggle("ragoria-retouche",actif);choisir(null);\
+if(!actif||T.size)return;var W={};textes.forEach(function(x){W[net(x)]=1});\
+D.querySelectorAll("body *").forEach(function(n){if(/^(SCRIPT|STYLE|OPTION|SELECT|TITLE)$/.test(n.tagName))return;\
+var t=net(n.textContent);if(W[t]&&!(n.parentNode.closest&&n.parentNode.closest("nav,[data-retouche]"))){\
+while(n.children.length===1&&net(n.children[0].textContent)===t)n=n.children[0];\
+if(n.children.length)return;n.setAttribute("data-retouche","");T.set(n,n.textContent)}})}\
+function essayer(photos,textes){var W={};textes.forEach(function(x){W[net(x[0])]=x[1]});\
+T.forEach(function(v,n){var x=W[net(v)];n.textContent=x===undefined?v:x});\
+D.querySelectorAll("img[data-photo]").forEach(function(n){if(!I.has(n))I.set(n,n.getAttribute("src"));\
+var x=photos[n.getAttribute("data-photo")];n.setAttribute("src",x&&/^data:image\\//.test(x)?x:I.get(n))})}\
+function choisir(n){if(V)V.classList.remove("choisi");V=n;if(n)n.classList.add("choisi")}\
+D.addEventListener("click",function(e){if(!D.documentElement.classList.contains("ragoria-retouche"))return;\
+var c=e.target;if(!c.closest||c.closest(".menu-bouton,.volet-page"))return;\
+var m=c.closest("nav a[href^=\\"#\\"]");if(m&&!c.closest("[data-retouche]"))return;\
+e.preventDefault();e.stopPropagation();\
+var x=c.closest("[data-retouche]"),i=c.closest("img[data-photo]")||c.querySelector(":scope > img[data-photo]");\
+if(!x&&!i){var s=c.closest("section,figure,article");i=s&&s.querySelector(":scope > img[data-photo]")}\
+if(x){choisir(x);dire({ragoria:"texte",texte:net(T.get(x)).slice(0,1200)})}\
+else if(i){choisir(i);dire({ragoria:"photo",photo:i.getAttribute("data-photo")})}\
+else choisir(null)},true);\
 D.addEventListener("click",function(e){if(!D.documentElement.classList.contains("ragoria-origine"))return;\
 var n=e.target.closest&&e.target.closest("[data-source],[data-origine]");if(!n)return;\
 e.preventDefault();e.stopPropagation();\
@@ -1155,9 +1263,12 @@ def runnable_page(m: Material) -> bytes | None:
     if not files:
         return None
     scripts = [(n, c) for n, c in files.items() if _kind(n) == "js"]
+    if m.forme == "site":
+        files = site_un_fichier.joined(files)
     page = _assembled(files, f"{_RUN_META}{_BRIDGE}")
     if page is not None:
-        return _bridge(_marked(page) if m.forme == "site" else page, scripts).encode("utf-8")
+        page = _bridge(_marked(page) if m.forme == "site" else page, scripts)
+        return site_un_fichier.embedded(page, m.images, named=True).encode("utf-8")
     return _bridge(_shell(files, f"{_RUN_META}{_BRIDGE}"), scripts).encode("utf-8")
 
 
@@ -1174,11 +1285,11 @@ def _shell(files: dict[str, str], head: str) -> str:
     )
 
 
-def shared_page(m: Material) -> bytes | None:
+def shared_page(m: Material, room: int | None = None) -> bytes | None:
     """Page montrée derrière un lien (ADR-0101) : la page à publier d'un site, ou le code qui s'exécute, sans
     aucune référence aux documents internes. ``None`` si la réponse n'est pas une page."""
     if m.forme == "site":
-        return to_html(m, review=False)
+        return site_file(m, False, room) if coded_page(m) is not None else to_html(m, review=False)
     files = dict(_numbered([(n, c) for n, c in code_files(m) if _kind(n)], publish=True))
     if not files:
         return None
@@ -1224,14 +1335,15 @@ _REVIEW_CSS = (
 )
 
 
-def site_file(m: Material, review: bool) -> bytes:
+def site_file(m: Material, review: bool, room: int | None = None) -> bytes:
     """Site codé en un seul fichier. À publier : aucune trace des documents internes. De relecture : chaque
-    élément encadré porte son origine au survol, et les extraits cités sont à la fin."""
+    élément encadré porte son origine au survol, et les extraits cités sont à la fin. ``room`` : poids à ne pas
+    dépasser, les photos sont réduites en conséquence."""
     files = {n: c for n, c in _numbered(code_files(m), publish=not review) if _kind(n)}
     head = _RUN_META + (f'<meta name="robots" content="noindex"><style>{_REVIEW_CSS}</style>' if review else "")
-    page = _marked(_assembled(files, head) or "")
+    page = _marked(_assembled(site_un_fichier.joined(files), head) or "")
     if not review:
-        return page.encode("utf-8")
+        return site_un_fichier.embedded(page, m.images, room).encode("utf-8")
     sources = m.sources
 
     def titled(match: re.Match[str]) -> str:
@@ -1264,7 +1376,7 @@ def site_file(m: Material, review: bool) -> bytes:
         page = re.sub(r"</body>", lambda x: notes + x.group(0), page, count=1, flags=re.I)
     else:
         page += notes
-    return page.encode("utf-8")
+    return site_un_fichier.embedded(page, m.images).encode("utf-8")
 
 
 # --- Aperçu dans l'application -----------------------------------------------------------------------------
@@ -1355,6 +1467,15 @@ def preview(m: Material, view: str) -> dict:
             out["a_completer"] = list(dict.fromkeys(atelier.PLACEHOLDER.findall(m.answer)))
             out["origine"] = m.analysis.get("origine")
             out["exemples"] = m.analysis.get("exemples") or []
+            out["controle"] = site_check(m)
+            out["photos"] = _site_photos(m)
+            if isinstance(studio := m.analysis.get("site"), dict):
+                out["site"] = {
+                    "style": studio.get("style"),
+                    "couleur": named(m.brief.color),
+                    "description": {k: v for k, v in m.brief.data().items()},
+                    "textes": _site_texts(studio.get("contenu")),
+                }
     elif view == "code":
         out["fichiers"] = _file_list(m)
         out["exemples"] = m.analysis.get("exemples") or []
@@ -1386,6 +1507,39 @@ def preview(m: Material, view: str) -> dict:
     return out
 
 
+def _site_photos(m: Material) -> list[dict]:
+    """Photos du site, dans l'ordre de la page, avec ce qu'elles montrent."""
+    out: dict[str, dict] = {}
+    for _, page in [x for x in code_files(m) if x[0].lower().endswith((".html", ".htm"))]:
+        for tag in re.findall(r"<img\b[^>]*>", page, re.I):
+            found = re.search(r"src=\"images/([\w-]+)\.webp\"", tag)
+            alt = re.search(r"\balt=\"([^\"]*)\"", tag)
+            if found and found.group(1) != m.brief.own_logo:
+                name = found.group(1)
+                out.setdefault(name, {"id": name, "alt": html.unescape(alt.group(1)) if alt else "",
+                                      "a_vous": bool(site_images.OWN.fullmatch(name))})  # fmt: skip
+    return list(out.values())
+
+
+def _site_texts(content: object) -> list[str]:
+    """Phrases du site qui se corrigent sur place, sans IA."""
+    out: dict[str, None] = {}
+
+    def walk(x: object) -> None:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k not in ("photo", "photos", "type"):
+                    walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+        elif isinstance(x, str) and x.strip():
+            out[x] = None
+
+    walk(content)
+    return list(out)
+
+
 def _file_list(m: Material) -> list[dict]:
     return [
         {"nom": name, "langage": name.rsplit(".", 1)[-1] if "." in name else "", "contenu": content}
@@ -1407,6 +1561,8 @@ EXTENSION = {"html-relecture": "html"}
 
 
 def filename(m: Material, fmt: str) -> str:
+    if m.forme == "site" and (name := site_page.slug(m.brief.name)):  # nom simple : il sert aussi chez l'hébergeur
+        return f"site-{name}.{EXTENSION.get(fmt, fmt)}"
     base = re.sub(r"[^\w\- ]+", "", m.title, flags=re.UNICODE).strip()[:60] or "production"
     suffix = "_relecture" if fmt == "html-relecture" else ""
     return f"{base.replace(' ', '_')}{suffix}_{m.produced:%Y%m%d}.{EXTENSION.get(fmt, fmt)}"

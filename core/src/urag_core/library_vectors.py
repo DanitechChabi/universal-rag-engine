@@ -39,6 +39,9 @@ class Prepared:
     scales: object  # numpy (n,) float32
     values: object  # numpy (n, dimension) int8
 
+    def fits(self, encoder: Encoder) -> bool:
+        return self.model == (encoder.model_name, encoder.model_revision, encoder.dimension)
+
     def get(self, text: str) -> list[float] | None:
         row = self.rows.get(key(text))
         return None if row is None else (self.values[row] * float(self.scales[row])).astype(float).tolist()
@@ -63,7 +66,7 @@ def save(path: Path, encoder: Encoder, vectors: dict[bytes, Sequence[float]], ma
     )
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=2)  # la bibliothèque et la photothèque
 def load(path: Path) -> Prepared | None:
     import numpy as np
 
@@ -94,7 +97,7 @@ def load(path: Path) -> Prepared | None:
 def encode(encoder: Encoder, texts: Sequence[str]) -> list[list[float]]:
     """Vecteurs dans l'ordre des textes : repris quand le passage est livré, calculés sinon."""
     prepared = load(FILE)
-    if prepared is None or prepared.model != (encoder.model_name, encoder.model_revision, encoder.dimension):
+    if prepared is None or not prepared.fits(encoder):
         return encoder.encode(texts)
     vectors = [prepared.get(t) for t in texts]
     missing = [i for i, v in enumerate(vectors) if v is None]

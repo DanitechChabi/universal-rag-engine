@@ -355,9 +355,23 @@ def defects(files: Iterable[CodeFile], site: bool = False) -> list[Defect]:
                         out.append(Defect(f.name, f"« {target[:80]} » est chargé depuis Internet", at))
                 elif not re.match(r"(?:data:|blob:|#|mailto:|tel:|\{)", target, re.I):
                     base = re.split(r"[?#]", target)[0].split("/")[-1]
-                    if re.search(r"\.(?:css|m?js|svg|png|jpe?g|webp|gif)$", base, re.I) and base.lower() not in names:
+                    if (
+                        re.search(r"\.(?:css|m?js|svg|png|jpe?g|webp|gif)$", base, re.I)
+                        and base.lower() not in names
+                        and not (site and known_photo(target))
+                    ):
                         out.append(Defect(f.name, f"le fichier « {base} » est appelé mais n'existe pas", at))
     return out[:12]
+
+
+def known_photo(target: str) -> bool:
+    """« images/four-a-bois.webp » : photo livrée avec Ragoria, ou envoyée par la personne."""
+    m = re.fullmatch(r"images/([\w-]+)\.webp", target)
+    if m is None:
+        return False
+    from .phototheque import catalogue
+
+    return bool(re.fullmatch(r"p-[0-9a-f]{12}", m.group(1))) or m.group(1) in catalogue()
 
 
 # Mots qui annoncent une règle de l'organisation, en français ou en anglais (« remise », « basePrice »).
@@ -809,19 +823,21 @@ def fill(files: Iterable[CodeFile], values: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tuple[str, Origin]:
+def prove(html: str, passages: list[Passage], typed: Iterable[str] = (), own: str | None = None) -> tuple[str, Origin]:
     """Compare chaque information du site aux extraits qu'elle cite.
 
     Un chiffre, une date ou une référence doit figurer dans un des extraits cités ; sinon l'extrait qui le
     contient est cité à la place, et à défaut l'élément porte ``data-origine="a-verifier"``. Une phrase citée
     qui ne partage presque aucun mot avec son extrait est marquée de même. ``typed`` : valeurs écrites par la
-    personne (coordonnées), qui n'ont pas à figurer dans les documents."""
+    personne (coordonnées), qui n'ont pas à figurer dans les documents. ``own`` : description du site par la
+    personne (ADR-0111) ; ses chiffres et ses promesses valent source, et une phrase sans fait n'est pas suspecte."""
     typed = sorted({re.sub(r"\s+", " ", v).strip() for v in typed} - {""}, key=len, reverse=True)
     texts = [_norm(supporting_text(p)) for p in passages]
     plain = [_flat(t) for t in texts]
     tokens = [_support_tokens(t) for t in texts]
     marks: list[tuple[_Element, list[int], bool]] = []
     origin = Origin(blanks=len(PLACEHOLDER.findall(html)))
+    told, told_flat = _figures(own or ""), _flat(own or "")
 
     def share(words: set[str], i: int) -> float:
         return sum(w in texts[i] for w in words) / len(words) if words else 0.0
@@ -840,6 +856,9 @@ def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tupl
         words, numbers = set(_SAID.findall(_norm(said))), _numbers(said)
         if re.search(r"©|copyright", said, re.I):
             numbers = [n for n in numbers if not all(re.fullmatch(r"(?:19|20)\d\d", t) for r in n for t in r)]
+        if own is not None and numbers and _figures(said) <= told:
+            numbers = []  # la personne l'a dit elle-même
+            origin.typed += 1
         cited = [n for n in dict.fromkeys(e.ranks or []) if 1 <= n <= len(passages)]
         held = set().union(*(tokens[n - 1] for n in cited)) if cited else set()
         holders = sorted(
@@ -862,12 +881,16 @@ def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tupl
             if best is not None and share(words, best) >= 0.7:
                 cited = [best + 1]
             elif (
-                e.tag in _TELLS
+                own is None
+                and e.tag in _TELLS
                 and not re.search(r"©|copyright", said, re.I)
                 and (best is None or share(words, best) < 0.5)
             ):
                 unsure = True  # « des formateurs experts et un suivi sur mesure » : belle phrase, aucun document
-        pledges = {m.group(0) for m in _PLEDGES.finditer(_flat(_norm(said)))}
+        pledges = {m.group(0) for m in _PLEDGES.finditer(_flat(_norm(said)))} - (
+            {"unique"} if own is not None else set()
+        )
+        pledges = {p for p in pledges if p not in told_flat}
         if pledges and e.tag in _TELLS | _TITLES and any(not any(p in t for t in plain) for p in pledges):
             unsure = True  # « formations certifiées » alors qu'aucun document ne parle de certification
         if unsure:
@@ -893,6 +916,12 @@ def prove(html: str, passages: list[Passage], typed: Iterable[str] = ()) -> tupl
     return "".join(out), origin
 
 
+def _figures(text: str) -> set[str]:
+    """Nombres d'un texte sous une forme comparable : « 9 000 » et « 9000 », « 07 » et « 7 » se valent."""
+    text = re.sub(r"(?<=\d)[ \u00a0\u202f.,](?=\d{3}(?!\d))", "", text)
+    return {(n.lstrip("0") or "0").replace(",", ".") for n in re.findall(r"\d+(?:[.,]\d+)?", text)}
+
+
 def this_year(html: str, year: int) -> str:
     """« © 2024 » écrit de mémoire par le modèle, ou « [[année actuelle]] » laissé à compléter : l'année est celle
     d'aujourd'hui."""
@@ -904,15 +933,15 @@ def this_year(html: str, year: int) -> str:
 
 def doubtful(answer: str) -> list[str]:
     """Textes marqués « à vérifier » dans un site, dans l'ordre de la page."""
-    out: list[str] = []
-    for f in code_files(answer):
-        if not f.name.lower().endswith((".html", ".htm")) or f'data-origine="{TO_CHECK}"' not in f.text:
-            continue
-        for e in _Page(f.text).elements:
-            said = re.sub(r"\s+", " ", " ".join(e.text)).strip()
-            if said and f'data-origine="{TO_CHECK}"' in e.raw:
-                out.append(said[:300])
-    return out
+    return [x for f in code_files(answer) if f.name.lower().endswith((".html", ".htm")) for x in doubtful_in(f.text)]
+
+
+def doubtful_in(html: str) -> list[str]:
+    mark = f'data-origine="{TO_CHECK}"'
+    if mark not in html:
+        return []
+    found = (re.sub(r"\s+", " ", " ".join(e.text)).strip()[:300] for e in _Page(html).elements if mark in e.raw)
+    return [x for x in found if x]
 
 
 _ORIGIN_COMMENT = re.compile(

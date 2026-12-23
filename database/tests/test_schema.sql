@@ -593,4 +593,15 @@ SELECT pg_temp.expect_error($$UPDATE shared_pages SET stopped_at = now()$$, '235
 UPDATE shared_pages SET stopped_at = now(), stop_reason = 'auteur';
 SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_shared_pages()) = 0, 'lien arrêté : plus rien à revoir');
 
+-- §29 Photos des sites (ADR-0111)
+INSERT INTO site_images (org_id, user_id, ref, kind, content, width, height, tint)
+  SELECT u.org_id, u.id, 'p-0123456789ab', 'photo', 'x', 10, 10, 'rgb(1, 2, 3)'
+  FROM users u WHERE u.org_id = 'a0000000-0000-0000-0000-000000000001' LIMIT 1;
+SELECT pg_temp.check((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE relname = 'site_images'),
+    'photos des sites : isolées par organisation');
+SELECT pg_temp.expect_error($$INSERT INTO site_images (org_id, user_id, ref, kind, content, width, height, tint)
+  SELECT org_id, user_id, ref, kind, content, width, height, tint FROM site_images$$, '23505');
+SELECT pg_temp.expect_error($$UPDATE site_images SET ref = '../../etc'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE site_images SET content = ''$$, '23514');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

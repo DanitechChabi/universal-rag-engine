@@ -1,3 +1,4 @@
+import type { SiteDraft } from "./site";
 import type { CalcSummary } from "./calcul";
 import type { QuotaIA } from "./quota";
 import type { ProgressStep } from "./progress";
@@ -61,6 +62,8 @@ export type LivrableSummary = {
   corriges?: number;
   modifies?: string[];
   sans_document?: boolean;
+  /** Site écrit à partir de la description de la personne (ADR-0111). */
+  site?: { description?: SiteDraft };
 };
 /** Origine des informations d'un site : éléments tirés des documents, à vérifier, sans information, à compléter. */
 export type Origin = {

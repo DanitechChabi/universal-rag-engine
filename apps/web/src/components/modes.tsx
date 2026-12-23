@@ -30,9 +30,15 @@ export const PRODUCTION_FILES: Record<Production, readonly ("docx" | "xlsx" | "p
   site: ["html", "html-relecture"],
   code: ["zip"],
 };
-/** Un site codé (ADR-0100) a aussi ses fichiers, pour qui veut l'héberger ou le reprendre. */
-export const productionFiles = (livrable: Production, coded: boolean) =>
-  livrable === "site" && coded ? (["html", "html-relecture", "zip"] as const) : PRODUCTION_FILES[livrable];
+type Download = { format: string; label: string };
+/** Fichiers à proposer : format demandé au serveur, et libellé. Un site codé (ADR-0100) se télécharge d'abord en
+ * dossier complet ; un site décrit par la personne (ADR-0111) n'a pas de version de relecture, faute de sources. */
+export const productionFiles = (livrable: Production, coded: boolean, described = false): Download[] => {
+  if (livrable !== "site" || !coded) return PRODUCTION_FILES[livrable].map((x) => ({ format: x, label: x }));
+  const folder = { format: "zip", label: "site" };
+  if (described) return [folder, { format: "html", label: "html-site" }];
+  return [folder, { format: "html", label: "html" }, { format: "html-relecture", label: "html-relecture" }];
+};
 export type Mode = (typeof MODES)[number] | Production;
 // « versions » n'est pas un mode à choisir : il porte sur un document précis (sources, « Pour aller plus loin »).
 export type Task = Mode | "versions";

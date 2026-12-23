@@ -75,9 +75,12 @@ from ..injection import suspicious_reason
 from ..permissions import AccessScope, late_check
 from ..productions import PRODUCTIONS, production_subject
 from ..retrieval import Passage, SearchBusy
+from ..site_images import mend, mine
+from ..site_redaction import adjustments
 from ..site_socle import VOCABULARY, asleep, dress, enliven, repaint
 from ..usage import external_allowed
 from ..versions import version_counts
+from .tailored import ABOUT_PHOTOS, TailoredSite
 
 if TYPE_CHECKING:
     from . import Event, RagOrchestrator
@@ -161,8 +164,11 @@ moitié : un catalogue garde toutes ses lignes.
 - Choisis la forme qui sert chaque contenu : chiffres clés, cartes, étapes, tableau, questions fréquentes, filtre \
 dans une longue liste, calculateur quand les règles de calcul sont dans les extraits.
 - Un filtre ou un calcul trouve ses valeurs dans la page : value ou data-* sur les éléments, recopiés des extraits.
-- HTML sémantique, un seul h1, titres dans l'ordre, textes courts, un <label for> par champ. Aucune image, police ou \
-adresse extérieure.
+- HTML sémantique, un seul h1, titres dans l'ordre, textes courts, un <label for> par champ. Aucune police ni adresse \
+extérieure.
+- Photos : deux à cinq, prises seulement dans la liste PHOTOS, chacune une fois, là où l'image montre ce que dit le \
+texte : <img src="images/identifiant.webp" alt="ce qu'elle montre">. L'accroche prend une photo marquée « large ». Une \
+photo sans rapport avec le contenu est pire que pas de photo. Aucun autre fichier d'image.
 
 {VOCABULARY}
 
@@ -318,7 +324,7 @@ class Room:
         return max(1500, (self.window - self.output) * CHARS_PER_TOKEN - sum(map(len, used)) - 900)
 
 
-class Workshop:
+class Workshop(TailoredSite):
     def __init__(
         self,
         rag: RagOrchestrator,
@@ -358,6 +364,7 @@ class Workshop:
         self.announced = False
         self.incomplete = False
         self.corrected = 0
+        self._start_studio(base.analysis if base else None)
 
     # --- Déroulé ---------------------------------------------------------------------------------------------
 
@@ -370,7 +377,7 @@ class Workshop:
         except SearchBusy:
             yield Event("error", {"code": "search.busy", "detail": "Serveur occupé : réessayez dans un instant."})
             return
-        if not self.passages and not self.base and (self.site or not self.general):
+        if not self.passages and not self.base and not self.sheet and (self.site or not self.general):
             yield from self._refuse()
             return
         if explicit_web(self.question) and not self.search_ok:
@@ -378,11 +385,17 @@ class Workshop:
 
             yield Event("notice", WEB_OFF_ORG)
         try:
-            if self.want_examples and self.search_ok and (self.base is None or explicit_web(self.question)):
+            # Un site décrit par la personne ne contient pas de code à écrire : aucun exemple à chercher.
+            coded = self.sheet is None and self.want_examples and self.search_ok
+            if coded and (self.base is None or explicit_web(self.question)):
                 yield from self._look_for_examples()
             yield progress("lecture", self.passages) if self.passages else progress("reflexion")
-            if self.values:
+            if self.sheet is not None:
+                answer = yield from (self._retouched_site() if self.base else self._tailored_site())
+            elif self.values or self.fields:
                 answer = yield from self._fill()
+            elif self.base is not None and self.site and (asked := adjustments(self.question)):
+                answer = yield from self._adjusted_page(asked)
             elif self.base is not None:
                 answer = yield from self._change()
             elif self.site:
@@ -437,12 +450,21 @@ class Workshop:
                      if m.role == "assistant"), "",
                 )  # fmt: skip
             limit = SITE_PASSAGES if self.site else CODE_PASSAGES
-            if not self.values and (not found or (self.base is not None and _ADDS_CONTENT.search(self.question))):
+            if self.site:
+                self.own = mine(conn, self.user_id)
+            attached = bool(self.filters and self.filters.document_ids)
+            # Un site décrit par la personne ne s'appuie sur les documents que si elle le demande.
+            alone = self.sheet is not None and not (self.base is None and (attached or self.sheet.with_documents))
+            if (
+                not (self.values or self.fields)
+                and not alone
+                and (not found or (self.base is not None and _ADDS_CONTENT.search(self.question)))
+            ):
                 known = {p.chunk_id for p in found}
                 hits = rag.retriever.search(
                     conn,
                     scope,
-                    production_subject(self.question),
+                    self.sheet.subject if self.sheet else production_subject(self.question),
                     limit=limit * 2 if not found else 8,
                     candidates=max(rag.candidates, limit * 2),
                     filters=self.filters,
@@ -481,9 +503,11 @@ class Workshop:
                     target_id=str(self.conversation_id),
                     details={"chunks": [str(c) for c in self.excluded]},
                 )
-        self.kinds = {DataKind.QUESTION} | ({DataKind.DOCUMENTS} if self.passages or self.base or self.brief else set())
+        self.kinds = {DataKind.QUESTION} | (
+            {DataKind.DOCUMENTS} if self.passages or (self.base and not self.sheet) or self.brief else set()
+        )
         models = self._models()
-        if not models and self.general and not (self.site or self.base or self.brief):
+        if not models and (self.sheet or (self.general and not (self.site or self.base or self.brief))):
             # Les extraits ne peuvent pas partir vers le modèle autorisé : le code s'écrit sans eux.
             self.passages, self.kinds = [], {DataKind.QUESTION}
             models = self._models()
@@ -547,12 +571,12 @@ class Workshop:
         self.total = merge_usage(self.total, result) if self.total else result
 
     def _write(
-        self, system: str, user: str, again: str | None = None, shown: bool = True
+        self, system: str, user: str, again: str | None = None, shown: bool = True, once: bool = False
     ) -> Generator[Event, None, str]:
         """Texte complet d'une étape, affiché à mesure ; une réponse coupée est reprise où elle s'est arrêtée.
 
         ``again`` : demande jointe aux reprises (par défaut la même). Une limite passagère du fournisseur fait
-        patienter ; ce qui est écrit n'est jamais perdu."""
+        patienter ; ce qui est écrit n'est jamais perdu. ``once`` : une réponse coupée est rendue telle quelle."""
         from . import Event, progress
 
         said, vain = "", 0
@@ -613,6 +637,8 @@ class Workshop:
             if not cut:
                 if shown and line:
                     yield Event("token", {"text": line})
+                return said
+            if once and result is not None and result.cut:
                 return said
             again_cut = asked is not user and result is not None and result.cut
             kept = trim_cut(said)
@@ -745,8 +771,9 @@ class Workshop:
         from . import Event, progress
 
         form = f"FORME DE LA RÉPONSE : une page web codée, index.html seulement.\n\nLANGUE DU SITE : {self._language()}"
-        room = self.room.chars(SITE_SYSTEM, self._request(), form)
-        user = f"EXTRAITS :\n\n{self._context(room)}\n\n{self._request()}\n\n{form}"
+        photos = f"PHOTOS :\n{self._photo_list(14)}"
+        room = self.room.chars(SITE_SYSTEM, self._request(), form, photos)
+        user = f"EXTRAITS :\n\n{self._context(room)}\n\n{photos}\n\n{self._request()}\n\n{form}"
         page = yield from self._write(SITE_SYSTEM, user)
         files = {f.name: f for f in code_files(page)}
         html = next((f for f in files.values() if f.name.lower().endswith((".html", ".htm"))), None)
@@ -812,6 +839,7 @@ class Workshop:
                 + "\n\n".join(fenced(f.name, f.text, f.lang) for f in given)
                 + (f"\n\nAUTRES FICHIERS (non montrés) :\n{outline(others, 700)}" if others else "")
                 + (f"\n\n{self._examples_block(room // 4)}" if self.examples else "")
+                + (f"\n\nPHOTOS :\n{self._photo_list(14)}" if self.site and ABOUT_PHOTOS.search(self.question) else "")
                 + f"\n\nDEMANDE : {self.question}\n\n{missed_note}LANGUE DE LA RÉPONSE : {self._language()}"
             )
             reply = yield from self._write(EDIT_SYSTEM, user, shown=False)
@@ -851,10 +879,11 @@ class Workshop:
         yield from self._announce(ChatResult())
         content = self.base.content
         blocks = code_files(content)
-        self.typed += [v for v in self.values.values() if v not in self.typed]
+        self.typed += [v for v in (*self.values.values(), *self.fields.values()) if v not in self.typed]
         texts = fill(blocks, self.values)
         self.changed = list(texts)
-        names = ", ".join(f"« {n} »" for n in self.values)
+        said = [m.group(1) for m in re.finditer(r"^\s*[-•*]\s*([^:\n]+?)\s*:", self.question, re.M)]
+        names = ", ".join(f"« {n} »" for n in self.values or said)
         content = f"C'est complété : {names}.\n\n{content[blocks[0].start :]}"
         for name, body in texts.items():
             content = replace_file(content, name, body)
@@ -874,7 +903,7 @@ class Workshop:
         # Une modification ne reprend que ce qu'elle vient d'abîmer : le reste est déjà signalé à l'écran.
         before = code_files(self.base.content) if self.base else []
         seen = {(d.file, d.message) for d in self._defects(before) + self._doubts(before)} if before else set()
-        if self.incomplete or self.values or all((d.file, d.message) in seen for d in found + doubts):
+        if self.incomplete or self.values or self.rendered or all((d.file, d.message) in seen for d in found + doubts):
             return answer, found
         yield progress("correction")
         named = " ".join(d.file for d in found + doubts)
@@ -957,7 +986,7 @@ class Workshop:
         if not self.site:
             return []
         pages = [
-            (f.name, prove(f.text, self.passages, self.typed)[0])
+            (f.name, prove(f.text, self.passages, self.typed, self._own_words())[0])
             for f in files
             if f.name.lower().endswith((".html", ".htm"))
         ]
@@ -966,6 +995,12 @@ class Workshop:
             for name, page in pages
             for said in doubtful(fenced(name, page))[:6]
         ]
+
+    def _lang(self) -> str:
+        return self.sheet.lang if self.sheet else "en" if self._language() == "anglais" else "fr"
+
+    def _own_words(self) -> str | None:
+        return self._known_words() if self.sheet else None
 
     def _deliver(self, answer: str) -> Iterator[Event]:
         from . import Event, citation_item, progress
@@ -988,7 +1023,8 @@ class Workshop:
         if coded and self.site:
             for f in code_files(answer):
                 if f.name.lower().endswith((".html", ".htm")):
-                    page, found = prove(f.text, self.passages, self.typed)
+                    text = f.text if self.rendered else mend(f.text, self.own, self._lang())
+                    page, found = prove(text, self.passages, self.typed, self._own_words())
                     answer = replace_file(answer, f.name, page)
                     origin = origin or found
         reused: set[int] = set()
@@ -1018,6 +1054,8 @@ class Workshop:
             **({"corriges": self.corrected} if self.corrected else {}),
             **({"modifies": self.changed} if self.changed else {}),
             **({"saisies": self.typed} if self.typed else {}),
+            **({"fiche": self.card} if self.card else {}),
+            **({"site": self.studio} if self.studio.get("contenu") else {}),
             **({"sans_document": True} if coded and not citations and not self.base else {}),
         }
         with self.rag.db.org(self.org_id) as conn:

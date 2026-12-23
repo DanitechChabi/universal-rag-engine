@@ -50,9 +50,13 @@ import {
   IconCamera,
   IconListen,
   IconUpload,
+  IconWebPage,
 } from "../components/icons";
 import { PaperAlert, PaperCard, UpcomingDeadlines } from "../components/PaperCard";
 import { ScanSheet } from "../components/ScanSheet";
+import { SiteForm } from "../components/SiteForm";
+import { SiteCard, SiteNote } from "../components/SiteNote";
+import { readSite, siteNote, type SiteDraft } from "../site";
 import { OpenUploads } from "../components/OpenUploads";
 import { GettingStarted } from "../components/GettingStarted";
 import { LocalAiOffer } from "../components/LocalAiOffer";
@@ -146,6 +150,12 @@ function fromAnalysis(analysis: Analysis | null | undefined): Partial<Turn> {
 }
 
 const WEB_KEY = "ragoria.recherche-web";
+/** Titre d'une conversation qui commence, avant celui du serveur. */
+function titleOf(first = "") {
+  const site = readSite(first);
+  return site ? a.site.conversation(site.name || site.activity || "") : first;
+}
+
 const EXAMPLES_KEY = "ragoria.exemples-code";
 function readChoice(key: string, byDefault: boolean): boolean {
   try {
@@ -209,6 +219,9 @@ export function Assistant() {
   const [selected, setSelected] = useState<{ turn: string; rank: number | null } | null>(null);
   const [question, setQuestion] = useState("");
   const [mode, setMode] = useState<Mode>("question");
+  // Créer un site (ADR-0111) : formulaire ouvert (rempli ou non), et résultat à montrer dès qu'il est prêt.
+  const [siteForm, setSiteForm] = useState<SiteDraft | null>(null);
+  const [revealing, setRevealing] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -1027,6 +1040,19 @@ export function Assistant() {
     return () => window.clearTimeout(timer);
   }, [firstVisit]);
 
+  const sitePanel = mode === "site" && !pickedAgent && (
+    <section className="site-invite" aria-label={a.site.title}>
+      <span className="site-invite-ico" aria-hidden><IconWebPage /></span>
+      <div>
+        <h2>{a.site.invite}</h2>
+        <p>{a.site.inviteHint}</p>
+      </div>
+      <button type="button" className="btn btn-primary" onClick={() => setSiteForm({})}>
+        {a.site.open}
+      </button>
+      <p className="muted small">{a.site.inviteDocs}</p>
+    </section>
+  );
   const needsPaper = mode === "papier" && attachments.length === 0;
   const paperPanel = needsPaper && uploads.data && (
     <section className="paper-add" aria-label={t.papers.add}>
@@ -1055,6 +1081,7 @@ export function Assistant() {
       onSubmit={ask}
     >
       {paperPanel}
+      {sitePanel}
       <div className="composer-box">
         {attachments.length > 0 && (
           <ul className="attachments" aria-label={a.attachments}>
@@ -1339,7 +1366,7 @@ export function Assistant() {
                 }}
               />
             )}
-            {!pickedAgent && <Gestures mode={mode} onPick={(m) => chooseMode(m)} />}
+            {!pickedAgent && <Gestures mode={mode} onPick={(m) => (m === "site" ? setSiteForm({}) : chooseMode(m))} />}
             {!pickedAgent && <UpcomingDeadlines />}
             {!pickedAgent && !firstFolders && <GettingStarted onAsk={() => inputRef.current?.focus()} />}
             {!pickedAgent && (
@@ -1373,7 +1400,7 @@ export function Assistant() {
                   <span>{agentChip.name}</span>
                 </span>
               )}
-              <span className="thread-title">{title ?? turns[0]?.content}</span>
+              <span className="thread-title">{title ?? titleOf(turns[0]?.content)}</span>
               {agentChip && activeAgent && (
                 <Link
                   className="icon-btn thread-new"
@@ -1403,7 +1430,7 @@ export function Assistant() {
                   turn.role === "user" ? (
                     <div key={turn.key} className="msg-user-row">
                       <div className="msg msg-user">
-                        {turn.task && a.modes[turn.task] && (
+                        {turn.task && a.modes[turn.task] && !siteNote(turn.content) && (
                           <div className="msg-note">
                             {MODE_ICONS[turn.task as Task]} {a.modes[turn.task]!.label}
                           </div>
@@ -1417,10 +1444,20 @@ export function Assistant() {
                             ))}
                           </div>
                         )}
-                        {turn.content}
+                        {siteNote(turn.content) ? <SiteNote text={turn.content} /> : turn.content}
                       </div>
                       {!streaming && (i === lastUser || !!turns[i + 1]?.messageId) && (
-                        <button type="button" className="icon-btn msg-edit" onClick={() => void rewind(true, i)} title={a.editQuestion} aria-label={a.editQuestion}>
+                        <button
+                          type="button"
+                          className="icon-btn msg-edit"
+                          onClick={() => {
+                            const site = readSite(turn.content);
+                            // Le site a pu être complété depuis : on repart de sa description à jour.
+                            const now = turns.filter((x) => x.made?.site?.description).at(-1)?.made?.site?.description;
+                            if (site) setSiteForm(now ?? site);
+                            else void rewind(true, i);
+                          }}
+                          title={a.editQuestion} aria-label={a.editQuestion}>
                           <IconEdit />
                         </button>
                       )}
@@ -1441,6 +1478,17 @@ export function Assistant() {
                       onSources={() => setSelected({ turn: turn.key, rank: null })}
                       onFeedback={(value) => patch(turn.key, { feedback: value })}
                       onAsk={i === turns.length - 1 && !streaming ? (q) => void ask(undefined, q, null) : undefined}
+                      onFollow={
+                        i === turns.length - 1 && !streaming
+                          ? (q) => {
+                              setRevealing(true);
+                              void ask(undefined, q, null);
+                            }
+                          : undefined
+                      }
+                      onDescribe={() => setSiteForm({})}
+                      reveal={revealing && i === turns.length - 1 && !streaming}
+                      onRevealed={() => setRevealing(false)}
                       onRetry={i === turns.length - 1 && i > lastUser && lastUser >= 0 && !streaming ? () => void rewind(false) : undefined}
                     />
                     {turn.status === "done" && turns[i - 1]?.role === "user" && <HelpCard question={turns[i - 1]!.content} />}
@@ -1474,6 +1522,16 @@ export function Assistant() {
           }
         />
       )}
+      {siteForm && (
+        <SiteForm
+          initial={Object.keys(siteForm).length ? siteForm : undefined}
+          onSend={(message) => {
+            setRevealing(true);
+            void ask(undefined, message, "site");
+          }}
+          onClose={() => setSiteForm(null)}
+        />
+      )}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
       {scanning && uploads.data && (
         <div className="scan-over" role="dialog" aria-modal="true" aria-label={t.papers.photo}>
@@ -1491,9 +1549,9 @@ export function Assistant() {
   );
 }
 
-const GESTURES = ["papier", "redaction", "synthese", "discussion"] as const;
+const GESTURES = ["papier", "redaction", "synthese", "discussion", "site"] as const;
 
-/** Accueil : les quatre gestes les plus utiles, en grand et en mots de tous les jours. */
+/** Accueil : les gestes les plus utiles, en grand et en mots de tous les jours. */
 function Gestures({ mode, onPick }: { mode: Mode; onPick: (m: Mode) => void }) {
   return (
     <section className="gestures" aria-label={a.gestures.title}>
@@ -1566,7 +1624,7 @@ function InsufficientHelp({ candidates }: { candidates: number | null }) {
 /** « Pour aller plus loin » : analyses des documents que la réponse vient de citer (voir suggestions.ts). */
 function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof suggestions>[number]) => void }) {
   if (turn.status !== "done" || turn.insufficient) return null;
-  const items = suggestions(turn.citations, turn.task);
+  const items = suggestions(turn.citations, turn.task, 3, !!turn.made?.site);
   if (items.length === 0) return null;
   return (
     <nav className="follow-ups" aria-label={a.followUps}>
@@ -1993,6 +2051,10 @@ function Answer({
   onFeedback,
   onRetry,
   onAsk,
+  onFollow,
+  onDescribe,
+  reveal,
+  onRevealed,
 }: {
   turn: Turn;
   /** Question à laquelle répond ce tour (réécrite par le serveur dans une suite). */
@@ -2005,6 +2067,13 @@ function Answer({
   onRetry?: () => void;
   /** Suite demandée d'un bouton (corriger, retirer) : dernière réponse seulement. */
   onAsk?: (question: string) => void;
+  /** La même suite, demandée depuis l'aperçu : il se rouvre sur le nouveau résultat. */
+  onFollow?: (question: string) => void;
+  /** Site : formulaire proposé quand les documents ne suffisent pas. */
+  onDescribe?: () => void;
+  /** Résultat à montrer dès qu'il est prêt (site demandé par le formulaire, retouche enregistrée). */
+  reveal?: boolean;
+  onRevealed?: () => void;
 }) {
   const [toast, setToast] = useToast(1800);
   // Aperçu au survol, propre à chaque renvoi : un même numéro cité deux fois n'ouvre qu'un aperçu.
@@ -2023,6 +2092,13 @@ function Answer({
   const documents = [...new Map(turn.citations.filter((c) => c.title).map((c) => [c.web ? c.url : c.document_id, c])).values()];
   const webOnly = documents.length > 0 && documents.every((c) => c.web);
   const done = turn.status === "done";
+  const described = done && !turn.insufficient && turn.made?.site;
+  const showable = done && !!turn.livrable && !!turn.messageId && !turn.insufficient;
+  useEffect(() => {
+    if (!reveal) return;
+    onRevealed?.();
+    if (showable && RUNNABLE_CODE.test(turn.content)) setPreviewing(true);
+  }, [reveal, showable]);
   // Lecture à voix haute, pour qui lit difficilement ou a les mains prises.
   const [reading, setReading] = useState(false);
   const readingRef = useRef(false);
@@ -2130,6 +2206,12 @@ function Answer({
         )}
         {searching && turn.deep && <span className="visually-hidden">{a.searching}</span>}
         {searching && (!turn.deep || turn.deep.writing) && <AnswerSkeleton />}
+        {done && turn.insufficient && turn.task === "site" && onDescribe && (
+          <div className="site-help">
+            <p>{a.site.noDocument}</p>
+            <button type="button" className="btn btn-primary small" onClick={onDescribe}>{a.site.open}</button>
+          </div>
+        )}
         {done && turn.insufficient && !turn.general && !turn.citations.length ? (
           <div className="insufficient-card">
             <IconAlert />
@@ -2140,9 +2222,12 @@ function Answer({
         ) : (
           turn.content && (
             <div className="answer-text">
-              <Markdown text={turn.content} cite={cite} fold={turn.livrable === "site"} after={turn.status === "streaming" ? <span className="caret" aria-hidden /> : null} />
+              <Markdown text={described ? turn.content.split("\n```")[0]!.trim() : turn.content} cite={cite} fold={turn.livrable === "site"} after={turn.status === "streaming" ? <span className="caret" aria-hidden /> : null} />
             </div>
           )
+        )}
+        {described && turn.messageId && (
+          <SiteCard content={turn.content} name={described.description?.name || a.modes.site!.label} onOpen={() => setPreviewing(true)} />
         )}
         {turn.calcul && !turn.insufficient && (
           <Calculation sheet={turn.calcul} question={question} live={turn.status === "streaming"} onCite={onCite} onAsk={onAsk} />
@@ -2204,26 +2289,28 @@ function Answer({
         )}
         {done && turn.livrable && turn.messageId && conversationId && !turn.insufficient && (
           <div className="production-files" role="group" aria-label={a.files.title}>
-            <button type="button" className="btn btn-primary small" onClick={() => setPreviewing(true)}>
-              <IconEye /> {isWorkshop(turn.livrable) && RUNNABLE_CODE.test(turn.content) ? a.preview.seeResult : a.preview.open}
-            </button>
+            {!described && (
+              <button type="button" className="btn btn-primary small" onClick={() => setPreviewing(true)}>
+                <IconEye /> {isWorkshop(turn.livrable) && RUNNABLE_CODE.test(turn.content) ? a.preview.seeResult : a.preview.open}
+              </button>
+            )}
             {(turn.livrable === "site" || (turn.livrable === "code" && RUNNABLE_CODE.test(turn.content))) && (
-              <button type="button" className="btn btn-ghost small" onClick={() => setSharing(true)} title={t.partage.hint}>
+              <button type="button" className={`btn small ${described ? "btn-primary" : "btn-ghost"}`} onClick={() => setSharing(true)} title={t.partage.hint}>
                 <IconShare /> {t.partage.button}
               </button>
             )}
-            {productionFiles(turn.livrable, turn.content.includes("```")).map((format) => (
+            {productionFiles(turn.livrable, turn.content.includes("```"), !!turn.made?.site).map(({ format, label }) => (
               <a
                 key={format}
                 className="btn btn-ghost small"
                 href={`${API}/conversations/${conversationId}/messages/${turn.messageId}/fichier?format=${format}`}
                 download
-                title={a.files.hints[format]}
+                title={a.files.hints[label]}
               >
-                <IconDownload /> {a.files.labels[format]}
+                <IconDownload /> {a.files.labels[label]}
               </a>
             ))}
-            <p className="production-hint">{a.files.note[turn.livrable]}</p>
+            <p className="production-hint">{a.files.note[turn.made?.site ? "site-decrit" : turn.livrable]}</p>
           </div>
         )}
         {done && turn.made && !turn.insufficient && <WorkshopNotes made={turn.made} onAsk={onAsk} />}
@@ -2245,7 +2332,7 @@ function Answer({
             livrable={turn.livrable ?? "code"}
             vue={turn.livrable ? undefined : "code"}
             onClose={() => setPreviewing(false)}
-            onAsk={onAsk}
+            onAsk={onFollow}
           />
         )}
         {done && (

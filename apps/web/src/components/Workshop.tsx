@@ -9,7 +9,8 @@ import { isAndroidApp } from "../android";
 import { isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { copyText } from "../markdown";
-import { IconAlert, IconAnchor, IconCheck, IconGlobe, IconRefresh } from "./icons";
+import { IconAlert, IconAnchor, IconCheck, IconGlobe, IconPen, IconRefresh } from "./icons";
+import type { Touched, Trial } from "./SiteStudio";
 
 const w = t.assistant.workshop;
 const p = t.assistant.preview;
@@ -22,6 +23,7 @@ export function readMessage(data: unknown):
   | { kind: "ready" }
   | { kind: "error"; defect: CodeDefect }
   | { kind: "element"; picked: Picked }
+  | { kind: "touched"; touched: Touched }
   | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
@@ -31,6 +33,8 @@ export function readMessage(data: unknown):
     const line = typeof d.ligne === "number" && d.ligne > 0 ? Math.floor(d.ligne) : undefined;
     return { kind: "error", defect: { fichier: said(d.fichier, 80), message: said(d.message, 300), ...(line ? { ligne: line } : {}) } };
   }
+  if (d.ragoria === "photo") return /^[\w-]{1,80}$/.test(said(d.photo, 80)) ? { kind: "touched", touched: { photo: said(d.photo, 80) } } : null;
+  if (d.ragoria === "texte") return said(d.texte, 1200) ? { kind: "touched", touched: { text: said(d.texte, 1200) } } : null;
   if (d.ragoria === "element")
     return {
       kind: "element",
@@ -65,6 +69,8 @@ export function RunFrame({
   files = [],
   changes = {},
   site = false,
+  sourced = site,
+  retouch,
   onPick,
   onAsk,
 }: {
@@ -74,6 +80,10 @@ export function RunFrame({
   changes?: Changes;
   /** Site codé : origine des informations et vue d'écran. */
   site?: boolean;
+  /** Des informations viennent de documents : leur origine se montre sur la page. */
+  sourced?: boolean;
+  /** Retouches (ADR-0111) : toucher une photo ou un texte de la page pour le changer. */
+  retouch?: { active: boolean; texts: string[]; trial: Trial; hint: string; onToggle: (on: boolean) => void; onTouch: (x: Touched) => void };
   onPick?: (picked: Picked | null) => void;
   onAsk?: (question: string) => void;
 }) {
@@ -94,20 +104,26 @@ export function RunFrame({
     return () => window.clearTimeout(wait);
   }, [live, code]);
 
-  const state = useRef({ origin, changes, live });
-  state.current = { origin, changes, live };
+  const state = useRef({ origin, changes, live, retouch });
+  state.current = { origin, changes, live, retouch };
   const send = (message: object) => frame.current?.contentWindow?.postMessage(message, "*");
   const tell = () => {
     send({ ragoria: "origine", actif: state.current.origin });
     if (state.current.live) send({ ragoria: "couleurs", valeurs: state.current.changes });
+    const now = state.current.retouch;
+    if (now) {
+      send({ ragoria: "retouche", actif: now.active, textes: now.texts });
+      send({ ragoria: "essai", ...now.trial });
+    }
   };
-  useEffect(tell, [origin, code, live]);
+  useEffect(tell, [origin, code, live, retouch?.active, retouch?.trial]);
   useEffect(() => {
     function hear(e: MessageEvent) {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
       const message = readMessage(e.data);
       if (message?.kind === "ready") tell();
       if (message?.kind === "element") onPick?.(message.picked);
+      if (message?.kind === "touched") retouch?.onTouch(message.touched);
       if (message?.kind === "error")
         setErrors((all) => (all.length >= 3 || all.some((x) => x.message === message.defect.message) ? all : [...all, message.defect]));
     }
@@ -122,7 +138,20 @@ export function RunFrame({
   return (
     <div ref={box} className="pv-run">
       <div className="pv-run-bar">
-        {site && (
+        {retouch && (
+          <button
+            type="button"
+            className="pv-toggle"
+            aria-pressed={retouch.active}
+            onClick={() => {
+              setOrigin(false);
+              retouch.onToggle(!retouch.active);
+            }}
+          >
+            <IconPen /> {t.assistant.site.retouch}
+          </button>
+        )}
+        {site && sourced && (
           <button
             type="button"
             className="pv-toggle"
@@ -130,6 +159,7 @@ export function RunFrame({
             aria-label={w.origin}
             onClick={() => {
               setOrigin(!origin);
+              retouch?.onToggle(false);
               onPick?.(null);
             }}
           >
@@ -171,6 +201,7 @@ export function RunFrame({
         <Defect key={e.message} defect={e} title={w.error} onAsk={onAsk} />
       ))}
       {origin && <p className="pv-hint">{w.originHint}</p>}
+      {retouch?.active && <p className="pv-hint">{retouch.hint}</p>}
       <div className={`pv-stage ${site && !desktop ? "is-phone" : ""}`} style={desktop && scale < 1 ? { aspectRatio: "16 / 11" } : undefined}>
         <iframe
           key={`${run}-${painted}`}

@@ -71,8 +71,6 @@ describe("atelier de code", () => {
     hear({ ragoria: "erreur", message: "menu is null", fichier: "script.js", ligne: 4 });
     fireEvent.click(screen.getByRole("button", { name: "Corriger" }));
     expect(asked(onAsk)).toBe("Corrige cette erreur dans script.js, ligne 4 : menu is null");
-    fireEvent.click(screen.getByRole("button", { name: "Les retirer du site" }));
-    expect(asked(onAsk)).toContain("Retire du site");
 
     fireEvent.change(screen.getByLabelText("Changer --accent"), { target: { value: "#143ca0" } });
     expect(sent).toHaveBeenLastCalledWith({ ragoria: "couleurs", valeurs: { "138,98,12": [20, 60, 160] } }, "*");
@@ -80,6 +78,10 @@ describe("atelier de code", () => {
     expect(container.querySelector(".pv-code-file")?.textContent).toContain("--accent: rgb(20, 60, 160)");
     fireEvent.click(screen.getByRole("button", { name: "Remettre les couleurs d'origine" }));
     expect(container.querySelector(".pv-code-file")?.textContent).toContain("--accent: rgb(138, 98, 12)");
+    // Le contrôle avant ouverture réunit ce qui manque et ce qui est à vérifier (ADR-0111).
+    fireEvent.click(screen.getByRole("tab", { name: /^Contrôle/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Les retirer du site" }));
+    expect(asked(onAsk)).toContain("Retire du site");
   });
 
   it("champs à compléter : la personne écrit ce que ses documents ne disent pas", () => {

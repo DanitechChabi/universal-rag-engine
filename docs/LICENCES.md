@@ -91,6 +91,8 @@ Rien sous AGPL ni SSPL. Ces mentions figurent dans l'écran « À propos » de l
 | Police Inter (`@fontsource-variable/inter`) | SIL Open Font License 1.1 | intégrable dans un logiciel commercial ; la licence accompagne le paquet |
 | Vidéos du site vitrine (`site/media/`) | libres de droits (confirmé par le porteur du projet, décembre 2026) | fournies par le porteur du projet ; ré-encodées en 720p sans son. Conserver la référence de la banque d'images d'origine avec les fichiers sources |
 | Vidéo de l'écran de connexion (`apps/web/public/media/clavier.mp4`, mains sur un clavier) | **provenance à confirmer** par le porteur du projet (référence d'origine 166338976) | fournie le 2 décembre 2026 ; ré-encodée en 720p sans son. À vérifier avant diffusion : licence de la banque d'images d'origine |
+| 135 photos des sites (`core/src/urag_core/phototheque/`) | CC0 (domaine public volontaire) | choisies une à une sur skitterphoto.com, freestocks.org et nappy.co ; auteur, page d'origine et licence de chacune dans `catalogue.json`. Le dossier d'un site téléchargé cite celles qu'il contient dans `SOURCES.md` (ADR-0111) |
+| 10 polices des sites (`core/src/urag_core/site_polices/`) | SIL Open Font License 1.1 | fichiers des paquets `@fontsource-variable`, non modifiés ; auteurs et texte de la licence dans `LICENCES.txt`, joint à chaque site téléchargé |
 | Logo Ragoria (craie, `apps/web/public/*.svg`) | création du projet (ADR-0034) | tracés dessinés à la main en SVG d'après le logo fourni par le porteur du projet ; aucune police tierce |
 
 ## 6. Actions restantes

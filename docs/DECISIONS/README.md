@@ -114,5 +114,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0108](ADR-0108-bibliotheque-deja-calculee.md) | La bibliothèque publique est livrée déjà calculée ; passages encodés un par un ; boîte noire après un arrêt brutal du mode hébergé | acceptée |
 | [ADR-0109](ADR-0109-image-essayee-avant-publication.md) | L'image hébergée démarre pour de bon, puis repart après un arrêt brutal, avant d'être publiée | acceptée |
 | [ADR-0110](ADR-0110-question-qui-attend-ia-occupee.md) | IA occupée : la question attend et repart seule, avec un compte à rebours ; nombres en lettres lus par leur valeur ; un délai reste attaché à sa situation | acceptée |
+| [ADR-0111](ADR-0111-site-sur-mesure-decrit-par-la-personne.md) | Site sur mesure : la personne décrit, l'IA écrit les textes, Ragoria construit la page ; 135 photos livrées, photos de la personne d'abord, retouche au doigt, contrôle avant ouverture, dossier complet | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

@@ -55,7 +55,7 @@ main > section, .accroche, .pied, .entete {
   padding-inline: max(1.25rem, (100% - var(--largeur)) / 2);
 }
 main > section { padding-block: clamp(3rem, 7vw, 5.5rem); }
-main > section:nth-of-type(odd):not(.accroche) { background: var(--voile); }
+main > section:nth-of-type(odd):not(.accroche, .bandeau) { background: var(--voile); }
 .evitement {
   position: absolute;
   left: -100vw;
@@ -67,6 +67,8 @@ main > section:nth-of-type(odd):not(.accroche) { background: var(--voile); }
 .evitement:focus { left: 1rem; top: 1rem; }
 .surtitre { margin-bottom: 1rem; color: var(--accent); font-size: 0.95rem; font-weight: 600; }
 .chapeau, .intro { color: var(--discret); font-size: 1.15em; }
+.intro { margin-bottom: 1.75rem; }
+:is(h1, h2) + :is(.cartes, .galerie, .tarifs, .etapes, .chiffres) { margin-top: 1.75rem; }
 
 /* En-tête et menu */
 .entete {
@@ -369,6 +371,198 @@ input[type="checkbox"], input[type="radio"] {
 .resultat:empty { display: none; }
 .erreur { color: rgb(168, 32, 32); font-weight: 600; }
 
+/* Photos */
+figure { margin: 0; }
+figure > img { display: block; width: 100%; border-radius: var(--rayon); background: var(--voile); object-fit: cover; }
+figcaption { margin-top: 0.7rem; color: var(--discret); font-size: 0.92rem; }
+.accroche.photo {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: min(86svh, 46rem);
+  color: rgb(255, 255, 255);
+}
+.accroche.photo > .fond, .bandeau > .fond {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.accroche.photo::before {
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(14, 15, 18, 0.82), rgba(14, 15, 18, 0.58) 55%, rgba(14, 15, 18, 0.24));
+  opacity: 1;
+}
+.accroche.photo.centre::before { background: rgba(14, 15, 18, 0.6); }
+.accroche.photo.centre { justify-items: center; }
+.accroche.photo :is(.surtitre, .chapeau) { color: rgb(238, 238, 240); }
+.accroche.photo .bouton.clair { border-color: currentColor; background: none; color: inherit; }
+.accroche.partagee { display: grid; align-items: center; gap: clamp(2rem, 5vw, 4.5rem); }
+.accroche.partagee figure > img { aspect-ratio: 5 / 4; }
+.accroche.partagee figure { width: 100%; }
+.duo { display: grid; align-items: center; gap: clamp(1.75rem, 5vw, 4.5rem); }
+.duo figure > img { aspect-ratio: 4 / 3; }
+.duo > div > :last-child { margin-bottom: 0; }
+.points { display: grid; gap: 0.7rem; margin: 1.4rem 0 0; padding: 0; list-style: none; }
+.points > li { position: relative; padding-left: 1.9rem; }
+.points > li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.45em;
+  width: 1rem;
+  height: 0.5rem;
+  border: solid var(--accent);
+  border-width: 0 0 2.5px 2.5px;
+  transform: rotate(-45deg);
+}
+.carte:has(> img:first-child) { overflow: hidden; }
+.carte > img:first-child {
+  display: block;
+  width: calc(100% + 3rem);
+  max-width: none;
+  margin: -1.5rem -1.5rem 0.6rem;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--voile);
+}
+.galerie {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+main .galerie button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon);
+  background: var(--voile);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.galerie img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.galerie button:hover img { transform: scale(1.04); }
+.agrandie {
+  max-width: min(94vw, 80rem);
+  max-height: 92vh;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255, 255, 255);
+}
+.agrandie::backdrop { background: rgba(12, 13, 16, 0.88); }
+.agrandie img { display: block; max-height: 82vh; margin: auto; border-radius: 6px; }
+.agrandie p { margin: 0.8rem auto 0; text-align: center; }
+.agrandie .fermer {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255, 255, 255);
+  color: rgb(20, 20, 24);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+@media (min-width: 760px) {
+  /* Des rangées toujours pleines : quatre par quatre, ou une grande photo et ses voisines. */
+  .galerie { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .galerie > li { grid-column: span 3; }
+  .galerie:has(> :nth-child(3n):last-child) > li { grid-column: span 4; }
+  .galerie:has(> :nth-child(5):last-child) > li { grid-column: span 4; }
+  .galerie:has(> :nth-child(5):last-child) > li:nth-child(-n + 2) { grid-column: span 6; }
+  .galerie:has(> :nth-child(7):last-child) > li:nth-child(-n + 3) { grid-column: span 4; }
+  .galerie:has(> :nth-child(5):last-child) > li:nth-child(-n + 2) img { aspect-ratio: 3 / 2; }
+}
+@media (min-width: 900px) {
+  .accroche.partagee { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duo.inverse > figure { order: -1; }
+}
+
+/* Tarifs, bandeau, contact, horaires */
+.tarifs { display: grid; gap: 0 3rem; margin: 0; padding: 0; list-style: none; }
+.tarifs > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--trait);
+}
+.tarifs span { font-weight: 600; }
+.tarifs small { display: block; margin-top: 0.15rem; color: var(--discret); font-size: 0.93rem; font-weight: 400; }
+.tarifs strong { flex: 0 1 auto; max-width: 55%; font-variant-numeric: tabular-nums; text-align: right; }
+@media (min-width: 860px) { .tarifs:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+main > section.bandeau {
+  position: relative;
+  isolation: isolate;
+  background: var(--accent);
+  color: var(--sur-accent);
+  text-align: center;
+  overflow: hidden;
+}
+.bandeau > :not(.fond) { margin-inline: auto; }
+.bandeau .actions { justify-content: center; }
+.bandeau .bouton { background: var(--sur-accent); color: var(--accent); }
+.bandeau:has(> .fond) { color: rgb(255, 255, 255); }
+.bandeau:has(> .fond)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(14, 15, 18, 0.66);
+}
+.bandeau:has(> .fond) .bouton { background: rgb(255, 255, 255); color: rgb(22, 23, 28); }
+.coordonnees { display: grid; gap: 1.15rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.coordonnees > li { display: flex; gap: 0.9rem; align-items: flex-start; }
+.coordonnees svg { flex: none; width: 1.4rem; height: 1.4rem; margin-top: 0.12rem; color: var(--accent); }
+.coordonnees b { display: block; font-size: 0.9rem; font-weight: 600; color: var(--discret); }
+.coordonnees a { color: var(--texte); font-weight: 600; }
+.coordonnees address + a { display: inline-block; margin-top: 0.25rem; color: var(--accent); }
+.coordonnees + h3 { margin-top: 2.5rem; }
+.horaires { max-width: 26rem; }
+.horaires th { color: var(--texte); font-weight: 500; }
+.horaires th, .horaires td { padding: 0.55rem 0; }
+.horaires td { text-align: right; font-variant-numeric: tabular-nums; }
+.horaires tr[data-aujourdhui] > * { color: var(--accent); font-weight: 700; }
+.etat { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 600; }
+.etat::before { content: ""; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: rgb(176, 58, 46); }
+.etat[data-ouvert="oui"]::before { background: rgb(33, 134, 74); }
+.marque img { display: block; width: auto; height: 2.5rem; }
+.marque { display: inline-flex; align-items: center; gap: 0.7rem; }
+.monogramme {
+  display: grid;
+  place-items: center;
+  min-width: 2.3rem;
+  height: 2.3rem;
+  padding: 0 0.5rem;
+  border-radius: min(var(--rayon), 0.7rem);
+  background: var(--accent);
+  color: var(--sur-accent);
+  font-size: 0.95rem;
+}
+.entete > .bouton { min-height: 2.6rem; padding: 0.35rem 1.15rem; font-size: 0.95rem; }
+.appel { display: none; }
+
 .pied {
   padding-block: 2.5rem;
   border-top: 1px solid var(--trait);
@@ -376,6 +570,29 @@ input[type="checkbox"], input[type="radio"] {
   font-size: 0.95rem;
 }
 address { font-style: normal; }
+.texte h1 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+.texte h2 { margin-top: 2.5rem; font-size: 1.4rem; }
+.texte h2::after { display: none; }
+.texte li { margin-bottom: 0.3rem; }
+.texte > p:last-child { margin-top: 2.5rem; }
+.pied a { color: inherit; }
+.pied .colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 2rem 3rem;
+}
+.pied h2 { margin-bottom: 0.8rem; color: var(--texte); font-size: 1rem; letter-spacing: 0; }
+.pied ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.pied .mentions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin-top: 2.25rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--trait);
+}
+.pied .mentions p { margin: 0 auto 0 0; }
+@media (max-width: 520px) { .pied .mentions p { flex: 1 1 100%; } }
 
 @media (max-width: 760px) {
   .menu-bouton {
@@ -414,6 +631,31 @@ address { font-style: normal; }
   .entete nav a { padding: 0.8rem; font-size: 1.05rem; }
   .entete:not(.menu-pret) { flex-wrap: wrap; padding-block: 0.75rem; }
   .actions > * { flex: 1 1 12rem; }
+  .accroche.photo::before { background: rgba(14, 15, 18, 0.62); }
+  .entete > .bouton { display: none; }
+  /* Appeler, écrire, venir : à portée de pouce, sans remonter la page. */
+  .appel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 15;
+    display: flex;
+    border-top: 1px solid var(--trait);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--fond);
+  }
+  .appel a {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0.6rem 0.4rem 0.55rem;
+    color: var(--texte);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .appel svg { width: 1.35rem; height: 1.35rem; color: var(--accent); }
+  body:has(> .appel) { padding-bottom: 4.2rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -430,7 +672,7 @@ address { font-style: normal; }
   *, *::before, *::after { transition: none !important; }
 }
 @media print {
-  .entete nav, .menu-bouton, .actions, .outils, .formulaire { display: none; }
+  .entete nav, .menu-bouton, .actions, .outils, .formulaire, .appel { display: none; }
   .entete { position: static; }
   main > section { padding-block: 1rem; break-inside: avoid; background: none !important; }
 }"""
@@ -473,6 +715,82 @@ SOCLE_JS = """// fichier : script.js
   }
 }"""
 
+# Ce que certains sites ajoutent au menu : (ce que la page doit contenir, script).
+SOCLE_PLUS = (
+    (
+        "data-semaine",
+        """// Ouvert ou fermé en ce moment, à l'heure du lieu (et non à celle du visiteur).
+for (const etat of document.querySelectorAll("[data-semaine]")) {
+  // Un jour par « | », une plage par « , » : 08:00-12:00,14:00-18:00|…
+  const plages = (jour) => (jour ? jour.split(",").map((p) => p.split("-")) : []);
+  const semaine = etat.dataset.semaine.split("|").map(plages);
+  const anglais = document.documentElement.lang === "en";
+  const dire = (h) => (anglais ? h : h.replace(/^0(?=\\d)/, "").replace(":", "\u00a0h\u00a0").replace(/\u00a000$/, ""));
+  const montrer = () => {
+    const heure = new Intl.DateTimeFormat("en-GB", {
+      weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      timeZone: etat.dataset.fuseau || undefined,
+    });
+    const morceaux = Object.fromEntries(heure.formatToParts(new Date()).map((p) => [p.type, p.value]));
+    const jour = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(morceaux.weekday);
+    const maintenant = `${morceaux.hour}:${morceaux.minute}`;
+    const plage = semaine[jour].find(([debut, fin]) => debut <= maintenant && maintenant < fin);
+    const suivante = semaine[jour].find(([debut]) => debut > maintenant);
+    etat.dataset.ouvert = plage ? "oui" : "non";
+    etat.textContent = plage
+      ? etat.dataset.ouvertTexte.replace("%", dire(plage[1]))
+      : suivante ? etat.dataset.bientotTexte.replace("%", dire(suivante[0])) : etat.dataset.fermeTexte;
+    etat.hidden = false;
+    const lignes = document.querySelectorAll(".horaires tr");
+    lignes.forEach((ligne, i) => ligne.toggleAttribute("data-aujourdhui", i === jour));
+  };
+  montrer();
+  setInterval(montrer, 60000);
+}""",
+    ),
+    (
+        "data-courriel",
+        """// Le message est préparé dans la messagerie du visiteur : rien ne transite par un tiers.
+for (const formulaire of document.querySelectorAll("form[data-courriel]")) {
+  formulaire.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const champs = [...formulaire.querySelectorAll("input, textarea, select")].filter((c) => c.name && c.value.trim());
+    const corps = champs.map((c) => `${c.labels?.[0]?.textContent ?? c.name} : ${c.value}`);
+    const objet = formulaire.dataset.objet ?? document.title;
+    const adresse = formulaire.dataset.courriel;
+    window.location.href =
+      `mailto:${adresse}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.join("\\n\\n"))}`;
+    const suite = formulaire.querySelector(".resultat");
+    if (suite) suite.textContent = formulaire.dataset.suite;
+  });
+}""",
+    ),
+    (
+        'class="galerie',
+        """// Photo agrandie, refermée par Échap, par le bouton ou en touchant à côté.
+{
+  const cadre = document.createElement("dialog");
+  cadre.className = "agrandie";
+  const grande = new Image();
+  const legende = document.createElement("p");
+  const fermer = document.createElement("button");
+  Object.assign(fermer, { type: "button", className: "fermer", textContent: "×" });
+  fermer.setAttribute("aria-label", document.documentElement.lang === "en" ? "Close" : "Fermer");
+  cadre.append(grande, legende, fermer);
+  document.body.append(cadre);
+  document.addEventListener("click", (e) => {
+    const petite = e.target.closest(".galerie button")?.querySelector("img");
+    if (petite) {
+      grande.src = petite.currentSrc || petite.src;
+      grande.alt = petite.alt;
+      legende.textContent = petite.alt;
+      cadre.showModal();
+    } else if (e.target === cadre || e.target === fermer) cadre.close();
+  });
+}""",
+    ),
+)
+
 # Ce que le modèle connaît du socle quand il écrit la page, puis le style.
 VOCABULARY = """Classes déjà mises en forme, à employer telles quelles :
 - header.entete > a.marque (nom), button.menu-bouton (type="button", aria-expanded="false", aria-controls="menu", \
@@ -486,6 +804,11 @@ p.chapeau, div.actions > a.bouton et a.bouton.clair
 - ol.etapes > li : h3 et p (le numéro s'affiche tout seul)
 - div.tableau > table ; details > summary puis p ; div.encadre (point important)
 - div.deux : deux colonnes, par exemple un formulaire et, à côté, les règles qu'il applique
+- section.accroche.photo > img.fond, puis p.surtitre, h1, p.chapeau, div.actions (photo en pleine largeur) ; ou \
+section.accroche.partagee > div (les textes) puis figure > img
+- div.duo > div (h2, textes) et figure > img (texte et photo côte à côte ; "duo inverse" : la photo à gauche)
+- article.carte > img en premier (photo d'illustration) ; ul.galerie > li > button type="button" > img
+- ul.points > li (liste à coches) ; ul.tarifs > li > span (nom, <small>précision</small>) puis <strong>prix</strong>
 - div.outils > div > label et champ (filtre, recherche), p.compte (nombre de résultats)
 - form.formulaire > div > label et champ, output.resultat
 - footer.pied"""
@@ -620,10 +943,12 @@ def repaint(css: str, asked: str = "") -> str:
     return css[: first.start(1)] + body + css[first.end(1) :]
 
 
-def enliven(custom: str) -> str:
-    """Script du site : le menu du socle, puis les interactions écrites pour cette page."""
+def enliven(custom: str, page: str = "") -> str:
+    """Script du site : le menu du socle, ce que la page demande (horaires, formulaire, galerie), puis les
+    interactions écrites pour elle."""
     custom = re.sub(r"^\s*//\s*fichier\s*:[^\n]*\n", "", custom, count=1, flags=re.I).strip()
-    return f"{SOCLE_JS}\n\n{custom}" if custom else SOCLE_JS
+    parts = [SOCLE_JS, *(script for sign, script in SOCLE_PLUS if sign in page), custom]
+    return "\n\n".join(x for x in parts if x)
 
 
 def asleep(files: Iterable[CodeFile]) -> list[Defect]:

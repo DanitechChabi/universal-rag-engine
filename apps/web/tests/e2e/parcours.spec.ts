@@ -1647,7 +1647,7 @@ test("recherche web : bouton « Web » au choix de l'utilisateur, réponse tiré
   await login(page, "alice");
 
   // Coupée par défaut : la question part sans recherche web.
-  const web = page.getByRole("button", { name: "Web" });
+  const web = page.getByRole("button", { name: "Web", exact: true });
   await expect(web).toHaveAttribute("aria-pressed", "false");
   let answer = await ask(page, "Quel est le taux normal de TVA ?");
   expect(bodies.at(-1)?.web).toBeUndefined();
@@ -1673,7 +1673,7 @@ test("recherche web : bouton « Web » au choix de l'utilisateur, réponse tiré
 
   // Choix retenu au rechargement.
   await page.reload();
-  await expect(page.getByRole("button", { name: "Web" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Web", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("recherche web : réglage d'organisation, désactivé par défaut, impossible sans IA en ligne Archivexa", async ({ page }) => {
@@ -2518,7 +2518,7 @@ test("menu court : la gestion est rangée à part, se déplie et s'en souvient",
   await expect(page.getByRole("link", { name: "Journal d'audit" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("link", { name: "Connecteurs" })).toBeVisible();
-  // Tout le reste de l'assistant se déplie sous les quatre gestes.
+  // Tout le reste de l'assistant se déplie sous les cinq gestes.
   await expect(page.locator(".starter").first()).toBeHidden();
   await page.getByText("Voir tout ce que je sais faire").click();
   await expect(page.getByRole("button", { name: "Classeur Excel" })).toBeVisible();

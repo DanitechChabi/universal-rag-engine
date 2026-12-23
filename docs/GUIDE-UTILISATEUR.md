@@ -164,7 +164,36 @@ tout le reste est une **réponse générale**, signalée sous la réponse : vér
 Le code s'affiche dans un cadre, avec un bouton **Copier**. Pour une réponse prouvée par vos
 documents uniquement, revenez au mode **Question**.
 
-### Créer un site web ou un programme
+### Créer le site de votre activité
+
+À l'accueil, touchez **Créer un site web**. Trois étapes courtes, avec vos mots :
+
+1. **Votre activité** : le nom et l'activité suffisent. Ajoutez vos prestations, une par ligne, avec leur prix si vous voulez
+   l'afficher.
+2. **Vos coordonnées** : adresse, téléphone, courriel, horaires. Tout est facultatif, et se complète plus tard.
+3. **Images et style** : vos photos d'abord, puis celles de la photothèque de Ragoria, libres de droits. Choisissez un style et
+   une couleur, ou laissez Ragoria choisir.
+
+Le site s'affiche dès qu'il est prêt. **Rien n'est en ligne** tant que vous ne le partagez pas et ne le publiez pas.
+
+- **Retoucher** : touchez un texte ou une photo de la page pour le changer, puis **Enregistrer**. L'IA n'est pas rappelée.
+- **Style et couleur** : sous l'aperçu. Les textes et les photos restent.
+- **Contrôle** : ce qui manque avant d'ouvrir le site (mentions légales, adresse du site…) se remplit sur place. Le reste est un
+  conseil.
+- **Modifier la description** : rouvre le formulaire. Si seules vos coordonnées changent, les textes restent tels quels.
+- Pour le reste, écrivez dans la conversation : « Raccourcis les textes », « Traduis le site en anglais ».
+
+Ragoria n'écrit aucun prix, aucun chiffre et aucune promesse que vous n'ayez donnés. Vos photos perdent leur position GPS et ne
+sont vues que de vous avant l'ouverture du site.
+
+Pour l'ouvrir au public :
+
+- **Partager** donne un lien, pour le montrer tout de suite (voir plus bas) ;
+- **Télécharger le site** donne un dossier complet : les pages, vos photos, les mentions légales, la page d'erreur, l'icône.
+  Le fichier `LISEZMOI.md` explique comment le poser chez un hébergeur. Relisez les mentions légales : les obligations changent
+  selon le pays.
+
+### Créer un site à partir de vos documents, ou un programme
 
 Modes **Site web** et **Code**, dans le groupe « Produire un fichier ». Décrivez ce que vous voulez avec vos mots :
 « Crée le site du cabinet, avec le catalogue, un filtre par durée et un calculateur de prix ».
@@ -179,7 +208,9 @@ Modes **Site web** et **Code**, dans le groupe « Produire un fichier ». Décri
 - **Modifier** : dites-le dans la même conversation (« Change la palette », « Ajoute une section sur les tarifs »).
 - **Exemples** : ce bouton permet à l'IA de regarder sur Internet comment d'autres ont codé la même chose, si
   l'administrateur a autorisé la recherche web. Seule la demande technique part ; elle s'affiche sous la réponse.
-- **Page à publier** ne garde aucune référence à vos documents internes. **Version de relecture** les montre toutes.
+- **Contrôle** : ce qui manque ou reste à vérifier avant d'ouvrir le site.
+- **Télécharger le site** donne le dossier complet. **Page à publier** tient en un fichier. Aucun des deux ne garde de référence
+  à vos documents internes. **Version de relecture** les montre toutes.
 
 #### Partager le site par un lien
 

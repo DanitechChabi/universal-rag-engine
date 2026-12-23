@@ -22,6 +22,7 @@ dependencies = [
     "pytesseract>=0.3.13",
     "openpyxl>=3.1",
     "python-pptx>=1.0",
+    "pillow>=11",  # photos, icônes et image de partage des sites (ADR-0111)
     "tokenizers>=0.20",
     "anthropic>=2.14.0",
 ]

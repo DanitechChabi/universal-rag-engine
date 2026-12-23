@@ -46,8 +46,15 @@ const CODED: Record<string, [label: string, question: string][]> = {
   ],
 };
 
-export function suggestions(citations: Citation[], task?: string | null, max = 3): Suggestion[] {
-  const coded = task ? CODED[task] : undefined;
+/** Site écrit d'après une description (ADR-0111) : les photos, le style et les textes se retouchent sur l'aperçu. */
+const DESCRIBED: [label: string, question: string][] = [
+  ["Raccourcir les textes", "Raccourcis les textes du site"],
+  ["Ajouter des questions fréquentes", "Ajoute une section de questions fréquentes, d'après ma description"],
+  ["Passer le site en anglais", "Traduis le site en anglais"],
+];
+
+export function suggestions(citations: Citation[], task?: string | null, max = 3, described = false): Suggestion[] {
+  const coded = described ? DESCRIBED : task ? CODED[task] : undefined;
   if (coded) return coded.map(([label, question]) => ({ task: null, label, question, docs: [] }));
   const docs = citedDocuments(citations);
   if (docs.length === 0) return [];

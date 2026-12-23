@@ -788,6 +788,24 @@ CREATE TABLE shared_pages (
 CREATE INDEX shared_pages_user_idx ON shared_pages (user_id, created_at DESC);
 CREATE INDEX shared_pages_open_idx ON shared_pages (org_id) WHERE stopped_at IS NULL;
 
+-- Photos et logo envoyés par une personne pour ses sites (ADR-0111) : redimensionnés, sans leurs métadonnées
+-- (position GPS, appareil). Visibles de leur seul auteur ; elles ne partent qu'avec le site téléchargé ou partagé.
+CREATE TABLE site_images (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    org_id      uuid NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
+    user_id     uuid NOT NULL,
+    ref         text NOT NULL CHECK (ref ~ '^p-[0-9a-f]{12}$'),   -- nom du fichier dans le site : images/<ref>.webp
+    kind        text NOT NULL CHECK (kind IN ('photo', 'logo')),
+    content     bytea NOT NULL CHECK (length(content) BETWEEN 1 AND 3000000),   -- WebP
+    width       integer NOT NULL CHECK (width > 0),
+    height      integer NOT NULL CHECK (height > 0),
+    tint        text NOT NULL,                                    -- couleur moyenne, montrée pendant le chargement
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (org_id, user_id, ref),
+    FOREIGN KEY (org_id, user_id) REFERENCES users(org_id, id) ON DELETE RESTRICT
+);
+
+
 -- Tickets d'entrée (ADR-0082) : connexion en un geste au compte de démonstration que le site vient de créer.
 -- Seul le hachage SHA-256 est gardé ; usage unique ; 30 minutes au plus.
 CREATE TABLE sign_in_tickets (
@@ -1226,7 +1244,8 @@ BEGIN
         'usage_limits', 'jobs', 'audit_log', 'licenses', 'settings', 'backups', 'password_resets',
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
         'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens', 'sign_in_tickets',
-        'api_keys', 'api_usage', 'api_rate', 'api_idempotency', 'shared_pages'
+        'api_keys', 'api_usage', 'api_rate', 'api_idempotency', 'shared_pages',
+        'site_images'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

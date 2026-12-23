@@ -17,8 +17,8 @@ export type ProgressStep = {
   secondes?: number;
 };
 /** Étapes de l'atelier de code (ADR-0100) : montrées même quand le début de la réponse est déjà écrit. */
-type WorkshopStep = "exemples" | "style" | "script" | "modification" | "attente" | "controle" | "correction";
-const WORKSHOP: readonly string[] = ["style", "script", "modification", "attente", "controle", "correction"] satisfies WorkshopStep[];
+type WorkshopStep = "photos" | "redaction" | "page" | "exemples" | "style" | "script" | "modification" | "attente" | "controle" | "correction";
+const WORKSHOP: readonly string[] = ["photos", "redaction", "page", "style", "script", "modification", "attente", "controle", "correction"] satisfies WorkshopStep[];
 
 export type StageInput = {
   progress?: ProgressStep | null;

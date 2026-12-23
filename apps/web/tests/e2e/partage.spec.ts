@@ -160,3 +160,78 @@ test("partage depuis l'aperçu : la palette choisie part avec la page, Échap ne
   expect(await inside.locator("html").innerHTML()).toContain("rgb(10, 107, 79)");
   await seen.close();
 });
+
+// Créer un site (ADR-0111) : la personne décrit son activité, envoie une photo, retouche l'aperçu, complète, publie.
+test("un site sur mesure : décrit, illustré, retouché, complété, partagé et téléchargé", async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 780 });
+  await login(page, "admin");
+  await roomForSites(page);
+  await page.getByRole("button", { name: /Créer un site web/ }).click();
+  const form = page.getByRole("dialog", { name: "Créer un site" });
+  await form.getByRole("button", { name: "Continuer" }).click();
+  await expect(form.getByText("À remplir pour continuer")).toHaveCount(2);
+  await form.getByLabel("Nom").fill("Les Épis d'Akpakpa");
+  await form.getByLabel("Activité").fill("boulangerie et pâtisserie");
+  await form.getByLabel(/^Ce que vous proposez/).fill("Baguette : 150 FCFA\nGâteau : sur commande");
+  await form.getByRole("button", { name: "Continuer" }).click();
+  await form.getByLabel(/^Téléphone/).fill("+229 01 97 00 00 00");
+  await form.getByRole("button", { name: /lundi à samedi/ }).click();
+  await form.getByRole("button", { name: "Continuer" }).click();
+  // Sa photo passe devant celles de la photothèque.
+  await form.getByLabel("Ajouter des photos").setInputFiles("../../core/src/urag_core/phototheque/four-a-bois.webp");
+  await form.getByLabel("Ce que montre la photo").fill("notre four");
+  await form.getByRole("radio", { name: /Élégant/ }).click();
+  await form.getByRole("button", { name: "Créer mon site" }).click();
+
+  // L'aperçu s'ouvre seul : rien d'autre à trouver.
+  const preview = page.getByRole("dialog").filter({ has: page.getByRole("tab", { name: "Résultat" }) });
+  const site = preview.frameLocator("iframe");
+  await expect(site.getByRole("heading", { name: "Le pain du quartier" })).toBeVisible({ timeout: 30_000 });
+  await expect(site.locator('img[data-photo^="p-"]').first()).toBeVisible();
+  expect(await site.locator("img").evaluateAll((all) => all.every((x) => (x as HTMLImageElement).src.startsWith("data:")))).toBe(true);
+  await expect(site.locator("html")).toHaveJSProperty("scrollWidth", await site.locator("html").evaluate((x) => x.clientWidth)); // rien ne dépasse
+
+  // Un texte et une photo touchés changent aussitôt.
+  await preview.getByRole("button", { name: "Retoucher" }).click();
+  await site.getByRole("heading", { name: "Le pain du quartier" }).click();
+  await preview.getByLabel("Texte", { exact: true }).fill("Le pain encore tiède");
+  await preview.getByRole("button", { name: "Appliquer" }).click();
+  await expect(site.getByRole("heading", { name: "Le pain encore tiède" })).toBeVisible();
+  await preview.getByRole("region", { name: "Photos de la page" }).getByRole("button").last().click();
+  const picker = page.getByRole("dialog", { name: "Choisir une photo" });
+  await picker.getByLabel("Chercher une photo").first().fill("café");
+  await picker.getByLabel("Chercher une photo").first().press("Enter");
+  await picker.getByRole("button", { name: /café/i }).first().click();
+  await expect(preview.getByText("2 retouches à enregistrer")).toBeVisible();
+  await preview.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(preview.getByText("2 retouches à enregistrer")).toHaveCount(0);
+  await expect(site.getByRole("heading", { name: "Le pain encore tiède" })).toBeVisible({ timeout: 30_000 });
+
+  // Ce qui manque se remplit dans le contrôle ; la page le reprend mot pour mot.
+  await preview.getByRole("tab", { name: /^Contrôle/ }).click();
+  await preview.getByLabel("Forme juridique").fill("Entreprise individuelle");
+  await preview.getByRole("button", { name: "Compléter le site" }).click();
+  await expect(site.getByRole("heading", { name: "Le pain encore tiède" })).toBeVisible({ timeout: 30_000 });
+  await preview.getByRole("tab", { name: /^Contrôle/ }).click();
+  await expect(preview.getByLabel("Forme juridique")).toHaveCount(0);
+
+  const [file] = await Promise.all([page.waitForEvent("download"), preview.getByRole("link", { name: "Télécharger le site" }).click()]);
+  expect(file.suggestedFilename()).toBe("site-les-epis-d-akpakpa.zip");
+
+  await preview.getByRole("button", { name: "Partager", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Partager par un lien" });
+  await panel.getByRole("button", { name: "Créer le lien" }).click();
+  const seen = await open(browser, await panel.getByLabel("Lien de la page").inputValue());
+  const inside = seen.page.frameLocator("#page");
+  await expect(inside.getByRole("heading", { name: "Le pain encore tiède" })).toBeVisible();
+  expect(await inside.locator("img").first().evaluate((x) => (x as HTMLImageElement).naturalWidth)).toBeGreaterThan(300);
+  await seen.close();
+
+  // Dans la conversation : des mots et une image du site, ni code ni référence.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Voir et retoucher le site/ }).last()).toBeVisible();
+  await expect(page.locator(".messages-inner")).not.toContainText("(image p-");
+  await expect(page.locator(".messages-inner")).not.toContainText("style.css");
+});

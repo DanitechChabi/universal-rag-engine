@@ -13,7 +13,9 @@ import { copyText } from "../markdown";
 import { CodeText } from "./CodeText";
 import { Panel, usePanelClose } from "./Panel";
 import { ShareLink } from "./ShareLink";
-import { IconCheck, IconCopy, IconDownload, IconShare } from "./icons";
+import { SiteForm } from "./SiteForm";
+import { SiteEditor, SiteLook, SiteReview, useSiteEdits, type SiteCheck, type SitePhoto, type SiteView } from "./SiteStudio";
+import { IconCheck, IconCopy, IconDownload, IconEdit, IconShare } from "./icons";
 import { MODE_ICONS, productionFiles, type Production } from "./modes";
 import { Doubts, Examples, OriginLine, Palette, RunFrame, type Picked } from "./Workshop";
 
@@ -45,6 +47,10 @@ export type Preview = {
   origine?: Origin | null;
   a_verifier?: string[];
   a_completer?: string[];
+  // Photos et contrôle avant ouverture ; « site » : la description d'un site sur mesure (ADR-0111).
+  photos?: SitePhoto[];
+  controle?: SiteCheck;
+  site?: SiteView;
   exemples?: Example[];
   defauts?: CodeDefect[];
   blocs?: Block[];
@@ -53,6 +59,7 @@ export type Preview = {
 const p = t.assistant.preview;
 const f = t.assistant.files;
 const w = t.assistant.workshop;
+const st = t.assistant.site;
 
 const columnName = (i: number) => {
   let s = "";
@@ -355,9 +362,15 @@ export function Site({
   peek: (r: number[]) => void;
   onAsk?: Ask;
 }) {
-  const [tab, setTab] = useState<"resultat" | "code">("resultat");
+  const [tab, setTab] = useState<Tab>("resultat");
   const [unsure, setUnsure] = useState<string | null>(null);
   const files = data.fichiers ?? [];
+  const texts = data.site?.textes ?? [];
+  const photos = data.photos ?? [];
+  const editing = useSiteEdits(messageId, texts);
+  const editable = !!onAsk && (texts.length > 0 || photos.length > 0);
+  const sourced = !data.site || data.sources.length > 0;
+  const subject = [data.site?.description.activity, data.site?.description.offers].filter(Boolean).join(" ") || data.titre;
   function pick(x: Picked | null) {
     peek(x?.sources ?? []);
     setUnsure(x?.unsure ? x.text : null);
@@ -365,13 +378,49 @@ export function Site({
   return (
     <div className="pv-code">
       <div className="pv-head-row">
-        <Tabs tab={tab} onPick={setTab} />
-        {data.origine && <OriginLine origin={data.origine} />}
+        <Tabs tab={tab} onPick={setTab} check={data.controle} />
+        {sourced && data.origine && <OriginLine origin={data.origine} />}
       </div>
-      {tab === "resultat" ? (
-        <RunFrame conversationId={conversationId} messageId={messageId} files={files} changes={changes} site onPick={pick} onAsk={onAsk} />
-      ) : (
-        <CodeFiles files={files} changes={changes} />
+      {tab === "resultat" && (
+        <RunFrame
+          conversationId={conversationId}
+          messageId={messageId}
+          files={files}
+          changes={changes}
+          site
+          sourced={sourced}
+          retouch={
+            editable
+              ? {
+                  active: editing.active,
+                  texts,
+                  trial: editing.trial,
+                  hint: texts.length ? st.retouchHint : st.retouchPhotos,
+                  onToggle: editing.setActive,
+                  onTouch: editing.touch,
+                }
+              : undefined
+          }
+          onPick={pick}
+          onAsk={onAsk}
+        />
+      )}
+      {tab === "resultat" && onAsk && <SiteEditor editing={editing} photos={photos} subject={subject} onAsk={onAsk} />}
+      {tab === "code" && <CodeFiles files={files} changes={changes} />}
+      {tab === "controle" && data.controle && (
+        <SiteReview
+          check={data.controle}
+          photos={photos.length}
+          onAsk={onAsk}
+          onRetouch={
+            editable
+              ? () => {
+                  setTab("resultat");
+                  editing.setActive(true);
+                }
+              : undefined
+          }
+        />
       )}
       {unsure && (
         <div className="pv-peek" role="region" aria-label={w.unsure}>
@@ -384,20 +433,28 @@ export function Site({
           <p>{w.unsureText(unsure)}</p>
         </div>
       )}
-      <Doubts doubts={data.a_verifier ?? []} blanks={data.a_completer ?? []} onAsk={onAsk} />
-      <Palette files={files} changes={changes} onChange={onChange} />
+      {tab === "resultat" && !data.controle && <Doubts doubts={data.a_verifier ?? []} blanks={data.a_completer ?? []} onAsk={onAsk} />}
+      {tab !== "controle" && (data.site ? onAsk && <SiteLook site={data.site} editing={editing} /> : <Palette files={files} changes={changes} onChange={onChange} />)}
       {data.exemples && <Examples items={data.exemples} />}
     </div>
   );
 }
 
-function Tabs({ tab, onPick }: { tab: "resultat" | "code"; onPick: (tab: "resultat" | "code") => void }) {
+type Tab = "resultat" | "code" | "controle";
+
+function Tabs<T extends Tab>({ tab, onPick, check }: { tab: T; onPick: (tab: T) => void; check?: SiteCheck }) {
   return (
     <div className="pv-switch" role="tablist" aria-label={p.codeView}>
-      <button type="button" role="tab" aria-selected={tab === "resultat"} onClick={() => onPick("resultat")}>
+      <button type="button" role="tab" aria-selected={tab === "resultat"} onClick={() => onPick("resultat" as T)}>
         {p.result}
       </button>
-      <button type="button" role="tab" aria-selected={tab === "code"} onClick={() => onPick("code")}>
+      {check && (
+        <button type="button" role="tab" aria-selected={tab === "controle"} onClick={() => onPick("controle" as T)} title={st.checkTitle}>
+          {st.check}
+          {check.a_faire > 0 && <span className="pv-count" aria-label={st.checkCount(check.a_faire)}>{check.a_faire}</span>}
+        </button>
+      )}
+      <button type="button" role="tab" aria-selected={tab === "code"} onClick={() => onPick("code" as T)}>
         {p.code}
       </button>
     </div>
@@ -510,6 +567,7 @@ export function ProductionPreview({
   const [peeked, setPeeked] = useState<number[] | null>(null);
   const [changes, setChanges] = useState<Changes>({});
   const [sharing, setSharing] = useState(false);
+  const [describing, setDescribing] = useState(false);
   const query = useQuery({
     queryKey: ["apercu", conversationId, messageId, vue ?? ""],
     queryFn: () => api<Preview>(`/conversations/${conversationId}/messages/${messageId}/apercu${vue ? `?vue=${vue}` : ""}`),
@@ -536,7 +594,7 @@ export function ProductionPreview({
       className="preview-panel"
       icon={<span className="panel-kind">{MODE_ICONS[livrable]}</span>}
       title={data?.titre ?? t.assistant.modes[livrable].label}
-      subtitle={p.subtitle}
+      subtitle={data?.site && !data.sources.length ? st.notOnline : p.subtitle}
       closing={closing}
       onRequestClose={() => requestClose(true)}
       foot={
@@ -546,15 +604,20 @@ export function ProductionPreview({
               <IconShare /> {t.partage.button}
             </button>
           )}
-          {productionFiles(livrable, !!data?.codee).map((format, i) => (
+          {data?.site && askAndClose && (
+            <button type="button" className="btn small btn-ghost" onClick={() => setDescribing(true)}>
+              <IconEdit /> {st.openForm}
+            </button>
+          )}
+          {productionFiles(livrable, !!data?.codee, !!data?.site).map(({ format, label }, i) => (
             <a
               key={format}
               className={`btn small ${i === 0 ? "btn-primary" : "btn-ghost"}`}
               href={`${API}/conversations/${conversationId}/messages/${messageId}/fichier?format=${format}${colors ? `&couleurs=${encodeURIComponent(colors)}` : ""}`}
               download
-              title={f.hints[format]}
+              title={f.hints[label]}
             >
-              <IconDownload /> {f.labels[format]}
+              <IconDownload /> {f.labels[label]}
             </a>
           ))}
         </div>
@@ -600,7 +663,7 @@ export function ProductionPreview({
           )}
           {data.vue === "document" && <Document data={data} peek={setPeeked} />}
           {peeked && <SourcePeek ranks={peeked} sources={data.sources} onClose={() => setPeeked(null)} />}
-          <details className="pv-trace">
+          {!(data.site && !data.sources.length) && <details className="pv-trace">
             <summary>{p.trace}</summary>
             <dl>
               {data.tracabilite.map(([k, v]) => (
@@ -610,8 +673,11 @@ export function ProductionPreview({
                 </div>
               ))}
             </dl>
-          </details>
+          </details>}
         </div>
+      )}
+      {describing && data?.site && askAndClose && (
+        <SiteForm initial={data.site.description} onSend={askAndClose} onClose={() => setDescribing(false)} />
       )}
       {sharing && <ShareLink conversationId={conversationId} messageId={messageId} colors={colors} onClose={() => setSharing(false)} />}
     </Panel>

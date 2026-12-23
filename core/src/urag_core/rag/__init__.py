@@ -54,9 +54,12 @@ from ..productions import (
 )
 from ..retrieval import Passage, Retriever, SearchBusy, SearchFilters, lexical_query
 from ..retrieval.periodes import periods_in, sub_queries
+from ..site_brief import read as read_brief
+from ..site_redaction import adjustments
 from ..storage import Database
 from ..usage import external_allowed, record_usage
 from ..versions import Comparison, compare, important, version_counts
+from .tailored import tailored
 from .workshop import LastCode, Workshop, asks_about, keeps_layout, last_code, wants_change
 
 logger = logging.getLogger("urag.rag")
@@ -163,6 +166,14 @@ _STOP_WORDS = set(
     ]
 )
 _TERM = re.compile(r"[a-zàâäéèêëîïôöùûüç0-9]{4,}")
+
+
+def _conversation_title(question: str) -> str:
+    """Début de la question ; pour le formulaire d'un site, le nom du site."""
+    brief = read_brief(question)
+    if brief and (name := brief.name or brief.activity):
+        return f"{'Website' if brief.lang == 'en' else 'Site'} : {name}"[:80]
+    return question[:80]
 
 
 def shares_words(message: str, passage: Passage) -> bool:
@@ -1488,7 +1499,12 @@ class RagOrchestrator:
         created = conn.execute(
             text("""INSERT INTO conversations (org_id, user_id, title, agent_id)
                     VALUES (:o, :u, :t, :a) RETURNING id"""),
-            {"o": org_id, "u": user_id, "t": question[:80], "a": self._agent.id if self._agent else None},
+            {
+                "o": org_id,
+                "u": user_id,
+                "t": _conversation_title(question),
+                "a": self._agent.id if self._agent else None,
+            },
         ).scalar_one()
         if self._pending is not None:
             self._pending["conversation"] = created
@@ -1835,8 +1851,9 @@ class RagOrchestrator:
             # Le code ou le site qui vient d'être écrit se modifie en le disant (ADR-0100).
             last = self._last_code(org_id, user_id, conversation_id)
             other = production_request(question)
-            if last is not None and (other is None or other in CODE_TASKS):
-                if wants_change(question, last) or (last.latest and rework_request(question)):
+            # Une nouvelle description de site commence un nouveau site.
+            if last is not None and (other is None or other in CODE_TASKS) and read_brief(question) is None:
+                if wants_change(question, last) or adjustments(question) or (last.latest and rework_request(question)):
                     yield from self._workshop(
                         org_id,
                         user_id,
@@ -1856,7 +1873,9 @@ class RagOrchestrator:
         if task is None and not (conversation_id is not None and rework_request(question)):
             # « Fais-moi un Excel des fournisseurs » : la production est reconnue sans choisir de mode.
             task = production_request(question)
-        if task == "code" or (task == "site" and not keeps_layout(self, org_id, user_id, model_id)):
+        if task == "code" or (
+            task == "site" and (tailored(question) or not keeps_layout(self, org_id, user_id, model_id))
+        ):
             yield from self._workshop(
                 org_id, user_id, question, task, conversation_id, filters, model_id, examples, general, None
             )

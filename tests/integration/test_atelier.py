@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from urag_api.cli import bootstrap
 from urag_api.main import create_app
+from urag_core import site_redaction
 from urag_core.ai import ChatResult, ModelRouter, ModelSpec, ProviderError
 from urag_core.citations import INSUFFICIENT
 from urag_core.embeddings import HashingEncoder
@@ -80,6 +81,7 @@ class Atelier:
         for key, start in (
             ("requetes", workshop.QUERIES_SYSTEM), ("page", workshop.SITE_SYSTEM), ("style", workshop.STYLE_SYSTEM),
             ("script", workshop.SCRIPT_SYSTEM), ("change", workshop.EDIT_SYSTEM), ("code", workshop.CODE_SYSTEM),
+            ("contenu", site_redaction.CONTENT_SYSTEM), ("retouche", site_redaction.CHANGE_SYSTEM),
         ):  # fmt: skip
             if system.startswith(start[:120]):
                 return key
@@ -317,8 +319,8 @@ def test_site_code_dont_chaque_information_est_verifiee(env):
     relecture = _get(env, data["meta"], "fichier", format="html-relecture").text
     assert "contrat-alpha" in relecture and 'data-origine="a-verifier"' in relecture and "noindex" in relecture
     z = zipfile.ZipFile(io.BytesIO(_get(env, data["meta"], "fichier", format="zip").content))
-    assert sorted(z.namelist()) == ["LISEZMOI.md", "SOURCES.md", "index.html", "script.js", "style.css"]
-    assert "data-source" not in z.read("index.html").decode()
+    assert {"site/index.html", "site/script.js", "site/style.css", "site/partage.jpg"} <= set(z.namelist())
+    assert "data-source" not in z.read("site/index.html").decode()
     assert "docs.python.org" in z.read("SOURCES.md").decode()
 
 

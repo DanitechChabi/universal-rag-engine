@@ -81,6 +81,19 @@ export const HELP: HelpEntry[] = [
     keywords: ["excel", "classeur", "tableur", "powerpoint", "presentation", "diaporama", "diapositive", "site", "page web", "code", "script", "programme", "rediger", "lettre", "note", "compte rendu", "word", "fichier", "produire", "generer", "telecharger", "apercu", "voir", "visualiser", "ouvrir", "resultat", "executer", "artefact", "html", "javascript"],
   },
   {
+    id: "creer-un-site",
+    title: "Créer le site de votre activité, avec des images",
+    steps: [
+      "À l'accueil, touchez « Créer un site web ». Le nom et l'activité suffisent ; ajoutez vos prestations et leurs prix si vous voulez les afficher.",
+      "Ajoutez vos photos : elles passent en premier. Ragoria complète avec sa photothèque, libre de droits. Choisissez un style et une couleur, ou laissez Ragoria choisir.",
+      "Le site s'affiche dès qu'il est prêt. Rien n'est en ligne tant que vous ne l'avez pas partagé ou publié.",
+      "« Retoucher » : touchez un texte ou une photo de la page pour le changer, puis « Enregistrer ». L'IA n'est pas rappelée.",
+      "Onglet « Contrôle » : ce qui manque avant d'ouvrir le site se remplit sur place. Ragoria n'invente aucun prix ni aucune promesse.",
+      "« Partager » donne un lien pour le montrer tout de suite. « Télécharger le site » donne le dossier à poser chez un hébergeur ; LISEZMOI.md explique comment.",
+    ],
+    keywords: ["site", "site web", "site internet", "vitrine", "creer un site", "image", "images", "photo", "photos", "logo", "boutique", "commerce", "activite", "entreprise", "association", "ecole", "mentions legales", "hebergeur", "publier", "mettre en ligne", "retoucher", "style", "couleur", "horaires", "contact"],
+  },
+  {
     id: "site-et-code",
     title: "Créer un site web ou un programme à partir de vos documents",
     steps: [
@@ -88,7 +101,7 @@ export const HELP: HelpEntry[] = [
       "« Voir le résultat » ouvre la page. « Origine des informations » entoure chaque élément : trait plein, il vient de vos documents ; pointillé, il reste à vérifier. Touchez-le pour lire l'extrait.",
       "« À compléter » : écrivez le téléphone ou l'adresse que vos documents ne donnent pas. La page les reprend mot pour mot, sans passer par l'IA.",
       "« Palette du code » : chaque couleur est montrée avec sa valeur rgb. Changez-la, le résultat suit aussitôt et le fichier téléchargé la garde.",
-      "Pour modifier, dites-le dans la même conversation : « Change la palette », « Ajoute un tableau des tarifs ». Une erreur pendant l'exécution se corrige avec le bouton « Corriger ».",
+      "Onglet « Contrôle » : ce qui manque ou reste à vérifier avant d'ouvrir le site. Pour modifier, dites-le dans la même conversation : « Change la palette », « Ajoute un tableau des tarifs ». Une erreur pendant l'exécution se corrige avec le bouton « Corriger ».",
       "« Page à publier » ne contient aucune référence à vos documents internes ; « Version de relecture » les montre toutes.",
       "Bouton « Exemples » : avant d'écrire, l'IA cherche sur Internet comment d'autres ont codé la même chose. Seule la demande technique part, jamais vos documents.",
     ],

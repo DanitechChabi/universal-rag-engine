@@ -148,9 +148,32 @@ class DemoAdapter:
 
 
 def demo_site(system: str, content: str) -> str | None:
-    """Étapes de l'atelier : une page qui reprend la première phrase du premier extrait."""
+    """Étapes de l'atelier : une page qui reprend la première phrase du premier extrait, ou le contenu d'un site
+    décrit par la personne (ADR-0111), avec les photos proposées."""
+    from urag_core import site_redaction
     from urag_core.rag import workshop
 
+    if system.startswith(site_redaction.CONTENT_SYSTEM[:120]):
+        name = (re.search(r"- Nom : (.+)", content) or ["", "Notre maison"])[1]
+        photos = [m for m in re.findall(r"^- ([\w-]+) : ", content.split("PHOTOS :", 1)[-1], re.M)]
+        hero, first, second = (p for p in [x for x in photos if not x.startswith("p-")][:3])
+        return json.dumps(
+            {
+                "titre": f"{name}, boulangerie de quartier",
+                "description": "Des pains et des gâteaux préparés sur place.",
+                "accroche": {"titre": "Le pain du quartier", "chapeau": "Des pains et des gâteaux préparés sur place.",
+                             "photo": hero, "bouton": "Commander"},
+                "sections": [
+                    {"type": "cartes", "menu": "Nos produits", "titre": "Ce que nous préparons", "elements": [
+                        {"titre": "Les pains", "texte": "Ils sortent du four devant vous.", "photo": first},
+                        {"titre": "Les gâteaux", "texte": "Vous choisissez le décor au comptoir.", "photo": second}]},
+                    {"type": "tarifs", "menu": "Prix", "titre": "Nos prix",
+                     "elements": [{"titre": "Baguette", "prix": "150 FCFA"}]},
+                ],
+                "contact": {"titre": "Venir nous voir"},
+            },
+            ensure_ascii=False,
+        )  # fmt: skip
     if system.startswith(workshop.SITE_SYSTEM[:120]):
         block = re.search(r"<<<EXTRAIT\n(.*?)\nEXTRAIT>>>", content, flags=re.S)
         said = re.split(r"(?<=[.!?])\s", " ".join((block.group(1) if block else "Aucun document.").split()))

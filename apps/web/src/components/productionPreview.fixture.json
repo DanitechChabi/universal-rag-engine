@@ -455,6 +455,160 @@
    "libres": 0,
    "a_completer": 1
   },
-  "exemples": []
+  "exemples": [],
+  "controle": {
+   "points": [
+    {
+     "id": "a_completer",
+     "groupe": "Contenu",
+     "titre": "1 information manque sur la page",
+     "etat": "a_faire",
+     "detail": "Ragoria ne les a pas trouvées et ne les a pas inventées.",
+     "action": "completer",
+     "elements": [
+      "téléphone"
+     ],
+     "demande": null
+    },
+    {
+     "id": "a_verifier",
+     "groupe": "Contenu",
+     "titre": "1 phrase à vérifier",
+     "etat": "a_voir",
+     "detail": "Un chiffre ou une promesse que ni votre description ni vos documents ne donnent.",
+     "action": "verifier",
+     "elements": [
+      "Réponse en deux jours."
+     ],
+     "demande": null
+    },
+    {
+     "id": "formules",
+     "groupe": "Contenu",
+     "titre": "Aucune formule toute faite dans les textes",
+     "etat": "bon",
+     "detail": "",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "telephone",
+     "groupe": "Contact",
+     "titre": "Aucun numéro à appeler",
+     "etat": "a_voir",
+     "detail": "Sur téléphone, c'est le premier geste des visiteurs.",
+     "action": "demander",
+     "elements": [],
+     "demande": "Ajoute mon numéro de téléphone au site : "
+    },
+    {
+     "id": "courriel",
+     "groupe": "Contact",
+     "titre": "Aucune adresse de courriel",
+     "etat": "a_voir",
+     "detail": "Avec elle, le site reçoit aussi un formulaire de message.",
+     "action": "demander",
+     "elements": [],
+     "demande": "Ajoute mon adresse de courriel au site : "
+    },
+    {
+     "id": "photos",
+     "groupe": "Images",
+     "titre": "Aucune photo",
+     "etat": "a_voir",
+     "detail": "Une page avec des images se lit plus volontiers.",
+     "action": "photos",
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "titre",
+     "groupe": "Moteurs de recherche",
+     "titre": "Titre de la page à ajuster",
+     "etat": "a_voir",
+     "detail": "« Achats » (6 caractères) : entre 15 et 70, il s'affiche en entier.",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "description",
+     "groupe": "Moteurs de recherche",
+     "titre": "Résumé pour les résultats de recherche à ajuster",
+     "etat": "a_voir",
+     "detail": "Il manque : le moteur choisira une phrase au hasard.",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "plan",
+     "groupe": "Moteurs de recherche",
+     "titre": "Titres mal ordonnés",
+     "etat": "a_voir",
+     "detail": "La page n'a pas de grand titre : il en faut un.",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "adresse_site",
+     "groupe": "Moteurs de recherche",
+     "titre": "Adresse du site à indiquer",
+     "etat": "a_faire",
+     "detail": "Elle complète le plan du site et l'image qui s'affiche quand le lien est envoyé.",
+     "action": "completer",
+     "elements": [
+      "adresse du site"
+     ],
+     "demande": null
+    },
+    {
+     "id": "langue",
+     "groupe": "Lecture et accessibilité",
+     "titre": "Langue de la page non annoncée",
+     "etat": "a_faire",
+     "detail": "",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "liens",
+     "groupe": "Technique",
+     "titre": "Tous les liens mènent quelque part",
+     "etat": "bon",
+     "detail": "",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "autonome",
+     "groupe": "Technique",
+     "titre": "Rien n'est chargé depuis un autre site",
+     "etat": "bon",
+     "detail": "Pas de cookie, donc pas de bandeau à accepter.",
+     "action": null,
+     "elements": [],
+     "demande": null
+    },
+    {
+     "id": "poids",
+     "groupe": "Technique",
+     "titre": "Page légère",
+     "etat": "bon",
+     "detail": "0 ko pour le premier écran, 0 ko en tout.",
+     "action": null,
+     "elements": [],
+     "demande": null
+    }
+   ],
+   "bons": 4,
+   "a_voir": 7,
+   "a_faire": 3
+  },
+  "photos": []
  }
 }
