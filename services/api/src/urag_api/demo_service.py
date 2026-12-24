@@ -27,9 +27,10 @@ from sqlalchemy import create_engine, text
 from urag_core import library
 from urag_core.security import PasswordHasher
 
-GROUPE = "Démonstration"
+from .deps import DEMO_GROUP as GROUPE
+from .deps import DEMO_MARK as CLOSED
+
 MIN_PASSWORD = 24
-CLOSED = "demo_acces_fermes"
 UPLOADS = {"enabled": True, "max_documents": 2, "max_size_mb": 10}
 
 

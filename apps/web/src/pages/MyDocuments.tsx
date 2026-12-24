@@ -134,12 +134,12 @@ export function MyDocuments() {
 
   // Raccourci « Scanner un document » de l'application installée (ADR-0048).
   useEffect(() => {
-    if (params.get("scanner") && d?.enabled && !desktopOnly) {
+    if (params.get("scanner") && d?.enabled) {
       scanner();
       params.delete("scanner");
       setParams(params, { replace: true });
     }
-  }, [params, d?.enabled, desktopOnly, setParams]);
+  }, [params, d?.enabled, setParams]);
 
   /** Dépose un fichier ; vrai si accepté. */
   async function upload(file: File): Promise<boolean> {
@@ -278,12 +278,10 @@ export function MyDocuments() {
                       onChange={(e) => void sendFiles(Array.from(e.currentTarget.files ?? []))}
                     />
                     <div className="upload-actions">
-                      {!desktopOnly && (
-                        <button className="btn btn-primary" type="button" disabled={sending || scanning !== null} onClick={scanner}>
-                          <IconCamera /> {m.scan}
-                        </button>
-                      )}
-                      <button className={`btn ${desktopOnly ? "btn-primary" : ""}`} type="button" disabled={sending} onClick={() => input.current?.click()}>
+                      <button className="btn btn-primary" type="button" disabled={sending || scanning !== null} onClick={scanner}>
+                        <IconCamera /> {m.scan}
+                      </button>
+                      <button className="btn" type="button" disabled={sending} onClick={() => input.current?.click()}>
                         <IconUpload /> {sending ? (progress ?? m.sending) : m.choose}
                       </button>
                     </div>

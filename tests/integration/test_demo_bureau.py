@@ -9,6 +9,7 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 from urag_api.cli import bootstrap
+from urag_api.demo_service import ensure_demo_service
 from urag_api.main import create_app
 from urag_core.ai import ModelRouter, ModelSpec
 from urag_core.embeddings import HashingEncoder
@@ -41,13 +42,15 @@ def env(database, tmp_path_factory):
         )
         assert r.status_code == 201, r.text
         headers[name] = login(client, f"{name}.{slug}", PASSWORD)
+    ids = {u["login"].split(".")[0]: u["id"] for u in client.get("/api/v1/users", headers=admin).json()["items"]}
     space = client.post("/api/v1/spaces", headers=admin, json={"name": "Public"}).json()["id"]
     source = client.post(
         "/api/v1/sources",
         headers=admin,
         json={"kind": "local_files", "name": "Corpus", "space_id": space, "config": {"roots": [str(corpus)]}},
     ).json()["id"]
-    return {"state": state, "client": client, "h": headers, "source": source, "space": space, "corpus": corpus}
+    return {"state": state, "client": client, "h": headers, "source": source, "space": space, "corpus": corpus,
+            "ids": ids, "slug": slug, "url": database["admin_url"]}  # fmt: skip
 
 
 def _actions(env):
@@ -87,3 +90,31 @@ def test_demo_reserve_a_l_administrateur(env):
         assert r.status_code == 202, r.text
     finally:
         state.settings.demo = False
+
+
+def test_visiteurs_reconnus_sans_le_reglage(env):
+    """Constaté en ligne le 24 décembre 2026 : ``URAG_DEMO`` n'était pas posé chez l'hébergeur, et les comptes ouverts
+    par le site ne voyaient ni les fonctions grisées ni la visite de l'administration (ADR-0115)."""
+    c, h = env["client"], env["h"]
+    env["state"].settings.demo = False
+
+    def demo(who: str) -> bool:
+        return c.get("/api/v1/auth/me", headers=h[who]).json()["demo"]
+
+    # Un groupe du même nom dans une organisation ordinaire ne change rien.
+    groupe = c.post("/api/v1/groups", headers=h["admin"], json={"name": "Démonstration"}).json()["id"]
+    membres = [env["ids"]["visiteur"], env["ids"]["doc"]]
+    assert c.put(f"/api/v1/groups/{groupe}/members", headers=h["admin"], json=membres).status_code == 204
+    assert not demo("visiteur")
+
+    ensure_demo_service(env["url"], env["slug"], f"site.{env['slug']}", None)  # le serveur accueille des visiteurs
+    assert demo("visiteur")
+    r = c.post("/api/v1/renaming/batches", headers=h["visiteur"], json={"document_ids": []})
+    assert (r.status_code, r.json()["code"]) == (403, "demo.desktop_only")
+    # Les autres comptes de la même installation gardent toutes leurs fonctions.
+    assert not demo("doc") and not demo("admin")
+    r = c.post(f"/api/v1/sources/{env['source']}/sync", headers=h["doc"], json={"mode": "full"})
+    assert r.status_code == 202, r.text
+    # Sorti du groupe, le compte redevient un compte ordinaire.
+    assert c.put(f"/api/v1/groups/{groupe}/members", headers=h["admin"], json=[]).status_code == 204
+    assert not demo("visiteur")

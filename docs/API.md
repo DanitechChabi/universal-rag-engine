@@ -462,3 +462,7 @@ activation, test, synchronisation, identifiants, manuscrit, import des correspon
 (règles, réglage par source, propositions, décisions, retour arrière), la sauvegarde et l'import de
 licence répondent `403 demo.desktop_only` « Disponible dans l'application de bureau » à tout compte
 qui n'est pas administrateur de l'organisation. La consultation reste possible.
+
+Sans ce réglage, les comptes ouverts par le site (groupe « Démonstration » d'une organisation préparée par le compte de
+service, ADR-0077) reçoivent les mêmes réponses, et `GET /auth/me` leur renvoie `demo: true`. Les autres comptes de la même
+installation ne changent pas.

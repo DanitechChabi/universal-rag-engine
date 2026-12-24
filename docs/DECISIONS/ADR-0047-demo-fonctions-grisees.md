@@ -33,3 +33,14 @@ indexation de dossiers, renommage de fichiers, sauvegardes, licence.
 - Le refus est appliqué par l'API : masquer l'interface ne suffirait pas (fermé par défaut).
 - Le compte de service `site-demo` (administrateur) n'est pas concerné ; il ne sert qu'à créer les
   comptes des visiteurs.
+
+## Complément du 24 décembre 2026 : visiteurs reconnus sans réglage
+
+Sur la démonstration en ligne, `URAG_DEMO` n'était pas posé chez l'hébergeur. Les visiteurs ne voyaient donc ni les fonctions
+grisées, ni l'entrée « Visiter l'administration » (ADR-0115). Le parcours automatique simulait ce réglage et ne pouvait pas le voir.
+
+- Un compte sans rôle de gestion, membre du groupe « Démonstration » d'une organisation que le compte de service a préparée
+  (ADR-0077), est reconnu comme visiteur par l'API, avec ou sans `URAG_DEMO`.
+- Les autres comptes du même serveur gardent toutes leurs fonctions : `URAG_DEMO=true` les aurait grisées aussi.
+- Un groupe du même nom dans une organisation ordinaire ne change rien.
+- « Scanner un document » reste ouvert aux visiteurs : il n'a jamais fait partie des fonctions réservées ci-dessus.

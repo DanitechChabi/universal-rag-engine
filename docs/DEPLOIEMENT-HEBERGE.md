@@ -64,8 +64,9 @@ Pour que le formulaire « Essayer Ragoria » du site ouvre des comptes sur ce se
 
 1. Ouvrir https://ragoria.vercel.app/api/demo-cle : la page affiche une ligne
    `URAG_DEMO_SITE_KEY=…`. Cette clé est publique : elle ne sert qu'à vérifier les signatures du site.
-2. Altare → l'application → variables : ajouter `URAG_DEMO_SITE_KEY` avec cette valeur (et
-   `URAG_DEMO=true`). Redéployer.
+2. Altare → l'application → variables : ajouter `URAG_DEMO_SITE_KEY` avec cette valeur.
+   Redéployer. Les comptes ouverts par le site sont reconnus d'eux-mêmes ; `URAG_DEMO=true` n'est utile que
+   pour griser aussi les fonctions des autres comptes non administrateurs du serveur.
 
 Au démarrage, la console d'Altare affiche « Démonstration publique : compte « site-demo » prêt ». Le
 compte est remis en état à chaque démarrage. Rien à régler dans Vercel.

@@ -45,6 +45,18 @@
 - Le champ « Collez l'adresse » n'y reconnaît pas de GED : il faudrait interroger le serveur, ce que la visite s'interdit.
 - La cause du refus réseau vu une fois sur la démonstration n'est pas établie : il ne s'est pas reproduit.
 
+## Vérification en ligne (24 décembre 2026)
+
+- Serveur de démonstration injoignable de 7 h 29 à 8 h 27 (UTC), pendant la prise de la nouvelle image. Il est revenu après une
+  intervention dans la console de l'hébergeur. Cause non établie. Comptes et documents intacts.
+- Visite ouverte par son adresse directe, sur un écran de téléphone : 8 étapes, aucun débordement, aucune requête vers l'API,
+  geste « Sauvegarder maintenant » retenu.
+- Avec un compte de visiteur : question posée et réponse citée ; `/users`, `/admin/dashboard`, `/admin/audit`, `/sources`,
+  `/groups` et `/admin/api-keys` répondent 403.
+- **Anomalie** : l'entrée « Visiter l'administration » manquait dans le menu, faute du réglage `URAG_DEMO` chez l'hébergeur.
+  Corrigée dans le code (complément de l'ADR-0047), avec un test sur le cas réel. Pas encore en ligne : la mise à jour redémarre le
+  serveur, elle attend la fin d'un essai en cours.
+
 ## Suite
 
 - Proposer la visite depuis le site, sans compte, si le porteur du projet le souhaite.

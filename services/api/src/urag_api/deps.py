@@ -90,10 +90,37 @@ def require(*roles: str):
     return checker
 
 
+DEMO_GROUP = "Démonstration"
+DEMO_MARK = "demo_acces_fermes"  # écrit par demo_service : cette organisation accueille des visiteurs
+
+
+def demo_visitor(user: CurrentUser, state: AppState) -> bool:
+    """Visiteur d'une démonstration publique (ADR-0047). ``URAG_DEMO=true`` vaut pour tous les comptes sauf
+    l'administrateur. Sans ce réglage, facile à oublier chez l'hébergeur, les comptes ouverts par le site sont
+    reconnus à leur groupe ; les autres comptes de la même installation gardent toutes leurs fonctions."""
+    if user.has("org_admin"):
+        return False
+    if state.settings.demo:
+        return True
+    if user.has("doc_admin", "auditor"):
+        return False
+    from sqlalchemy import text
+
+    with state.db.org(user.org_id) as conn:
+        return bool(
+            conn.execute(
+                text("""SELECT EXISTS (SELECT 1 FROM settings WHERE org_id = :o AND key = :k)
+                           AND EXISTS (SELECT 1 FROM group_members m JOIN groups g ON g.id = m.group_id
+                                       WHERE m.user_id = :u AND g.org_id = :o AND g.name = :g)"""),
+                {"o": user.org_id, "k": DEMO_MARK, "u": user.user_id, "g": DEMO_GROUP},
+            ).scalar_one()
+        )
+
+
 def desktop_only(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_state)) -> None:
-    """Démonstration publique (ADR-0047) : fonctions lourdes ou propres à une vraie installation,
-    réservées à l'administrateur de l'organisation de démonstration."""
-    if state.settings.demo and not user.has("org_admin"):
+    """Démonstration publique (ADR-0047) : fonctions lourdes ou propres à une vraie installation, fermées aux
+    visiteurs."""
+    if demo_visitor(user, state):
         raise problem(403, "demo.desktop_only", "Disponible dans l'application de bureau")
 
 

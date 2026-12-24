@@ -22,6 +22,7 @@ from ..deps import (
     CurrentUser,
     bearer_scheme,
     current_user,
+    demo_visitor,
     get_state,
     problem,
 )
@@ -461,7 +462,7 @@ def me(user: CurrentUser = Depends(current_user), state: AppState = Depends(get_
         "roles": sorted(user.roles),
         "ai_mode": mode or "local_only",
         "web_search": web_search,
-        "demo": state.settings.demo,  # démonstration publique : fonctions grisées (ADR-0047)
+        "demo": state.settings.demo or demo_visitor(user, state),  # fonctions grisées (ADR-0047)
     }
 
 
