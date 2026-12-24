@@ -257,10 +257,10 @@ function EditKey({ item, onDone }: { item: Key; onDone: (message?: string) => vo
       {notice.view && <div className="span-all">{notice.view}</div>}
       <label className="field">
         <span>{k.name}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
       </label>
       <p className="field small muted">{k.editAccount(item.account.name)}</p>
-      <fieldset className="field span-all">
+      <fieldset className="fieldset span-all">
         <legend>{k.spaces}</legend>
         <span className="small muted">{k.spacesHint}</span>
         <div className="check-grid">
@@ -272,7 +272,7 @@ function EditKey({ item, onDone }: { item: Key; onDone: (message?: string) => vo
           ))}
         </div>
       </fieldset>
-      <fieldset className="field span-all">
+      <fieldset className="fieldset span-all">
         <legend>{k.permissions}</legend>
         <div className="check-grid">
           {SCOPES.map((s) => (
@@ -360,11 +360,11 @@ function NewKey({ onCreated }: { onCreated: (c: Created) => void }) {
       {notice.view && <div className="span-all">{notice.view}</div>}
       <label className="field">
         <span>{k.name}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={k.namePlaceholder} required />
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={k.namePlaceholder} required />
       </label>
       <label className="field">
         <span>{k.account}</span>
-        <select value={account} onChange={(e) => setAccount(e.target.value)}>
+        <select className="input" value={account} onChange={(e) => setAccount(e.target.value)}>
           <option value="">{k.accountMe}</option>
           {candidates.map((u) => (
             <option key={u.id} value={u.id}>
@@ -374,7 +374,7 @@ function NewKey({ onCreated }: { onCreated: (c: Created) => void }) {
         </select>
         <span className="small muted">{k.accountHint}</span>
       </label>
-      <fieldset className="field span-all">
+      <fieldset className="fieldset span-all">
         <legend>{k.spaces}</legend>
         <span className="small muted">{k.spacesHint}</span>
         <div className="check-grid">
@@ -386,14 +386,13 @@ function NewKey({ onCreated }: { onCreated: (c: Created) => void }) {
           ))}
         </div>
       </fieldset>
-      <fieldset className="field span-all">
+      <fieldset className="fieldset span-all">
         <legend>{k.permissions}</legend>
         <div className="check-grid">
           {SCOPES.map((s) => (
             <label key={s} className="check-block">
-              <span className="check">
-                <input type="checkbox" checked={scopes.includes(s)} onChange={(e) => setScopes(toggle(scopes, s, e.target.checked))} /> {k.scopes[s]}
-              </span>
+              <input type="checkbox" checked={scopes.includes(s)} onChange={(e) => setScopes(toggle(scopes, s, e.target.checked))} />
+              <span>{k.scopes[s]}</span>
               <span className="small muted">{k.scopeHints[s]}</span>
             </label>
           ))}
@@ -401,7 +400,7 @@ function NewKey({ onCreated }: { onCreated: (c: Created) => void }) {
       </fieldset>
       <label className="field">
         <span>{k.expires}</span>
-        <select value={expires} onChange={(e) => setExpires(e.target.value)}>
+        <select className="input" value={expires} onChange={(e) => setExpires(e.target.value)}>
           <option value="">{k.never}</option>
           <option value="30">{k.days(30)}</option>
           <option value="90">{k.days(90)}</option>

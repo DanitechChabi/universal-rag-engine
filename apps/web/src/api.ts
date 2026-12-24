@@ -2,6 +2,8 @@
 // Le code ne lit ni ne stocke jamais de jeton ; seul le jeton anti-CSRF (cookie lisible) est
 // renvoyé en en-tête sur les requêtes qui modifient.
 
+import { signalKept, VISITE } from "./visite";
+
 export const API = "/api/v1";
 
 export class ApiError extends Error {
@@ -44,8 +46,25 @@ async function refresh(): Promise<boolean> {
 
 export const SESSION_EXPIRED = "urag:session-expiree";
 
-export async function raw(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+/** Refus d'un relais du réseau (pare-feu, hébergeur) : la demande n'a pas atteint Ragoria. */
+export const RELAY = "relay.refused";
+export const RELAY_PAUSE = { ms: 700 };
+
+/** Visite de l'administration (ADR-0115) : rien ne part vers le serveur, une adresse inconnue non plus. */
+async function visit(path: string, method: string, sent: RequestInit["body"]): Promise<Response> {
+  const { answer, preview } = await import("./visite-donnees");
+  const body = method === "GET" ? answer(path) : preview(path, typeof sent === "string" ? JSON.parse(sent) : null);
+  if (body === undefined && method !== "GET") {
+    signalKept();
+    throw new ApiError(409, "visit.read_only", "Visite : rien n'a été enregistré.");
+  }
+  if (body === undefined) throw new ApiError(404, "visit.unknown", "Ce détail n'est pas montré dans la visite.");
+  return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+}
+
+export async function raw(path: string, init: RequestInit = {}, retry = true, relayed = false): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
+  if (VISITE) return visit(path, method, init.body);
   const headers = new Headers(init.headers);
   if (method !== "GET" && method !== "HEAD") headers.set("X-CSRF-Token", csrfToken());
   if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) {
@@ -53,7 +72,7 @@ export async function raw(path: string, init: RequestInit = {}, retry = true): P
   }
   const response = await fetch(`${API}${path}`, { ...init, headers, credentials: "same-origin" });
   if (response.status === 401 && retry && !path.startsWith("/auth/")) {
-    if (await refresh()) return raw(path, init, false);
+    if (await refresh()) return raw(path, init, false, relayed);
     // Session expirée : l'application revient à l'écran de connexion (AuthProvider écoute cet évènement).
     window.dispatchEvent(new Event(SESSION_EXPIRED));
     throw new Unauthenticated();
@@ -61,12 +80,21 @@ export async function raw(path: string, init: RequestInit = {}, retry = true): P
   if (!response.ok) {
     let code = "error";
     let title = ""; // jamais le texte de statut HTTP (anglais) : un message français à défaut
+    let own = true;
     try {
       const body = await response.json();
       code = body.code ?? code;
       title = body.title ?? title;
     } catch {
-      // réponse sans corps JSON
+      own = false; // réponse sans corps JSON
+    }
+    // Ragoria motive toujours ses refus : un 403 sans motif vient d'un relais, avant le serveur. Un nouvel essai, un seul.
+    if (response.status === 403 && !own) {
+      if (!relayed) {
+        await new Promise((done) => setTimeout(done, RELAY_PAUSE.ms));
+        return raw(path, init, retry, true);
+      }
+      throw new ApiError(403, RELAY, "Le réseau a refusé la demande avant qu'elle n'atteigne Ragoria. Réessayez dans un instant.");
     }
     if (response.status === 401) throw new Unauthenticated();
     // HTTP/2 n'a pas de texte de statut, et un relais peut remplacer le corps : jamais de message vide.

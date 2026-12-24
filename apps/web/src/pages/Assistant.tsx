@@ -6,7 +6,7 @@ import { stageOf, type ProgressStep } from "../progress";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { api, ApiError, API, raw, Unauthenticated } from "../api";
+import { api, ApiError, API, raw, RELAY, Unauthenticated } from "../api";
 import { myDocumentsQuery, type MyDocumentsData } from "./MyDocuments";
 import { DOC_ADMIN, useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
@@ -493,7 +493,7 @@ export function Assistant() {
   function askError(err: unknown, started: boolean): string {
     if (err instanceof Unauthenticated) return a.sessionExpired;
     if (err instanceof ApiError) {
-      if (err.status === 403) return t.errors.forbidden;
+      if (err.status === 403) return err.code === RELAY ? err.message : t.errors.forbidden;
       if (err.status === 404) return a.conversationGone;
       if (err.status === 429 || err.status === 503) return a.busy;
       return err.message || a.unavailable;

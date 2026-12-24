@@ -17,6 +17,7 @@ import { Share } from "./pages/Share";
 import { Renaming } from "./pages/Renaming";
 import { Sources } from "./pages/Sources";
 import { Tasks } from "./pages/Tasks";
+import { VISIT_BASE, VISITE } from "./visite";
 
 /** L'écran est prêt dès que la session est connue : l'ouverture se lève (ADR-0112). */
 function useOpening() {
@@ -56,7 +57,7 @@ export function App() {
   return (
     // Navigations appliquées tout de suite : en transition, « Nouvelle conversation » pouvait
     // passer après une question tapée aussitôt et l'effacer (aucun Suspense ici à ménager).
-    <BrowserRouter useTransitions={false}>
+    <BrowserRouter useTransitions={false} basename={VISITE ? VISIT_BASE : undefined}>
       <Routes>
         <Route path="/connexion" element={<Login />} />
         <Route
@@ -66,7 +67,7 @@ export function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<Home />} />
+          <Route index element={VISITE ? <Navigate to="/tableau-de-bord" replace /> : <Home />} />
           <Route path="agents" element={<RequireRole roles={CAN_ASK}><Agents /></RequireRole>} />
           <Route path="taches" element={<RequireRole roles={CAN_ASK}><Tasks /></RequireRole>} />
           <Route path="journal" element={<RequireRole roles={AUDIT}><Audit /></RequireRole>} />

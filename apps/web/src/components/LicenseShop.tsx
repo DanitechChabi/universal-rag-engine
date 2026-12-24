@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api, del, post } from "../api";
+import { leave } from "../visite";
 import { t } from "../i18n";
 
 /**
@@ -172,7 +173,7 @@ function ShopForm({ status, maxUsers, onCancel }: { status: ShopStatus; maxUsers
         months,
         return_url: `${window.location.origin}/administration?onglet=licence&paiement=1`,
       }),
-    onSuccess: (r) => window.location.assign(r.checkout_url),
+    onSuccess: (r) => leave(r.checkout_url),
   });
 
   if (price.isPending) return <p className="small muted">{s.loading}</p>;

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, type FormEvent } from "react";
 import { API, api, post, put } from "../api";
+import { leave } from "../visite";
 import { desktop, isDesktop } from "../desktop";
 import { t } from "../i18n";
 import { AlfrescoForm } from "./AlfrescoForm";
@@ -130,7 +131,7 @@ export function SourceForm({
       return;
     }
     const q = new URLSearchParams({ address, vault: ocVault.current?.value.trim() ?? "" });
-    window.location.assign(`${API}/sources/connect/mfiles?${q.toString()}`);
+    leave(`${API}/sources/connect/mfiles?${q.toString()}`);
   }
   const save = useMutation({
     mutationFn: async (f: FormData) => {

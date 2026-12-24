@@ -49,6 +49,63 @@ test("connexion : message d'erreur, session par cookie HttpOnly, déconnexion", 
   await expect(page).toHaveURL(/\/connexion$/);
 });
 
+test("visite de l'administration : vrais écrans, entreprise fictive, rien n'atteint le serveur", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 412, height: 839 } }); // un téléphone : c'est là qu'un prospect ouvre le lien
+  const page = await context.newPage();
+  // Compte de démonstration : l'entrée de la visite est dans son menu.
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill(response.ok() ? { response, json: { ...(await response.json()), demo: true } } : { response });
+  });
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "Visiter l'administration" }).click();
+  await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
+
+  const calls: string[] = [];
+  const failures: string[] = [];
+  page.on("request", (r) => new URL(r.url()).pathname.startsWith("/api") && calls.push(`${r.method()} ${r.url()}`));
+  page.on("pageerror", (e) => failures.push(e.message));
+  // Le fil de la visite, d'un bouton à l'autre, jusqu'au bout.
+  const bar = page.getByRole("region", { name: "Visite de l'administration" });
+  for (const [next, seen] of [
+    ["Connecteurs", "Dossiers clients"],
+    ["Comptes liés", "Awa Diallo"],
+    ["Documents", "Contrat de prestation - Atlas"],
+    ["Utilisateurs", "Chloé Ahouansou"],
+    ["Accès aux documents", "Clients"],
+    ["Intelligence artificielle", "Qui répond à vos questions ?"],
+    ["Sauvegardes", "Sauvegarder maintenant"],
+    ["Journal d'audit", "Ouverture refusée"],
+  ]) {
+    await bar.getByRole("link", { name: `Suite : ${next}` }).click();
+    await expect(page.locator(".main").getByText(seen!, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), next).toBe(true);
+  }
+  await expect(bar.getByRole("link", { name: "Fin de la visite" })).toBeVisible();
+
+  // Les gestes se tentent, et sont retenus ; un document s'examine mais ne s'ouvre pas.
+  await page.goto("/visite/administration?onglet=sauvegardes");
+  await page.getByRole("button", { name: "Sauvegarder maintenant" }).click();
+  await expect(page.getByText("C'est une visite : ce geste n'a rien changé.")).toBeVisible();
+  await expect(page.getByText("Visite : rien n'a été enregistré.")).toBeVisible();
+  await page.goto("/visite/documents");
+  await page.getByText("Contrat de prestation - Atlas", { exact: true }).click();
+  const sheet = page.getByRole("complementary", { name: "Contrat de prestation - Atlas" });
+  await sheet.getByRole("link", { name: "Ouvrir l'original" }).click();
+  await expect(page.getByText("C'est une visite : ce geste n'a rien changé.")).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+  await sheet.getByRole("button", { name: "Fermer" }).click(); // en haut de l'écran, jamais sous la barre
+  expect(calls).toEqual([]);
+  expect(failures).toEqual([]);
+
+  // Retour : le compte, tel qu'on l'a laissé, sans droit de plus.
+  await bar.getByRole("link", { name: "Quitter" }).click();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  expect(await page.evaluate(async () => (await fetch("/api/v1/users")).status)).toBe(403);
+  await context.close();
+});
+
 test("assistant : calcul refait, résultat faux corrigé, preuve du chiffre, refait avec un autre nombre", async ({ page }) => {
   const plain = async (l: Locator) => (await l.innerText()).replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ");
   await login(page, "alice");

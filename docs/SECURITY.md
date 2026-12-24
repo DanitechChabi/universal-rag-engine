@@ -67,6 +67,8 @@ d'indexation des documents (écran Documents), pas leur contenu.
 - **Certificats d'entreprise** (ADR-0114) : la vérification n'est jamais désactivée. L'application Windows reprend les autorités racines
   de Windows, sauf les bannies. Sinon, le certificat est montré avant tout envoi ; accepté, il est épinglé (lui seul, à cette adresse),
   relu et comparé à chaque demande, et l'accord est écrit au journal. S'il change, la lecture s'arrête.
+- **Visite de l'administration** (ADR-0115) : l'interface répond elle-même, avec une entreprise fictive ; aucune requête ne part vers
+  l'API, aucun droit n'est ajouté au compte, une adresse inconnue est refusée sur place.
 - Les refus explicites (deny) de la source sont résolus à l'indexation : si un
   refus ne peut pas être représenté par des clés positives, le document est
   marqué incertain.

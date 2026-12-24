@@ -43,11 +43,16 @@ export function RightsXray({ sourceId, name, onClose }: { sourceId: string; name
     refetchInterval: 4000, // une synchronisation en cours se lit en direct : les bandes glissent
   });
   const ref = useRef<HTMLElement>(null);
+  const d = xray.data;
+  const read = !!d;
   useEffect(() => {
-    ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     ref.current?.focus({ preventScroll: true });
   }, []);
-  const d = xray.data;
+  // Amené en haut de l'écran, puis encore une fois quand son contenu lui a donné sa hauteur. Le corps entre accolades :
+  // les navigateurs récents renvoient une promesse, que React prendrait pour un nettoyage.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [read]);
 
   return (
     <section className="card card-pad xray" aria-label={x.title(name)} ref={ref} tabIndex={-1}>

@@ -1,5 +1,7 @@
 import { DesktopEvents } from "./DesktopEvents";
 import { DesktopOnlyNav } from "./DesktopOnly";
+import { VisitBar, VisitLeave } from "./Visit";
+import { VISITE } from "../visite";
 import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
 import { InstallBanner } from "./InstallBanner";
 import { TopProgress } from "./Loaders";
@@ -109,7 +111,8 @@ export function Layout() {
   const [drawer, setDrawer] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const asks = can(...CAN_ASK);
+  // La visite de l'administration (ADR-0115) ne montre que les écrans de gestion.
+  const asks = can(...CAN_ASK) && !VISITE;
 
   // « Mes documents » (ADR-0038) : lien affiché seulement si la fonction est ouverte (ou des dépôts existent).
   const uploads = useQuery({ ...myDocumentsQuery, enabled: asks, staleTime: 60_000 });
@@ -294,15 +297,19 @@ export function Layout() {
         </div>
         <IndexingCard state={indexing} to={indexingTo} />
         <div className="sb-foot">
-          <NavLink className="user-card" to="/parametres" title={t.nav.account}>
-            <span className="avatar" aria-hidden>
-              {initials(me?.display_name)}
-            </span>
-            <span className="user-text">
-              <span className="user-name">{me?.display_name}</span>
-              <span className="user-org">{mainRole(me?.roles ?? [])}</span>
-            </span>
-          </NavLink>
+          {VISITE ? (
+            <VisitLeave />
+          ) : (
+            <NavLink className="user-card" to="/parametres" title={t.nav.account}>
+              <span className="avatar" aria-hidden>
+                {initials(me?.display_name)}
+              </span>
+              <span className="user-text">
+                <span className="user-name">{me?.display_name}</span>
+                <span className="user-org">{mainRole(me?.roles ?? [])}</span>
+              </span>
+            </NavLink>
+          )}
           <div className="foot-actions">
             <span className={`badge ${me?.ai_mode === "local_only" ? "badge-ok" : "badge-warn"}`} title="Politique d'IA de l'organisation">
               <span className="dot" />
@@ -311,9 +318,11 @@ export function Layout() {
             <button className="icon-btn" type="button" onClick={(e) => { animer(e); toggleTheme(); }} data-icon="theme" title={`${t.nav.theme} (${t.nav.themes[theme]})`} aria-label={t.nav.theme}>
               <IconTheme />
             </button>
-            <button className="icon-btn" type="button" onClick={(e) => { animer(e); void logout(); }} data-icon="logout" title={t.nav.logout} aria-label={t.nav.logout}>
-              <IconLogout />
-            </button>
+            {!VISITE && (
+              <button className="icon-btn" type="button" onClick={(e) => { animer(e); void logout(); }} data-icon="logout" title={t.nav.logout} aria-label={t.nav.logout}>
+                <IconLogout />
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -321,6 +330,7 @@ export function Layout() {
         {/* Invitation à installer : sur l'accueil seulement, où elle ne cache rien (ADR-0048). */}
         {location.pathname === "/" && !new URLSearchParams(location.search).get("c") && <InstallBanner />}
         <DesktopEvents />
+        {VISITE && <VisitBar />}
         <Outlet />
       </main>
     </div>

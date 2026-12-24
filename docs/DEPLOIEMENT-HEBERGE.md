@@ -76,6 +76,9 @@ dossiers et vos sources restent à ceux que vous avez autorisés. Pour montrer u
 « Démonstration » dans Espaces, après avoir vérifié que tout ce qu'il contient est public. Pour retirer la bibliothèque : Mes
 documents → « Retirer la bibliothèque publique » ; elle ne revient pas au démarrage suivant.
 
+**Visiter l'administration** (ADR-0115) : dans son menu, chaque visiteur peut ouvrir les écrans de gestion avec une entreprise
+fictive, à l'adresse `/visite`. Aucune donnée du serveur n'y apparaît et aucun geste n'est enregistré. Rien à régler.
+
 La bibliothèque est livrée déjà calculée (ADR-0108) : elle est prête peu après le premier démarrage, sans occuper le processeur.
 
 Ancienne méthode, encore acceptée : même mot de passe dans `URAG_DEMO_SERVICE_PASSWORD` (Altare) et

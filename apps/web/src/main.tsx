@@ -8,10 +8,12 @@ import "@fontsource-variable/inter";
 import "./styles.css";
 import { setupPwa } from "./pwa";
 import { applyTheme, readTheme, syncStatusBar } from "./theme";
+import { guardVisit, VISITE } from "./visite";
 
 applyTheme(readTheme());
 window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", syncStatusBar);
 setupPwa();
+if (VISITE) guardVisit();
 
 const queryClient = new QueryClient({
   defaultOptions: {

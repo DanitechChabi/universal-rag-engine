@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { t } from "../i18n";
-import { IconEdit, IconLock, IconShield, IconSources } from "./icons";
+import { VISIT_BASE } from "../visite";
+import { IconAdmin, IconEdit, IconLock, IconShield, IconSources } from "./icons";
 
 const d = t.desktopOnly;
 export const DOWNLOAD_URL = "https://ragoria.vercel.app/#telecharger";
@@ -8,14 +9,24 @@ export const DOWNLOAD_URL = "https://ragoria.vercel.app/#telecharger";
 /** Démonstration publique (ADR-0047) : fonctions montrées mais grisées, réservées à l'application de bureau. */
 export function DesktopOnlyNav() {
   const [open, setOpen] = useState<string | null>(null);
-  const items: { key: string; label: string; icon: ReactNode; why: string }[] = [
-    { key: "sources", label: d.sources, icon: <IconSources />, why: d.sourcesWhy },
-    { key: "renaming", label: d.renaming, icon: <IconEdit />, why: d.renamingWhy },
-    { key: "backups", label: d.backups, icon: <IconShield />, why: d.backupsWhy },
+  const items: { key: string; label: string; icon: ReactNode; why: string; screen: string }[] = [
+    { key: "sources", label: d.sources, icon: <IconSources />, why: d.sourcesWhy, screen: "/connecteurs" },
+    { key: "renaming", label: d.renaming, icon: <IconEdit />, why: d.renamingWhy, screen: "/renommage" },
+    { key: "backups", label: d.backups, icon: <IconShield />, why: d.backupsWhy, screen: "/administration?onglet=sauvegardes" },
   ];
   const current = items.find((i) => i.key === open);
   return (
     <div className="desk-only">
+      <p className="sb-label">{t.visit.group}</p>
+      <nav className="nav" aria-label={t.visit.group}>
+        {/* Vrai lien : la page est rechargée, la visite n'a plus rien en commun avec la session (ADR-0115). */}
+        <a className="desk-visit" href={VISIT_BASE} title={t.visit.enterHint}>
+          <i className="ico">
+            <IconAdmin />
+          </i>
+          <span>{t.visit.enter}</span>
+        </a>
+      </nav>
       <p className="sb-label">{d.title}</p>
       <div className="nav" role="group" aria-label={d.title}>
         {items.map((i) => (
@@ -40,6 +51,7 @@ export function DesktopOnlyNav() {
         <div className="desk-note" role="note" key={current.key}>
           <strong>{d.available}</strong>
           <span>{current.why}</span>
+          <a href={`${VISIT_BASE}${current.screen}`}>{d.see}</a>
           <a href={DOWNLOAD_URL} target="_blank" rel="noreferrer">
             {d.discover}
           </a>
