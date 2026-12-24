@@ -38,8 +38,8 @@ Ragoria est relié par un compte administrateur.
 
 ## Derrière un certificat d'entreprise (ADR-0114)
 
-Le même serveur 26.3 a été placé derrière une adresse `https://` avec un certificat signé localement : certificat montré, accepté, puis
-36 documents lus, aucune erreur. Onze des images du site d'exemple d'Alfresco n'ont pas de texte ; elles sont classées « Exclu ».
+Les serveurs 26.3 et 7.4 ont été placés derrière une adresse `https://` avec un certificat signé localement : certificat montré,
+accepté, puis 36 documents lus sur chacun, aucune erreur. Onze des images du site d'exemple d'Alfresco n'ont pas de texte ; elles sont classées « Exclu ».
 
 ## Rejouer l'essai
 

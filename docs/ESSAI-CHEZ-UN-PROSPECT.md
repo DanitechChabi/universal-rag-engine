@@ -19,7 +19,7 @@ Une page à suivre avant, puis pendant le rendez-vous. Comptez une demi-heure de
 Le serveur de démonstration ne peut pas entrer dans le réseau d'une entreprise. Ce n'est pas une panne.
 
 **Avec l'application Windows, préparez l'ordinateur la veille.** Il faut la version 0.4.0 ou une plus récente : les précédentes ne
-connaissent ni Alfresco ni « Collez l'adresse ». L'installateur pèse environ 250 Mo ; à la première ouverture, Ragoria télécharge encore
+connaissent ni Alfresco ni « Collez l'adresse ». L'installateur pèse environ 270 Mo ; à la première ouverture, Ragoria télécharge encore
 environ 1,2 Go, une seule fois. Ouvrez-la donc une fois avec une bonne connexion, avant le rendez-vous. Les réponses de l'IA en ligne
 demandent Internet ; si le réseau du prospect le bloque, partagez la connexion de votre téléphone.
 
@@ -41,13 +41,13 @@ Pour aller vite, dépliez « Ne lire qu'un dossier » et donnez un seul dossier 
 Pour le troisième point, créez d'abord le compte du collègue avec la même adresse que dans la GED, puis confirmez-le dans
 « Connecteurs ».
 
-## 5. État de chaque connexion au 23 décembre 2026
+## 5. État de chaque connexion au 24 décembre 2026
 
 | Service | Geste demandé | Essayé sur | Reste à faire |
 |---|---|---|---|
 | Dossier de l'ordinateur ou du réseau | choisir le dossier | de vrais fichiers | rien |
 | **Alfresco** | adresse, compte | vrais serveurs 26.3 et 7.4 (Community), en http et derrière un certificat d'entreprise | essai en édition Enterprise |
-| **Nextcloud** | adresse, accord dans sa page | vrai serveur 31 | rien |
+| **Nextcloud** | adresse, accord dans sa page | vrai serveur 31 | lecture complète derrière un certificat d'entreprise |
 | **Boîte mail d'équipe** (IMAP) | adresse, mot de passe | vrai serveur Dovecot | chez Gmail, Yahoo, iCloud : un code d'application |
 | **M-Files** | adresse, compte | reconnaissance sur un vrai serveur M-Files Cloud ; lecture contre un faux serveur | **un vrai coffre** |
 | Google Drive, SharePoint, OneDrive, Outlook, Gmail, Dropbox, Notion | un bouton, un accord | faux fournisseurs | une déclaration par service, par Archivexa ([CONNEXIONS-EN-UN-CLIC.md](CONNEXIONS-EN-UN-CLIC.md)) |
