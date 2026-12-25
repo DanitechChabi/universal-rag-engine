@@ -11,6 +11,14 @@ MDP=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 SITE=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
 trap 'docker rm -f "$NOM" >/dev/null 2>&1 || true; docker volume rm "$VOLUME" >/dev/null 2>&1 || true' EXIT
 
+PIC=0 # mémoire la plus haute vue pendant les attentes, en % de la limite (hors cache de fichiers)
+memoire() {
+  local m
+  m=$(docker stats --no-stream --format '{{.MemPerc}}' "$NOM" 2>/dev/null | tr -dc '0-9.' || true)
+  m=${m%.*}
+  if [ "${m:-0}" -gt "$PIC" ]; then PIC=$m; fi
+}
+
 attendre() { # <secondes> <ce qui est attendu> <commande…>
   local fin=$((SECONDS + $1)) quoi=$2 debut=$SECONDS
   shift 2
@@ -20,6 +28,7 @@ attendre() { # <secondes> <ce qui est attendu> <commande…>
       docker logs --tail 40 "$NOM" >&2
       return 1
     fi
+    memoire
     sleep 2
   done
   echo "$quoi : $((SECONDS - debut)) s"
@@ -33,7 +42,8 @@ docker run -d --name "$NOM" --memory 4g --memory-swap 4g --cpus 1.25 -p "127.0.0
 attendre 600 "Premier démarrage, modèles téléchargés" repond
 
 # La bibliothèque publique vient d'Internet : son absence est signalée, elle n'empêche pas de publier.
-attendre 300 "21 documents de la bibliothèque prêts" lus 21 || echo "::warning::bibliothèque publique incomplète pendant l'essai"
+# Les tableaux de ses PDF passent par le modèle de mise en page (ADR-0116) : c'est le moment le plus gourmand.
+attendre 900 "21 documents de la bibliothèque prêts" lus 21 || echo "::warning::bibliothèque publique incomplète pendant l'essai"
 
 docker kill "$NOM" >/dev/null
 docker start "$NOM" >/dev/null
@@ -45,4 +55,5 @@ attendre 20 "Arrêt brutal raconté au démarrage suivant" raconte
 
 docker stop -t 30 "$NOM" >/dev/null
 [ "$(docker inspect -f '{{.State.OOMKilled}}' "$NOM")" = false ] || { echo "ÉCHEC : mémoire dépassée" >&2; exit 1; }
+echo "Mémoire au plus : $PIC % des 4 Go"
 echo "Image vérifiée."

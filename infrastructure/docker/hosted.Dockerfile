@@ -2,7 +2,7 @@
 # Image « tout-en-un » du mode hébergé (ADR-0045) : PostgreSQL 16, Qdrant, API, worker et interface web
 # dans un seul conteneur, pour un hébergeur qui n'accepte qu'une application (ex. offre gratuite d'Altare).
 # Construite depuis la racine du dépôt : docker build -f infrastructure/docker/hosted.Dockerfile .
-# Les modèles d'analyse (≈ 1,2 Go) sont téléchargés au premier démarrage dans le dossier de données,
+# Les modèles d'analyse (≈ 1,3 Go) sont téléchargés au premier démarrage dans le dossier de données,
 # empreintes vérifiées ; ils ne sont pas dans l'image.
 # Derrière un proxy d'entreprise : --secret id=extra_ca,src=<certificat de l'autorité du proxy>
 # (il ne sert qu'aux téléchargements de la construction et ne reste pas dans l'image).
