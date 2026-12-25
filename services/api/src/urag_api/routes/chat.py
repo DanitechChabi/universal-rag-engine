@@ -599,7 +599,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         scope = AccessScope.for_user(conn, user.org_id, user.user_id)
         messages = conn.execute(
             text("""SELECT id, role::text AS role, content, insufficient, created_at, locality::text AS locality,
-                           feedback, attached_documents, web_sources, analysis, actions
+                           feedback, attached_documents, web_sources, analysis, actions, ai_masking
                     FROM messages WHERE conversation_id = :c
                     ORDER BY created_at, id"""),
             {"c": conversation_id},
@@ -706,6 +706,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                 "masked": m.id in masked,
                 "insufficient": m.insufficient,
                 "locality": m.locality,
+                # Données masquées avant l'IA en ligne (ADR-0117) : des nombres par nature, jamais les valeurs.
+                "ai_masking": None if m.id in masked else m.ai_masking,
                 "feedback": m.feedback,
                 "created_at": m.created_at,
                 "citations": by_message.get(m.id, []) or [web_citation(x) for x in m.web_sources or []],

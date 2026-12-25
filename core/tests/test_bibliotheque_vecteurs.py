@@ -81,5 +81,5 @@ def test_le_fichier_livre_suit_le_catalogue_et_le_traitement():
     shipped = library_vectors.load(library_vectors.FILE)
     assert shipped is not None and shipped.model[0] == "bge-m3-onnx-int8" and shipped.model[2] == 1024
     assert shipped.about["catalogue"] == library.catalogue()["version"]
-    assert shipped.about["traitement"] == PIPELINE_VERSION
+    assert shipped.about["traitement"] == PIPELINE_VERSION and shipped.about["tableaux"]
     assert len(shipped.rows) > 3000 and library_vectors.FILE.stat().st_size < 5_000_000

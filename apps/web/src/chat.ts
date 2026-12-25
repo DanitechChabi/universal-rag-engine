@@ -1,3 +1,4 @@
+import type { MaskReport } from "./components/Masking";
 import type { SiteDraft } from "./site";
 import type { CalcSummary } from "./calcul";
 import type { QuotaIA } from "./quota";
@@ -101,7 +102,7 @@ export type ChatEvent =
   | { name: "sources"; data: { candidates: number } }
   | { name: "token"; data: { text: string } }
   | { name: "citations"; data: { items: Citation[] } }
-  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; generale?: boolean; quota_ia?: QuotaIA; analyse?: Analysis } }
+  | { name: "done"; data: { insufficient: boolean; answer: string; reponse_incomplete?: boolean; conversation?: boolean; documents_non_lus?: number; web?: string; generale?: boolean; quota_ia?: QuotaIA; masque_ia?: MaskReport; analyse?: Analysis } }
   | { name: "error"; data: { code: string; detail: string; message?: string; quota_ia?: QuotaIA } }
   // Avis avant la réponse (ADR-0060) : agent devenu indisponible, périmètre vide…
   | { name: "notice"; data: { code: string; message: string } }

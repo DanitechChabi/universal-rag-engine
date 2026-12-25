@@ -12,7 +12,7 @@ droits d'administrateur. Windows 11 (ou 10 récent), 16 Go de mémoire recommand
 > ordinateur » : cliquer sur **Informations complémentaires** puis **Exécuter quand même**.
 
 **Premier lancement** : création de la base locale, puis téléchargement des modèles d'analyse
-(≈ 1,2 Go depuis huggingface.co, empreintes vérifiées, reprise possible). Une connexion Internet
+(≈ 1,3 Go depuis huggingface.co, empreintes vérifiées, reprise possible). Une connexion Internet
 est nécessaire ce jour-là seulement. Ensuite tout fonctionne hors ligne.
 
 **Première ouverture : « Où sont vos papiers ? »** Ragoria montre les dossiers habituels qui contiennent des papiers

@@ -177,6 +177,17 @@ export const HELP: HelpEntry[] = [
     keywords: ["discuter", "discussion", "parler", "conversation", "conversationnelle", "bavarder", "echanger", "rediger", "code", "css", "idee", "chat"],
   },
   {
+    id: "donnees-masquees",
+    title: "Savoir ce que l'IA en ligne ne voit pas",
+    steps: [
+      "Quand une IA en ligne répond, Ragoria remplace d'abord les noms, téléphones, adresses, numéros d'identité et comptes bancaires par des repères.",
+      "Sous la réponse, « Caché à l'IA en ligne » dit combien de données ont été remplacées. Touchez la ligne pour voir lesquelles.",
+      "L'administrateur peut ajouter des mots à cacher et essayer sur un texte (Administration → Intelligence artificielle → Données personnelles).",
+      "Avec l'IA locale, rien n'est remplacé : rien ne sort de l'ordinateur ou du serveur.",
+    ],
+    keywords: ["masquer", "anonymiser", "donnees personnelles", "confidentiel", "confidentialite", "rgpd", "vie privee", "cache a l'ia", "repere", "secret"],
+  },
+  {
     id: "recherche-web",
     title: "Chercher aussi sur internet",
     steps: [

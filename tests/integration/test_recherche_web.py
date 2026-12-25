@@ -46,6 +46,7 @@ class FakeGateway:
         self.prompts: list[str] = []
         self.search_reply: tuple[int, dict] = (200, {"resultats": RESULTATS})
         self.web_answer = "Le taux normal de TVA est de 18 % [1]. Source inventée [7]."
+        self.document_answer = INSUFFICIENT
         self.app = FastAPI()
 
         @self.app.post("/v1/recherche")
@@ -61,7 +62,7 @@ class FakeGateway:
             prompt = "\n".join(m["content"] for m in body["messages"])
             self.prompts.append(prompt)
             # Documents : la réponse n'y est pas ; résultats web : réponse sourcée.
-            reply = self.web_answer if "RÉSULTATS WEB" in prompt else INSUFFICIENT
+            reply = self.web_answer if "RÉSULTATS WEB" in prompt else self.document_answer
 
             def stream():
                 yield f"data: {json.dumps({'choices': [{'delta': {'content': reply}}]})}\n\n"

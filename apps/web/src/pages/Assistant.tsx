@@ -12,7 +12,9 @@ import { DOC_ADMIN, useAuth } from "../auth";
 import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, type AgentChip, type MySpace } from "../agents";
 import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Analysis, type Citation, type LivrableSummary, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
-import { highlightProof } from "../proof";
+import { MaskedNote, type MaskReport } from "../components/Masking";
+import { TableExcerpt } from "../components/TableExcerpt";
+import { highlightProof, tableProof } from "../proof";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
 import {
@@ -90,6 +92,7 @@ type Turn = {
   insufficient?: boolean;
   model?: ModelInfo;
   locality?: string | null;
+  masking?: MaskReport; // données masquées avant l'IA en ligne (ADR-0117)
   rewritten?: string | null;
   periods?: string[];
   status: "streaming" | "done" | "stopped" | "error";
@@ -193,6 +196,7 @@ type ConversationDetail = {
     insufficient: boolean;
     masked?: boolean;
     locality: string | null;
+    ai_masking?: MaskReport["nombre"] | null;
     feedback?: number | null;
     citations: Citation[];
     web?: boolean;
@@ -407,6 +411,7 @@ export function Assistant() {
             citations: m.citations,
             insufficient: m.insufficient || m.masked,
             locality: m.locality,
+            masking: m.ai_masking && !m.masked ? { nombre: m.ai_masking } : undefined,
             feedback: m.feedback ?? null,
             web: m.web ?? false,
             files: (m.attachments ?? []).map((x) => x.title ?? a.attachRestricted),
@@ -648,6 +653,7 @@ export function Assistant() {
                 general: !!ev.data.generale,
                 unread: ev.data.documents_non_lus ?? 0,
                 incomplete: !!ev.data.reponse_incomplete,
+                masking: ev.data.masque_ia,
                 webPhase: undefined,
                 ...(ev.data.analyse?.type === "livrable" ? { made: ev.data.analyse } : {}),
                 // Un refus ou une réponse du web remplace le calcul commencé.
@@ -2010,11 +2016,13 @@ function Evidence({
 /** L'extrait de la source, la phrase qui appuie la réponse surlignée et amenée sous les yeux. */
 function Excerpt({ text, answer, rank, calcul }: { text: string; answer: string; rank: number; calcul?: CalcSummary }) {
   const box = useRef<HTMLQuoteElement>(null);
+  const table = useMemo(() => tableProof(text, answer, rank, calcClaims(calcul, rank)), [text, answer, rank, calcul]);
   const pieces = useMemo(() => highlightProof(text, answer, rank, calcClaims(calcul, rank)), [text, answer, rank, calcul]);
   useEffect(() => {
-    const mark = box.current?.querySelector("mark");
+    const mark = box.current?.querySelector<HTMLElement>("mark, tr.proof");
     if (box.current && mark) box.current.scrollTop = mark.offsetTop - box.current.offsetTop - 44;
   }, [pieces]);
+  if (table) return <TableExcerpt table={table} ref={box} />;
   return (
     <blockquote className="excerpt" ref={box} tabIndex={0}>
       {pieces.map((p, i) => (p.hit ? <mark key={i} title={a.proof}>{p.text}</mark> : p.text))}
@@ -2023,13 +2031,13 @@ function Excerpt({ text, answer, rank, calcul }: { text: string; answer: string;
 }
 
 function CitePreview({ citation, answer, calcul }: { citation: Citation; answer: string; calcul?: CalcSummary }) {
-  const proof = useMemo(
-    () =>
-      citation.excerpt
-        ? highlightProof(citation.excerpt, answer, citation.rank, calcClaims(calcul, citation.rank)).find((p) => p.hit)?.text
-        : undefined,
-    [citation, answer, calcul],
-  );
+  const proof = useMemo(() => {
+    if (!citation.excerpt) return undefined;
+    const more = calcClaims(calcul, citation.rank);
+    const table = tableProof(citation.excerpt, answer, citation.rank, more);
+    if (table) return table.rows.find((r) => r.hit)?.cells.filter(Boolean).join(" · ");
+    return highlightProof(citation.excerpt, answer, citation.rank, more).find((p) => p.hit)?.text;
+  }, [citation, answer, calcul]);
   return (
     <span className="cite-pop" role="tooltip">
       <strong>{citation.title ?? a.restricted}</strong>
@@ -2286,6 +2294,7 @@ function Answer({
             ))}
           </div>
         )}
+        {done && turn.masking && <MaskedNote report={turn.masking} />}
         {done && turn.livrable && turn.messageId && conversationId && !turn.insufficient && (
           <div className="production-files" role="group" aria-label={a.files.title}>
             {!described && (

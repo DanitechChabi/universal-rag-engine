@@ -10,7 +10,7 @@ Pour un hébergeur qui n'accepte qu'une application, par exemple l'offre gratuit
 
 - PostgreSQL 16 et Qdrant, qui n'écoutent que dans le conteneur ;
 - l'API, le worker et l'interface web, sur un seul port (`PORT`, 8080 par défaut) ;
-- au premier démarrage, téléchargement des modèles d'analyse (≈ 1,2 Go, empreintes vérifiées).
+- au premier démarrage, téléchargement des modèles d'analyse (≈ 1,3 Go, empreintes vérifiées).
 
 Tout l'état (base, index, modèles, documents déposés, secrets internes) est dans le dossier de
 données `/data`, conservé d'un déploiement à l'autre.

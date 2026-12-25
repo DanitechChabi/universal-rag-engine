@@ -282,6 +282,7 @@ def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
     api_key = settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else None
     encoder = encoder or build_encoder(settings)
     from urag_core.ai.online import vision_reader
+    from urag_core.extraction.tableaux import TableReader
     from urag_core.ocr import build_engine
 
     ingestion = IngestionService(
@@ -292,6 +293,7 @@ def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
         ocr=build_engine(settings.ocr_engine),
         tika_url=settings.tika_url,
         vision_for=lambda conn, org_id: vision_reader(conn, org_id, box),  # manuscrit (ADR-0046)
+        tables=TableReader(settings.pdf_tables_model_dir, settings.pdf_tables, settings.onnx_threads),
     )
     return Worker(db, ingestion, box=box, share_site=settings.share_site)
 

@@ -264,6 +264,8 @@ Détail dans `docs/DEPLOYMENT.md`.
 | Orchestration RAG | interne | 0002 |
 | Extraction | bibliothèques Python ; Tika pour les formats anciens ; pas de PyMuPDF | 0008 |
 | OCR | RapidOCR (ONNX) ; Tesseract en secours | 0009 |
+| Tableaux des PDF | modèle de mise en page Docling Heron (ONNX), grille relue d'après la position des mots | 0116 |
+| Données personnelles avant l'IA en ligne | repères posés et retirés sur place, par règles | 0117 |
 | Génération locale | Ollama ; vLLM en option serveur | 0010 |
 | Authentification | Argon2id, jeton d'accès court + jeton de rafraîchissement rotatif | 0011 |
 | Secrets | AES-256-GCM, clé maîtresse hors base | 0012 |

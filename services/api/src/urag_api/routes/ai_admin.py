@@ -18,7 +18,17 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from urag_core.ai import DataKind, ModelSpec
-from urag_core.ai.catalog import CODE_MODEL_KEY, build_adapter, code_model, provider_secret_purpose, read_secret
+from urag_core.ai.catalog import (
+    CODE_MODEL_KEY,
+    MASKING_KEY,
+    build_adapter,
+    code_model,
+    load_masker,
+    masking_setting,
+    provider_secret_purpose,
+    read_secret,
+)
+from urag_core.ai.masking import counts as mask_counts
 from urag_core.ai.online import PROVIDER_NAME
 from urag_core.audit import record
 from urag_core.rag import WEB_SEARCH_KEY, load_policy, org_setting
@@ -58,6 +68,7 @@ def overview(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
         status = limits_status(conn, user.org_id, None)
         web_enabled = bool(org_setting(conn, user.org_id, WEB_SEARCH_KEY, False))
         code_id, code_reserved = code_model(conn, user.org_id)
+        masking = masking_setting(conn, user.org_id)
         online = conn.execute(
             text("SELECT EXISTS (SELECT 1 FROM ai_providers WHERE name = :n AND enabled)"), {"n": PROVIDER_NAME}
         ).scalar_one()
@@ -73,6 +84,8 @@ def overview(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState =
     return {
         # Recherche web (ADR-0056) : passe par l'IA en ligne Archivexa ; désactivée par défaut.
         "web_search": {"enabled": web_enabled, "available": bool(online)},
+        # Données personnelles masquées avant une IA en ligne (ADR-0117) ; actif par défaut.
+        "masking": masking,
         # IA pour le code (ADR-0100) : ``None``, l'IA habituelle écrit aussi le code.
         "code_model": next(
             (
@@ -181,6 +194,53 @@ def set_web_search(
             )
         write_setting(conn, user, WEB_SEARCH_KEY, body.enabled)
         record(conn, user.org_id, "settings.web_search", actor=user.user_id, details={"enabled": body.enabled})
+
+
+# ------------------------------------------------------------------ données masquées (ADR-0117)
+
+
+class MaskingIn(BaseModel):
+    enabled: bool
+    terms: list[str] = Field(default_factory=list, max_length=300)  # noms de code, clients, projets…
+
+    @field_validator("terms")
+    @classmethod
+    def clean(cls, terms: list[str]) -> list[str]:
+        kept = dict.fromkeys(" ".join(t.split()) for t in terms)
+        if any(len(t) > 80 for t in kept):
+            raise ValueError("80 caractères au plus par mot")
+        return [t for t in kept if len(t) >= 2]
+
+
+@router.put("/admin/ai/masking", status_code=204)
+def set_masking(
+    body: MaskingIn, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    """Masquage des données personnelles avant une IA en ligne. Le journal garde le réglage, pas les mots."""
+    with state.db.org(user.org_id) as conn:
+        write_setting(conn, user, MASKING_KEY, body.model_dump())
+        details = {"enabled": body.enabled, "mots": len(body.terms)}
+        record(conn, user.org_id, "settings.ai_masking", actor=user.user_id, details=details)
+    state.routers.invalidate(user.org_id)
+
+
+class MaskingTry(BaseModel):
+    text: str = Field(min_length=1, max_length=20_000)
+
+
+@router.post("/admin/ai/masking/preview")
+def try_masking(
+    body: MaskingTry, user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState = Depends(get_state)
+):
+    """Le texte tel qu'une IA en ligne le recevrait. Tout se passe ici : rien n'est envoyé ni enregistré."""
+    with state.db.org(user.org_id) as conn:
+        masker = load_masker(conn, user.org_id, always=True)
+    cover = masker.cover([body.text])
+    return {
+        "text": cover.texts[0],
+        "counts": mask_counts(cover.marks),
+        "items": [{"kind": m.kind, "value": m.value, "mark": m.name} for m in cover.marks],
+    }
 
 
 # ------------------------------------------------------------------ IA pour le code (ADR-0100)

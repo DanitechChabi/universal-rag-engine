@@ -118,10 +118,8 @@ function sentencesOf(text: string): [number, number][] {
   return out;
 }
 
-/** Positions de l'extrait à surligner pour ces affirmations (au plus quatre phrases). */
-export function proofs(excerpt: string, said: string[]): [number, number][] {
-  const sentences = sentencesOf(excerpt);
-  const found = sentences.map(([a, b]) => terms(excerpt.slice(a, b)));
+/** Phrases ou lignes qui appuient ces affirmations (au plus quatre), par leur rang. */
+function supporting(found: Map<string, number>[], said: string[]): number[] {
   const chosen = new Set<number>();
   for (const claim of said) {
     const wanted = terms(claim);
@@ -143,7 +141,35 @@ export function proofs(excerpt: string, said: string[]): [number, number][] {
       for (const w of found[best].keys()) left.delete(w);
     }
   }
-  return [...chosen].sort((x, y) => x - y).map((i) => sentences[i]);
+  return [...chosen].sort((x, y) => x - y);
+}
+
+/** Positions de l'extrait à surligner pour ces affirmations. */
+export function proofs(excerpt: string, said: string[]): [number, number][] {
+  const sentences = sentencesOf(excerpt);
+  return supporting(sentences.map(([a, b]) => terms(excerpt.slice(a, b))), said).map((i) => sentences[i]);
+}
+
+/** Passage tiré d'un tableau (Word, Excel ou PDF) : ses cases, et celles qui prouvent la réponse (ADR-0116). */
+export type TableProof = { caption: string; head: string[]; rows: { cells: string[]; hit: boolean; marks: boolean[] }[] };
+
+const cells = (line: string) => line.split("|").map((c) => c.trim());
+
+/** Null si l'extrait n'est pas un tableau : une légende facultative, puis des lignes « a | b | c ». */
+export function tableProof(excerpt: string, answer: string, rank: number, more: string[] = []): TableProof | null {
+  const lines = excerpt.split("\n").filter((l) => l.trim());
+  const first = lines.findIndex((l) => l.includes("|"));
+  if (first < 0 || first > 1 || lines.length - first < 2 || lines.slice(first).some((l) => !l.includes("|"))) return null;
+  const [head, ...body] = lines.slice(first).map(cells);
+  const said = [...claims(answer, rank), ...more];
+  const wanted = new Set(said.flatMap((c) => [...terms(c).keys()]));
+  const chosen = new Set(supporting(body.map((r) => terms(r.join(" \n "))), said));
+  const rows = body.map((r, i) => {
+    const hit = chosen.has(i);
+    // Dans la ligne retenue, les cases dont un nombre est repris par la réponse ; à défaut, la ligne suffit.
+    return { cells: r, hit, marks: r.map((c) => hit && [...terms(c)].some(([w, weight]) => weight === 3 && wanted.has(w))) };
+  });
+  return { caption: lines.slice(0, first).join(" "), head, rows };
 }
 
 /** L'extrait découpé : `hit` marque la preuve. `more` : ce que le calcul affirme de cette source (ADR-0103). */

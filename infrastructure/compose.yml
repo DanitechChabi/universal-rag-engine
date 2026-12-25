@@ -25,6 +25,7 @@ x-app-env: &app-env
   URAG_EMBEDDING_MODEL_DIR: /models/bge-m3-onnx
   URAG_RERANK_BACKEND: onnx
   URAG_RERANK_MODEL_DIR: /models/bge-reranker-v2-m3-onnx
+  URAG_PDF_TABLES_MODEL_DIR: /models/docling-layout-heron-onnx
   # Seuls dossiers indexables par une source « fichiers locaux » (le dossier de documents monté).
   URAG_LOCAL_FILES_ALLOWED_ROOTS: /documents
   # Dépôts « Mes documents » (ADR-0038) : écrits par l'API, lus par le worker ; jamais indexables

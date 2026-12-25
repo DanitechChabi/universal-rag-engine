@@ -3,7 +3,7 @@
 - les titres ouvrent une section ; leur chemin est conservé avec chaque fragment ;
 - les paragraphes sont regroupés jusqu'à ``max_chars`` ;
 - un tableau n'est jamais mélangé à du texte ; un très grand tableau est découpé
-  par lignes en répétant la ligne d'en-tête ;
+  par lignes en répétant sa légende et la ligne d'en-tête ;
 - un fragment ne chevauche jamais deux pages : la citation désigne une page précise ;
 - un chevauchement (fin du fragment précédent) relie deux fragments d'une même section.
 """
@@ -200,7 +200,7 @@ def chunk_document(doc: ExtractedDocument, profile: ChunkingProfile = ChunkingPr
         elif block.kind == "table":
             flush()
             for part in _split_table(block, profile.max_chars):
-                emit(part, "table", [block])
+                emit(f"{block.caption}\n{part}" if block.caption else part, "table", [block])
         else:
             if buffer and block.page is not None and buffer[-1].page is not None and block.page != buffer[-1].page:
                 flush()  # changement de page : nouveau fragment (le chevauchement garde le contexte)

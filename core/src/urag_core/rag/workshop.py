@@ -560,6 +560,7 @@ class Workshop(TailoredSite):
             min_output_tokens=output,
             usage="code",
             suite=self.calls > 0,
+            open_question=None if self.passages else self.question,
         )
         return result, stream
 

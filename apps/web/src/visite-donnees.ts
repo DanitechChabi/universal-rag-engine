@@ -289,7 +289,7 @@ const FIXED: Record<string, unknown> = {
     })),
   },
   "/admin/ai": {
-    web_search: { enabled: false, available: true }, code_model: null,
+    web_search: { enabled: false, available: true }, masking: { enabled: true, terms: [] }, code_model: null,
     policy: { mode: "hybrid", allow_external_questions: true, allow_external_documents: true, allow_fallback_to_external: false, notify_user_on_external: true },
     providers: [{ id: id(901), kind: "openai_compatible", name: ONLINE, endpoint: null, locality: "external", enabled: true, key_configured: true }],
     models: [{

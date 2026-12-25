@@ -434,9 +434,13 @@ class Launcher:
 
     def _models(self) -> None:
         dest = self.data / "models"
-        if not models.missing(dest):
+        todo = models.missing(dest)
+        if not todo:
             return
-        self.progress("models", "Téléchargement de ce qui sert à lire vos documents (environ 1,2 Go)", 0)
+        if all(m.folder in models.OPTIONAL for m in todo):  # mise à jour : on n'attend pas pour ouvrir Ragoria
+            threading.Thread(target=self._optional_models, name="modeles", daemon=True).start()
+            return
+        self.progress("models", "Téléchargement de ce qui sert à lire vos documents (environ 1,3 Go)", 0)
         last = [0.0]
 
         def step(done: int, total: int, name: str) -> None:
@@ -447,18 +451,32 @@ class Launcher:
 
         try:
             models.ensure(dest, step, source=self.models_from or self.resources.bundled_models)
-        except OSError as e:
+        except (OSError, httpx.HTTPError, ValueError) as e:
+            if all(m.folder in models.OPTIONAL for m in models.missing(dest)):
+                log.warning("modèle des tableaux pas encore téléchargé : %s", e)  # repris au prochain démarrage
+                return
+            if isinstance(e, ValueError):
+                raise
+            if isinstance(e, httpx.HTTPError):
+                raise RuntimeError(
+                    "Téléchargement des modèles impossible. Une connexion Internet est nécessaire au premier "
+                    f"lancement (huggingface.co). Détail : {e}"
+                ) from e
             if e.errno == errno.ENOSPC:
                 raise RuntimeError(
-                    "Il n'y a plus assez de place sur le disque : Ragoria a besoin d'environ 1,2 Go. "
+                    "Il n'y a plus assez de place sur le disque : Ragoria a besoin d'environ 1,3 Go. "
                     "Libérez de la place puis réessayez."
                 ) from e
             raise RuntimeError(f"Ragoria n'a pas pu préparer la lecture des documents : {e}") from e
-        except httpx.HTTPError as e:
-            raise RuntimeError(
-                "Téléchargement des modèles impossible. Une connexion Internet est nécessaire au premier "
-                f"lancement (huggingface.co). Détail : {e}"
-            ) from e
+
+    def _optional_models(self) -> None:
+        """Ce qui améliore la lecture sans être indispensable : téléchargé pendant que Ragoria est déjà ouvert,
+        utilisé dès qu'il est là. Un échec (pas de connexion) ne se voit pas ; le démarrage suivant reprend."""
+        try:
+            models.ensure(self.data / "models", source=self.models_from or self.resources.bundled_models)
+            log.info("modèle des tableaux prêt")
+        except (OSError, httpx.HTTPError, ValueError) as e:
+            log.warning("modèle des tableaux pas encore téléchargé : %s", e)
 
     def settings(self, s: profile.ProfileSecrets, port: int):
         from urag_core.config import Settings
@@ -477,6 +495,7 @@ class Launcher:
             rerank_backend="onnx",
             rerank_model_dir=md / models.RERANKER_DIR,
             ocr_engine="rapidocr",
+            pdf_tables_model_dir=md / models.TABLES_DIR,
             tmp_dir=self.data / "tmp",
             cookie_secure=False,  # http://127.0.0.1 seulement
             api_host="127.0.0.1",

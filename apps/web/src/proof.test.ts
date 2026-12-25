@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claims, highlightProof, spelled, terms } from "./proof";
+import { claims, highlightProof, tableProof, spelled, terms } from "./proof";
 
 const BAIL =
   "Article 1 - Objet. Le bailleur donne à bail des locaux situés à Cotonou, quartier\nGanhi.\n\n" +
@@ -55,5 +55,21 @@ describe("surligneur de preuve", () => {
     expect([...terms("dix pour cent").keys()]).not.toContain("#100");
     const loi = "Le salarié a droit à deux jours ouvrables de congé par mois.\nLes jeunes gens âgés de moins de 18 ans ont droit, s'ils le demandent, à un congé de trente jours ouvrables.";
     expect(hits(loi, "Les jeunes de moins de 18 ans ont droit à 30 jours ouvrables [1].")).toEqual([loi.split("\n")[1]]);
+  });
+
+  it("montre un tableau, la ligne et la case qui prouvent (ADR-0116)", () => {
+    const fonds = "Tableau 3 : inventaire\nService | 2024 – Dossiers | 2024 – Mètres | 2025 – Dossiers | 2025 – Mètres\nFinances | 400 | 12,5 | | 14\nArchives | 1 250 | 31 | 1 300 | 33";
+    const table = tableProof(fonds, "Les Finances occupent 14 mètres en 2025 [1].", 1)!;
+    expect(table.caption).toBe("Tableau 3 : inventaire");
+    expect(table.head).toHaveLength(5);
+    expect(table.rows.map((r) => r.hit)).toEqual([true, false]);
+    expect(table.rows[0].cells).toEqual(["Finances", "400", "12,5", "", "14"]); // la case vide garde sa place
+    expect(table.rows[0].marks).toEqual([false, false, false, false, true]);
+    expect(tableProof(fonds, "Bonjour [1].", 1)!.rows.some((r) => r.hit)).toBe(false); // rien de net : rien de surligné
+  });
+
+  it("laisse les passages ordinaires en texte", () => {
+    for (const text of ["Le délai est de 48 heures.", "Une ligne | seule", "Choix a | b\nPuis un texte ordinaire.\nEt la suite."])
+      expect(tableProof(text, "48 heures [1]", 1), text).toBeNull();
   });
 });

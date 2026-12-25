@@ -21,7 +21,7 @@ from urag_connectors_base import AccessDeniedError, NotFoundError
 from urag_core.ai import ChatMessage, DataKind, PolicyError, ProviderError
 from urag_core.audit import record
 from urag_core.jobs import enqueue
-from urag_core.rag import load_policy
+from urag_core.rag import external_details, load_policy
 from urag_core.renommage import (
     RuleError,
     assemble,
@@ -450,7 +450,7 @@ def propose(
                 actor=user.user_id,
                 target_type="rename_proposal",
                 target_id=str(proposal_id),
-                details={"model": result.model.name, "tokens_in": result.tokens_in, "tokens_out": result.tokens_out},
+                details=external_details(result),
             )
     values = check_fields(rule, parse_answer(answer), document)
     extension = PurePosixPath(p.filename).suffix

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import re
 import zipfile
 from dataclasses import dataclass, field
@@ -19,6 +20,8 @@ from typing import Literal
 BlockKind = Literal["heading", "paragraph", "table", "list"]
 
 MIN_TEXT_CHARS_PER_PAGE = 20
+WITH_TABLES = "+tableaux"  # nom de l'extracteur quand les tableaux ont été cherchés : pas à relire
+log = logging.getLogger("urag.extraction")
 
 
 @dataclass(frozen=True)
@@ -28,6 +31,7 @@ class Block:
     page: int | None = None
     level: int = 0  # niveau de titre (1 = le plus haut)
     ocr: bool = False  # texte issu de la reconnaissance optique
+    caption: str | None = None  # légende d'un tableau, rappelée en tête de chacun de ses passages
 
 
 @dataclass
@@ -92,8 +96,27 @@ def _blank(page) -> bool:
     return high - low <= 4
 
 
-def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
+def _page_blocks(page, textpage, number: int, finder, previous) -> tuple[list[Block], object]:
+    """Paragraphes et tableaux d'une page, dans l'ordre du fichier (ADR-0116), et son dernier tableau."""
+    from . import tableaux
+
+    found = tableaux.page_tables(page, textpage, finder)
+    last = tableaux.follow(previous, found, number)
+    if not found:
+        return [], last
+    blocks: list[Block] = []
+    for part in tableaux.split_page(textpage, found):
+        if isinstance(part, str):
+            blocks += _paragraphs(clean_text(part), number)
+        else:
+            blocks.append(Block(clean_text(tableaux.table_text(part)), "table", number, caption=part.caption))
+    return blocks, last
+
+
+def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
     """Texte de chaque page ; les pages sans texte passent par l'OCR.
+
+    ``tables`` (``tableaux.TableFinder``) garde les tableaux en colonnes ; absent, la page se lit ligne par ligne.
 
     Les pages sont rendues une à une dans ce fil (pdfium n'accepte qu'un fil à la fois), puis
     lues par l'OCR en parallèle (``ocr_threads``), au plus quelques images en mémoire à la fois.
@@ -115,6 +138,7 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
     threads = ocr_threads() if ocr is not None else 1
     pool = ThreadPoolExecutor(threads, thread_name_prefix="ocr") if ocr is not None and threads > 1 else None
     pending: deque = deque()  # (page, futur) ; au plus 2 × fils images rendues en attente
+    finder, last_table = tables, None  # dernier tableau lu : il se poursuit peut-être page suivante
 
     def collect_oldest() -> None:
         number, future = pending.popleft()
@@ -124,11 +148,17 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
         for index in range(len(pdf)):
             page = pdf[index]
             textpage = page.get_textpage()
-            raw = textpage.get_text_bounded()
+            cleaned = clean_text(textpage.get_text_bounded())
+            found: list[Block] = []
+            if finder is not None and len(cleaned) >= MIN_TEXT_CHARS_PER_PAGE:
+                try:
+                    found, last_table = _page_blocks(page, textpage, index + 1, finder, last_table)
+                except Exception:  # un tableau illisible ne doit jamais empêcher de lire le document
+                    log.exception("tableaux non lus (page %s) : lecture ligne par ligne", index + 1)
+                    finder = None
             textpage.close()
-            cleaned = clean_text(raw)
             if len(cleaned) >= MIN_TEXT_CHARS_PER_PAGE:
-                page_blocks[index + 1] = _paragraphs(cleaned, index + 1)
+                page_blocks[index + 1] = found or _paragraphs(cleaned, index + 1)
             elif _blank(page):  # rien à lire, donc rien à signaler : ni image en grand, ni OCR
                 page_blocks[index + 1] = []
             elif ocr is not None:
@@ -150,6 +180,8 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
                 future.cancel()
             pool.shutdown(wait=True)
         pdf.close()
+        if tables is not None:
+            tables.release()
 
     blocks: list[Block] = []
     empty: list[int] = []
@@ -184,7 +216,7 @@ def extract_pdf(path: Path, ocr=None) -> ExtractedDocument:
         blocks,
         count,
         empty,
-        f"pypdfium2/{_version('pypdfium2')}",
+        f"pypdfium2/{_version('pypdfium2')}{WITH_TABLES if tables is not None else ''}",
         warnings,
         ocr.name if confidences else None,
         min(confidences) if confidences else None,
@@ -521,9 +553,9 @@ def check_archive(path: Path) -> None:
             raise UnsupportedFormatError(f"archive suspecte : taux de compression anormal ({i.filename})")
 
 
-def extract(path: Path, ocr=None, tika_url: str | None = None) -> ExtractedDocument:
+def extract(path: Path, ocr=None, tika_url: str | None = None, tables=None) -> ExtractedDocument:
     """Extrait un document ; ``ocr`` (moteur OCR) est utilisé pour les pages et images sans texte,
-    ``tika_url`` (service Tika) pour les formats anciens."""
+    ``tika_url`` (service Tika) pour les formats anciens, ``tables`` pour les tableaux des PDF (ADR-0116)."""
     suffix = path.suffix.lower()
     extractor = EXTRACTORS.get(suffix)
     if suffix in OOXML:
@@ -534,6 +566,8 @@ def extract(path: Path, ocr=None, tika_url: str | None = None) -> ExtractedDocum
         doc = extract_with_tika(path, tika_url)
     elif extractor is None:
         raise UnsupportedFormatError(f"format non pris en charge : {path.suffix}")
+    elif extractor is extract_pdf:
+        doc = extract_pdf(path, ocr, tables)
     else:
         doc = extractor(path, ocr) if extractor in OCR_CAPABLE else extractor(path)
     first = "\n".join(b.text for b in doc.blocks if b.page in (None, 1))[:3000]

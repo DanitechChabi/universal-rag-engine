@@ -2953,3 +2953,67 @@ test("choisir son IA : les réglages techniques restent repliés, la recherche l
   await advanced.locator("summary").click();
   await expect(page.getByRole("heading", { name: "Modèles de réponse" })).toBeVisible();
 });
+
+test("données personnelles : cachées à l'IA en ligne, dites sous la réponse, essayées par l'administrateur (ADR-0117)", async ({ page, browser }) => {
+  // Le masquage lui-même est vérifié par tests/integration/test_masquage.py ; ici, ce que la personne voit.
+  const cid = "00000000-0000-4000-8000-000000000117";
+  const text = "Personnel 2024\nNom | Fonction | Salaire mensuel\nZINSOU Marc | Chauffeur | 250 000 FCFA\nBIO Sabi | Comptable | 310 000 FCFA\nAKPOVI Sènami | Assistante | 280 000 FCFA";
+  const answered = "Sabi BIO, comptable, gagne 310 000 FCFA par mois [1]. C'est le salaire le plus élevé de l'équipe [1].";
+  const online = { id: "m", name: "IA en ligne Archivexa", locality: "external" };
+  const citation = {
+    rank: 1, document_id: "20000000-0000-4000-8000-000000000117", title: "Personnel 2024.pdf", source: "Ressources humaines",
+    pages: "p. 1", excerpt: text, modified: "2026-11-02", inferred: false, accessible: true,
+  };  // prettier-ignore
+  await page.route("**/api/v1/chat", async (route) => {
+    const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+    const masque_ia = {
+      nombre: { personne: 3 },
+      donnees: [
+        { nature: "personne", valeur: "AKPOVI Sènami", repere: "PERSONNE_1" },
+        { nature: "personne", valeur: "BIO Sabi", repere: "PERSONNE_2" },
+        { nature: "personne", valeur: "ZINSOU Marc", repere: "PERSONNE_3" },
+      ],
+    };
+    const parts = [
+      sse("meta", { message_id: "10000000-0000-4000-8000-000000000117", conversation_id: cid, model: online }),
+      sse("sources", { candidates: 1 }),
+      sse("token", { text: answered }),
+      sse("citations", { items: [citation] }),
+      sse("done", { insufficient: false, answer: answered, masque_ia }),
+    ];
+    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: parts.join("") });
+  });
+  await page.route(`**/api/v1/conversations/${cid}`, (route) => route.fulfill({ json: { id: cid, title: "Salaires", messages: [] } }));
+  await login(page, "alice");
+  const answer = await ask(page, "Qui gagne le plus ?");
+  const note = answer.locator(".masked-note");
+  await expect(note).toContainText(/Caché à l'IA en ligne\s: 3\spersonnes/);
+  await expect(note.getByText("PERSONNE_2")).toBeHidden();
+  await note.locator("summary").click();
+  await expect(note.locator("dl > div").nth(1)).toHaveText(/BIO Sabi\s*PERSONNE_2/);
+  // La preuve : le tableau du document, sa ligne et la case du chiffre (ADR-0116).
+  await answer.getByRole("button", { name: /Source 1/ }).first().click();
+  const table = page.getByRole("complementary", { name: "Sources" }).locator(".excerpt-table table");
+  await expect(table.locator("tr.proof")).toContainText("BIO Sabi");
+  await expect(table.locator("mark", { hasText: /310\s000/ })).toHaveCount(1);
+  if (process.env.URAG_CAPTURES) await page.screenshot({ path: `${process.env.URAG_CAPTURES}/masque-reponse.png` });
+
+  // Administration, sur la vraie API : l'essai montre ce que l'IA lirait, les mots de l'organisation comptent aussitôt.
+  const admin = await (await browser.newContext({ locale: "fr-FR", viewport: { width: 390, height: 800 } })).newPage();
+  await login(admin, "admin");
+  await admin.goto("/administration?onglet=ia#reglage-donnees-masquees");
+  const card = admin.getByRole("region", { name: "Données personnelles" });
+  await expect(card.getByRole("checkbox", { name: "Masquer les données personnelles avant l'IA en ligne" })).toBeChecked();
+  await card.getByLabel("Autres mots à cacher, un par ligne").fill("Projet Baobab");
+  await card.getByRole("button", { name: "Enregistrer ces mots" }).click();
+  await expect(card.getByRole("button", { name: "Enregistrer ces mots" })).toHaveCount(0);
+  await card.locator("summary", { hasText: "Voir ce que l'IA recevrait" }).click();
+  await card.getByRole("textbox", { name: "Voir ce que l'IA recevrait" }).fill("M. Koffi Dossou, téléphone 97 12 34 56, suit le Projet Baobab pour 450 000 FCFA.");
+  await card.getByRole("button", { name: "Essayer" }).click();
+  const seen = card.getByRole("status");
+  await expect(seen).toContainText(/M\.\sPERSONNE_1, téléphone TELEPHONE_1, suit le CONFIDENTIEL_1 pour 450\s000\sFCFA/);
+  await expect(seen.locator("mark").first()).toHaveAttribute("title", "Koffi Dossou");
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (process.env.URAG_CAPTURES) await card.screenshot({ path: `${process.env.URAG_CAPTURES}/masque-reglage.png` });
+  await admin.context().close();
+});

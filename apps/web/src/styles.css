@@ -687,6 +687,14 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   font-size: 13px; line-height: 1.6; color: var(--text-2); white-space: pre-wrap; max-height: 240px; overflow: auto; border-radius: 0 8px 8px 0;
 }
 .excerpt mark, .cite-pop mark { background: var(--mark); color: var(--mark-text); border-radius: 3px; padding: 1px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.excerpt-table { padding: 0; white-space: normal; }
+.excerpt-table table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.excerpt-table caption { padding: 8px 12px 4px; text-align: left; font-size: 12px; color: var(--text-3); }
+.excerpt-table th, .excerpt-table td { padding: 6px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: break-word; min-width: 56px; }
+.excerpt-table th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-3); font-weight: 600; }
+.excerpt-table tr:last-child td { border-bottom: 0; }
+.excerpt-table tr.proof td { color: var(--text); background: color-mix(in srgb, var(--mark) 26%, transparent); }
+.excerpt-table tr.proof td:first-child { box-shadow: inset 3px 0 0 var(--gold, var(--mark)); }
 .excerpt:has(mark) { border-left-color: var(--border-strong); }
 .source .btn { justify-self: start; text-decoration: none; }
 
@@ -4011,3 +4019,29 @@ dialog.agent-editor.photo-picker { width: min(860px, 100vw); }
   .people-account { max-width: none; margin-left: 32px; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .address-found, .address-vaults { animation: none; } }
+
+/* Données masquées avant l'IA en ligne (ADR-0117) */
+.masked-note { margin: 0; font-size: 12.5px; color: var(--text-2); }
+p.masked-note, .masked-note summary { display: flex; align-items: center; gap: 7px; }
+.masked-note summary, .masking-try summary { cursor: pointer; list-style: none; width: fit-content; border-radius: 6px; }
+.masked-note summary::-webkit-details-marker, .masking-try summary::-webkit-details-marker { display: none; }
+.masked-note svg { width: 15px; height: 15px; flex: none; }
+.masked-note strong { font-weight: 600; color: var(--text); }
+.masked-note summary svg:last-child, .masking-try summary svg { transition: transform .15s; color: var(--text-3); }
+.masked-note[open] summary svg:last-child, .masking-try[open] summary svg { transform: rotate(180deg); }
+.masked-note > p { margin: 8px 0 6px; }
+.masked-note dl { margin: 0; display: grid; gap: 1px; max-width: 520px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.masked-note dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 12px; }
+.masked-note dl > div + div { border-top: 1px solid var(--border); }
+.masked-note dt { color: var(--text); overflow-wrap: anywhere; }
+.masked-note dd { margin: 0; flex: none; }
+.masked-note code { font-size: 11.5px; color: var(--text-2); }
+.masking-field { gap: 6px; }
+.masking-field textarea { resize: vertical; line-height: 1.5; padding: 10px 12px; }
+.masking-try summary { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.masking-try summary svg { width: 16px; height: 16px; }
+.masking-try > form { margin-top: 12px; }
+.masking-result { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+.masking-result p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.masking-result mark { background: var(--amber-soft); color: inherit; padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+@media (prefers-reduced-motion: reduce) { .masked-note svg, .masking-try svg { transition: none !important; } }

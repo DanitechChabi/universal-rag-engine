@@ -32,7 +32,7 @@ from urag_connectors_base import (
 from .. import library_vectors
 from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
-from ..extraction import ExtractionError, UnsupportedFormatError, detect_language, extract
+from ..extraction import WITH_TABLES, ExtractionError, UnsupportedFormatError, detect_language, extract
 from ..injection import suspicious_reason
 from ..jobs import enqueue
 from ..ocr import LocalRereadEngine, OcrEngine, OnlineVisionEngine
@@ -87,6 +87,13 @@ class EmbeddingProfile:
 HANDWRITING_KEY = "handwriting_online"  # réglage de la source (ADR-0046), faux par défaut
 
 
+def _without_tables(extractor: str | None, ocr_engine: str | None) -> bool:
+    """PDF lu ligne par ligne, sans chercher ses tableaux. Un PDF passé par l'OCR n'est pas relu pour cela : ses
+    pages scannées repartiraient à l'OCR, voire à la lecture en ligne, sans rien y gagner."""
+    name = extractor or ""
+    return ocr_engine is None and name.startswith("pypdfium2/") and not name.endswith(WITH_TABLES)
+
+
 class IngestionService:
     def __init__(
         self,
@@ -98,8 +105,10 @@ class IngestionService:
         ocr: OcrEngine | None = None,
         tika_url: str | None = None,
         vision_for=None,
+        tables=None,
     ) -> None:
         self.ocr = ocr
+        self.tables = tables  # lecture des tableaux des PDF (extraction.tableaux.TableReader, ADR-0116), ou None
         # Manuscrit (ADR-0046) : (conn, org_id) -> lecteur de page en ligne, ou None si non autorisé.
         self.vision_for = vision_for
         self.tika_url = tika_url  # formats anciens (DOC, XLS, PPT, RTF, ODT), facultatif
@@ -268,10 +277,16 @@ class IngestionService:
         known = cursor.get("empreinte") if mode == "quick" and not incremental and cursor else None
         return self._sync_full(org_id, source, connector, incremental, known)
 
+    def _finder(self):
+        """Modèle des tableaux, s'il est activé et déjà téléchargé."""
+        return self.tables.finder() if self.tables is not None else None
+
     def _listing(self, source: Any, documents: list[Any]) -> str:
         """Empreinte d'une liste : ce que contient la source, et ce que Ragoria sait en faire."""
         abilities = [PIPELINE_VERSION, self.ocr is not None, str(source.space_id), source.inherit_space_access,
                      bool((source.config or {}).get(HANDWRITING_KEY))]  # fmt: skip
+        if self._finder() is not None:
+            abilities.append(WITH_TABLES)
         lines = sorted(f"{d.ref.external_id}|{d.ref.version}|{d.deferred}" for d in documents)
         return hashlib.sha256("\n".join([json.dumps(abilities), *lines]).encode()).hexdigest()
 
@@ -285,13 +300,16 @@ class IngestionService:
             SELECT d.external_id, d.source_version, d.source_metadata, (
                 d.excluded OR d.status = 'excluded'
                 OR (d.status IN ('indexed', 'indexed_with_warning') AND coalesce(v.pipeline_version >= :p, false)
-                    AND NOT (d.status = 'indexed_with_warning' AND v.ocr_engine IS NULL AND :ocr))
+                    AND NOT (d.status = 'indexed_with_warning' AND v.ocr_engine IS NULL AND :ocr)
+                    AND NOT (:tables AND v.ocr_engine IS NULL AND coalesce(v.extractor, '') LIKE 'pypdfium2/%'
+                             AND v.extractor NOT LIKE '%' || :with))
                 OR EXISTS (SELECT 1 FROM jobs j WHERE j.dedup_key = 'ingest:' || d.id
                            AND j.status IN ('queued', 'running'))) AS healthy
             FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
             WHERE d.source_id = :s AND d.deleted_at IS NULL"""),
-            {"s": source_id, "p": PIPELINE_VERSION, "ocr": self.ocr is not None},
-        )
+            {"s": source_id, "p": PIPELINE_VERSION, "ocr": self.ocr is not None, "with": WITH_TABLES,
+             "tables": self._finder() is not None},
+        )  # fmt: skip
         return {r.external_id: Known(r.source_version, dict(r.source_metadata or {}), r.healthy) for r in rows}
 
     EMPTY_GRACE = timedelta(hours=24)
@@ -506,7 +524,9 @@ class IngestionService:
                 (SELECT v.ocr_engine FROM document_versions v WHERE v.id = documents.current_version_id)
                     AS current_ocr,
                 (SELECT v.pipeline_version FROM document_versions v WHERE v.id = documents.current_version_id)
-                    AS current_pipeline"""),
+                    AS current_pipeline,
+                (SELECT v.extractor FROM document_versions v WHERE v.id = documents.current_version_id)
+                    AS current_extractor"""),
             {
                 "o": org_id,
                 "s": source_id,
@@ -545,6 +565,8 @@ class IngestionService:
                 and row.current_ocr is not None
                 and "+vision" not in row.current_ocr
             )
+            # PDF lu avant que les tableaux ne gardent leurs colonnes (ADR-0116)
+            or (self._finder() is not None and _without_tables(row.current_extractor, row.current_ocr))
             # traitement d'indexation amélioré depuis (découpage, contexte…) : réindexation
             or (row.current_pipeline is not None and row.current_pipeline < PIPELINE_VERSION)
         )
@@ -579,6 +601,24 @@ class IngestionService:
                 ),
                 {"st": status, "d": detail, "i": document_id},
             )
+
+    @staticmethod
+    def _still_good(conn: Connection, document_id: uuid.UUID, status: str, digest: bytes) -> None:
+        """Rien de nouveau dans le document : il reprend l'état de sa version courante."""
+        conn.execute(
+            text(
+                "UPDATE documents SET status = CAST(:st AS index_status), sha256 = :h, updated_at = now() "
+                "WHERE id = :i AND status = 'processing'"
+            ),
+            {"st": status, "h": digest, "i": document_id},
+        )
+
+    def _same_passages(self, org_id: uuid.UUID, version_id: uuid.UUID, drafts: list[Any]) -> bool:
+        with self.db.org(org_id) as conn:
+            rows = conn.execute(
+                text("SELECT kind, text FROM chunks WHERE version_id = :v ORDER BY ordinal"), {"v": version_id}
+            )
+            return [(r.kind, r.text) for r in rows] == [(d.kind, d.text) for d in drafts]
 
     def ingest_document(self, org_id: uuid.UUID, document_id: uuid.UUID) -> IngestReport:
         work_dir = self.tmp_dir / f"ingest-{uuid.uuid4().hex}"
@@ -633,7 +673,7 @@ class IngestionService:
         with self.db.org(org_id) as conn:
             same = conn.execute(
                 text("""
-                SELECT id, chunk_count, status::text AS status, ocr_engine,
+                SELECT id, chunk_count, status::text AS status, ocr_engine, extractor,
                        jsonb_array_length(warnings) > 0 AS has_warnings FROM document_versions
                 WHERE id = :cur AND sha256 = :h AND embedding_profile_id = :p AND pipeline_version = :pv
                 AND status IN ('indexed', 'indexed_with_warning')"""),
@@ -653,17 +693,15 @@ class IngestionService:
                     or (isinstance(ocr, LocalRereadEngine) and "+relecture" not in same.ocr_engine)
                 )
             )
-            if same is not None and not ocr_now_possible:
-                conn.execute(
-                    text(
-                        "UPDATE documents SET status = CAST(:st AS index_status), sha256 = :h, updated_at = now() "
-                        "WHERE id = :i AND status = 'processing'"
-                    ),
-                    {"st": same.status, "h": digest, "i": document_id},
-                )
+            finder = self._finder()
+            tables_now_possible = (
+                same is not None and finder is not None and _without_tables(same.extractor, same.ocr_engine)
+            )
+            if same is not None and not ocr_now_possible and not tables_now_possible:
+                self._still_good(conn, document_id, same.status, digest)
                 return IngestReport(document_id, "unchanged", same.chunk_count)
 
-        extracted = extract(fetched.path, ocr, self.tika_url)
+        extracted = extract(fetched.path, ocr, self.tika_url, finder)
         if isinstance(ocr, OnlineVisionEngine) and (ocr.sent or ocr.failed):
             # Pages envoyées à l'IA de vision en ligne : tracées, jamais leur contenu (ADR-0046).
             from ..audit import record
@@ -680,6 +718,15 @@ class IngestionService:
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)
+        if tables_now_possible and not ocr_now_possible and self._same_passages(org_id, same.id, drafts):
+            # Relu pour ses tableaux, il n'en a pas : rien à recalculer, seulement à noter.
+            with self.db.org(org_id) as conn:
+                conn.execute(
+                    text("UPDATE document_versions SET extractor = :x WHERE id = :v"),
+                    {"x": extracted.extractor, "v": same.id},
+                )
+                self._still_good(conn, document_id, same.status, digest)
+            return IngestReport(document_id, "unchanged", same.chunk_count)
         if not drafts and self.ocr is not None and doc.kind != "user_upload" and doc.extension in PICTURES:
             # Logo ou photo rangé dans la GED : lu, sans texte. Ce n'est pas une panne à signaler ; une photo déposée
             # par une personne, elle, reste signalée (elle attend une réponse dessus).

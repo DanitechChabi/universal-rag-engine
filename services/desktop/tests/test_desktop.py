@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 from pathlib import Path
 
 import httpx
@@ -47,7 +48,7 @@ def test_profil_chiffre_et_prive(tmp_path):
 
 def test_manifeste_identique_au_script_serveur():
     script = (REPO / "infrastructure/scripts/fetch-models.sh").read_text()
-    lines = re.findall(r"^(bge[^|\n]+\|[^\n]+)$", script, re.M)
+    lines = re.findall(r"^([\w.-]+\|[^\n]+)$", script, re.M)
     shell = {tuple(ln.split("|")) for ln in lines}
     py = {(m.folder, m.repo, m.revision, m.remote, m.local, m.sha256) for m in models.MANIFEST}
     assert shell == py
@@ -97,6 +98,53 @@ def test_modele_altere_rejete(monkeypatch, tmp_path):
     with httpx.Client(transport=transport) as client, pytest.raises(ValueError, match="empreinte"):
         models.ensure(tmp_path, client=client)
     assert not (tmp_path / "enc" / "a.onnx").exists() and not (tmp_path / "enc" / "a.onnx.part").exists()
+
+
+def _with_tables_model(monkeypatch, tmp_path, ensure, here: tuple[str, ...]):
+    """Lanceur dont les modèles sont ``enc`` (indispensable) et ``tab`` (facultatif) ; ``here`` : déjà téléchargés."""
+    monkeypatch.setattr(
+        models,
+        "MANIFEST",
+        tuple(models.ModelFile(f, "org/m", "rev", "m.onnx", "m.onnx", "0", 1) for f in ("enc", "tab")),
+    )
+    monkeypatch.setattr(models, "OPTIONAL", frozenset({"tab"}))
+    monkeypatch.setattr(models, "missing", lambda dest: [m for m in models.MANIFEST if m.folder not in here])
+    monkeypatch.setattr(models, "ensure", ensure)
+    out = io.StringIO()
+    res = Resources(Path("pg"), Path("qdrant"), None, REPO / "database")
+    return Launcher(tmp_path, res, "s" * 43, emit_stream=out), out
+
+
+def test_mise_a_jour_ragoria_s_ouvre_sans_attendre_le_modele_des_tableaux(monkeypatch, tmp_path):
+    asked, free = threading.Event(), threading.Event()
+
+    def ensure(*args, **kwargs):
+        asked.set()
+        free.wait(5)
+        raise httpx.ConnectError("pas de connexion")  # sans conséquence : repris au prochain démarrage
+
+    launcher, out = _with_tables_model(monkeypatch, tmp_path, ensure, here=("enc",))
+    launcher._models()  # rend la main pendant que le téléchargement est encore en cours
+    assert asked.wait(5) and "Téléchargement" not in out.getvalue()
+    free.set()
+
+
+def test_premier_demarrage_seuls_les_modeles_indispensables_l_arretent(monkeypatch, tmp_path):
+    here: list[str] = []
+
+    def ensure(*args, **kwargs):
+        here.append("enc")
+        raise httpx.ConnectError("coupure pendant le modèle des tableaux")
+
+    launcher, _ = _with_tables_model(monkeypatch, tmp_path, ensure, here=here)
+    launcher._models()
+
+    def cut(*args, **kwargs):
+        raise httpx.ConnectError("coupure")
+
+    launcher, _ = _with_tables_model(monkeypatch, tmp_path, cut, here=())
+    with pytest.raises(RuntimeError, match="connexion Internet"):
+        launcher._models()
 
 
 # ------------------------------------------------------------------ bout en bout

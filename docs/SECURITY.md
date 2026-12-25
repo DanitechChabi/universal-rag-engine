@@ -170,6 +170,10 @@ Un changement de droits change le hachage des clés et invalide le cache.
   deux IA ne va que dans un sens : de l'IA en ligne vers l'ordinateur.
 - Chaque appel externe est journalisé (`ai.external_call` : fournisseur, modèle,
   tokens, coût) sans le contenu.
+- **Données personnelles masquées** (ADR-0117) : noms, téléphones, adresses, comptes, numéros d'identité et mots choisis par
+  l'organisation sont remplacés par des repères avant tout envoi à une IA externe, puis remis dans la réponse. La correspondance
+  reste en mémoire le temps de la réponse ; la base et le journal ne gardent que des nombres. Actif par défaut. Les images et les
+  enregistrements envoyés pour être lus ne sont pas masqués. C'est une réduction de ce qui sort, pas une anonymisation.
 
 ---
 

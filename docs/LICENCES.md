@@ -59,6 +59,7 @@ Licences lues sur les fiches Hugging Face (novembre 2026) :
 |---|---|---|---|
 | BAAI/bge-m3 (export ONNX `Xenova/bge-m3`) | encodage | MIT (export : MIT déclarée) | — |
 | BAAI/bge-reranker-v2-m3 (export ONNX `onnx-community/bge-reranker-v2-m3-ONNX`) | reclassement | Apache-2.0 (modèle d'origine) | **l'export ne déclare pas de licence** : œuvre dérivée d'un modèle Apache-2.0, à livrer avec la licence et la mention de BAAI. Plus sûr : produire notre propre export depuis le modèle d'origine (action ci-dessous) |
+| docling-project/docling-layout-heron-onnx | repérage des tableaux dans les PDF (ADR-0116) | Apache-2.0 | modèle seul (171 Mo) ; ni Docling ni PyTorch ne sont installés |
 | Qwen2.5-14B-Instruct, 7B, 1.5B | génération (ADR-0024 ; 1.5B en développement) | Apache-2.0 | — |
 | Qwen3-1.7B et Qwen3-4B (versions OpenVINO int4, organisation OpenVINO sur Hugging Face) | IA de cet ordinateur (ADR-0094) | Apache-2.0 | téléchargés à la demande, révisions et empreintes figées |
 | Qwen2.5-3B-Instruct | — | **licence propre (« other »)** | **à ne pas proposer** sans lecture de ses conditions |
@@ -91,6 +92,8 @@ Rien sous AGPL ni SSPL. Ces mentions figurent dans l'écran « À propos » de l
 | Police Inter (`@fontsource-variable/inter`) | SIL Open Font License 1.1 | intégrable dans un logiciel commercial ; la licence accompagne le paquet |
 | Vidéos du site vitrine (`site/media/`) | libres de droits (confirmé par le porteur du projet, décembre 2026) | fournies par le porteur du projet ; ré-encodées en 720p sans son. Conserver la référence de la banque d'images d'origine avec les fichiers sources |
 | Vidéo de l'écran de connexion (`apps/web/public/media/clavier.mp4`, mains sur un clavier) | **provenance à confirmer** par le porteur du projet (référence d'origine 166338976) | fournie le 2 décembre 2026 ; ré-encodée en 720p sans son. À vérifier avant diffusion : licence de la banque d'images d'origine |
+| Prénoms reconnus par le masquage (`core/src/urag_core/ai/lexique/prenoms.txt`) | Licence Ouverte 2.0 | Source : Insee, Fichier des prénoms (naissances 1900-2022), complété à la main ; aucun nom de personne, des prénoms seulement (ADR-0117) |
+| Mots courants du masquage (`core/src/urag_core/ai/lexique/mots.txt`) | listes de mots isolés | tirés des documents de la bibliothèque publique et de publications de l'administration américaine (IRS, NIST ; domaine public) (ADR-0117) |
 | 135 photos des sites (`core/src/urag_core/phototheque/`) | CC0 (domaine public volontaire) | choisies une à une sur skitterphoto.com, freestocks.org et nappy.co ; auteur, page d'origine et licence de chacune dans `catalogue.json`. Le dossier d'un site téléchargé cite celles qu'il contient dans `SOURCES.md` (ADR-0111) |
 | 10 polices des sites (`core/src/urag_core/site_polices/`) | SIL Open Font License 1.1 | fichiers des paquets `@fontsource-variable`, non modifiés ; auteurs et texte de la licence dans `LICENCES.txt`, joint à chaque site téléchargé |
 | Logo Ragoria (craie, `apps/web/public/*.svg`) | création du projet (ADR-0034) | tracés dessinés à la main en SVG d'après le logo fourni par le porteur du projet ; aucune police tierce |

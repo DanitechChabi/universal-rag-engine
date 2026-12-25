@@ -112,7 +112,7 @@ service en cause dans `services`.
 
 | Symptôme | Cause probable | Que faire |
 |---|---|---|
-| Premier lancement bloqué au téléchargement des modèles | pas d'accès Internet à huggingface.co, ou proxy | se connecter à Internet ce jour-là (≈ 1,2 Go, reprise possible) ; relancer |
+| Premier lancement bloqué au téléchargement des modèles | pas d'accès Internet à huggingface.co, ou proxy | se connecter à Internet ce jour-là (≈ 1,3 Go, reprise possible) ; relancer |
 | La fenêtre ne s'ouvre pas, Ragoria tourne en arrière-plan | fenêtre fermée : l'application reste dans la zone de notification | icône de la zone de notification → Ouvrir |
 | Service en panne après une mise à jour | migration échouée | une sauvegarde est faite avant chaque mise à jour (`…\backups`, 3 dernières) ; transmettre le Journal au support |
 | « Remettre la sauvegarde du… » au démarrage | la base est abîmée (coupure de courant, disque) | accepter : Ragoria revient à ce jour-là, la base abîmée est mise de côté ; les fichiers ajoutés depuis sont relus seuls |

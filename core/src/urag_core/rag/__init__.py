@@ -27,6 +27,7 @@ from sqlalchemy import text
 
 from .. import agent_express
 from ..ai import ChatMessage, ChatResult, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
+from ..ai.masking import counts as mask_counts
 from ..atelier import CODE_TASKS
 from ..audit import record
 from ..calculs import CalculationReader, asks_calculation, calculation_rule
@@ -538,13 +539,36 @@ def _with_calculation(
     return dataclasses.replace(checked, citations=[*checked.citations, *added]), calculation.to_json()
 
 
+def external_details(result: ChatResult, **more) -> dict:
+    """Trace d'un appel externe : le modèle, les volumes, ce qui a été masqué (des nombres), jamais un contenu."""
+    return {
+        "model": result.model.name,
+        "tokens_in": result.tokens_in,
+        "tokens_out": result.tokens_out,
+        **({"masquees": mask_counts(result.masked)} if result.masked else {}),
+        **more,
+    }
+
+
+def masking_report(result: ChatResult | None) -> dict | None:
+    """Ce que l'IA en ligne n'a pas vu, pour la personne qui a posé la question (ADR-0117)."""
+    if result is None or not result.masked:
+        return None
+    return {
+        "nombre": mask_counts(result.masked),
+        "donnees": [{"nature": m.kind, "valeur": m.value, "repere": m.name} for m in result.masked[:60]],
+    }
+
+
 def merge_usage(first: ChatResult, second: ChatResult) -> ChatResult:
     """Consommation des deux lectures réunies : la réponse affichée a coûté les deux appels."""
+    seen = {(m.kind, m.value) for m in first.masked}
     return dataclasses.replace(
         second,
         tokens_in=first.tokens_in + second.tokens_in,
         tokens_out=first.tokens_out + second.tokens_out,
         latency_ms=first.latency_ms + second.latency_ms,
+        masked=[*first.masked, *(m for m in second.masked if (m.kind, m.value) not in seen)],
     )
 
 
@@ -1575,13 +1599,7 @@ class RagOrchestrator:
                         org_id,
                         "ai.external_call",
                         actor=user_id,
-                        details={
-                            "model": result.model.name,
-                            "tokens_in": result.tokens_in,
-                            "tokens_out": result.tokens_out,
-                            "etape": "plan",
-                            **self._agent_details(),
-                        },
+                        details=external_details(result, etape="plan", **self._agent_details()),
                     )
         return parse_plan(reply, question)
 
@@ -1639,12 +1657,7 @@ class RagOrchestrator:
                         org_id,
                         "ai.external_call",
                         actor=user_id,
-                        details={
-                            "model": result.model.name,
-                            "tokens_in": result.tokens_in,
-                            "tokens_out": result.tokens_out,
-                            "etape": "actions",
-                        },
+                        details=external_details(result, etape="actions"),
                     )
             conn.execute(
                 text("UPDATE messages SET actions = CAST(:a AS jsonb) WHERE id = :m"),
@@ -1703,12 +1716,7 @@ class RagOrchestrator:
                     continue
                 record_usage(conn, org_id, user_id, result)
                 if result.model.locality == "external":
-                    details = {
-                        "model": result.model.name,
-                        "tokens_in": result.tokens_in,
-                        "tokens_out": result.tokens_out,
-                        "etape": "agent",
-                    }
+                    details = external_details(result, etape="agent")
                     record(conn, org_id, "ai.external_call", actor=user_id, details=details)
             record(
                 conn,
@@ -2557,6 +2565,7 @@ class RagOrchestrator:
     ) -> Iterator[Event]:
         import json
 
+        hidden = masking_report(result)
         with self.db.org(org_id) as conn:
             if result and result.model:
                 record_usage(conn, org_id, user_id, result)
@@ -2568,20 +2577,16 @@ class RagOrchestrator:
                         actor=user_id,
                         target_type="conversation",
                         target_id=str(conversation_id),
-                        details={
-                            "model": result.model.name,
-                            "tokens_in": result.tokens_in,
-                            "tokens_out": result.tokens_out,
-                            **self._agent_details(),
-                        },
+                        details=external_details(result, **self._agent_details()),
                     )
             conn.execute(
                 text("""
                 INSERT INTO messages (id, org_id, conversation_id, role, content, locality, model_id, tokens_in,
-                                      tokens_out, latency_ms, insufficient, web_sources, analysis)
+                                      tokens_out, latency_ms, insufficient, web_sources, analysis, ai_masking)
                 VALUES (:id, :o, :c, 'assistant', :t, CAST(:loc AS model_locality), :mid, :ti, :to, :lat, :ins,
-                        CAST(:web AS jsonb), CAST(:analysis AS jsonb))"""),
+                        CAST(:web AS jsonb), CAST(:analysis AS jsonb), CAST(:hidden AS jsonb))"""),
                 {
+                    "hidden": json.dumps(hidden["nombre"]) if hidden else None,
                     "web": json.dumps(web_sources or [], ensure_ascii=False),
                     "analysis": json.dumps(analysis, ensure_ascii=False) if analysis else None,
                     "mid": result.model.db_id if result and result.model else None,
@@ -2629,6 +2634,7 @@ class RagOrchestrator:
                 "fin_generation": result.finish_reason if result else None,
                 "reponse_incomplete": bool(result and result.incomplete),
                 **({"quota_ia": result.quota} if result and result.quota else {}),
+                **({"masque_ia": hidden} if hidden else {}),
                 **(extra or {}),
             },
         )
@@ -2651,7 +2657,14 @@ class RagOrchestrator:
         found = online_adapter(self._router(org_id))
         if found is None or not hasattr(found[1], "web_search"):
             return None
-        return found[1].web_search
+        masker = getattr(self._router(org_id), "masker", None)
+        if masker is None:
+            return found[1].web_search
+
+        def search(query: str, *args, **kwargs) -> list[dict]:
+            return found[1].web_search(masker.without_details(query), *args, **kwargs)
+
+        return search
 
     def _web_answer(
         self, org_id, user_id, conversation_id, message_id, question, asked, policy, model_id, meta, excluded
@@ -2733,7 +2746,14 @@ class RagOrchestrator:
         chunks: list[str] = []
         try:
             result, first, stream = yield from patiently(
-                lambda: chat(policy, {DataKind.QUESTION}, messages, requested=model_id, allow_external=True)
+                lambda: chat(
+                    policy,
+                    {DataKind.QUESTION},
+                    messages,
+                    requested=model_id,
+                    allow_external=True,
+                    open_question=asked,
+                )
             )
             chunks.append(first)
             model = result.model
@@ -2928,7 +2948,14 @@ class RagOrchestrator:
 
         def ask() -> tuple[ChatResult, Iterator[str]]:
             kinds = {DataKind.QUESTION, DataKind.DOCUMENTS} if with_documents else {DataKind.QUESTION}
-            return router.chat(policy, kinds, build(with_documents), requested=model_id, allow_external=allow_external)
+            return router.chat(
+                policy,
+                kinds,
+                build(with_documents),
+                requested=model_id,
+                allow_external=allow_external,
+                open_question=message,
+            )
 
         try:
             ask()  # rien ne part encore : seule la politique est vérifiée

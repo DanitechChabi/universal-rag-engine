@@ -1,0 +1,93 @@
+# Listes écrites à la main du lexique de masquage (ADR-0117). Sans accent, en minuscules.
+
+[prenoms]
+# Prénoms d'Afrique de l'Ouest trop rares en France pour figurer dans la liste de l'Insee
+abdoul abdoulaziz abdoulkarim abdoulaye abidemi abike abiodoun abiola abla ablawa achirou adama adebayo
+adebola adeola adeyemi adjo adjoko adjoua affoue afi afiavi ahou akissi akoua akouele akossiwa akouvi alassane
+alidou amenan anani arouna assiba aya ayaba ayodele babatounde babatunde bachirou boukari boubacar boubakar
+bouraima brahima chakirou cocou codjo coffi cokou comlan comla cossi djamiou djibril dossa drissa edem essenam
+fadilath faridath fatai fataou fifa fifame folake folashade ganiatou ganiou gbenoukpo gounou habibou houefa
+ibidoun ibrahima idrissou issiaka issouf ismaila iyabo jesugnon kabirou kamarou karimou kehinde kodjo koffi
+kokou komi komlan kossi kouadio kouame kouami kouassi kwami lassana lassina latifatou latifou mahouna
+mahougnon mahoussi mahouton mahuton mawuli mawunyo mawuena messan moctar modibo moucharaf moudachirou
+moufoutaou moussa moustapha moutawakilou nonvignon olatoundji oloufemi olouwaseun oluwaseun omolara orou oumar
+oumarou ousseni rafiatou rafiou raimi ramanou razack rasmane sabi sagbo sakirou salamatou saliou salif sanni
+sedami sedjro semako sena senami senan sero sessi setondji sewanou seydou siaka sidiki sikirou soule
+souleymane soumaila tadjou taiwo taofick taofiki temitope titilayo tidjani waliou wassiou worou yacoubou yaovi
+yawo yetounde yetunde zakari zakariyaou zinatou zinsa zoulkifou
+
+[pas des prenoms]
+# Inscrits à l'état civil français, mais bien plus souvent des mots ou des lieux
+le la les si an aura vu lois cloud lie lies court avril janvier mai franc rares el del leu job urbaine sol
+venant remise soni un une des du de et ou en au aux son sa ses est ete me ma mon ce ca cap note loi roi art
+code nord sud ouest prince america asia china india london milan europe israel jordan savoie lorraine nice
+
+[mots]
+# Mots courants absents des documents lus ou qui n'y sont écrits qu'avec une capitale
+appelle appelez appeler rappelle rappelez decris decrivez resume resumez presente presentez redige redigez
+ecris ecrivez trouve trouvez retrouve retrouvez donne donnez liste listez cherche cherchez recherche
+recherchez explique expliquez compare comparez analyse analysez verifie verifiez calcule calculez traduis
+traduisez envoie envoyez contacte contactez montre montrez dis dites fais faites prepare preparez propose
+proposez indique indiquez precise precisez cite citez extrais extrayez convoque convoquez invite invitez
+remplace remplacez ajoute ajoutez corrige corrigez complete completez cree creez classe classez trie triez
+affiche affichez ouvre ouvrez compte comptez raconte racontez parle parlez remercie remerciez reponds repondez
+demande demandez note notez reformule reformulez relis relisez signale signalez transmets transmettez organise
+organisez planifie planifiez confirme confirmez combien pourquoi comment quand quel quelle quels quelles
+lequel laquelle est-ce peux pouvez veux voulez peut-on call find write show give tell list describe summarize
+explain check translate send contact what when where which who whose how why does please
+rue avenue boulevard impasse ruelle place pont quai lycee college ecole universite hopital clinique stade aeroport
+carrefour marche pharmacie eglise paroisse mosquee temple hotel restaurant cabinet etude societe entreprise
+etablissements groupe banque agence chambre federation syndicat association mairie commune prefecture arrondissement
+republique togolaise togolais gabonaise gabonais beninoise beninois ivoirienne ivoirien nigerien nigerienne
+burkinabe malien malienne senegalaise senegalais camerounaise camerounais congolaise congolais tchadienne
+tchadien francaise francais guineenne guineen comorienne comorien centrafricaine centrafricain republic
+royaume etat etats gouverneurs autorite premier premiere ampliations attendu considerant vise generalites
+annexes signature signatures signe fait bon pour original copie page pages tableau figure numero email
+courriel fax bonjour bonsoir merci cordialement salutations janvier fevrier mars avril mai juin juillet aout
+septembre octobre novembre decembre lundi mardi mercredi jeudi vendredi samedi dimanche excel word outlook
+windows google microsoft android apple internet quartier africa european union commons creative nations unies
+openai facebook linkedin youtube whatsapp ragoria archivexa alfresco nextcloud sharepoint
+
+[lieux]
+# Pays, villes, départements et quartiers
+afrique europe asie amerique oceanie afghanistan albanie algerie allemagne andorre angola arabie argentine
+armenie australie autriche azerbaidjan bahrein bangladesh belgique benin birmanie bolivie bosnie botswana
+bresil bulgarie burkina faso burundi cambodge cameroun canada centrafrique chili chine chypre colombie comores
+congo coree croatie cuba danemark djibouti egypte emirats equateur erythree espagne estonie ethiopie finlande
+france gabon gambie georgie ghana grece guinee bissau haiti honduras hongrie inde indonesie irak iran irlande
+islande israel italie ivoire jamaique japon jordanie kazakhstan kenya koweit laos lesotho lettonie liban
+liberia libye lituanie luxembourg madagascar malaisie malawi mali malte maroc maurice mauritanie mexique
+moldavie monaco mongolie mozambique namibie nepal nicaragua niger nigeria norvege oman ouganda pakistan
+palestine panama paraguay pays-bas perou philippines pologne portugal qatar roumanie russie rwanda senegal
+serbie seychelles singapour slovaquie slovenie somalie soudan suede suisse syrie tanzanie tchad thailande togo
+tunisie turquie ukraine uruguay venezuela vietnam yemen zambie zimbabwe abomey abomey-calavi abidjan abuja
+accra alibori allada atacora atlantique bamako bangui banikoara bangkok barcelone bassila berlin berne bohicon
+bordeaux borgou brazzaville bruxelles calavi casablanca collines conakry cotonou couffo cove dakar dassa
+dassa-zoume djougou donga douala fidjrosse geneve glazoue grand-popo ganvie kandi karimama ketou kigali
+kinshasa kpalime lagos lausanne libreville lille lisbonne littoral lokossa lome londres lyon madrid malanville
+marrakech marseille montpellier montreal moscou nairobi nantes natitingou ndjamena niamey nikki nouakchott
+oueme ouagadougou ouidah parakou paris pekin pobe porto porto-novo quebec rabat rennes rome sakete save
+savalou seme seme-kpodji seme-podji stockholm strasbourg tanguieta tchaourou tokyo toulouse tunis vienne
+washington yamoussoukro yaounde zou zogbo zongo akpakpa agla cadjehoun gbegamey haie-vive menontin sainte-rita
+vedoko york
+
+[sigles]
+# Sigles et mots en capitales qui ne sont pas des noms
+anip anpe anssi apdp apiex arcep bad bceao bcg benin bicc bidc boad boa bp bt btp caa caf capec cari ccib ccp
+cdd cdi cedeao cee cemac cfa cgi cga cil cima cip cni cnib cnil cnss cnudci cnsr cobac cv daf dg dgi dgd drh
+ecowas ei eurl faq fao fcfa fmi gie gsm haac html http https iban ids ifu insae irpp iso isbn it iup json kfw
+ltd medef mtn npi nif nsia oapi ocde oge ohada oit omc ompi omd oms ong onu orange owasp pdf pdg pib pme pmi
+pnud pv qr rccm rh rib rgpd rtgs sa sarl sas sbee sbin sci scp sgbd sgi sigfip smic smig smtp snc soneb
+sonapra spa spe sql src ssl sso swift tcc tic tls tpe tva uac ue uemoa umoa unesco unicef url usa usaid usb
+vpn vpf vps wifi xml yh sms cnn bbc cnrs insee inpi edf sncf urssaf cpam caisse suite nota bene
+
+[titres]
+# Titres et petits mots qui suivent « Monsieur » sans être un nom
+le la les l un une et ou de du des au aux en par pour sur que qui dont ce cette nous vous je il elle on votre
+notre nos vos objet veuillez president presidente vice directeur directrice maire ministre prefet prefete
+secretaire chef cheffe juge procureur greffier greffiere commissaire gouverneur ambassadeur conseiller
+conseillere inspecteur inspectrice avocat avocate notaire huissier docteur professeur general generale adjoint
+adjointe depute senateur doyen recteur tresorier tresoriere comptable administrateur administratrice gerant
+gerante representant representante bailleur preneur locataire coordonnateur coordonnatrice responsable
+monsieur madame mademoiselle maitre messieurs mesdames dr pr me mme mlle ouvrage oeuvre chantre honoraire
+batonnier colonel capitaine commandant lieutenant sergent agent client cliente consul nature

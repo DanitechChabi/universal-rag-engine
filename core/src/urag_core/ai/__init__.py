@@ -21,6 +21,8 @@ from typing import Literal, Protocol
 
 import httpx
 
+from .masking import Cover, Mark, Masker
+
 Locality = Literal["local", "external"]
 
 
@@ -102,6 +104,8 @@ class ChatResult:
     # même demande (reprise d'un code coupé, correction), que la passerelle ne compte pas comme une question.
     usage: str | None = None
     suite: bool = False
+    # Données personnelles remplacées par des repères avant l'envoi à l'IA en ligne (ADR-0117).
+    masked: list[Mark] = field(default_factory=list)
 
     @property
     def incomplete(self) -> bool:
@@ -725,6 +729,21 @@ def messages_for(model: ModelSpec, messages: list[ChatMessage]) -> list[ChatMess
     return [ChatMessage(m.role, m.local) if local and m.local is not None else m for m in messages]
 
 
+def mask_messages(
+    masker: Masker, messages: list[ChatMessage], open_question: str | None = None
+) -> tuple[list[ChatMessage], Cover]:
+    """Messages sans données personnelles, et la table qui permet de les remettre dans la réponse (ADR-0117)."""
+    cover = masker.cover([m.content for m in messages], open_question)
+    out = [ChatMessage(m.role, content) for m, content in zip(messages, cover.texts, strict=True)]
+    if cover.marks:
+        at = next((i for i, m in enumerate(out) if m.role == "system"), None)
+        if at is None:
+            out.insert(0, ChatMessage("system", cover.note.strip()))
+        else:
+            out[at] = ChatMessage("system", out[at].content + cover.note)
+    return out, cover
+
+
 @dataclass
 class ModelRouter:
     adapters: dict[str, ProviderAdapter]
@@ -733,6 +752,8 @@ class ModelRouter:
     # IA choisie par l'administrateur pour écrire du code (ADR-0100) ; ``code_only`` : elle ne fait que cela.
     code_model: str | None = None
     code_only: bool = False
+    # Masquage des données personnelles avant un modèle externe (ADR-0117) ; ``None`` : désactivé par l'organisation.
+    masker: Masker | None = None
 
     def __post_init__(self) -> None:
         for m in self.models:
@@ -768,11 +789,14 @@ class ModelRouter:
         min_output_tokens: int | None = None,
         usage: str | None = None,
         suite: bool = False,
+        open_question: str | None = None,
     ) -> tuple[ChatResult, Iterator[str]]:
         """Choisit le modèle autorisé et renvoie (résultat, flux de texte).
 
         ``min_output_tokens`` (productions, ADR-0086) : longueur de sortie minimale pour cet appel seulement,
         bornée par la moitié de la fenêtre de contexte du modèle ; le réglage du modèle n'est pas modifié.
+
+        ``open_question`` : question posée à l'IA hors des documents ; le nom d'un personnage public y reste (ADR-0117).
 
         Si le modèle préféré échoue avant d'avoir produit du texte, le suivant est
         essayé **uniquement** s'il est autorisé par la politique ; un modèle externe
@@ -802,8 +826,13 @@ class ModelRouter:
                         room = max(model.max_output_tokens, model.context_window // 2)
                         model = dataclasses.replace(model, max_output_tokens=min(min_output_tokens, room))
                     result.model = model
-                    given = messages_for(model, messages)
-                    for piece in strip_reasoning(self.adapters[model.provider].chat(model, given, result)):
+                    given, cover = messages_for(model, messages), None
+                    result.masked = []
+                    if model.locality == "external" and self.masker is not None:
+                        given, cover = mask_messages(self.masker, given, open_question)
+                        result.masked = cover.marks
+                    said = strip_reasoning(self.adapters[model.provider].chat(model, given, result))
+                    for piece in cover.restore(said) if cover else said:
                         produced = True
                         yield piece
                     result.latency_ms = int((time.monotonic() - started) * 1000)

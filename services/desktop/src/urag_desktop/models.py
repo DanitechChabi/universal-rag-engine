@@ -1,4 +1,4 @@
-"""Modèles ONNX (encodage, reclassement) : téléchargement à révision figée, empreinte SHA-256 vérifiée.
+"""Modèles ONNX (encodage, reclassement, tableaux) : téléchargement à révision figée, empreinte SHA-256 vérifiée.
 
 Même manifeste que ``infrastructure/scripts/fetch-models.sh`` (un test vérifie qu'ils concordent).
 """
@@ -15,6 +15,7 @@ import httpx
 
 ENCODER_DIR = "bge-m3-onnx"
 RERANKER_DIR = "bge-reranker-v2-m3-onnx"
+TABLES_DIR = "docling-layout-heron-onnx"
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,12 @@ MANIFEST = (
               "8bf8afbfd11306bd872018c53bfdf2e160a56f8edbcf49933324404791c148d3", 17_000_000),
     ModelFile(*_R, "config.json", "config.json",
               "122e922dcfed6503c8721e6fe1daf090340c3d95ca7f3aa3a72730b321a51cfd", 1_000),
+    ModelFile(TABLES_DIR, "docling-project/docling-layout-heron-onnx", "40bde044036bb181c130ddf6c51792187268748f",
+              "model.onnx", "model.onnx",
+              "59c81a3a2923042d85034ffc487f8f47e4854117e879aef89b2b9f728fb4922a", 171_220_471),
 )  # fmt: skip
+# Ragoria démarre sans eux : une mise à jour les télécharge en arrière-plan (ADR-0116).
+OPTIONAL = frozenset({TABLES_DIR})
 
 Progress = Callable[[int, int, str], None]  # (octets faits, total, fichier)
 

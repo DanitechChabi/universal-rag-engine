@@ -24,6 +24,7 @@ from . import (
     OpenAICompatibleAdapter,
     ProviderAdapter,
 )
+from .masking import Masker
 
 # Réglage de l'organisation : {"id": "<ai_models.id>", "reserve": true|false} (réservée au code, ou non).
 CODE_MODEL_KEY = "ai.code_model"
@@ -179,7 +180,34 @@ def load_router(conn: Connection, org_id: uuid.UUID, box) -> ModelRouter | None:
     if not models:
         return None
     code_id, code_only = code_model(conn, org_id)
-    return ModelRouter(adapters, models, code_model=code_id, code_only=code_only)
+    masker = load_masker(conn, org_id) if any(m.locality == "external" for m in models) else None
+    return ModelRouter(adapters, models, code_model=code_id, code_only=code_only, masker=masker)
+
+
+MASKING_KEY = "ai.masking"  # {"enabled": bool, "terms": [mots propres à l'organisation]}
+
+
+def masking_setting(conn: Connection, org_id: uuid.UUID) -> dict:
+    """Réglage du masquage (ADR-0117) : actif tant que l'administrateur ne l'a pas désactivé."""
+    value = conn.execute(
+        text("SELECT value FROM settings WHERE org_id = :o AND key = :k"), {"o": org_id, "k": MASKING_KEY}
+    ).scalar_one_or_none()
+    value = value if isinstance(value, dict) else {}
+    return {"enabled": value.get("enabled", True) is not False, "terms": [str(t) for t in value.get("terms") or []]}
+
+
+def load_masker(conn: Connection, org_id: uuid.UUID, always: bool = False) -> Masker | None:
+    """Masquage de l'organisation : ses mots confidentiels et les noms de son annuaire (comptes et sources reliées)."""
+    setting = masking_setting(conn, org_id)
+    if not (setting["enabled"] or always):
+        return None
+    names = conn.execute(
+        text("""SELECT display_name FROM users WHERE org_id = :o AND display_name IS NOT NULL
+                UNION SELECT display_name FROM external_principals
+                WHERE org_id = :o AND kind = 'user' AND display_name IS NOT NULL LIMIT 50000"""),
+        {"o": org_id},
+    ).scalars()
+    return Masker(names, setting["terms"])
 
 
 def code_model(conn: Connection, org_id: uuid.UUID) -> tuple[str | None, bool]:

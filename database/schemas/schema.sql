@@ -373,9 +373,11 @@ CREATE TABLE document_versions (
     UNIQUE (org_id, id),
     FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE
 );
--- Idempotence : une version par contenu, profil d'embedding, moteur OCR et version du traitement.
+-- Idempotence : une version par contenu, profil d'embedding, moteur OCR, version du traitement et lecture des
+-- tableaux (migration 0040, ADR-0116).
 CREATE UNIQUE INDEX document_versions_content_uq
-    ON document_versions (document_id, sha256, embedding_profile_id, coalesce(ocr_engine, ''), pipeline_version);
+    ON document_versions (document_id, sha256, embedding_profile_id, coalesce(ocr_engine, ''), pipeline_version,
+                          (coalesce(extractor, '') LIKE '%+tableaux'));
 
 ALTER TABLE documents
     ADD CONSTRAINT documents_current_version_fk
@@ -744,6 +746,9 @@ CREATE INDEX task_events_workflow_idx ON task_events (workflow_id, id);
 -- Actions suggérées sous une réponse : copie figée, revue sans nouvel appel au modèle.
 ALTER TABLE messages ADD COLUMN actions jsonb
     CHECK (actions IS NULL OR (jsonb_typeof(actions) = 'array' AND pg_column_size(actions) <= 8192));
+-- Données masquées avant l'IA en ligne (ADR-0117, migration 0041) : nombre par nature, jamais les valeurs.
+ALTER TABLE messages ADD COLUMN ai_masking jsonb
+    CHECK (ai_masking IS NULL OR (jsonb_typeof(ai_masking) = 'object' AND pg_column_size(ai_masking) <= 1024));
 
 -- -----------------------------------------------------------------------------
 -- Entreprise (ADR-0064, migration 0025)
