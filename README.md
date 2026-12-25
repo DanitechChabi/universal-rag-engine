@@ -26,7 +26,7 @@ fonctionnalité n'est encore développée. Seul le schéma de base de données e
 | [Déploiement](docs/DEPLOYMENT.md) | Server, Desktop, sauvegarde, supervision |
 | [Plan de tests](docs/TESTING.md) | niveaux, scénarios, qualité RAG, sécurité, charge |
 | [Feuille de route](docs/ROADMAP.md) | phases, conditions de sortie, décisions en attente |
-| [Décisions (ADR)](docs/DECISIONS/README.md) | 16 fiches de décision |
+| [Décisions (ADR)](docs/DECISIONS/README.md) | 17 fiches de décision |
 
 ## Tester le schéma de base de données
 

@@ -262,7 +262,7 @@ Détail dans `docs/DEPLOYMENT.md`.
 | Texte des fragments | PostgreSQL (source unique ; Qdrant ne garde que vecteurs et filtres) | 0005 |
 | Lexical | PostgreSQL (plein texte + `pg_trgm`) ; canal creux à comparer | 0007 |
 | Orchestration RAG | interne | 0002 |
-| Extraction | bibliothèques Python ; Tika pour les formats anciens ; pas de PyMuPDF | 0008 |
+| Extraction | Docling (PDF, Office, HTML, images), modes complet et léger ; Tika pour les formats anciens ; pas de PyMuPDF | 0008, 0017 |
 | OCR | RapidOCR (ONNX) ; Tesseract en secours | 0009 |
 | Génération locale | Ollama ; vLLM en option serveur | 0010 |
 | Authentification | Argon2id, jeton d'accès court + jeton de rafraîchissement rotatif | 0011 |
