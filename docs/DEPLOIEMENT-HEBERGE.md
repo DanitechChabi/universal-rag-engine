@@ -142,6 +142,7 @@ Google Workspace ; avec un simple compte Gmail, utiliser « Mon Google Drive » 
 |---|---|
 | Démarrage (modèles déjà téléchargés) | 54 s |
 | Indexation de 6 notes BCEAO | 32 s, 2,65 Go au plus |
+| Lecture des 21 documents de la bibliothèque, tableaux compris (ADR-0116) | 137 s, 2,3 Go au plus |
 | Recherche, sans reclassement (défaut) | 0,1 s, 1,4 Go |
 | Recherche, avec reclassement | 11,1 s, 2,4 Go |
 

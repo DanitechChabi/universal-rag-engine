@@ -50,11 +50,22 @@ Pour une liste, l'IA en ligne cite parfois un extrait qui n'existe pas (« [3] �
 
 - Elles sont dans les fiches. Les deux principales : un nom écrit seul, sans aucun indice, peut échapper au masquage ; les images et
   les enregistrements envoyés pour être lus ne sont pas masqués.
-- Jamais essayé sur un ordinateur Windows réel ni sur la démonstration.
+- Jamais essayé sur un ordinateur Windows réel.
 
-## Avant de publier
+## Publication sur la démonstration
 
-- Démonstration : la lecture d'un PDF à tableaux demande environ 390 Mo de mémoire en plus. Vérifier la place disponible chez
-  l'hébergeur ; sinon, `URAG_PDF_TABLES=false`.
-- Windows : la mise à jour télécharge 171 Mo en arrière-plan.
+En ligne depuis le 25 décembre 2026, 11 h 01 (UTC), à la demande du porteur du projet. Le raccourci « Visiter l'administration » du menu
+(ADR-0115) est parti avec.
+
+| Contrôle | Résultat |
+|---|---|
+| Image essayée avant publication dans les limites de l'hébergeur (4 Go, 1,25 cœur) : 21 documents lus, arrêt brutal, reprise | réussi ; mémoire au plus : 58 % (relevé toutes les quelques secondes) |
+| Compte de visiteur, PDF fictif à cases vides, trois questions à l'IA en ligne | réponses justes, case vide rendue vide, noms et téléphone remis, sources citées |
+| Même essai dans un navigateur, par l'adresse publique | ligne et case de preuve surlignées, données cachées listées, aucune erreur de page |
+
+Les documents d'essai ont été supprimés ; les comptes d'essai expirent en sept jours.
+
+## Reste à faire
+
+- Windows : nouvel installateur à publier ; la mise à jour téléchargera 171 Mo en arrière-plan.
 - La demande de fusion nº 9 (`feat/extraction-docling`) reste ouverte ; son auteur décide de la fermer.
