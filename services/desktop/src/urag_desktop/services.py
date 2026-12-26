@@ -18,6 +18,7 @@ import httpx
 
 log = logging.getLogger("urag.desktop")
 EMPTY_BASE = "base-vide.zip"
+RELAY = "relais.exe"  # à la place de cmd.exe, qui perd l'identité du paquet (apps/desktop/msix/relais.rs)
 EXE = ".exe" if sys.platform == "win32" else ""
 # Pas de fenêtre de console pour les processus enfants sous Windows.
 NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
@@ -313,7 +314,8 @@ class Postgres:
             server = subprocess.Popen(  # noqa: S603 - binaires embarqués, arguments construits ici
                 [self.tool("postgres"), "-D", str(self.data), "-p", str(self.port), "-c", "listen_addresses=127.0.0.1",
                  "-c", f"timezone={local_zone()}"],
-                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW, env=pg_env(),
+                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW,
+                env=pg_env({"COMSPEC": str(self.bin / RELAY)}),  # PostgreSQL y passe pour vérifier sa version
             )  # fmt: skip
         ready = [self.tool("pg_isready"), "-q", "-h", "127.0.0.1", "-p", str(self.port), "-t", "5"]
         deadline = time.monotonic() + timeout

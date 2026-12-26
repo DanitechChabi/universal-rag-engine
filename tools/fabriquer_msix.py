@@ -87,6 +87,12 @@ def base_vide(dossier: Path) -> None:
     subprocess.run(commande, check=True)  # noqa: S603 - Python du paquet, arguments fixes
 
 
+def relais(dossier: Path) -> None:
+    cible = dossier / "backend/pgsql/bin/relais.exe"
+    commande = ["rustc", "--edition", "2021", "-O", "-C", "target-feature=+crt-static", "-o", str(cible)]
+    subprocess.run([*commande, str(MODELE / "relais.rs")], check=True)  # noqa: S603 - compilateur de la construction
+
+
 def makeappx() -> Path:
     base = Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Windows Kits/10/bin"
     trouves = sorted(base.glob("10.*/x64/makeappx.exe"), key=lambda p: [int(n) for n in p.parts[-3].split(".")])
@@ -108,6 +114,7 @@ def main() -> int:
     assembler(a.exe, a.ressources, assemble, valeurs)
     precompiler(assemble)
     base_vide(assemble)
+    relais(assemble)
     paquet = a.sortie / f"Ragoria_{valeurs['VERSION']}_x64.msix"
     commande = [str(makeappx()), "pack", "/o", "/d", str(assemble), "/p", str(paquet)]
     fait = subprocess.run(commande, capture_output=True, text=True, errors="replace")  # noqa: S603 - SDK Windows
