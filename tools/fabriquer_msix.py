@@ -22,6 +22,10 @@ RACINE = Path(__file__).resolve().parents[1]
 MODELE = RACINE / "apps/desktop/msix"
 CONF = RACINE / "apps/desktop/src-tauri/tauri.conf.json"
 
+# « default-docx-template » : modèle Word décompressé, que python-docx n'ouvre jamais (il lit default.docx). Il contient
+# « [Content_Types].xml », nom réservé dans un paquet : MakeAppx s'arrête sur lui.
+ECARTES = ("__pycache__", ".gitkeep", "default-docx-template")
+
 
 def version_store(version: str) -> str:
     """0.4.0 devient 1.4.0.0 : le Store refuse un premier nombre nul et se réserve le quatrième.
@@ -54,7 +58,7 @@ def assembler(exe: Path, ressources: Path, dossier: Path, valeurs: dict[str, str
     shutil.rmtree(dossier, ignore_errors=True)
     dossier.mkdir(parents=True)
     shutil.copy2(exe, dossier / "ragoria.exe")
-    shutil.copytree(ressources, dossier / "backend", ignore=shutil.ignore_patterns("__pycache__", ".gitkeep"))
+    shutil.copytree(ressources, dossier / "backend", ignore=shutil.ignore_patterns(*ECARTES))
     shutil.copytree(MODELE / "images", dossier / "images")
     (dossier / "AppxManifest.xml").write_text(manifeste(valeurs), encoding="utf-8")
 
