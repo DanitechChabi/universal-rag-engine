@@ -208,6 +208,27 @@ def test_jamais_arreter_le_serveur_d_un_autre(tmp_path):
         other.kill()
 
 
+@needs_binaries
+def test_base_du_store_sans_pg_ctl(tmp_path):
+    """Dans un paquet du Store, initdb et pg_ctl ne peuvent pas se relancer : le serveur est lancé directement."""
+    if os.geteuid() == 0:
+        pytest.skip("initdb refuse de tourner en root (lancer en utilisateur normal)")
+    pg = Postgres(PG_BIN, tmp_path / "pgdata", tmp_path / "pg.log")
+    assert not pg.direct  # hors du Store, rien ne change
+    pg.direct = True
+    pg.init("secret-essai")
+    pg.start()
+    try:
+        assert pg._is_ours(pg.data / "postmaster.pid", "secret-essai")
+        double = Postgres(PG_BIN, pg.data, tmp_path / "double.log")
+        double.direct = True
+        with pytest.raises(RuntimeError, match="postgres a échoué"):  # dit tout de suite, sans attendre la fin du délai
+            double.start(timeout=20)
+    finally:
+        pg.stop()
+    assert not (pg.data / "postmaster.pid").exists()
+
+
 def test_un_seul_dossier_mis_de_cote(tmp_path):
     folder = tmp_path / "qdrant"
     for old in ("qdrant-abime-20200101-000000", "qdrant-abime-20210101-000000", "qdrant-autre"):
@@ -230,6 +251,8 @@ def test_messages_lisibles(tmp_path):
         assert said(e).startswith("Le disque est plein.")
     assert "antivirus" in said(FileNotFoundError("binaire Qdrant introuvable : C:\\x"))
     assert "prend trop de temps" in said(TimeoutError("Qdrant ne répond pas"))
+    refus = "Execution of PostgreSQL by a user with administrative permissions is not permitted."
+    assert "administrateur" in said(RuntimeError(f"postgres a échoué (1) : {refus}"))
     assert "initdb" not in said(RuntimeError("initdb a échoué (1) : FATAL"))
     assert explain(StartupError("Expliqué", "restore", "Remettre"), tmp_path) == {
         "message": "Expliqué", "action": "restore", "label": "Remettre",

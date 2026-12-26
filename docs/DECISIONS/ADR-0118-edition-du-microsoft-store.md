@@ -20,8 +20,10 @@ signe gratuitement les paquets MSIX publiés dans son Store.
    PostgreSQL, Qdrant et l'Explorateur ne verraient pas toujours le même dossier.
 4. **Windows fait ce qu'il sait faire** : mises à jour par le Store, ouverture au démarrage par une tâche déclarée, que la
    personne règle aussi dans les Paramètres de Windows.
-5. **Version décalée d'un cran** (0.4.0 devient 1.4.0.0), pour toutes les versions : l'ordre est conservé.
-6. **Essai avant tout envoi** : la construction installe le paquet et attend que Ragoria soit prêt.
+5. **PostgreSQL lancé directement**, sans `pg_ctl` : celui-ci se relance avec des droits réduits, et Windows interdit alors à ce
+   processus d'ouvrir les programmes du paquet. PostgreSQL refuse toujours de tourner en administrateur.
+6. **Version décalée d'un cran** (0.4.0 devient 1.4.0.0), pour toutes les versions : l'ordre est conservé.
+7. **Essai avant tout envoi** : la construction installe le paquet et attend que Ragoria soit prêt.
 
 ## Alternatives écartées
 

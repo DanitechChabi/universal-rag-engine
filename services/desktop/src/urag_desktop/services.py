@@ -20,6 +20,17 @@ EXE = ".exe" if sys.platform == "win32" else ""
 NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
 
+def from_store() -> bool:
+    """Ragoria vient-il du Microsoft Store (paquet MSIX, ADR-0118) ? Windows le sait, par l'identité du processus."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    length = ctypes.c_uint32(0)
+    # 122 : identité présente, tampon trop petit ; 15700 : aucune identité (installateur classique).
+    return ctypes.windll.kernel32.GetCurrentPackageFamilyName(ctypes.byref(length), None) == 122
+
+
 def free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
@@ -145,6 +156,10 @@ class Postgres:
         self.data = data_dir
         self.log_file = log_file
         self.port = 0
+        # initdb et pg_ctl se relancent avec des droits réduits. Dans un paquet du Store, ce processus réduit n'a plus
+        # le droit d'ouvrir les programmes du paquet (« Access is denied ») : on s'en passe. PostgreSQL refuse toujours de
+        # tourner en administrateur, donc rien n'est perdu en sécurité.
+        self.direct = from_store()
 
     def tool(self, name: str) -> str:
         path = self.bin / f"{name}{EXE}"
@@ -168,7 +183,8 @@ class Postgres:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(superuser_password)
             _run([self.tool("initdb"), "-D", str(building), "-U", "postgres", f"--pwfile={pwfile}",
-                  "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"], env=pg_env())  # fmt: skip
+                  "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"],
+                 env=pg_env({"PG_RESTRICT_EXEC": "1"} if self.direct else None))  # fmt: skip
         finally:
             os.unlink(pwfile)
         with (building / "postgresql.conf").open("a", encoding="utf-8") as f:
@@ -230,10 +246,34 @@ class Postgres:
     def start(self, timeout: float = 60) -> None:
         self.port = free_port()
         self.log_file.parent.mkdir(parents=True, exist_ok=True)
+        if self.direct:
+            self._start_direct(timeout)
+            log.info("PostgreSQL démarré", extra={"port": self.port})
+            return
         _run_logged([self.tool("pg_ctl"), "-D", str(self.data), "-l", str(self.log_file), "-w", "-t", str(int(timeout)),
                      "-o", f"-p {self.port} -c listen_addresses=127.0.0.1", "start"],
                     self.log_file.with_name("pg_ctl.log"), timeout + 30, env=pg_env())  # fmt: skip
         log.info("PostgreSQL démarré", extra={"port": self.port})
+
+    def _start_direct(self, timeout: float) -> None:
+        """Lance le serveur sans pg_ctl, puis attend qu'il accepte les connexions."""
+        with self.log_file.open("ab") as out:
+            server = subprocess.Popen(  # noqa: S603 - binaires embarqués, arguments construits ici
+                [self.tool("postgres"), "-D", str(self.data), "-p", str(self.port), "-c", "listen_addresses=127.0.0.1"],
+                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW, env=pg_env(),
+            )  # fmt: skip
+        ready = [self.tool("pg_isready"), "-q", "-h", "127.0.0.1", "-p", str(self.port), "-t", "5"]
+        deadline = time.monotonic() + timeout
+        while True:
+            code = subprocess.run(ready, creationflags=NO_WINDOW, env=pg_env(), check=False).returncode  # noqa: S603
+            if server.poll() is not None:
+                tail = self.log_file.read_text(encoding="utf-8", errors="replace")[-2000:]
+                raise RuntimeError(f"postgres a échoué ({server.returncode}) : {tail.strip()}")
+            if code == 0:
+                return
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"postgres ne répond pas ; voir {self.log_file}")
+            time.sleep(0.3)
 
     def stop(self) -> None:
         if not self.initialized or not (self.data / "postmaster.pid").exists():
