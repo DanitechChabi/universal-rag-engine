@@ -73,6 +73,20 @@ def precompiler(dossier: Path) -> None:
     )  # fmt: skip
 
 
+def base_vide(dossier: Path) -> None:
+    """initdb ne peut pas tourner dans un paquet installé : sa base vide est faite ici, et livrée."""
+    code = "import sys; from pathlib import Path; from urag_desktop.services import EMPTY_BASE, make_empty_base; "
+    code += "b = Path(sys.argv[1]); print(make_empty_base(b, b.parent / EMPTY_BASE))"
+    commande = [
+        str(dossier / "backend/python/python.exe"),
+        "-I",
+        "-c",
+        code,
+        str((dossier / "backend/pgsql/bin").resolve()),
+    ]
+    subprocess.run(commande, check=True)  # noqa: S603 - Python du paquet, arguments fixes
+
+
 def makeappx() -> Path:
     base = Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")) / "Windows Kits/10/bin"
     trouves = sorted(base.glob("10.*/x64/makeappx.exe"), key=lambda p: [int(n) for n in p.parts[-3].split(".")])
@@ -93,6 +107,7 @@ def main() -> int:
     assemble = a.sortie / "contenu"
     assembler(a.exe, a.ressources, assemble, valeurs)
     precompiler(assemble)
+    base_vide(assemble)
     paquet = a.sortie / f"Ragoria_{valeurs['VERSION']}_x64.msix"
     commande = [str(makeappx()), "pack", "/o", "/d", str(assemble), "/p", str(paquet)]
     fait = subprocess.run(commande, capture_output=True, text=True, errors="replace")  # noqa: S603 - SDK Windows
