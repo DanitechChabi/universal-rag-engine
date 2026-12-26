@@ -14,8 +14,8 @@ signe gratuitement les paquets MSIX publiés dans son Store.
 ## Décision
 
 1. **Un paquet MSIX s'ajoute à l'installateur**, sans le remplacer. Même programme, mêmes ressources.
-2. **Le paquet n'est pas signé par nous** : le Store le signe après validation. L'identité de Partner Center vient de trois
-   variables GitHub ; sans elles, le paquet est marqué « essai ».
+2. **Le paquet n'est pas signé par nous** : le Store le signe après validation. L'identité donnée par Partner Center est
+   publique : elle vit dans le dépôt, et un test la contrôle.
 3. **Données dans le `LocalState` du paquet.** Ailleurs dans AppData, Windows redirige les écritures vers un espace privé :
    PostgreSQL, Qdrant et l'Explorateur ne verraient pas toujours le même dossier.
 4. **Windows fait ce qu'il sait faire** : mises à jour par le Store, ouverture au démarrage par une tâche déclarée, que la

@@ -126,18 +126,8 @@ Microsoft signe gratuitement les paquets MSIX publiés dans son Store : aucun ce
 fabrique ce paquet (`tools/fabriquer_msix.py`), l'installe et l'ouvre sous Windows, puis le garde comme artefact
 `ragoria-microsoft-store`.
 
-**Régler l'identité, une fois.** Dans Partner Center, ouvrir l'application, « Gestion des produits », puis « Identité du
-produit ». Recopier trois valeurs, à la lettre près, dans GitHub (Settings, « Secrets and variables », Actions, onglet
-**Variables**) :
-
-| Partner Center | Variable GitHub |
-|---|---|
-| `Package/Identity/Name` | `MSSTORE_IDENTITY_NAME` |
-| `Package/Identity/Publisher` (commence par `CN=`) | `MSSTORE_PUBLISHER` |
-| `Package/Properties/PublisherDisplayName` | `MSSTORE_PUBLISHER_DISPLAY_NAME` |
-
-Sans elles, le paquet s'appelle « Ragoria (essai) », et le Store le refuse. Le nom doit être réservé pour une application de
-type **MSIX**, pas EXE ou MSI.
+**Identité** : `apps/desktop/msix/identite.json` reprend, à la lettre près, la page « Identité du produit » de Partner Center.
+Elle est publique. Ne pas la changer : le Store refuserait le paquet.
 
 **Envoyer.** Télécharger l'artefact, déposer le fichier `.msix` tel quel dans la page « Packages » (ne pas le signer), et
 justifier `runFullTrust` : « Ragoria est une application de bureau classique ; elle lance sa base de données et son moteur de

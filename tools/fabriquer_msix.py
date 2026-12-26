@@ -1,8 +1,7 @@
 """Fabrique le paquet MSIX du Microsoft Store (ADR-0118), sous Windows, après ``pnpm tauri build``.
 
 Le paquet envoyé au Store n'est pas signé : Microsoft le signe après sa validation. L'identité vient de Partner Center
-(« Identité du produit »), par trois variables d'environnement. Sans elles, le paquet porte une identité d'essai, que le
-Store refuse.
+(« Identité du produit ») ; elle est publique et vit dans ``apps/desktop/msix/identite.json``.
 
     python tools/fabriquer_msix.py --exe <ragoria.exe> --ressources <backend> --sortie <dossier>
 """
@@ -23,18 +22,6 @@ RACINE = Path(__file__).resolve().parents[1]
 MODELE = RACINE / "apps/desktop/msix"
 CONF = RACINE / "apps/desktop/src-tauri/tauri.conf.json"
 
-ESSAI = {
-    "NOM": "Archivexa.RagoriaEssai",
-    "EDITEUR": "CN=Ragoria Essai",
-    "EDITEUR_AFFICHE": "Archivexa",
-    "TITRE": "Ragoria (essai)",
-}
-VARIABLES = {
-    "NOM": "MSSTORE_IDENTITY_NAME",
-    "EDITEUR": "MSSTORE_PUBLISHER",
-    "EDITEUR_AFFICHE": "MSSTORE_PUBLISHER_DISPLAY_NAME",
-}
-
 
 def version_store(version: str) -> str:
     """0.4.0 devient 1.4.0.0 : le Store refuse un premier nombre nul et se réserve le quatrième.
@@ -49,17 +36,9 @@ def version_store(version: str) -> str:
     return f"{majeur + 1}.{mineur}.{correctif}.0"
 
 
-def identite(env: dict[str, str]) -> tuple[dict[str, str], bool]:
-    """Identité de Partner Center, ou d'essai si rien n'est réglé. À moitié réglée : refus."""
-    donnees = {cle: env.get(nom, "").strip() for cle, nom in VARIABLES.items()}
-    if not any(donnees.values()):
-        return dict(ESSAI), True
-    manquantes = [VARIABLES[c] for c, v in donnees.items() if not v]
-    if manquantes:
-        raise ValueError(f"identité incomplète, il manque : {', '.join(manquantes)}")
-    if not donnees["EDITEUR"].startswith("CN="):
-        raise ValueError("MSSTORE_PUBLISHER doit être recopié en entier : il commence par « CN= »")
-    return {**donnees, "TITRE": env.get("MSSTORE_TITLE", "").strip() or "Ragoria"}, False
+def identite() -> dict[str, str]:
+    """Identité donnée par Partner Center : le Store refuse tout paquet qui s'en écarte d'une lettre."""
+    return json.loads((MODELE / "identite.json").read_text(encoding="utf-8"))
 
 
 def manifeste(valeurs: dict[str, str]) -> str:
@@ -104,18 +83,20 @@ def main() -> int:
     p.add_argument("--ressources", type=Path, required=True)
     p.add_argument("--sortie", type=Path, required=True)
     a = p.parse_args()
-    valeurs, essai = identite(dict(os.environ))
+    valeurs = identite()
     version = json.loads(CONF.read_text(encoding="utf-8"))["version"]
     valeurs["VERSION"] = version_store(version)
     assemble = a.sortie / "contenu"
     assembler(a.exe, a.ressources, assemble, valeurs)
     precompiler(assemble)
-    paquet = a.sortie / f"Ragoria_{valeurs['VERSION']}_x64{'_essai' if essai else ''}.msix"
-    subprocess.run([str(makeappx()), "pack", "/o", "/q", "/d", str(assemble), "/p", str(paquet)], check=True)  # noqa: S603
+    paquet = a.sortie / f"Ragoria_{valeurs['VERSION']}_x64.msix"
+    commande = [str(makeappx()), "pack", "/o", "/d", str(assemble), "/p", str(paquet)]
+    fait = subprocess.run(commande, capture_output=True, text=True, errors="replace")  # noqa: S603 - SDK Windows
+    if fait.returncode:
+        print((fait.stdout + fait.stderr)[-3000:], file=sys.stderr)
+        return 1
     shutil.rmtree(assemble)
     print(f"{paquet} ({paquet.stat().st_size / 1e6:.0f} Mo), Ragoria {version}")
-    if essai:
-        print("::warning::Identité d'essai : ce paquet sert aux contrôles, le Store le refuserait (docs/DESKTOP.md)")
     return 0
 
 

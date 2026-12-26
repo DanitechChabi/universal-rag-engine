@@ -199,10 +199,6 @@ jobs:
 
       # Édition du Microsoft Store (ADR-0118) : même application, dans un paquet que Microsoft signe gratuitement.
       - name: Paquet du Microsoft Store (MSIX)
-        env:
-          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
-          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
-          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
         run: |
           "$B/python/python.exe" -X utf8 tools/fabriquer_msix.py --exe apps/desktop/src-tauri/target/release/ragoria.exe \
             --ressources "$B" --sortie msix
