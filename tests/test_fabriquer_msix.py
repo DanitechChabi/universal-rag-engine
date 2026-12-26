@@ -58,8 +58,14 @@ def test_contenu_du_paquet(tmp_path: Path):
     exe.write_bytes(b"MZ")
     (res / "python/__pycache__").mkdir(parents=True)
     (res / "python/python.exe").write_bytes(b"MZ")
+    modeles = res / "python/docx/templates"
+    (modeles / "default-docx-template").mkdir(parents=True)
+    (modeles / "default-docx-template/[Content_Types].xml").write_text("<x/>")
+    (modeles / "default.docx").write_bytes(b"PK")
     assembler(exe, res, tmp_path / "s", {**identite(), "VERSION": "1.0.0.0"})
     assert (tmp_path / "s/ragoria.exe").is_file() and (tmp_path / "s/backend/python/python.exe").is_file()
     assert not (tmp_path / "s/backend/python/__pycache__").exists()
+    assert not list((tmp_path / "s").rglob("*Content_Types*"))  # nom réservé dans un paquet
+    assert (tmp_path / "s/backend/python/docx/templates/default.docx").is_file()
     for image in re.findall(r"images\\(\w+\.png)", (tmp_path / "s/AppxManifest.xml").read_text(encoding="utf-8")):
         assert (tmp_path / "s/images" / image).is_file()
