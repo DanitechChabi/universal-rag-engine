@@ -22,7 +22,8 @@ signe gratuitement les paquets MSIX publiés dans son Store.
    personne règle aussi dans les Paramètres de Windows.
 5. **Base vide livrée, PostgreSQL lancé directement.** `initdb` et `pg_ctl` passent par `cmd.exe`. Ce programme de Windows
    perd l'identité du paquet, et n'a donc plus le droit d'ouvrir ceux de Ragoria. La fabrication crée une base vide ; au
-   premier lancement, Ragoria la copie et lui donne un mot de passe propre à l'ordinateur.
+   premier lancement, Ragoria la copie et lui donne un mot de passe propre à l'ordinateur. PostgreSQL vérifie aussi sa version
+   par `cmd.exe` : un petit relais (`apps/desktop/msix/relais.rs`) prend sa place, et refuse toute autre commande.
 6. **Version décalée d'un cran** (0.4.0 devient 1.4.0.0), pour toutes les versions : l'ordre est conservé.
 7. **Essai avant tout envoi** : la construction installe le paquet et attend que Ragoria soit prêt.
 
