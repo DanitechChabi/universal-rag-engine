@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Slack : canaux où l'application Ragoria est invitée, lecture seule (ADR-0076).
 
 Tout vient de la documentation officielle de l'API Web Slack (docs.slack.dev), rappelée dans l'ADR :

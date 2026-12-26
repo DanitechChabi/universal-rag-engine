@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Microsoft 365 : bibliothèques SharePoint et OneDrive, lecture seule (ADR-0066).
 
 Accès « application » (flux client credentials de Microsoft Entra ID) avec les autorisations

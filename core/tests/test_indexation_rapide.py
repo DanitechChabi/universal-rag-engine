@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Indexation plus rapide : même résultat qu'avant, en moins de temps.
 
 - OCR des pages d'un PDF en parallèle : texte, ordre et avertissements identiques à la lecture

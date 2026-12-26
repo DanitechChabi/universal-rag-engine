@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Questions sur plusieurs périodes : effet de la décomposition par période (ADR-0044).
 
 Même mesure que eval/reclassement.py (recherche seule, 6 passages transmis au modèle, passages

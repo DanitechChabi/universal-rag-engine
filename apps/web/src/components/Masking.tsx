@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Données personnelles masquées avant l'IA en ligne (ADR-0117) : la ligne sous une réponse, et le réglage avec son essai.
 import { useMutation } from "@tanstack/react-query";
 import { Fragment, useState } from "react";

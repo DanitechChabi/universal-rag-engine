@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 package com.archivexa.ragoria;
 
 /** Contrôles du retour d'accord (ADR-0096), exécutés par build.sh. */

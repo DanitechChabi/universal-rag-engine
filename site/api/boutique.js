@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Tarif de la boutique (ADR-0079) : lu par la page /acheter et par l'application.
 import { DEVISE, DUREES, MAX_UTILISATEURS, reglagesBoutique } from "./_boutique.js";
 import { json } from "./_prospects.js";

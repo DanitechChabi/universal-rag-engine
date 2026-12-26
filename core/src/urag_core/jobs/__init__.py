@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """File de tâches PostgreSQL (ADR-0003) : SKIP LOCKED, priorités, reprises, déduplication."""
 
 from __future__ import annotations

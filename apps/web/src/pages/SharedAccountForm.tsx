@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Boîte mail partagée et Nextcloud d'équipe (ADR-0092) : un compte, un espace, et tous ceux qui ont accès
 // à cet espace en profitent. Le service ne dit pas qui a le droit de lire quoi : c'est l'espace qui décide.
 import { useMutation } from "@tanstack/react-query";

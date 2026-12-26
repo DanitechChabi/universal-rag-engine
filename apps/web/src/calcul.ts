@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /**
  * Le calcul refait par le serveur (ADR-0103), côté écran : ce que chaque chiffre prouve, et « Refaire avec un autre
  * nombre ». La question est reposée avec le nouveau nombre, jamais recalculée ici : une remise ou un délai peut

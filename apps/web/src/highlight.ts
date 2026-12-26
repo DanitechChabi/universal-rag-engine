@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Coloration du code (ADR-0100). Chargée seulement quand un code s'affiche ; l'analyse rend un arbre, dessiné
 // en éléments React par CodeText : rien de la réponse n'est jamais interprété comme du HTML.
 import { createLowlight } from "lowlight";

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Recherche hybride filtrée (ADR-0007, docs/SECURITY.md §2.3).
 
 1. Canal dense : Qdrant, filtré par organisation + clés d'accès.

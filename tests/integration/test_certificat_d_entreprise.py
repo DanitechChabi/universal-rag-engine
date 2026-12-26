@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Certificat signé par l'entreprise (ADR-0114) : montré, accepté par une personne, puis lui seul. Vraies connexions
 chiffrées, vraie vérification ; seul l'Alfresco est faux."""
 

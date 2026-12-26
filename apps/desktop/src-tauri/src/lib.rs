@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 //! Ragoria pour Windows (ADR-0033) : fenêtre, zone de notification, instance unique, démarrage avec
 //! Windows, notifications, sélection de dossiers, mises à jour ; les services sont confiés au lanceur.
 

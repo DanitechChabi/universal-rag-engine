@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """API publique (ADR-0084) : offres, quotas et décompte des requêtes.
 
 Trois offres, comme sur la page Tarifs : **Gratuit** (quota limité), **Particulier** (20 $ par mois) et

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Départ vers le fournisseur (ADR-0096). Un serveur inconnu est montré à la personne avant de partir : un
 // lien piégé ne peut pas envoyer ses courriels vers le Ragoria de quelqu'un d'autre sans qu'elle le voie.
 import { application, connu, cookieHotes, hotesConfirmes, lireDemande, ORIGINE, page, pageAccord, pageConfirmation, pageExpiree, SERVICES, versAdresse } from "./_connexion.js";

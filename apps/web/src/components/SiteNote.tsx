@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Messages du formulaire et des retouches d'un site (ADR-0111), relus simplement dans la conversation : des photos et
 // des mots, sans identifiant ni syntaxe.
 import { t } from "../i18n";

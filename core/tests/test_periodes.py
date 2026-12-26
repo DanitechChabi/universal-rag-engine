@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Questions sur plusieurs périodes : décomposition et place garantie à chaque période (ADR-0044)."""
 
 from __future__ import annotations

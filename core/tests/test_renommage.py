@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Renommage assisté (ADR-0040) : règles, contrôle des valeurs contre le document, assemblage."""
 
 from __future__ import annotations

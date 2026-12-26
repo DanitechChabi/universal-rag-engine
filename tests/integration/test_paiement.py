@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Achat en ligne d'une licence (ADR-0079), contre une fausse boutique.
 
 La fausse boutique signe ses licences avec le **vrai code du site** (`site/api/_boutique.js`, exécuté

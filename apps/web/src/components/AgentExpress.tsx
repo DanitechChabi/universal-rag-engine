@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Un agent préparé à partir d'une phrase (ADR-0104) : la question posée à la personne, puis ce que Ragoria a trouvé
 // dans ses documents. Rien n'est enregistré avant « Créer et essayer ».
 import { useEffect, useRef } from "react";

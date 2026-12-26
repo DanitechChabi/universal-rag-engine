@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux moteur de l'IA de cet ordinateur (ADR-0094), dans un vrai processus séparé : les mêmes échanges que le
 vrai (adresse, clé, flux, arrêt), sans modèle à télécharger. Lancé par ``serveur_de_test.py``."""
 

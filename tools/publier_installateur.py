@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Publie l'installateur Windows dans le dépôt public de téléchargement (ADR-0102), après tous les essais.
 
 L'installateur part en morceaux, par un envoi Git ordinaire ; le dépôt public le rassemble, vérifie son empreinte

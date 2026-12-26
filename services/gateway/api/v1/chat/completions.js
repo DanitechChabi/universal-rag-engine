@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { magasin } from "../../_lib/magasin.js";
 import { completer } from "../../_lib/passerelle.js";
 

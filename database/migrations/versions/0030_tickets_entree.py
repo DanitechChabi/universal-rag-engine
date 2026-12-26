@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Tickets d'entrée : connexion en un geste au compte de démonstration créé par le site (ADR-0082).
 
 Revision ID: 0030

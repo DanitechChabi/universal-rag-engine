@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Une journée avec l'application Windows (ADR-0033, ADR-0095), sur les ressources de l'installateur.
 
     python -I tools/desktop_smoke.py RESSOURCES DONNEES [--ia-locale] [--models-from DOSSIER]

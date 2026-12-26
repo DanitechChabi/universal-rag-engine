@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Applique roles.sql + schema.sql sur une base neuve puis exécute test_schema.sql.
 # Usage : PGUSER=postgres ./database/tests/test_schema.sh   (superutilisateur requis)
 set -euo pipefail

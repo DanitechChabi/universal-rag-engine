@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion M-Files en un clic (ADR-0085), sans base de données : découverte de l'extension OAuth du
 coffre, échange du code avec PKCE, vérification par LogIn, puis refus attendus."""
 

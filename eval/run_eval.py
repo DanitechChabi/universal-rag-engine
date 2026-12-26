@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mesure de qualité sur le corpus public (docs/TESTING.md §4).
 
     uv run python eval/run_eval.py --files ~/urag-corpus/files --label phase1

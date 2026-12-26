@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Stockage en ligne d'Archivexa (ADR-0102) : une fonction Supabase, services/stockage. Aucune clé : Vercel signe
 // l'identité de la fonction en ligne, le stockage la vérifie et n'ouvre que l'espace de ce projet.
 // Ce fichier existe en deux exemplaires identiques (site/api/_stockage.js et services/gateway/api/_lib/stockage.js), car

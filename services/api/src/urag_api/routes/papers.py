@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Mes papiers » (ADR-0090) : relevé d'un papier et échéances à ne pas rater.
 
 Tout est relu dans le texte indexé, avec les droits du moment : rien n'est enregistré à part, donc rien à

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Drive personnel : chaque utilisateur connecte son propre Google Drive (ADR-0032).
 
 Fermé par défaut : proposé seulement si l'administrateur l'a autorisé, en réutilisant l'application

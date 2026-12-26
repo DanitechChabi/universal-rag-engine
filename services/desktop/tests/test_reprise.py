@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Se relever d'une panne (ADR-0095) : arrêts forcés, coupure de courant, index abîmé, base qui ne s'ouvre plus.
 
 Rien n'est simulé : le lanceur tourne dans son propre processus, avec PostgreSQL et Qdrant, et on le tue.

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """``python -m urag_desktop serve`` : démarre les services et attend la fermeture de l'entrée standard.
 
 Le secret de démarrage est lu dans la variable ``URAG_DESKTOP_SECRET`` (jamais en argument :

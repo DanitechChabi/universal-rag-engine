@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Notion : contrat commun et comportements propres, contre un faux Notion."""
 
 from __future__ import annotations

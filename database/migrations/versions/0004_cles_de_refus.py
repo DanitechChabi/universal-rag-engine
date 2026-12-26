@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Phase 3 : clés de refus (refus explicites des sources, ADR-0020).
 
 Revision ID: 0004

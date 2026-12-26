@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Échecs de connexion récents depuis une adresse, toutes organisations confondues : limite
 -- contre l'essai d'un même mot de passe sur de nombreux comptes (docs/SECURITY.md §3).
 CREATE INDEX audit_log_login_failures ON audit_log (ip, created_at)

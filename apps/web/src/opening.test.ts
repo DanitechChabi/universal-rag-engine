@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import desktop from "../../desktop/ui/index.html?raw";
 import siteEn from "../../../site/en/index.html?raw";

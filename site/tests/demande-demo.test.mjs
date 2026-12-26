@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Accès à la démonstration (ADR-0037, ADR-0102) : compte ouvert, limites, stockage en panne, export et reprise des fiches.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Partage d'un site créé, par un lien (ADR-0101).
 
 Fermé par défaut : seuls les administrateurs partagent, jusqu'à ce que l'un d'eux l'ouvre à tous. La personne voit

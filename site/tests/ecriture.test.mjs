@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Règles d'écriture du site, tirées de « Signs of AI writing » (Wikipédia, page relue le 22 décembre 2026).
 // Un texte qui les enfreint fait échouer les essais, avec la page et la phrase en cause.
 import assert from "node:assert/strict";

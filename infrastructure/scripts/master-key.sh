@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Clé maîtresse : export chiffré par une phrase de passe, et réimport (docs/DEPLOYMENT.md §4).
 # Sans elle, les secrets en base (clés d'API, identifiants des sources) sont illisibles : elle se
 # sauvegarde À PART des sauvegardes de la base (autre support, coffre, papier sous scellé).

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Aperçu d'une production dans l'application (ADR-0087) : le classeur, les diapositives, la page web, le code
 // ou le texte rédigé, vus sans téléchargement, avec les droits d'accès du moment. Le serveur envoie des
 // données (jamais de HTML), sauf la page web, affichée dans un cadre isolé (origine opaque, sans réseau).

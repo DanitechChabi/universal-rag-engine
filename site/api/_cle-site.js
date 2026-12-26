@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Clé de signature du site pour la démonstration (ADR-0077). Tirée au hasard par le site lui-même à
 // la première demande et gardée dans son stockage privé : la clé privée ne passe jamais par
 // une personne, un message ou Git. Seule la clé publique est montrée (/api/demo-cle), pour la

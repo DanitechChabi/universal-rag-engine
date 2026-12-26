@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Un agent préparé à partir d'une phrase (ADR-0104).
 
 La personne dit ce qu'elle attend (« répondre aux clients qui demandent nos prix »). L'IA rédige le nom, la

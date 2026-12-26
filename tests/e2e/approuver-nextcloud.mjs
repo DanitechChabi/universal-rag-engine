@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Donne l'accord demandé par Ragoria dans la vraie page Nextcloud, comme une personne le ferait (Login Flow v2).
 // Sert aux essais contre un vrai serveur (tests/integration/test_vrais_serveurs.py), jamais à l'application.
 //   node tests/e2e/approuver-nextcloud.mjs <adresse de la demande> <compte> ; mot de passe dans NEXTCLOUD_MDP

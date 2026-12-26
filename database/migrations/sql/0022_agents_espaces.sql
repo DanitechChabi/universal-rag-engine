@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0022 — agents IA personnalisés et espaces typés (ADR-0060, docs/AGENTS.md).
 -- Un agent restreint le périmètre, il n'élargit jamais les droits : les passages restent filtrés par
 -- les clés d'accès de la personne qui pose la question.

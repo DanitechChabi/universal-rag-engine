@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Partage d'un site par un lien (ADR-0101), de bout en bout : l'application, le vrai code de la passerelle (stockage
 // en mémoire) et la vraie page de lecture, avec ses règles de sécurité.
 import { readFileSync } from "node:fs";

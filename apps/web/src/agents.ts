@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Agents IA personnalisés et espaces (ADR-0060) : types partagés et logique d'affichage, sans rendu.
 import { api } from "./api";
 

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Atelier de code (ADR-0100) : écrire un programme ou un site à partir des documents, en plusieurs étapes.
 
 Une réponse d'un seul jet ne suffit pas pour du code sérieux. L'atelier :

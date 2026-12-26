@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Serveur https d'essai, avec un certificat signé par « l'entreprise » (ADR-0114). Sert un faux logiciel (une fonction
 ``httpx.Request -> httpx.Response``) sur une vraie connexion chiffrée : la vérification du certificat est la vraie."""
 

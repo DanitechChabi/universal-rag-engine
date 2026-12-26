@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Site rendu en une seule page (ADR-0111) : aperçu, lien de partage, fichier unique.
 
 Les photos et les polices entrent dans la page ; les mentions légales et la confidentialité deviennent des volets

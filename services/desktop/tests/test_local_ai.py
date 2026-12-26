@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """IA de cet ordinateur (ADR-0094) : téléchargement, essai, activation, mise au repos, retrait.
 
 Le modèle est remplacé par un faux moteur dans un **vrai** processus séparé : adresse, clé, flux, arrêt et

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Essai complet du mode Server dans GitHub Codespaces (docs/ESSAI-CODESPACES.md), en une commande :
 #
 #   bash infrastructure/scripts/essai-codespaces.sh

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Choix guidé d'un modèle (ADR-0094) : seulement des modèles qui rédigent, annoncés par le fournisseur."""
 
 import httpx

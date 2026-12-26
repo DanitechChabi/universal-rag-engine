@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Le bureau et l'ordinateur de la personne (ADR-0095) : « Ouvrir avec Ragoria », « Où sont vos papiers ? »,
 le rappel du matin, l'état de Ragoria et sa remise en état."""
 

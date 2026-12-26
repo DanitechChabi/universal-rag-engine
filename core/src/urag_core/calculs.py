@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Le calcul refait par Ragoria (ADR-0103).
 
 Un modèle de langue se trompe facilement dans une opération, et un résultat calculé (« 969 000 FCFA ») n'est écrit

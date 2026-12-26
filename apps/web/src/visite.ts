@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Visite de l'administration (ADR-0115) : les vrais écrans, remplis avec une entreprise fictive.
 // À l'adresse « /visite », AUCUNE requête ne part vers le serveur : les lectures sont servies par
 // `visite-donnees.ts`, les modifications sont refusées ici même. Les droits du compte ne changent pas.

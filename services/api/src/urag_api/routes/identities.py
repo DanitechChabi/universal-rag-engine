@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Correspondance des comptes locaux avec les identités de la source (ADR-0016, docs/API.md §2).
 
 Réservé à l'administrateur d'organisation : une correspondance donne accès aux

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Comprendre un papier » (ADR-0090) : relevé d'un papier et échéances, établis par le serveur sans IA. Ici, la
 // façon de les dire, sans rendu.
 import { api } from "./api";

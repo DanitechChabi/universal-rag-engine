@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Actions suggérées (ADR-0062) : la sortie du modèle est contrôlée champ par champ, rien n'est inventé."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mode Desktop : session locale (ADR-0033) et lien avec l'ordinateur de la personne (ADR-0095).
 
 La fenêtre Tauri détient le secret de démarrage. Elle demande un code à usage unique (60 s)

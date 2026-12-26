@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Indicateur d'indexation (GET /api/v1/indexing) : progression visible, portée limitée aux
 documents que l'utilisateur peut déjà voir."""
 

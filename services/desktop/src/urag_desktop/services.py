@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """PostgreSQL et Qdrant embarqués : processus enfants sur 127.0.0.1, ports libres choisis au démarrage."""
 
 from __future__ import annotations

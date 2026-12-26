@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Administration des clés d'API et de l'offre de l'organisation (ADR-0084)."""
 
 from __future__ import annotations

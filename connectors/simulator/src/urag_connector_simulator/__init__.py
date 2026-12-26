@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Source simulée : un « coffre » décrit dans un fichier JSON (docs/CONNECTORS.md §4.5, étape 1).
 
 Ce connecteur **ne simule pas M-Files** et ne suppose aucune de ses interfaces : il

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Renommage assisté de bout en bout (ADR-0040) : règle, propositions justifiées par le contenu,
 autorisation explicite de l'utilisateur, fichier modifié entre-temps, jamais d'écrasement,
 journal d'audit, retour arrière, droits et isolement des organisations."""

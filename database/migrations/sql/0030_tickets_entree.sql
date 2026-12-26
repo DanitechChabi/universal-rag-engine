@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Tickets d'entrée (ADR-0082) : connexion en un geste au compte de démonstration que le site vient de créer.
 -- Seul le hachage SHA-256 est gardé ; usage unique ; 30 minutes au plus.
 CREATE TABLE sign_in_tickets (

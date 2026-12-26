@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Pages partagées par un lien (ADR-0101).
 
 La page est chiffrée ici (AES-GCM, une clé par lien) puis confiée à l'hébergement d'Archivexa, qui ne voit qu'un

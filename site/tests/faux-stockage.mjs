@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Faux stockage en ligne pour les essais : même forme de demande et de réponse que services/stockage (ADR-0102).
 import assert from "node:assert/strict";
 

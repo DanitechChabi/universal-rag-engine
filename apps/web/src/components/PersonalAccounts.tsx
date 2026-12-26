@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Mes comptes » (ADR-0092, ADR-0096) : sa boîte mail, ses fichiers en ligne, reliés par la personne elle-même et
 // visibles d'elle seule. Une tuile par service, un clic, l'accord chez le fournisseur : c'est relié. Seuls une
 // boîte mail d'un autre fournisseur et un Nextcloud demandent une adresse.

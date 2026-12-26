@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Relecture locale des pages mal lues (ADR-0074) : Tesseract d'abord, RapidOCR seulement au besoin."""
 
 import threading

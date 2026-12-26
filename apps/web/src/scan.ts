@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Scanner de « Mes documents » (ADR-0048) : photos réduites puis assemblées en un PDF, dans le
 // navigateur. Un PDF d'images JPEG s'écrit en quelques lignes : aucune bibliothèque.
 

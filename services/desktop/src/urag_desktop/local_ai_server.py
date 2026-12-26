@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Processus de l'IA de cet ordinateur (ADR-0094) : un modèle OpenVINO derrière une adresse locale.
 
     python -m urag_desktop.local_ai_server <dossier du modèle> [--prudent]

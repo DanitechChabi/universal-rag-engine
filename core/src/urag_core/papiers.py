@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Comprendre un papier » (ADR-0090) : courrier, facture, contrat, convocation expliqués en mots simples.
 
 Deux parties qui ne se mélangent pas :

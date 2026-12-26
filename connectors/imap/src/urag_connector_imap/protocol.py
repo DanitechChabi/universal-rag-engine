@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Lecture des réponses IMAP (RFC 3501, §7 et §9) et du contenu des messages, sans bibliothèque tierce."""
 
 from __future__ import annotations

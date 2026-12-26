@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: F811 - fixture « env » réutilisée depuis le module de la phase 1
 """Phase 8 : correctifs de la revue de sécurité (docs/reports/SECURITE-PHASE8.md)."""
 

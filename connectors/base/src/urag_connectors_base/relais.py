@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Jetons obtenus par le relais de connexion Archivexa (ADR-0096).
 
 Archivexa déclare une fois son application chez Microsoft, Google, Dropbox, Notion et Slack. Une installation

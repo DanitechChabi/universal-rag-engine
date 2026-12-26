@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Modifier un Alfresco déjà relié (ADR-0113) : nom, dossier lu, compte et mot de passe. L'ajout passe par l'adresse.
 import { useMutation } from "@tanstack/react-query";
 import type { FormEvent } from "react";

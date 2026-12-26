@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Fabrique le paquet MSIX du Microsoft Store (ADR-0118), sous Windows, après ``pnpm tauri build``.
 
 Le paquet envoyé au Store n'est pas signé : Microsoft le signe après sa validation. L'identité vient de Partner Center

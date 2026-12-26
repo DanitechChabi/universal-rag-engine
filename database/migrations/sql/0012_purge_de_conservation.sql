@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Durées de conservation (décisions Q3 et Q4) : conversations et journal d'audit, 12 mois par
 -- défaut, réglables par organisation (réglages « retention.conversations_days » et
 -- « retention.audit_days ») ; audit jamais moins de 30 jours. Appelée chaque jour par le worker.

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Reprise des tâches abandonnées, même sans autre tâche prête.
 
 Revision ID: 0009

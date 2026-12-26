@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Restauration en deux étapes (docs/DEPLOYMENT.md §4, ADR-0025).
 #
 #   sudo restore.sh prepare DOSSIER_DE_SAUVEGARDE   contrôle et résumé ; ne modifie rien

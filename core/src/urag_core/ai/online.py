@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """IA en ligne fournie par Archivexa (ADR-0035).
 
 À la création d'un espace, Ragoria s'inscrit à l'essai auprès de la passerelle d'Archivexa et ajoute

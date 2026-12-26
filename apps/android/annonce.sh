@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Annonce d'une version (ADR-0052) : écrit site/android/version.json, lu par l'application pour
 # proposer la mise à jour. Les nouveautés viennent de nouveautes.txt (une par ligne, 8 au plus).
 #   ANDROID_HOME=… ./apps/android/annonce.sh build/ragoria.apk [adresse de l'APK]

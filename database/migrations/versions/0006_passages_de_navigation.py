@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Sommaires et index reconnus (type de fragment « navigation »).
 
 Revision ID: 0006

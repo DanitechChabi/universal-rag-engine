@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Prépare la photothèque livrée avec Ragoria (ADR-0111).
 
     .venv/bin/python tools/preparer_phototheque.py <dossier des originaux> <dossier du modèle>

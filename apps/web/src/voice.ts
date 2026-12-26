@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Conversation vocale mains libres (ADR-0036) : écoute au micro, fin de phrase détectée au silence,
 // transcription par l'API (/transcribe), lecture de la réponse par la synthèse vocale du système.
 // Le son n'est conservé nulle part : il part une seule fois vers l'API puis il est abandonné.

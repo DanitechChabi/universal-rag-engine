@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Site sur mesure dans l'atelier (ADR-0111) : la personne décrit, l'IA rédige, Ragoria construit.
 
 Un seul appel à l'IA pour tout le site, qui rend des données (textes, photos choisies). La page, les coordonnées, les

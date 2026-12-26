@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Agents IA personnalisés (ADR-0060) : galerie (mes agents, partagés, modèles) et éditeur en panneau.
 import { PageHead } from "../components/PageHead";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Aperçu des productions (ADR-0087). Les données sont celles que renvoie le serveur pour le même contenu
 // (productionPreview.fixture.json, vérifié côté serveur par services/api/tests/test_livrables.py).
 import { fireEvent, render, screen } from "@testing-library/react";

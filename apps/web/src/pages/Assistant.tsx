@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { BrandWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";

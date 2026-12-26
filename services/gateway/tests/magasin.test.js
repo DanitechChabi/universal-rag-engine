@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Stockage en ligne (ADR-0102) : identité, demandes groupées, pannes, reprise de l'ancien espace Vercel Blob.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";

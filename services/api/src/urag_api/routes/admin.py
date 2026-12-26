@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Utilisateurs, espaces, sources, documents, tâches, santé (docs/API.md §2)."""
 
 from __future__ import annotations

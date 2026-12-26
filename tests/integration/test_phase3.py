@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Phase 3 sur la pile réelle avec une source simulée (droits par document, groupes, refus).
 
 Couvre les scénarios de recette 12 (changer les permissions) et 13 (accès révoqué) au

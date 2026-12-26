@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Connecteur M-Files : API gRPC officielle (ADR-0085). Le type 'mfiles' existe depuis 0001.
 
 -- Sources à synchroniser : 15 minutes pour Google Drive, Microsoft 365 et M-Files (changements lus par

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """IA en ligne d'Archivexa par défaut (ADR-0035) : activation à la création de l'espace, passerelle simulée."""
 
 from __future__ import annotations

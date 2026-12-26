@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Microsoft 365 de bout en bout (ADR-0066) : source créée par l'API avec un secret client chiffré,
 synchronisation par le worker contre un faux Microsoft Graph, droits SharePoint appliqués aux réponses."""
 

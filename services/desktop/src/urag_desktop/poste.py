@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ce que Ragoria sait de l'ordinateur où il est installé (ADR-0095) : où sont les papiers de la personne, quels
 disques existent, quels dossiers ne regardent pas Ragoria.
 

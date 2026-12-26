@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Ragoria : formulaire en trois étapes, enregistrement privé, puis selon le bouton :
    téléchargement de l'installateur, ou compte de démonstration en ligne (ADR-0037). */
 (function () {

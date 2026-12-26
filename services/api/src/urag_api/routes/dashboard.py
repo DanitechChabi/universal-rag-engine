@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Tableau de bord (cahier des charges §10.3) et compléments d'administration (§10.7).
 
 Le tableau de bord ne renvoie que des compteurs et des évènements résumés : jamais de contenu

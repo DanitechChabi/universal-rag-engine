@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Adresses saisies par une personne : jamais un moyen d'atteindre le réseau interne du serveur (ADR-0092).
 
 Une boîte mail ou un Nextcloud personnel se connecte avec un nom de serveur **tapé par l'utilisateur**.

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Choisir l'IA en mots simples (ADR-0094) : en ligne, sur cet ordinateur, ou son propre compte. Le trajet
 // des questions est dessiné : on voit ce qui sort, ou que rien ne sort, avant de choisir.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

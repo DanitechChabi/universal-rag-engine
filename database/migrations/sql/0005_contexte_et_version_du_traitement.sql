@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0005 — phase 3 : contexte du document et version du traitement d'indexation (ADR-0021).
 
 ALTER TABLE document_versions ADD COLUMN context text;

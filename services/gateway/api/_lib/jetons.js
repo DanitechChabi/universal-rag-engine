@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Jetons d'accès à la passerelle (ADR-0035).
 //   essai.<données>.<signature>   : HMAC-SHA256 avec PASSERELLE_SECRET, 7 jours, par installation
 //   licence.<licence en base64url> : fichier de licence signé par Archivexa (Ed25519, ADR-0029)

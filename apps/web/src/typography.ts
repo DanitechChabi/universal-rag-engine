@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Typographie française : espace insécable devant « ? ! : ; », après « et avant ». Sans elle, un signe
 // se retrouve seul en début de ligne sur un écran étroit. Appliquée une fois à tous les textes de
 // l'interface (i18n.ts), y compris ceux construits à partir d'une valeur.

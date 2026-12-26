@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Essai du client JavaScript contre un serveur de test (lancé par test_client_javascript).
 import { Ragoria, RagoriaError } from "../../../clients/javascript/ragoria.mjs";
 

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Téléchargement (ADR-0102) : installateur Windows lu dans le dépôt public GitHub, fiche gardée si le stockage répond.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";

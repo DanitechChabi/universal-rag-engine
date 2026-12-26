@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """API publique (ADR-0084) : clés d'API par organisation, réponses citées, périmètre qui restreint sans
 jamais élargir, espaces personnels exclus, permissions, quotas et débit des offres, question non aboutie
 rendue, révocation immédiate, isolation entre organisations, audit sans contenu, schéma OpenAPI."""

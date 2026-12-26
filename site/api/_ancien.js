@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Ancien espace Vercel Blob du site, suspendu le 22 décembre 2026 (offre gratuite dépassée) et rouvert par Vercel un mois
 // plus tard. Les fiches des visiteurs qu'il contient sont recopiées à la première exportation qui suit sa réouverture.
 // À retirer ensuite, avec la variable BLOB_READ_WRITE_TOKEN (ADR-0102).

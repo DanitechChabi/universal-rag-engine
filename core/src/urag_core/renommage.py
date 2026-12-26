@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Renommage assisté selon les règles de nommage de l'organisation (ADR-0040).
 
 Trois étapes, toutes vérifiées par le serveur :

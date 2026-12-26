@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 const INKED_AT_MOST = 1500; // ms ; le nom est encré en 1 s, au-delà quelque chose bloque : on ouvre
 const LIFT = 240; // ms, durée du fondu (.ouverture.fin)
 

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Passerelle IA (ADR-0035) contre de faux fournisseurs : jetons, quotas, relais, licences, confidentialité.
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Application Ragoria pour Android (ADR-0050, ADR-0051) : l'interface tourne dans l'affichage web de
 // l'application, qui se signale dans l'agent utilisateur et offre quelques gestes au téléphone.
 type Pont = {

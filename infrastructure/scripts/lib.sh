@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Fonctions communes aux scripts d'exploitation (sauvegarde, restauration).
 # shellcheck disable=SC2034
 INFRA=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Pages Connecteurs et Développeurs : menu du téléphone et dessins à la volée. */
 (function () {
   "use strict";

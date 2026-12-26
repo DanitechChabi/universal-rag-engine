@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Outlook : boîte professionnelle Microsoft 365 ou boîte personnelle Outlook.com, par Microsoft Graph.
 
 Points d'accès (documentation Microsoft Graph v1.0) : ``/me/messages``, ``/me/messages/{id}/attachments``,

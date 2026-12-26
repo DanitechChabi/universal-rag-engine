@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Vos documents » (ADR-0106) : dès l'ouverture du compte, la personne voit sur quoi elle peut interroger Ragoria.
 // Un document s'ouvre sur des questions prêtes, avec la page où se trouve la réponse. Rien n'est listé qui ne soit
 // réellement lisible par elle : le serveur applique les mêmes droits que la recherche.

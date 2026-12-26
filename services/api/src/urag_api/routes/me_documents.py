@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Mes documents » : dépôt de documents par l'utilisateur, dans un espace qui n'est qu'à lui (ADR-0038).
 
 Fermé par défaut à deux niveaux : l'installation fixe le dossier de dépôt (``URAG_UPLOADS_DIR``),

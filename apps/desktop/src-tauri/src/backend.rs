@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 //! Lanceur Python (`python -m urag_desktop serve`) : démarrage, événements, ouverture de session, arrêt.
 //!
 //! Le lanceur écrit une ligne JSON par événement sur sa sortie standard et s'arrête proprement

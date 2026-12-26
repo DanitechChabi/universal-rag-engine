@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Vidéo d'ambiance de l'écran de connexion (choisie par l'éditeur) : servie par le site (CSP « self »),
 // sans son, en boucle. Version légère sur téléphone ; image fixe si l'utilisateur réduit les animations,
 // économise ses données ou a une connexion lente.

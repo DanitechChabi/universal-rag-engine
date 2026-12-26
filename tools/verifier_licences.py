@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Contrôle des licences des dépendances livrées (cahier des charges, livrable 29 ; CLAUDE.md).
 
 Dépendances **livrées** seulement : paquets Python de production de l'API, du worker et de l'application Windows

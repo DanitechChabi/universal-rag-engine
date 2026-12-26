@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Connecteur Microsoft 365 : SharePoint et OneDrive par Microsoft Graph (ADR-0066).
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'microsoft365';
 

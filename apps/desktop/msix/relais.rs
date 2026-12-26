@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 //! Relais de cmd.exe pour PostgreSQL, dans le paquet du Microsoft Store (ADR-0118).
 //!
 //! À son démarrage, PostgreSQL demande sa version à « postgres.exe -V » en passant par le programme nommé dans COMSPEC.

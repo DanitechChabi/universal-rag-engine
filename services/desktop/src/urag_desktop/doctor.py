@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Quand Ragoria ne peut pas démarrer : dire ce qui se passe en mots simples, et quoi faire (ADR-0095).
 
 Un message technique ne sert à personne sur cet écran. Le détail reste au journal, pour qui veut le lire.

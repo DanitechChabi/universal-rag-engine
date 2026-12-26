@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Passages en double (ADR-0083) : une place pour un même texte, les autres documents notés."""
 
 import uuid

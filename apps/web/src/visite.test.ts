@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Visite de l'administration (ADR-0115) : rien n'atteint un serveur, aucun geste ne passe, et l'entreprise fictive se tient.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

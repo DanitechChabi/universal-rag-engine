@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Entreprise : connexion unique OpenID Connect et provisionnement SCIM 2.0 (ADR-0064).
 
 Revision ID: 0025

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { useEffect, useState } from "react";
 
 /** Message bref qui disparaît seul. Le minuteur n'efface que le message qu'il a vu naître : un nouveau message qui

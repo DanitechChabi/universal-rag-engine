@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Ancien espace Vercel Blob de la passerelle, suspendu le 22 décembre 2026 (offre gratuite dépassée). Vercel le rouvre
 // un mois plus tard : ce qui n'existe que là (liens déjà envoyés, réglages de la page /admin) est repris à la première
 // lecture. À retirer avec la variable BLOB_READ_WRITE_TOKEN une fois la reprise faite (ADR-0102).

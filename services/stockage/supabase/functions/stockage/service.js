@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Porte d'entrée du stockage en ligne (ADR-0102). Aucune clé à créer ni à garder : Vercel signe l'identité de chaque
 // fonction en ligne (jeton OIDC), et seule la production du site et de la passerelle est acceptée. Le projet lu dans
 // le jeton choisit l'espace : le site ne peut pas lire la passerelle, ni l'inverse, quoi que dise la demande.

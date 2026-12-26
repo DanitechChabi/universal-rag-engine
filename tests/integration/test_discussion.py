@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mode « Discussion » (ADR-0058) : conversation libre et suivie avec l'assistant, documents proposés au
 modèle seulement s'ils sont visibles de l'utilisateur, renvois [n] vérifiés, code rendu intact, mode
 « Question » inchangé (strict), traçage."""

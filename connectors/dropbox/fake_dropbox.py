@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Dropbox (API v2) pour les tests : liste, journal, métadonnées, téléchargement, d'après la documentation."""
 
 from __future__ import annotations

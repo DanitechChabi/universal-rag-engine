@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Applique la migration du stockage en ligne (ADR-0102) sur une base neuve, puis l'essaie, compteur simultané compris.
 # Usage : PGUSER=postgres ./services/stockage/tests/test_rangement.sh   (superutilisateur requis)
 set -euo pipefail

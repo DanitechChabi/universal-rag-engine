@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Lexique du masquage des données personnelles (ADR-0117) : prénoms, mots courants, lieux et sigles.
 
     .venv/bin/python tools/construire_lexique_masquage.py <nat2022_csv.zip> <en français> <en anglais>

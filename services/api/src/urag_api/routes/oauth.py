@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion par un fournisseur d'identité externe : Google, GitHub (ADR-0031), annuaire d'entreprise OpenID
 Connect (ADR-0064, `urag_core.sso`).
 

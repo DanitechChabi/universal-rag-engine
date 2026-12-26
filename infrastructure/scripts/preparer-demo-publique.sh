@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Prépare l'essai Codespaces pour la démonstration publique du site vitrine (ADR-0037) :
 # groupe « Démonstration » ouvert aux espaces d'essai, compte de service « site-demo ».
 #

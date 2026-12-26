@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Interface commune des connecteurs documentaires (docs/CONNECTORS.md §2).
 
 Un connecteur sait parler à une source : se connecter, lister, lire le contenu,

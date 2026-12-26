@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ce que toutes les boîtes mail ont en commun, quel que soit le protocole (ADR-0092, ADR-0096).
 
 Une conversation est un document, une pièce jointe aussi ; les envois en nombre sans pièce jointe sont écartés.

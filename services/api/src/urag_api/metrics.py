@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Métriques Prometheus et journal des requêtes (docs/DEPLOYMENT.md §5).
 
 - ``/metrics`` est servi **hors** du préfixe ``/api`` : le relais HTTPS (Caddy) ne le publie pas ;

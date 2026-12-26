@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Données de la visite (ADR-0115) : une entreprise inventée. Personnes, dossiers et chiffres sont fictifs ;
 // rien ne vient d'un serveur ni d'un client. Les dates suivent le jour de la visite.
 import type { Me } from "./api";

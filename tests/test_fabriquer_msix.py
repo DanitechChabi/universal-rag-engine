@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Paquet du Microsoft Store (ADR-0118) : identité, version et manifeste, sans Windows."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Microsoft Graph (courriels) et faux Gmail pour les tests, d'après leurs documentations officielles.
 
 Seules les demandes de lecture prévues sont acceptées ; toute autre adresse ou méthode fait échouer le test. Le

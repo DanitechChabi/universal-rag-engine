@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Visite de l'administration (ADR-0115) : une phrase par écran, le suivant à portée de main, la sortie toujours visible.
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";

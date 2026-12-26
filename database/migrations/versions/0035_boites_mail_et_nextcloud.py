@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Boîte mail et Nextcloud (ADR-0092).
 
 Revision ID: 0035

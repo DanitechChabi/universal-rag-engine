@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Mise en forme des réponses : sous-ensemble sûr de Markdown (paragraphes, titres, listes, tableaux,
 // citations de bloc, gras, italique, code) rendu en éléments React. Aucun HTML n'est interprété, aucun
 // lien ni image n'est produit (le serveur les retire déjà) ; les renvois [n] deviennent des citations.

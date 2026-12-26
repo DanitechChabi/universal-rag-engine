@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Noms employés sans exister (ADR-0100) : « carteVisibles » écrit pour « cartesVisibles » arrête toute la page.
 
 Faute courante d'un modèle, invisible à la relecture de la syntaxe. On la trouve sans exécuter le code ; quand un

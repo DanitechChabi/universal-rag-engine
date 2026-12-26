@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Installation du mode Server (docs/DEPLOYMENT.md §2.3, ADR-0025).
 #
 #   sudo infrastructure/scripts/install-server.sh --site rag.cabinet.local \

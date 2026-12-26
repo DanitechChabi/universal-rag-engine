@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Calcul refait par le serveur, réponse sans source signalée, une question comptée une fois (ADR-0103)."""
 
 from __future__ import annotations

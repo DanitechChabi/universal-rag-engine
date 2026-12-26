@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { SharingSettings } from "../components/ShareLink";
 import { IconChevron, IconKey, IconPower } from "../components/icons";
 import { MoreMenu } from "../components/MoreMenu";

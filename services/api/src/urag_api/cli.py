@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Outil d'administration : clé maîtresse, migrations, création de l'organisation et de l'administrateur.
 
 Les commandes de base de données utilisent l'URL d'administration

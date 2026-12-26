@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Page d'administration des clés : connexion, limitation des essais, session, protection, enregistrement chiffré.
 import assert from "node:assert/strict";
 import { test } from "node:test";

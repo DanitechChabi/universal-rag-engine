@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Collez l'adresse que vous ouvrez tous les jours » (ADR-0113) : Ragoria reconnaît le logiciel et sa version sans
 // compte, puis ne demande que ce qui manque. Un seul champ pour la GED, le nuage, la boîte mail et les dossiers.
 import { useMutation } from "@tanstack/react-query";

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Modèles ONNX (encodage, reclassement, tableaux) : téléchargement à révision figée, empreinte SHA-256 vérifiée.
 
 Même manifeste que ``infrastructure/scripts/fetch-models.sh`` (un test vérifie qu'ils concordent).

@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Comptes reliés en un clic par leur propriétaire (ADR-0096) : Outlook, Gmail, OneDrive ou SharePoint, Dropbox.
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'outlook';
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'gmail';

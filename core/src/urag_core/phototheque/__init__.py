@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Photothèque livrée avec Ragoria (ADR-0111) : des photos libres (CC0) choisies une à une, prêtes pour un site.
 
 Un site sans images reste une feuille de texte. Ragoria apporte donc les siennes : elles marchent sans Internet, sans

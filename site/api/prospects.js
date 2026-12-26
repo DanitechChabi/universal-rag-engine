@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Export CSV des personnes qui ont téléchargé Ragoria. Fermé tant que PROSPECTS_PASSWORD n'est pas
 // défini dans les réglages Vercel du projet ; protégé par l'authentification du navigateur
 // (identifiant « admin », mot de passe = PROSPECTS_PASSWORD).

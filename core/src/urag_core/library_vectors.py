@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Bibliothèque publique déjà calculée (ADR-0108) : ses passages n'attendent pas le processeur.
 
 Encoder les vingt et un documents occupe longtemps un petit serveur ou un PC modeste. Leurs vecteurs sont donc

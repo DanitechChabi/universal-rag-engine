@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """IA de cet ordinateur (ADR-0094) : choisir, télécharger, essayer, démarrer et arrêter le modèle.
 
 Une personne voit deux choix, « Légère » et « Précise », celui qui convient à sa mémoire étant proposé.

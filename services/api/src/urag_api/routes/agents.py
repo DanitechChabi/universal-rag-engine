@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Agents IA personnalisés et espaces visibles par leurs membres (ADR-0060, docs/AGENTS.md §3).
 
 Un agent restreint, il n'élargit jamais : son périmètre devient un filtre de sources, appliqué après

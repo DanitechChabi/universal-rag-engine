@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Orchestration : profil, PostgreSQL, migrations (sauvegarde avant), Qdrant, modèles, API et worker.
 
 Événements JSON sur la sortie standard, une ligne chacun, lus par la fenêtre Tauri :

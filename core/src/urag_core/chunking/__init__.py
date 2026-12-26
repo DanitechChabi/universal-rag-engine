@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Découpage en fragments (section 6.4).
 
 - les titres ouvrent une section ; leur chemin est conservé avec chaque fragment ;

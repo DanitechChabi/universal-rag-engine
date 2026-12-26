@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Les migrations Alembic produisent exactement le schéma de référence (database/schemas/schema.sql)."""
 
 from __future__ import annotations

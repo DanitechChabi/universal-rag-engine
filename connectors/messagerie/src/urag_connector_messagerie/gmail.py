@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Gmail, par l'API Gmail v1 et l'autorisation de lecture seule ``gmail.readonly``.
 
 Points d'accès (documentation Google) : ``users.threads.list`` et ``get``, ``users.messages.get``,

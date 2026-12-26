@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Dropbox d'une personne, relié en un clic, lecture seule (ADR-0096).
 
 Points d'accès (documentation Dropbox API v2) : ``files/list_folder``, ``files/list_folder/continue``,

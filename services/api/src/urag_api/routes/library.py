@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Documents que l'on peut questionner, et bibliothèque publique pour essayer (ADR-0106).
 
 ``GET /me/readable`` répond à la première question d'un nouveau compte : « sur quoi puis-je interroger Ragoria ? ».

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: S310, S602, S603, S607 - notebook Kaggle isolé : commandes fixes, seule adresse appelée = Ollama local
 """Notebook Kaggle (GPU) : fait répondre des modèles locaux candidats aux questions exportées.
 

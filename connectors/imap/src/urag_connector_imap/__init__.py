@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur de boîte mail : toute messagerie qui parle IMAP, en lecture seule (ADR-0092).
 
 Protocole standard (RFC 3501), bibliothèque standard de Python, aucune dépendance :

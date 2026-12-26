@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Échanges ordinaires reconnus ; toute question sur les documents garde la voie documentaire."""
 
 from __future__ import annotations

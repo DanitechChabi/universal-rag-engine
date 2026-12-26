@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Le calcul refait par Ragoria (ADR-0103) : opérations, origine des chiffres, corrections, lecture du flux."""
 
 import uuid

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Relier un compte en un clic (ADR-0096) : un bouton, l'accord chez le fournisseur, c'est fini.
 
 Archivexa a déclaré une fois son application chez Microsoft, Google, Dropbox, Notion et Slack ; son relais

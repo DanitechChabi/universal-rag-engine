@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Notification SasPay (ADR-0079). Son contenu n'est jamais cru : une notification authentique et
 // récente déclenche seulement la vérification des commandes en attente auprès de SasPay.
 // SasPay vérifie que l'adresse répond avant de l'enregistrer (son secret n'existe pas encore) : un

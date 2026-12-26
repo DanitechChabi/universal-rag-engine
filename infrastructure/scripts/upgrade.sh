@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Mise à jour du serveur (docs/DEPLOYMENT.md §2.3) : sauvegarde vérifiée obligatoire, nouvelles
 # images, migrations, redémarrage, test de santé. En cas d'échec : restore.sh avec la sauvegarde
 # faite au début (le nom est affiché), puis les images précédentes (URAG_APP_IMAGE dans .env).

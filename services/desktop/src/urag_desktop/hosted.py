@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mode hébergé (ADR-0045) : tout Ragoria dans un seul conteneur, pour un hébergeur à application unique.
 
 ``python -m urag_desktop.hosted`` démarre PostgreSQL, Qdrant, l'API et le worker comme le lanceur

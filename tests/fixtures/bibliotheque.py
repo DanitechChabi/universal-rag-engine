@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Petite bibliothèque d'essai (ADR-0106) : trois textes courts, un catalogue et un dépôt simulé. Rien ne sort."""
 
 from __future__ import annotations

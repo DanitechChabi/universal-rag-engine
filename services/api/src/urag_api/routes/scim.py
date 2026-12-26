@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Provisionnement SCIM 2.0 (RFC 7643, RFC 7644) : l'annuaire de l'entreprise crée, tient à jour et désactive
 les comptes et les groupes (ADR-0064, docs/ENTREPRISE.md).
 

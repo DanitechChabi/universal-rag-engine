@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0024 — workflows (ADR-0062, docs/WORKFLOWS.md) : tâches, affectation, validation humaine, circuits à étapes.
 -- Rien ne s'exécute sans une personne ; le lien vers un document est revérifié à chaque lecture.
 CREATE TYPE task_status     AS ENUM ('bloquee', 'a_faire', 'en_cours', 'terminee', 'annulee');

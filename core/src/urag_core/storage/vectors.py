@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Qdrant : vecteurs + champs de filtre, sans texte (ADR-0005).
 
 Aucune recherche n'est possible sans organisation, et une recherche sans clé

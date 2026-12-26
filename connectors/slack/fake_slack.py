@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Slack : canaux, messages, fils, membres, comptes, liens permanents, limitation de débit.
 
 Il ne reproduit que ce que le connecteur utilise, d'après la documentation officielle (ADR-0076), et

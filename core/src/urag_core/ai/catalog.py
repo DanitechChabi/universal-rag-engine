@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Modèles configurés par chaque organisation (docs/AI_MODELS.md §2, tables ai_providers et ai_models).
 
 Les clés d'API sont stockées chiffrées (table ``secrets``, ADR-0012) et ne sont déchiffrées qu'en

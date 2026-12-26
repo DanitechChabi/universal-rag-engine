@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Extraction du texte, de la structure et des numéros de page (ADR-0008).
 
 PDF (pypdfium2, OCR des pages sans texte), images PNG / JPEG (OCR), DOCX (python-docx),

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Journaux JSON structurés (docs/DEPLOYMENT.md §5).
 
 Une ligne JSON par évènement. Les messages ne contiennent jamais de contenu documentaire, de

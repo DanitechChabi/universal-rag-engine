@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Écran de démarrage : suit les événements du lanceur (ADR-0033). Aucune donnée n'y transite.
 (function () {
   "use strict";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { GitHubMark, GoogleMark } from "../components/BrandIcons";
 import { LoginStory } from "../components/LoginStory";
 import { LoginVideo } from "../components/LoginVideo";

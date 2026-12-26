@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 fn main() {
     // Commandes de l'application : liste fermée, chacune accordée explicitement (capabilities/).
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(

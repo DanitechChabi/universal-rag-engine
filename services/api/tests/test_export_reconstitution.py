@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Exports : reconstitutions (ADR-0046) écrites en toutes lettres."""
 
 from urag_api.export import readable

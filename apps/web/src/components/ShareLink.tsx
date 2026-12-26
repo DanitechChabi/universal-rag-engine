@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Partage d'un site par un lien (ADR-0101). Avant l'envoi, on voit ce que le lien donne à lire ; après, le même lien
 // suit les corrections du site, se prolonge ou s'arrête. La page part chiffrée : la clé n'est que dans le lien.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

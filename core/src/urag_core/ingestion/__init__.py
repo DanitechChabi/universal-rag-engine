@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ingestion : synchronisation d'une source et indexation d'un document (docs/ARCHITECTURE.md §4.1).
 
 - ``sync_source`` : liste la source, met à jour les documents (idempotent par

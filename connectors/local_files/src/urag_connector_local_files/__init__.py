@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur de fichiers locaux (docs/CONNECTORS.md §3).
 
 Configuration (non secrète) :

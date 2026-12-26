@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Pages partagées par un lien (ADR-0101). Ragoria chiffre la page avant l'envoi (AES-GCM) et la clé reste dans la
 // partie du lien que les navigateurs n'envoient jamais (après « # ») : la passerelle garde un texte illisible.
 //   POST   /v1/partages            {contenu, jours}  → {id, gestion, fin}        jeton de Ragoria exigé

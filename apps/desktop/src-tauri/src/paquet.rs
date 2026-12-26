@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 //! Édition du Microsoft Store (paquet MSIX, ADR-0118) : ce que Windows gère à la place de Ragoria.
 //!
 //! Dans un paquet, les écritures dans AppData et dans la base de registre sont redirigées vers un espace privé. Les données

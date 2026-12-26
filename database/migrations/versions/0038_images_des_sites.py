@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Photos et logo envoyés pour un site (ADR-0111).
 
 Revision ID: 0038

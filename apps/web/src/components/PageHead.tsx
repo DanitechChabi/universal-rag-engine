@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import type { ReactNode } from "react";
 
 /** En-tête commun à toutes les pages : titre au filet d'or, une phrase qui dit à quoi sert l'écran, actions à droite. */

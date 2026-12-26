@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0018 — renommage assisté selon les règles de nommage de l'organisation (ADR-0040).
 -- Règles de nommage, lots de propositions et propositions ; écriture activée source par source
 -- (fermée par défaut).

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Alfresco : contrat commun, droits et comportements propres, contre un faux serveur calé sur de
 vraies réponses. ``test_vrai_serveur`` recompare tout avec un vrai Alfresco quand on lui en donne un."""
 

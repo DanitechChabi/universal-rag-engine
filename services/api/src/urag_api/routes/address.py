@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Relier un logiciel de l'entreprise par la seule adresse qu'on ouvre tous les jours (ADR-0113).
 
 On colle l'adresse du navigateur ; Ragoria reconnaît le logiciel et sa version sans demander de compte, puis ne

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Classement des licences par tools/verifier_licences.py (règle : aucune AGPL/SSPL livrée)."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
 import { accountState, looksLikeAddress, type Account } from "./components/PersonalAccounts";
 import { dayChoices, sharedConfig } from "./pages/SharedAccountForm";

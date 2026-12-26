@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """OneDrive et SharePoint d'une personne, reliés en un clic (ADR-0096), contre un faux Microsoft Graph."""
 
 from __future__ import annotations

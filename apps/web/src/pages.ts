@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Pages de l'application et mots par lesquels on les cherche : une adresse fausse propose la page la plus proche au
 // lieu d'une impasse.
 import { AUDIT, CAN_ASK, DOC_ADMIN, ORG_ADMIN } from "./auth";

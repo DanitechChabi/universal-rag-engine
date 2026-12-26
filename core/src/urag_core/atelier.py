@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Atelier de code (ADR-0100) : ce qui se fait sans modèle ni base, donc se vérifie seul.
 
 Un programme ou un site s'écrit en plusieurs étapes (``rag/workshop.py``) ; ce module porte les gestes sûrs :

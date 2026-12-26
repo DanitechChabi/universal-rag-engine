@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Lien court https://ragoria.vercel.app/demo : renvoie vers la démonstration en ligne (essai Codespaces,
 // puis serveur), dont l'adresse n'est écrite nulle part dans le code : réglage RAGORIA_DEMO_URL du
 // projet Vercel. Si la démonstration est arrêtée, le visiteur voit une page claire au lieu d'une erreur.

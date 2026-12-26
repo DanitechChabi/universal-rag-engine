@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Page de lecture dans un vrai navigateur : lien valide, cadre fermé, liens de la page, et chaque refus expliqué.
 import assert from "node:assert/strict";
 import { webcrypto as crypto } from "node:crypto";

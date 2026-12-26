@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Suite de conformité commune des connecteurs (docs/CONNECTORS.md §2.4).
 
 Chaque connecteur fournit un *banc* (``Harness``) capable de créer une source de

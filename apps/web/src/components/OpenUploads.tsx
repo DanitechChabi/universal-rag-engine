@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Dépôt de documents fermé : jamais d'impasse. L'administrateur l'ouvre d'un geste, les autres savent à qui
 // s'adresser.
 import { useMutation, useQueryClient } from "@tanstack/react-query";

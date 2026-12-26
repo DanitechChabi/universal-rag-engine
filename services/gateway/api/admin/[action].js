@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Page d'administration : une seule fonction pour toutes ses actions (/api/admin/session, /fournisseurs, /recherche,
 // /tester, /partages, /stockage). L'offre gratuite de Vercel en accepte douze par projet.
 import { connexion, deconnexion, enregistrer, lister, recherche, retirerPartage, stockage, tester } from "../_lib/admin.js";

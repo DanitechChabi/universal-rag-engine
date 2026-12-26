@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Connecteur Google Drive et synchronisation planifiée (ADR-0032).
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'google_drive';
 ALTER TABLE sources ADD COLUMN last_full_sync_at timestamptz;

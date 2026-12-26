@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Client SasPay minimal (ADR-0079), d'après la documentation officielle https://docs.saspay.me/ :
 //   POST /checkout-sessions/            crée une page de paiement hébergée (montant, devise, client)
 //   GET  /checkout-sessions/{id}/status/ revérifie le paiement auprès de l'opérateur (PAID, PENDING…)

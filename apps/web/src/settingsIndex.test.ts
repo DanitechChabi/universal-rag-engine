@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
 import { t } from "./i18n";
 import { ADMIN_TABS, FAMILIES, highlight, searchSettings, settingHref, SETTINGS, wordHit } from "./settingsIndex";

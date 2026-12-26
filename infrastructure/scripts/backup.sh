@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Sauvegarde complète et vérifiée (docs/DEPLOYMENT.md §4, ADR-0025).
 #
 #   sudo infrastructure/scripts/backup.sh [--dest DOSSIER] [--keep N] [--kind manual|scheduled]

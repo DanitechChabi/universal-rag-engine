@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Tests du schéma de référence. Exécuté par test_schema.sh sur une base neuve.
 \set ON_ERROR_STOP on
 SET client_min_messages = warning;

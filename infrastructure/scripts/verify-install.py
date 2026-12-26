@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Essai de bout en bout d'une installation Server, par le relais HTTPS (comme un navigateur).
 
 Connexion de l'administrateur, espace et source « fichiers locaux » sur un sous-dossier du dossier

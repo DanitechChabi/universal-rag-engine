@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Ce que la passerelle garde (ADR-0102) : compteurs du jour, pauses des fournisseurs, réglages chiffrés de la page
 // /admin, pages partagées chiffrées par Ragoria. Aucun contenu de question ni de réponse n'y est écrit.
 import { lireAncien } from "./ancien.js";

@@ -1,4 +1,5 @@
 #!/bin/sh
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Point d'entrée du mode hébergé (ADR-0045).
 # - Lancé en root avec le droit de changer d'utilisateur (conteneur Docker classique) : le dossier de
 #   données est donné au compte urag, puis le lanceur tourne sous ce compte, sans privilège.

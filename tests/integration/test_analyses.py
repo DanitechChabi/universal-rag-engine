@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Analyses avancées (ADR-0061) : recherche approfondie (plan contrôlé, droits à chaque recherche,
 démarche gardée), contradictions (documents alternés), comparaison de versions (relevé exact,
 citations des deux versions, droits du document actuel, réindexation ignorée, version unique sans

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Fichiers des productions (ADR-0086), sans base : lecture du Markdown, valeurs du classeur, page web sans
 HTML actif, noms de fichiers de code sûrs."""
 

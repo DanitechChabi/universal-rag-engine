@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Licence de l'installation (cahier des charges §17, ADR-0029)."""
 
 from __future__ import annotations

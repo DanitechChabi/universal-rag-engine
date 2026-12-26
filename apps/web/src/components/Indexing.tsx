@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Indexation en cours, visible depuis tous les écrans (GET /indexing) : carte dans la colonne latérale,
 // anneau dans le panneau réduit, pastille dans la barre du haut sur téléphone.
 import { useQuery, useQueryClient } from "@tanstack/react-query";

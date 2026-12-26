@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Manuscrit lu par l'IA de vision en ligne (ADR-0046), contre une fausse passerelle (vrai serveur HTTP
 local) : désactivé par défaut, accord par source, politique d'IA respectée, repli sur le texte local,
 traçage sans contenu, avertissement « à vérifier » avec le passage."""

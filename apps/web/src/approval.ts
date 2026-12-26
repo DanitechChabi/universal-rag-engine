@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Accord donné dans la page Nextcloud (Login Flow v2) : on demande toutes les deux secondes et demie s'il est là.
 // Partagé par « Mes comptes » (ADR-0092) et par la connexion d'équipe (ADR-0113).
 import { useEffect, useRef } from "react";

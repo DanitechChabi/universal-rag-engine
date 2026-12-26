@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // IA pour le code (ADR-0100) : une IA écrit les scripts et les sites, les autres réponses gardent la leur.
 // Sans choix, rien ne change : l'IA habituelle s'en charge.
 import { useMutation } from "@tanstack/react-query";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Échange de serveur à serveur (ADR-0096) : billet + secret de l'installation contre un jeton, ou jeton de
 // rafraîchissement contre un nouveau jeton d'accès. Rien n'est gardé ni écrit dans un journal.
 import { echanger, json, rafraichir } from "./_connexion.js";

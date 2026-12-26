@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Télécharge le corpus public de mesure et vérifie les empreintes.
 
     python eval/download_corpus.py --dest ~/urag-corpus/files

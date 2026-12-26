@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Prépare l'instance de démonstration pour les comptes créés depuis le site vitrine (ADR-0037).
 
 Lancé par ``preparer-demo-publique.sh`` (dans l'image de l'application) :

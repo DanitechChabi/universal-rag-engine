@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Demande de démonstration (ADR-0037) : le visiteur remplit le formulaire, un compte Ragoria lui est
 // créé dans l'instance de démonstration, et son identifiant et son mot de passe lui sont remis une fois.
 //

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Avant le premier affichage (ADR-0112) : le thème choisi, l'ouverture déjà vue ou non, et une issue si le code n'arrive pas.
 (function () {
   "use strict";

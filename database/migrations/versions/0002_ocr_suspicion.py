@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Phase 2 : réindexation selon le moteur OCR, colonnes des passages suspects.
 
 Revision ID: 0002

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure. Les espaces insécables
 // ne s'écrivent pas à la main : « typeset » les pose (typography.ts).
 import { typeset } from "./typography";

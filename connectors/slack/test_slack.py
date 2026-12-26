@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Slack : contrat commun et comportements propres, contre un faux Slack."""
 
 from __future__ import annotations

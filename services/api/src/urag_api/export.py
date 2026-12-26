@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Export des réponses en Markdown, Word et PDF (cahier des charges §8.4 et §10.4).
 
 Le contenu exporté est exactement celui que l'utilisateur peut voir à cet instant

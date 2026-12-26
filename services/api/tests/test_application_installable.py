@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Application installable (ADR-0048) servie par l'API (mode hébergé, application de bureau) :
 manifeste et service worker relus à chaque lancement, aperçus du scanner autorisés (images blob:)
 sans rien ouvrir d'autre, aucune copie de /api par le service worker."""

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Outlook et Gmail reliés en un clic (ADR-0096), contre des services simulés d'après leur documentation."""
 
 from __future__ import annotations

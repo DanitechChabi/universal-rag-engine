@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Suite de conformité commune appliquée au connecteur fichiers locaux."""
 
 from __future__ import annotations

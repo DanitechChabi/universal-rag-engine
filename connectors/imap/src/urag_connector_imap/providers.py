@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Fournisseurs de messagerie : serveur, et mot de passe à utiliser (ADR-0092).
 
 Seules les adresses **lues dans la documentation officielle** du fournisseur sont écrites ici :

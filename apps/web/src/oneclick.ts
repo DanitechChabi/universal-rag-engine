@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Relier un service en un clic (ADR-0096) : on touche, on donne son accord chez le fournisseur, on revient.
 // Dans un navigateur, la page part et revient d'elle-même. Dans la fenêtre de bureau et l'application Android,
 // l'accord se donne dans le navigateur de l'appareil, et l'écran attend ici.

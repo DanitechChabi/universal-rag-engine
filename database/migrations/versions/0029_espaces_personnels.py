@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Espaces des Drive personnels protégés, dossiers locaux réservés à une organisation (revue de sécurité).
 
 Revision ID: 0029

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /** Monogramme transparent : encre sur thème clair, craie sur thème sombre (ADR-0034). */
 export function ThemedLogo({ className, thinking = false }: { className?: string; thinking?: boolean }) {
   const kind = thinking ? "logo-think" : "logo";

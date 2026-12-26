@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Images d'un site sur mesure (ADR-0111) : photothèque livrée, photos et logo envoyés par la personne.
 
 Une photo prise au téléphone pèse plusieurs mégaoctets et dit où elle a été prise : elle est redressée, réduite et

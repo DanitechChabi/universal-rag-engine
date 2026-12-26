@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Authentification (docs/API.md, ADR-0011)."""
 
 from __future__ import annotations

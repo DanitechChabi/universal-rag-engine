@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """API publique de Ragoria (ADR-0084), servie sous ``/api/public/v1``.
 
 Application FastAPI à part, montée dans l'application principale : son schéma OpenAPI ne décrit que les

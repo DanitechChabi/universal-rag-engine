@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Consultation du journal d'audit (cahier des charges §10.7 « gestion des journaux », §12.5).
 
 Réservée aux auditeurs et aux administrateurs de l'organisation (docs/SECURITY.md §7) ; filtres,

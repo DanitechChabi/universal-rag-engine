@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /**
  * Couleurs d'un code (ADR-0100) : retrouvées telles qu'elles sont écrites (#hex, rgb, hsl), montrées par une
  * pastille, et réunies en palette. Les règles sont celles du serveur (urag_core.atelier) : une couleur changée

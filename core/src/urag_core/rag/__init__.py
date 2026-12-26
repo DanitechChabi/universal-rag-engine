@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Orchestrateur question → réponse (section 8.1, docs/ARCHITECTURE.md §4.2).
 
 Les droits sont recalculés à chaque question ; seuls des passages autorisés

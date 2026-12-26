@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Code en couleurs (ADR-0100) : mots du langage colorés, et devant chaque couleur écrite dans le code
 // (#hex, rgb, hsl) une pastille de cette couleur. Le texte reste entier : il se sélectionne et se copie tel quel.
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";

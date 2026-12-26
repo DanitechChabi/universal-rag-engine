@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Bibliothèque publique et « Vos documents » de bout en bout (ADR-0106) : téléchargement vérifié, droits, reprise après
 coupure, retrait complet, préparation de la démonstration."""
 

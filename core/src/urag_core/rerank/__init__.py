@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Reclassement des passages candidats (docs/AI_MODELS.md §1, ADR-0021).
 
 Un *cross-encoder* lit la question et chaque passage ensemble et donne un score de

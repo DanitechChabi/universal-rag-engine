@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur M-Files : contrat commun et comportements propres, contre un faux serveur gRPC M-Files
 qui répond avec les messages du paquet officiel (fake_mfiles.py). Rien ici ne remplace un vrai coffre."""
 

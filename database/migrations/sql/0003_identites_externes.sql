@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0003 — phase 3 : identités externes.
 
 -- Source simulée (tests du cœur sans M-Files, docs/CONNECTORS.md §4.5).

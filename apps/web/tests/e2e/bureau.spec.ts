@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // La page dans la fenêtre Windows (ADR-0095), contre la vraie API : seules la fenêtre (Tauri) et les routes réservées
 // au poste (/desktop/*) sont simulées. Leur vrai comportement est couvert par tests/integration/test_bureau.py.
 import { readFileSync } from "node:fs";

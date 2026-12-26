@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Stockage en mémoire pour les essais : mêmes gestes que api/_lib/magasin.js, fins comprises.
 export function memoire({ maintenant = () => 0 } = {}) {
   const m = new Map();

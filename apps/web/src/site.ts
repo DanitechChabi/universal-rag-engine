@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Créer un site (ADR-0111) : la description remplie dans le formulaire devient un message lisible, une information
 // par ligne ; les retouches faites sur l'aperçu aussi. Ce fichier écrit ces messages et les relit.
 import { API, api, raw } from "./api";

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Google Drive de bout en bout (ADR-0032) : source créée par l'API avec une clé de compte de service
 chiffrée, synchronisation par le worker contre un faux Google, droits Drive appliqués aux réponses."""
 

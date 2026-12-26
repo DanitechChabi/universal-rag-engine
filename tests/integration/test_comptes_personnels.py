@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Comptes connectés par chacun (ADR-0092), de bout en bout : fermé par défaut,
 connexion essayée avant d'être gardée, contenu visible de la seule personne, retrait complet."""
 

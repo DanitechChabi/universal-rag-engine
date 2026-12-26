@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Autorités de confiance de l'ordinateur (ADR-0114).
 
 Une entreprise signe souvent elle-même les certificats de ses serveurs, ou fait passer le trafic par un filtre de

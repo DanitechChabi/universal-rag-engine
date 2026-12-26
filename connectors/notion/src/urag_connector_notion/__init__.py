@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Notion : pages et sous-pages partagées avec une intégration interne, lecture seule (ADR-0068).
 
 Tout vient de la documentation officielle de l'API Notion (developers.notion.com), rappelée dans

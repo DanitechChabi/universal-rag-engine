@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- API publique (ADR-0084) : clés d'API par organisation, consommation comptée par mois et par minute.
 -- Seul le hachage SHA-256 d'une clé est gardé ; la clé n'est montrée qu'une fois, à sa création.
 -- Une clé agit avec les droits d'un compte de l'organisation, recalculés à chaque appel, et peut

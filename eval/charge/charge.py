@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Test de charge par le relais HTTPS (phase 7, ROADMAP : « rapport de charge »).
 
 Des utilisateurs virtuels enchaînent des recherches ou des questions complètes (réponse diffusée)

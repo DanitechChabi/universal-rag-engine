@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Données personnelles masquées avant l'IA en ligne, remises dans la réponse (ADR-0117).
 
 Juste avant l'envoi à un modèle externe, chaque donnée reconnue est remplacée par un repère (« PERSONNE_1 »,

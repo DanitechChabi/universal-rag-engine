@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Client de l'API (ADR-0023) : même origine, session par cookies HttpOnly uniquement.
 // Le code ne lit ni ne stocke jamais de jeton ; seul le jeton anti-CSRF (cookie lisible) est
 // renvoyé en en-tête sur les requêtes qui modifient.

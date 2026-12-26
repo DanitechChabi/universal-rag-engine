@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Passage tiré d'un tableau, montré comme un tableau : la ligne qui appuie la réponse, et la case du chiffre (ADR-0116).
 import type { Ref } from "react";
 import { t } from "../i18n";

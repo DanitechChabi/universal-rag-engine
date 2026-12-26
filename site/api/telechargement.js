@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Formulaire de téléchargement : garde le profil dans le stockage privé du site (ADR-0102), puis remet l'adresse de
 // l'installateur Windows (dernière version du dépôt public de téléchargement) ou de l'application Android (ADR-0050 : fichier du site, sauf réglage RAGORIA_ANDROID_URL). GET : versions proposées.
 import { derniere, lien } from "./_installateur.js";

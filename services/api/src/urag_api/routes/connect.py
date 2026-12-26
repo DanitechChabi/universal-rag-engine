@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion des connecteurs par un lien (ADR-0071) : on clique, le service demande son accord, Ragoria
 fait le reste (source créée, contenus découverts, première synchronisation lancée).
 

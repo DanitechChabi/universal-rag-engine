@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Qualité et durée du reclassement selon son réglage (phase 7, suite des tests de charge).
 
 Mesure, sur l'index réel d'un serveur et pour chaque question du corpus d'évaluation, si la

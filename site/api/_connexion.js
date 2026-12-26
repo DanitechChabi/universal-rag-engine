@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Relais de connexion (ADR-0096) : Archivexa déclare UNE fois son application chez Microsoft, Google,
 // Dropbox, Notion et Slack ; toutes les installations de Ragoria ont alors un bouton « Relier », sans rien
 // déclarer elles-mêmes.

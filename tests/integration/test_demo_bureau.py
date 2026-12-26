@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Démonstration publique (ADR-0047) : sources, renommage, sauvegardes et licence réservés à
 l'administrateur de l'organisation ; les autres comptes reçoivent « Disponible dans l'application
 de bureau ». Hors démonstration, rien ne change."""

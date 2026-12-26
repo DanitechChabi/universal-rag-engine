@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Worker : prend les tâches prêtes, organisation par organisation, et les exécute.
 
 Chaque tâche tourne hors transaction ; seules la prise et la clôture sont

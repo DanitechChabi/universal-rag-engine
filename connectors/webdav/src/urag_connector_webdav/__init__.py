@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Nextcloud, et tout espace de fichiers qui parle WebDAV, en lecture seule (ADR-0092).
 
 Sources : manuel du développeur Nextcloud (docs.nextcloud.com, « WebDAV » et « Login Flow ») et
