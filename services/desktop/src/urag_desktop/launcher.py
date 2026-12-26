@@ -38,7 +38,7 @@ DISK_FLOOR = 300_000_000  # en dessous, une panne au démarrage vient du disque,
 
 def index_dir(data: Path, store: bool) -> Path:
     """Dossier de l'index. Il y crée des chemins de 170 caractères, et Windows s'arrête à 260 : le dossier du paquet du
-    Store est déjà trop long. L'index va alors sous un nom court, que Windows garde dans le paquet et supprime avec lui."""
+    Store est déjà trop long. L'index va sous un nom court, que Windows range dans le paquet, et supprime avec lui."""
     if not store:
         return data / "qdrant"
     return Path(os.environ["LOCALAPPDATA"]) / "ragoria.index" / "q"
