@@ -119,3 +119,38 @@ des modèles.)
 
 **Signer l'installateur** (supprime l'avertissement SmartScreen) : nécessite un certificat de
 signature de code ; il s'ajoute à l'étape « Installateur NSIS » sans autre changement.
+
+## 3. Édition du Microsoft Store (ADR-0118)
+
+Microsoft signe gratuitement les paquets MSIX publiés dans son Store : aucun certificat à acheter. La même construction
+fabrique ce paquet (`tools/fabriquer_msix.py`), l'installe et l'ouvre sous Windows, puis le garde comme artefact
+`ragoria-microsoft-store`.
+
+**Régler l'identité, une fois.** Dans Partner Center, ouvrir l'application, « Gestion des produits », puis « Identité du
+produit ». Recopier trois valeurs, à la lettre près, dans GitHub (Settings, « Secrets and variables », Actions, onglet
+**Variables**) :
+
+| Partner Center | Variable GitHub |
+|---|---|
+| `Package/Identity/Name` | `MSSTORE_IDENTITY_NAME` |
+| `Package/Identity/Publisher` (commence par `CN=`) | `MSSTORE_PUBLISHER` |
+| `Package/Properties/PublisherDisplayName` | `MSSTORE_PUBLISHER_DISPLAY_NAME` |
+
+Sans elles, le paquet s'appelle « Ragoria (essai) », et le Store le refuse. Le nom doit être réservé pour une application de
+type **MSIX**, pas EXE ou MSI.
+
+**Envoyer.** Télécharger l'artefact, déposer le fichier `.msix` tel quel dans la page « Packages » (ne pas le signer), et
+justifier `runFullTrust` : « Ragoria est une application de bureau classique ; elle lance sa base de données et son moteur de
+recherche en local pour lire les documents choisis par la personne. »
+
+**Numéro de version** : le Store refuse un premier nombre nul. Ragoria 0.4.0 y porte le numéro 1.4.0.0.
+
+**Différences avec l'installateur**
+
+| | Installateur | Microsoft Store |
+|---|---|---|
+| Données | `%LOCALAPPDATA%\app.ragoria.desktop\`, gardées à la désinstallation | `%LOCALAPPDATA%\Packages\<famille>\LocalState\Ragoria\`, **supprimées à la désinstallation** |
+| Mises à jour | menu de Ragoria | Microsoft Store |
+| Explorateur | « Demander à Ragoria », « Lire ce dossier », « Envoyer vers » | « Ouvrir avec » → Ragoria |
+
+Les deux éditions ne partagent pas leurs données : ne pas les utiliser ensemble sur le même ordinateur.

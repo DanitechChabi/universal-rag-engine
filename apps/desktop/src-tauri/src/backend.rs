@@ -69,7 +69,11 @@ fn random_secret() -> String {
 }
 
 /// %LOCALAPPDATA%\\app.ragoria.desktop : le désinstallateur propose de le supprimer (case à cocher).
+/// Édition du Store : dossier du paquet, que Windows supprime à la désinstallation (ADR-0118).
 pub fn data_dir(app: &AppHandle) -> PathBuf {
+    if let Some(dir) = crate::paquet::dossier_donnees() {
+        return dir;
+    }
     app.path().app_local_data_dir().unwrap_or_else(|_| std::env::temp_dir().join("ragoria"))
 }
 

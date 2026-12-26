@@ -121,5 +121,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0115](ADR-0115-visite-de-l-administration.md) | Visite de l'administration : les vrais écrans avec une entreprise fictive, aucun appel au serveur, aucune modification ; refus venus du réseau dits comme tels | acceptée |
 | [ADR-0116](ADR-0116-tableaux-des-pdf.md) | Tableaux des PDF : chaque nombre reste dans sa colonne, avec le seul modèle de mise en page de Docling (ONNX), sans Docling ni PyTorch ; la case qui prouve est surlignée | acceptée |
 | [ADR-0117](ADR-0117-donnees-personnelles-masquees.md) | Données personnelles remplacées par des repères avant l'IA en ligne, remises dans la réponse ; rien n'est conservé ; actif par défaut, réglable | acceptée |
+| [ADR-0118](ADR-0118-edition-du-microsoft-store.md) | Édition du Microsoft Store : paquet MSIX signé gratuitement par Microsoft, à côté de l'installateur ; données dans le dossier du paquet ; démarrage et mises à jour confiés à Windows | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.
