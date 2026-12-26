@@ -36,15 +36,16 @@ def from_store() -> bool:
 
 
 def local_zone(now: datetime | None = None) -> str:
-    """Décalage horaire de l'ordinateur, pour PostgreSQL : « <+01>-01:00 » à Cotonou (signe inversé, règle POSIX).
+    """Décalage horaire de l'ordinateur : « Etc/GMT-1 » à Cotonou (signe inversé : règle POSIX), connu de Python aussi.
 
     La base livrée est à l'heure universelle ; les échéances, elles, suivent la date de la personne."""
     offset = (now or datetime.now().astimezone()).utcoffset()
     minutes = int(offset.total_seconds() // 60) if offset else 0
     name, reverse = ("+", "-") if minutes >= 0 else ("-", "+")
     hours, rest = divmod(abs(minutes), 60)
-    label = f"{hours:02d}{rest:02d}" if rest else f"{hours:02d}"
-    return f"<{name}{label}>{reverse}{hours:02d}:{rest:02d}"
+    if rest:  # Inde, Népal… : aucun nom ne convient
+        return f"<{name}{hours:02d}{rest:02d}>{reverse}{hours:02d}:{rest:02d}"
+    return f"Etc/GMT{reverse}{hours}" if hours else "UTC"
 
 
 def make_empty_base(bin_dir: Path, target: Path) -> Path:

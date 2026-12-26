@@ -13,12 +13,13 @@ import subprocess
 import sys
 import time
 from datetime import UTC, datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import httpx
 import pytest
 from test_desktop import PG_BIN, QDRANT, REPO, needs_binaries
 from urag_desktop.doctor import StartupError, day, explain
+from urag_desktop.launcher import index_dir
 from urag_desktop.maintenance import dump_date, dumps
 from urag_desktop.services import EMPTY_BASE, Postgres, local_zone, make_empty_base, process_name, put_aside
 
@@ -256,6 +257,17 @@ def test_heure_de_l_ordinateur_comprise_par_postgresql(tmp_path, monkeypatch, he
             assert lu.fetchone()[0] == timedelta(hours=heures), attendu
     finally:
         pg.stop()
+
+
+def test_chemins_de_l_index_sous_la_limite_de_windows(monkeypatch):
+    """170 caractères mesurés sous le dossier de stockage (Qdrant 1.15.4), pour 260 permis par Windows."""
+    base = f"C:\\Users\\{'x' * 20}\\AppData\\Local"  # 20 caractères : le plus long nom de compte de Windows
+    monkeypatch.setenv("LOCALAPPDATA", base)
+    paquet = PureWindowsPath(base) / "Packages/Archivexa.Ragoria_815srw57vmw3w/LocalState/Ragoria"
+    assert len(str(paquet / "qdrant/storage")) + 170 > 259  # le défaut constaté
+    court = PureWindowsPath(str(index_dir(Path("donnees"), store=True)).replace("/", "\\")) / "storage"
+    assert len(str(court)) + 170 < 259
+    assert index_dir(Path("donnees"), store=False) == Path("donnees/qdrant")
 
 
 def test_un_seul_dossier_mis_de_cote(tmp_path):

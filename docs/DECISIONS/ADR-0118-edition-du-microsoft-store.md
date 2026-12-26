@@ -18,6 +18,8 @@ signe gratuitement les paquets MSIX publiés dans son Store.
    publique : elle vit dans le dépôt, et un test la contrôle.
 3. **Données dans le `LocalState` du paquet.** Ailleurs dans AppData, Windows redirige les écritures vers un espace privé :
    PostgreSQL, Qdrant et l'Explorateur ne verraient pas toujours le même dossier.
+   Exception : l'index de recherche, dont les chemins dépasseraient la limite de Windows (260 caractères), va dans
+   `%LOCALAPPDATA%\ragoria.index`, que Windows garde dans le paquet.
 4. **Windows fait ce qu'il sait faire** : mises à jour par le Store, ouverture au démarrage par une tâche déclarée, que la
    personne règle aussi dans les Paramètres de Windows.
 5. **Base vide livrée, PostgreSQL lancé directement.** `initdb` et `pg_ctl` passent par `cmd.exe`. Ce programme de Windows

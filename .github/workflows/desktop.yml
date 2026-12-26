@@ -258,6 +258,9 @@ jobs:
           $app = Get-Process ragoria -ErrorAction SilentlyContinue | Select-Object -First 1
           Write-Host "État : $etat"
           if ($etat -ne "pret") { Get-Content "$data\logs\*.log" -Tail 80 -ErrorAction SilentlyContinue; throw "Essai du paquet : $etat" }
+          # Une belle fenêtre ne suffit pas : ni l'index ni le service ne doivent avoir signalé d'erreur.
+          $erreurs = Select-String -Path "$data\logs\qdrant.log", "$data\logs\backend.log" -Pattern ' ERROR |"lvl": "ERROR"'
+          if ($erreurs) { $erreurs | ForEach-Object { $_.Line }; throw "Essai du paquet : erreurs dans les journaux" }
           if (-not $app -or $app.Path -notmatch "WindowsApps") { throw "Ragoria ne tourne pas depuis le paquet" }
           Get-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
           Remove-AppxPackage $installe.PackageFullName
