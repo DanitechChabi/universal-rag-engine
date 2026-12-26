@@ -62,6 +62,9 @@ def explain(error: BaseException, data: Path) -> dict[str, str | None]:
     if any(isinstance(e, TimeoutError) for e in chain):
         return _say("Le démarrage prend trop de temps : l'ordinateur est sans doute très occupé. Fermez quelques "
                     "applications, puis réessayez.")  # fmt: skip
+    if "administrative permissions" in str(error):  # édition du Store seulement (ADR-0118)
+        return _say("Ragoria ne peut pas s'ouvrir en tant qu'administrateur. Fermez-le, puis ouvrez-le normalement, "
+                    "depuis le menu Démarrer.")  # fmt: skip
     if isinstance(error, RuntimeError) and str(error).startswith(("Téléchargement", "Espace disque", "Préparation")):
         return _say(str(error))  # messages du lanceur, déjà lisibles
     return _say("Ragoria n'a pas pu démarrer. Réessayez ; si cela se répète, redémarrez l'ordinateur. Le détail est "

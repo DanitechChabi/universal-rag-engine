@@ -4,20 +4,58 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 import httpx
 
 log = logging.getLogger("urag.desktop")
+EMPTY_BASE = "base-vide.zip"
+RELAY = "relais.exe"  # à la place de cmd.exe, qui perd l'identité du paquet (apps/desktop/msix/relais.rs)
 EXE = ".exe" if sys.platform == "win32" else ""
 # Pas de fenêtre de console pour les processus enfants sous Windows.
 NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+
+
+def from_store() -> bool:
+    """Ragoria vient-il du Microsoft Store (paquet MSIX, ADR-0118) ? Windows le sait, par l'identité du processus."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    length = ctypes.c_uint32(0)
+    # 122 : identité présente, tampon trop petit ; 15700 : aucune identité (installateur classique).
+    return ctypes.windll.kernel32.GetCurrentPackageFamilyName(ctypes.byref(length), None) == 122
+
+
+def local_zone(now: datetime | None = None) -> str:
+    """Décalage horaire de l'ordinateur : « Etc/GMT-1 » à Cotonou (signe inversé : règle POSIX), connu de Python aussi.
+
+    La base livrée est à l'heure universelle ; les échéances, elles, suivent la date de la personne."""
+    offset = (now or datetime.now().astimezone()).utcoffset()
+    minutes = int(offset.total_seconds() // 60) if offset else 0
+    name, reverse = ("+", "-") if minutes >= 0 else ("-", "+")
+    hours, rest = divmod(abs(minutes), 60)
+    if rest:  # Inde, Népal… : aucun nom ne convient
+        return f"<{name}{hours:02d}{rest:02d}>{reverse}{hours:02d}:{rest:02d}"
+    return f"Etc/GMT{reverse}{hours}" if hours else "UTC"
+
+
+def make_empty_base(bin_dir: Path, target: Path) -> Path:
+    """À la fabrication du paquet du Store : base vide, prête à copier chez la personne (ADR-0118)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        pg = Postgres(bin_dir, Path(tmp) / "pgdata", Path(tmp) / "pg.log")
+        pg.direct = False
+        pg.init(secrets.token_hex(32), settings=False)
+        shutil.make_archive(str(target.with_suffix("")), "zip", pg.data)
+    return target
 
 
 def free_port() -> int:
@@ -145,6 +183,9 @@ class Postgres:
         self.data = data_dir
         self.log_file = log_file
         self.port = 0
+        # initdb et pg_ctl passent par cmd.exe, qui perd l'identité du paquet du Store : Windows refuse alors d'ouvrir
+        # les programmes de Ragoria (« Access is denied »). D'où une base vide livrée, et un lancement direct.
+        self.direct = from_store()
 
     def tool(self, name: str) -> str:
         path = self.bin / f"{name}{EXE}"
@@ -156,7 +197,7 @@ class Postgres:
     def initialized(self) -> bool:
         return (self.data / "PG_VERSION").is_file()
 
-    def init(self, superuser_password: str) -> None:
+    def init(self, superuser_password: str, settings: bool = True) -> None:
         """Crée la base dans un dossier provisoire, renommé une fois complet : un ordinateur éteint pendant le
         premier lancement ne laisse jamais une moitié de base que Ragoria prendrait pour la bonne."""
         building = self.data.with_name(self.data.name + ".creation")
@@ -167,10 +208,22 @@ class Postgres:
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(superuser_password)
-            _run([self.tool("initdb"), "-D", str(building), "-U", "postgres", f"--pwfile={pwfile}",
-                  "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"], env=pg_env())  # fmt: skip
+            if self.direct:
+                self._from_template(building, superuser_password)
+            else:
+                _run([self.tool("initdb"), "-D", str(building), "-U", "postgres", f"--pwfile={pwfile}",
+                  "--auth=scram-sha-256", "-E", "UTF8", "--locale=C", "--no-instructions"],
+                 env=pg_env())  # fmt: skip
         finally:
             os.unlink(pwfile)
+        if settings:
+            self._settings(building)
+        if self.data.exists():  # reste d'une création interrompue : mis de côté, jamais effacé
+            put_aside(self.data, "incomplet")
+        move(building, self.data)
+
+    @staticmethod
+    def _settings(building: Path) -> None:
         with (building / "postgresql.conf").open("a", encoding="utf-8") as f:
             f.write(
                 "\n# Ragoria Desktop (ADR-0033)\n"
@@ -180,9 +233,26 @@ class Postgres:
                 "unix_socket_directories = ''\n"  # TCP local seulement, aucun fichier de socket
                 "logging_collector = off\n"
             )
-        if self.data.exists():  # reste d'une création interrompue : mis de côté, jamais effacé
-            put_aside(self.data, "incomplet")
-        move(building, self.data)
+
+    def _from_template(self, building: Path, superuser_password: str) -> None:
+        """Copie la base vide livrée, puis lui donne un mot de passe propre à cet ordinateur."""
+        template = self.bin.parent / EMPTY_BASE
+        if not template.is_file():
+            raise FileNotFoundError(f"binaire PostgreSQL introuvable : {template}")
+        shutil.unpack_archive(template, building, "zip")
+        if sys.platform != "win32":  # PostgreSQL exige un dossier privé ; une archive zip perd ce réglage
+            for folder in (building, *(p for p in building.rglob("*") if p.is_dir())):
+                folder.chmod(0o700)
+        quoted = superuser_password.replace("'", "''")
+        # Serveur à usage unique, sans réseau. La commande passe par l'entrée standard, jamais en argument.
+        proc = subprocess.run(  # noqa: S603 - binaires embarqués, arguments construits ici
+            [self.tool("postgres"), "--single", "-c", "log_statement=none", "-D", str(building), "postgres"],
+            input=f"ALTER ROLE postgres PASSWORD '{quoted}';\n", capture_output=True, text=True, errors="replace",
+            encoding="utf-8", timeout=300, creationflags=NO_WINDOW, env=pg_env(), check=False,
+        )  # fmt: skip
+        if proc.returncode != 0 or "ERROR" in proc.stderr:
+            said = proc.stderr.replace(superuser_password, "…").strip()[-2000:]
+            raise RuntimeError(f"postgres a échoué ({proc.returncode}) : {said}")
 
     def release(self, password: str) -> str | None:
         """Après un arrêt forcé, la base laisse un fichier « déjà en marche » qui empêche de la rouvrir.
@@ -230,10 +300,36 @@ class Postgres:
     def start(self, timeout: float = 60) -> None:
         self.port = free_port()
         self.log_file.parent.mkdir(parents=True, exist_ok=True)
+        if self.direct:
+            self._start_direct(timeout)
+            log.info("PostgreSQL démarré", extra={"port": self.port})
+            return
         _run_logged([self.tool("pg_ctl"), "-D", str(self.data), "-l", str(self.log_file), "-w", "-t", str(int(timeout)),
                      "-o", f"-p {self.port} -c listen_addresses=127.0.0.1", "start"],
                     self.log_file.with_name("pg_ctl.log"), timeout + 30, env=pg_env())  # fmt: skip
         log.info("PostgreSQL démarré", extra={"port": self.port})
+
+    def _start_direct(self, timeout: float) -> None:
+        """Lance le serveur sans pg_ctl, puis attend qu'il accepte les connexions."""
+        with self.log_file.open("ab") as out:
+            server = subprocess.Popen(  # noqa: S603 - binaires embarqués, arguments construits ici
+                [self.tool("postgres"), "-D", str(self.data), "-p", str(self.port), "-c", "listen_addresses=127.0.0.1",
+                 "-c", f"timezone={local_zone()}"],
+                stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW,
+                env=pg_env({"COMSPEC": str(self.bin / RELAY)}),  # PostgreSQL y passe pour vérifier sa version
+            )  # fmt: skip
+        ready = [self.tool("pg_isready"), "-q", "-h", "127.0.0.1", "-p", str(self.port), "-t", "5"]
+        deadline = time.monotonic() + timeout
+        while True:
+            code = subprocess.run(ready, creationflags=NO_WINDOW, env=pg_env(), check=False).returncode  # noqa: S603
+            if server.poll() is not None:
+                tail = self.log_file.read_text(encoding="utf-8", errors="replace")[-2000:]
+                raise RuntimeError(f"postgres a échoué ({server.returncode}) : {tail.strip()}")
+            if code == 0:
+                return
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"postgres ne répond pas ; voir {self.log_file}")
+            time.sleep(0.3)
 
     def stop(self) -> None:
         if not self.initialized or not (self.data / "postmaster.pid").exists():

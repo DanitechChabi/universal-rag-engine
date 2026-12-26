@@ -3,6 +3,7 @@
 
 mod backend;
 mod options;
+mod paquet;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -210,6 +211,22 @@ pub(crate) fn on_backend_crash(app: &AppHandle, message: &str) {
     });
 }
 
+/// Démarrage avec Windows, selon l'édition : tâche du paquet (Store) ou clé « Run » (installateur).
+fn autostart_on(app: &AppHandle) -> bool {
+    if paquet::du_store() {
+        return paquet::demarrage_actif();
+    }
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+fn set_autostart(app: &AppHandle, on: bool) -> Result<(), String> {
+    if paquet::du_store() {
+        return paquet::regler_demarrage(on).map(|_| ());
+    }
+    let manager = app.autolaunch();
+    (if on { manager.enable() } else { manager.disable() }).map_err(|e| e.to_string())
+}
+
 fn splash_url(app: &AppHandle) -> Url {
     // Adresse de la page embarquée selon la plateforme (tauri://localhost ou http://tauri.localhost).
     let base = if cfg!(windows) { "http://tauri.localhost/" } else { "tauri://localhost/" };
@@ -277,7 +294,7 @@ fn app_info(app: AppHandle) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),
         data_dir: backend().data_dir.to_string_lossy().into_owned(),
-        autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        autostart: autostart_on(&app),
         reminders: options.reminders,
         shortcut: options.shortcut,
         shortcut_keys: SHORTCUT.lock().unwrap().map(|i| shortcuts()[i].1),
@@ -291,8 +308,7 @@ async fn set_option(app: AppHandle, name: String, on: bool) -> Result<AppInfo, S
     let mut options = Options::load(&backend().data_dir);
     match name.as_str() {
         "demarrage" => {
-            let manager = app.autolaunch();
-            (if on { manager.enable() } else { manager.disable() }).map_err(|e| e.to_string())?;
+            set_autostart(&app, on)?;
             if let Some(item) = app.try_state::<CheckMenuItem<tauri::Wry>>() {
                 let _ = item.set_checked(on);
             }
@@ -318,8 +334,13 @@ fn check_updates(app: AppHandle, manual: bool) {
         };
         if !UPDATER_ON.load(Ordering::SeqCst) {
             if manual {
-                say("Les mises à jour automatiques ne sont pas activées pour cette édition.".into(),
-                    MessageDialogKind::Info);
+                let text = if paquet::du_store() {
+                    "Le Microsoft Store met Ragoria à jour tout seul. Pour vérifier maintenant : Microsoft Store, puis \
+                     Téléchargements."
+                } else {
+                    "Les mises à jour automatiques ne sont pas activées pour cette édition."
+                };
+                say(text.into(), MessageDialogKind::Info);
             }
             return;
         }
@@ -377,7 +398,7 @@ fn check_updates(app: AppHandle, manual: bool) {
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Ouvrir Ragoria", true, None::<&str>)?;
     let question = MenuItem::with_id(app, "question", "Poser une question", true, None::<&str>)?;
-    let enabled = app.autolaunch().is_enabled().unwrap_or(false);
+    let enabled = autostart_on(app);
     let autostart = CheckMenuItem::with_id(app, "autostart", "Démarrer avec Windows", true, enabled, None::<&str>)?;
     let updates = MenuItem::with_id(app, "updates", "Rechercher des mises à jour", true, None::<&str>)?;
     let restart = MenuItem::with_id(app, "restart", "Redémarrer Ragoria", true, None::<&str>)?;
@@ -404,10 +425,11 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 let _ = open_logs(app.clone());
             }
             "autostart" => {
-                let manager = app.autolaunch();
-                let now = manager.is_enabled().unwrap_or(false);
-                let _ = if now { manager.disable() } else { manager.enable() };
-                let _ = autostart_item.set_checked(manager.is_enabled().unwrap_or(false));
+                let now = autostart_on(app);
+                if let Err(e) = set_autostart(app, !now) {
+                    app.dialog().message(e).title("Ragoria").kind(MessageDialogKind::Info).show(|_| {});
+                }
+                let _ = autostart_item.set_checked(autostart_on(app));
             }
             "updates" => check_updates(app.clone(), true),
             "restart" => {
@@ -433,8 +455,17 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 
 // ------------------------------------------------------------------ application
 
+/// Dans un paquet, Windows n'affiche une notification que sous l'identité du paquet (ADR-0118).
+fn contexte() -> tauri::Context {
+    let mut context = tauri::generate_context!();
+    if let Some(famille) = paquet::famille() {
+        context.config_mut().identifier = format!("{famille}!Ragoria");
+    }
+    context
+}
+
 pub fn run() {
-    let hidden = std::env::args().any(|a| a == HIDDEN_ARG);
+    let hidden = std::env::args().any(|a| a == HIDDEN_ARG) || paquet::ouvert_par_windows();
     let app = tauri::Builder::default()
         // En premier : une seconde instance ramène la fenêtre existante et lui confie ses fichiers.
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
@@ -465,7 +496,7 @@ pub fn run() {
             let _ = BACKEND.set(Backend::new(&handle));
             // Mises à jour : seulement si la clé publique de signature est fournie à la compilation.
             let pubkey = app.config().plugins.0.get("updater").and_then(|u| u.get("pubkey")).and_then(|k| k.as_str());
-            if pubkey.is_some_and(|k| !k.is_empty()) {
+            if !paquet::du_store() && pubkey.is_some_and(|k| !k.is_empty()) {
                 handle.plugin(tauri_plugin_updater::Builder::new().build())?;
                 UPDATER_ON.store(true, Ordering::SeqCst);
             }
@@ -522,7 +553,7 @@ pub fn run() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(contexte())
         .expect("démarrage de Ragoria impossible");
 
     app.run(|_app, event| {

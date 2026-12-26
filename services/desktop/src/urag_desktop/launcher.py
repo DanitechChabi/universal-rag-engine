@@ -30,10 +30,18 @@ from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
 from .maintenance import KEPT, Maintenance, dump_date, dumps
 from .poste import Poste, drives, private_folders
-from .services import Postgres, Qdrant, free_port, move, put_aside
+from .services import Postgres, Qdrant, free_port, from_store, move, put_aside
 
 log = logging.getLogger("urag.desktop")
 DISK_FLOOR = 300_000_000  # en dessous, une panne au démarrage vient du disque, pas des fichiers
+
+
+def index_dir(data: Path, store: bool) -> Path:
+    """Dossier de l'index. Il y crée des chemins de 170 caractères, et Windows s'arrête à 260 : le dossier du paquet du
+    Store est déjà trop long. L'index va sous un nom court, que Windows range dans le paquet, et supprime avec lui."""
+    if not store:
+        return data / "qdrant"
+    return Path(os.environ["LOCALAPPDATA"]) / "ragoria.index" / "q"
 
 
 def default_data_dir() -> Path:
@@ -221,7 +229,7 @@ class Launcher:
 
     def _start_index(self, s: profile.ProfileSecrets) -> None:
         self.progress("vectors", "Démarrage de la recherche")
-        self.qdrant = Qdrant(self.resources.qdrant_exe, self.data / "qdrant", s.qdrant_api_key,
+        self.qdrant = Qdrant(self.resources.qdrant_exe, index_dir(self.data, from_store()), s.qdrant_api_key,
                              self.data / "logs" / "qdrant.log")  # fmt: skip
         if self.qdrant.release():
             log.warning("index resté en marche après un arrêt forcé : arrêté")
