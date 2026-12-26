@@ -1,0 +1,98 @@
+name: essai-court
+'on':
+  push:
+    branches:
+    - claude/essai-court-msix
+permissions:
+  contents: read
+  actions: read
+jobs:
+  essai:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: ragoria-windows-installateur
+        path: inst
+        run-id: 51914925249
+        github-token: ${{ github.token }}
+    - name: Installer
+      shell: pwsh
+      run: 'Start-Process -Wait -FilePath (Get-ChildItem inst\*.exe)[0].FullName -ArgumentList
+        "/S"
+
+        $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter ragoria.exe | Select-Object
+        -First 1
+
+        "APP=$($app.DirectoryName -replace ''\\'',''/'')" >> $env:GITHUB_ENV
+
+        & "$($app.DirectoryName)\backend\python\python.exe" -I -c "from pathlib import
+        Path; from urag_desktop import models; models.ensure(Path(''models-cache''))"
+
+        '
+    - name: Paquet du Microsoft Store (MSIX)
+      run: '"$APP/backend/python/python.exe" -X utf8 tools/fabriquer_msix.py --exe
+        "$APP/ragoria.exe" --ressources "$APP/backend" --sortie msix'
+    - name: Essai du paquet (installé et ouvert comme depuis le Store)
+      shell: pwsh
+      run: "$ErrorActionPreference = \"Stop\"\n$paquet = Get-ChildItem msix\\*.msix\
+        \ | Select-Object -First 1\n# Copie signée par un certificat jetable, pour\
+        \ cette machine seulement. Le paquet d'origine reste non signé.\nAdd-Type\
+        \ -AssemblyName System.IO.Compression.FileSystem\n$zip = [IO.Compression.ZipFile]::OpenRead($paquet.FullName)\n\
+        $lecteur = New-Object IO.StreamReader($zip.GetEntry(\"AppxManifest.xml\").Open())\n\
+        $ident = ([xml]$lecteur.ReadToEnd()).Package.Identity\n$lecteur.Dispose();\
+        \ $zip.Dispose()\n$cert = New-SelfSignedCertificate -Type Custom -Subject\
+        \ $ident.Publisher -KeyUsage DigitalSignature `\n  -CertStoreLocation Cert:\\\
+        CurrentUser\\My -TextExtension @(\"2.5.29.37={text}1.3.6.1.5.5.7.3.3\", \"\
+        2.5.29.19={text}\")\nExport-Certificate -Cert $cert -FilePath \"$env:RUNNER_TEMP\\\
+        essai.cer\" | Out-Null\nImport-Certificate -FilePath \"$env:RUNNER_TEMP\\\
+        essai.cer\" -CertStoreLocation Cert:\\LocalMachine\\TrustedPeople | Out-Null\n\
+        $copie = \"$env:RUNNER_TEMP\\essai.msix\"\nCopy-Item $paquet.FullName $copie\n\
+        $signtool = Get-ChildItem \"${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin\\\
+        10.*\\x64\\signtool.exe\" | Select-Object -Last 1\n& $signtool.FullName sign\
+        \ /fd SHA256 /sha1 $cert.Thumbprint $copie\nif ($LASTEXITCODE) { throw \"\
+        signature d'essai impossible\" }\nAdd-AppxPackage -Path $copie\n$installe\
+        \ = Get-AppxPackage -Name $ident.Name\nWrite-Host \"Installé : $($installe.PackageFullName)\"\
+        \n\n$data = \"$env:LOCALAPPDATA\\Packages\\$($installe.PackageFamilyName)\\\
+        LocalState\\Ragoria\"\nNew-Item -ItemType Directory -Force \"$data\\models\"\
+        \ | Out-Null\nCopy-Item -Recurse -Force models-cache\\* \"$data\\models\\\"\
+        \n# Une ancienne installation ne doit pas répondre à la place du paquet.\n\
+        Get-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue\
+        \ | Stop-Process -Force\nStart-Process \"shell:AppsFolder\\$($installe.PackageFamilyName)!Ragoria\"\
+        \n$log = \"$data\\logs\\backend.log\"\n$fin = (Get-Date).AddMinutes(20); $etat\
+        \ = \"attente\"\nwhile ((Get-Date) -lt $fin) {\n  Start-Sleep 10\n  if (Test-Path\
+        \ $log) {\n    $t = Get-Content $log -Raw\n    if ($t -match '\"step\": \"\
+        ready\"') { $etat = \"pret\"; break }\n    if ($t -match \"démarrage en échec\"\
+        ) { $etat = \"échec du démarrage\"; break }\n  }\n}\nStart-Sleep 15\nNew-Item\
+        \ -ItemType Directory -Force essai-store | Out-Null\nAdd-Type -AssemblyName\
+        \ System.Windows.Forms, System.Drawing\n$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds\n\
+        $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height\n[System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location,\
+        \ [System.Drawing.Point]::Empty, $b.Size)\n$img.Save(\"essai-store\\ecran.png\"\
+        )\nCopy-Item -Force \"$data\\logs\\*.log\" essai-store\\ -ErrorAction SilentlyContinue\n\
+        Get-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue\
+        \ | Select-Object Name, Path | Format-Table -AutoSize -Wrap\n$app = Get-Process\
+        \ ragoria -ErrorAction SilentlyContinue | Select-Object -First 1\nWrite-Host\
+        \ \"État : $etat\"\nif ($etat -ne \"pret\") { Get-Content \"$data\\logs\\\
+        *.log\" -Tail 80 -ErrorAction SilentlyContinue; throw \"Essai du paquet :\
+        \ $etat\" }\nif (-not $app -or $app.Path -notmatch \"WindowsApps\") { throw\
+        \ \"Ragoria ne tourne pas depuis le paquet\" }\nGet-Process ragoria, postgres,\
+        \ qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force\nRemove-AppxPackage\
+        \ $installe.PackageFullName\n"
+    - name: Capture et journaux de l'essai du paquet
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: essai-store
+        path: essai-store/
+        retention-days: 14
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ragoria-microsoft-store
+        path: msix/*.msix
+        retention-days: 14
