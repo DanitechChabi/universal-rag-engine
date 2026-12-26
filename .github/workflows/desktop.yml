@@ -232,7 +232,10 @@ jobs:
           Copy-Item -Recurse -Force models-cache\* "$data\models\"
           # Une ancienne installation ne doit pas répondre à la place du paquet.
           Get-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Process "shell:AppsFolder\$($installe.PackageFamilyName)!Ragoria"
+          # Droits ordinaires, comme chez une personne : cette machine de construction travaille en administrateur, et
+          # PostgreSQL refuse alors de démarrer. « ragoria.exe » est la commande déclarée par le paquet.
+          $commande = "$env:LOCALAPPDATA\Microsoft\WindowsApps\$($installe.PackageFamilyName)\ragoria.exe"
+          runas.exe /trustlevel:0x20000 $commande
           $log = "$data\logs\backend.log"
           $fin = (Get-Date).AddMinutes(20); $etat = "attente"
           while ((Get-Date) -lt $fin) {
