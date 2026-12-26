@@ -12,7 +12,7 @@ import signal
 import subprocess
 import sys
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -20,7 +20,7 @@ import pytest
 from test_desktop import PG_BIN, QDRANT, REPO, needs_binaries
 from urag_desktop.doctor import StartupError, day, explain
 from urag_desktop.maintenance import dump_date, dumps
-from urag_desktop.services import Postgres, process_name, put_aside
+from urag_desktop.services import EMPTY_BASE, Postgres, local_zone, make_empty_base, process_name, put_aside
 
 SECRET = "s" * 43
 RUNNER = """
@@ -209,24 +209,53 @@ def test_jamais_arreter_le_serveur_d_un_autre(tmp_path):
 
 
 @needs_binaries
-def test_base_du_store_sans_pg_ctl(tmp_path):
-    """Dans un paquet du Store, initdb et pg_ctl ne peuvent pas se relancer : le serveur est lancé directement."""
+def test_base_du_store_sans_initdb_ni_pg_ctl(tmp_path):
+    """Dans un paquet du Store, cmd.exe ne peut pas ouvrir nos programmes : base livrée, serveur lancé directement."""
     if os.geteuid() == 0:
         pytest.skip("initdb refuse de tourner en root (lancer en utilisateur normal)")
-    pg = Postgres(PG_BIN, tmp_path / "pgdata", tmp_path / "pg.log")
+    livre = tmp_path / "pgsql" / "bin"
+    livre.mkdir(parents=True)
+    for name in ("postgres", "pg_ctl", "pg_isready"):  # pas d'initdb : la preuve qu'il ne sert plus
+        (livre / name).write_text(f'#!/bin/sh\nexec "{PG_BIN / name}" "$@"\n')
+        (livre / name).chmod(0o755)
+    make_empty_base(PG_BIN, livre.parent / EMPTY_BASE)
+    pg = Postgres(livre, tmp_path / "pgdata", tmp_path / "pg.log")
     assert not pg.direct  # hors du Store, rien ne change
     pg.direct = True
-    pg.init("secret-essai")
+    pg.init("secret d'essai")
     pg.start()
     try:
-        assert pg._is_ours(pg.data / "postmaster.pid", "secret-essai")
-        double = Postgres(PG_BIN, pg.data, tmp_path / "double.log")
+        assert pg._is_ours(pg.data / "postmaster.pid", "secret d'essai")
+        assert not pg._is_ours(pg.data / "postmaster.pid", "autre", patience=2)
+        assert "secret" not in pg.log_file.read_text("utf-8")
+        double = Postgres(livre, pg.data, tmp_path / "double.log")
         double.direct = True
         with pytest.raises(RuntimeError, match="postgres a échoué"):  # dit tout de suite, sans attendre la fin du délai
             double.start(timeout=20)
     finally:
         pg.stop()
     assert not (pg.data / "postmaster.pid").exists()
+
+
+@needs_binaries
+@pytest.mark.parametrize(("heures", "attendu"), [(1, "01:00"), (0, "00:00"), (-3.5, "-03:30"), (5.75, "05:45")])
+def test_heure_de_l_ordinateur_comprise_par_postgresql(tmp_path, monkeypatch, heures, attendu):
+    if os.geteuid() == 0:
+        pytest.skip("initdb refuse de tourner en root (lancer en utilisateur normal)")
+    import psycopg
+
+    zone = local_zone(datetime(2026, 12, 26, tzinfo=timezone(timedelta(hours=heures))))
+    monkeypatch.setattr("urag_desktop.services.local_zone", lambda: zone)
+    pg = Postgres(PG_BIN, tmp_path / "pgdata", tmp_path / "pg.log")
+    pg.init("x")
+    pg.direct = True
+    pg.start()
+    try:
+        with psycopg.connect(host="127.0.0.1", port=pg.port, user="postgres", password="x", dbname="postgres") as c:
+            lu = c.execute("SELECT (now() AT TIME ZONE current_setting('timezone')) - (now() AT TIME ZONE 'UTC')")
+            assert lu.fetchone()[0] == timedelta(hours=heures), attendu
+    finally:
+        pg.stop()
 
 
 def test_un_seul_dossier_mis_de_cote(tmp_path):

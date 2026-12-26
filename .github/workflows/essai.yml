@@ -36,13 +36,10 @@ jobs:
 
         '
     - name: Paquet du Microsoft Store (MSIX)
-      run: "cp -r services/desktop/src/urag_desktop/. \"$APP/backend/python/Lib/site-packages/urag_desktop/\"\
-        \n S=\"$APP/backend/python/Lib/site-packages/urag_desktop\"; cp sonde.py \"\
-        $S/sonde.py\"\nsed -i 's/    launcher = Launcher(data/    from .sonde import\
-        \ sonde; sonde(str(data), str(chemin_simple(args.resources)))\\n    launcher\
-        \ = Launcher(data/' \"$S/__main__.py\"; grep -n sonde \"$S/__main__.py\"\n\
-        \"$APP/backend/python/python.exe\" -X utf8 tools/fabriquer_msix.py --exe \"\
-        $APP/ragoria.exe\" --ressources \"$APP/backend\" --sortie msix"
+      run: 'cp -r services/desktop/src/urag_desktop/. "$APP/backend/python/Lib/site-packages/urag_desktop/"
+
+        "$APP/backend/python/python.exe" -X utf8 tools/fabriquer_msix.py --exe "$APP/ragoria.exe"
+        --ressources "$APP/backend" --sortie msix'
     - name: Essai du paquet (installé et ouvert comme depuis le Store)
       shell: pwsh
       run: "$ErrorActionPreference = \"Stop\"\n$paquet = Get-ChildItem msix\\*.msix\
@@ -72,13 +69,26 @@ jobs:
         \ machine de construction travaille en administrateur, et\n# PostgreSQL refuse\
         \ alors de démarrer. « ragoria.exe » est la commande déclarée par le paquet.\n\
         $commande = \"$env:LOCALAPPDATA\\Microsoft\\WindowsApps\\$($installe.PackageFamilyName)\\\
-        ragoria.exe\"\nrunas.exe /trustlevel:0x20000 $commande\nStart-Sleep 60\nWrite-Host\
-        \ \"=== DROITS ORDINAIRES\"; Get-Content \"$data\\logs\\sonde.txt\" -Encoding\
-        \ utf8\nGet-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue\
-        \ | Stop-Process -Force\nRemove-Item \"$data\\logs\\sonde.txt\" -ErrorAction\
-        \ SilentlyContinue\nStart-Process \"shell:AppsFolder\\$($installe.PackageFamilyName)!Ragoria\"\
-        \nStart-Sleep 60\nWrite-Host \"=== ADMINISTRATEUR\"; Get-Content \"$data\\\
-        logs\\sonde.txt\" -Encoding utf8\n"
+        ragoria.exe\"\nrunas.exe /trustlevel:0x20000 $commande\n$log = \"$data\\logs\\\
+        backend.log\"\n$fin = (Get-Date).AddMinutes(5); $etat = \"attente\"\nwhile\
+        \ ((Get-Date) -lt $fin) {\n  Start-Sleep 10\n  if (Test-Path $log) {\n   \
+        \ $t = Get-Content $log -Raw\n    if ($t -match '\"step\": \"ready\"') { $etat\
+        \ = \"pret\"; break }\n    if ($t -match \"démarrage en échec\") { $etat =\
+        \ \"échec du démarrage\"; break }\n  }\n}\nStart-Sleep 15\nNew-Item -ItemType\
+        \ Directory -Force essai-store | Out-Null\nAdd-Type -AssemblyName System.Windows.Forms,\
+        \ System.Drawing\n$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds\n\
+        $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height\n[System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location,\
+        \ [System.Drawing.Point]::Empty, $b.Size)\n$img.Save(\"essai-store\\ecran.png\"\
+        )\nCopy-Item -Force \"$data\\logs\\*.log\" essai-store\\ -ErrorAction SilentlyContinue\n\
+        Get-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue\
+        \ | Select-Object Name, Path | Format-Table -AutoSize -Wrap\n$app = Get-Process\
+        \ ragoria -ErrorAction SilentlyContinue | Select-Object -First 1\nWrite-Host\
+        \ \"État : $etat\"\nif ($etat -ne \"pret\") { Get-Content \"$data\\logs\\\
+        *.log\" -Tail 80 -ErrorAction SilentlyContinue; throw \"Essai du paquet :\
+        \ $etat\" }\nif (-not $app -or $app.Path -notmatch \"WindowsApps\") { throw\
+        \ \"Ragoria ne tourne pas depuis le paquet\" }\nGet-Process ragoria, postgres,\
+        \ qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force\nRemove-AppxPackage\
+        \ $installe.PackageFullName\n"
     - name: Capture et journaux de l'essai du paquet
       if: always()
       continue-on-error: true
