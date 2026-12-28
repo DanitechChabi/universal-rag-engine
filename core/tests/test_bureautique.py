@@ -235,3 +235,13 @@ def test_titres_seuls_et_longues_lignes_retrouvables():
     assert len(parts) > 5 and max(len(c.text) for c in parts) <= ChunkingProfile().max_chars
     assert all(c.text.startswith("Poste | Détail\n") for c in parts)
     assert set(words) <= set(" ".join(c.text for c in parts).split())
+
+
+def test_format_rare_cache_sous_un_nom_ordinaire(tmp_path):
+    Image.new("RGB", (60, 60), "white").save(tmp_path / "photo.eps")
+    (tmp_path / "photo.eps").rename(tmp_path / "photo.jpg")
+    with pytest.raises(ExtractionError):
+        extract(tmp_path / "photo.jpg", _Ocr())
+    Image.new("RGB", (60, 60), "white").save(tmp_path / "vraie.webp")
+    (tmp_path / "vraie.webp").rename(tmp_path / "vraie.jpg")
+    assert extract(tmp_path / "vraie.jpg", _Ocr()).blocks

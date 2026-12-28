@@ -305,6 +305,9 @@ PHOTO_MAX_SIDE = 3500  # pixels : page A4 à 300 points par pouce
 
 
 TIFF = {".tif", ".tiff"}
+# Seuls formats ouverts, quel que soit le nom du fichier : un « .jpg » qui cache un format rare n'atteint pas son
+# décodeur. WEBP et GIF : images du web mal nommées.
+PICTURES = ("JPEG", "PNG", "TIFF", "WEBP", "GIF", "BMP")
 
 
 def extract_image(path: Path, ocr=None) -> ExtractedDocument:
@@ -316,7 +319,7 @@ def extract_image(path: Path, ocr=None) -> ExtractedDocument:
         return ExtractedDocument([], 1, [1], "image", ["image : OCR désactivé"])
     results = []
     try:
-        with Image.open(path) as im:
+        with Image.open(path, formats=PICTURES) as im:
             # Un TIFF de numérisation contient souvent toutes les pages d'un dossier.
             for frame in ImageSequence.Iterator(im) if path.suffix.lower() in TIFF else (im,):
                 # Photo de téléphone : remise à l'endroit (l'appareil note la rotation à part), taille ramenée à celle

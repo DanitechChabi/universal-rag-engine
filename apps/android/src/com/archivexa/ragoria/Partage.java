@@ -109,6 +109,7 @@ final class Partage {
         int n = 0;
         for (Uri u : uris) {
             if (u == null || !"content".equals(u.getScheme())) continue; // jamais de file:// d'une autre application
+            if (FichiersProvider.AUTORITE.equals(u.getAuthority())) continue; // ni nos propres photos, désignées par une autre
             String nom = nom(cr, u);
             String type = cr.getType(u);
             if (type == null) type = i.getType() != null && !i.getType().contains("*") ? i.getType() : "application/octet-stream";

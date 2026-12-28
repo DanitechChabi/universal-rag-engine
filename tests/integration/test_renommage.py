@@ -301,3 +301,56 @@ def test_renommage_de_ses_propres_documents(env, monkeypatch, tmp_path):
     r = c.post(f"/api/v1/renaming/batches/{batch['id']}/revert", headers=env["user"])
     assert r.status_code == 200 and r.json()["reverted"] == 1
     assert [i["name"] for i in c.get("/api/v1/me/documents", headers=env["user"]).json()["items"]] == ["scan0099.txt"]
+
+
+def test_synchronisation_au_meme_instant(env):
+    """Une synchronisation a déjà vu le nouveau nom : le fichier reprend le sien, le lot continue (ADR-0122)."""
+    c, admin, corpus = env["client"], env["admin"], env["corpus"]
+    url = f"/api/v1/admin/sources/{env['source']}/renaming"
+    assert c.put(url, headers=admin, json={"enabled": True}).status_code == 204
+    (corpus / "course.txt").write_text(FACTURE + "\nExemplaire de contrôle", encoding="utf-8")
+    assert c.post(f"/api/v1/sources/{env['source']}/sync", headers=admin).status_code == 202
+    env["worker"].run_until_idle()
+    items = c.get("/api/v1/documents", headers=admin, params={"q": "course"}).json()["items"]
+    r = c.post("/api/v1/renaming/batches", headers=admin,
+               json={"source_id": env["source"], "document_ids": [items[0]["id"]]})  # fmt: skip
+    batch = r.json()
+    done = c.post(f"/api/v1/renaming/proposals/{batch['proposals'][0]['id']}/propose", headers=admin).json()
+    name = done["proposed_name"]
+    org = uuid.UUID(_org_of(env))
+    with env["state"].db.org(org) as conn:  # la fiche que la synchronisation vient de créer pour le nouveau nom
+        conn.execute(
+            text("""INSERT INTO documents (org_id, source_id, external_id, title, filename)
+                    SELECT org_id, source_id, replace(external_id, 'course.txt', :n), 'x', :n FROM documents
+                    WHERE id = :d"""),
+            {"n": name, "d": items[0]["id"]},
+        )
+    r = c.post(f"/api/v1/renaming/batches/{batch['id']}/decisions", headers=admin,
+               json={"decisions": [{"proposal_id": done["id"], "action": "approve", "name": name}]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    (result,) = r.json()["results"]
+    assert result["status"] == "failed" and "synchronisation" in result["detail"]
+    assert (corpus / "course.txt").is_file() and not (corpus / name).exists()
+
+    # Même situation au retour arrière : le fichier garde son nouveau nom, rien n'est à moitié fait.
+    with env["state"].db.org(org) as conn:
+        conn.execute(text("DELETE FROM documents WHERE filename = :n AND title = 'x'"), {"n": name})
+    r = c.post(f"/api/v1/renaming/batches/{batch['id']}/decisions", headers=admin,
+               json={"decisions": [{"proposal_id": done["id"], "action": "approve", "name": name}]})  # fmt: skip
+    assert r.json()["applied"] == 1, r.text
+    with env["state"].db.org(org) as conn:
+        conn.execute(
+            text("""INSERT INTO documents (org_id, source_id, external_id, title, filename)
+                    SELECT org_id, source_id, replace(external_id, :n, 'course.txt'), 'x', 'course.txt'
+                    FROM documents WHERE id = :d"""),
+            {"n": name, "d": items[0]["id"]},
+        )
+    r = c.post(f"/api/v1/renaming/batches/{batch['id']}/revert", headers=admin)
+    assert r.status_code == 200 and r.json()["reverted"] == 0, r.text
+    assert (corpus / name).is_file() and not (corpus / "course.txt").exists()
+
+
+def _org_of(env) -> str:
+    me = env["client"].get("/api/v1/auth/me", headers=env["admin"]).json()["login"]
+    with env["state"].db.anonymous() as conn:
+        return str(conn.execute(text("SELECT org_id FROM urag_auth_lookup(:l)"), {"l": me}).scalar_one())

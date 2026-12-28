@@ -9,6 +9,7 @@ source par source par un administrateur documentaire, et le droit de la personne
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import uuid
@@ -18,6 +19,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from urag_connectors_base import AccessDeniedError, NotFoundError
 from urag_core.ai import ChatMessage, DataKind, PolicyError, ProviderError
 from urag_core.audit import record
@@ -581,16 +583,23 @@ def _apply_one(conn, connector, user: CurrentUser, b, d: Decision) -> dict:
         return done("failed", "un autre fichier porte déjà ce nom")
     except (AccessDeniedError, NotFoundError, PermissionError, OSError) as e:
         return done("failed", f"renommage impossible : {type(e).__name__}")
-    # Une ancienne fiche supprimée portant ce nom céderait sa place (identifiant unique par source).
-    conn.execute(
-        text("DELETE FROM documents WHERE source_id = :s AND external_id = :x AND deleted_at IS NOT NULL"),
-        {"s": b.source_id, "x": new_id},
-    )
-    conn.execute(
-        text("""UPDATE documents SET external_id = :x, filename = :n, title = :t, updated_at = now()
-                WHERE id = :d"""),
-        {"x": new_id, "n": name, "t": PurePosixPath(name).stem[:500], "d": p.document_id},
-    )
+    try:
+        with conn.begin_nested():
+            # Une ancienne fiche supprimée portant ce nom céderait sa place (identifiant unique par source).
+            conn.execute(
+                text("DELETE FROM documents WHERE source_id = :s AND external_id = :x AND deleted_at IS NOT NULL"),
+                {"s": b.source_id, "x": new_id},
+            )
+            conn.execute(
+                text("""UPDATE documents SET external_id = :x, filename = :n, title = :t, updated_at = now()
+                        WHERE id = :d"""),
+                {"x": new_id, "n": name, "t": PurePosixPath(name).stem[:500], "d": p.document_id},
+            )
+    except IntegrityError:
+        # Une synchronisation a vu le nouveau nom avant nous : le fichier reprend le sien, rien n'est à moitié fait.
+        with contextlib.suppress(AccessDeniedError, NotFoundError, OSError):
+            connector.rename(new_id, p.filename)
+        return done("failed", "une synchronisation est en cours : réessayez dans un instant")
     record(
         conn,
         user.org_id,
@@ -672,16 +681,32 @@ def revert(batch_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), 
                     }
                 )
                 continue
-            conn.execute(
-                text("DELETE FROM documents WHERE source_id = :s AND external_id = :x AND deleted_at IS NOT NULL"),
-                {"s": b.source_id, "x": old_id},
-            )
-            conn.execute(
-                text(
-                    "UPDATE documents SET external_id = :x, filename = :n, title = :t, updated_at = now() WHERE id = :d"
-                ),
-                {"x": old_id, "n": p.old_name, "t": PurePosixPath(p.old_name).stem[:500], "d": p.document_id},
-            )
+            try:
+                with conn.begin_nested():
+                    conn.execute(
+                        text(
+                            "DELETE FROM documents WHERE source_id = :s AND external_id = :x AND deleted_at IS NOT NULL"
+                        ),
+                        {"s": b.source_id, "x": old_id},
+                    )
+                    conn.execute(
+                        text(
+                            "UPDATE documents SET external_id = :x, filename = :n, title = :t, updated_at = now() "
+                            "WHERE id = :d"
+                        ),
+                        {"x": old_id, "n": p.old_name, "t": PurePosixPath(p.old_name).stem[:500], "d": p.document_id},
+                    )
+            except IntegrityError:  # une synchronisation a déjà vu l'ancien nom : même recul qu'à l'aller
+                with contextlib.suppress(AccessDeniedError, NotFoundError, OSError):
+                    connector.rename(old_id, p.final_name)
+                results.append(
+                    {
+                        "proposal_id": str(pid),
+                        "status": "applied",
+                        "detail": "une synchronisation est en cours : réessayez dans un instant",
+                    }
+                )
+                continue
             conn.execute(
                 text(
                     "UPDATE rename_proposals SET status = 'reverted', decided_by = :u, decided_at = now() WHERE id = :p"

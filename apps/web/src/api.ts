@@ -28,20 +28,33 @@ function csrfToken(): string {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
-let refreshing: Promise<boolean> | null = null;
+/** Session renouvelée, refusée par le serveur, ou serveur injoignable (la session, elle, est peut-être encore bonne). */
+type Renewal = "ok" | "refused" | "offline";
+let refreshing: Promise<Renewal> | null = null;
 
-async function refresh(): Promise<boolean> {
-  // Une seule tentative à la fois, partagée par les requêtes concurrentes.
-  refreshing ??= fetch(`${API}/auth/refresh`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "X-CSRF-Token": csrfToken() },
-  })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => {
-      refreshing = null;
+async function ask(): Promise<Renewal> {
+  try {
+    const r = await fetch(`${API}/auth/refresh`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRF-Token": csrfToken() },
     });
+    return r.ok ? "ok" : r.status === 401 ? "refused" : "offline";
+  } catch {
+    return "offline";
+  }
+}
+
+/** Un seul renouvellement à la fois, tous onglets compris : le jeton ne sert qu'une fois, et le serveur prend une
+ *  seconde demande pour un vol (il ferme alors la session partout). Un onglet qui a attendu son tour trouve la session
+ *  déjà renouvelée : le cookie anti-CSRF, changé à chaque fois, le lui dit. */
+function refresh(): Promise<Renewal> {
+  const before = csrfToken();
+  const turn = async () => (csrfToken() !== before ? "ok" : ask());
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks; // absents en http hors de l'ordinateur
+  refreshing ??= (locks ? locks.request("urag:session", turn).then((x) => x) : turn()).finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 
@@ -72,8 +85,13 @@ export async function raw(path: string, init: RequestInit = {}, retry = true, re
     headers.set("Content-Type", "application/json");
   }
   const response = await fetch(`${API}${path}`, { ...init, headers, credentials: "same-origin" });
-  if (response.status === 401 && retry && !path.startsWith("/auth/")) {
-    if (await refresh()) return raw(path, init, false, relayed);
+  // « /auth/me » compris : en rouvrant Ragoria, le jeton court a expiré alors que la session dure encore.
+  if (response.status === 401 && retry && (path === "/auth/me" || !path.startsWith("/auth/"))) {
+    const renewed = await refresh();
+    if (renewed === "ok") return raw(path, init, false, relayed);
+    // Réseau coupé à ce moment-là : une panne à réessayer, pas une session expirée.
+    if (renewed === "offline") throw new TypeError("renouvellement de session impossible : serveur injoignable");
+    if (path === "/auth/me") throw new Unauthenticated();
     // Session expirée : l'application revient à l'écran de connexion (AuthProvider écoute cet évènement).
     window.dispatchEvent(new Event(SESSION_EXPIRED));
     throw new Unauthenticated();

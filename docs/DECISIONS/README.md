@@ -123,5 +123,8 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0117](ADR-0117-donnees-personnelles-masquees.md) | Données personnelles remplacées par des repères avant l'IA en ligne, remises dans la réponse ; rien n'est conservé ; actif par défaut, réglable | acceptée |
 | [ADR-0118](ADR-0118-edition-du-microsoft-store.md) | Édition du Microsoft Store : paquet MSIX signé gratuitement par Microsoft, à côté de l'installateur ; données dans le dossier du paquet ; démarrage et mises à jour confiés à Windows | proposée |
 | [ADR-0119](ADR-0119-mention-de-propriete.md) | Mention de propriété en tête de chaque fichier source, contrôlée par un test ; licence complétée ; le dépôt privé reste la vraie barrière | proposée |
+| [ADR-0120](ADR-0120-lecture-des-sources-sans-perte.md) | Sources : coupures reprises, tâches longues protégées, mémoire de parcours Notion et Slack, serveurs hostiles bornés, droits retirés appliqués aussitôt | proposée |
+| [ADR-0121](ADR-0121-lecture-fidele-des-documents.md) | Lecture fidèle des documents bureautiques (CSV français, suivi des modifications, champs, zones de texte, notes) ; LibreOffice, TIFF et EML ; relus une seule fois | proposée |
+| [ADR-0122](ADR-0122-robustesse-de-l-usage.md) | Session partagée entre onglets, annuaire obligatoire partout, gardien de l'application Windows, fournisseur d'IA muet abandonné | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.
