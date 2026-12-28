@@ -32,7 +32,6 @@ Configuration : ``root_pages`` (adresses ou identifiants de pages), ``max_pages`
 
 from __future__ import annotations
 
-import hashlib
 import re
 import time
 from collections.abc import Iterator, Sequence
@@ -59,6 +58,7 @@ from urag_connectors_base import (
     SourceDocument,
     TransientError,
     UnsupportedError,
+    memoire,
     relais,
 )
 
@@ -189,7 +189,10 @@ class NotionConnector(BaseConnector):
                 continue  # lecture idempotente : une seule nouvelle tentative (documentation Notion)
             break
         if r.status_code == 200:
-            return r.json()
+            try:
+                return r.json()
+            except ValueError:
+                raise TransientError("réponse incomplète de Notion") from None
         self._raise(r)
 
     @staticmethod
@@ -296,8 +299,12 @@ class NotionConnector(BaseConnector):
                         edited=root.get("last_edited_time"))  # fmt: skip
         self._resolve_synced(scan, pending)
         self._enrich(scan)
-        self._scan = scan
+        self._scan, self.truncated = scan, scan.truncated
+        memoire.keep(self._memory_key(), {pid: self._text(scan.pages[pid]) for pid in scan.order})
         return scan
+
+    def _memory_key(self) -> str | None:
+        return memoire.key_of(self.kind, self.config, self.secrets)
 
     def _resolve_synced(self, scan: _Scan, pending: list[tuple[str, str, str, int]]) -> None:
         """Chaque bloc synchronisé n'est indexé qu'une fois : dans la page de l'original s'il a été lu,
@@ -361,7 +368,7 @@ class NotionConnector(BaseConnector):
 
     def _document(self, page: _Page) -> SourceDocument:
         text = self._text(page)
-        version = hashlib.sha256(text.encode()).hexdigest()[:32]
+        version = memoire.version_of(text)
         return SourceDocument(
             ref=DocumentRef(page.id, version),
             title=page.title,
@@ -382,24 +389,25 @@ class NotionConnector(BaseConnector):
             yield self._document(scan.pages[pid])
 
     def fetch_content(self, ref: DocumentRef, dest_dir: Path) -> FetchedFile:
-        page = self.scan().pages.get(ref.external_id)
-        if page is None:
-            raise NotFoundError(ref.external_id)
+        text = memoire.recall(self._memory_key(), ref.external_id, ref.version) if self._scan is None else None
+        if text is None:
+            page = self.scan().pages.get(ref.external_id)
+            if page is None:
+                raise NotFoundError(ref.external_id)
+            text = self._text(page)
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest = dest_dir / "page.md"
-        dest.write_text(self._text(page), encoding="utf-8")
+        dest.write_text(text, encoding="utf-8")
         return FetchedFile(dest, "text/markdown", dest.stat().st_size)
 
     def external_link(self, ref: DocumentRef) -> str | None:
         page = (self._scan.pages if self._scan else {}).get(ref.external_id)
-        if page is not None:
+        if page is not None and page.url:
             return page.url
-        if ref.external_id in self.roots:  # page racine : une seule lecture documentée suffit
-            try:
-                return self._root(ref.external_id).get("url")
-            except ConnectorError:
-                return None
-        return None
+        try:  # une seule lecture, celle de la page : jamais tout l'espace pour ouvrir un document
+            return self._root(page_id(ref.external_id)).get("url")
+        except ConnectorError:
+            return None
 
     def list_changes(self, cursor) -> ChangeBatch:
         raise UnsupportedError("Notion n'a pas de journal de changements : comparaison complète")

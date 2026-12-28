@@ -376,3 +376,17 @@ def test_petits_outils():
     assert without_quote("> tout est cité") == "> tout est cité"
     assert without_quote("De : Paul, pour la suite") == "De : Paul, pour la suite"
     assert without_quote("Oui\n\nDe : Paul\nEnvoyé : lundi\nObjet : x\nancien") == "Oui"
+
+
+def test_courriel_piege_ne_bloque_pas_la_boite():
+    from urag_connector_imap.protocol import alternatives, walk
+
+    leaf = [b"text", b"plain", None, None, None, b"7bit", b"3", b"1"]
+    body = leaf
+    for _ in range(3000):
+        body = [body, b"mixed"]
+    assert walk(body) == [] and alternatives(body) == []
+    body = leaf
+    for _ in range(20):
+        body = [body, b"mixed"]
+    assert len(walk(body)) == 1

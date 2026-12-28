@@ -103,7 +103,10 @@ class DropboxConnector(BaseConnector):
             except httpx.HTTPError as e:
                 raise TransientError(f"Dropbox injoignable ({type(e).__name__})") from e
             if r.status_code == 200:
-                return r.json()
+                try:
+                    return r.json()
+                except ValueError:
+                    raise TransientError("réponse incomplète de Dropbox") from None
             if r.status_code == 401 and not renewed:
                 renewed, token = True, relais.token(self, stale=token)
                 continue

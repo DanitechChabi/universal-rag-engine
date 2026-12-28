@@ -12,7 +12,7 @@ import pytest
 from qdrant_client import models as qm
 from sqlalchemy import text as sql
 from sqlalchemy.exc import OperationalError
-from urag_core.jobs import enqueue, requeue_stale, take
+from urag_core.jobs import ask_sync, enqueue, requeue_stale, take
 
 from tests.integration.test_phase3 import env, log, sync  # noqa: F401 - pile simulée, propre à ce module
 
@@ -174,3 +174,29 @@ def test_fichier_illisible_le_document_le_dit(ready, monkeypatch):
     worker.run_until_idle()
     after = _doc(ready, "103")
     assert after.status == "failed" and "abîmé" in after.status_detail
+
+
+def test_reglages_changes_pendant_la_lecture(ready, monkeypatch):
+    """Droits de l'espace retirés pendant une longue lecture : elle est refaite aussitôt, pas le lendemain."""
+    worker, org = ready["worker"], ready["org_id"]
+    with worker.db.org(org) as conn:
+        source = conn.execute(sql("SELECT source_id FROM documents WHERE external_id = '103'")).scalar_one()
+    real, calls = type(worker.ingestion)._sync_full, []
+
+    def during(self, *args, **kwargs):
+        calls.append(1)
+        report = real(self, *args, **kwargs)
+        if len(calls) == 1:
+            with worker.db.org(org) as conn:
+                conn.execute(
+                    sql("UPDATE sources SET inherit_space_access = NOT inherit_space_access WHERE id = :s"),
+                    {"s": source},
+                )
+                assert ask_sync(conn, org, source) is None  # confondue avec la lecture en cours
+        return report
+
+    monkeypatch.setattr(type(worker.ingestion), "_sync_full", during)
+    with worker.db.org(org) as conn:
+        ask_sync(conn, org, source)
+    worker.run_until_idle()
+    assert len(calls) == 2

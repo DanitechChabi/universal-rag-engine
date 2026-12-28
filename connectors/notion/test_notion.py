@@ -125,7 +125,7 @@ def test_arbre_rendu_en_markdown(fake, tmp_path):
         assert c.scan_report() == {"pages": 3, "copies_synchronisees": 0, "bases_non_lues": 1, "tronque": False}
         # Adresse de la page racine (lue sur la page) ; sous-page absente de la recherche : pas d'adresse supposée.
         assert c.external_link(docs["Wiki RH"].ref).startswith("https://app.notion.com/p/")
-        assert c.external_link(docs["Matériel"].ref) is None
+        assert c.external_link(docs["Matériel"].ref).startswith("https://app.notion.com/")  # demandée à la page elle-même
 
 
 def test_limites_de_securite(fake):
@@ -207,3 +207,22 @@ def test_droits_de_l_espace_seulement(fake):
         (access,) = c.get_access([DocumentRef(root)])
     assert access.complete and access.entries == (AccessEntry("space"),)
     assert NotionConnector.capabilities.incremental is False
+
+
+# ---------------------------------------------------------------------- mémoire de parcours (ADR-0120)
+
+
+def test_un_document_ne_fait_pas_relire_tout_l_espace(fake, tmp_path):
+    root = fake.add_root("Wiki")
+    for n in range(8):
+        fake.text(fake.sub_page(root, f"Page {n}"), f"Texte {n}")
+    with connector(fake, root) as c:
+        docs = list(c.list_documents())
+    before = len(fake.calls)
+    for i, d in enumerate(docs):  # l'indexation rouvre le connecteur pour chaque document
+        with connector(fake, root) as c:
+            assert d.title in c.fetch_content(d.ref, tmp_path / str(i)).path.read_text(encoding="utf-8")
+    assert len(fake.calls) == before
+    with connector(fake, root) as c:  # ouvrir une sous-page : une seule demande
+        assert c.external_link(docs[-1].ref)
+    assert len(fake.calls) == before + 1

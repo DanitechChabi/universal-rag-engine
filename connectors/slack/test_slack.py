@@ -10,6 +10,7 @@ from urag_connector_slack import SlackConnector
 from urag_connectors_base import (
     AccessDeniedError,
     AuthenticationError,
+    DocumentRef,
     ExternalPrincipalRef,
     TransientError,
     UnsupportedError,
@@ -192,3 +193,50 @@ def test_droits_suivent_les_membres_du_canal(fake):
     with connector(fake) as c:
         (access,) = c.get_access(refs)
     assert not access.complete and access.entries == () and "illisibles" in access.reason
+
+
+# ---------------------------------------------------------------------- mémoire de parcours (ADR-0120)
+
+
+def test_un_document_ne_fait_pas_relire_tout_l_espace(fake, tmp_path):
+    alice = fake.user("Alice Martin", "alice@cabinet.test")
+    general = fake.channel("general", [alice])
+    for n in range(12):
+        ts = fake.post(general, alice, f"Question {n}")
+        fake.reply(general, ts, alice, f"Réponse {n}")
+    with connector(fake) as c:
+        docs = list(c.list_documents())
+    fake.calls.clear()
+    for i, d in enumerate(docs):  # l'indexation rouvre le connecteur pour chaque document
+        with connector(fake) as c:
+            text = c.fetch_content(d.ref, tmp_path / str(i)).path.read_text(encoding="utf-8")
+        assert text.startswith(f"# {d.title}")
+    assert fake.calls == []
+    # Autre jeton, ou contenu modifié depuis : rien de la mémoire n'est rendu.
+    with pytest.raises(AuthenticationError), SlackConnector({"channels": []}, {"token": "xoxb-autre"}) as c:
+        c.fetch_content(docs[0].ref, tmp_path / "autre")
+    with connector(fake) as c:
+        c.fetch_content(DocumentRef(docs[0].ref.external_id, "version-inconnue"), tmp_path / "neuf")
+    assert "conversations.history" in fake.calls
+
+
+def test_message_vide_ne_bloque_pas_le_canal(fake):
+    alice = fake.user("Alice Martin", "alice@cabinet.test")
+    general = fake.channel("general", [alice])
+    ts = fake.post(general, alice, "   ")
+    fake.reply(general, ts, alice, "Réponse à un message sans texte")
+    with connector(fake) as c:
+        (doc,) = c.list_documents()
+    assert "fil de Alice Martin" in doc.title
+
+
+def test_lien_d_une_journee_sans_relire_l_espace(fake):
+    alice = fake.user("Alice Martin", "alice@cabinet.test")
+    general = fake.channel("general", [alice])
+    fake.post(general, alice, "Bonjour")
+    with connector(fake) as c:
+        (doc,) = c.list_documents()
+    fake.calls.clear()
+    with connector(fake) as c:
+        assert "/archives/" in c.external_link(doc.ref)
+    assert fake.calls == ["conversations.history", "chat.getPermalink"]

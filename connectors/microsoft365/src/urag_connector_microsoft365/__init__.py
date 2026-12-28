@@ -96,6 +96,16 @@ def split_id(external_id: str) -> tuple[str, str]:
     return drive, item
 
 
+def _json(r: httpx.Response) -> dict[str, Any]:
+    try:
+        body = r.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise TransientError("réponse incomplète de Microsoft")
+    return body
+
+
 class Microsoft365Connector(BaseConnector):
     kind: ClassVar[str] = "microsoft365"
     capabilities: ClassVar[Capabilities] = Capabilities(incremental=True, access=True, late_check=False, browse=True)
@@ -165,8 +175,10 @@ class Microsoft365Connector(BaseConnector):
             except ValueError:
                 code = r.status_code
             raise AuthenticationError(f"autorisation refusée par Microsoft : {code}")
-        body = r.json()
-        self._token = (body["access_token"], time.time() + int(body.get("expires_in", 3599)))
+        body = _json(r)
+        if not body.get("access_token"):
+            raise TransientError("réponse incomplète de Microsoft Entra ID")
+        self._token = (str(body["access_token"]), time.time() + int(body.get("expires_in") or 3599))
         return self._token[0]
 
     def _request(self, url: str, params: dict[str, Any] | None = None) -> httpx.Response:
@@ -189,7 +201,7 @@ class Microsoft365Connector(BaseConnector):
     def _get(self, url: str, params: dict[str, Any] | None = None) -> Any:
         r = self._request(url, params)
         if r.status_code == 200:
-            return r.json()
+            return _json(r)
         self._raise(r)
 
     @staticmethod
@@ -378,7 +390,7 @@ class Microsoft365Connector(BaseConnector):
                 continue
             if r.status_code != 200:
                 self._raise(r)
-            page = r.json()
+            page = _json(r)
             for item in page.get("value", []) or []:
                 ref = DocumentRef(f"{drive_id}{SEP}{item['id']}")
                 if "folder" in item:

@@ -66,7 +66,8 @@ class SyncReport:
     principals: int = 0  # identités externes (utilisateurs et groupes) synchronisées
     remaining: int = 0  # conversations anciennes pas encore lues : la suite arrive au passage suivant
     deferred: int = 0  # restés chez un service en ligne, jamais lus : ignorés tant qu'ils n'ont pas été téléchargés
-    waiting: str | None = None  # emplacement absent ou vide : rien n'a été retiré
+    waiting: str | None = None  # emplacement absent ou vide : rien n'a été retiré ; ou limite atteinte
+    outdated: bool = False  # réglages changés pendant la lecture : à refaire aussitôt avec les nouveaux
     link_proposals: int = 0  # correspondances proposées, à confirmer par un administrateur
     errors: list[str] = field(default_factory=list)
 
@@ -275,9 +276,18 @@ class IngestionService:
             connector = self.connector_for(conn, source)
         incremental = connector.capabilities.incremental
         if mode != "full" and incremental and cursor is not None:
-            return self._sync_incremental(org_id, source, connector, cursor)
-        known = cursor.get("empreinte") if mode == "quick" and not incremental and cursor else None
-        return self._sync_full(org_id, source, connector, incremental, known)
+            report = self._sync_incremental(org_id, source, connector, cursor)
+        else:
+            known = cursor.get("empreinte") if mode == "quick" and not incremental and cursor else None
+            report = self._sync_full(org_id, source, connector, incremental, known)
+        # Une première lecture peut durer des heures. Droits de l'espace retirés ou dossiers changés entre-temps :
+        # la demande de synchronisation faite à ce moment-là a été confondue avec celle qui tournait (ADR-0120).
+        with self.db.org(org_id) as conn:
+            now = self._source(conn, source_id)
+        report.outdated = now.enabled and any(
+            getattr(now, k) != getattr(source, k) for k in ("config", "inherit_space_access", "space_id")
+        )
+        return report
 
     def _finder(self):
         """Modèle des tableaux, s'il est activé et déjà téléchargé."""
@@ -354,6 +364,8 @@ class IngestionService:
                     connector.memory = dict(memory.scalar() or {})
             documents = list(connector.list_documents())
             report.remaining = connector.remaining
+            if connector.truncated:
+                report.waiting = f"Limite atteinte : {len(documents)} documents sont lus, les suivants ne le sont pas."
             listing = self._listing(source, documents) if source.kind in FILE_SHARES else None
             if listing is not None and listing == known:
                 report.mode, report.seen, report.unchanged = "quick", len(documents), len(documents)

@@ -15,6 +15,7 @@ from typing import Any
 from urllib.parse import unquote_to_bytes
 
 _TOKEN = re.compile(rb'\s*(?:(\()|(\))|"((?:[^"\\]|\\.)*)"|([^\s()"\[]+(?:\[[^\]]*\](?:<\d+>)?)?))')
+MAX_NESTING = 50  # un courriel piégé (milliers de parties emboîtées) ne doit pas bloquer la boîte entière
 _LITERAL = re.compile(rb"\{\d+\}$")
 
 
@@ -119,7 +120,7 @@ def _param(params: dict[str, str], name: str) -> str | None:
 
 def walk(body: Any, prefix: str = "") -> list[Part]:
     """Parties feuilles d'un ``BODYSTRUCTURE`` avec leur numéro (celui de ``BODY[1.2]``)."""
-    if not isinstance(body, list) or not body:
+    if not isinstance(body, list) or not body or prefix.count(".") > MAX_NESTING:
         return []
     if isinstance(body[0], list):
         parts = []
@@ -165,7 +166,7 @@ def _children(body: list[Any]) -> list[list[Any]]:
 
 def alternatives(body: Any, prefix: str = "") -> list[tuple[Part | None, Part | None]]:
     """Textes du message dans l'ordre : ``(version texte, version HTML)`` pour chaque morceau."""
-    if not isinstance(body, list) or not body:
+    if not isinstance(body, list) or not body or prefix.count(".") > MAX_NESTING:
         return []
     if not isinstance(body[0], list):
         leaf = walk(body, prefix)

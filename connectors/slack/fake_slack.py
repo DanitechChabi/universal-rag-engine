@@ -152,8 +152,10 @@ class FakeSlack:
             if not self.channels[cid]["is_member"] and method != "chat.getPermalink":
                 return self._err("not_in_channel")
         if method == "conversations.history":
-            oldest = float(q.get("oldest") or 0)
-            msgs = sorted((m for m in self.messages[cid] if float(m["ts"]) > oldest), key=lambda m: -float(m["ts"]))
+            oldest, latest = float(q.get("oldest") or 0), float(q.get("latest") or "inf")
+            msgs = sorted(
+                (m for m in self.messages[cid] if oldest < float(m["ts"]) < latest), key=lambda m: -float(m["ts"])
+            )
             return self._page("messages", msgs, q)
         if method == "conversations.replies":
             parent = next((m for m in self.messages[cid] if m["ts"] == q.get("ts")), None)

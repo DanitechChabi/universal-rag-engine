@@ -167,7 +167,10 @@ class Worker:
         else:
             with self.db.org(org_id) as conn:
                 complete(conn, job.id)
-                if report is not None and getattr(report, "remaining", 0):
+                if getattr(report, "outdated", False):
+                    enqueue(conn, org_id, "sync_source", {**job.payload, "mode": "full"},
+                            dedup_key=f"sync:{job.payload['source_id']}", priority=20)  # fmt: skip
+                elif getattr(report, "remaining", 0):
                     # Boîte en ligne lue par passages (ADR-0096) : ce qui vient d'être trouvé est d'abord
                     # indexé (priorité 50), puis les messages plus anciens sont demandés.
                     enqueue(conn, org_id, "sync_source", {**job.payload, "mode": "full"},
