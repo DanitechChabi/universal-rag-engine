@@ -251,7 +251,7 @@ main{width:100%;max-width:440px;background:var(--carte);border:1px solid var(--t
 h1{font-size:22px;line-height:1.3;margin:0 0 10px;text-wrap:balance}p{margin:0 0 14px;color:var(--doux)}
 .h{display:block;padding:12px 14px;border:1px solid var(--trait);border-radius:12px;color:var(--encre);font-weight:600;overflow-wrap:anywhere;margin:0 0 14px}
 button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--encre);color:var(--carte);font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
-button:focus-visible{outline:3px solid var(--or);outline-offset:2px}.s{font-size:14px;margin:14px 0 0}
+button:focus-visible{outline:3px solid var(--encre);outline-offset:2px}.s{font-size:14px;margin:14px 0 0}
 </style></head><body><main><p class="m">RAGORIA</p>${contenu}</main></body></html>`,
     {
       status: statut,

@@ -298,8 +298,16 @@ class Postgres:
                     return True
                 time.sleep(0.5)
 
-    def start(self, timeout: float = 60) -> None:
-        self.port = free_port()
+    def answers(self) -> bool:
+        """Le serveur accepte-t-il une connexion ? Aucune requête, aucun mot de passe."""
+        try:
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5):
+                return True
+        except OSError:
+            return False
+
+    def start(self, timeout: float = 60, port: int = 0) -> None:
+        self.port = port or free_port()
         self.log_file.parent.mkdir(parents=True, exist_ok=True)
         if self.direct:
             self._start_direct(timeout)
@@ -396,10 +404,14 @@ class Qdrant:
     def url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
 
-    def start(self, timeout: float = 60) -> None:
+    @property
+    def running(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def start(self, timeout: float = 60, port: int = 0) -> None:
         if not self.exe.is_file():
             raise FileNotFoundError(f"binaire Qdrant introuvable : {self.exe}")
-        self.port, grpc = free_port(), free_port()
+        self.port, grpc = port or free_port(), free_port()
         self.storage.mkdir(parents=True, exist_ok=True)
         # Configuration par variables d'environnement QDRANT__… (documentation Qdrant, « Configuration »).
         env = dict(

@@ -101,7 +101,9 @@ def make_server(engine, key: str, port: int = 0) -> ThreadingHTTPServer:
             self.close_connection = True
 
         def _allowed(self) -> bool:
-            if hmac.compare_digest(self.headers.get("Authorization", ""), f"Bearer {key}"):
+            if hmac.compare_digest(
+                self.headers.get("Authorization", "").encode("utf-8", "replace"), f"Bearer {key}".encode()
+            ):
                 return True
             self._json(401, {"error": {"message": "clé refusée"}})
             return False
