@@ -11,6 +11,8 @@ from typing import Any
 from sqlalchemy import Connection, text
 from sqlalchemy.exc import IntegrityError
 
+INTERRUPTED = "lecture interrompue à chaque essai : ce fichier est peut-être abîmé"
+
 
 @dataclass(frozen=True)
 class Job:
@@ -102,13 +104,34 @@ def fail(conn: Connection, job: Job, error: str, retryable: bool = True) -> None
 
 
 def requeue_stale(conn: Connection, stale_after_seconds: int = 600) -> int:
-    """Remet en file les tâches dont le worker ne donne plus signe de vie (reprise après interruption)."""
-    return conn.execute(
+    """Reprend les tâches dont le worker ne donne plus signe de vie. Celle qui a déjà eu tous ses essais est arrêtée :
+    un document qui fait planter la lecture ne doit pas arrêter le worker encore et encore (ADR-0120)."""
+    rows = conn.execute(
         text("""
-        UPDATE jobs SET status = 'queued', locked_by = NULL
-        WHERE status = 'running' AND heartbeat_at < now() - make_interval(secs => :s)"""),
-        {"s": stale_after_seconds},
-    ).rowcount
+        UPDATE jobs SET locked_by = NULL,
+               status = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END::job_status,
+               last_error = CASE WHEN attempts >= max_attempts THEN :e ELSE last_error END,
+               finished_at = CASE WHEN attempts >= max_attempts THEN now() END
+        WHERE status = 'running' AND heartbeat_at < now() - make_interval(secs => :s)
+        RETURNING kind, payload, status::text AS status"""),
+        {"s": stale_after_seconds, "e": INTERRUPTED},
+    ).all()
+    stopped = [r.payload["document_id"] for r in rows if r.status == "failed" and r.kind == "ingest_document"]
+    if stopped:
+        conn.execute(
+            text("""UPDATE documents SET status = 'failed', status_detail = :e, updated_at = now()
+                    WHERE id = ANY(CAST(:ids AS uuid[])) AND status IN ('processing', 'pending')"""),
+            {"ids": stopped, "e": INTERRUPTED},
+        )
+    return len(rows)
+
+
+def beat(conn: Connection, job_id: int, worker: str) -> None:
+    """Signe de vie d'une tâche longue : aucun autre worker ne la reprend tant qu'elle avance."""
+    conn.execute(
+        text("UPDATE jobs SET heartbeat_at = now() WHERE id = :i AND status = 'running' AND locked_by = :w"),
+        {"i": job_id, "w": worker},
+    )
 
 
 def new_worker_name() -> str:

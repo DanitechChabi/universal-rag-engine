@@ -27,6 +27,7 @@ from urag_connectors_base import (
     BaseConnector,
     ConnectorError,
     NotFoundError,
+    TransientError,
     UnsupportedError,
 )
 
@@ -571,6 +572,12 @@ class IngestionService:
             # traitement d'indexation amélioré depuis (découpage, contexte…) : réindexation
             or (row.current_pipeline is not None and row.current_pipeline < PIPELINE_VERSION)
         )
+        changed_keys = list(row.old_keys or []) != list(keys.keys) or list(row.old_deny or []) != list(keys.deny)
+        if changed_keys and row.current_version_id:
+            # Même si le document est aussi à relire : une GED crée souvent une version en changeant les droits, et un
+            # contenu identique n'est pas réindexé.
+            report.access_changed += 1
+            self.vectors.set_access_keys(profile.collection, org_id, row.id, keys.keys, keys.deny)
         if changed and not row.excluded:  # exclu par un administrateur : jamais réindexé automatiquement
             if (
                 enqueue(
@@ -586,10 +593,6 @@ class IngestionService:
                 report.queued += 1
         else:
             report.unchanged += 1
-            changed_keys = list(row.old_keys or []) != list(keys.keys) or list(row.old_deny or []) != list(keys.deny)
-            if changed_keys and row.current_version_id:
-                report.access_changed += 1
-                self.vectors.set_access_keys(profile.collection, org_id, row.id, keys.keys, keys.deny)
 
     # -------------------------------------------------------------- document
 
@@ -631,6 +634,9 @@ class IngestionService:
         except NotFoundError as e:
             self._set_status(org_id, document_id, "deleted", "introuvable dans la source")
             return IngestReport(document_id, "deleted", detail=str(e))
+        except TransientError as e:  # réseau, service occupé : la tâche est reprise un peu plus tard (ADR-0120)
+            self._set_status(org_id, document_id, "pending", f"nouvel essai dans un instant : {e}"[:500])
+            raise
         except (ExtractionError, ConnectorError) as e:
             self._set_status(org_id, document_id, "failed", str(e))
             return IngestReport(document_id, "failed", detail=str(e))
@@ -669,7 +675,8 @@ class IngestionService:
 
         with connector:
             fetched = connector.fetch_content(DocumentRef(doc.external_id, doc.source_version), work_dir)
-        digest = hashlib.sha256(fetched.path.read_bytes()).digest()
+        with fetched.path.open("rb") as content:  # par morceaux : un gros fichier ne remplit pas la mémoire
+            digest = hashlib.file_digest(content, "sha256").digest()
 
         with self.db.org(org_id) as conn:
             same = conn.execute(
@@ -837,7 +844,7 @@ class IngestionService:
                     {"e": str(e)[:2000], "v": version_id},
                 )
             self.vectors.delete_where(profile.collection, org_id, "version_id", version_id)
-            raise ConnectorError(f"indexation vectorielle impossible : {e}") from e
+            raise TransientError(f"index momentanément indisponible ({type(e).__name__})") from e
 
         # 3. Bascule atomique : la nouvelle version devient courante, l'ancienne est invalidée.
         with self.db.org(org_id) as conn:
@@ -854,9 +861,10 @@ class IngestionService:
                 ),
                 {"d": document_id, "v": version_id},
             )
-            conn.execute(
+            now = conn.execute(
                 text("""UPDATE documents SET current_version_id = :v, status = CAST(:st AS index_status),
-                                 status_detail = :det, sha256 = :h, updated_at = now() WHERE id = :d"""),
+                                 status_detail = :det, sha256 = :h, updated_at = now() WHERE id = :d
+                        RETURNING access_keys, deny_keys"""),
                 {
                     "v": version_id,
                     "st": status,
@@ -864,7 +872,11 @@ class IngestionService:
                     "d": document_id,
                     "det": "; ".join(extracted.warnings) or None,
                 },
-            )
+            ).one()
+            granted = (list(now.access_keys or []), list(now.deny_keys or []))
+            if granted != (payload_base["access_keys"], payload_base["deny_keys"]):
+                # Droits changés par une synchronisation pendant la lecture du document.
+                self.vectors.set_access_keys(profile.collection, org_id, document_id, *granted)
         if doc.current_version_id is not None:
             self.vectors.delete_where(profile.collection, org_id, "version_id", doc.current_version_id)
         return IngestReport(document_id, status, len(drafts))

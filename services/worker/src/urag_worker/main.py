@@ -12,8 +12,12 @@ import json
 import logging
 import signal
 import tempfile
+import threading
 import time
 import uuid
+from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from sqlalchemy import text
@@ -23,7 +27,7 @@ from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
 from urag_core.ingestion import IngestionService
-from urag_core.jobs import Job, complete, enqueue, fail, new_worker_name, requeue_stale, take
+from urag_core.jobs import Job, beat, complete, enqueue, fail, new_worker_name, requeue_stale, take
 from urag_core.storage import Database, VectorStore
 
 log = logging.getLogger("urag.worker")
@@ -39,6 +43,7 @@ class Worker:
         self.ingestion = ingestion
         self.name = name or new_worker_name()
         self._stop = False
+        self._last_org: uuid.UUID | None = None
 
     def handle(self, job: Job) -> object | None:
         """Exécute une tâche ; rend le compte rendu d'une synchronisation."""
@@ -75,57 +80,108 @@ class Worker:
     def stop(self) -> None:
         self._stop = True
 
-    def run_once(self) -> int:
-        """Traite toutes les tâches prêtes ; renvoie le nombre de tâches traitées."""
+    BEAT_EVERY_S = 60.0
+    LONGEST_JOB_S = 6 * 3600  # au-delà, la tâche est tenue pour bloquée et peut être reprise
+
+    @contextmanager
+    def _alive(self, job: Job) -> Iterator[None]:
+        """Signe de vie régulier pendant une tâche longue (grosse synchronisation, reconnaissance de texte)."""
+        done = threading.Event()
+
+        def beat_on() -> None:
+            until = time.monotonic() + self.LONGEST_JOB_S
+            while not done.wait(self.BEAT_EVERY_S) and time.monotonic() < until:
+                self._heartbeat()
+                try:
+                    with self.db.org(job.org_id) as conn:
+                        beat(conn, job.id, self.name)
+                except Exception:  # noqa: BLE001 - base momentanément absente : le prochain signe suffira
+                    log.warning("signe de vie de la tâche %s non enregistré", job.id)
+
+        thread = threading.Thread(target=beat_on, name=f"signe-de-vie-{job.id}", daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            done.set()
+            thread.join(timeout=5)
+
+    def run_once(self, max_seconds: float | None = None) -> int:
+        """Traite les tâches prêtes, une par organisation à tour de rôle ; renvoie le nombre de tâches traitées.
+        ``max_seconds`` : rend la main entre deux tâches, pour que le reste du service ne soit jamais bloqué."""
         done = 0
         with self.db.anonymous() as conn:
-            orgs = conn.execute(text("SELECT * FROM urag_orgs_with_ready_jobs()")).scalars().all()
-        for org_id in orgs:
-            while not self._stop:
-                with self.db.org(org_id) as conn:
-                    job = take(conn, self.name)
-                if job is None:
-                    break
-                try:
-                    report = self.handle(job)
-                except AuthenticationError as e:
-                    with self.db.org(org_id) as conn:
-                        fail(conn, job, f"authentification refusée : {e}", retryable=False)
-                        if job.kind == "sync_source":
-                            # Plus aucun essai avant de nouveaux identifiants : un mot de passe refusé toutes
-                            # les minutes ferait bloquer le compte par son fournisseur (ADR-0092).
-                            conn.execute(
-                                text("""UPDATE sources SET status = 'error', last_sync_status = :e WHERE id = :s
-                                        AND status = 'active'"""),
-                                {"e": json.dumps({"error": str(e)[:500]}), "s": job.payload["source_id"]},
-                            )
-                except AwayError as e:  # disque débranché, partage éteint : ce n'est pas une panne
-                    with self.db.org(org_id) as conn:
-                        complete(conn, job.id)
-                        if job.kind == "sync_source":
-                            conn.execute(
-                                text("UPDATE sources SET last_sync_at = now(), last_sync_status = :e WHERE id = :s"),
-                                {"e": json.dumps({"waiting": str(e)[:500]}), "s": job.payload["source_id"]},
-                            )
-                except TransientError as e:
-                    with self.db.org(org_id) as conn:
-                        fail(conn, job, str(e))
-                        self._say_trouble(conn, job, str(e))
-                except Exception as e:  # noqa: BLE001 - une tâche ne doit jamais arrêter le worker
-                    log.exception("tâche %s en échec", job.id)
-                    with self.db.org(org_id) as conn:
-                        fail(conn, job, f"{type(e).__name__}: {e}")
-                        self._say_trouble(conn, job, str(e) if isinstance(e, ConnectorError) else "lecture interrompue")
-                else:
-                    with self.db.org(org_id) as conn:
-                        complete(conn, job.id)
-                        if report is not None and getattr(report, "remaining", 0):
-                            # Boîte en ligne lue par passages (ADR-0096) : ce qui vient d'être trouvé est d'abord
-                            # indexé (priorité 50), puis les messages plus anciens sont demandés.
-                            enqueue(conn, org_id, "sync_source", {**job.payload, "mode": "full"},
-                                    dedup_key=f"sync:{job.payload['source_id']}", priority=60)  # fmt: skip
-                done += 1
+            orgs = deque(conn.execute(text("SELECT * FROM urag_orgs_with_ready_jobs()")).scalars().all())
+        if self._last_org in orgs:  # reprend après la dernière organisation servie
+            orgs.rotate(-orgs.index(self._last_org) - 1)
+        started = time.monotonic()
+        while orgs and not self._stop:
+            if max_seconds is not None and done and time.monotonic() - started >= max_seconds:
+                break
+            org_id = orgs.popleft()
+            with self.db.org(org_id) as conn:
+                job = take(conn, self.name)
+            if job is None:
+                continue
+            orgs.append(org_id)
+            self._last_org = org_id
+            self._run(job)
+            done += 1
         return done
+
+    def _run(self, job: Job) -> None:
+        org_id = job.org_id
+        try:
+            with self._alive(job):
+                report = self.handle(job)
+        except AuthenticationError as e:
+            with self.db.org(org_id) as conn:
+                fail(conn, job, f"authentification refusée : {e}", retryable=False)
+                if job.kind == "sync_source":
+                    # Plus aucun essai avant de nouveaux identifiants : un mot de passe refusé toutes
+                    # les minutes ferait bloquer le compte par son fournisseur (ADR-0092).
+                    conn.execute(
+                        text("""UPDATE sources SET status = 'error', last_sync_status = :e WHERE id = :s
+                                AND status = 'active'"""),
+                        {"e": json.dumps({"error": str(e)[:500]}), "s": job.payload["source_id"]},
+                    )
+        except TransientError as e:
+            with self.db.org(org_id) as conn:
+                if isinstance(e, AwayError) and job.kind == "sync_source":
+                    # Disque débranché, partage éteint : ce n'est pas une panne.
+                    complete(conn, job.id)
+                    conn.execute(
+                        text("UPDATE sources SET last_sync_at = now(), last_sync_status = :e WHERE id = :s"),
+                        {"e": json.dumps({"waiting": str(e)[:500]}), "s": job.payload["source_id"]},
+                    )
+                    return
+                fail(conn, job, str(e))
+                self._say_trouble(conn, job, str(e))
+                self._give_up(conn, job, str(e))
+        except Exception as e:  # noqa: BLE001 - une tâche ne doit jamais arrêter le worker
+            log.exception("tâche %s en échec", job.id)
+            with self.db.org(org_id) as conn:
+                fail(conn, job, f"{type(e).__name__}: {e}")
+                self._say_trouble(conn, job, str(e) if isinstance(e, ConnectorError) else "lecture interrompue")
+                self._give_up(conn, job, "Ragoria n'a pas pu lire ce fichier : il est peut-être abîmé")
+        else:
+            with self.db.org(org_id) as conn:
+                complete(conn, job.id)
+                if report is not None and getattr(report, "remaining", 0):
+                    # Boîte en ligne lue par passages (ADR-0096) : ce qui vient d'être trouvé est d'abord
+                    # indexé (priorité 50), puis les messages plus anciens sont demandés.
+                    enqueue(conn, org_id, "sync_source", {**job.payload, "mode": "full"},
+                            dedup_key=f"sync:{job.payload['source_id']}", priority=60)  # fmt: skip
+
+    @staticmethod
+    def _give_up(conn, job: Job, reason: str) -> None:
+        """Dernier essai manqué : le document le dit, au lieu de rester « en cours » pour toujours."""
+        if job.kind == "ingest_document" and job.attempts >= job.max_attempts:
+            conn.execute(
+                text("""UPDATE documents SET status = 'failed', status_detail = :e, updated_at = now()
+                        WHERE id = :d AND status IN ('pending', 'processing')"""),
+                {"e": reason[:500], "d": job.payload["document_id"]},
+            )
 
     @staticmethod
     def _say_trouble(conn, job: Job, reason: str) -> None:
@@ -155,8 +211,6 @@ class Worker:
         return total
 
     def run_forever(self, idle_sleep: float = 2.0) -> None:
-        import threading
-
         if threading.current_thread() is threading.main_thread():  # en Desktop : fil du lanceur (ADR-0033)
             signal.signal(signal.SIGTERM, lambda *_: self.stop())
         last_stale_check = 0.0
@@ -165,8 +219,8 @@ class Worker:
         while not self._stop:
             self._heartbeat()
             if time.monotonic() - last_stale_check > 60:
-                self._requeue_stale()
                 try:
+                    self._requeue_stale()
                     self.schedule_syncs()
                 except Exception:  # noqa: BLE001 - la planification ne doit jamais arrêter l'indexation
                     log.exception("planification des synchronisations en échec")
@@ -185,11 +239,17 @@ class Worker:
                     last_purge = time.monotonic() - self.PURGE_EVERY_S + 3600
                 else:
                     last_purge = time.monotonic()
-            if self.run_once() == 0:
-                for _ in range(int(idle_sleep * 10)):  # arrêt demandé : pris en compte en 0,1 s
-                    if self._stop:
-                        break
-                    time.sleep(0.1)
+            pause = 0.0
+            try:
+                if self.run_once(self.SLICE_S) == 0:
+                    pause = idle_sleep
+            except Exception:  # noqa: BLE001 - base redémarrée ou injoignable : on attend son retour (ADR-0120)
+                log.exception("base de données injoignable : nouvel essai dans quelques secondes")
+                pause = self.RETRY_S
+            for _ in range(int(pause * 10)):  # arrêt demandé : pris en compte en 0,1 s
+                if self._stop:
+                    break
+                time.sleep(0.1)
 
     HEARTBEAT = Path(tempfile.gettempdir()) / "urag-worker-heartbeat"
 
@@ -201,6 +261,8 @@ class Worker:
             log.warning("battement de cœur impossible à écrire")
 
     STALE_AFTER_S = 600
+    RETRY_S = 5.0
+    SLICE_S = 30  # entre deux tours : planification, revue des liens partagés, signe de vie
     PURGE_EVERY_S = 24 * 3600
     REVIEW_EVERY_S = 300
 
