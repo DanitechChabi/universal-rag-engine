@@ -1324,3 +1324,8 @@ html, body { overflow-x: clip; }
   clip-path: inset(0 100% 0 0); transition: clip-path .45s cubic-bezier(.3, .7, .2, 1);
 }
 .brand:hover::after, .brand:focus-visible::after { clip-path: inset(0); }
+
+/* Accès à la page d’un métier */
+.hero-metier { margin-top: 14px; font-size: 16px; }
+.hero-metier a { color: var(--text); font-weight: 560; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.hero-metier-top { margin-top: 24px; }
