@@ -2,7 +2,7 @@
 // Règles communes au formulaire de téléchargement (fichier non publié comme route : nom en « _ »).
 
 export const PROFILS = [
-  "Avocat ou juriste", "Notaire ou huissier", "Banque ou microfinance", "Assurance",
+  "Archiviste ou documentaliste", "Avocat ou juriste", "Notaire ou huissier", "Banque ou microfinance", "Assurance",
   "Administration publique", "Entreprise", "ONG ou institution", "Étudiant ou chercheur", "Autre",
 ];
 export const PAYS = [
