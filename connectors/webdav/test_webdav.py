@@ -237,7 +237,7 @@ def test_entites_xml_refusees_dans_tout_encodage(encoding):
 @pytest.mark.parametrize(
     "address",
     ["64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "2002:7f00:1::", "2002:c0a8:101::1", "::ffff:10.0.0.5", "::1",
-     "2001:0:7f00:1::", "169.254.169.254", "0.0.0.0"],  # noqa: S104 - adresse d'essai
+     "2001:0:7f00:1::", "169.254.169.254", "0.0.0.0"],  # noqa: S104 - essai
 )  # fmt: skip
 def test_adresse_interne_deguisee_refusee(monkeypatch, address):
     monkeypatch.setattr(net, "RESOLVE", lambda *_a, **_k: [(0, 0, 0, "", (address, 443))])

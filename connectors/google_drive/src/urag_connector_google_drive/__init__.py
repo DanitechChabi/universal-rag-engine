@@ -85,7 +85,8 @@ EXPORTS = {  # formats natifs Google → format bureautique lisible par le moteu
     ),
 }
 DEFAULT_EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".odt",
-                      ".html", ".htm", ".md", ".png", ".jpg", ".jpeg")  # fmt: skip
+                      ".ods", ".odp", ".html", ".htm", ".md", ".eml", ".png", ".jpg", ".jpeg",
+                      ".tif", ".tiff")  # fmt: skip
 FILE_FIELDS = (
     "id,name,mimeType,size,md5Checksum,modifiedTime,createdTime,trashed,driveId,webViewLink,"
     "owners(displayName,emailAddress)"

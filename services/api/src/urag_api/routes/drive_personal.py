@@ -29,7 +29,7 @@ from urag_core.audit import record
 from urag_core.jobs import ask_sync
 from urag_core.sources import store_source_secret
 
-from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
+from ..deps import CAN_ASK, CurrentUser, get_state, problem, require, same
 from ..state import AppState
 from . import oauth
 from .connections import create_personal, prove_account, remove_personal
@@ -211,7 +211,7 @@ def callback(
     state: AppState = Depends(get_state),
 ):
     saved = oauth._unsign(state, request.cookies.get(COOKIE))
-    if saved is None or not state_param or not secrets.compare_digest(str(saved.get("s")), state_param):
+    if saved is None or not state_param or not same(state_param, str(saved.get("s"))):
         return _back("expired")
     if error or not code:
         return _back("refused")

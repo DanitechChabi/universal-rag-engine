@@ -64,6 +64,12 @@ DEFAULT_EXTENSIONS = (
     ".png",
     ".jpg",
     ".jpeg",
+    ".tif",
+    ".tiff",
+    ".odt",
+    ".ods",
+    ".odp",
+    ".eml",
     ".md",
 )
 ALLOWED_ROOTS_ENV = "URAG_LOCAL_FILES_ALLOWED_ROOTS"
@@ -328,7 +334,24 @@ __all__ = ["LocalFilesConnector", "is_ignored_name"]
 
 UPLOADS_DIR_ENV = "URAG_UPLOADS_DIR"
 # Photo d'un papier comprise (ADR-0090) : elle est lue par la reconnaissance de texte.
-UPLOAD_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv")
+UPLOAD_EXTENSIONS = (
+    ".pdf",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".tif",
+    ".tiff",
+    ".docx",
+    ".xlsx",
+    ".pptx",
+    ".odt",
+    ".ods",
+    ".odp",
+    ".txt",
+    ".md",
+    ".csv",
+    ".eml",
+)
 
 
 def uploads_dir() -> Path | None:

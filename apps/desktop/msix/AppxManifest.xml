@@ -54,6 +54,12 @@
               <uap:FileType>.png</uap:FileType>
               <uap:FileType>.jpg</uap:FileType>
               <uap:FileType>.jpeg</uap:FileType>
+              <uap:FileType>.tif</uap:FileType>
+              <uap:FileType>.tiff</uap:FileType>
+              <uap:FileType>.odt</uap:FileType>
+              <uap:FileType>.ods</uap:FileType>
+              <uap:FileType>.odp</uap:FileType>
+              <uap:FileType>.eml</uap:FileType>
               <uap:FileType>.md</uap:FileType>
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>

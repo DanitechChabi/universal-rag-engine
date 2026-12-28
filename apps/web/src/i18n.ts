@@ -135,6 +135,7 @@ export const t = typeset({
         "Cette adresse est déjà rattachée à une autre personne de l'annuaire. Demandez à l'administrateur de vérifier votre compte.",
       no_email: "L'annuaire n'a pas transmis d'adresse électronique. Demandez à l'administrateur d'ajouter l'adresse aux informations envoyées.",
       license: "Le nombre maximal de comptes prévu par la licence est atteint. Prévenez l'administrateur.",
+      sso_required: "Votre organisation demande de se connecter avec son annuaire.",
     } as Record<string, string>,
     ssoRequired: "Votre organisation demande de se connecter avec son annuaire.",
     otherMethod: "Se connecter avec un identifiant et un mot de passe",

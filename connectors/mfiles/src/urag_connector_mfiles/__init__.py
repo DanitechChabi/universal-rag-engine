@@ -165,6 +165,7 @@ DEFAULT_EXTENSIONS = (
     ".md",
     ".odt",
     ".ods",
+    ".odp",
     ".png",
     ".jpg",
     ".jpeg",

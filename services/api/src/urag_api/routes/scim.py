@@ -10,6 +10,7 @@ Ragoria n'est touché que s'il est réclamé par un ``POST`` du même nom.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 import uuid
@@ -176,10 +177,24 @@ def _uuid(value: str) -> uuid.UUID:
         raise ScimError(404, "Ressource introuvable") from e
 
 
-def _body(request_json: Any) -> dict:
-    if not isinstance(request_json, dict):
+MAX_BODY = 5 * 1024 * 1024
+
+
+async def scim_body(request: Request, _: Scim = Depends(scim_auth)) -> dict:
+    """Corps de la requête, lu après le contrôle du jeton. Seule cette lecture est asynchrone : le travail en base se
+    fait dans un fil à part, sinon un annuaire qui envoie mille comptes figerait Ragoria pour tout le monde."""
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > MAX_BODY:
+            raise ScimError(413, "Requête trop volumineuse", "tooMany")
+    try:
+        body = json.loads(bytes(raw))
+    except (ValueError, RecursionError):
+        body = None
+    if not isinstance(body, dict):
         raise ScimError(400, "Corps JSON attendu", "invalidSyntax")
-    return request_json
+    return body
 
 
 def _bool(value: Any) -> bool:
@@ -344,8 +359,7 @@ def get_user(user_id: str, s: Scim = Depends(scim_auth), state: AppState = Depen
 
 
 @router.post(f"{BASE}/Users")
-async def create_user(request: Request, s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)):
-    attrs = _body(await request.json())
+def create_user(attrs: dict = Depends(scim_body), s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)):
     changes = _user_changes(attrs, full=True)
     active = changes.pop("active", True)
     with state.db.org(s.org_id) as conn:
@@ -395,10 +409,9 @@ async def create_user(request: Request, s: Scim = Depends(scim_auth), state: App
 
 
 @router.put(BASE + "/Users/{user_id}")
-async def replace_user(
-    user_id: str, request: Request, s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
+def replace_user(
+    user_id: str, attrs: dict = Depends(scim_body), s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
 ):
-    attrs = _body(await request.json())
     changes = _user_changes(attrs, full=True)
     with state.db.org(s.org_id) as conn:
         row = _user_row(conn, _uuid(user_id))
@@ -455,10 +468,10 @@ def _patch_user_changes(operations: Any) -> dict:
 
 
 @router.patch(BASE + "/Users/{user_id}")
-async def patch_user(
-    user_id: str, request: Request, s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
+def patch_user(
+    user_id: str, attrs: dict = Depends(scim_body), s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
 ):
-    body = _body(await request.json())
+    body = attrs
     changes = _patch_user_changes(body.get("Operations"))
     with state.db.org(s.org_id) as conn:
         row = _user_row(conn, _uuid(user_id))
@@ -587,8 +600,7 @@ def get_group(
 
 
 @router.post(f"{BASE}/Groups")
-async def create_group(request: Request, s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)):
-    attrs = _body(await request.json())
+def create_group(attrs: dict = Depends(scim_body), s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)):
     name = _text(attrs.get("displayName"), "displayName", 1, 200)
     ext = str(attrs["externalId"]).strip()[:255] or None if attrs.get("externalId") is not None else None
     with state.db.org(s.org_id) as conn:
@@ -626,10 +638,9 @@ async def create_group(request: Request, s: Scim = Depends(scim_auth), state: Ap
 
 
 @router.put(BASE + "/Groups/{group_id}")
-async def replace_group(
-    group_id: str, request: Request, s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
+def replace_group(
+    group_id: str, attrs: dict = Depends(scim_body), s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
 ):
-    attrs = _body(await request.json())
     name = _text(attrs.get("displayName"), "displayName", 1, 200)
     with state.db.org(s.org_id) as conn:
         row = _group_row(conn, _uuid(group_id))
@@ -646,10 +657,10 @@ _MEMBER_FILTER = re.compile(r'^members\[value eq "([^"]+)"\]$', re.IGNORECASE)
 
 
 @router.patch(BASE + "/Groups/{group_id}")
-async def patch_group(
-    group_id: str, request: Request, s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
+def patch_group(
+    group_id: str, attrs: dict = Depends(scim_body), s: Scim = Depends(scim_auth), state: AppState = Depends(get_state)
 ):
-    body = _body(await request.json())
+    body = attrs
     operations = body.get("Operations")
     if not isinstance(operations, list) or not operations:
         raise ScimError(400, "Operations attendues", "invalidSyntax")

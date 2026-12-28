@@ -3,13 +3,11 @@
 
 PDF (pypdfium2, OCR des pages sans texte), images PNG / JPEG (OCR), DOCX (python-docx),
 XLSX (openpyxl), PPTX (python-pptx), HTML (analyseur de la bibliothèque standard),
-TXT / MD / CSV. Formats anciens (DOC, XLS, PPT, RTF) : Tika, prévu (ADR-0008).
+TXT / MD / CSV, TIFF, ODT / ODS / ODP et EML (ADR-0121). Formats anciens (DOC, XLS, PPT, RTF) : Tika (ADR-0008).
 """
 
 from __future__ import annotations
 
-import csv
-import io
 import logging
 import re
 import zipfile
@@ -18,9 +16,12 @@ from importlib.metadata import version as _version
 from pathlib import Path
 from typing import Literal
 
+from . import bureautique
+
 BlockKind = Literal["heading", "paragraph", "table", "list"]
 
 MIN_TEXT_CHARS_PER_PAGE = 20
+FAITHFUL = "+fidele"  # lecture bureautique complète (ADR-0121) : un document lu avant elle est relu une fois
 WITH_TABLES = "+tableaux"  # nom de l'extracteur quand les tableaux ont été cherchés : pas à relire
 log = logging.getLogger("urag.extraction")
 
@@ -133,6 +134,10 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
     try:
         pdf = pdfium.PdfDocument(str(path))
     except pdfium.PdfiumError as e:
+        if "password" in str(e).lower():
+            raise UnsupportedFormatError(
+                "PDF protégé par un mot de passe : enregistrez-en une copie sans mot de passe"
+            ) from e
         raise ExtractionError(f"PDF illisible : {e}") from e
     page_blocks: dict[int, list[Block]] = {}
     ocr_results: dict[int, object] = {}  # numéro de page -> OcrPage
@@ -163,7 +168,9 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
             elif _blank(page):  # rien à lire, donc rien à signaler : ni image en grand, ni OCR
                 page_blocks[index + 1] = []
             elif ocr is not None:
-                image = page.render(scale=RENDER_DPI / 72).to_pil()
+                # Plan grand format ou page démesurée : l'image reste bornée, sinon elle remplirait la mémoire.
+                side = max(*page.get_size(), 1)
+                image = page.render(scale=min(RENDER_DPI / 72, PAGE_MAX_SIDE / side)).to_pil()
                 if pool is None:
                     ocr_results[index + 1] = ocr.recognize(image)
                 else:
@@ -234,7 +241,6 @@ def _docx_heading_level(style_name: str) -> int:
 
 def extract_docx(path: Path) -> ExtractedDocument:
     import docx
-    from docx.table import Table
     from docx.text.paragraph import Paragraph
 
     try:
@@ -242,53 +248,45 @@ def extract_docx(path: Path) -> ExtractedDocument:
     except Exception as e:  # le format OOXML peut lever des erreurs variées
         raise ExtractionError(f"DOCX illisible : {e}") from e
     blocks: list[Block] = []
-    for child in document.element.body.iterchildren():
-        tag = child.tag.rsplit("}", 1)[-1]
-        if tag == "p":
-            para = Paragraph(child, document)
-            text = clean_text(para.text)
-            if not text:
+
+    def add(container) -> None:
+        for child in bureautique.word_content(container):
+            if child.tag.endswith("}tbl"):
+                rows = bureautique.word_table(child, clean_text)
+                if rows:
+                    blocks.append(Block("\n".join(rows), "table"))
                 continue
-            style = para.style.name if para.style is not None else ""
-            level = _docx_heading_level(style)
-            if level:
-                blocks.append(Block(text, "heading", None, level))
-            elif "list" in style.lower():
-                blocks.append(Block(text, "list"))
-            else:
-                blocks.append(Block(text, "paragraph"))
-        elif tag == "tbl":
-            table = Table(child, document)
-            rows = []
-            for row in table.rows:
-                cells = [clean_text(c.text).replace("\n", " ") for c in row.cells]
-                # Cellules fusionnées : python-docx les répète, on dédoublonne les voisines.
-                dedup = [c for i, c in enumerate(cells) if i == 0 or c != cells[i - 1]]
-                rows.append(" | ".join(dedup))
-            if any(r.strip(" |") for r in rows):
-                blocks.append(Block("\n".join(rows), "table"))
+            text = clean_text(bureautique.word_text(child))
+            if text:
+                try:
+                    found = Paragraph(child, document).style
+                    style = (found.name if found is not None else "") or ""
+                except (AttributeError, KeyError, ValueError):  # style absent du fichier : paragraphe ordinaire
+                    style = ""
+                level = _docx_heading_level(style)
+                kind = "heading" if level else "list" if "list" in style.lower() else "paragraph"
+                blocks.append(Block(text, kind, None, level))
+            for box in bureautique.word_boxes(child):
+                add(box)
+
+    add(document.element.body)
+    blocks += [Block(clean_text(note)) for note in bureautique.word_notes(document)]
     return ExtractedDocument(
         blocks,
         None,
         [],
-        "python-docx",
+        f"python-docx{FAITHFUL}",
         ["pas de numéros de page dans un fichier Word"] if blocks else [],
         meta_title=document.core_properties.title or None,
     )
 
 
 def extract_text_file(path: Path) -> ExtractedDocument:
-    raw = path.read_bytes()
-    for encoding in ("utf-8", "cp1252", "latin-1"):
-        try:
-            text = raw.decode(encoding)
-            break
-        except UnicodeDecodeError:
-            continue
+    text = bureautique.decode(path.read_bytes())
     if path.suffix.lower() == ".csv":
-        rows = list(csv.reader(io.StringIO(text)))
-        body = "\n".join(" | ".join(r) for r in rows)
-        return ExtractedDocument([Block(body, "table")] if body else [], None, [], "csv")
+        rows = bureautique.csv_rows(text)
+        body = "\n".join(" | ".join(clean_text(c).replace("\n", " ") for c in r) for r in rows)
+        return ExtractedDocument([Block(body, "table")] if body else [], None, [], f"csv{FAITHFUL}")
     blocks: list[Block] = []
     for para in re.split(r"\n\s*\n", text):
         para = clean_text(para)
@@ -299,34 +297,56 @@ def extract_text_file(path: Path) -> ExtractedDocument:
             blocks.append(Block(m.group(2), "heading", None, len(m.group(1))))
         else:
             blocks.append(Block(para, "paragraph"))
-    return ExtractedDocument(blocks, None, [], "text")
+    return ExtractedDocument(blocks, None, [], f"text{FAITHFUL}")
 
 
+PAGE_MAX_SIDE = 6000  # pixels : une page A3 garde ses 300 points par pouce
 PHOTO_MAX_SIDE = 3500  # pixels : page A4 à 300 points par pouce
 
 
+TIFF = {".tif", ".tiff"}
+
+
 def extract_image(path: Path, ocr=None) -> ExtractedDocument:
-    from PIL import Image, ImageOps
+    from PIL import Image, ImageOps, ImageSequence
 
     from ..ocr import LOW_CONFIDENCE
 
     if ocr is None:
         return ExtractedDocument([], 1, [1], "image", ["image : OCR désactivé"])
+    results = []
     try:
         with Image.open(path) as im:
-            # Photo de téléphone : remise à l'endroit (l'appareil note la rotation à part), taille ramenée à celle
-            # d'une page bien numérisée.
-            photo = ImageOps.exif_transpose(im).convert("RGB")
-            photo.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
-            result = ocr.recognize(photo)
-    except OSError as e:
+            # Un TIFF de numérisation contient souvent toutes les pages d'un dossier.
+            for frame in ImageSequence.Iterator(im) if path.suffix.lower() in TIFF else (im,):
+                # Photo de téléphone : remise à l'endroit (l'appareil note la rotation à part), taille ramenée à celle
+                # d'une page bien numérisée.
+                photo = ImageOps.exif_transpose(frame).convert("RGB")
+                photo.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
+                results.append(ocr.recognize(photo))
+    except Image.DecompressionBombError as e:
+        raise UnsupportedFormatError("image démesurée : trop de pixels pour être lue sans risque") from e
+    except (OSError, SyntaxError) as e:  # SyntaxError : réponse de Pillow à un en-tête abîmé
         raise ExtractionError(f"image illisible : {e}") from e
-    if result.read_online:
-        warnings = [f"{ONLINE_READ} page(s) 1"]
-    else:
-        warnings = ["qualité OCR insuffisante"] if result.confidence < LOW_CONFIDENCE else []
-    blocks = _ocr_blocks(result.text, 1) if len(result.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE else []
-    return ExtractedDocument(blocks, 1, [] if blocks else [1], "image", warnings, ocr.name, result.confidence)
+    blocks: list[Block] = []
+    empty, low, online = [], [], []
+    for number, result in enumerate(results, start=1):
+        if result.read_online:
+            online.append(number)
+        elif result.confidence < LOW_CONFIDENCE:
+            low.append(number)
+        if len(result.text.strip()) >= MIN_TEXT_CHARS_PER_PAGE:
+            blocks += _ocr_blocks(result.text, number)
+        else:
+            empty.append(number)
+    pages = f" page(s) {', '.join(map(str, low))}" if len(results) > 1 else ""
+    warnings = [f"qualité OCR insuffisante{pages}"] if low else []
+    if online:
+        warnings.append(f"{ONLINE_READ} page(s) {', '.join(map(str, online))}")
+    if empty and len(results) > 1:
+        warnings.append(f"{len(empty)} page(s) sans texte (aucun texte reconnu)")
+    confidence = min((r.confidence for r in results), default=0.0)
+    return ExtractedDocument(blocks, len(results), empty, "image", warnings, ocr.name, confidence)
 
 
 def extract_xlsx(path: Path) -> ExtractedDocument:
@@ -340,8 +360,9 @@ def extract_xlsx(path: Path) -> ExtractedDocument:
     blocks: list[Block] = []
     for sheet in wb.worksheets:
         rows = []
+        sheet.reset_dimensions()  # taille annoncée souvent fausse (exports) : la feuille est lue jusqu'au bout
         for row in sheet.iter_rows(values_only=True):
-            cells = ["" if v is None else clean_text(str(v)).replace("\n", " ") for v in row]
+            cells = [clean_text(bureautique.cell(v)).replace("\n", " ") for v in row]
             while cells and not cells[-1]:
                 cells.pop()
             if any(cells):
@@ -350,7 +371,7 @@ def extract_xlsx(path: Path) -> ExtractedDocument:
             blocks.append(Block(sheet.title, "heading", None, 1))
             blocks.append(Block("\n".join(rows), "table"))
     wb.close()
-    return ExtractedDocument(blocks, None, [], f"openpyxl/{_version('openpyxl')}")
+    return ExtractedDocument(blocks, None, [], f"openpyxl/{_version('openpyxl')}{FAITHFUL}")
 
 
 def extract_pptx(path: Path) -> ExtractedDocument:
@@ -363,7 +384,7 @@ def extract_pptx(path: Path) -> ExtractedDocument:
         raise ExtractionError(f"PPTX illisible : {e}") from e
     blocks: list[Block] = []
     for number, slide in enumerate(deck.slides, start=1):
-        for shape in slide.shapes:
+        for shape in bureautique.shapes(slide.shapes):
             if shape.has_text_frame:
                 text = clean_text(shape.text_frame.text)
                 if text:
@@ -376,14 +397,18 @@ def extract_pptx(path: Path) -> ExtractedDocument:
             notes = clean_text(slide.notes_slide.notes_text_frame.text)
             if notes:
                 blocks.append(Block(notes, "paragraph", number))
-    return ExtractedDocument(blocks, len(deck.slides), [], f"python-pptx/{_version('python-pptx')}")
+    return ExtractedDocument(blocks, len(deck.slides), [], f"python-pptx/{_version('python-pptx')}{FAITHFUL}")
 
 
 def extract_html(path: Path) -> ExtractedDocument:
     """Titres h1-h6, paragraphes, listes et tableaux ; scripts et styles ignorés."""
+    blocks = _html_blocks(bureautique.decode(path.read_bytes(), html=True))
+    return ExtractedDocument(blocks, None, [], f"html.parser{FAITHFUL}")
+
+
+def _html_blocks(raw: str) -> list[Block]:
     from html.parser import HTMLParser
 
-    raw = path.read_bytes().decode("utf-8", errors="replace")
     blocks: list[Block] = []
 
     class Parser(HTMLParser):
@@ -401,6 +426,12 @@ def extract_html(path: Path) -> ExtractedDocument:
             if text:
                 blocks.append(Block(text, "heading" if self.level else kind, None, self.level))
 
+        def block(self, kind: str) -> None:
+            if self.row is None:
+                self.flush(kind)
+            else:  # Word et Outlook mettent un paragraphe dans chaque cellule : il reste dans sa cellule
+                self.buf.append(" ")
+
         def handle_starttag(self, tag, attrs):
             if tag in ("script", "style", "noscript", "template"):
                 self.skip += 1
@@ -408,7 +439,7 @@ def extract_html(path: Path) -> ExtractedDocument:
                 self.flush()
                 self.level = int(tag[1])
             elif tag in ("p", "div", "li", "br", "section", "article"):
-                self.flush("list" if tag == "li" else "paragraph")
+                self.block("list" if tag == "li" else "paragraph")
             elif tag == "tr":
                 self.row = []
             elif tag in ("td", "th") and self.row is not None:
@@ -432,7 +463,7 @@ def extract_html(path: Path) -> ExtractedDocument:
                     blocks.append(Block("\n".join(self.rows), "table"))
                 self.rows = []
             elif tag in ("p", "li", "div"):
-                self.flush("list" if tag == "li" else "paragraph")
+                self.block("list" if tag == "li" else "paragraph")
 
         def handle_data(self, data):
             if not self.skip:
@@ -440,8 +471,27 @@ def extract_html(path: Path) -> ExtractedDocument:
 
     parser = Parser()
     parser.feed(raw)
+    parser.close()
     parser.flush()
-    return ExtractedDocument(blocks, None, [], "html.parser")
+    return blocks
+
+
+def extract_odf(path: Path) -> ExtractedDocument:
+    """Document LibreOffice : texte, classeur ou présentation, sans service extérieur."""
+    try:
+        blocks = [Block(t, k, p, n) for t, k, p, n in bureautique.odf_blocks(path, clean_text)]  # type: ignore[arg-type]
+    except Exception as e:  # noqa: BLE001 - archive, XML ou chiffrement : erreurs variées
+        raise ExtractionError(f"document LibreOffice illisible (abîmé ou protégé par un mot de passe) : {e}") from e
+    slides = max((b.page or 0 for b in blocks), default=0) or None
+    return ExtractedDocument(blocks, slides, [], f"odf{FAITHFUL}")
+
+
+def extract_eml(path: Path) -> ExtractedDocument:
+    """Courriel enregistré : objet, correspondants, date et texte ; pièces jointes nommées, pas lues."""
+    heads, body, rich = bureautique.mail(path)
+    text = _html_blocks(body) if rich else _paragraphs(clean_text(body), None)
+    blocks = [Block(clean_text("\n".join(heads)))] if heads else []
+    return ExtractedDocument(blocks + text, None, [], f"eml{FAITHFUL}")
 
 
 EXTRACTORS = {
@@ -457,6 +507,12 @@ EXTRACTORS = {
     ".txt": extract_text_file,
     ".md": extract_text_file,
     ".csv": extract_text_file,
+    ".tif": extract_image,
+    ".tiff": extract_image,
+    ".odt": extract_odf,
+    ".ods": extract_odf,
+    ".odp": extract_odf,
+    ".eml": extract_eml,
 }
 OCR_CAPABLE = {extract_pdf, extract_image}
 
@@ -466,7 +522,6 @@ LEGACY_FORMATS = {
     ".xls": "application/vnd.ms-excel",
     ".ppt": "application/vnd.ms-powerpoint",
     ".rtf": "application/rtf",
-    ".odt": "application/vnd.oasis.opendocument.text",
 }
 
 
@@ -501,7 +556,7 @@ def extract_with_tika(path: Path, tika_url: str, timeout: float = 120.0) -> Extr
 
 # Formats Office récents = archives ZIP : contrôlées avant ouverture (« bombe de décompression » :
 # quelques Ko qui se décompressent en plusieurs Go et épuisent la mémoire du worker).
-OOXML = {".docx", ".xlsx", ".pptx"}
+OOXML = {".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp"}
 MAX_UNCOMPRESSED = 512 * 1024 * 1024
 MAX_RATIO = 200  # compression au-delà de 200:1 sur un gros élément : anormale pour un document
 

@@ -34,7 +34,7 @@ from urag_connectors_base import (
 from .. import library_vectors
 from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
-from ..extraction import WITH_TABLES, ExtractionError, UnsupportedFormatError, detect_language, extract
+from ..extraction import FAITHFUL, WITH_TABLES, ExtractionError, UnsupportedFormatError, detect_language, extract
 from ..injection import suspicious_reason
 from ..jobs import enqueue
 from ..ocr import LocalRereadEngine, OcrEngine, OnlineVisionEngine
@@ -51,7 +51,7 @@ log = logging.getLogger(__name__)
 PIPELINE_VERSION = 3
 # Dossiers de fichiers sans droits par document : seule la liste compte pour savoir si quelque chose a changé.
 FILE_SHARES = ("local_files", "webdav")
-PICTURES = ("png", "jpg", "jpeg")
+PICTURES = ("png", "jpg", "jpeg", "tif", "tiff")
 
 
 @dataclass
@@ -95,6 +95,15 @@ def _without_tables(extractor: str | None, ocr_engine: str | None) -> bool:
     pages scannées repartiraient à l'OCR, voire à la lecture en ligne, sans rien y gagner."""
     name = extractor or ""
     return ocr_engine is None and name.startswith("pypdfium2/") and not name.endswith(WITH_TABLES)
+
+
+READERS = ("python-docx", "csv", "text", "openpyxl/", "python-pptx/", "html.parser")
+
+
+def _partly_read(extractor: str | None) -> bool:
+    """Document bureautique lu avant la lecture fidèle (ADR-0121) : montants coupés, textes oubliés."""
+    name = extractor or ""
+    return name.startswith(READERS) and not name.endswith(FAITHFUL)
 
 
 class IngestionService:
@@ -296,7 +305,7 @@ class IngestionService:
     def _listing(self, source: Any, documents: list[Any]) -> str:
         """Empreinte d'une liste : ce que contient la source, et ce que Ragoria sait en faire."""
         abilities = [PIPELINE_VERSION, self.ocr is not None, str(source.space_id), source.inherit_space_access,
-                     bool((source.config or {}).get(HANDWRITING_KEY))]  # fmt: skip
+                     bool((source.config or {}).get(HANDWRITING_KEY)), FAITHFUL]  # fmt: skip
         if self._finder() is not None:
             abilities.append(WITH_TABLES)
         lines = sorted(f"{d.ref.external_id}|{d.ref.version}|{d.deferred}" for d in documents)
@@ -314,13 +323,15 @@ class IngestionService:
                 OR (d.status IN ('indexed', 'indexed_with_warning') AND coalesce(v.pipeline_version >= :p, false)
                     AND NOT (d.status = 'indexed_with_warning' AND v.ocr_engine IS NULL AND :ocr)
                     AND NOT (:tables AND v.ocr_engine IS NULL AND coalesce(v.extractor, '') LIKE 'pypdfium2/%'
-                             AND v.extractor NOT LIKE '%' || :with))
+                             AND v.extractor NOT LIKE '%' || :with)
+                    AND NOT (coalesce(v.extractor, '') LIKE ANY(CAST(:readers AS text[]))
+                             AND v.extractor NOT LIKE '%' || :faithful))
                 OR EXISTS (SELECT 1 FROM jobs j WHERE j.dedup_key = 'ingest:' || d.id
                            AND j.status IN ('queued', 'running'))) AS healthy
             FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
             WHERE d.source_id = :s AND d.deleted_at IS NULL"""),
             {"s": source_id, "p": PIPELINE_VERSION, "ocr": self.ocr is not None, "with": WITH_TABLES,
-             "tables": self._finder() is not None},
+             "tables": self._finder() is not None, "readers": [f"{x}%" for x in READERS], "faithful": FAITHFUL},
         )  # fmt: skip
         return {r.external_id: Known(r.source_version, dict(r.source_metadata or {}), r.healthy) for r in rows}
 
@@ -581,6 +592,7 @@ class IngestionService:
             )
             # PDF lu avant que les tableaux ne gardent leurs colonnes (ADR-0116)
             or (self._finder() is not None and _without_tables(row.current_extractor, row.current_ocr))
+            or _partly_read(row.current_extractor)
             # traitement d'indexation amélioré depuis (découpage, contexte…) : réindexation
             or (row.current_pipeline is not None and row.current_pipeline < PIPELINE_VERSION)
         )
@@ -714,10 +726,11 @@ class IngestionService:
                 )
             )
             finder = self._finder()
-            tables_now_possible = (
+            better_read_possible = (
                 same is not None and finder is not None and _without_tables(same.extractor, same.ocr_engine)
             )
-            if same is not None and not ocr_now_possible and not tables_now_possible:
+            better_read_possible = better_read_possible or (same is not None and _partly_read(same.extractor))
+            if same is not None and not ocr_now_possible and not better_read_possible:
                 self._still_good(conn, document_id, same.status, digest)
                 return IngestReport(document_id, "unchanged", same.chunk_count)
 
@@ -738,8 +751,8 @@ class IngestionService:
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)
-        if tables_now_possible and not ocr_now_possible and self._same_passages(org_id, same.id, drafts):
-            # Relu pour ses tableaux, il n'en a pas : rien à recalculer, seulement à noter.
+        if better_read_possible and not ocr_now_possible and self._same_passages(org_id, same.id, drafts):
+            # Relu pour rien de nouveau (pas de tableau, pas de texte oublié) : rien à recalculer, seulement à noter.
             with self.db.org(org_id) as conn:
                 conn.execute(
                     text("UPDATE document_versions SET extractor = :x WHERE id = :v"),

@@ -20,11 +20,11 @@ COUNT_MAX = 5000  # au-delà, le compte exact n'aide plus à choisir
 COUNT_SECONDS = 1.2  # par dossier : l'écran d'accueil ne doit pas attendre un disque lent
 KINDS = {
     "pdf": (".pdf",),
-    "word": (".docx", ".doc", ".rtf"),
-    "excel": (".xlsx", ".xls", ".csv"),
-    "powerpoint": (".pptx", ".ppt"),
-    "photos": (".png", ".jpg", ".jpeg"),
-    "textes": (".txt", ".md", ".html", ".htm"),
+    "word": (".docx", ".doc", ".rtf", ".odt"),
+    "excel": (".xlsx", ".xls", ".csv", ".ods"),
+    "powerpoint": (".pptx", ".ppt", ".odp"),
+    "photos": (".png", ".jpg", ".jpeg", ".tif", ".tiff"),
+    "textes": (".txt", ".md", ".html", ".htm", ".eml"),
 }
 _KIND_OF = {ext: kind for kind, exts in KINDS.items() for ext in exts}
 

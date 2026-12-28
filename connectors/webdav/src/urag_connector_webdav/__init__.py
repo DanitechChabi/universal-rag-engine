@@ -67,7 +67,7 @@ MAX_LISTING = 20 * 1024 * 1024
 SMALL = 200_000  # page d'état, connexion
 EXTENSIONS = (
     ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".odt", ".txt", ".csv", ".rtf",
-    ".html", ".htm", ".png", ".jpg", ".jpeg", ".md",
+    ".html", ".htm", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".ods", ".odp", ".eml", ".md",
 )  # fmt: skip
 IGNORED = re.compile(r"^(\.|~\$|\._|thumbs\.db$|desktop\.ini$)|(\.tmp|\.part|\.crdownload)$", re.IGNORECASE)
 DAV, OC = "{DAV:}", "{http://owncloud.org/ns}"

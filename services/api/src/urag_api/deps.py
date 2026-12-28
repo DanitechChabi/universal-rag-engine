@@ -23,6 +23,11 @@ def problem(status: int, code: str, title: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "title": title})
 
 
+def same(given: str, expected: str) -> bool:
+    """Comparaison à temps constant ; un caractère non ASCII envoyé exprès est un refus, pas une erreur interne."""
+    return hmac.compare_digest(given.encode("utf-8", "replace"), expected.encode())
+
+
 def get_state(request: Request) -> AppState:
     return request.app.state.urag
 
@@ -60,7 +65,7 @@ def current_user(
     if from_cookie and request.method in UNSAFE:
         sent = request.headers.get("x-csrf-token", "")
         expected = request.cookies.get(CSRF_COOKIE, "")
-        if not expected or not hmac.compare_digest(sent, expected):
+        if not expected or not same(sent, expected):
             raise problem(403, "auth.csrf", "Jeton anti-CSRF manquant ou invalide")
     # Révocation immédiate (docs/SECURITY.md §3) : session fermée, compte désactivé ou rôle retiré
     # s'appliquent à la requête suivante, sans attendre l'expiration du jeton (15 min).

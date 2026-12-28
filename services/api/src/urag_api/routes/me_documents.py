@@ -33,6 +33,7 @@ SETTING = "user_uploads"
 DEFAULTS = {"enabled": False, "max_documents": 5, "max_size_mb": 20}
 DESKTOP_DEFAULTS = {"enabled": True, "max_documents": 100, "max_size_mb": 50}
 MAX_DOCUMENTS, MAX_SIZE_MB = 100, 50
+_RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", re.IGNORECASE)
 _INTERDITS = re.compile(r'[\x00-\x1f\x7f/\\:*?"<>|]')
 
 
@@ -103,6 +104,8 @@ def clean_name(raw: str) -> str:
     stem = stem.strip()[: 120 - len(ext)].strip()
     if not stem:
         raise problem(422, "uploads.name", "Nom de fichier invalide")
+    if _RESERVED.match(stem):  # « CON.pdf », « NUL.txt » : noms de périphériques sous Windows
+        stem = f"_{stem}"
     return stem + ext
 
 

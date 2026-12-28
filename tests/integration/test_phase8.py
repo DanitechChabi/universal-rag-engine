@@ -1022,6 +1022,20 @@ def test_34_connexion_externe_google_github(env, database):
         # GitHub : adresse principale vérifiée (casse ignorée).
         browser, r = attempt("github")
         assert r.headers["location"] == "/" and browser.get("/api/v1/auth/me").status_code == 200
+        # Annuaire d'entreprise obligatoire (ADR-0064) : GitHub et Google ne sont pas une porte de côté.
+        with create_engine(database["admin_url"]).begin() as conn:
+            conn.execute(
+                text("""INSERT INTO settings (org_id, key, value) VALUES (:o, 'auth.oauth.oidc',
+                        '{"enabled": true, "enforce": true}') ON CONFLICT (org_id, key) DO UPDATE
+                        SET value = EXCLUDED.value"""),
+                {"o": org},
+            )
+        for p in ("google", "github"):
+            browser, r = attempt(p)
+            assert r.headers["location"] == "/connexion?oauth=sso_required"
+            assert browser.get("/api/v1/auth/me").status_code == 401
+        with create_engine(database["admin_url"]).begin() as conn:
+            conn.execute(text("DELETE FROM settings WHERE org_id = :o AND key = 'auth.oauth.oidc'"), {"o": org})
         # État falsifié ou absent : rien n'est tenté.
         seen.clear()
         _, r = attempt("google", tamper=True)

@@ -45,7 +45,7 @@ from urag_connectors_base import (
 API = "https://api.dropboxapi.com/2"
 CONTENT = "https://content.dropboxapi.com/2"
 EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".odt", ".txt", ".csv", ".rtf", ".html",
-              ".htm", ".md", ".eml", ".msg")  # fmt: skip
+              ".htm", ".md", ".eml", ".msg", ".ods", ".odp")  # fmt: skip
 MAX_WAIT = 30
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Dropbox (httpx.MockTransport)
 SLEEP: Any = time.sleep

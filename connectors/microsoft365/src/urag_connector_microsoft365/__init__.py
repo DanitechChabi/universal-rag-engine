@@ -63,7 +63,8 @@ GRAPH_ORIGIN = "https://graph.microsoft.com"
 SCOPE = "https://graph.microsoft.com/.default"
 SEP = "::"  # identifiant externe : {bibliothèque}::{élément}
 DEFAULT_EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".html",
-                      ".htm", ".md", ".png", ".jpg", ".jpeg", ".msg", ".eml")  # fmt: skip
+                      ".htm", ".md", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".odt", ".ods", ".odp",
+                      ".msg", ".eml")  # fmt: skip
 ITEM_FIELDS = "id,name,eTag,cTag,size,file,folder,deleted,createdDateTime,lastModifiedDateTime,createdBy,webUrl"
 TENANT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$")
 SITE_RE = re.compile(r"^(?:https?://)?([A-Za-z0-9.-]+\.[A-Za-z]{2,})(/[^?#\s]*)?/?$")

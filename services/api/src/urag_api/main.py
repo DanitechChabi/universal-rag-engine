@@ -253,6 +253,8 @@ def _serve_web(app: FastAPI, web_dir: Path) -> None:
     async def web(path: str):
         if path.startswith("api/"):
             raise HTTPException(404, detail={"code": "not_found", "title": "Ressource introuvable"})
+        if "\0" in path:
+            raise HTTPException(404, detail={"code": "not_found", "title": "Ressource introuvable"})
         target = (root / path).resolve()
         if path and target.is_file() and target.is_relative_to(root):
             cache = "public, max-age=31536000, immutable" if path.startswith("assets/") else "no-cache"

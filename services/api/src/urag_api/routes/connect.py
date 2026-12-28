@@ -60,7 +60,7 @@ from urag_core.audit import record
 from urag_core.jobs import ask_sync
 from urag_core.sources import store_source_secret
 
-from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import DOC_ADMIN, ORG_ADMIN, CurrentUser, get_state, problem, require, same
 from ..state import AppState
 from . import oauth
 from .license import check_limit
@@ -350,12 +350,7 @@ def callback_mfiles(
     state: AppState = Depends(get_state),
 ) -> RedirectResponse:
     saved = oauth._unsign(state, request.cookies.get(COOKIE))
-    if (
-        saved is None
-        or saved.get("k") != "mfiles"
-        or not state_param
-        or not secrets.compare_digest(str(saved.get("s")), state_param)
-    ):
+    if saved is None or saved.get("k") != "mfiles" or not state_param or not same(state_param, str(saved.get("s"))):
         return _back({"connexion": "expired", "service": "mfiles"})
     if error or not code:
         return _back({"connexion": "refused", "service": "mfiles"})
@@ -753,12 +748,7 @@ def callback(
     state: AppState = Depends(get_state),
 ) -> RedirectResponse:
     saved = oauth._unsign(state, request.cookies.get(COOKIE))
-    if (
-        saved is None
-        or saved.get("k") != kind
-        or not state_param
-        or not secrets.compare_digest(str(saved.get("s")), state_param)
-    ):
+    if saved is None or saved.get("k") != kind or not state_param or not same(state_param, str(saved.get("s"))):
         return _back({"connexion": "expired", "service": kind})
     if error:
         return _back({"connexion": "refused", "service": kind})

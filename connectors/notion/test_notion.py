@@ -125,7 +125,9 @@ def test_arbre_rendu_en_markdown(fake, tmp_path):
         assert c.scan_report() == {"pages": 3, "copies_synchronisees": 0, "bases_non_lues": 1, "tronque": False}
         # Adresse de la page racine (lue sur la page) ; sous-page absente de la recherche : pas d'adresse supposée.
         assert c.external_link(docs["Wiki RH"].ref).startswith("https://app.notion.com/p/")
-        assert c.external_link(docs["Matériel"].ref).startswith("https://app.notion.com/")  # demandée à la page elle-même
+        assert c.external_link(docs["Matériel"].ref).startswith(
+            "https://app.notion.com/"
+        )  # demandée à la page elle-même
 
 
 def test_limites_de_securite(fake):
