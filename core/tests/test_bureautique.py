@@ -214,3 +214,24 @@ def test_pdf_protege_explique(tmp_path, monkeypatch):
     (tmp_path / "a.pdf").write_bytes(b"%PDF-1.7")
     with pytest.raises(UnsupportedFormatError, match="mot de passe"):
         extract(tmp_path / "a.pdf")
+
+
+def test_titres_seuls_et_longues_lignes_retrouvables():
+    from urag_core.chunking import ChunkingProfile, chunk_document
+    from urag_core.extraction import Block, ExtractedDocument
+
+    def chunks(*blocks):
+        return chunk_document(ExtractedDocument(list(blocks)))
+
+    # Un plan, ou des diapositives sans autre texte que leur titre.
+    (only,) = chunks(Block("Budget 2026", "heading", 1, 2), Block("Recrutement de trois agents", "heading", 2, 2))
+    assert only.text == "Budget 2026\nRecrutement de trois agents" and (only.page_start, only.page_end) == (1, 2)
+    # Un titre suivi de texte reste le titre de sa section, sans être répété.
+    (one,) = chunks(Block("Bail", "heading", None, 1), Block("Durée", "heading", None, 2), Block("Trois ans."))
+    assert one.text == "Trois ans." and one.section_path == ("Bail", "Durée")
+    # Une lettre entière dans une seule cellule : coupée, rien de perdu.
+    words = [f"mot{i}" for i in range(2000)]
+    parts = chunks(Block("Poste | Détail\nLoyer | " + " ".join(words), "table"))
+    assert len(parts) > 5 and max(len(c.text) for c in parts) <= ChunkingProfile().max_chars
+    assert all(c.text.startswith("Poste | Détail\n") for c in parts)
+    assert set(words) <= set(" ".join(c.text for c in parts).split())
