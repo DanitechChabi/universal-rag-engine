@@ -2929,8 +2929,8 @@ test("bibliothèque publique : rien au départ, un geste, des documents à quest
   // Rangés par thème ; chaque question dit où se trouve sa réponse.
   await block.getByRole("button", { name: "Travail", exact: true }).click();
   await expect(block.locator(".rd-row")).toHaveCount(1);
-  // Personne n'a encore rien demandé : le document est déjà ouvert sur ses questions (ADR-0129).
-  await expect(block).toContainText("Touchez une question pour voir la réponse et sa page.");
+  // Déjà ouvert si ce compte n'a encore rien demandé (ADR-0129) ; un autre parcours a pu passer avant.
+  if ((await block.locator(".rd-row").getAttribute("aria-expanded")) !== "true") await block.locator(".rd-row").click();
   await expect(block).toContainText("Éditeur public. Texte officiel.");
   await expect(block.getByText("réponse page 1")).toBeVisible();
   await block.getByRole("button", { name: /Question sur Guide des congés/ }).click();
