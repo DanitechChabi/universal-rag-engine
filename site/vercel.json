@@ -55,6 +55,19 @@
       ]
     },
     {
+      "source": "/media/(fiches|film)/(.*)\\.(pdf|mp4)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/android/(.*)\\.apk",
       "headers": [
         {

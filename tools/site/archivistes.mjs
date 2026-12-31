@@ -1,6 +1,6 @@
 // La page des archivistes (ADR-0123) : vocabulaire et partage du travail d'après le RéGGA, le référentiel général de
 // gestion des archives du Bénin (Direction des Archives nationales, 2024), l'ISAD(G) et les principes d'accès de l'ICA.
-import { ico } from "./gabarit.mjs";
+import { fiche, ico } from "./gabarit.mjs";
 import { appel, blocEssai, listeQuestions } from "./metiers.mjs";
 
 const C = {
@@ -172,6 +172,8 @@ ${c.references.map(([u, t, x]) => `    <li><a href="${u}" rel="noopener">${t}</a
   </ul>
   <p class="pg-p">${c.neutre}</p>
 </div></section>
+
+${fiche(langue, "archivistes")}
 
 <!-- avis --><!-- /avis -->
 

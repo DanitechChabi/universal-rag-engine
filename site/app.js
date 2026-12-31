@@ -263,7 +263,7 @@
     var ecran = $("video", salle);
     film.addEventListener("click", function (e) {
       e.preventDefault();
-      if (!ecran.src) ecran.src = film.getAttribute("href");
+      if (!ecran.src) { ecran.poster = ecran.getAttribute("data-affiche"); ecran.src = film.getAttribute("href"); }
       salle.showModal();
       ecran.currentTime = 0;
       var lu = ecran.play();

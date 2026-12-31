@@ -9,7 +9,7 @@
 
   function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
   window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  requestAnimationFrame(onScroll); // à l'image suivante : lire la position tout de suite obligerait à calculer la page deux fois
 
   function setMenu(open) {
     burger.setAttribute("aria-expanded", String(open));

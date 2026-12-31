@@ -43,6 +43,9 @@ Images des liens partagés (WhatsApp, LinkedIn) : `python tools/site/apercus.py`
 Film de présentation (ADR-0125) : `python tools/site/film/filmer.py fr film.mp4`, puis une version de 720 pixels de large dans
 `media/film/`.
 
+Fiches d'une page (ADR-0127) : `python tools/site/fiches.py` après tout changement d'une page de métier, puis
+`node tools/site/pages.mjs`.
+
 ## « Cette page est-elle claire ? » (ADR-0124)
 
 En bas de l'accueil, des pages de métier et de la page Sécurité. Réponses anonymes gardées un an dans le stockage en ligne
