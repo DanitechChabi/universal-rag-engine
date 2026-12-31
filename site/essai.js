@@ -107,7 +107,7 @@
       horsTexte: "Ragoria le dit et n’invente rien. Avec vos fichiers, il ferait de même.",
       horsPage: "Aucune page à montrer : ces documents ne répondent pas à la question.",
       bonjour: "Bonjour. Posez une question sur ces trois documents, ou touchez une des questions proposées.",
-      maison: "Ici, Ragoria ne lit que ces trois documents. Pour vos questions sur Ragoria lui-même, voyez les <a href=\"#offres\">tarifs</a> ou les <a href=\"#faq\">questions fréquentes</a>.",
+      maison: "Ici, Ragoria ne lit que ces trois documents. Votre question porte sur le logiciel : <a href=\"#faq\">voir la réponse</a>.",
       maisonPage: "Touchez un document pour le lire.",
       envoyer: "Envoyer cet exemple", envoye: "Lien copié", message: "Un exemple de Ragoria à essayer, sans inscription :"
     },
@@ -120,7 +120,7 @@
       horsTexte: "Ragoria says so and makes nothing up. It would do the same with your files.",
       horsPage: "No page to show: these documents do not answer the question.",
       bonjour: "Hello. Ask a question about these three documents, or tap one of the suggestions.",
-      maison: "Here, Ragoria only reads these three documents. For questions about Ragoria itself, see the <a href=\"#offres\">pricing</a> or the <a href=\"#faq\">questions</a>.",
+      maison: "Here, Ragoria only reads these three documents. Your question is about the software: <a href=\"#faq\">see the answer</a>.",
       maisonPage: "Tap a document to read it.",
       envoyer: "Share this example", envoye: "Link copied", message: "A Ragoria example to try, no sign-up:"
     }
@@ -209,7 +209,7 @@
     }).join("");
   }
 
-  global.RagoriaEssai = { chercher: chercher, vueCarte: vueCarte, vueMetiers: vueMetiers, vueLien: vueLien, vueReponse: vueReponse, vuePreuve: vuePreuve, vuePage: vuePage, MOTS: MOTS };
+  global.RagoriaEssai = { outils: { normer: normer, racine: racine, decouper: decouper, presque: presque, txt: txt, ico: ico, NEUTRES: NEUTRES }, chercher: chercher, vueCarte: vueCarte, vueMetiers: vueMetiers, vueLien: vueLien, vueReponse: vueReponse, vuePreuve: vuePreuve, vuePage: vuePage, MOTS: MOTS };
   if (typeof document === "undefined") return;
 
   /* ——— Faire vivre la carte ——— */
@@ -268,7 +268,7 @@
     }
     $$(".es-doc").forEach(function (b) { b.classList.remove("trouve", "lit"); });
     if (res.bonjour) { zone.innerHTML = "<p>" + D.bonjour + "</p>"; vide(D.maisonPage); }
-    else if (res.maison) { zone.innerHTML = "<p>" + D.maison.replace(/href="#/g, 'href="' + accueil + "#") + "</p>"; vide(D.maisonPage); }
+    else if (res.maison) { zone.innerHTML = "<p>" + D.maison.replace("#faq", (accueil || (langue === "en" ? "/en/" : "/")) + "?demander=" + encodeURIComponent(q) + "#faq") + "</p>"; vide(D.maisonPage); }
     else { zone.innerHTML = '<div class="es-hors">' + ico("i-vide") + "<p><strong>" + txt(D.horsTitre) + "</strong> " + txt(D.horsTexte) + "</p></div>"; vide(txt(D.horsPage)); }
   }
 

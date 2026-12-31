@@ -157,3 +157,36 @@
 }
 @media (prefers-reduced-motion: reduce) { .es-feuille mark, .es-feuille tr.vu > td { animation: none; } }
 @media print { .es-metiers, .es-idees, .es-aide { display: none; } }
+
+/* « Posez votre question sur Ragoria » (ADR-0128) : le site répond comme le logiciel, avec la phrase surlignée */
+html:not(.js) .fq { display: none; }
+.fq > label { display: block; margin-bottom: 12px; font-size: 19px; font-weight: 640; letter-spacing: -0.02em; }
+.fq-champ { position: relative; }
+.fq-champ input { width: 100%; height: 58px; padding: 0 62px 0 18px; border-radius: 16px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 17px; box-shadow: var(--shadow-sm); }
+.fq-champ input::placeholder { color: var(--muted); }
+.fq-champ input:focus { outline: none; border-color: var(--text-2); box-shadow: 0 0 0 4px rgb(245 184 46 / .24); }
+.fq-champ button { position: absolute; right: 8px; top: 8px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--bg); }
+.fq-champ button .i { stroke-width: 2; }
+.fq-idees, .fq-aussi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 12px; }
+.fq-idees button, .fq-aussi button { min-height: 40px; padding: 8px 15px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 15px; text-align: left; }
+.fq-idees button:hover, .fq-aussi button:hover { border-color: var(--gold-deep); background: var(--teinte); }
+.fq small, .fq-rep small { display: block; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.fq-rep { margin: 22px 0 8px; padding: 22px 24px 20px; border-radius: var(--r-lg); background: var(--teinte); border: 1px solid var(--teinte-bord); animation: fq-vient .35s var(--ease) both; }
+@keyframes fq-vient { from { opacity: 0; transform: translateY(6px); } }
+.fq-r { font-size: 18px; line-height: 1.55; }
+.fq-r + p { margin-top: 8px; color: var(--text-2); }
+.fq-page { display: block; margin-top: 16px; }
+.fq-ici { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 4px; font-size: 15px; font-weight: 600; color: var(--amber); }
+.fq-ici .i { width: 22px; height: 22px; stroke-width: 1.8; }
+.fq-feuille { display: block; padding: 14px 18px 18px; border: 1px solid var(--border); border-radius: 5px; background: #fff; box-shadow: 0 12px 28px -16px rgb(17 17 24 / .3); font-size: 15.5px; line-height: 1.62; transition: transform .2s var(--ease); }
+.fq-page:hover .fq-feuille { transform: translateY(-2px); }
+.fq-feuille small { padding-bottom: 8px; margin-bottom: 11px; border-bottom: 1px solid var(--border); }
+.fq-feuille mark, .fq-vu { color: inherit; background: rgb(245 184 46 / .48); -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 2px; }
+.fq-feuille mark { padding: 1px 2px; }
+.fq-pose .fq-idees, .fq-pose small { display: none; }
+.fq-vu { width: fit-content; }
+.fq-aussi { margin: 16px 0 0; font-size: 15px; color: var(--text-2); }
+.fq-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+.fq-rep + .faq { margin-top: 34px; }
+@media (max-width: 600px) { .fq-rep { padding: 18px 16px; margin-left: -4px; margin-right: -4px; } .fq-r { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .fq-rep { animation: none; } }

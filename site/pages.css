@@ -270,10 +270,16 @@
 }
 
 /* Page introuvable */
-.perdu { display: grid; justify-items: center; align-content: center; min-height: 100dvh; padding: 40px 24px; text-align: center; }
+.perdu { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; min-height: 100dvh; padding: 40px 24px; text-align: center; }
 .perdu .scene { width: 190px; margin: 44px 0 10px 30px; }
 .perdu h1 { font-size: clamp(28px, 5vw, 44px); }
 .perdu .lead { margin-top: 14px; }
+.perdu-q { width: min(460px, 100%); margin-top: 30px; }
+.perdu-q label { display: block; margin-bottom: 10px; font-size: 16px; font-weight: 600; }
+.perdu-q div { display: flex; gap: 8px; }
+.perdu-q input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.perdu-q .btn { height: 48px; }
+.perdu-q input:focus { outline: none; border-color: var(--text-2); box-shadow: 0 0 0 4px rgb(245 184 46 / .24); }
 .perdu ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 30px; }
 .perdu li a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border-strong); font-weight: 540; }
 .perdu li a:hover { border-color: var(--text-2); }

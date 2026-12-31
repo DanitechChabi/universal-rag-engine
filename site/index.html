@@ -28,8 +28,8 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/apercu/accueil-fr.jpg?v=f0a86727">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=41db291d">
-<link rel="stylesheet" href="/essai.css?v=ef5af233">
+<link rel="stylesheet" href="/style.css?v=1266e22a">
+<link rel="stylesheet" href="/essai.css?v=bc50179b">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -615,6 +615,14 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <h2 id="faq-title">Questions <span class="hand" data-mark="scribble">fréquentes</span></h2>
       <p class="sub">Une autre question ? <a class="link" href="#contact">Écrivez-nous</a>.</p>
     </div>
+    <div>
+    <form class="fq" role="search" data-src="/questions-fr.js?v=9cb3fee4">
+      <label for="fq-q">Posez votre question sur Ragoria</label>
+      <div class="fq-champ"><input id="fq-q" type="text" maxlength="160" autocomplete="off" enterkeyhint="search" placeholder="Combien ça coûte ?"><button type="submit" class="es-go" aria-label="Demander"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+      <p class="fq-idees"><button type="button" data-q="Combien ça coûte ?">Combien ça coûte ?</button><button type="button" data-q="Ça marche sur téléphone ?">Ça marche sur téléphone ?</button><button type="button" data-q="Qui a créé Ragoria ?">Qui a créé Ragoria ?</button></p>
+      <small>La réponse vient des pages de ce site. Votre question reste dans votre navigateur.</small>
+    </form>
+    <div class="fq-rep" aria-live="polite" hidden></div>
     <div class="faq">
       <details><summary>Ragoria, c’est quoi en une phrase ?</summary><p>C’est un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse.</p></details>
       <details><summary>Faut-il ranger ses documents avant de commencer ?</summary><p>Non. Ragoria lit vos dossiers tels qu’ils sont, même avec des noms de fichiers peu clairs. Un bon rangement garde son utilité pour autre chose : décider qui a accès à quoi.</p></details>
@@ -624,6 +632,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <details><summary>Un collègue peut-il voir un document confidentiel ?</summary><p>Seulement si ce document lui est ouvert. Avec SharePoint, OneDrive et Google Drive, Ragoria reprend les partages de chaque fichier. Pour un dossier de l’ordinateur ou des pages Notion, c’est votre administrateur qui choisit les personnes.</p></details>
       <details><summary>Faut-il une connexion Internet ?</summary><p>Oui pour installer Ragoria, pour lire un espace en ligne comme Google Drive et pour utiliser l’IA d’Archivexa. Avec l’IA installée sur votre ordinateur et vos dossiers habituels, vous travaillez sans connexion.</p></details>
       <details><summary>Quel ordinateur faut-il ?</summary><p>Un ordinateur sous Windows 10 ou 11, avec 16 Go de mémoire de préférence. Pour une équipe, Ragoria s’installe sur un serveur Linux, lui aussi avec 16 Go ; une carte graphique devient utile quand l’IA tourne chez vous et que plusieurs personnes posent des questions en même temps. Nous pouvons regarder votre cas avant l’installation.</p></details>
+    </div>
     </div>
   </div>
 </section>
@@ -675,7 +684,8 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 <script src="/avis.js?v=fb09d1a2" defer></script>
 <script src="/app.js?v=50c53b9f" defer></script>
 <script src="/essai-fr.js?v=c0cfae25" defer></script>
-<script src="/essai.js?v=95ca3364" defer></script>
+<script src="/essai.js?v=35a35abb" defer></script>
+<script src="/questions.js?v=fcbab4aa" defer></script>
 
 <!-- Film de présentation : chargé seulement quand on le demande -->
 <dialog class="film-d" aria-label="Film de présentation de Ragoria">
