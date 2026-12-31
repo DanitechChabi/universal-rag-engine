@@ -257,6 +257,24 @@
   window.addEventListener("hashchange", ouvrirMode);
   whenIntroDone(ouvrirMode);
 
+  /* Le temps passé à chercher : la personne met ses propres chiffres, la page multiplie */
+  var temps = $(".temps");
+  if (temps) {
+    var pas = $$(".pas", temps), total = $(".temps-t strong", temps);
+    pas.forEach(function (g) {
+      var valeurs = g.getAttribute("data-pas").split(" "), n = $("b", g), b = $$("button", g);
+      function aller(d) {
+        var i = Math.max(0, Math.min(valeurs.length - 1, valeurs.indexOf(n.textContent) + d));
+        n.textContent = valeurs[i];
+        b[0].disabled = !i; b[1].disabled = i === valeurs.length - 1;
+        var min = pas.reduce(function (t, x) { return t * $("b", x).textContent; }, 21), h = Math.round(min / 60);
+        total.textContent = min < 60 ? min + "\u00a0" + temps.getAttribute("data-minutes") : h + "\u00a0" + temps.getAttribute(h < 2 ? "data-heure" : "data-heures");
+      }
+      b[0].addEventListener("click", function () { aller(-1); });
+      b[1].addEventListener("click", function () { aller(1); });
+    });
+  }
+
   /* Film de présentation : le lien ouvre le fichier ; avec un script, il se lit dans la page */
   var film = $("[data-film]"), salle = $(".film-d");
   if (film && salle && salle.showModal) {

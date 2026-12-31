@@ -63,7 +63,7 @@ export function harmoniser(html, page) {
   const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]);
   h = h.replace(/<!-- Pictogrammes[^>]*-->(?:\s*<svg width="0" height="0"[\s\S]*?<\/defs>\s*<\/svg>)?/, () => pictogrammes(h.includes('id="essai"') ? ids.concat(DE_L_ESSAI) : ids));
   h = h.replace(/https:\/\/ragoria\.vercel\.app\/media\/(?:og|apercu\/[a-z-]+)\.jpg(?:\?v=\w+)?/g, () => `${ADRESSE}${apercu(chemin.replace(/\//g, "") || "accueil", langue)}`);
-  h = questions(h, langue);
+  h = donnees(questions(h, langue), langue);
   return versions(h, page);
 }
 
@@ -75,6 +75,15 @@ function questions(html, langue) {
   const donnees = { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: langue, mainEntity: l.map(([, q, r]) => ({ "@type": "Question", name: nu(q), acceptedAnswer: { "@type": "Answer", text: nu(r) } })) };
   const balise = `<script type="application/ld+json" data-faq>${JSON.stringify(donnees).replace(/</g, "\\u003c")}</script>`;
   return /<script type="application\/ld\+json" data-faq>/.test(html) ? html.replace(/<script type="application\/ld\+json" data-faq>[\s\S]*?<\/script>/, () => balise) : html.replace("</head>", () => `${balise}\n</head>`);
+}
+
+/** Le film de l'accueil, annoncé aux moteurs de recherche. */
+function donnees(html, langue) {
+  const film = html.match(/href="(\/media\/film\/[\w-]+\.mp4)" data-film/), ecran = html.match(/data-affiche="([^"]+)"[^>]*aria-label="([^"]+)"/);
+  if (!film || !ecran) return html;
+  const d = { "@context": "https://schema.org", "@type": "VideoObject", name: langue === "en" ? "Ragoria in 32 seconds" : "Ragoria en 32 secondes", description: ecran[2], thumbnailUrl: [ADRESSE + ecran[1]], contentUrl: ADRESSE + film[1], uploadDate: "2026-12-31T00:00:00+01:00", duration: "PT32S", inLanguage: langue };
+  const balise = `<script type="application/ld+json" data-video>${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`;
+  return /<script type="application\/ld\+json" data-video>/.test(html) ? html.replace(/<script type="application\/ld\+json" data-video>[\s\S]*?<\/script>/, () => balise) : html.replace("</head>", () => `${balise}\n</head>`);
 }
 
 /* Pages fabriquées en entier. Les autres (accueil, connecteurs, développeurs…) gardent leur contenu écrit à la main. */

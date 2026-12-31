@@ -46,6 +46,12 @@ Film de présentation (ADR-0125) : `python tools/site/film/filmer.py fr film.mp4
 Fiches d'une page (ADR-0127) : `python tools/site/fiches.py` après tout changement d'une page de métier, puis
 `node tools/site/pages.mjs`.
 
+## « Posez votre question sur Ragoria » (ADR-0128)
+
+`questions-fr.js` et `questions-en.js` : une fiche par question, avec les mots par lesquels on la pose, la réponse, et la phrase du
+site qui la prouve. Pour ajouter une réponse, écrire d'abord la phrase sur une page, puis la fiche. Les questions restées sans
+réponse se lisent dans l'export des avis (`/api/avis`), précédées de « Question : ».
+
 ## « Cette page est-elle claire ? » (ADR-0124)
 
 En bas de l'accueil, des pages de métier et de la page Sécurité. Réponses anonymes gardées un an dans le stockage en ligne

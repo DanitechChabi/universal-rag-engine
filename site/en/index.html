@@ -28,8 +28,8 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/apercu/accueil-en.jpg?v=4656270a">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=41db291d">
-<link rel="stylesheet" href="/essai.css?v=ef5af233">
+<link rel="stylesheet" href="/style.css?v=1cea918c">
+<link rel="stylesheet" href="/essai.css?v=bc50179b">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -45,6 +45,7 @@
 }
 </script>
 <script type="application/ld+json" data-faq>{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[{"@type":"Question","name":"What is Ragoria in one sentence?","acceptedAnswer":{"@type":"Answer","text":"It is software that reads your documents and answers your questions by showing the page where the answer is."}},{"@type":"Question","name":"Do I need to tidy up my documents first?","acceptedAnswer":{"@type":"Answer","text":"No. Ragoria reads your folders as they are, even with unclear file names. Good filing remains useful for something else: deciding who has access to what."}},{"@type":"Question","name":"What if my documents are on paper?","acceptedAnswer":{"@type":"Answer","text":"They have to be digitised first, with a scanner or the camera of the Android app. Ragoria then reads the text of the pages. Handwriting and very faint copies are harder to read, and it reports the pages it could not read."}},{"@type":"Question","name":"Can it be wrong?","acceptedAnswer":{"@type":"Answer","text":"Yes, like any AI. That is why the page is shown next to the answer: for an important decision, read the original passage before you act."}},{"@type":"Question","name":"Do my documents leave my organisation?","acceptedAnswer":{"@type":"Answer","text":"The files stay on your computer or your server. To write an answer, Ragoria sends the question and a few extracts to the AI you chose. If that AI is installed on your premises, nothing leaves. With Archivexa’s online AI, which is on by default, the extracts go through our server, which keeps none of them, then to an AI provider. For sensitive documents, use the AI installed on your premises."}},{"@type":"Question","name":"Can a colleague see a confidential document?","acceptedAnswer":{"@type":"Answer","text":"Only if that document is open to them. With SharePoint, OneDrive and Google Drive, Ragoria follows the sharing settings of each file. For a folder on the computer or Notion pages, your administrator chooses the people."}},{"@type":"Question","name":"Do I need an internet connection?","acceptedAnswer":{"@type":"Answer","text":"Yes to install Ragoria, to read an online space such as Google Drive and to use Archivexa’s AI. With the AI installed on your computer and your usual folders, you work offline."}},{"@type":"Question","name":"What computer do I need?","acceptedAnswer":{"@type":"Answer","text":"A computer running Windows 10 or 11, preferably with 16 GB of memory. For a team, Ragoria is installed on a Linux server, also with 16 GB; a graphics card becomes useful when the AI runs on your premises and several people ask questions at the same time. We can look at your situation before installation."}}]}</script>
+<script type="application/ld+json" data-video>{"@context":"https://schema.org","@type":"VideoObject","name":"Ragoria in 32 seconds","description":"A question comes in. Files are opened one by one with no result. With Ragoria, you ask the question: it reads the documents, answers and opens the highlighted page. When it cannot find it, it says so.","thumbnailUrl":["https://ragoria.vercel.app/media/film/affiche-en.webp"],"contentUrl":"https://ragoria.vercel.app/media/film/ragoria-en.mp4","uploadDate":"2026-12-31T00:00:00+01:00","duration":"PT32S","inLanguage":"en"}</script>
 </head>
 <body>
 <svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -491,6 +492,11 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <h2 id="offres-title">Ragoria <span class="hand" data-mark="circle">pricing</span></h2>
       <p class="sub">You start with a free 7-day trial, with no payment and no card.</p>
     </div>
+    <div class="temps" data-heures="hours a month" data-heure="hour a month" data-minutes="minutes a month">
+      <p>You look for a document <span class="pas" role="group" aria-label="Searches a day" data-pas="1 2 3 4 5 6 8 10 12 15 20 25 30 40"><button type="button" aria-label="Less">−</button><b>5</b><button type="button" aria-label="More">+</button></span> times a day, for <span class="pas" role="group" aria-label="Minutes per search" data-pas="1 2 3 5 8 10 12 15 20 30 45 60"><button type="button" aria-label="Less">−</button><b>8</b><button type="button" aria-label="More">+</button></span> minutes.</p>
+      <p class="temps-t" aria-live="polite">That is <strong>14 hours a month</strong>.</p>
+      <small>Counted over 21 working days. Ragoria is made to reduce that time.</small>
+    </div>
     <div class="plans">
       <article class="plan reveal">
         <header><h3>Free</h3><span class="tag">To discover</span></header>
@@ -615,6 +621,14 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <h2 id="faq-title">Frequent <span class="hand" data-mark="scribble">questions</span></h2>
       <p class="sub">Another question? <a class="link" href="#contact">Write to us</a>.</p>
     </div>
+    <div>
+    <form class="fq" role="search" data-src="/questions-en.js?v=6c69a0a7">
+      <label for="fq-q">Ask your question about Ragoria</label>
+      <div class="fq-champ"><input id="fq-q" type="text" maxlength="160" autocomplete="off" enterkeyhint="search" placeholder="How much does it cost?"><button type="submit" class="es-go" aria-label="Ask"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+      <p class="fq-idees"><button type="button" data-q="How much does it cost?">How much does it cost?</button><button type="button" data-q="Does it work on a phone?">Does it work on a phone?</button><button type="button" data-q="Who made Ragoria?">Who made Ragoria?</button></p>
+      <small>The answer comes from the pages of this site. Your question stays in your browser.</small>
+    </form>
+    <div class="fq-rep" aria-live="polite" hidden></div>
     <div class="faq">
       <details><summary>What is Ragoria in one sentence?</summary><p>It is software that reads your documents and answers your questions by showing the page where the answer is.</p></details>
       <details><summary>Do I need to tidy up my documents first?</summary><p>No. Ragoria reads your folders as they are, even with unclear file names. Good filing remains useful for something else: deciding who has access to what.</p></details>
@@ -624,6 +638,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <details><summary>Can a colleague see a confidential document?</summary><p>Only if that document is open to them. With SharePoint, OneDrive and Google Drive, Ragoria follows the sharing settings of each file. For a folder on the computer or Notion pages, your administrator chooses the people.</p></details>
       <details><summary>Do I need an internet connection?</summary><p>Yes to install Ragoria, to read an online space such as Google Drive and to use Archivexa’s AI. With the AI installed on your computer and your usual folders, you work offline.</p></details>
       <details><summary>What computer do I need?</summary><p>A computer running Windows 10 or 11, preferably with 16 GB of memory. For a team, Ragoria is installed on a Linux server, also with 16 GB; a graphics card becomes useful when the AI runs on your premises and several people ask questions at the same time. We can look at your situation before installation.</p></details>
+    </div>
     </div>
   </div>
 </section>
@@ -673,9 +688,10 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 
 <script src="/menu.js?v=d9418517" defer></script>
 <script src="/avis.js?v=fb09d1a2" defer></script>
-<script src="/app.js?v=50c53b9f" defer></script>
+<script src="/app.js?v=94503d03" defer></script>
 <script src="/essai-en.js?v=673d1179" defer></script>
-<script src="/essai.js?v=95ca3364" defer></script>
+<script src="/essai.js?v=35a35abb" defer></script>
+<script src="/questions.js?v=beda0189" defer></script>
 
 <!-- Film de présentation : chargé seulement quand on le demande -->
 <dialog class="film-d" aria-label="Ragoria introduction film">
