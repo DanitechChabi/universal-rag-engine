@@ -1,0 +1,126 @@
+// Écrit ce que les pages du site ont en commun (ADR-0123) : en-tête, pied, pictogrammes employés, carte de l'essai,
+// versions des fichiers ; et fabrique en entier les pages de métier, la page Sécurité, le plan du site.
+//   node tools/site/pages.mjs            met tout à jour
+//   node tools/site/pages.mjs --verifier dit ce qui n'est plus à jour (site/tests/pages.test.mjs le contrôle aussi)
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+import { archivistes } from "./archivistes.mjs";
+import { METIERS, SITE as ADRESSE, entete, pageEntiere, pictogrammes, pied } from "./gabarit.mjs";
+import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
+import { securite } from "./securite.mjs";
+
+const SITE = join(dirname(fileURLToPath(import.meta.url)), "../../site");
+const lire = (f) => readFileSync(join(SITE, f), "utf8");
+
+export function charger(langue) {
+  const window = {};
+  const contexte = vm.createContext({ window });
+  for (const f of [`essai-${langue}.js`, "essai.js"]) vm.runInContext(lire(f), contexte);
+  return { E: window.RAGORIA_ESSAI, moteur: window.RagoriaEssai };
+}
+
+/** La carte de l'essai telle que le script la montre : lisible sans script, par un moteur de recherche, sans saut. */
+function essai(html, langue) {
+  const metier = html.match(/id="essai" data-metier="([a-z]+)"/)?.[1];
+  if (!metier || !existsSync(join(SITE, `essai-${langue}.js`))) return html;
+  const { E, moteur } = charger(langue);
+  const m = E.metiers.find((x) => x.id === metier);
+  const poser = (h, nom, contenu) => h.replace(new RegExp(`(<!-- essai:${nom} -->)[\\s\\S]*?(<!-- /essai:${nom} -->)`), (_, a, b) => a + contenu + b);
+  return poser(poser(poser(html, "metiers", moteur.vueMetiers(E, metier)), "carte", moteur.vueCarte(m, langue)), "lien", moteur.vueLien(m));
+}
+
+/** « style.css?v=1a2b3c4d » : la version vient du contenu ; un fichier changé est toujours rechargé, un fichier inchangé jamais. */
+const empreintes = new Map();
+function version(fichier) {
+  if (!empreintes.has(fichier)) empreintes.set(fichier, createHash("sha256").update(readFileSync(join(SITE, fichier))).digest("hex").slice(0, 8));
+  return empreintes.get(fichier);
+}
+function versions(html, page) {
+  return html.replace(/((?:href|src)=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
+    const f = chemin.startsWith("/") ? chemin.slice(1) : posix.join(posix.dirname(page), chemin);
+    return existsSync(join(SITE, f)) ? `${a}${chemin}?v=${version(f)}${b}` : tout;
+  });
+}
+
+/** Pictogrammes posés par le script de l'essai, en plus de ceux écrits dans la page. */
+const DE_L_ESSAI = [...lire("essai.js").matchAll(/"(i-[a-z]+)"/g)].map((m) => m[1]);
+
+/** Une page de site/ (« en/connecteurs/index.html ») avec ses parties communes à jour. */
+export function harmoniser(html, page) {
+  const langue = page.startsWith("en/") ? "en" : "fr";
+  const chemin = `/${page.replace(/^en\//, "").replace(/index\.html$/, "")}`;
+  const jumelle = langue === "fr" ? `en/${page}` : page.slice(3);
+  const autre = existe(jumelle) ? `/${jumelle.replace(/index\.html$/, "")}` : langue === "fr" ? "/en/" : "/";
+  let h = html
+    .replace(/<header class="nav"[\s\S]*?<\/header>/, () => entete({ langue, chemin, autre }))
+    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin }));
+  if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
+  h = essai(h, langue);
+  const sansDefs = h.replace(/<symbol\b[\s\S]*?<\/symbol>/g, "");
+  const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]);
+  h = h.replace(/<!-- Pictogrammes[^>]*-->(?:\s*<svg width="0" height="0"[\s\S]*?<\/defs>\s*<\/svg>)?/, () => pictogrammes(h.includes('id="essai"') ? ids.concat(DE_L_ESSAI) : ids));
+  return versions(h, page);
+}
+
+/* Pages fabriquées en entier. Les autres (accueil, connecteurs, développeurs…) gardent leur contenu écrit à la main. */
+const FABRIQUEES = new Map();
+for (const langue of ["fr", "en"]) {
+  const racine = langue === "en" ? "en/" : "";
+  const ajouter = (nom, c) => FABRIQUEES.set(`${racine}${nom}/index.html`, () => pageEntiere({ langue, chemin: `/${nom}/`, apercu: apercu(nom, langue), ...c }));
+  ajouter("archivistes", archivistes(langue));
+  ajouter("securite", securite(langue));
+  for (const nom of Object.keys(PAGES_METIER)) {
+    const { titre, description } = PAGES_METIER[nom][langue];
+    ajouter(nom, { titre, description, essai: true, corps: corpsMetier(langue, nom) });
+  }
+}
+/** Image montrée quand on partage la page (WhatsApp, LinkedIn). À défaut, celle de l'accueil. */
+function apercu(nom, langue) {
+  const f = `media/apercu/${nom}-${langue}.jpg`;
+  return existsSync(join(SITE, f)) ? `/${f}` : "/media/og.jpg";
+}
+
+const surDisque = readdirSync(SITE, { recursive: true }).map((f) => f.split("\\").join("/")).filter((f) => f.endsWith(".html") && !f.includes("node_modules"));
+const existe = (page) => FABRIQUEES.has(page) || surDisque.includes(page);
+export const PAGES = [...new Set([...surDisque, ...FABRIQUEES.keys()])].sort();
+
+/** Tout ce que le site doit contenir : { fichier : contenu }. */
+export function fabriquer() {
+  const sorties = new Map();
+  for (const page of PAGES) {
+    const source = FABRIQUEES.has(page) ? FABRIQUEES.get(page)() : lire(page);
+    sorties.set(page, page === "404.html" ? versions(source, page) : harmoniser(source, page));
+  }
+  const publiques = PAGES.filter((p) => !/^(404\.html|acheter\/)/.test(p));
+  const adresse = (p) => `${ADRESSE}/${p.replace(/index\.html$/, "")}`;
+  sorties.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${publiques.map((p) => {
+    const fr = p.replace(/^en\//, ""), en = `en/${fr}`;
+    const paires = publiques.includes(fr) && publiques.includes(en) ? `<xhtml:link rel="alternate" hreflang="fr" href="${adresse(fr)}"/><xhtml:link rel="alternate" hreflang="en" href="${adresse(en)}"/>` : "";
+    return `  <url><loc>${adresse(p)}</loc>${paires}</url>`;
+  }).join("\n")}
+</urlset>
+`);
+  sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);
+  return sorties;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const verifier = process.argv.includes("--verifier");
+  let retard = 0;
+  for (const [f, contenu] of fabriquer()) {
+    const chemin = join(SITE, f);
+    if (existsSync(chemin) && readFileSync(chemin, "utf8") === contenu) continue;
+    retard++;
+    console.log(verifier ? "à mettre à jour :" : "écrit :", f);
+    if (!verifier) { mkdirSync(dirname(chemin), { recursive: true }); writeFileSync(chemin, contenu); }
+  }
+  if (verifier && retard) process.exit(1);
+  if (!retard) console.log(`${PAGES.length} pages à jour.`);
+}
+
+export { METIERS };
