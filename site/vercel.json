@@ -46,7 +46,7 @@
       ]
     },
     {
-      "source": "/(.*)\\.(svg|webp|jpg|png)",
+      "source": "/(.*)\\.(svg|webp|jpg|png|mp4)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -55,7 +55,7 @@
       ]
     },
     {
-      "source": "/media/(fiches|film)/(.*)\\.(pdf|mp4)",
+      "source": "/media/fiches/(.*)\\.pdf",
       "headers": [
         {
           "key": "Cache-Control",

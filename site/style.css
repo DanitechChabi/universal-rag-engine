@@ -346,6 +346,16 @@ html.js .reveal.in { opacity: 1; transform: none; }
 .secu p { margin-top: 8px; font-size: 14.8px; line-height: 1.62; color: var(--chalk-2); }
 
 /* Offres */
+/* Le temps passé à chercher */
+.temps { max-width: 940px; margin: -14px auto 52px; text-align: center; font-size: clamp(19px, 2vw, 23px); line-height: 2.55; letter-spacing: -0.015em; text-wrap: balance; }
+.pas { display: inline-flex; align-items: center; gap: 2px; margin: 0 3px; padding: 3px; border-radius: 999px; background: var(--teinte); border: 1px solid var(--teinte-bord); vertical-align: middle; line-height: 1; letter-spacing: 0; }
+.pas b { min-width: 1.5em; font-weight: 680; font-variant-numeric: tabular-nums; }
+.pas button { width: 38px; height: 38px; border-radius: 50%; font-size: 21px; line-height: 1; color: var(--amber); background: var(--surface); box-shadow: var(--shadow-sm); }
+.pas button:disabled { opacity: .35; }
+html:not(.js) .pas button { display: none; }
+.temps-t { margin-top: 4px; line-height: 1.5; }
+.temps-t strong { font-weight: 680; }
+.temps small { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.5; letter-spacing: 0; color: var(--muted); }
 .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
 .plan { display: flex; flex-direction: column; padding: 30px 28px 28px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
 .plan header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

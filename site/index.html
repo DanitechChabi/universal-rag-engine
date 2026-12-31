@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/apercu/accueil-fr.jpg?v=f0a86727">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1266e22a">
+<link rel="stylesheet" href="/style.css?v=c055535d">
 <link rel="stylesheet" href="/essai.css?v=bc50179b">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
@@ -45,6 +45,7 @@
 }
 </script>
 <script type="application/ld+json" data-faq>{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"fr","mainEntity":[{"@type":"Question","name":"Ragoria, c’est quoi en une phrase ?","acceptedAnswer":{"@type":"Answer","text":"C’est un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse."}},{"@type":"Question","name":"Faut-il ranger ses documents avant de commencer ?","acceptedAnswer":{"@type":"Answer","text":"Non. Ragoria lit vos dossiers tels qu’ils sont, même avec des noms de fichiers peu clairs. Un bon rangement garde son utilité pour autre chose : décider qui a accès à quoi."}},{"@type":"Question","name":"Et si mes documents sont en papier ?","acceptedAnswer":{"@type":"Answer","text":"Il faut d’abord les numériser, avec un scanner ou l’appareil photo de l’application Android. Ragoria lit ensuite le texte des pages. L’écriture à la main et les copies très pâles se lisent moins bien, et il vous signale les pages qu’il n’a pas pu lire."}},{"@type":"Question","name":"Peut-il se tromper ?","acceptedAnswer":{"@type":"Answer","text":"Oui, comme toute IA. C’est la raison d’être de la page affichée à côté de la réponse : pour une décision importante, relisez le passage d’origine avant d’agir."}},{"@type":"Question","name":"Mes documents quittent-ils mon organisation ?","acceptedAnswer":{"@type":"Answer","text":"Les fichiers restent sur votre ordinateur ou votre serveur. Pour rédiger une réponse, Ragoria transmet la question et quelques extraits à l’IA choisie. Si cette IA est installée chez vous, rien ne sort. Avec l’IA en ligne d’Archivexa, active au départ, les extraits passent par notre serveur, qui n’en garde rien, puis par un fournisseur d’IA. Pour des documents sensibles, prenez l’IA installée chez vous."}},{"@type":"Question","name":"Un collègue peut-il voir un document confidentiel ?","acceptedAnswer":{"@type":"Answer","text":"Seulement si ce document lui est ouvert. Avec SharePoint, OneDrive et Google Drive, Ragoria reprend les partages de chaque fichier. Pour un dossier de l’ordinateur ou des pages Notion, c’est votre administrateur qui choisit les personnes."}},{"@type":"Question","name":"Faut-il une connexion Internet ?","acceptedAnswer":{"@type":"Answer","text":"Oui pour installer Ragoria, pour lire un espace en ligne comme Google Drive et pour utiliser l’IA d’Archivexa. Avec l’IA installée sur votre ordinateur et vos dossiers habituels, vous travaillez sans connexion."}},{"@type":"Question","name":"Quel ordinateur faut-il ?","acceptedAnswer":{"@type":"Answer","text":"Un ordinateur sous Windows 10 ou 11, avec 16 Go de mémoire de préférence. Pour une équipe, Ragoria s’installe sur un serveur Linux, lui aussi avec 16 Go ; une carte graphique devient utile quand l’IA tourne chez vous et que plusieurs personnes posent des questions en même temps. Nous pouvons regarder votre cas avant l’installation."}}]}</script>
+<script type="application/ld+json" data-video>{"@context":"https://schema.org","@type":"VideoObject","name":"Ragoria en 32 secondes","description":"Une question arrive. Les dossiers s’ouvrent un par un sans résultat. Avec Ragoria, on pose la question : il lit les documents, répond et ouvre la page surlignée. S’il ne trouve pas, il le dit.","thumbnailUrl":["https://ragoria.vercel.app/media/film/affiche-fr.webp"],"contentUrl":"https://ragoria.vercel.app/media/film/ragoria-fr.mp4","uploadDate":"2026-12-31T00:00:00+01:00","duration":"PT32S","inLanguage":"fr"}</script>
 </head>
 <body>
 <svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -491,6 +492,11 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <h2 id="offres-title">Les <span class="hand" data-mark="circle">tarifs</span></h2>
       <p class="sub">Vous commencez par 7 jours d’essai gratuit, sans payer ni donner de carte.</p>
     </div>
+    <div class="temps" data-heures="heures par mois" data-heure="heure par mois" data-minutes="minutes par mois">
+      <p>Vous cherchez un document <span class="pas" role="group" aria-label="Recherches par jour" data-pas="1 2 3 4 5 6 8 10 12 15 20 25 30 40"><button type="button" aria-label="Moins">−</button><b>5</b><button type="button" aria-label="Plus">+</button></span> fois par jour, pendant <span class="pas" role="group" aria-label="Minutes par recherche" data-pas="1 2 3 5 8 10 12 15 20 30 45 60"><button type="button" aria-label="Moins">−</button><b>8</b><button type="button" aria-label="Plus">+</button></span> minutes.</p>
+      <p class="temps-t" aria-live="polite">Vous y passez <strong>14 heures par mois</strong>.</p>
+      <small>Compté sur 21 jours de travail. Ragoria est fait pour réduire ce temps.</small>
+    </div>
     <div class="plans">
       <article class="plan reveal">
         <header><h3>Gratuit</h3><span class="tag">Pour découvrir</span></header>
@@ -682,7 +688,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 
 <script src="/menu.js?v=d9418517" defer></script>
 <script src="/avis.js?v=fb09d1a2" defer></script>
-<script src="/app.js?v=50c53b9f" defer></script>
+<script src="/app.js?v=94503d03" defer></script>
 <script src="/essai-fr.js?v=c0cfae25" defer></script>
 <script src="/essai.js?v=35a35abb" defer></script>
 <script src="/questions.js?v=fcbab4aa" defer></script>
