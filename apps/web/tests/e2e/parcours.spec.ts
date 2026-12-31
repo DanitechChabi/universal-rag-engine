@@ -213,6 +213,29 @@ test("assistant : réessayer la dernière réponse, puis modifier la dernière q
   await expect(page.locator(".msg-user")).toContainText("durée du bail");
 });
 
+test("assistant : réessayer puis modifier aussitôt ne laisse qu'une question ; un refus rend la réponse", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  // Le serveur refuse : la réponse revient, avec un message.
+  await page.route("**/rewind", (r) => r.fulfill({ status: 500, contentType: "application/json", body: "{}" }), { times: 1 });
+  await page.locator(".msg-answer").last().getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".messages-inner > .alert-error")).toBeVisible();
+  await expect(page.locator(".msg-answer")).toContainText("450 000 FCFA");
+  // Réseau lent : le second geste arrive pendant le retrait.
+  await page.route("**/rewind", async (r) => {
+    await new Promise((ok) => setTimeout(ok, 800));
+    await r.continue();
+  });
+  await page.locator(".msg-answer").last().getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".msg-answer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Modifier la question" }).click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-answer")).toHaveCount(1);
+});
+
 test("assistant : modifier une question antérieure retire les échanges suivants, après confirmation", async ({ page }) => {
   await login(page, "alice");
   await page.getByRole("button", { name: "Nouvelle conversation" }).click();

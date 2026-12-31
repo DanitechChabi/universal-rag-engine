@@ -51,6 +51,9 @@ Windows (Rust), Android et navigateur de bout en bout : vérifiés seulement par
 - Le nouveau site (PR n° 15 à 17) est repris ici, avec la mention de propriété sur ses fichiers.
 - Premier écran de l'application (ADR-0129) : tant que la personne n'a rien demandé, un document est déjà ouvert sur ses questions, et
   la phrase d'accueil dit quoi faire. Essais : 226 réussis pour l'interface, trois parcours de bout en bout rejoués ici.
+- « Réessayer » puis « Modifier » en deux gestes rapprochés laissait deux questions dans la conversation enregistrée. C'était aussi la
+  cause d'un essai qui échouait une fois sur plusieurs dans l'intégration continue. Un seul retrait à la fois désormais, l'ancienne
+  réponse part au clic, et elle revient si le serveur refuse.
 - Un essai du site refuse désormais une marque de fusion oubliée : elle avait échappé aux autres pendant la reprise.
 
 ## Suite
