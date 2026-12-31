@@ -8,7 +8,8 @@ import { PROFILS } from "../api/_prospects.js";
 for (const page of ["index.html", "en/index.html"]) {
   test(`profils de ${page}`, () => {
     const html = readFileSync(new URL(`../${page}`, import.meta.url), "utf8");
-    const choix = [...html.matchAll(/name="profil" value="([^"]+)"/g)].map((m) => m[1]);
+    const liste = html.match(/<select name="profil"[\s\S]*?<\/select>/)[0];
+    const choix = [...liste.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(choix, PROFILS);
     assert.ok(choix.includes("Archiviste ou documentaliste"));
   });

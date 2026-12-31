@@ -1,5 +1,5 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-/* Ragoria : formulaire en trois étapes, enregistrement privé, puis selon le bouton :
+/* Ragoria : formulaire en deux étapes, enregistrement privé, puis selon le bouton :
    téléchargement de l'installateur, ou compte de démonstration en ligne (ADR-0037). */
 (function () {
   "use strict";
@@ -10,7 +10,11 @@
   var dots = [].slice.call(modal.querySelectorAll(".dlm-steps li"));
   var back = modal.querySelector(".dlm-back"), next = modal.querySelector(".dlm-next");
   var errorBox = modal.querySelector(".dlm-error"), done = modal.querySelector(".dlm-done:not(.dlm-done-demo)");
-  var doneDemo = modal.querySelector(".dlm-done-demo"), pending = modal.querySelector(".dlm-done-pending");
+  var doneDemo = modal.querySelector(".dlm-done-demo"), pending = modal.querySelector(".dlm-done-pending"), pc = modal.querySelector(".dlm-done-pc");
+  var entete = modal.querySelector(".dlm-steps"), sous = modal.querySelector(".dlm-sous");
+  // Un installateur Windows ne sert à rien sur un téléphone : on propose d'envoyer le lien vers l'ordinateur.
+  var ANDROID = /android/i.test(navigator.userAgent);
+  var IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var step = 0, openedAt = 0, lastFocus = null, busy = false, mode = "telechargement";
   var KEY = "ragoria.prospect";
   var ferme = false; // installateur Windows momentanément hors ligne : dit avant de remplir le formulaire
@@ -19,16 +23,19 @@
   var MODES = {
     telechargement: {
       eyebrow: "Ragoria pour Windows", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement",
+      sous: "Le téléchargement démarre à la fin de ces deux étapes.",
       accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
     android: {
       eyebrow: "Ragoria pour Android", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement", plateforme: "android",
+      sous: "Le téléchargement démarre à la fin de ces deux étapes.",
       accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
     demo: {
       eyebrow: "Démonstration en ligne", title: "Essayer Ragoria", last: "Créer mon accès", endpoint: "/api/demande-demo",
+      sous: "Gratuit pendant 7 jours. Vos accès s’affichent à la fin de ces deux étapes.",
       accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour ouvrir un compte de démonstration.",
     },
@@ -44,6 +51,8 @@
     MODES.demo.eyebrow = "Online demo"; MODES.demo.title = "Try Ragoria"; MODES.demo.last = "Create my access";
     MODES.demo.accord = "I agree that Archivexa, the publisher of Ragoria, may keep this information to open my demo account and contact me about my trial.";
     MODES.demo.manque = "Tick the box to agree before opening a demo account.";
+    MODES.telechargement.sous = MODES.android.sous = "The download starts after these two steps.";
+    MODES.demo.sous = "Free for 7 days. Your login details appear after these two steps.";
   }
 
   if (window.RAGORIA_CONTACT) modal.querySelector(".dlm-contact").textContent = L(" en écrivant à ", " by writing to ") + window.RAGORIA_CONTACT;
@@ -68,6 +77,17 @@
     if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 260);
   }
 
+  // Ce que le navigateur sait déjà : le métier choisi dans l'essai (essai.js) et le pays du fuseau horaire. Rien n'est
+  // envoyé à ce moment ; la personne voit les deux réponses et peut les changer.
+  function proposer() {
+    var metier = form.elements.profil, pays = form.elements.pays, fuseau = "";
+    if (metier && !metier.value && window.RAGORIA_PROFIL) metier.value = window.RAGORIA_PROFIL;
+    try { fuseau = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (err) { /* navigateur ancien */ }
+    if (pays && !pays.value && fuseau) [].slice.call(pays.options).forEach(function (o) {
+      if ((o.getAttribute("data-fuseau") || "").split(" ").indexOf(fuseau) >= 0) pays.value = o.value;
+    });
+  }
+
   function open(e, m) {
     if (e) e.preventDefault();
     mode = m || "telechargement";
@@ -75,6 +95,7 @@
     modal.querySelector(".dlm-eyebrow").textContent = cfg.eyebrow;
     modal.querySelector("#dlm-title").textContent = cfg.title;
     modal.querySelector(".dlm-accord").textContent = cfg.accord;
+    if (sous) sous.textContent = cfg.sous;
     lastFocus = document.activeElement;
     var known = store(true);
     modal.hidden = false;
@@ -82,6 +103,10 @@
     requestAnimationFrame(function () { modal.classList.add("open"); });
     openedAt = Date.now();
     done.hidden = true; doneDemo.hidden = true; pending.hidden = true;
+    entete.hidden = false; if (sous) sous.hidden = false;
+    if (pc) pc.hidden = true;
+    proposer();
+    if (pc && mode === "telechargement" && (ANDROID || IOS)) { versOrdinateur(); return; }
     var clos = ferme && mode === "telechargement";
     next.disabled = clos;
     if (clos) {
@@ -93,6 +118,23 @@
     if ((mode === "telechargement" || mode === "android") && known && known.id) { quick(known); return; }
     form.hidden = false;
     show(0);
+  }
+
+  function versOrdinateur() {
+    form.hidden = true; pc.hidden = false; entete.hidden = true;
+    if (sous) sous.hidden = true;
+    modal.querySelector("#dlm-title").textContent = L("À ouvrir sur un ordinateur", "To open on a computer");
+    envoyer.focus({ preventScroll: true });
+  }
+  if (pc) {
+    var ADRESSE = "https://ragoria.vercel.app/" + (EN ? "en/" : "") + "#telecharger-maintenant";
+    var envoyer = pc.querySelector(".dlm-envoyer"), libelleEnvoi = envoyer.textContent;
+    envoyer.addEventListener("click", function () {
+      function copie() { copier(ADRESSE).then(function (ok) { envoyer.textContent = ok ? L("Lien copié", "Link copied") : ADRESSE; setTimeout(function () { envoyer.textContent = libelleEnvoi; }, 2600); }); }
+      if (navigator.share) navigator.share({ title: L("Ragoria pour Windows", "Ragoria for Windows"), text: L("À ouvrir sur mon ordinateur :", "To open on my computer:"), url: ADRESSE }).catch(function (err) { if (err && err.name !== "AbortError") copie(); });
+      else copie();
+    });
+    pc.querySelector(".dlm-vers-demo").addEventListener("click", function (e) { pc.hidden = true; var avant = lastFocus; open(e, "demo"); lastFocus = avant; });
   }
 
   function close() {
@@ -123,9 +165,9 @@
       var f = fields[k];
       if (!f.checkValidity()) {
         var labels = EN ? { nom: "Enter your name.", email: "Enter a valid email address.", organisation: "Enter your organisation.",
-          profil: "Choose your profile.", pays: "Choose your country.", consentement: MODES[mode].manque } :
+          profil: "Choose your profession.", pays: "Choose your country.", consentement: MODES[mode].manque } :
           { nom: "Indiquez votre nom.", email: "Indiquez une adresse e-mail valide.", organisation: "Indiquez votre organisation.",
-          profil: "Choisissez votre profil.", pays: "Choisissez votre pays.", consentement: MODES[mode].manque };
+          profil: "Choisissez votre métier.", pays: "Choisissez votre pays.", consentement: MODES[mode].manque };
         fail(labels[f.name] || L("Vérifiez ce champ.", "Check this field."), f.name);
         return false;
       }
@@ -259,9 +301,11 @@
       if (w && w.version && w.taille) meta.textContent = L("Préversion ", "Preview ") + w.version + " · " + Math.round(w.taille / 1e6) + L(" Mo", " MB");
     }).catch(function () { /* le texte de la page suffit */ });
   }
-  // Sur un téléphone Android, l'application Android passe devant l'installateur Windows.
-  if (/android/i.test(navigator.userAgent)) {
-    var win = document.querySelector(".hero-ctas [data-download]"), and = document.querySelector(".hero-ctas [data-download-android]");
+  // Sur un téléphone Android, l'application Android passe devant l'installateur Windows. Sur un iPhone, seule la démo
+  // en ligne s'ouvre : les deux téléchargements laissent la place.
+  var win = document.querySelector(".hero-ctas [data-download]"), and = document.querySelector(".hero-ctas [data-download-android]");
+  if (IOS && win && and) win.hidden = and.hidden = true;
+  if (ANDROID) {
     if (win && and) { and.lastChild.textContent = L("Télécharger pour Android", "Download for Android"); win.parentNode.insertBefore(and, win); win.hidden = true; }
     var cards = document.querySelector(".dl-cards"), card = document.querySelector(".dl-cards [data-download-android]");
     if (cards && card) cards.insertBefore(card.closest(".dl-card"), cards.firstElementChild);
@@ -271,7 +315,7 @@
   modal.addEventListener("keydown", function (e) {
     if (e.key === "Escape") close();
     if (e.key !== "Tab") return;
-    var f = [].slice.call(modal.querySelectorAll("button, input, select, textarea, a[href]")).filter(function (x) { return !x.disabled && x.offsetParent !== null && x.tabIndex >= 0; });
+    var f = [].slice.call(modal.querySelectorAll("button, input, select, textarea, a[href]")).filter(function (x) { return !x.disabled && x.offsetParent !== null && x.tabIndex >= 0 && !x.closest("[inert]"); });
     if (!f.length) return;
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }

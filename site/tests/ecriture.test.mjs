@@ -47,7 +47,7 @@ test("apostrophes : une seule forme sur tout le site", () => {
 
 test("textes affichés par les scripts : mêmes règles de ponctuation", () => {
   const fautes = [];
-  for (const f of ["app.js", "download.js", "acheter/acheter.js"])
+  for (const f of ["app.js", "menu.js", "avis.js", "essai.js", "essai-fr.js", "essai-en.js", "download.js", "acheter/acheter.js"])
     for (const ligne of readFileSync(join(SITE, f), "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)))
       for (const [, texte] of ligne.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (/\p{L}'\p{L}|—|\p{L} ?!(\s|$)/u.test(texte)) fautes.push(`${f} : ${texte}`);
   assert.deepEqual(fautes, []);
@@ -80,8 +80,8 @@ test("descriptions : une par page, écrites à la main", () => {
 });
 
 test("aucune phrase longue recopiée sur plus de deux pages", () => {
-  // Seul l'appel à la démonstration, en bas des pages de connecteurs, est commun par choix.
-  const commune = /La démo en ligne contient|The online demo contains/;
+  // Communs par choix : l'appel à la démonstration, l'avertissement sous la carte d'essai, la question posée en bas de page.
+  const commune = /La démo en ligne contient|The online demo contains|^Exemple avec des documents fictifs|^An example with fictional documents|^Quel mot ou quel passage|^Which word or passage|^Anonyme : |^Anonymous: /;
   const vues = new Map();
   for (const p of pages)
     for (const t of new Set(p.principal.flatMap((l) => l.split(/(?<=[.?])\s+/))))

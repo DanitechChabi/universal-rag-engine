@@ -1,28 +1,69 @@
 # Site vitrine de Ragoria
 
-Page de présentation statique (`index.html`, `style.css`, `app.js`, sans bibliothèque ni service externe), distincte de
-l'application : à héberger sur le domaine public de Ragoria (n'importe quel hébergement de fichiers
-statiques : Netlify, GitHub Pages, un serveur web).
+Pages statiques en français (racine) et en anglais (`en/`), sans bibliothèque ni service externe, distinctes de l'application.
+Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
 
-- **Contact** : renseigner l'adresse des demandes de démonstration dans `index.html`
-  (`window.RAGORIA_CONTACT = "..."`).
-- **Charte** : thème clair « Encre et or », mêmes jetons que l'application (ADR-0073).
-- **Contenu** : `fonts/` (Inter, licence OFL jointe), logos SVG, `media/og.jpg` (1200×630, réseaux
-  sociaux). Les maquettes de l'application sont en HTML dans `index.html` (aucune capture) ; les
-  exemples de la démonstration et leurs pages de documents fictifs sont dans `app.js`.
-- **Interactions** : démonstration (4 exemples, renvois survolables, panneau de source), modes
-  d'analyse en onglets, apparition douce des blocs, menu suivant la section active, menu mobile ;
-  animations coupées si le visiteur réduit les animations.
+- **Contact** : l'adresse des demandes est dans `index.html` et `en/index.html` (`window.RAGORIA_CONTACT = "..."`).
+- **Charte** : thème clair « Encre et or », mêmes jetons que l'application (ADR-0073, ADR-0099).
+- **Contenu** : `fonts/` (Inter, licence OFL jointe), logos SVG, `media/og.jpg` (1200×630, réseaux sociaux),
+  `media/app-*.webp` (vraies captures de l'application, corpus de test).
 - `media/posts/` sert les médias des publications programmées : ne pas déplacer.
 - Vidéos libres de droits, fournies par le porteur du projet (`docs/LICENCES.md` §5).
-- Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
+
+## Parties communes et pages fabriquées (ADR-0123)
+
+```bash
+node tools/site/pages.mjs              # écrit tout ce qui a changé
+node tools/site/pages.mjs --verifier   # dit seulement ce qui n'est plus à jour
+```
+
+À lancer après chaque changement de style, de script, d'exemple ou de texte commun ; `site/tests/pages.test.mjs` échoue sinon.
+
+| Fichier | Ce qu'il contient |
+|---|---|
+| `tools/site/gabarit.mjs` | en-tête et menus, pied de page, tête du document, dans les deux langues |
+| `tools/site/metiers.mjs` | textes des pages mairies, notaires et avocats, banques, ressources humaines, ONG |
+| `tools/site/archivistes.mjs`, `tools/site/securite.mjs` | textes de ces deux pages |
+| `tools/site/pictogrammes.html` | tous les pictogrammes ; chaque page ne reçoit que les siens |
+
+L'accueil, les connecteurs, les pages des développeurs, la confidentialité et l'achat gardent leur contenu écrit à la main entre
+`<main>` et `</main>`. Les versions `?v=` viennent du contenu des fichiers : rien à changer à la main.
+
+## Essai sans inscription
+
+`essai-fr.js` et `essai-en.js` donnent, par métier, trois documents fictifs et les questions auxquelles ils répondent ; `essai.js`
+retrouve la réponse à partir des mots du visiteur. Rien n'est envoyé. Pour ajouter une question : une entrée dans `faits`, avec la
+page et les passages à surligner, puis `node --test site/tests/essai.test.mjs` et `node tools/site/pages.mjs`.
+
+Lien à envoyer à une personne : `https://ragoria.vercel.app/?metier=notaire` (`archives`, `mairie`, `notaire`, `banque`, `rh`,
+`ong`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
+
+Images des liens partagés (WhatsApp, LinkedIn) : `python tools/site/apercus.py`, puis `node tools/site/pages.mjs`.
+
+Film de présentation (ADR-0125) : `python tools/site/film/filmer.py fr film.mp4`, puis une version de 720 pixels de large dans
+`media/film/`.
+
+Fiches d'une page (ADR-0127) : `python tools/site/fiches.py` après tout changement d'une page de métier, puis
+`node tools/site/pages.mjs`.
+
+## « Posez votre question sur Ragoria » (ADR-0128)
+
+`questions-fr.js` et `questions-en.js` : une fiche par question, avec les mots par lesquels on la pose, la réponse, et la phrase du
+site qui la prouve. Pour ajouter une réponse, écrire d'abord la phrase sur une page, puis la fiche. Les questions restées sans
+réponse se lisent dans l'export des avis (`/api/avis`), précédées de « Question : ».
+
+## « Cette page est-elle claire ? » (ADR-0124)
+
+En bas de l'accueil, des pages de métier et de la page Sécurité. Réponses anonymes gardées un an dans le stockage en ligne
+(`avis/fiches/`). Pour les lire : `/api/avis` (tableur, identifiant `admin`, mot de passe `PROSPECTS_PASSWORD`) ou Supabase.
 
 Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:8765/.
 
 ## Formulaire avant téléchargement
 
-Le bouton « Télécharger » ouvre un formulaire en trois étapes (nom, e-mail, organisation, profil,
-pays, usage, accord). Les réponses sont gardées dans le stockage en ligne d'Archivexa (`services/stockage`, ADR-0102), puis
+Le bouton « Télécharger » ouvre un formulaire en deux étapes (nom, e-mail, organisation ; métier,
+pays, usage, accord). Le métier choisi dans l'essai et le pays du fuseau horaire sont proposés d'avance. Sur un téléphone, le
+bouton Windows propose d'envoyer le lien vers l'ordinateur. Les réponses sont gardées dans le stockage en ligne d'Archivexa (`services/stockage`, ADR-0102), puis
 l'adresse de l'installateur est remise. L'installateur est la dernière version du dépôt public
 `ragoria-telechargements` : GitHub ne limite pas ces téléchargements. `GET /api/telechargement` donne les versions proposées ;
 la page affiche la version et la taille réelles. Rien de publié ou GitHub en panne : la page dit que le téléchargement est

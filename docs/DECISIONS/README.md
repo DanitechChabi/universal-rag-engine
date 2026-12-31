@@ -126,5 +126,11 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0120](ADR-0120-lecture-des-sources-sans-perte.md) | Sources : coupures reprises, tâches longues protégées, mémoire de parcours Notion et Slack, serveurs hostiles bornés, droits retirés appliqués aussitôt | proposée |
 | [ADR-0121](ADR-0121-lecture-fidele-des-documents.md) | Lecture fidèle des documents bureautiques (CSV français, suivi des modifications, champs, zones de texte, notes) ; LibreOffice, TIFF et EML ; relus une seule fois | proposée |
 | [ADR-0122](ADR-0122-robustesse-de-l-usage.md) | Session partagée entre onglets, annuaire obligatoire partout, gardien de l'application Windows, fournisseur d'IA muet abandonné | proposée |
+| [ADR-0123](ADR-0123-le-site-se-comprend-en-essayant.md) | Le site se comprend en essayant : un essai par métier sans inscription, des mots simples, la technique sur sa page, des parties communes écrites par un script | acceptée |
+| [ADR-0124](ADR-0124-cette-page-est-elle-claire.md) | « Cette page est-elle claire ? » : réponse anonyme et phrase qui dit quoi corriger ; une image par métier quand on partage un lien | acceptée |
+| [ADR-0125](ADR-0125-un-film-dessine-par-le-code.md) | Un film de 32 secondes, sans son, dessiné par le code avec l'exemple de l'essai ; chargé seulement si on le demande | acceptée |
+| [ADR-0126](ADR-0126-le-site-n-execute-que-ses-scripts.md) | Le site n'exécute que ses propres scripts (empreintes calculées par l'outil) ; styles et scripts gardés un an par le navigateur | acceptée |
+| [ADR-0127](ADR-0127-une-fiche-d-une-page-a-transmettre.md) | Une fiche A4 par métier, à imprimer ou à envoyer, fabriquée à partir des pages ; un code à scanner mène à l'essai | acceptée |
+| [ADR-0128](ADR-0128-le-site-repond-aux-questions-sur-lui-meme.md) | Le site répond aux questions sur Ragoria et ouvre la phrase qui le dit ; réponses écrites d'avance, contrôlées par un test ; ce qui manque peut être envoyé | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

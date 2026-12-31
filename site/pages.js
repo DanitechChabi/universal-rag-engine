@@ -1,39 +1,42 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-/* Pages Connecteurs et Développeurs : menu du téléphone et dessins à la volée. */
+/* Pages intérieures : les dessins se tracent et les blocs apparaissent quand ils arrivent à l'écran ; la fiche d'une page
+   s'envoie en fichier (ADR-0127). L'en-tête est dans menu.js. */
 (function () {
   "use strict";
-  var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  $$("[data-fiche]").forEach(function (b) {
+    var pdf = function (contenu) { return new File([contenu], b.getAttribute("data-fiche").split("/").pop(), { type: "application/pdf" }); };
+    if (!navigator.canShare || !window.File || !navigator.canShare({ files: [pdf("")] })) return;
+    b.hidden = false;
+    var pret = null;
+    b.addEventListener("click", function () {
+      (pret ? Promise.resolve(pret) : fetch(b.getAttribute("data-fiche")).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(pdf)).then(function (f) {
+        pret = f;
+        return navigator.share({ files: [f] });
+      }).catch(function (e) {
+        if (e.name === "AbortError") return; // la personne a refermé le partage
+        // Réseau lent : le navigateur redemande un geste une fois le fichier reçu. Sinon, le PDF s'ouvre.
+        if (pret && e.name === "NotAllowedError") b.textContent = b.getAttribute("data-pret");
+        else location.href = b.getAttribute("data-fiche");
+      });
+    });
+  });
+
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  var nav = $("#nav");
-  function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
-  var burger = $(".burger"), menu = $("#menu-mobile");
-  function setMenu(open) {
-    burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", document.documentElement.lang === "en" ? (open ? "Close menu" : "Open menu") : (open ? "Fermer le menu" : "Ouvrir le menu"));
-    menu.hidden = !open;
-  }
-  burger.addEventListener("click", function () { setMenu(menu.hidden); });
-  $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); burger.focus(); } });
-  window.addEventListener("resize", function () { if (window.innerWidth > 1060 && !menu.hidden) setMenu(false); });
-
-  // Les dessins se tracent quand ils arrivent à l'écran.
-  var doodles = $$(".doodle, .pg-steps");
+  var dessins = $$(".doodle, .pg-steps, .scene"), blocs = $$(".reveal");
+  $$(".scene").forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
   if (reduce || !("IntersectionObserver" in window)) {
-    doodles.forEach(function (el) { el.classList.add("drawn"); });
+    dessins.forEach(function (el) { el.classList.add("drawn", "on"); });
+    blocs.forEach(function (el) { el.classList.add("in"); });
     return;
   }
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (!e.isIntersecting) return;
-      e.target.classList.add("drawn");
+      e.target.classList.add("drawn", "on", "in");
       io.unobserve(e.target);
     });
-  }, { rootMargin: "0px 0px -12% 0px" });
-  doodles.forEach(function (el) { io.observe(el); });
+  }, { rootMargin: "0px 0px -10% 0px", threshold: 0.08 });
+  dessins.concat(blocs).forEach(function (el) { io.observe(el); });
 })();
