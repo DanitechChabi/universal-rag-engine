@@ -8,7 +8,7 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { archivistes } from "./archivistes.mjs";
-import { METIERS, SITE as ADRESSE, entete, pageEntiere, pictogrammes, pied } from "./gabarit.mjs";
+import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied } from "./gabarit.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { securite } from "./securite.mjs";
 
@@ -58,11 +58,23 @@ export function harmoniser(html, page) {
     .replace(/<header class="nav"[\s\S]*?<\/header>/, () => entete({ langue, chemin, autre }))
     .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin }));
   if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
-  h = essai(h, langue);
+  h = essai(h, langue).replace(/<!-- avis -->[\s\S]*?<!-- \/avis -->/, () => `<!-- avis -->${avis(langue)}<!-- /avis -->`);
   const sansDefs = h.replace(/<symbol\b[\s\S]*?<\/symbol>/g, "");
   const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]);
   h = h.replace(/<!-- Pictogrammes[^>]*-->(?:\s*<svg width="0" height="0"[\s\S]*?<\/defs>\s*<\/svg>)?/, () => pictogrammes(h.includes('id="essai"') ? ids.concat(DE_L_ESSAI) : ids));
+  h = h.replace(/https:\/\/ragoria\.vercel\.app\/media\/(?:og|apercu\/[a-z-]+)\.jpg(?:\?v=\w+)?/g, () => `${ADRESSE}${apercu(chemin.replace(/\//g, "") || "accueil", langue)}`);
+  h = questions(h, langue);
   return versions(h, page);
+}
+
+/** Les questions fréquentes de l'accueil, redites aux moteurs de recherche et aux assistants dans le format qu'ils lisent. */
+function questions(html, langue) {
+  const l = [...html.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)];
+  if (!html.includes('id="faq"') || !l.length) return html;
+  const nu = (s) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  const donnees = { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: langue, mainEntity: l.map(([, q, r]) => ({ "@type": "Question", name: nu(q), acceptedAnswer: { "@type": "Answer", text: nu(r) } })) };
+  const balise = `<script type="application/ld+json" data-faq>${JSON.stringify(donnees).replace(/</g, "\\u003c")}</script>`;
+  return /<script type="application\/ld\+json" data-faq>/.test(html) ? html.replace(/<script type="application\/ld\+json" data-faq>[\s\S]*?<\/script>/, () => balise) : html.replace("</head>", () => `${balise}\n</head>`);
 }
 
 /* Pages fabriquées en entier. Les autres (accueil, connecteurs, développeurs…) gardent leur contenu écrit à la main. */
@@ -77,10 +89,11 @@ for (const langue of ["fr", "en"]) {
     ajouter(nom, { titre, description, essai: true, corps: corpsMetier(langue, nom) });
   }
 }
-/** Image montrée quand on partage la page (WhatsApp, LinkedIn). À défaut, celle de l'accueil. */
+/** Image montrée quand on partage la page (WhatsApp, LinkedIn). À défaut, celle de l'accueil. La version force une image
+    changée à être relue par ces services. */
 function apercu(nom, langue) {
-  const f = `media/apercu/${nom}-${langue}.jpg`;
-  return existsSync(join(SITE, f)) ? `/${f}` : "/media/og.jpg";
+  const f = [nom, "accueil"].map((n) => `media/apercu/${n}-${langue}.jpg`).find((x) => existsSync(join(SITE, x)));
+  return `/${f}?v=${version(f)}`;
 }
 
 const surDisque = readdirSync(SITE, { recursive: true }).map((f) => f.split("\\").join("/")).filter((f) => f.endsWith(".html") && !f.includes("node_modules"));

@@ -410,6 +410,20 @@ html.js .reveal.in { opacity: 1; transform: none; }
 .foot-base { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 13px; }
 .foot-base a:hover { color: var(--text); }
 
+/* « Cette page est-elle claire ? » (ADR-0124) : inutile sans script, donc absent */
+.avis { padding: 36px 0; border-top: 1px solid var(--border); }
+html:not(.js) .avis { display: none; }
+.avis-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; }
+.avis-q { font-size: 17px; font-weight: 600; letter-spacing: -0.012em; }
+.avis-choix { display: flex; gap: 8px; }
+.avis form { width: min(560px, 100%); display: grid; gap: 10px; text-align: left; }
+.avis label { font-size: 15.5px; font-weight: 560; }
+.avis textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; line-height: 1.5; resize: vertical; }
+.avis textarea:focus { outline: none; border-color: var(--text-2); box-shadow: 0 0 0 4px rgb(245 184 46 / .2); }
+.avis form > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.avis small { font-size: 13.5px; color: var(--muted); }
+.avis-fin { width: 100%; text-align: center; font-size: 16px; color: var(--text-2); }
+
 /* ——— Formulaire (fenêtre) ——— */
 body.dlm-lock { overflow: hidden; }
 .dl-modal { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 20px; }

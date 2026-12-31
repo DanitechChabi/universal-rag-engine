@@ -18,17 +18,17 @@
 <meta property="og:url" content="https://ragoria.vercel.app/">
 <meta property="og:title" content="Ragoria · Retrouvez une information dans vos documents, page à l’appui">
 <meta property="og:description" content="Écrivez votre question : Ragoria lit vos documents, vous répond et ouvre la page où c’est écrit. Essayez tout de suite sur un exemple de votre métier, sans inscription.">
-<meta property="og:image" content="https://ragoria.vercel.app/media/og.jpg?v=33">
+<meta property="og:image" content="https://ragoria.vercel.app/media/apercu/accueil-fr.jpg?v=f0a86727">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Ragoria : une question, une réponse citée avec son document et sa page.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ragoria · Retrouvez une information dans vos documents, page à l’appui">
 <meta name="twitter:description" content="Écrivez votre question : Ragoria lit vos documents, vous répond et ouvre la page où c’est écrit. Essayez tout de suite sur un exemple de votre métier, sans inscription.">
-<meta name="twitter:image" content="https://ragoria.vercel.app/media/og.jpg?v=33">
+<meta name="twitter:image" content="https://ragoria.vercel.app/media/apercu/accueil-fr.jpg?v=f0a86727">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=83142efc">
+<link rel="stylesheet" href="/style.css?v=3a2a0107">
 <link rel="stylesheet" href="/essai.css?v=ef5af233">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
@@ -44,6 +44,7 @@
   "publisher": { "@type": "Organization", "name": "Archivexa" }
 }
 </script>
+<script type="application/ld+json" data-faq>{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"fr","mainEntity":[{"@type":"Question","name":"Ragoria, c’est quoi en une phrase ?","acceptedAnswer":{"@type":"Answer","text":"C’est un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse."}},{"@type":"Question","name":"Faut-il ranger ses documents avant de commencer ?","acceptedAnswer":{"@type":"Answer","text":"Non. Ragoria lit vos dossiers tels qu’ils sont, même avec des noms de fichiers peu clairs. Un bon rangement garde son utilité pour autre chose : décider qui a accès à quoi."}},{"@type":"Question","name":"Et si mes documents sont en papier ?","acceptedAnswer":{"@type":"Answer","text":"Il faut d’abord les numériser, avec un scanner ou l’appareil photo de l’application Android. Ragoria lit ensuite le texte des pages. L’écriture à la main et les copies très pâles se lisent moins bien, et il vous signale les pages qu’il n’a pas pu lire."}},{"@type":"Question","name":"Peut-il se tromper ?","acceptedAnswer":{"@type":"Answer","text":"Oui, comme toute IA. C’est la raison d’être de la page affichée à côté de la réponse : pour une décision importante, relisez le passage d’origine avant d’agir."}},{"@type":"Question","name":"Mes documents quittent-ils mon organisation ?","acceptedAnswer":{"@type":"Answer","text":"Les fichiers restent sur votre ordinateur ou votre serveur. Pour rédiger une réponse, Ragoria transmet la question et quelques extraits à l’IA choisie. Si cette IA est installée chez vous, rien ne sort. Avec l’IA en ligne d’Archivexa, active au départ, les extraits passent par notre serveur, qui n’en garde rien, puis par un fournisseur d’IA. Pour des documents sensibles, prenez l’IA installée chez vous."}},{"@type":"Question","name":"Un collègue peut-il voir un document confidentiel ?","acceptedAnswer":{"@type":"Answer","text":"Seulement si ce document lui est ouvert. Avec SharePoint, OneDrive et Google Drive, Ragoria reprend les partages de chaque fichier. Pour un dossier de l’ordinateur ou des pages Notion, c’est votre administrateur qui choisit les personnes."}},{"@type":"Question","name":"Faut-il une connexion Internet ?","acceptedAnswer":{"@type":"Answer","text":"Oui pour installer Ragoria, pour lire un espace en ligne comme Google Drive et pour utiliser l’IA d’Archivexa. Avec l’IA installée sur votre ordinateur et vos dossiers habituels, vous travaillez sans connexion."}},{"@type":"Question","name":"Quel ordinateur faut-il ?","acceptedAnswer":{"@type":"Answer","text":"Un ordinateur sous Windows 10 ou 11, avec 16 Go de mémoire de préférence. Pour une équipe, Ragoria s’installe sur un serveur Linux, lui aussi avec 16 Go ; une carte graphique devient utile quand l’IA tourne chez vous et que plusieurs personnes posent des questions en même temps. Nous pouvons regarder votre cas avant l’installation."}}]}</script>
 </head>
 <body>
 <svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -623,6 +624,13 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   </div>
 </section>
 
+<!-- avis --><section class="avis" aria-labelledby="avis-t" data-merci="Merci." data-suite="Merci. Nous allons revoir ce passage." data-panne="L’envoi n’a pas marché. Vous pouvez écrire à read.archicorp@gmail.com."><div class="wrap avis-in">
+  <p class="avis-q" id="avis-t">Cette page est-elle claire ?</p>
+  <div class="avis-choix"><button type="button" class="btn btn-line" data-clair="oui">Oui</button><button type="button" class="btn btn-line" data-clair="non">Pas tout à fait</button></div>
+  <form hidden><label for="avis-texte">Quel mot ou quel passage vous a arrêté ?</label><textarea id="avis-texte" rows="2" maxlength="500"></textarea><input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><div><button class="btn btn-ink">Envoyer</button><small>Anonyme : seules votre réponse et la page sont gardées.</small></div></form>
+  <p class="avis-fin" role="status" hidden></p>
+</div></section><!-- /avis -->
+
 <!-- Appel final -->
 <section class="cta" id="contact" aria-labelledby="cta-title">
   <div class="wrap"><div class="cta-inner has-photo reveal">
@@ -660,6 +668,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 </footer>
 
 <script src="/menu.js?v=2604cf62" defer></script>
+<script src="/avis.js?v=fb09d1a2" defer></script>
 <script src="/app.js?v=3eeed1fa" defer></script>
 <script src="/essai-fr.js?v=c0cfae25" defer></script>
 <script src="/essai.js?v=95ca3364" defer></script>

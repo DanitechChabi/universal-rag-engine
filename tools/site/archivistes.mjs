@@ -173,6 +173,8 @@ ${c.references.map(([u, t, x]) => `    <li><a href="${u}" rel="noopener">${t}</a
   <p class="pg-p">${c.neutre}</p>
 </div></section>
 
+<!-- avis --><!-- /avis -->
+
 ${appel(langue, "archives")}`,
   };
 };

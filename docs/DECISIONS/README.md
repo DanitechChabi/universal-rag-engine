@@ -122,5 +122,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0116](ADR-0116-tableaux-des-pdf.md) | Tableaux des PDF : chaque nombre reste dans sa colonne, avec le seul modèle de mise en page de Docling (ONNX), sans Docling ni PyTorch ; la case qui prouve est surlignée | acceptée |
 | [ADR-0117](ADR-0117-donnees-personnelles-masquees.md) | Données personnelles remplacées par des repères avant l'IA en ligne, remises dans la réponse ; rien n'est conservé ; actif par défaut, réglable | acceptée |
 | [ADR-0123](ADR-0123-le-site-se-comprend-en-essayant.md) | Le site se comprend en essayant : un essai par métier sans inscription, des mots simples, la technique sur sa page, des parties communes écrites par un script | acceptée |
+| [ADR-0124](ADR-0124-cette-page-est-elle-claire.md) | « Cette page est-elle claire ? » : réponse anonyme et phrase qui dit quoi corriger ; une image par métier quand on partage un lien | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

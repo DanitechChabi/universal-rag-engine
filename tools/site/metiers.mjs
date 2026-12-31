@@ -416,5 +416,7 @@ ${c.secret[1].map((x) => `    <p>${x}</p>`).join("\n")}
   </div>
 </div></section>
 
+<!-- avis --><!-- /avis -->
+
 ${appel(langue, p.essai)}`;
 }

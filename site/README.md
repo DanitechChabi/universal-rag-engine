@@ -38,6 +38,13 @@ page et les passages à surligner, puis `node --test site/tests/essai.test.mjs` 
 Lien à envoyer à une personne : `https://ragoria.vercel.app/?metier=notaire` (`archives`, `mairie`, `notaire`, `banque`, `rh`,
 `ong`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
 
+Images des liens partagés (WhatsApp, LinkedIn) : `python tools/site/apercus.py`, puis `node tools/site/pages.mjs`.
+
+## « Cette page est-elle claire ? » (ADR-0124)
+
+En bas de l'accueil, des pages de métier et de la page Sécurité. Réponses anonymes gardées un an dans le stockage en ligne
+(`avis/fiches/`). Pour les lire : `/api/avis` (tableur, identifiant `admin`, mot de passe `PROSPECTS_PASSWORD`) ou Supabase.
+
 Aperçu local : `python3 -m http.server -d site 8765`, puis http://127.0.0.1:8765/.
 
 ## Formulaire avant téléchargement

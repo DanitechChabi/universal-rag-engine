@@ -172,6 +172,19 @@ export function pied({ langue, chemin }) {
 </footer>`;
 }
 
+/** « Cette page est-elle claire ? » (ADR-0124), au bas des pages qui expliquent le produit. */
+export function avis(langue) {
+  const T = langue === "en"
+    ? { q: "Is this page clear?", oui: "Yes", non: "Not quite", texte: "Which word or passage stopped you?", envoyer: "Send", note: "Anonymous: only your answer and the page are kept.", merci: "Thank you.", suite: "Thank you. We will rework that passage.", panne: "It could not be sent. You can write to read.archicorp@gmail.com." }
+    : { q: "Cette page est-elle claire ?", oui: "Oui", non: "Pas tout à fait", texte: "Quel mot ou quel passage vous a arrêté ?", envoyer: "Envoyer", note: "Anonyme : seules votre réponse et la page sont gardées.", merci: "Merci.", suite: "Merci. Nous allons revoir ce passage.", panne: "L’envoi n’a pas marché. Vous pouvez écrire à read.archicorp@gmail.com." };
+  return `<section class="avis" aria-labelledby="avis-t" data-merci="${T.merci}" data-suite="${T.suite}" data-panne="${T.panne}"><div class="wrap avis-in">
+  <p class="avis-q" id="avis-t">${T.q}</p>
+  <div class="avis-choix"><button type="button" class="btn btn-line" data-clair="oui">${T.oui}</button><button type="button" class="btn btn-line" data-clair="non">${T.non}</button></div>
+  <form hidden><label for="avis-texte">${T.texte}</label><textarea id="avis-texte" rows="2" maxlength="500"></textarea><input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><div><button class="btn btn-ink">${T.envoyer}</button><small>${T.note}</small></div></form>
+  <p class="avis-fin" role="status" hidden></p>
+</div></section>`;
+}
+
 const PICTOS = Object.fromEntries(
   [...readFileSync(new URL("./pictogrammes.html", import.meta.url), "utf8").matchAll(/<symbol id="([^"]+)"[^\n]*<\/symbol>/g)].map((m) => [m[1], m[0]]),
 );
@@ -234,7 +247,7 @@ ${corps.trim()}
 </main>
 <footer class="foot"></footer>
 <script src="/menu.js" defer></script>
-<script src="/pages.js" defer></script>${essai ? `\n<script src="/essai-${langue}.js" defer></script>\n<script src="/essai.js" defer></script>` : ""}
+<script src="/pages.js" defer></script>\n<script src="/avis.js" defer></script>${essai ? `\n<script src="/essai-${langue}.js" defer></script>\n<script src="/essai.js" defer></script>` : ""}
 </body>
 </html>
 `;
