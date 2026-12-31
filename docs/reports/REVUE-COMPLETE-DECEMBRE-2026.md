@@ -46,6 +46,13 @@ Windows (Rust), Android et navigateur de bout en bout : vérifiés seulement par
   détail des pages web, écran de numérisation Android, fichiers d'infrastructure. Leurs essais passent ; ils n'ont pas été relus
   ligne à ligne.
 
+## Ajouts du 31 décembre
+
+- Le nouveau site (PR n° 15 à 17) est repris ici, avec la mention de propriété sur ses fichiers.
+- Premier écran de l'application (ADR-0129) : tant que la personne n'a rien demandé, un document est déjà ouvert sur ses questions, et
+  la phrase d'accueil dit quoi faire. Essais : 226 réussis pour l'interface, trois parcours de bout en bout rejoués ici.
+- Un essai du site refuse désormais une marque de fusion oubliée : elle avait échappé aux autres pendant la reprise.
+
 ## Suite
 
 1. Essai de chaque connecteur avec un vrai compte.
