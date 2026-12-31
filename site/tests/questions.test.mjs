@@ -60,6 +60,9 @@ test("des questions comme on les tape", () => {
     ["difference avec chatgtp", "Quelle différence avec ChatGPT ?"], ["on utilise m files", "Est-ce compatible avec M-Files ?"], ["je suis avocat", "Est-ce utile à un notaire ou un avocat ?"],
     ["je travaille dans une mairie", "Est-ce utile à une mairie ou une administration ?"], ["numero whatsapp", "Comment vous contacter ?"], ["vous etes ou", "Qui a créé Ragoria ?"],
     ["combien de documents maximum", "Quelles sont les limites du forfait gratuit ?"], ["il faut combien de Go", "Quel ordinateur faut-il ?"], ["ma connexion est lente", "Ça marche sans Internet ?"],
+    ["est ce que l ia peut inventer", "Invente-t-il des réponses ?"], ["comment on l'utilise", "Est-ce difficile à utiliser ?"], ["je ne suis pas informaticien", "Est-ce difficile à utiliser ?"],
+    ["mes documents sont dans des cartons", "Et si mes documents sont en papier ?"], ["est-ce que vous vendez mes données", "Que faites-vous de mes données personnelles ?"], ["quelle taille fait l'application", "Comment installer Ragoria ?"],
+    ["tarif étudiant", "Combien ça coûte ?"], ["hôpital", "Est-ce utile à mon métier ?"], ["reconnaissance vocale", "Ça marche sur téléphone ?"], ["je veux parler à quelqu'un", "Comment vous contacter ?"],
     ["on est 12 dans le bureau", "Peut-on l’installer pour toute une équipe ?"], ["combien de temps ca prend pour installer", "Comment installer Ragoria ?"],
   ];
   for (const [q, r] of attendu) assert.equal(reponse(q), r, q);
@@ -69,6 +72,6 @@ test("des questions comme on les tape", () => {
 
 test("quand le site n’en parle pas, il ne répond pas à côté", () => {
   const { reponse } = charger("fr"), en = charger("en").reponse;
-  for (const q of ["Quel temps fait-il à Cotonou ?", "Qui est le président du Bénin ?", "recette de la sauce gombo", "peut il traduire en fon", "annuler mon abonnement", "remboursement", "???", ""]) assert.equal(reponse(q), null, q);
+  for (const q of ["Quel temps fait-il à Cotonou ?", "Qui est le président du Bénin ?", "recette de la sauce gombo", "peut il traduire en fon", "annuler mon abonnement", "remboursement", "ça existe depuis quand", "est-ce que je peux arrêter", "???", ""]) assert.equal(reponse(q), null, q);
   for (const q of ["weather in paris", "who is the president", "refund", "cancel my subscription", "???"]) assert.equal(en(q), null, q);
 });

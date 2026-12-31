@@ -13,7 +13,7 @@ pour la trouver. Ragoria fait justement le contraire avec les documents : on dem
 
 1. **Un champ « Posez votre question sur Ragoria »** en tête des questions fréquentes. La réponse arrive avec la phrase du site qui le
    dit ; un geste ouvre la page à cette phrase, surlignée par le navigateur (fragment de texte), ou sur place si elle est sur l'accueil.
-2. **Des réponses écrites d'avance** (`site/questions-fr.js`, `questions-en.js`), 44 fiches par langue, retrouvées dans la page par les
+2. **Des réponses écrites d'avance** (`site/questions-fr.js`, `questions-en.js`), 48 fiches par langue, retrouvées dans la page par les
    mots de la question, fautes de frappe comprises. Aucun appel à une IA : rien ne part, rien n'est inventé, cela marche hors ligne.
 3. **Chaque réponse est tenue par le site** : `site/tests/questions.test.mjs` échoue si la phrase citée n'est plus sur la page.
 4. **Quand le site n'en parle pas, il le dit**, et propose d'envoyer la question (même service que l'avis, anonyme) ou d'écrire. Les

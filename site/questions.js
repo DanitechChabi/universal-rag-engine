@@ -9,26 +9,30 @@
     var langue = Q.langue;
     function mots(t) {
       // « M-Files » est un seul nom ; « on utilise » ne parle pas des utilisateurs ; une lettre seule (« c’est ») ne dit rien.
-      return O.decouper(String(t).replace(/\bm[\s-]?files\b/gi, "mfiles").replace(/\butilis(?:e|er|ons|ez|ent)\b/gi, " "), langue).filter(function (m) { return m.length > 1; });
+      return O.decouper(String(t).replace(/\bm[\s-]?files\b/gi, "mfiles").replace(/\bmots? de passe\b/gi, "motdepasse").replace(/\b(?:on|nous|vous|j[’'])\s*utilis\w+/gi, " "), langue).filter(function (m) { return m.length > 1 && m !== "ca"; });
     }
     if (!Q.poids) {
       // Un mot qui mène à peu de fiches compte plus qu'un mot qu'on trouve partout.
       Q.poids = Object.create(null);
+      Q.ecrits = Object.create(null); // les mots entiers, pour reconnaître une faute de frappe
       Q.fiches.forEach(function (f) {
         f.mots = Object.create(null);
-        mots(f.q).forEach(function (m) { f.mots[O.racine(m, langue)] = 0.45; });
-        mots(f.k).forEach(function (m) { f.mots[O.racine(m, langue)] = 1; });
+        mots(f.q).forEach(function (m) { f.mots[O.racine(m, langue)] = 0.45; Q.ecrits[m] = 1; });
+        mots(f.k).forEach(function (m) { f.mots[O.racine(m, langue)] = 1; Q.ecrits[m] = 1; });
         Object.keys(f.mots).forEach(function (r) { Q.poids[r] = (Q.poids[r] || 0) + 1; });
       });
       Object.keys(Q.poids).forEach(function (r) { Q.poids[r] = Math.log(1 + Q.fiches.length / Q.poids[r]); });
-      Q.neutres = O.NEUTRES[langue].concat("temps prend minutes heures vieux vieille ancien anciens lente lent marcher time take takes minutes hours old slow".split(" ")).map(function (m) { return O.racine(m, langue); });
+      Q.neutres = O.NEUTRES[langue].concat("temps prend minutes heures vieux vieille ancien anciens lente lent marcher beaucoup existe place time take takes minutes hours old slow lot".split(" ")).map(function (m) { return O.racine(m, langue); });
       Q.hors = mots(Q.absents).map(function (m) { return O.racine(m, langue); });
     }
     var inconnus = 0, racines = {}, demande = mots(question);
     if (demande.some(function (m) { return Q.hors.indexOf(O.racine(m, langue)) >= 0; })) return [];
     demande.forEach(function (m) {
       var r = O.racine(m, langue);
-      if (!Q.poids[r] && m.length >= 5) r = Object.keys(Q.poids).filter(function (x) { return O.presque(m, x) || O.presque(r, x); })[0] || r; // faute de frappe
+      if (!Q.poids[r] && m.length >= 5) { // faute de frappe ; la première lettre est presque toujours la bonne
+        var proche = Object.keys(Q.ecrits).filter(function (x) { return x[0] === m[0] && O.presque(m, x); })[0];
+        if (proche) r = O.racine(proche, langue);
+      }
       if (Q.poids[r]) racines[r] = 1;
       else if (m.length >= 4 && Q.neutres.indexOf(r) < 0) inconnus++;
     });
