@@ -1,38 +1,22 @@
-/* Pages Connecteurs et Développeurs : menu du téléphone et dessins à la volée. */
+/* Pages intérieures : les dessins se tracent et les blocs apparaissent quand ils arrivent à l'écran.
+   L'en-tête est dans menu.js. */
 (function () {
   "use strict";
-  var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  var nav = $("#nav");
-  function onScroll() { nav.classList.toggle("scrolled", window.scrollY > 8); }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
-  var burger = $(".burger"), menu = $("#menu-mobile");
-  function setMenu(open) {
-    burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", document.documentElement.lang === "en" ? (open ? "Close menu" : "Open menu") : (open ? "Fermer le menu" : "Ouvrir le menu"));
-    menu.hidden = !open;
-  }
-  burger.addEventListener("click", function () { setMenu(menu.hidden); });
-  $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { setMenu(false); burger.focus(); } });
-  window.addEventListener("resize", function () { if (window.innerWidth > 1060 && !menu.hidden) setMenu(false); });
-
-  // Les dessins se tracent quand ils arrivent à l'écran.
-  var doodles = $$(".doodle, .pg-steps");
+  var dessins = $$(".doodle, .pg-steps, .scene"), blocs = $$(".reveal");
+  $$(".scene").forEach(function (sc) { $$(".s", sc).forEach(function (p, i) { p.style.transitionDelay = (i * 0.07).toFixed(2) + "s"; }); });
   if (reduce || !("IntersectionObserver" in window)) {
-    doodles.forEach(function (el) { el.classList.add("drawn"); });
+    dessins.forEach(function (el) { el.classList.add("drawn", "on"); });
+    blocs.forEach(function (el) { el.classList.add("in"); });
     return;
   }
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (!e.isIntersecting) return;
-      e.target.classList.add("drawn");
+      e.target.classList.add("drawn", "on", "in");
       io.unobserve(e.target);
     });
-  }, { rootMargin: "0px 0px -12% 0px" });
-  doodles.forEach(function (el) { io.observe(el); });
+  }, { rootMargin: "0px 0px -10% 0px", threshold: 0.08 });
+  dessins.concat(blocs).forEach(function (el) { io.observe(el); });
 })();
