@@ -20,16 +20,28 @@ SITE = RACINE / "site"
 FR = {
     "accueil": ("archives", "Qui a obtenu le marché du dispensaire ?", "Sèdjro Bâtiment, pour 18 450 000 FCFA"),
     "archivistes": ("archives", "Où est rangé le dossier du dispensaire ?", "Boîte 5, magasin 2, travée 5"),
-    "administrations": ("mairie", "Quelles pièces pour un acte de naissance ?", "Une pièce d’identité et le numéro de l’acte"),
+    "administrations": (
+        "mairie",
+        "Quelles pièces pour un acte de naissance ?",
+        "Une pièce d’identité et le numéro de l’acte",
+    ),
     "notaires-avocats": ("notaire", "Quel est le loyer en 2027 ?", "495 000 FCFA par mois"),
-    "banques-microfinance": ("banque", "Quelle garantie couvre le prêt 2041 ?", "La machine d’impression, donnée en gage"),
+    "banques-microfinance": (
+        "banque",
+        "Quelle garantie couvre le prêt 2041 ?",
+        "La machine d’impression, donnée en gage",
+    ),
     "ressources-humaines": ("rh", "Combien de jours de congé après deux ans ?", "25 jours ouvrables"),
     "ong-projets": ("ong", "Combien de forages restent à terminer ?", "Quatre forages sur douze"),
 }
 EN = {
     "accueil": ("archives", "Who won the health centre contract?", "Sèdjro Bâtiment, for 18,450,000 FCFA"),
     "archivistes": ("archives", "Where is the health centre file kept?", "Box 5, room 2, bay 5"),
-    "administrations": ("mairie", "What is needed for a birth certificate?", "An identity document and the certificate number"),
+    "administrations": (
+        "mairie",
+        "What is needed for a birth certificate?",
+        "An identity document and the certificate number",
+    ),
     "notaires-avocats": ("notaire", "What is the rent in 2027?", "495,000 FCFA a month"),
     "banques-microfinance": ("banque", "What collateral covers loan 2041?", "The printing machine, pledged"),
     "ressources-humaines": ("rh", "How many days of leave after two years?", "25 working days"),
@@ -86,7 +98,11 @@ def feuille(metier: dict, question: str, mot_page: str) -> str:
     doc = metier["docs"][cle]
     blocs = doc["p"][str(page)]
     # La page commence au titre qui précède le passage : il se voit même sur la petite image d'un message.
-    vu = next(i for i, b in enumerate(blocs) if (b[0] == "p" and b[1] in vus) or (b[0] == "t" and any(ligne[0] in vus for ligne in b[2])))
+    vu = next(
+        i
+        for i, b in enumerate(blocs)
+        if (b[0] == "p" and b[1] in vus) or (b[0] == "t" and any(ligne[0] in vus for ligne in b[2]))
+    )
     debut = max((i for i in range(vu + 1) if blocs[i][0] in "ht"), default=0)
     corps = ""
     for bloc in blocs[debut:]:
@@ -97,7 +113,10 @@ def feuille(metier: dict, question: str, mot_page: str) -> str:
             corps += f"<p>{f'<mark>{texte}</mark>' if bloc[1] in vus else texte}</p>"
         else:
             lignes = "".join(
-                f'<tr{" class=vu" if ligne[0] in vus else ""}>' + "".join(f"<td>{html.escape(c)}</td>" for c in ligne[1:]) + "</tr>" for ligne in bloc[2]
+                f"<tr{' class=vu' if ligne[0] in vus else ''}>"
+                + "".join(f"<td>{html.escape(c)}</td>" for c in ligne[1:])
+                + "</tr>"
+                for ligne in bloc[2]
             )
             corps += "<table><tr>" + "".join(f"<th>{html.escape(c)}</th>" for c in bloc[1]) + f"</tr>{lignes}</table>"
     return f'<div class="f"><header><span>{html.escape(doc["t"])}</span><span>{mot_page.capitalize()} {page}</span></header>{corps}</div>'
@@ -126,7 +145,9 @@ def main() -> None:
 {feuille(metiers[metier], question, mot)}
 <svg class="ici" viewBox="0 0 74 40"><path d="M4 28C22 10 44 8 66 20M52 8l15 12-17 9"/></svg>"""
                 fichier = sortie / f"{page}-{langue}.html"
-                fichier.write_text(f"<!doctype html><meta charset=utf-8><style>{STYLE % SITE}</style><body>{corps}", encoding="utf-8")
+                fichier.write_text(
+                    f"<!doctype html><meta charset=utf-8><style>{STYLE % SITE}</style><body>{corps}", encoding="utf-8"
+                )
                 ecran.goto(f"file://{fichier}")
                 ecran.evaluate("document.fonts.ready")
                 ecran.screenshot(path=str(fichier.with_suffix(".jpg")), type="jpeg", quality=84)

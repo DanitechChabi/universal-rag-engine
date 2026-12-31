@@ -28,31 +28,53 @@ SORTIE = SITE / "media" / "fiches"
 MOTS = {
     "fr": {
         "resume": "Vous posez la question avec vos mots. Ragoria la cherche dans vos fichiers, vous répond, puis ouvre le document à la bonne page.",
-        "docs": "Vos documents", "question": "Votre question", "preuve": "La page qui le montre", "page": "page",
-        "change": "Ce qui change", "main": "Vous gardez la main",
+        "docs": "Vos documents",
+        "question": "Votre question",
+        "preuve": "La page qui le montre",
+        "page": "page",
+        "change": "Ce qui change",
+        "main": "Vous gardez la main",
         "garde": [
             ("Chaque réponse montre sa page", "Vous vérifiez d’un coup d’œil, puis vous décidez."),
             ("Il dit quand il ne sait pas", "Vos documents n’en parlent pas ? Il l’écrit."),
             ("Chacun ne voit que ses documents", "Un contrat fermé à un collègue reste fermé dans ses réponses."),
-            ("Vos fichiers restent chez vous", "L’IA en ligne reçoit la question et quelques extraits. L’IA installée sur place ne laisse rien sortir."),
+            (
+                "Vos fichiers restent chez vous",
+                "L’IA en ligne reçoit la question et quelques extraits. L’IA installée sur place ne laisse rien sortir.",
+            ),
         ],
-        "essayer": "Essayez en une minute, sans inscription", "ecrire": "Une question ?",
+        "essayer": "Essayez en une minute, sans inscription",
+        "ecrire": "Une question ?",
         "pied": "Exemple fictif : personnes, lieux et montants sont inventés. Ragoria est un logiciel d’Archivexa. Fiche de décembre 2026.",
-        "accueil": ("Pour les équipes qui cherchent dans leurs documents", ["administrations", "notaires-avocats", "banques-microfinance"]),
+        "accueil": (
+            "Pour les équipes qui cherchent dans leurs documents",
+            ["administrations", "notaires-avocats", "banques-microfinance"],
+        ),
     },
     "en": {
         "resume": "You ask the question in your own words. Ragoria looks for it in your files, answers, then opens the document at the right page.",
-        "docs": "Your documents", "question": "Your question", "preuve": "The page that shows it", "page": "page",
-        "change": "What changes", "main": "You stay in control",
+        "docs": "Your documents",
+        "question": "Your question",
+        "preuve": "The page that shows it",
+        "page": "page",
+        "change": "What changes",
+        "main": "You stay in control",
         "garde": [
             ("Every answer shows its page", "You check at a glance, then you decide."),
             ("It tells you when it does not know", "Your documents do not mention it? It says so."),
             ("People see only their own documents", "A contract closed to a colleague stays closed in their answers."),
-            ("Your files stay with you", "The online AI is sent the question and a few extracts. With the AI on site, nothing leaves."),
+            (
+                "Your files stay with you",
+                "The online AI is sent the question and a few extracts. With the AI on site, nothing leaves.",
+            ),
         ],
-        "essayer": "Try it in a minute, without signing up", "ecrire": "A question?",
+        "essayer": "Try it in a minute, without signing up",
+        "ecrire": "A question?",
         "pied": "Fictional example. Ragoria is made by Archivexa. Its screens are in French for now. December 2026.",
-        "accueil": ("For teams who search their documents", ["administrations", "notaires-avocats", "banques-microfinance"]),
+        "accueil": (
+            "For teams who search their documents",
+            ["administrations", "notaires-avocats", "banques-microfinance"],
+        ),
     },
 }
 
@@ -128,7 +150,9 @@ def polices(dossier: Path) -> str:
     """La police du site a une graisse variable, que le format PDF ne sait pas garder : on en tire les quatre employées ici."""
     regles = ""
     for graisse in (400, 500, 600, 700):
-        police = instancer.instantiateVariableFont(TTFont(SITE / "fonts" / "inter-latin-wght-normal.woff2"), {"wght": graisse})
+        police = instancer.instantiateVariableFont(
+            TTFont(SITE / "fonts" / "inter-latin-wght-normal.woff2"), {"wght": graisse}
+        )
         police.flavor = None
         police.save(dossier / f"inter-{graisse}.ttf")
         regles += f'@font-face {{ font-family: Inter; src: url("file://{dossier}/inter-{graisse}.ttf"); font-weight: {graisse}; }}\n'
@@ -147,13 +171,25 @@ def lire(page: str, langue: str) -> dict:
     if page == "accueil":
         public, choix = MOTS[langue]["accueil"]
         pages = [lire(p, langue) for p in choix]
-        return {"public": public, "titre": re.sub(r"\s+", " ", nu(titre)), "tetes": pages[0]["tetes"], "lignes": [p["lignes"][0] for p in pages], "brut": titre + "".join(p["brut"] for p in pages)}
+        return {
+            "public": public,
+            "titre": re.sub(r"\s+", " ", nu(titre)),
+            "tetes": pages[0]["tetes"],
+            "lignes": [p["lignes"][0] for p in pages],
+            "brut": titre + "".join(p["brut"] for p in pages),
+        }
     public = re.search(r'<p class="kicker">(.*?)</p>', source).group(1)
     tetes = re.findall(r'<span role="columnheader">(.*?)</span>', source)[:3]
     brut = re.findall(r'<div class="diff-l" role="row">(.*?)</div>', source)
     lignes = [[nu(c) for c in re.findall(r"<(?:b|span)[^>]*>(.*?)</(?:b|span)>", ligne)] for ligne in brut]
     lignes = [lignes[i] for i in LIGNES.get(page, range(len(lignes)))]
-    return {"public": nu(public), "titre": nu(titre), "tetes": [nu(t) for t in tetes], "lignes": lignes, "brut": public + titre + "".join(brut)}
+    return {
+        "public": nu(public),
+        "titre": nu(titre),
+        "tetes": [nu(t) for t in tetes],
+        "lignes": lignes,
+        "brut": public + titre + "".join(brut),
+    }
 
 
 def renvoi(reponse: str) -> str:
@@ -171,10 +207,17 @@ def fiche(page: str, langue: str, metiers: dict, exemple: tuple, police: str) ->
     cle, question, reponse = exemple
     metier = metiers[cle]
     adresse = f"{ADRESSE}/" + ("en/" if langue == "en" else "") + ("" if page == "accueil" else f"{page}/")
-    docs = "".join(f'<span class="d">{html.escape(d["t"])}<small>{html.escape(d["s"])}</small></span>' for d in metier["docs"].values())
+    docs = "".join(
+        f'<span class="d">{html.escape(d["t"])}<small>{html.escape(d["s"])}</small></span>'
+        for d in metier["docs"].values()
+    )
     lignes = "".join("<tr>" + "".join(f"<td>{insecable(c)}</td>" for c in ligne) + "</tr>" for ligne in p["lignes"])
-    garde = "".join(f'<li><svg viewBox="0 0 20 20"><path d="M3 11l4.6 4.6L17 5"/></svg><b>{t}</b>{x}</li>' for t, x in m["garde"])
-    qr = segno.make(f"https://{adresse}", error="m").svg_inline(scale=1, border=0, dark="#111113", light=None, omitsize=True)
+    garde = "".join(
+        f'<li><svg viewBox="0 0 20 20"><path d="M3 11l4.6 4.6L17 5"/></svg><b>{t}</b>{x}</li>' for t, x in m["garde"]
+    )
+    qr = segno.make(f"https://{adresse}", error="m").svg_inline(
+        scale=1, border=0, dark="#111113", light=None, omitsize=True
+    )
     return f"""<!doctype html><html lang="{langue}"><meta charset="utf-8"><title>Ragoria. {html.escape(p["titre"])}</title><style>{STYLE % police}</style><body>
 <div class="tete"><img src="file://{SITE}/wordmark-encre.svg" alt="Ragoria"><p>{html.escape(p["public"])}</p></div>
 <div><h1>{insecable(p["titre"])}</h1><p class="resume">{m["resume"]}</p></div>
@@ -204,13 +247,24 @@ def main() -> None:
                 ecran.evaluate("document.fonts.ready")
                 ecran.evaluate(PASSAGE)
                 trop = ecran.evaluate("Math.round(document.body.scrollHeight - document.body.clientHeight)")
-                trop = max(trop, ecran.evaluate("Math.round(document.querySelector('.pied').getBoundingClientRect().bottom - document.body.getBoundingClientRect().bottom + 34)"))
-                marge = ecran.evaluate("Math.round(document.querySelector('.bas').getBoundingClientRect().top - document.querySelector('.main').getBoundingClientRect().bottom)")
+                trop = max(
+                    trop,
+                    ecran.evaluate(
+                        "Math.round(document.querySelector('.pied').getBoundingClientRect().bottom - document.body.getBoundingClientRect().bottom + 34)"
+                    ),
+                )
+                marge = ecran.evaluate(
+                    "Math.round(document.querySelector('.bas').getBoundingClientRect().top - document.querySelector('.main').getBoundingClientRect().bottom)"
+                )
                 if trop > 0 or marge < 8:
                     raise SystemExit(f"{nom} : la fiche déborde de sa page (reste {marge} px, dépasse de {trop} px)")
-                ecran.pdf(path=str(SORTIE / f"{nom}.pdf"), prefer_css_page_size=True, print_background=True, tagged=True)
+                ecran.pdf(
+                    path=str(SORTIE / f"{nom}.pdf"), prefer_css_page_size=True, print_background=True, tagged=True
+                )
                 ecran.screenshot(path=str(SORTIE / f"{nom}.png"))
-                Image.open(SORTIE / f"{nom}.png").convert("RGB").resize((300, 424), Image.LANCZOS).save(SORTIE / f"{nom}.webp", quality=74, method=6)
+                Image.open(SORTIE / f"{nom}.png").convert("RGB").resize((300, 424), Image.LANCZOS).save(
+                    SORTIE / f"{nom}.webp", quality=74, method=6
+                )
                 (SORTIE / f"{nom}.png").unlink()
                 brouillon.unlink()
                 empreintes[nom] = empreinte(lire(page, langue))

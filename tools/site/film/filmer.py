@@ -1,7 +1,7 @@
 """Enregistre le film de présentation (ADR-0125) : chaque instant de film.html est dessiné, puis encodé scène par scène.
 
-    pip install playwright && playwright install chromium       # ffmpeg est aussi nécessaire
-    python tools/site/film/filmer.py fr sortie.mp4
+pip install playwright && playwright install chromium       # ffmpeg est aussi nécessaire
+python tools/site/film/filmer.py fr sortie.mp4
 """
 
 import os
@@ -16,14 +16,50 @@ from playwright.sync_api import sync_playwright
 ICI = Path(__file__).resolve().parent
 CADENCE = 30
 SCENES = [(0, 5.4), (5.4, 9.4), (9.4, 13.2), (13.2, 17), (17, 20.5), (20.5, 24), (24, 27.6), (27.6, 32)]
-ENCODAGE = ["-vf", "scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "slow",
-            "-crf", "19", "-tune", "animation", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+ENCODAGE = [
+    "-vf",
+    "scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "slow",
+    "-crf",
+    "19",
+    "-tune",
+    "animation",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+]
 
 
 def scene(langue: str, debut: float, fin: float, sortie: Path) -> Path:
     images = range(round(debut * CADENCE), round(fin * CADENCE))
     provisoire = sortie.with_name(f"en-cours-{sortie.name}")
-    encodeur = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(CADENCE), "-i", "-", *ENCODAGE, str(provisoire)], stdin=subprocess.PIPE)
+    encodeur = subprocess.Popen(
+        [
+            "ffmpeg",
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "image2pipe",
+            "-c:v",
+            "mjpeg",
+            "-framerate",
+            str(CADENCE),
+            "-i",
+            "-",
+            *ENCODAGE,
+            str(provisoire),
+        ],
+        stdin=subprocess.PIPE,
+    )
     with sync_playwright() as p:
         options = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
         navigateur = p.chromium.launch(args=["--no-sandbox", "--allow-file-access-from-files"], **options)
@@ -49,7 +85,26 @@ def main() -> None:
             fichiers = [t.result() for t in taches]
         liste = Path(dossier) / "liste.txt"
         liste.write_text("".join(f"file '{f}'\n" for f in fichiers))
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(liste), "-c", "copy", "-movflags", "+faststart", str(sortie)], check=True)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(liste),
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                str(sortie),
+            ],
+            check=True,
+        )
     print(sortie, sortie.stat().st_size // 1024, "Ko")
 
 
