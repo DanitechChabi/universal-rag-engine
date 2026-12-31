@@ -100,6 +100,19 @@ const surDisque = readdirSync(SITE, { recursive: true }).map((f) => f.split("\\"
 const existe = (page) => FABRIQUEES.has(page) || surDisque.includes(page);
 export const PAGES = [...new Set([...surDisque, ...FABRIQUEES.keys()])].sort();
 
+/** Politique de contenu : la page n'exécute que ses propres fichiers et les petits scripts qu'elle contient, reconnus à leur
+    empreinte. Un script ajouté par quelqu'un d'autre ne s'exécute pas. Les pages servies par api/ gardent leurs propres règles. */
+function politique(reglages, pages) {
+  const enLigne = new Set(pages.flatMap((h) => [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])));
+  const empreintes = [...enLigne].map((s) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`).sort();
+  const regle = ["default-src 'self'", `script-src 'self' ${empreintes.join(" ")}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "object-src 'none'", "base-uri 'none'", "form-action 'self'"].join("; ");
+  const r = JSON.parse(reglages);
+  const entetes = r.headers.find((h) => h.source.includes("?!api/")).headers;
+  const csp = entetes.find((e) => e.key === "Content-Security-Policy");
+  if (csp) csp.value = regle; else entetes.push({ key: "Content-Security-Policy", value: regle });
+  return `${JSON.stringify(r, null, 2)}\n`;
+}
+
 /** Tout ce que le site doit contenir : { fichier : contenu }. */
 export function fabriquer() {
   const sorties = new Map();
@@ -118,6 +131,7 @@ ${publiques.map((p) => {
   }).join("\n")}
 </urlset>
 `);
+  sorties.set("vercel.json", politique(lire("vercel.json"), [...sorties.values()]));
   sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);
   return sorties;
 }

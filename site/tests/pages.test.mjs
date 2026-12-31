@@ -23,6 +23,7 @@ test("liens internes : la page existe, l'ancre aussi", () => {
     if (/^(https?:|mailto:)/.test(adresse)) continue;
     const [chemin, ancre] = adresse.split("#"), sans = chemin.split("?")[0];
     if (connus.has(sans)) continue;
+    if (/\.\w+$/.test(sans)) { if (!existsSync(join(SITE, sans.slice(1)))) fautes.push(`${page} : ${adresse}`); continue; } // un fichier (film)
     const cible = sans === "" ? page : posix.join(sans.startsWith("/") ? sans.slice(1) : posix.join(posix.dirname(page), sans), "index.html");
     if (!html.has(cible)) fautes.push(`${page} : ${adresse}`);
     else if (ancre && !gestes.has(ancre) && !html.get(cible).includes(`id="${ancre}"`)) fautes.push(`${page} : ${adresse} (ancre absente)`);

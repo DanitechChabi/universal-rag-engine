@@ -257,6 +257,22 @@
   window.addEventListener("hashchange", ouvrirMode);
   whenIntroDone(ouvrirMode);
 
+  /* Film de présentation : le lien ouvre le fichier ; avec un script, il se lit dans la page */
+  var film = $("[data-film]"), salle = $(".film-d");
+  if (film && salle && salle.showModal) {
+    var ecran = $("video", salle);
+    film.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (!ecran.src) ecran.src = film.getAttribute("href");
+      salle.showModal();
+      ecran.currentTime = 0;
+      var lu = ecran.play();
+      if (lu && lu.catch) lu.catch(function () { /* lecture refusée : les commandes restent */ });
+    });
+    salle.addEventListener("close", function () { ecran.pause(); });
+    salle.addEventListener("click", function (e) { if (e.target === salle || e.target.closest(".film-x")) salle.close(); });
+  }
+
   /* Contact */
   var mail = $("#mail-btn");
   if (mail && window.RAGORIA_CONTACT) mail.href = "mailto:" + window.RAGORIA_CONTACT + "?subject=" + encodeURIComponent(EN ? "Ragoria demo" : "Démonstration de Ragoria");
