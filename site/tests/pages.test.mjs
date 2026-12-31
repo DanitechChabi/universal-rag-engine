@@ -16,6 +16,10 @@ test("pages à jour : lancer « node tools/site/pages.mjs » après chaque chang
   assert.deepEqual(retard, []);
 });
 
+test("aucune marque de fusion oubliée dans une page", () => {
+  for (const [page, h] of html) assert.ok(!/^(?:<{7}|={7}|>{7})/m.test(h), page);
+});
+
 test("liens internes : la page existe, l'ancre aussi", () => {
   const fautes = [];
   // Servis par une fonction (vercel.json) ou ouverts par un script : pas de fichier ni d'ancre à chercher.

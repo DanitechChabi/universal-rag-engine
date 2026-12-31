@@ -1149,7 +1149,9 @@ html, body { overflow-x: clip; }
   .ecran-tel { width: 272px; }
   .lieux { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .lieux li > a, .lieux .bientot { min-height: 58px; padding: 10px 12px; gap: 10px; font-size: 15px; }
-  .lieux .bientot { flex-wrap: wrap; row-gap: 4px; }
+  .lieux .bientot { flex-wrap: wrap; gap: 4px 8px; }
+  .lieux .bientot .tag { padding: 2px 8px; font-size: 12px; }
+  .lieux .bientot img:not(.lm) { width: 24px; height: 24px; }
   .plan > p { min-height: 0; }
 }
 @media (max-width: 640px) {
