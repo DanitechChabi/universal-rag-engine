@@ -67,6 +67,7 @@ ignore = ["S101", "S608", "B008"]  # B008 : Depends() de FastAPI
 "**/tests/**" = ["S105", "S106", "S108", "S603", "S607"]
 "**/test_*.py" = ["S105", "S106", "S108"]
 "core/src/urag_core/site_page.py" = ["E501"]  # lignes de HTML écrites telles quelles dans la page
+"tools/site/**" = ["E501", "S603", "S607"]  # feuilles de style écrites telles quelles ; outils lancés à la main, commandes fixes
 
 [tool.pytest.ini_options]
 testpaths = ["core/tests", "connectors", "services/api/tests", "services/desktop/tests", "tests"]

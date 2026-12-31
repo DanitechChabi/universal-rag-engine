@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- Film de présentation (ADR-0125) : 32 secondes, sans son, texte à l'écran. rendre(t) dessine l'instant t ;
+     filmer.py enregistre l'image de chaque instant. ?langue=en pour l'anglais. -->
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url("../../../site/fonts/inter-latin-wght-normal.woff2"); font-weight: 100 900; }
+:root { --ink: #111113; --ink2: #44444b; --gris: #6b6b74; --or: #f5b82e; --or2: #c98a0e; --papier: #fffaed; --bord: #e8dfc8; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--papier); font-family: Inter, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+#titre { position: absolute; left: 70px; right: 70px; top: 96px; height: 260px; display: grid; place-items: center; text-align: center; }
+#titre p { grid-area: 1 / 1; font-size: 70px; line-height: 1.12; font-weight: 700; letter-spacing: -.035em; text-wrap: balance; }
+#titre mark { background: linear-gradient(var(--or), var(--or)) no-repeat 0 92% / 100% 14px; color: inherit; padding: 0 2px; }
+.scene { position: absolute; inset: 0; }
+.bulle { position: absolute; padding: 30px 38px; border-radius: 34px 34px 34px 10px; background: #fff; border: 2px solid var(--bord); box-shadow: 0 26px 60px -26px rgb(80 55 0 / .35); font-size: 45px; line-height: 1.25; font-weight: 540; letter-spacing: -.018em; }
+.bulle.moi { border-radius: 34px 34px 10px 34px; background: var(--ink); border-color: var(--ink); color: #fff; }
+.qui { position: absolute; display: flex; align-items: center; gap: 18px; font-size: 32px; font-weight: 560; color: var(--ink2); }
+.qui i { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--or); }
+svg { overflow: visible; }
+.trait { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.plein { fill: #fff; }
+.dossier { position: absolute; width: 220px; }
+.feuille { position: absolute; width: 520px; height: 660px; padding: 56px 52px; border-radius: 14px; background: #fff; border: 2px solid var(--bord); box-shadow: 0 40px 90px -40px rgb(80 55 0 / .45); }
+.feuille b { display: block; font-size: 30px; font-weight: 640; margin-bottom: 34px; letter-spacing: -.01em; }
+.feuille i { display: block; height: 14px; border-radius: 7px; background: #e3e0d8; margin-bottom: 24px; }
+.non { position: absolute; right: 34px; bottom: 34px; width: 120px; }
+.champ { position: absolute; left: 80px; width: 920px; height: 132px; border-radius: 40px; background: #fff; border: 3px solid var(--ink); box-shadow: 0 34px 80px -34px rgb(80 55 0 / .5); display: flex; align-items: center; padding: 0 150px 0 44px; font-size: 41px; font-weight: 540; letter-spacing: -.02em; white-space: nowrap; }
+.champ em { display: inline-block; width: 4px; height: 50px; margin-left: 5px; background: var(--or2); }
+.rond { position: absolute; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--ink); }
+.doc { position: absolute; width: 270px; height: 372px; padding: 34px 28px; border-radius: 22px; background: #fff; border: 3px solid var(--bord); overflow: hidden; }
+.doc i { display: block; height: 13px; border-radius: 7px; background: #dedbd2; margin-bottom: 20px; }
+.doc b { position: absolute; left: 28px; right: 20px; bottom: 28px; font-size: 27px; line-height: 1.2; font-weight: 620; letter-spacing: -.015em; }
+.balai { position: absolute; left: 0; right: 0; top: 0; height: 130px; background: linear-gradient(transparent, rgb(245 184 46 / .55) 82%, var(--or2)); }
+.reponse { position: absolute; left: 80px; width: 920px; padding: 40px 46px; border-radius: 34px; background: #fff; border: 3px solid var(--bord); box-shadow: 0 34px 80px -40px rgb(80 55 0 / .5); font-size: 52px; line-height: 1.24; font-weight: 700; letter-spacing: -.028em; }
+.reponse small { display: inline-grid; place-items: center; width: 58px; height: 58px; margin-left: 10px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 34px; letter-spacing: 0; vertical-align: 6px; }
+.page { position: absolute; left: 130px; width: 820px; height: 900px; padding: 46px 58px; border-radius: 14px; background: #fff; border: 2px solid var(--bord); box-shadow: 0 -10px 90px -30px rgb(80 55 0 / .4); font-size: 37px; line-height: 1.56; color: #2b2b30; }
+.page header { display: flex; justify-content: space-between; padding-bottom: 20px; margin-bottom: 26px; border-bottom: 2px solid #ece7da; font-size: 28px; color: var(--gris); }
+.page h4 { font-size: 36px; font-weight: 700; margin-bottom: 8px; color: var(--ink); }
+.page p + p { margin-top: 20px; }
+.page mark { color: inherit; background: linear-gradient(#ffd45e, #ffd45e) no-repeat 0 0 / 0 100%; -webkit-box-decoration-break: clone; padding: 3px 4px; border-radius: 4px; }
+.ici { position: absolute; font-size: 40px; font-weight: 680; color: #8a5f00; display: flex; align-items: center; gap: 16px; }
+#fin { text-align: center; }
+#fin p { position: absolute; left: 80px; right: 80px; }
+#ligne { position: absolute; left: 0; bottom: 0; height: 10px; width: 1080px; background: var(--or); transform-origin: 0 50%; }
+</style></head><body>
+<div id="titre"></div>
+<div id="s1" class="scene">
+  <div class="qui" id="q1"><i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.6-4 3.6-6 7.500-6s6.900 2 7.500 6"/></svg></i><span></span></div>
+  <div class="bulle" id="b1"></div>
+  <div id="dossiers"></div>
+</div>
+<div id="s2" class="scene"><div id="feuilles"></div>
+  <svg class="abs" id="horloge" width="150" height="150" viewBox="0 0 150 150"><circle class="trait plein" cx="75" cy="75" r="62"/><path class="trait" id="h1" d="M75 75V42"/><path class="trait" id="h2" d="M75 75V30" stroke-width="5"/></svg></div>
+<div id="s3" class="scene"><div class="champ" id="champ"><span></span><em></em></div><div class="rond" id="rond"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div><div id="docs"></div></div>
+<div id="s5" class="scene"><div class="page" id="page"></div><div class="reponse" id="rep"></div><div class="ici" id="ici"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#c98a0e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.500c7-1.800 12 1.800 12.400 12"/><path d="m11.800 13.600 4.700 4.200 3.400-5.400"/></svg><span></span></div></div>
+<div id="s6" class="scene"><div class="bulle moi" id="b6"></div><div class="reponse" id="rep6"></div></div>
+<div id="fin" class="scene"><svg id="logo" class="abs" width="620" height="182" viewBox="0 0 340 100"><path class="trait" pathLength="1" style="stroke-width:5.400" d="M22,79 C21,60 23,40 21,22 M21,23 C40,18 56,26 53,38 C51,49 36,51 23,50 M34,50 C40,60 47,70 55,79 M64,79 C70,60 76,40 82,21 M82,21 C88,40 94,60 101,79 M71,59 C79,57 87,58 95,57 M145,30 C138,19 121,18 115,32 C109,47 113,72 128,78 C140,82 148,72 147,60 M147,60 L147,52 L132,52 M178,21 C202,21 202,79 178,79 C155,79 154,21 178,21 M212,79 C211,60 213,40 211,22 M211,23 C230,18 246,26 243,38 C241,49 226,51 213,50 M224,50 C230,60 237,70 245,79 M264,22 C265,40 263,60 264,79 M254,22 L274,21 M254,79 L274,79 M284,79 C290,60 296,40 302,21 M302,21 C308,40 314,60 321,79 M291,59 C299,57 307,58 315,57"/></svg>
+  <p id="f1" style="font-size:62px;line-height:1.16;font-weight:700;letter-spacing:-.034em;text-wrap:balance"></p><p id="f2" style="font-size:44px;font-weight:560;color:#44444b"></p></div>
+<div id="ligne"></div>
+<script>
+"use strict";
+var N = "\u00a0", EN = new URLSearchParams(location.search).get("langue") === "en";
+var T = EN ? {
+  titres: [[0, "Someone asks you for a piece of information."], [2.7, "It is somewhere in your files."], [5.6, "You usually open them one by one."], [9.6, "With Ragoria, you <mark>ask the question</mark>."], [13.6, "It reads your documents for you."], [17, "It answers, and <mark>opens the page</mark>."], [24, "When it cannot find it, it says so."]],
+  qui: "Technical department", q: "Who won the health centre contract?", feuilles: ["Minutes, 1996", "Letters, 1997", "Budget, 1999", "Bid, 1998", "Quote, 2001", "Report, 1995", "Plan, 1998"],
+  docs: ["Contract award report", "Transfer list", "Retention schedule"], rep: "Sèdjro Bâtiment,<br>for 18,450,000 FCFA",
+  page: '<header><span>Contract award report</span><span>Page 2</span></header><h4>Decision</h4><p><mark>The committee awards the contract to Sèdjro Bâtiment, for an amount of 18,450,000 FCFA.</mark></p><p>The works will last seven months from the start order.</p><p>Done at Rivemar, on 12 March 1998.</p>',
+  ici: "It is written here, page 2", q6: "Who was the mayor in 1998?", rep6: "The answer is not in these documents.", f1: "Try it on an example from your profession, no sign-up", f2: "ragoria.vercel.app/en"
+} : {
+  titres: [[0, "On vous demande une information."], [2.7, "Elle est quelque part dans vos dossiers."], [5.6, "D’habitude, vous les ouvrez un par un."], [9.6, "Avec Ragoria, vous <mark>posez la question</mark>."], [13.6, "Il lit vos documents à votre place."], [17, "Il répond, et il <mark>ouvre la page</mark>."], [24, "Quand il ne trouve pas, il le dit."]],
+  qui: "Direction technique", q: "Qui a obtenu le marché du dispensaire" + N + "?", feuilles: ["Procès-verbal, 1996", "Courriers, 1997", "Budget, 1999", "Offre, 1998", "Devis, 2001", "Rapport, 1995", "Plan, 1998"],
+  docs: ["Procès-verbal d’attribution", "Bordereau de versement", "Tableau de gestion"], rep: "Sèdjro Bâtiment,<br>pour 18" + N + "450" + N + "000" + N + "FCFA",
+  page: '<header><span>Procès-verbal d’attribution</span><span>Page 2</span></header><h4>Décision</h4><p><mark>La commission attribue le marché à l’entreprise Sèdjro Bâtiment, pour un montant de 18' + N + '450' + N + '000' + N + 'FCFA.</mark></p><p>Les travaux dureront sept mois à compter de l’ordre de service.</p><p>Fait à Rivemar, le 12 mars 1998.</p>',
+  ici: "C’est écrit ici, page" + N + "2", q6: "Qui était maire en 1998" + N + "?", rep6: "La réponse n’est pas dans ces documents.", f1: "Essayez sur un exemple de votre métier, sans inscription", f2: "ragoria.vercel.app"
+};
+var DUREE = 32, FIN_TITRES = 27.6;
+function $(id) { return document.getElementById(id); }
+function p(t, a, d) { return Math.max(0, Math.min(1, (t - a) / d)); }
+function o(x) { return 1 - Math.pow(1 - x, 3); }
+function io(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+function rebond(x) { var c = 1.5; return x <= 0 ? 0 : x >= 1 ? 1 : 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
+function mettre(e, x, y, s, r, op) { e.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px) scale(" + s.toFixed(4) + ") rotate(" + (r || 0).toFixed(2) + "deg)"; e.style.opacity = op === undefined ? 1 : op.toFixed(3); }
+function vu(id, oui) { $(id).style.visibility = oui ? "visible" : "hidden"; }
+
+/* — décors — */
+$("titre").innerHTML = T.titres.map(function (x) { return "<p>" + x[1] + "</p>"; }).join("");
+var titres = [].slice.call(document.querySelectorAll("#titre p"));
+document.querySelector("#q1 span").textContent = T.qui; $("b1").textContent = T.q; $("b6").textContent = T.q6; $("rep6").textContent = T.rep6;
+$("rep").innerHTML = T.rep + "<small>1</small>"; $("page").innerHTML = T.page; document.querySelector("#ici span").textContent = T.ici; $("f1").textContent = T.f1; $("f2").textContent = T.f2;
+var D = [], i, dossiers = $("dossiers");
+for (i = 0; i < 12; i++) { var d = document.createElement("div"); d.className = "dossier"; d.innerHTML = '<svg viewBox="0 0 220 170" width="220"><path class="trait plein" d="M12 38a12 12 0 0 1 12-12h58l22 24h92a12 12 0 0 1 12 12v84a12 12 0 0 1-12 12H24a12 12 0 0 1-12-12z"/><path class="trait" style="stroke-width:5;stroke:' + (i % 5 === 2 ? "#c98a0e" : "#111113") + '" d="M40 112h70M40 132h' + (30 + (i * 37) % 60) + '"/></svg>'; dossiers.appendChild(d); D.push(d); }
+var F = T.feuilles.map(function (nom, k) { var f = document.createElement("div"); f.className = "feuille"; var l = ""; for (var j = 0; j < 9; j++) l += '<i style="width:' + (52 + (j * 41 + k * 29) % 48) + '%"></i>'; f.innerHTML = "<b>" + nom + "</b>" + l + '<svg class="non" viewBox="0 0 120 120"><path d="M22 22l76 76M98 22L22 98" fill="none" stroke="#a3392b" stroke-width="11" stroke-linecap="round"/></svg>'; $("feuilles").appendChild(f); return f; });
+var C = T.docs.map(function (nom, k) { var c = document.createElement("div"); c.className = "doc"; var l = ""; for (var j = 0; j < 7; j++) l += '<i style="width:' + (55 + (j * 31 + k * 23) % 42) + '%"></i>'; c.innerHTML = l + "<b>" + nom + '</b><div class="balai"></div>'; $("docs").appendChild(c); return c; });
+
+/* — l'instant t — */
+window.rendre = function (t) {
+  titres.forEach(function (e, k) {
+    var a = T.titres[k][0], b = k + 1 < titres.length ? T.titres[k + 1][0] : FIN_TITRES;
+    var e1 = o(p(t, a + (k ? .12 : .15), .5)), s = p(t, b - .22, .22);
+    mettre(e, 0, (1 - e1) * 34 - s * 22, 1, 0, e1 * (1 - s));
+    var m = e.querySelector("mark"); if (m) m.style.backgroundSize = (io(p(t, a + .7, .6)) * 100) + "% 14px";
+  });
+  // 1 · la demande, puis les dossiers
+  vu("s1", t < 6);
+  if (t < 6) {
+    var m1 = io(p(t, 2.5, .7)), s1 = o(p(t, 5.35, .4));
+    mettre($("q1"), 90, 520 - m1 * 110, 1, 0, o(p(t, .5, .4)) * (1 - s1));
+    mettre($("b1"), 90, 640 - m1 * 122, (.86 + .14 * rebond(p(t, .75, .55))) * (1 - .1 * m1), 0, p(t, .75, .2) * (1 - s1));
+    $("b1").style.transformOrigin = "0 100%"; $("b1").style.maxWidth = "820px";
+    D.forEach(function (d, k) {
+      var col = k % 4, lig = Math.floor(k / 4), c = rebond(p(t, 2.95 + k * .11, .5));
+      mettre(d, 68 + col * 242, 740 + lig * 182 - (1 - c) * 420, 1, (1 - c) * (k % 2 ? 9 : -9), p(t, 2.95 + k * .11, .12) * (1 - p(t, 5.4 + (11 - k) * .015, .25)));
+    });
+  }
+  // 2 · ouvrir un par un
+  vu("s2", t > 5.4 && t < 9.7);
+  if (t > 5.4 && t < 9.7) {
+    var passe = 3.5 / F.length, sortie = p(t, 9.3, .3);
+    F.forEach(function (f, k) {
+      var a = 5.75 + k * passe, e = o(p(t, a, .32)), s = io(p(t, a + passe * .92, .3)), der = k === F.length - 1;
+      mettre(f, 280 + (1 - e) * 620 - (der ? 0 : s * 760), 470 + (1 - e) * 40, 1, (1 - e) * 10 - (der ? 0 : s * 12), e > 0 ? (der ? 1 - sortie : 1 - s * .9) : 0);
+      f.style.zIndex = k; f.querySelector(".non").style.opacity = p(t, a + .26, .1); f.querySelector(".non").style.transform = "scale(" + (1.5 - .5 * o(p(t, a + .26, .16))) + ")";
+    });
+    var h = o(p(t, 5.8, .35)); mettre($("horloge"), 850, 392, .7 + .3 * h, 0, h * (1 - sortie)); $("horloge").style.zIndex = 50;
+    var tour = p(t, 5.8, 3.7); $("h2").setAttribute("transform", "rotate(" + tour * 1080 + " 75 75)"); $("h1").setAttribute("transform", "rotate(" + tour * 90 + " 75 75)");
+  }
+  // 3 · poser la question, puis 4 · la lecture
+  vu("s3", t > 9.4 && t < 17.5);
+  if (t > 9.4 && t < 17.5) {
+    var c0 = o(p(t, 9.75, .5)), haut = io(p(t, 13.3, .6)), part = p(t, 17, .35), n = Math.floor(p(t, 10.35, 2.15) * T.q.length);
+    var y = 690 - haut * 270;
+    mettre($("champ"), 0, y + (1 - c0) * 60, 1, 0, c0 * (1 - part)); $("champ").firstChild.textContent = T.q.slice(0, n);
+    $("champ").querySelector("em").style.opacity = t < 12.9 && Math.floor(t * 2.4) % 2 ? 0 : (t < 13 ? 1 : 0);
+    var clic = p(t, 12.85, .12) - p(t, 12.97, .18); mettre($("rond"), 888, y + 20 + (1 - c0) * 60, 1 - .16 * clic, 0, c0 * (1 - part)); $("rond").style.background = t > 12.85 ? "#c98a0e" : "#111113";
+    C.forEach(function (c, k) {
+      var e = rebond(p(t, 13.55 + k * .12, .5)), scan = io(p(t, 14.35 + k * .62, .72)), trouve = o(p(t, 16.25, .35)) * (k === 0 ? 1 : 0), perdu = o(p(t, 16.25, .35)) * (k ? 1 : 0);
+      mettre(c, 105 + k * 300, 700 + (1 - e) * 200, 1 + trouve * .05, 0, p(t, 13.55 + k * .12, .15) * (1 - perdu * .62) * (1 - part));
+      c.querySelector(".balai").style.transform = "translateY(" + (-140 + scan * 540) + "px)"; c.querySelector(".balai").style.opacity = scan > 0 && scan < 1 ? 1 : 0;
+      c.style.borderColor = trouve > .5 ? "#c98a0e" : "#e8dfc8"; var l = c.querySelectorAll("i")[2]; l.style.background = trouve > .1 ? "#f5b82e" : "#dedbd2"; l.style.width = trouve > .1 ? (60 + 40 * trouve) + "%" : l.dataset.w || (l.dataset.w = l.style.width); l.style.height = (13 + trouve * 9) + "px";
+    });
+  }
+  // 5 · la réponse et la page
+  vu("s5", t > 16.9 && t < 24.4);
+  if (t > 16.9 && t < 24.4) {
+    var r = rebond(p(t, 17.3, .55)), pg = o(p(t, 18.7, .75)), s5 = p(t, 23.75, .35);
+    mettre($("rep"), 0, 420 + (1 - r) * 70, .94 + .06 * r, 0, p(t, 17.3, .2) * (1 - s5));
+    var ap = p(t, 18.45, .16) - p(t, 18.61, .2); $("rep").querySelector("small").style.transform = "scale(" + (1 + .22 * ap) + ")"; $("rep").querySelector("small").style.background = t > 18.5 ? "#c98a0e" : "#111113";
+    mettre($("page"), 0, 770 + (1 - pg) * 640, 1, (1 - pg) * 3, 1 - s5); $("page").querySelector("mark").style.backgroundSize = (io(p(t, 19.75, 1.15)) * 100) + "% 100%";
+    var ic = o(p(t, 19.35, .4)); mettre($("ici"), 150 - (1 - ic) * 30, 684, 1, 0, ic * (1 - s5));
+  }
+  // 6 · dire qu'on ne sait pas
+  vu("s6", t > 23.9 && t < 28.1);
+  if (t > 23.9 && t < 28.1) {
+    var q6 = rebond(p(t, 24.45, .5)), r6 = rebond(p(t, 25.35, .55)), s6 = p(t, 27.55, .3), b6 = $("b6");
+    b6.style.right = "80px"; b6.style.left = "auto"; b6.style.transformOrigin = "100% 100%"; mettre(b6, 0, 560, .86 + .14 * q6, 0, p(t, 24.45, .2) * (1 - s6));
+    mettre($("rep6"), 0, 750 + (1 - r6) * 60, .94 + .06 * r6, 0, p(t, 25.35, .2) * (1 - s6));
+  }
+  // 7 · le nom et l'invitation
+  vu("fin", t > 27.6);
+  if (t > 27.6) {
+    var lg = document.querySelector("#logo path"); lg.style.strokeDasharray = "1 1"; lg.style.strokeDashoffset = 1 - io(p(t, 27.8, 1.25)); mettre($("logo"), 230, 400, 1, 0, 1);
+    var f1 = o(p(t, 28.75, .5)), f2 = o(p(t, 29.15, .5)); mettre($("f1"), 0, 670 + (1 - f1) * 34, 1, 0, f1); mettre($("f2"), 0, 890 + (1 - f2) * 26, 1, 0, f2);
+  }
+  $("ligne").style.transform = "scaleX(" + (t / DUREE).toFixed(4) + ")";
+};
+window.DUREE = DUREE; rendre(0);
+if (!/fixe/.test(location.search)) { var t0 = performance.now(); (function tour() { rendre(((performance.now() - t0) / 1000) % DUREE); requestAnimationFrame(tour); })(); }
+</script></body></html>

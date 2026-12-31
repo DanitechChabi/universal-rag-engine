@@ -1,6 +1,6 @@
 // Ce que toutes les pages du site ont en commun : l'en-tête et ses menus, le pied de page, les pictogrammes, la tête du
 // document. Une seule source pour le français et l'anglais (ADR-0123) ; tools/site/pages.mjs l'écrit dans chaque page.
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 const SITE = "https://ragoria.vercel.app";
 
@@ -9,7 +9,7 @@ const MOTS = {
     accueil: "Ragoria, page d’accueil", haut: "Ragoria, retour en haut de page", nav: "Navigation principale", ouvrir: "Ouvrir le menu", aller: "Aller au contenu",
     produit: "Produit", metier: "Votre métier", tarifs: "Tarifs", securite: "Sécurité", questions: "Questions", dev: "Développeurs",
     telecharger: "Télécharger", essayer: "Essayer la démo", essayerLong: "Essayer la démo en ligne", bientot: "Bientôt", beta: "Bêta",
-    decouvrir: "Découvrir", marche: "Comment ça marche", sansInscription: "Essayer sans inscription", demo: "Démo en ligne", tarifsEssai: "Tarifs et essai gratuit",
+    decouvrir: "Découvrir", marche: "Comment ça marche", sansInscription: "Essayer sans inscription", demo: "Démo en ligne", tarifsEssai: "Tarifs et essai gratuit", enUnePage: "Ragoria en une page (PDF)",
     installer: "Installer", windows: "Ragoria pour Windows", android: "Ragoria pour Android", serveur: "Ragoria sur votre serveur",
     demander: "Vous pouvez lui demander de…",
     modes: [[0, "comparer deux devis"], [1, "retracer un dossier"], [2, "relever les chiffres d’un contrat"], [5, "montrer ce qui a changé"], [4, "repérer une contradiction"], [3, "faire le tour d’un sujet"]],
@@ -26,7 +26,7 @@ const MOTS = {
     accueil: "Ragoria, home page", haut: "Ragoria, back to top", nav: "Main navigation", ouvrir: "Open menu", aller: "Skip to content",
     produit: "Product", metier: "Your profession", tarifs: "Pricing", securite: "Security", questions: "Questions", dev: "Developers",
     telecharger: "Download", essayer: "Try the demo", essayerLong: "Try the online demo", bientot: "Soon", beta: "Beta",
-    decouvrir: "Discover", marche: "How it works", sansInscription: "Try without signing up", demo: "Online demo", tarifsEssai: "Pricing and free trial",
+    decouvrir: "Discover", marche: "How it works", sansInscription: "Try without signing up", demo: "Online demo", tarifsEssai: "Pricing and free trial", enUnePage: "Ragoria on one page (PDF)",
     installer: "Install", windows: "Ragoria for Windows", android: "Ragoria for Android", serveur: "Ragoria on your server",
     demander: "You can ask it to…",
     modes: [[0, "compare two quotes"], [1, "retrace a case"], [2, "pull the figures from a contract"], [5, "show what changed"], [4, "spot a contradiction"], [3, "cover a whole topic"]],
@@ -166,10 +166,42 @@ export function pied({ langue, chemin }) {
     </div>
     <nav aria-label="${M.metier}"><h2>${M.metier}</h2>${Object.keys(METIERS).map((n) => l(page(`/${n}/`), M.metiers[n])).join("")}</nav>
     <nav aria-label="${M.produit}"><h2>${M.produit}</h2>${l(ancre("fonctionnement"), M.marche)}${l(page("/connecteurs/"), M.connecteurs)}${l(page("/securite/"), M.securite)}${l(page("/developpeurs/"), M.dev)}</nav>
-    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("essayer"), M.demo, " data-demo")}${l(ancre("telecharger"), "Windows", accueil ? " data-download" : "")}${l(ancre("telecharger"), "Android", accueil ? " data-download-android" : "")}${l(ancre("offres"), M.tarifs)}</nav>
+    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("essayer"), M.demo, " data-demo")}${l(ancre("telecharger"), "Windows", accueil ? " data-download" : "")}${l(ancre("telecharger"), "Android", accueil ? " data-download-android" : "")}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
   <div class="wrap foot-base"><span>${M.marque}</span><a href="${page("/confidentialite/")}">${M.confidentialite}</a><a href="#top">${M.hautDePage}</a></div>
 </footer>`;
+}
+
+/** La fiche d'une page à transmettre (ADR-0127), fabriquée par fiches.py. Le bouton « Envoyer » n'apparaît que si l'appareil
+    sait partager un fichier : pages.js s'en charge. */
+export function fiche(langue, page) {
+  const T = langue === "en"
+    ? { t: "Share it with your colleagues", p: "One page to print or to send.", envoyer: "Send the sheet", pret: "Ready. Tap to send", ouvrir: "Open the PDF", poids: "One A4 page", unite: "KB" }
+    : { t: "Pour en parler autour de vous", p: "Une page à imprimer ou à envoyer.", envoyer: "Envoyer la fiche", pret: "Prête. Touchez pour envoyer", ouvrir: "Ouvrir le PDF", poids: "Une page A4", unite: "Ko" };
+  const base = `/media/fiches/ragoria-${page}-${langue}`, pdf = `${base}.pdf`;
+  const poids = Math.round(statSync(new URL(`../../site${pdf}`, import.meta.url)).size / 1024);
+  return `<section class="pg-sec tint" id="fiche"><div class="wrap fiche">
+  <a class="fiche-img" href="${pdf}" tabindex="-1" aria-hidden="true"><img src="${base}.webp" alt="" width="300" height="424" loading="lazy" decoding="async"></a>
+  <div>
+    <h2>${T.t}</h2>
+    <p class="sub">${T.p}</p>
+    <div class="fiche-btns"><button type="button" class="btn btn-gold" data-fiche="${pdf}" data-pret="${T.pret}" hidden>${T.envoyer}</button><a class="btn btn-line" href="${pdf}">${T.ouvrir}</a></div>
+    <small>${T.poids}, ${poids} ${T.unite}</small>
+  </div>
+</div></section>`;
+}
+
+/** « Cette page est-elle claire ? » (ADR-0124), au bas des pages qui expliquent le produit. */
+export function avis(langue) {
+  const T = langue === "en"
+    ? { q: "Is this page clear?", oui: "Yes", non: "Not quite", texte: "Which word or passage stopped you?", envoyer: "Send", note: "Anonymous: only your answer and the page are kept.", merci: "Thank you.", suite: "Thank you. We will rework that passage.", panne: "It could not be sent. You can write to read.archicorp@gmail.com." }
+    : { q: "Cette page est-elle claire ?", oui: "Oui", non: "Pas tout à fait", texte: "Quel mot ou quel passage vous a arrêté ?", envoyer: "Envoyer", note: "Anonyme : seules votre réponse et la page sont gardées.", merci: "Merci.", suite: "Merci. Nous allons revoir ce passage.", panne: "L’envoi n’a pas marché. Vous pouvez écrire à read.archicorp@gmail.com." };
+  return `<section class="avis" aria-labelledby="avis-t" data-merci="${T.merci}" data-suite="${T.suite}" data-panne="${T.panne}"><div class="wrap avis-in">
+  <p class="avis-q" id="avis-t">${T.q}</p>
+  <div class="avis-choix"><button type="button" class="btn btn-line" data-clair="oui">${T.oui}</button><button type="button" class="btn btn-line" data-clair="non">${T.non}</button></div>
+  <form hidden><label for="avis-texte">${T.texte}</label><textarea id="avis-texte" rows="2" maxlength="500"></textarea><input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><div><button class="btn btn-ink">${T.envoyer}</button><small>${T.note}</small></div></form>
+  <p class="avis-fin" role="status" hidden></p>
+</div></section>`;
 }
 
 const PICTOS = Object.fromEntries(
@@ -234,7 +266,7 @@ ${corps.trim()}
 </main>
 <footer class="foot"></footer>
 <script src="/menu.js" defer></script>
-<script src="/pages.js" defer></script>${essai ? `\n<script src="/essai-${langue}.js" defer></script>\n<script src="/essai.js" defer></script>` : ""}
+<script src="/pages.js" defer></script>\n<script src="/avis.js" defer></script>${essai ? `\n<script src="/essai-${langue}.js" defer></script>\n<script src="/essai.js" defer></script>` : ""}
 </body>
 </html>
 `;

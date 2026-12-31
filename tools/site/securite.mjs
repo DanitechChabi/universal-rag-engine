@@ -152,6 +152,8 @@ ${c.liste.map(([t, x]) => `    <div><dt>${t}</dt><dd>${x}</dd></div>`).join("\n"
   <p class="pg-p">${c.contact} <a class="link" href="mailto:read.archicorp@gmail.com?subject=${c.sujet}">${c.contactLien}</a></p>
 </div></section>
 
+<!-- avis --><!-- /avis -->
+
 ${appel(langue)}`,
   };
 };

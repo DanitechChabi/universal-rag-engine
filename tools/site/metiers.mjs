@@ -1,7 +1,7 @@
 // Les pages par métier (ADR-0123). Chacune : une situation connue, l'essai sur trois documents du métier, ce qui change,
 // des questions à poser à ses propres documents, ce qui reste le travail de la personne, et les données sensibles.
 // Règles : rien d'inventé sur le produit, exemples fictifs annoncés, une phrase longue n'apparaît que sur sa page.
-import { ico } from "./gabarit.mjs";
+import { fiche, ico } from "./gabarit.mjs";
 
 const VERBES = {
   fr: { trouver: ["i-search", "Retrouver"], retracer: ["i-clock", "Retracer"], relever: ["i-table", "Relever"], comparer: ["i-columns", "Comparer"], verifier: ["i-split", "Vérifier"], resumer: ["i-list", "Résumer"], preparer: ["i-file", "Préparer"] },
@@ -415,6 +415,10 @@ ${c.secret[1].map((x) => `    <p>${x}</p>`).join("\n")}
     <p class="garde-lien"><a href="${b}/securite/">${M.secu}${ico("i-arrow")}</a></p>
   </div>
 </div></section>
+
+${fiche(langue, nom)}
+
+<!-- avis --><!-- /avis -->
 
 ${appel(langue, p.essai)}`;
 }
