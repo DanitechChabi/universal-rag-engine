@@ -2902,7 +2902,8 @@ test("accueil : une personne voit les documents qu'elle a et les questionne en d
   await expect(block.getByRole("button", { name: "Archives" })).toHaveCount(0);
   const first = block.getByRole("listitem").first();
   const name = (await first.locator("strong").first().textContent())!;
-  await first.getByRole("button").first().click();
+  const row = first.getByRole("button").first();
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click(); // déjà ouvert à la première visite (ADR-0129)
   await first.getByRole("button", { name: "De quoi parle ce document ?" }).click();
   const answer = page.locator(".msg-answer").last();
   await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
@@ -2928,7 +2929,8 @@ test("bibliothèque publique : rien au départ, un geste, des documents à quest
   // Rangés par thème ; chaque question dit où se trouve sa réponse.
   await block.getByRole("button", { name: "Travail", exact: true }).click();
   await expect(block.locator(".rd-row")).toHaveCount(1);
-  await block.locator(".rd-row").click();
+  // Personne n'a encore rien demandé : le document est déjà ouvert sur ses questions (ADR-0129).
+  await expect(block).toContainText("Touchez une question pour voir la réponse et sa page.");
   await expect(block).toContainText("Éditeur public. Texte officiel.");
   await expect(block.getByText("réponse page 1")).toBeVisible();
   await block.getByRole("button", { name: /Question sur Guide des congés/ }).click();

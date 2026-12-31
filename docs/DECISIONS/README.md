@@ -132,5 +132,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0126](ADR-0126-le-site-n-execute-que-ses-scripts.md) | Le site n'exécute que ses propres scripts (empreintes calculées par l'outil) ; styles et scripts gardés un an par le navigateur | acceptée |
 | [ADR-0127](ADR-0127-une-fiche-d-une-page-a-transmettre.md) | Une fiche A4 par métier, à imprimer ou à envoyer, fabriquée à partir des pages ; un code à scanner mène à l'essai | acceptée |
 | [ADR-0128](ADR-0128-le-site-repond-aux-questions-sur-lui-meme.md) | Le site répond aux questions sur Ragoria et ouvre la phrase qui le dit ; réponses écrites d'avance, contrôlées par un test ; ce qui manque peut être envoyé | acceptée |
+| [ADR-0129](ADR-0129-premiere-visite-un-document-deja-ouvert.md) | Première visite de l'application : un document déjà ouvert sur ses questions, et une phrase d'accueil qui dit quoi faire | proposée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

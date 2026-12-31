@@ -910,6 +910,7 @@ export const t = typeset({
     title: "Vos documents",
     titleAll: "Tout ce que vous pouvez questionner",
     count: (n: number) => (n > 1 ? `${n} documents lus, que vous pouvez questionner.` : "1 document lu, que vous pouvez questionner."),
+    firstStep: "Touchez une question pour voir la réponse et sa page.",
     reading: (n: number) => (n > 1 ? `${n} documents sont en cours de lecture.` : "1 document est en cours de lecture."),
     filter: "Choisir un groupe de documents",
     allGroups: "Tous",
@@ -1005,7 +1006,7 @@ export const t = typeset({
       return `${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}${first ? `, ${first}` : ""}.`;
     },
     welcomeSub: (org: string) =>
-      `Interrogez les documents de ${org || "votre organisation"}. Chaque réponse s'appuie sur ses sources, et seulement sur celles que vous avez le droit de lire.`,
+      `Posez une question sur les documents de ${org || "votre organisation"}, comme à un collègue. Ragoria répond et ouvre la page où c'est écrit.`,
     trust: ["Réponses sourcées", "Droits d'accès respectés", "Rien d'inventé en silence"],
     groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
     modes: {

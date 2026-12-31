@@ -91,6 +91,36 @@ describe("Vos documents", () => {
     expect(screen.getByRole("link", { name: /publication d.origine/ }).getAttribute("href")).toBe("https://exemple.bj/smig");
   });
 
+  it("première visite : le premier document qui a ses questions est déjà ouvert, et se referme d'un geste (ADR-0129)", async () => {
+    answers = {
+      "/me/readable": readable({ total: 2, spaces: [space("Mes documents", [doc("note")]), space("Bibliothèque", [smig], { library: true })] }),
+      "/conversations": { items: [] },
+    };
+    const { onAsk } = open();
+    fireEvent.click(await screen.findByRole("button", { name: /montant du SMIG/ }));
+    expect(onAsk).toHaveBeenCalledWith("Quel est le montant du SMIG ?", { id: "smig", name: "Salaire minimum" });
+    expect(shown()).toContain("Touchez une question pour voir la réponse et sa page.");
+    fireEvent.click(screen.getByRole("button", { name: /Salaire minimum/ }));
+    expect(screen.queryByRole("button", { name: /montant du SMIG/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Document note/ }));
+    expect(screen.getByRole("button", { name: /De quoi parle ce document/ })).toBeTruthy();
+  });
+
+  it("la personne a déjà posé une question, ou regarde « Mes documents » : la liste reste fermée", async () => {
+    answers = { "/me/readable": readable({ total: 1, spaces: [space("Bibliothèque", [smig], { library: true })] }), "/conversations": { items: [{ id: "c1" }] } };
+    open();
+    await screen.findByRole("button", { name: /Salaire minimum/ });
+    await waitFor(() => expect(sent).toContain("/conversations"));
+    expect(screen.queryByRole("button", { name: /montant du SMIG/ })).toBeNull();
+    cleanup();
+    sent = [];
+    answers = { ...answers, "/conversations": { items: [] } };
+    open("mes-documents");
+    await screen.findByRole("button", { name: /Salaire minimum/ });
+    expect(screen.queryByRole("button", { name: /montant du SMIG/ })).toBeNull();
+    expect(sent).not.toContain("/conversations");
+  });
+
   it("six documents d'abord, tous sur demande, puis la recherche d'un titre", async () => {
     const many = Array.from({ length: 12 }, (_, i) => doc(String(i)));
     answers = {
