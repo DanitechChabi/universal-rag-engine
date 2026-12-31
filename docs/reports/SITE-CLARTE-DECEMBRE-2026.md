@@ -10,7 +10,7 @@ demandé d'améliorer chaque détail du site et de chercher de nouveaux moyens d
 | Il fallait lire quatre écrans de texte avant de voir une réponse | L'essai est sous le titre : on touche une question, la réponse et la page surlignée arrivent |
 | L'exemple ne parlait à personne en particulier | Six métiers, trois documents fictifs chacun ; une page par métier |
 | Des mots d'informaticien sur l'accueil | Mots simples, contrôlés par un essai ; les détails techniques sont sur la page Sécurité |
-| 18 845 pixels de haut sur téléphone | 13 000 environ, avec plus de contenu utile |
+| 18 845 pixels de haut sur téléphone | 13 632, avec plus de contenu utile |
 | Personne ne disait ce qui restait obscur | « Cette page est-elle claire ? » et les questions restées sans réponse |
 
 ## 2. Fonctions réalisées
