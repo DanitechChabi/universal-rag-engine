@@ -392,17 +392,20 @@ function History() {
   return (
     <section aria-label={a.history} data-tour="history">
       <p className="sb-label">{t.nav.conversations}</p>
-      <label className="history-search">
-        <IconSearch />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={a.searchHistory}
-          aria-label={a.searchHistory}
-          maxLength={200}
-        />
-      </label>
+      {/* Rien à chercher tant qu'aucune conversation n'existe : une personne qui arrive n'a pas à se demander à quoi sert ce champ. */}
+      {(search || query || items.length > 0) && (
+        <label className="history-search">
+          <IconSearch />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={a.searchHistory}
+            aria-label={a.searchHistory}
+            maxLength={200}
+          />
+        </label>
+      )}
       <nav className="history-list" aria-label={a.history}>
         {history.data && items.length === 0 && <p className="small muted history-empty">{query ? a.noMatch : a.noHistory}</p>}
         {groups.map(([group, list]) => (

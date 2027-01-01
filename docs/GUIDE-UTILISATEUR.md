@@ -270,7 +270,7 @@ d'attention), ses **documents** (certains espaces seulement), son **mode** par d
 **questions de départ**. Un agent ne voit jamais plus que vous : vos droits d'accès s'appliquent
 toujours, et les règles de Ragoria (citer ses sources, ne rien inventer) restent les plus fortes.
 
-- **Agents** (menu de gauche) : vos agents, ceux que l'organisation partage avec vous, et des
+- **Agents IA** (menu de gauche) : vos agents, ceux que l'organisation partage avec vous, et des
   **modèles** prêts à l'emploi (juriste, ressources humaines, conformité, marchés publics,
   archiviste, banque et finance, rédacteur, analyste).
 - **Créer un agent** : écrivez en une phrase ce que vous attendez de lui, par exemple « Répondre aux clients qui

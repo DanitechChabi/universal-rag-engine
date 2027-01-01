@@ -203,7 +203,7 @@ export const HELP: HelpEntry[] = [
     id: "agents",
     title: "Créer et utiliser un agent",
     steps: [
-      "Ouvrez « Agents » dans le menu : vos agents, ceux partagés avec vous, et des modèles prêts à l'emploi.",
+      "Ouvrez « Agents IA » dans le menu : vos agents, ceux partagés avec vous, et des modèles prêts à l'emploi.",
       "« Créer un agent » : dites en une phrase ce que vous attendez de lui. Ragoria prépare son nom, ses consignes et des questions dont il a trouvé le document. Relisez, puis « Créer et essayer ».",
       "« Voir tous les réglages » ou « Utiliser ce modèle » : icône, mode par défaut, questions de départ et espaces auxquels il se limite.",
       "« Discuter » ouvre l'accueil de l'agent ; la conversation garde son agent. Sur l'accueil, la pastille au-dessus du titre change d'agent.",

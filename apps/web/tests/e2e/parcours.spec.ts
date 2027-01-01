@@ -610,6 +610,14 @@ test("historique : rechercher, renommer et supprimer une conversation (§8.4)", 
   await expect(history).toBeVisible();
 });
 
+test("historique : tant qu'il n'y a pas de conversation, aucun champ pour en chercher une (ADR-0131)", async ({ page }) => {
+  await page.route("**/api/v1/conversations", (route) => route.fulfill({ json: { items: [] } }));
+  await login(page, "alice");
+  await expect(page.getByText("Aucune conversation pour l'instant.")).toBeVisible();
+  await expect(page.getByLabel("Rechercher dans l'historique")).toHaveCount(0);
+  await expect(page.locator(".welcome-sub")).toContainText("les documents de Cabinet Démo");
+});
+
 test("export d'une réponse en PDF et en Word, avec ses sources (§10.4)", async ({ page }) => {
   await login(page, "alice");
   const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
@@ -1847,8 +1855,8 @@ test("discussion : mode au choix, conversation libre, code affiché tel quel et 
 
 test("agents : créer un agent depuis un modèle, discuter avec lui, choisir un espace, le supprimer (ADR-0060)", async ({ page }) => {
   await login(page, "alice");
-  await page.getByRole("link", { name: "Agents" }).click();
-  await expect(page.getByRole("heading", { name: "Agents", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Agents IA" }).click();
+  await expect(page.getByRole("heading", { name: "Agents IA", level: 1 })).toBeVisible();
   await expect(page.getByText("Vous n'avez pas encore d'agent")).toBeVisible();
 
   // Modèle « Juriste » : l'éditeur s'ouvre prérempli, l'aperçu suit la saisie.

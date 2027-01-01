@@ -82,7 +82,7 @@ l'éditeur d'agents. Les espaces « Mes documents » de chacun n'apparaissent pa
 propres** (dossiers locaux), et seulement si la source a coché « Les personnes autorisées sur
 l'espace voient les documents de cette source ».
 
-### 5.1 bis Agents partagés (menu Agents, ADR-0060)
+### 5.1 bis Agents partagés (menu Agents IA, ADR-0060)
 
 Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organisation peuvent les
 **partager** : avec des personnes et des groupes choisis, ou avec **toute l'organisation**.
