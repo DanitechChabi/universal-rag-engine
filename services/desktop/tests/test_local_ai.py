@@ -165,7 +165,38 @@ def test_poste_trop_lent_ou_trop_petit(poste):
     assert s["state"] == "error" and "n'a pas pu démarrer" in s["message"] and poste.changes == []
 
 
-def test_connexion_coupee_puis_reprise(poste):
+def test_connexion_coupee_reprise_seule_puis_annulation(poste, monkeypatch):
+    monkeypatch.setattr(local_ai.models, "PAUSES", (0.2,))
+    good, tries = poste.serve, []
+
+    def shaky(request: httpx.Request) -> httpx.Response:
+        tries.append(1)
+        if len(tries) <= 2:
+            raise httpx.ReadError("coupure")
+        return good(request)
+
+    poste.serve = shaky
+    ai = poste.open()
+    ai.install("legere")
+    end = time.monotonic() + 10
+    while (s := ai.status())["message"] is None:
+        assert s["state"] == "downloading" and time.monotonic() < end, s
+        time.sleep(0.01)
+    assert s["state"] == "downloading" and "réessaie tout seul" in s["message"]
+    assert wait(ai, "ready", "error")["state"] == "ready" and len(tries) >= 3  # personne n'a rien eu à faire
+
+    monkeypatch.setattr(local_ai.models, "PAUSES", (30,))
+    tries.clear()
+    ai.install("precise")
+    while not ai.status()["message"]:
+        assert time.monotonic() < end + 20
+        time.sleep(0.01)
+    ai.cancel()
+    assert wait(ai, "ready", "error", seconds=3)["model"] == "legere"  # « Annuler » n'attend pas le prochain essai
+
+
+def test_connexion_coupee_puis_reprise(poste, monkeypatch):
+    monkeypatch.setattr(local_ai.models, "TRIES", 1)  # plus rien n'arrive depuis longtemps
     asked = []
 
     def cut(request: httpx.Request) -> httpx.Response:

@@ -73,8 +73,10 @@
       return;
     }
     const pct = typeof s.pct === "number" ? Math.min(100, Math.max(0, s.pct)) : null;
-    $("status").textContent = (s.message || STEPS[s.step] || "Un instant…") + (pct === null ? "" : " · " + Math.round(pct) + " %");
-    $("hint").textContent = HINTS[s.step] || "";
+    // Le lanceur peut ajouter une seconde ligne : « 540 Mo sur 1,3 Go, encore 12 minutes » (ADR-0131).
+    const [line, detail] = (s.message || STEPS[s.step] || "Un instant…").split("\n");
+    $("status").textContent = line + (pct === null ? "" : " · " + Math.round(pct) + " %");
+    $("hint").textContent = detail || HINTS[s.step] || "";
     if (s.state === "ready") {
       ink(100);
       $("status").textContent = "Ouverture de votre espace…";

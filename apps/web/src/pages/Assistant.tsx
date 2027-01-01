@@ -15,7 +15,7 @@ import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Analysis, type Citation, type LivrableSummary, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
 import { MaskedNote, type MaskReport } from "../components/Masking";
 import { TableExcerpt } from "../components/TableExcerpt";
-import { highlightProof, tableProof } from "../proof";
+import { citedPages, highlightProof, tableProof } from "../proof";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
 import {
@@ -1049,12 +1049,20 @@ export function Assistant() {
   useEffect(() => {
     if (folders.show) setFirstFolders(true);
   }, [folders.show]);
-  const firstVisit = empty && !!me && !tourSeen(me.user_id) && !navigator.webdriver;
+  // Première réponse d'une personne (ADR-0131) : une bulle montre le numéro qui ouvre la preuve. Rien ne se pose sur
+  // l'accueil, qui dit déjà quoi faire ; la visite complète reste à un clic, en bas de la page.
+  const firstProof =
+    !!me && !navigator.webdriver && !tourSeen(me.user_id) &&
+    turns.some((x) => x.role === "assistant" && x.status === "done" && !x.insufficient && x.citations.length > 0);
+  const [proving, setProving] = useState(false);
   useEffect(() => {
-    if (!firstVisit) return;
-    const timer = window.setTimeout(() => setTouring(true), 700);
+    if (!firstProof) {
+      setProving(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setProving(true), 900);
     return () => window.clearTimeout(timer);
-  }, [firstVisit]);
+  }, [firstProof]);
 
   const sitePanel = mode === "site" && !pickedAgent && (
     <section className="site-invite" aria-label={a.site.title}>
@@ -1303,7 +1311,15 @@ export function Assistant() {
           </span>
         </div>
       )}
-      <Tour open={touring} onClose={() => setTouring(false)} onAsk={(q) => void ask(undefined, q)} />
+      <Tour
+        open={touring || proving}
+        proof={!touring}
+        onClose={() => {
+          setTouring(false);
+          setProving(false);
+        }}
+        onAsk={(q) => void ask(undefined, q)}
+      />
       <section className="thread" aria-label={a.conversation}>
         {empty ? (
           <div className="welcome">
@@ -1827,7 +1843,7 @@ function SpacePicker({
         onClick={menu.toggle}
       >
         <Icon />
-        <span className="space-chip-name">{value?.name ?? g.in}</span>
+        <span className="space-chip-name">{value?.name ?? all}</span>
         <IconChevron />
       </button>
       {menu.open && (
@@ -1850,7 +1866,7 @@ function SpacePicker({
                 <SpIcon />
                 <span className="menu-text">
                   <strong>{sp?.name ?? all}</strong>
-                  <span>{sp ? sp.description || g.spaceKinds[sp.kind] : agentScoped ? g.agentScopeHint : g.allHint}</span>
+                  <span>{sp ? sp.description || g.spaceHints[sp.kind] : agentScoped ? g.agentScopeHint : g.allHint}</span>
                 </span>
                 {on && <IconCheck />}
               </button>
@@ -2299,7 +2315,10 @@ function Answer({
             {documents.slice(0, 4).map((c) => (
               <button key={c.web ? c.url : c.document_id} type="button" className={`doc-chip ${c.web ? "doc-chip-web" : ""}`} onClick={() => onCite(c.rank)} title={c.web ? c.url : (c.title ?? "")}>
                 {c.web ? <IconGlobe /> : extension(c.title) ? <span className="doc-ext">{extension(c.title)}</span> : <IconFile />}
-                <span>{c.title}</span>
+                <span className="doc-chip-name">{c.title}</span>
+                {!c.web && citedPages(turn.citations, c.document_id) && (
+                  <span className="doc-chip-page">{a.atPage(citedPages(turn.citations, c.document_id))}</span>
+                )}
               </button>
             ))}
           </div>

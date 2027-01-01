@@ -235,7 +235,7 @@ export function MyDocuments() {
   );
   return (
     <div className="page">
-      <PageHead title={m.title} intro={m.intro} />
+      <PageHead title={m.title} intro={d.enabled || d.used > 0 ? m.intro : m.introClosed} />
       <UpcomingDeadlines limit={5} />
       {!d.enabled && d.used === 0 ? (
         <>

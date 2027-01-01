@@ -217,8 +217,15 @@ test("écran de démarrage : le nom s'encre avec les vraies étapes, sans jamais
     before = await inked();
     if ("pct" in s) await expect(page.getByText("Téléchargement · 50 %")).toBeVisible();
   }
+  // Premier téléchargement (ADR-0131) : où il en est, le temps qui reste, et ce qui se passe quand la connexion tombe.
+  await step({ state: "starting", step: "models", pct: 41.6, message: "Téléchargement de ce qui sert à lire vos documents\n540 Mo sur 1,3 Go, encore 12 minutes. Une seule fois." });
+  await expect(page.locator("#status")).toHaveText("Téléchargement de ce qui sert à lire vos documents · 42 %");
+  await expect(page.locator("#hint")).toHaveText("540 Mo sur 1,3 Go, encore 12 minutes. Une seule fois.");
+  await step({ state: "starting", step: "models", pct: 41.6, message: "Connexion perdue\nVérifiez votre accès à Internet." });
+  await expect(page.locator("#hint")).toHaveText("Vérifiez votre accès à Internet.");
   await step({ state: "starting", step: "database" }); // une étape revient : l'encre reste où elle est
   expect(await inked()).toBe(before);
+  await expect(page.locator("#hint")).toBeEmpty();
   await step({ state: "error", message: "Le disque est plein." });
   await expect(page.getByText("Le disque est plein.")).toBeVisible();
   await page.getByRole("button", { name: "Réessayer" }).click();

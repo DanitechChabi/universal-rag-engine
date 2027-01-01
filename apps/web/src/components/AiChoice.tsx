@@ -226,7 +226,7 @@ function LocalAI({ status: s, asked, last, onChanged }: { status: Ready; asked: 
         {s.state === "downloading" && (
           <div className="ai-local-foot">
             <span className="small muted">
-              {l.of(size(((s.pct ?? 0) / 100) * total), size(total))}. {l.goOn}
+              {l.of(size(((s.pct ?? 0) / 100) * total), size(total))}. {s.message ?? l.goOn}
             </span>
             <button type="button" className="btn small" onClick={() => run.mutate(() => post("/admin/ai/local/cancel"))}>{l.pause}</button>
           </div>

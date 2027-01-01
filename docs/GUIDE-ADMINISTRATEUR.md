@@ -76,7 +76,7 @@ membres les accès qu'ils tenaient de lui.
 ### 5.1 Espaces (Administration → Accès aux documents)
 
 Un espace regroupe des sources. **Modifier** change son nom, son **type** (général, équipe, client,
-projet) et sa description : les utilisateurs les voient dans la puce « Dans » de l'assistant et dans
+projet) et sa description : les utilisateurs les voient dans le bouton « Tous mes documents » de l'assistant et dans
 l'éditeur d'agents. Les espaces « Mes documents » de chacun n'apparaissent pas ici.
 **Modifier les autorisations** désigne les utilisateurs et groupes autorisés ; effet immédiat. Les autorisations d'espace s'appliquent aux sources **sans droits
 propres** (dossiers locaux), et seulement si la source a coché « Les personnes autorisées sur
@@ -292,13 +292,15 @@ historique des versions, droits (clés d'accès, refus explicites), nombre de fr
 
 | Statut | Signification |
 |---|---|
-| En attente / En cours | dans la file de traitement |
-| Indexé | interrogeable |
-| Indexé avec avertissement | interrogeable, mais incomplet (ex. une page illisible) |
-| Échec | non interrogeable ; voir l'erreur, corriger, puis **Réindexer** |
+| En attente / Lecture en cours | dans la file de traitement |
+| Lu | interrogeable |
+| Lu, à vérifier | interrogeable, mais incomplet (ex. une page illisible) |
+| Échec | non interrogeable ; voir l'erreur, corriger, puis **Relire** |
 | Exclu | volontairement écarté des recherches et réponses |
 
-Actions : **Réindexer**, **Exclure / Réintégrer**, **Retirer de l'index** (fragments et vecteurs
+Ragoria dit « lu » et non « indexé » : pour un archiviste, l'indexation est le choix des mots-clés (ADR-0131).
+
+Actions : **Relire**, **Exclure / Réintégrer**, **Retirer de Ragoria** (fragments et vecteurs
 supprimés ; le document d'origine n'est jamais touché), **Ouvrir l'original**.
 
 Formats pris en charge : PDF (y compris scannés, par reconnaissance de caractères), Word, Excel,

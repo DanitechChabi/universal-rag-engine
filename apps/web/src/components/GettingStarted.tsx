@@ -112,8 +112,9 @@ export function GettingStarted({ onAsk }: { onAsk: () => void }) {
     });
   }
 
+  // Une seule étape, « posez une question » : l'accueil la montre déjà, avec un document ouvert et la zone de saisie.
   const done = steps.filter((s) => s.done).length;
-  if (done === steps.length) return null;
+  if (done === steps.length || steps.length < 2) return null;
   const next = steps.find((s) => !s.done)?.id;
 
   function hide() {

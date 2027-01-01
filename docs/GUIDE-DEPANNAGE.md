@@ -59,14 +59,14 @@ service en cause dans `services`.
 | Ajout d'un dossier refusé : racine non autorisée | dossier hors des dossiers permis par l'installation | serveur : placer les documents sous `/documents` (dossier monté) ; Windows : utiliser **Parcourir…** |
 | Serveur : source créée mais 0 document | dossier illisible par le service (uid 10001) | `sudo setfacl -R -m u:10001:rX /srv/documents`, puis **Synchroniser** |
 | **Tester la connexion** échoue | chemin erroné ; Google : clé JSON, délégation de domaine ou administrateur délégué incorrects | corriger dans **Modifier** ; Google Workspace : vérifier la délégation au niveau du domaine dans la console d'administration Google |
-| Document en **Échec** | fichier protégé par mot de passe, corrompu, format non pris en charge, trop volumineux | voir l'erreur dans Documents ou Tâches ; corriger le fichier puis **Réindexer** |
+| Document en **Échec** | fichier protégé par mot de passe, corrompu, format non pris en charge, trop volumineux | voir l'erreur dans Documents ou Tâches ; corriger le fichier puis **Relire** |
 | Ancien format (DOC, XLS, PPT, RTF) en échec | service Apache Tika absent | installer/activer Tika (service `tika` du Compose) ; ou convertir en format récent |
-| Scan « Indexé avec avertissement » ou texte manquant | qualité de numérisation faible (reconnaissance de caractères partielle) | renumériser (300 dpi, droit, contrasté) puis Réindexer |
+| Scan « Lu, à vérifier » ou texte manquant | qualité de numérisation faible (reconnaissance de caractères partielle) | renumériser (300 dpi, droit, contrasté) puis Relire |
 | Tâches qui s'accumulent « en attente » | worker arrêté ou surchargé | serveur : `sudo docker compose ps worker` et `logs worker` ; Windows : Redémarrer Ragoria |
 | Source « introuvable : disque débranché, partage éteint ou dossier déplacé » | la clé, le disque ou le partage n'est pas là | rebrancher : la lecture reprend seule, aucun document n'a été retiré ; dossier déplacé : corriger dans **Modifier** |
 | « Le dossier est vide. Par prudence… » | dossier non monté, ou vraiment vidé | rien à faire : ses documents sont gardés 24 h, puis retirés si le dossier est toujours vide |
 | Une modification ou suppression de fichier n'apparaît pas | pas encore synchronisée | **Synchroniser** la source |
-| Document supprimé de la source toujours cité | synchronisation pas encore passée | Synchroniser ; en urgence : Documents → **Retirer de l'index** |
+| Document supprimé de la source toujours cité | synchronisation pas encore passée | Synchroniser ; en urgence : Documents → **Retirer de Ragoria** |
 | Google Drive personnel : « La lecture de votre Drive n'a pas été autorisée » | case d'accès à Google Drive non cochée sur l'écran de Google | recommencer en cochant l'accès |
 | Google Drive personnel : refus de Google « accès bloqué » / application non validée | compte non déclaré comme utilisateur test | console Google Cloud → écran de consentement → Audience : ajouter l'adresse (100 au plus) |
 | Windows : Google Drive bloqué sur « Terminez la connexion dans votre navigateur » | page Google fermée ou refusée | « Annuler », puis recommencer |
@@ -112,7 +112,8 @@ service en cause dans `services`.
 
 | Symptôme | Cause probable | Que faire |
 |---|---|---|
-| Premier lancement bloqué au téléchargement des modèles | pas d'accès Internet à huggingface.co, ou proxy | se connecter à Internet ce jour-là (≈ 1,3 Go, reprise possible) ; relancer |
+| Premier lancement : « Connexion perdue » | Internet coupé pendant le téléchargement (≈ 1,3 Go) | attendre : Ragoria réessaie seul pendant environ huit minutes et reprend où il en était ; ensuite, **Réessayer** |
+| Premier lancement bloqué au téléchargement | pas d'accès à huggingface.co, ou proxy de l'entreprise | autoriser huggingface.co, puis **Réessayer** |
 | La fenêtre ne s'ouvre pas, Ragoria tourne en arrière-plan | fenêtre fermée : l'application reste dans la zone de notification | icône de la zone de notification → Ouvrir |
 | Service en panne après une mise à jour | migration échouée | une sauvegarde est faite avant chaque mise à jour (`…\backups`, 3 dernières) ; transmettre le Journal au support |
 | « Remettre la sauvegarde du… » au démarrage | la base est abîmée (coupure de courant, disque) | accepter : Ragoria revient à ce jour-là, la base abîmée est mise de côté ; les fichiers ajoutés depuis sont relus seuls |

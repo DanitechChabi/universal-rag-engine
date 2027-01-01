@@ -501,7 +501,7 @@ test("correspondance des comptes : la proposition ne donne rien avant confirmati
 test("tableau de bord et thème sombre", async ({ page }) => {
   await login(page, "admin");
   await page.getByRole("link", { name: "Tableau de bord" }).click();
-  await expect(page.getByText("Documents indexés")).toBeVisible();
+  await expect(page.getByText("Documents lus")).toBeVisible();
   await expect(page.getByText("Base de données ✓")).toBeVisible();
   const theme = page.getByRole("button", { name: "Changer de thème" });
   await theme.click(); // système → clair
@@ -680,7 +680,7 @@ test("assistant : « Pour aller plus loin » propose une analyse des documents c
   await login(page, "alice");
   const first = await ask(page, "Quel est le loyer mensuel du bail ?");
   await expect(first).toContainText("450 000 FCFA");
-  const cited = (await first.locator(".doc-chip").first().innerText()).trim();
+  const cited = (await first.locator(".doc-chip-name").first().innerText()).trim();
   const next = page.getByRole("navigation", { name: "Pour aller plus loin" });
   await expect(next).toBeVisible();
   const synthese = next.getByRole("button", { name: /^Synthèse de/ });
@@ -787,11 +787,11 @@ test("sources : créer puis modifier un dossier depuis l'interface (§10.5)", as
   await form.getByLabel("Nom").fill(name);
   await expect(form.getByText(/Dossiers autorisés par l'installation/)).toBeVisible();
   // Un dossier hors de l'installation est refusé avec un message clair.
-  await form.getByLabel("Dossiers à indexer (un par ligne)").fill("/etc");
+  await form.getByLabel("Dossiers à lire (un par ligne)").fill("/etc");
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
   await expect(form.getByRole("alert")).toContainText("non autorisé");
   const allowed = (await form.getByText(/Dossiers autorisés par l'installation/).textContent())!.match(/: (\S+?) \(/)![1];
-  await form.getByLabel("Dossiers à indexer (un par ligne)").fill(`${allowed}/corpus`);
+  await form.getByLabel("Dossiers à lire (un par ligne)").fill(`${allowed}/corpus`);
   await form.getByRole("button", { name: "Créer et synchroniser" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Source créée" })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: name });
@@ -1010,7 +1010,7 @@ test("Notion : pages racines, jeton chiffré, fermé par défaut puis ouvert à 
   await page.goto("/sources");
   await page.getByRole("button", { name: "Ajouter Notion" }).click();
   const form = page.getByRole("form", { name: /Notion/ });
-  await expect(form.getByText(/n'est indexé qu'une fois/)).toBeVisible();
+  await expect(form.getByText(/n'est lu qu'une fois/)).toBeVisible();
   await expect(form.getByRole("note")).toContainText("Notion ne dit pas qui peut lire chaque page");
   await expect(form.getByLabel("Jeton de l'intégration interne")).toHaveAttribute("type", "password");
   await expect(form.getByLabel(/Les personnes autorisées sur l'espace/)).not.toBeChecked(); // fermé par défaut
@@ -1152,17 +1152,17 @@ test("mes documents : l'administrateur ouvre le dépôt, l'utilisateur dépose 2
     buffer: Buffer.from("Note personnelle : le budget du projet Kapokier est de 3 275 000 FCFA, voté en janvier."),
   });
   await expect(alice.getByRole("status").filter({ hasText: "« Note Kapokier.txt » déposé" })).toBeVisible();
-  // L'indexation se voit depuis la colonne latérale, puis son bilan.
+  // La lecture se voit depuis la colonne latérale, puis son bilan.
   const ix = alice.locator(".ix-card");
   await expect(ix).toBeVisible();
   await expect(ix).toHaveAttribute("href", "/mes-documents");
-  await expect(ix.getByRole("status")).toHaveText(/Indexation (en cours|terminée)|Analyse des sources/);
-  await expect(ix.getByRole("status")).toHaveText("Indexation terminée", { timeout: 20_000 });
+  await expect(ix.getByRole("status")).toHaveText(/Lecture (en cours|terminée)|Analyse des sources/);
+  await expect(ix.getByRole("status")).toHaveText("Lecture terminée", { timeout: 20_000 });
   await input.setInputFiles({ name: "rappel.md", mimeType: "text/markdown", buffer: Buffer.from("# Rappel\nRéunion Kapokier le jeudi.") });
   await expect(alice.getByText("2 sur 2 documents")).toBeVisible();
   await expect(alice.getByText("Vous avez atteint le nombre maximum de documents")).toBeVisible();
   const row = alice.getByRole("listitem").filter({ hasText: "Note Kapokier.txt" });
-  await expect(row.getByText("Indexé", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(row.getByText("Lu", { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // Interrogeable par elle…
   await alice.getByRole("link", { name: "Interroger l'assistant" }).click();
@@ -1279,7 +1279,7 @@ test("démonstration : fonctions de l'application de bureau montrées grisées (
   await group.getByRole("button", { name: /^Renommage\s:/ }).click();
   const note = page.getByRole("note");
   await expect(note).toContainText("Disponible dans l'application de bureau");
-  await expect(note.getByRole("link", { name: "Découvrir l'application" })).toHaveAttribute("href", /#telecharger$/);
+  await expect(note.getByRole("link", { name: "Découvrir l'application" })).toHaveAttribute("href", /\/installer\/$/);
   await group.getByRole("button", { name: /^Renommage\s:/ }).click();
   await expect(note).toHaveCount(0);
 });
@@ -2475,6 +2475,32 @@ test("visite guidée : l'écran réel pas à pas, puis une vraie première quest
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("première visite : rien ne cache l'accueil ; après la première réponse, une bulle montre la preuve (ADR-0131)", async ({ page }) => {
+  // Un navigateur piloté ne voit ni visite ni bulle : on se fait passer pour une personne.
+  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  await login(page, "alice");
+  await page.waitForTimeout(1200); // l'ancienne visite s'ouvrait au bout de 0,7 s
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  // La page se lit sans rien ouvrir.
+  await expect(answer.locator(".grounding")).toContainText(/C'est écrit dans\s*contrat_bail_alpha\s*page 2/);
+  const bubble = page.getByRole("dialog", { name: "La preuve, en un clic" });
+  await expect(bubble).toBeVisible();
+  await expect(page.locator(".tour-scrim")).toHaveCount(0); // l'écran reste clair, et la question suivante peut s'écrire
+  await page.getByLabel("Posez votre question…").fill("Et le préavis ?");
+  await expect(bubble).toBeVisible();
+
+  // Le geste montré est fait : la bulle part, la source s'ouvre, et la leçon ne revient pas.
+  await answer.locator(".cite").first().click();
+  await expect(bubble).toHaveCount(0);
+  await expect(page.locator(".source-active .excerpt mark").first()).toContainText("450 000 FCFA");
+  await page.reload();
+  await expect(page.locator(".thread .cite").first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(bubble).toHaveCount(0);
 });
 
 test("sources : un passage présent dans plusieurs documents nomme les autres, avec un lien (ADR-0083)", async ({ page }) => {

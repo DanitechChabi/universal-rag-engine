@@ -12,7 +12,7 @@ ceux que vous avez le droit de lire. Chaque réponse cite ses sources : un numé
 l'extrait exact et à la page d'origine. Si les documents accessibles ne permettent pas de répondre,
 Ragoria le dit au lieu d'inventer.
 
-Ragoria **ne modifie jamais** vos documents : il les lit, les découpe et les indexe.
+Ragoria **ne modifie jamais** vos documents : il les lit, c'est tout.
 
 ## 2. Se connecter
 
@@ -65,10 +65,13 @@ Tant que vos premiers pas ne sont pas faits, l'accueil de l'assistant affiche un
 - administrateur : ajouter des documents, laisser Ragoria les lire, poser une première
   question, inviter un collègue ;
 - utilisateur : ajouter un document à soi (si « Mes documents » est ouvert), poser une
-  première question.
+  première question. Sans dépôt ouvert, il n'y a pas de carte : l'accueil montre déjà quoi faire.
 
 Seule l'étape suivante est détaillée, avec un bouton qui y mène. La carte disparaît quand tout
 est fait ; la croix la masque pour de bon.
+
+Après votre **première réponse**, une bulle montre le petit numéro à toucher pour voir où c'est écrit. Elle ne vient qu'une
+fois. Pour faire le tour de l'écran : « Découvrir Ragoria en une minute », en bas de l'accueil.
 
 ### Vos documents
 
@@ -321,10 +324,10 @@ la période suivante.
   d'elles n'est pas dans vos documents, la réponse le dit pour celle-là.
 - « **Aucun passage de vos documents ne confirme cette réponse** » : l'IA a répondu, mais Ragoria n'a
   trouvé aucune phrase pour l'appuyer. Vérifiez avant de vous en servir.
-- « Ancrée dans N documents » résume les sources ; une source dont l'accès vous a été retiré depuis
+- « **C'est écrit dans** » nomme les documents et les pages de la réponse : touchez un nom pour lire le passage. Une source dont l'accès vous a été retiré depuis
   est signalée et n'est plus lisible.
 - Un avertissement peut indiquer que des documents de vos sources **n'ont pas pu être lus** ou sont
-  **en cours d'indexation** : la réponse s'y trouve peut-être ; réessayez plus tard ou prévenez
+  **le seront bientôt** : la réponse s'y trouve peut-être ; réessayez plus tard ou prévenez
   l'administrateur documentaire.
 - **Vérifiez les points importants dans les sources citées** : Ragoria s'appuie sur vos documents,
   mais un modèle d'IA peut mal résumer.
@@ -423,7 +426,7 @@ l'organisation (12 mois par défaut).
 ## 8. Mon Google Drive (si l'administrateur l'a autorisé)
 
 **Paramètres** → **Connecteurs** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
-**lecture seule**. Vos fichiers sont ensuite indexés et **visibles de vous seul** dans les réponses
+**lecture seule**. Vos fichiers sont ensuite lus et **visibles de vous seul** dans les réponses
 (les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
 retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 
@@ -459,7 +462,7 @@ ce qui a été lu.
 Menu **Mes documents** → « Déposer un document », ou glissez un fichier dans le cadre. Formats :
 PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), LibreOffice (ODT, ODS, ODP), scans et photos (TIFF, JPEG, PNG), courriels (EML), texte (TXT, MD, CSV). Le nombre de documents et
 leur taille sont limités par l'administrateur (le compteur « 1 sur 2 documents » l'indique). Après
-quelques secondes, l'état passe à **Indexé** : posez alors vos questions dans l'assistant. Vos
+quelques secondes, l'état passe à **Lu** : posez alors vos questions dans l'assistant. Vos
 documents sont **visibles de vous seul** dans les réponses. La corbeille supprime un document et le
 retire des réponses ; une place se libère. Un document « Échec » (par exemple un scan sans texte)
 indique la raison sous son nom.
@@ -525,7 +528,7 @@ Une fois installé :
 
 - **Scanner un document** (« Mes documents », ou appui long sur l'icône → « Scanner ») :
   photographiez chaque page, réordonnez-les, puis envoyez. Ragoria en fait un seul PDF, lu et
-  indexé comme vos autres documents. Les photos de la galerie sont acceptées aussi.
+  lu comme vos autres documents. Les photos de la galerie sont acceptées aussi.
 - **Partager vers Ragoria** (Android) : depuis la messagerie, la galerie ou les fichiers, choisissez
   « Partager », puis Ragoria. Un fichier va dans « Mes documents », un texte devient une question.
   Rien n'est envoyé sans votre accord.

@@ -2,7 +2,7 @@
 
 Ce dépôt contient les installateurs de Ragoria pour Windows, et rien d'autre. Le code source n'y est pas publié.
 
-- **Télécharger** : [ragoria.vercel.app](https://ragoria.vercel.app/#telecharger), ou la
+- **Télécharger** : [ragoria.vercel.app](https://ragoria.vercel.app/installer/), ou la
   [dernière version](../../releases/latest).
 - **Il faut** : Windows 10 ou 11, 64 bits.
 

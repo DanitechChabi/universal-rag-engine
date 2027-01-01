@@ -7,7 +7,9 @@ Même manifeste que ``infrastructure/scripts/fetch-models.sh`` (un test vérifie
 from __future__ import annotations
 
 import hashlib
+import math
 import shutil
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -59,6 +61,56 @@ MANIFEST = (
 OPTIONAL = frozenset({TABLES_DIR})
 
 Progress = Callable[[int, int, str], None]  # (octets faits, total, fichier)
+Waiting = Callable[[int], None]  # coupure : secondes avant le prochain essai
+
+# Plus d'un gigaoctet sur une connexion qui coupe : on réessaie seul tant que des octets arrivent, puis environ huit
+# minutes sans aucun progrès avant de demander à la personne (ADR-0131).
+PAUSES = (2, 4, 8, 15, 30)
+TRIES = 20
+
+
+def size(n: int) -> str:
+    """« 540 Mo », « 1,3 Go »."""
+    return f"{n / 1e9:.1f} Go".replace(".", ",") if n >= 1e9 else f"{n / 1e6:.0f} Mo"
+
+
+class Track:
+    """Ce que l'écran de démarrage dit du premier téléchargement : où il en est, et le temps qu'il reste."""
+
+    LABEL = "Téléchargement de ce qui sert à lire vos documents"
+
+    def __init__(self, tell: Callable[[str, float], None], clock: Callable[[], float] = time.monotonic) -> None:
+        self._tell, self._clock = tell, clock
+        self._from: tuple[int, float] | None = None  # départ de la mesure du débit, repris après chaque coupure
+        self._said = (-1.0, -math.inf)
+        self.pct = 0.0
+
+    def step(self, done: int, total: int, _name: str = "") -> None:
+        now = self._clock()
+        self._from = self._from or (done, now)
+        self.pct = round(100 * done / total, 1) if total else 100.0
+        if done < total and self.pct - self._said[0] < 1 and now - self._said[1] < 5:
+            return
+        self._said = (self.pct, now)
+        self._tell(
+            f"{self.LABEL}\n{size(done)} sur {size(total)}{self._left(done, total, now)}. Une seule fois.", self.pct
+        )
+
+    def _left(self, done: int, total: int, now: float) -> str:
+        bytes_since, since = done - self._from[0], now - self._from[1]
+        if since < 10 or bytes_since <= 0 or done >= total:
+            return ""
+        minutes = math.ceil((total - done) * since / bytes_since / 60)
+        if minutes < 2:
+            return ", encore une minute"
+        return f", encore {minutes} minutes" if minutes < 100 else f", encore {round(minutes / 60)} heures"
+
+    def waiting(self, _seconds: int) -> None:
+        self._from, self._said = None, (-1.0, -math.inf)
+        self._tell(
+            "Connexion perdue\nVérifiez votre accès à Internet. Ragoria réessaie tout seul, et reprendra où il en est.",
+            self.pct,
+        )
 
 
 def sha256_of(path: Path) -> str:
@@ -81,10 +133,11 @@ def missing(dest: Path, manifest: tuple[ModelFile, ...] | None = None) -> list[M
 
 
 def ensure(dest: Path, progress: Progress | None = None, source: Path | None = None,
-           client: httpx.Client | None = None, manifest: tuple[ModelFile, ...] | None = None) -> None:  # fmt: skip
+           client: httpx.Client | None = None, manifest: tuple[ModelFile, ...] | None = None,
+           waiting: Waiting | None = None, sleep: Callable[[float], None] = time.sleep) -> None:  # fmt: skip
     """Installe les fichiers manquants depuis ``source`` (édition hors ligne) ou huggingface.co.
 
-    Téléchargement repris là où il s'est arrêté (fichier ``.part`` et en-tête Range).
+    Téléchargement repris là où il s'est arrêté (fichier ``.part`` et en-tête Range), de lui-même après une coupure.
     """
     todo = missing(dest, manifest)
     total = sum(m.size for m in todo)
@@ -99,7 +152,14 @@ def ensure(dest: Path, progress: Progress | None = None, source: Path | None = N
             if source is not None and (source / m.folder / m.local).is_file():
                 shutil.copyfile(source / m.folder / m.local, part)
             else:
-                _download(client, m, part, lambda n, m=m, base=done: progress and progress(base + n, total, m.local))
+                _patiently(
+                    client,
+                    m,
+                    part,
+                    lambda n, m=m, base=done: progress and progress(base + n, total, m.local),
+                    waiting,
+                    sleep,
+                )
             digest = sha256_of(part)
             if digest != m.sha256:
                 part.unlink()
@@ -114,6 +174,39 @@ def ensure(dest: Path, progress: Progress | None = None, source: Path | None = N
             client.close()
 
 
+def _passing(e: httpx.HTTPError) -> bool:
+    """Une coupure ou un service débordé passent tout seuls ; un fichier absent ou un accès refusé, non."""
+    if isinstance(e, httpx.HTTPStatusError):
+        return e.response.status_code == 429 or e.response.status_code >= 500
+    return isinstance(e, httpx.TransportError)
+
+
+def _patiently(
+    client: httpx.Client,
+    m: ModelFile,
+    part: Path,
+    step: Callable[[int], None],
+    waiting: Waiting | None,
+    sleep: Callable[[float], None],
+) -> None:
+    """Reprend seul après une coupure. Une connexion fragile, mais qui avance, finit toujours par tout livrer."""
+    failed = 0
+    while True:
+        before = part.stat().st_size if part.exists() else 0
+        try:
+            return _download(client, m, part, step)
+        except httpx.HTTPError as e:
+            if not _passing(e):
+                raise
+            failed = 1 if part.exists() and part.stat().st_size > before else failed + 1
+            if failed >= TRIES:
+                raise
+            pause = PAUSES[min(failed, len(PAUSES)) - 1]
+            if waiting:
+                waiting(pause)
+            sleep(pause)
+
+
 def _download(client: httpx.Client, m: ModelFile, part: Path, step: Callable[[int], None]) -> None:
     have = part.stat().st_size if part.exists() else 0
     headers = {"Range": f"bytes={have}-"} if have else {}
@@ -124,7 +217,7 @@ def _download(client: httpx.Client, m: ModelFile, part: Path, step: Callable[[in
         mode = "ab" if r.status_code == 206 else "wb"
         written = have if mode == "ab" else 0
         with part.open(mode) as f:
-            for chunk in r.iter_bytes(1 << 20):
+            for chunk in r.iter_bytes():  # écrit tel que reçu : une coupure ne perd rien
                 f.write(chunk)
                 written += len(chunk)
                 step(min(written, m.size))

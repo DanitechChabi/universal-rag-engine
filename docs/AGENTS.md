@@ -102,7 +102,7 @@ Erreurs (format problème RFC 9457 déjà en usage) :
 - **Assistant** :
   - pastille de l'agent dans l'en-tête, avec un menu pour changer d'agent ;
   - accueil propre à l'agent : son icône, sa description et ses questions de départ ;
-  - puce « Dans : Tous mes documents / <espace> » à côté des modes ;
+  - bouton « Tous mes documents », ou le nom de l'espace choisi, à côté des modes ;
   - le mode par défaut de l'agent est appliqué à l'ouverture.
 - **Historique** : l'icône de l'agent devant les conversations qui en ont un.
 - **Administration → Espaces** : type (équipe, client, projet, général) et description.

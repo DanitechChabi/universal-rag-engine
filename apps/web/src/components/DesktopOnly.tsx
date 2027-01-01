@@ -5,7 +5,7 @@ import { VISIT_BASE } from "../visite";
 import { IconAdmin, IconEdit, IconLock, IconShield, IconSources } from "./icons";
 
 const d = t.desktopOnly;
-export const DOWNLOAD_URL = "https://ragoria.vercel.app/#telecharger";
+export const DOWNLOAD_URL = "https://ragoria.vercel.app/installer/";
 
 /** Démonstration publique (ADR-0047) : fonctions montrées mais grisées, réservées à l'application de bureau. */
 export function DesktopOnlyNav() {
