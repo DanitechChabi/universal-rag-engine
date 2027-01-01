@@ -194,11 +194,14 @@ ${publiques.map((p) => {
   const savoir = (l) => [...desFiches(lire(`questions-${l}.js`)), ...PAGES.filter((p) => p !== "404.html" && p.startsWith("en/") === (l === "en")).flatMap((p) => passages(sorties.get(p), `/${p.replace(/index\.html$/, "")}`))];
   sorties.set("api/_savoir.js", ecrireSavoir({ fr: savoir("fr"), en: savoir("en") }));
   // Chaque commande garde la version des conditions qu'elle a acceptée, et l'empreinte de son texte (ADR-0137).
-  const vente = texteVente();
+  // Un texte déjà publié ne change plus : pour le corriger, on publie une nouvelle version.
+  const vente = texteVente(), trace = createHash("sha256").update(vente).digest("hex"), versionsVente = existe("textes/versions.json") ? JSON.parse(lire("textes/versions.json")) : {};
+  if (versionsVente[VERSION_VENTE] && versionsVente[VERSION_VENTE] !== trace && !process.env.RAGORIA_REFAIRE_VERSION) throw new Error(`Le texte des conditions de vente a changé : donnez-lui une nouvelle date dans site/api/_editeur.js (VERSION_VENTE). Version ${VERSION_VENTE} jamais publiée ? Relancez avec RAGORIA_REFAIRE_VERSION=1.`);
+  sorties.set("textes/versions.json", `${JSON.stringify({ ...versionsVente, [VERSION_VENTE]: trace }, null, 2)}\n`);
   sorties.set(`textes/conditions-vente-${VERSION_VENTE}.txt`, vente);
   sorties.set("api/_conditions.js", `// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Écrit par tools/site/pages.mjs : la version des conditions de vente en vigueur, et l'empreinte SHA-256 de son texte.
-export const CONDITIONS = ${JSON.stringify({ version: VERSION_VENTE, texte: `/textes/conditions-vente-${VERSION_VENTE}.txt`, empreinte: createHash("sha256").update(vente).digest("hex") })};
+export const CONDITIONS = ${JSON.stringify({ version: VERSION_VENTE, texte: `/textes/conditions-vente-${VERSION_VENTE}.txt`, empreinte: trace })};
 `);
   sorties.set("vercel.json", politique(lire("vercel.json"), [...sorties.values()]));
   sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);

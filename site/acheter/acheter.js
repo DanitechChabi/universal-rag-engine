@@ -9,8 +9,8 @@
   const etat = (e) => (racine.dataset.etat = e);
   const fcfa = (n) => `${new Intl.NumberFormat("fr-FR").format(n)} FCFA`;
   const jour = (iso) =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const aujourdhui = () => new Date().toISOString().slice(0, 10);
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
+  const aujourdhui = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // le jour du Bénin, comme la boutique
   // Même calcul que la boutique (api/_boutique.js, finPeriode).
   function fin(debut, mois) {
     const d = new Date(`${debut}T00:00:00Z`);
@@ -73,7 +73,12 @@
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     erreur.hidden = true;
-    const manque = !choix("acheteur") ? ["acheteur", "Dites si vous achetez pour une organisation ou pour vous."]
+    // Dans l'ordre du formulaire : la première chose à compléter, et le curseur dessus.
+    const manque = form.organisation.value.trim().length < 2 ? ["organisation", "Écrivez le nom de votre organisation, comme dans Ragoria."]
+      : form.nom.value.trim().length < 2 ? ["nom", "Écrivez votre nom."]
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.value.trim()) ? ["email", "Vérifiez votre adresse e-mail : la licence y est envoyée."]
+      : !(form.utilisateurs.value >= 1) ? ["utilisateurs", "Indiquez combien de personnes utiliseront Ragoria."]
+      : !choix("acheteur") ? ["acheteur", "Dites si vous achetez pour une organisation ou pour vous."]
       : choix("acheteur") === "consommateur" && !choix("depart") ? ["depart", "Choisissez quand votre licence commence."]
       : !form.conditions.checked ? ["conditions", "Acceptez les conditions de vente pour continuer."] : null;
     if (manque) {
@@ -161,9 +166,9 @@
 
   /** Le reçu : ce que demandent la loi 2007-21 et l'Acte uniforme OHADA, lisible à l'écran et à l'impression. */
   function piece(v) {
-    const r = v.recu, e = r.vendeur, heure = new Date(r.paye).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+    const r = v.recu, e = r.vendeur, heure = new Date(r.paye).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Porto-Novo" }).replace(/^1 /, "1er ").replace(/(\d\d):(\d\d)$/, (_, h, m) => `${Number(h)} h ${m}`);
     const ligne = (t, x) => (x ? `<div><dt>${t}</dt><dd>${txt(x)}</dd></div>` : "");
-    $("[data-piece]").innerHTML = `<h3>Reçu de paiement</h3><p class="buy-piece-n">Commande ${txt(v.commande)}, payée le ${heure}</p>
+    $("[data-piece]").innerHTML = `<img src="/wordmark-encre.svg" alt="Ragoria" width="108" height="32"><h3>Reçu de paiement</h3><p class="buy-piece-n">Commande ${txt(v.commande)}, payée le ${heure}</p>
       <div class="buy-piece-2"><dl>${ligne("Vendeur", `${e.nom}, entreprise individuelle`)}${ligne("Exploitant", e.exploitant)}${ligne("RCCM", e.rccm)}${ligne("IFU", e.ifu)}${ligne("Adresse", e.adresse)}${ligne("Téléphone", e.telephone)}${ligne("Courriel", e.courriel)}</dl>
       <dl>${ligne("Client", v.organisation)}${ligne("Nom", r.nom)}${ligne("Courriel", r.email)}${ligne("Référence du paiement", r.reference)}</dl></div>
       <table><thead><tr><th scope="col">Produit</th><th scope="col">Calcul</th><th scope="col">Montant</th></tr></thead><tbody><tr><td>Licence Ragoria du ${jour(v.debut)} au ${jour(v.fin)} inclus</td><td>${v.utilisateurs} utilisateur${v.utilisateurs > 1 ? "s" : ""} × ${v.mois} mois × ${fcfa(r.prix)}</td><td>${fcfa(v.montant)}</td></tr></tbody><tfoot><tr><th scope="row" colspan="2">Total payé, TVA non facturée</th><td>${fcfa(v.montant)}</td></tr></tfoot></table>

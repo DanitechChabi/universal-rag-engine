@@ -14,6 +14,8 @@ Un droit d’usage, pour une durée et un nombre de personnes.
 
 Une licence est un fichier signé. Il ouvre Ragoria pour une organisation, un nombre d’utilisateurs et une durée d’un, trois, six ou douze mois. Le contenu de chaque forfait est détaillé avec les tarifs. Les mises à jour et l’assistance sont comprises pendant toute la durée.
 
+Une seule licence couvre toute l’équipe : vous choisissez le nombre de personnes. Elle est liée au nom de votre organisation, et vous pouvez changer d’ordinateur. Pour ajouter des personnes en cours de route, écrivez-nous.
+
 Il vous faut :
 
   - un ordinateur sous Windows 10 ou 11, avec 16 Go de mémoire de préférence et 20 Go libres ;
@@ -48,6 +50,8 @@ Une commande qui n’est pas payée s’annule d’elle-même. Pour acheter, il 
 Nous ne voyons ni votre code, ni votre carte.
 
 Vous payez par Mobile Money ou par carte, sur une page de SasPay, un service technique qui relie Ragoria aux opérateurs de paiement. Archivexa apprend seulement si le paiement a réussi.
+
+Votre moyen de paiement n’est pas proposé, ou vous achetez depuis un autre pays ? Écrivez-nous : nous vous répondons avec un devis.
 
 6. LA REMISE DE LA LICENCE
 Elle arrive dès que le paiement est confirmé.

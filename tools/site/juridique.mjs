@@ -79,7 +79,8 @@ ${p.articles.map(article).join("\n")}
   <ul class="ju-autres">
 ${PAGES_JURIDIQUES.filter((n) => n !== nom).map((n) => `    <li><a href="${b}/${n}/">${ico(PICTOS[n])}<b>${M.noms[n]}</b><span>${M.dits[n]}</span></a></li>`).join("\n")}
   </ul>
-</div></section>`,
+</div></section>
+<!-- avis --><!-- /avis -->`,
   };
 }
 

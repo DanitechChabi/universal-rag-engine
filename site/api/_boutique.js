@@ -31,10 +31,11 @@ export function reglagesBoutique(env = process.env) {
   };
 }
 
-// ---------- Dates (jours civils UTC, AAAA-MM-JJ) ----------
+// ---------- Dates (jours civils au Bénin, AAAA-MM-JJ) ----------
 
+/** Le Bénin vit une heure après l'heure universelle, toute l'année. Un achat fait à 0 h 10 commence donc bien ce jour-là. */
 export function jour(d = new Date()) {
-  return d.toISOString().slice(0, 10);
+  return new Date(d.getTime() + 3600e3).toISOString().slice(0, 10);
 }
 
 function versDate(j) {
@@ -211,7 +212,7 @@ export async function confirmer(c, reglages, maintenant = new Date()) {
     let payeLe = jour(maintenant), payeA = maintenant.toISOString();
     try {
       const d = await detailSession(reglages.saspay, c.session_id);
-      if (d?.paid_at) { payeA = new Date(d.paid_at).toISOString(); payeLe = payeA.slice(0, 10); }
+      if (d?.paid_at) { payeA = new Date(d.paid_at).toISOString(); payeLe = jour(new Date(payeA)); }
     } catch {
       /* date du jour à défaut */
     }
