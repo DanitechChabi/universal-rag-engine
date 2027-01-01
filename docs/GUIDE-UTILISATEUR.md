@@ -423,14 +423,7 @@ La colonne de gauche liste vos conversations par période (aujourd'hui, hier, 7 
 Les conversations sans activité sont effacées automatiquement après la durée fixée par
 l'organisation (12 mois par défaut).
 
-## 8. Mon Google Drive (si l'administrateur l'a autorisé)
-
-**Paramètres** → **Connecteurs** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
-**lecture seule**. Vos fichiers sont ensuite lus et **visibles de vous seul** dans les réponses
-(les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
-retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
-
-### Mes comptes : vos courriels et vos fichiers, en un clic
+## 8. Mes comptes : vos courriels et vos fichiers, en un clic
 
 **Paramètres** → **Connecteurs** → « Mes comptes » (l'administrateur l'autorise sur un serveur).
 
@@ -441,8 +434,8 @@ retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 - **Nextcloud** : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre.
 
 Demandez ensuite « À qui n'ai-je pas encore répondu ? » ou « Quel prix ai-je convenu avec Marie ? ».
-Tout reste **visible de vous seul**, et Ragoria ne fait que lire. La corbeille retire le compte et efface
-ce qui a été lu.
+Tout reste **visible de vous seul**, et Ragoria ne fait que lire. « Retirer » enlève le compte de Ragoria et
+efface ce qui a été lu ; le compte lui-même ne change pas.
 
 ### Dans l'application Windows
 

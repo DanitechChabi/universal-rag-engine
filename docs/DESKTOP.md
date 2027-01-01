@@ -56,7 +56,7 @@ déposés dans « Mes documents » (`depots\`) n'en font pas partie. Les secrets
 une copie du dossier n'est lisible que par le même compte Windows. La désinstallation conserve
 les données, sauf si la case « supprimer les données de l'application » est cochée.
 
-**Google Drive personnel** : Paramètres → Connecteurs → **Connecter mon Google Drive**. La page de Google s'ouvre
+**Google Drive personnel** : Paramètres → Connecteurs → « Mes comptes » → **Google Drive**. La page de Google s'ouvre
 dans le navigateur habituel (Google refuse les fenêtres intégrées) ; après l'accord, le navigateur
 affiche « Google Drive connecté » et Ragoria se met à jour seul. Préalable, une fois, par
 l'administrateur du poste :
@@ -70,7 +70,7 @@ l'administrateur du poste :
    cocher « Autoriser chaque utilisateur à connecter son Google Drive personnel ».
 
 Sans connexion Internet ou sans projet Google, un dossier synchronisé par Google Drive pour
-ordinateur reste indexable comme n'importe quel dossier local.
+ordinateur se lit comme n'importe quel dossier local.
 
 ## 2. Pour l'éditeur
 
