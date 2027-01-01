@@ -54,6 +54,12 @@ les dates, les montants et les délais. `essai.js` ne le charge que pour qui tou
 bloc commun aux pages est `votre()` dans `tools/site/gabarit.mjs`, entre les marques `<!-- votre -->`. Essais :
 `node --test site/tests/votre.test.mjs`.
 
+## Dans Safari
+
+`tools/site/safari.py` ouvre toutes les pages dans WebKit, le moteur de Safari, à trois largeurs, puis y lit un document. À lancer après
+un changement de style : Safari dessine les lettres un peu plus larges que Chrome, et un menu qui tient dans l'un passe parfois à la
+ligne dans l'autre. Les commandes sont en tête du fichier.
+
 ## « Posez votre question sur Ragoria » (ADR-0128)
 
 `questions-fr.js` et `questions-en.js` : une fiche par question, avec les mots par lesquels on la pose, la réponse, et la phrase du

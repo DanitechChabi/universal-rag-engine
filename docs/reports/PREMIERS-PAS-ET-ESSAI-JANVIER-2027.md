@@ -23,6 +23,8 @@ l'application, essayer avec ses propres papiers.
 | Application : mots simples, bulle de la preuve, page écrite sous la réponse, téléchargement qui reprend seul | ADR-0131 | 19 |
 | Site : « Et avec un document à vous ? » | ADR-0132 | 20 |
 | Site : écoles et universités, cliniques et centres de santé ; menu « Essayer avec votre document » | ADR-0123 | 22 |
+| Application : « vos documents » à la personne seule, menu « Agents IA » | ADR-0131 | 23 |
+| Site : lecteur de PDF chargé pendant le choix du fichier, menu sur une ligne dans Safari | ADR-0132 | 24 |
 
 ## 3. Fichiers principaux
 
@@ -38,10 +40,11 @@ l'application, essayer avec ses propres papiers.
 | Essai | Résultat |
 |---|---|
 | Site, `node --test site/tests/*.test.mjs` | 89 réussis, 0 échec |
-| Interface de l'application, `vitest run` | 229 réussis |
+| Site dans WebKit, le moteur de Safari, `tools/site/safari.py` : 51 pages, trois largeurs, un document lu | rien à signaler |
+| Interface de l'application, `vitest run` | 231 réussis |
 | Python (moteur, API, traitements, passerelle) | 681 réussis, 4 ignorés |
 | Application Windows, `services/desktop/tests` | 27 réussis |
-| Parcours complets dans un navigateur | 97 réussis |
+| Parcours complets dans un navigateur | 98 réussis |
 | Installateur construit, installé et ouvert sous Windows par l'intégration continue | réussi |
 | « Document à vous » : 12 fichiers, dont protégés, scannés et abîmés ; 8 largeurs d'écran | conforme |
 | « Document à vous » : demandes réseau après le choix du fichier | les trois fichiers du lecteur, rien d'autre ; connexion coupée, tout marche |
@@ -56,6 +59,7 @@ jamais vus.
 - Une coupure pendant le premier téléchargement perdait jusqu'à 1 Mo déjà reçu : la reprise repart de l'octet exact.
 - Une phrase de l'écran de connexion disait l'IA « locale par défaut » : fausse depuis l'ADR-0035.
 - Le guide parlait d'un bouton « Connecter mon Google Drive » disparu de l'écran : le chemin réel est « Mes comptes ».
+- Dans Safari, le menu du site passait sur deux lignes, à toutes les largeurs d'ordinateur. Corrigé, et vérifié par un outil.
 - Deux essais de parcours échouaient parce que le code changeait pendant leur exécution ; relancés seuls, ils passent.
 
 ## 6. Décisions
@@ -66,4 +70,5 @@ enregistrer l'application Android chez Google, régler `PROSPECTS_PASSWORD` pour
 ## 7. Limites connues
 
 - L'installateur Windows n'est pas signé : le contrôle intelligent de Windows 11 le bloque sur certains ordinateurs. La page le dit.
-- Le « document à vous » n'a été essayé que dans Chrome. Il cherche des mots ; il ne remplace pas une réponse de Ragoria, et le dit.
+- Le « document à vous » a été essayé dans Chrome et dans le moteur de Safari, pas dans Firefox. Il cherche des mots ; il ne remplace
+  pas une réponse de Ragoria, et le dit.

@@ -59,5 +59,6 @@ questions de l'essai comprennent les demandes de résumé, que la page renvoie v
 - `site/votre.js` n'a le droit d'appeler aucune adresse : `site/tests/votre.test.mjs` refuse `fetch`, `sendBeacon` et les autres, et
   compare les deux fichiers de Mozilla à leur empreinte.
 - Changer de version de pdf.js : deux fichiers dans `site/lib/`, leurs noms dans `tools/site/gabarit.mjs`, leurs empreintes dans l'essai.
-- Un navigateur trop ancien reçoit une phrase qui le lui dit. Essais faits dans Chrome, sur ordinateur et au format d'un téléphone ;
-  ni Safari ni Firefox n'étaient disponibles dans l'environnement d'essai.
+- Un navigateur trop ancien reçoit une phrase qui le lui dit. Essais faits dans Chrome et dans WebKit, le moteur de Safari, sur
+  ordinateur et au format d'un téléphone (`tools/site/safari.py`) : PDF, Word et texte lus, scan, photo, PDF protégé et fichier abîmé
+  refusés avec la bonne phrase. Firefox n'était pas disponible dans l'environnement d'essai.

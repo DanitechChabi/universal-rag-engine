@@ -132,10 +132,11 @@ body.intro-on .mot .encre { animation: encre .9s cubic-bezier(.45, .05, .3, 1) .
   transition: border-color .25s var(--ease), background-color .25s var(--ease);
 }
 .nav.scrolled { border-bottom-color: var(--border); background: rgb(255 255 255 / .9); }
-.nav-row { height: var(--nav-h); display: flex; align-items: center; gap: 28px; }
+.nav-row { height: var(--nav-h); display: flex; align-items: center; gap: 22px; }
 .brand img { width: 118px; height: auto; }
-.nav-links { display: flex; gap: 2px; margin: 0 auto; }
-.nav-links a { padding: 7px 12px; border-radius: 999px; font-size: 14.5px; font-weight: 500; color: var(--text-2); transition: color .15s, background-color .15s; }
+/* Une seule ligne, dans tous les navigateurs : Safari dessine les lettres un peu plus larges que Chrome. */
+.nav-links { display: flex; align-items: center; gap: 2px; margin: 0 auto; white-space: nowrap; }
+.nav-links a { padding: 7px 10px; border-radius: 999px; font-size: 14.5px; font-weight: 500; color: var(--text-2); transition: color .15s, background-color .15s; }
 .nav-links a:hover { color: var(--text); background: rgb(17 17 19 / .045); }
 .nav-links a.active { color: var(--text); }
 .nav-links a.active::after { content: ""; display: block; height: 1.5px; margin: 2px auto -3.5px; width: 14px; border-radius: 2px; background: var(--gold-grad); }
@@ -159,7 +160,7 @@ body.intro-on .mot .encre { animation: encre .9s cubic-bezier(.45, .05, .3, 1) .
 .menu-mobile .btn { margin-top: 16px; border: 0; justify-self: stretch; }
 
 /* ——— Menu Produit en colonnes ——— */
-.nav-drop { display: inline-flex; align-items: center; gap: 4px; padding: 7px 10px 7px 12px; border-radius: 999px; font-size: 14.5px; font-weight: 500; color: var(--text-2); transition: color .15s, background-color .15s; }
+.nav-drop { display: inline-flex; align-items: center; gap: 4px; padding: 7px 8px 7px 10px; border-radius: 999px; font-size: 14.5px; font-weight: 500; color: var(--text-2); transition: color .15s, background-color .15s; }
 .nav-drop:hover, .nav-drop[aria-expanded="true"] { color: var(--text); background: rgb(17 17 19 / .045); }
 .nav-drop { position: relative; }
 .nav-drop.active { color: var(--text); }
@@ -530,9 +531,11 @@ body.dlm-lock { overflow: hidden; }
 
 /* ——— Adaptation aux écrans ——— */
 @media (max-width: 1180px) {
-  .nav-row { gap: 18px; }
-  .nav-links a { padding: 7px 9px; font-size: 14px; }
+  .nav-row { gap: 14px; }
+  .nav-links a, .nav-drop { padding: 7px; font-size: 14px; }
+  .nav-cta .btn { padding: 0 14px; font-size: 14px; }
 }
+@media (max-width: 1140px) { .nav-cta .btn-quiet { display: none; } }
 @media (max-width: 1060px) {
   .nav-links, .nav-cta .btn-quiet { display: none; }
   .nav-cta { margin-left: auto; }
