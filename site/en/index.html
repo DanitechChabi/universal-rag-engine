@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/apercu/accueil-en.jpg?v=4656270a">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=fa037f1e">
+<link rel="stylesheet" href="/style.css?v=7d4e5371">
 <link rel="stylesheet" href="/essai.css?v=a6a4165a">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
@@ -114,7 +114,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <nav class="nav-links" aria-label="Main navigation">
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Product<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-metiers">Your profession<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <a href="#offres">Pricing</a>
+      <a href="/en/tarifs/">Pricing</a>
       <a href="/en/securite/">Security</a>
       <a href="/en/assistance/">Support</a>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -135,7 +135,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           <li><a href="#essai">Try without signing up</a></li>
           <li><a href="#votre">Try with your document</a></li>
           <li><a href="#essayer" data-demo>Online demo<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
-          <li><a href="#offres">Pricing and free trial</a></li>
+          <li><a href="/en/tarifs/">Pricing and free trial</a></li>
         </ul>
         <p class="mega-h" id="mh-apps"><a class="mega-h-link" href="/en/installer/">Install</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul aria-labelledby="mh-apps">
@@ -243,7 +243,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <div class="mm-slot"></div>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Product<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
-    <a href="#offres">Pricing</a><a href="/en/installer/">Download</a><a href="/en/securite/">Security</a><a href="/en/assistance/">Support</a>
+    <a href="/en/tarifs/">Pricing</a><a href="/en/installer/">Download</a><a href="/en/securite/">Security</a><a href="/en/assistance/">Support</a>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a class="btn btn-ink" href="#essayer" data-demo>Try the online demo</a>
@@ -522,7 +522,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <article class="plan reveal">
         <header><h3>Free</h3><span class="tag">To discover</span></header>
         <p>You are on your own and want to see what it does with your documents.</p>
-        <div class="plan-price"><strong>0 FCFA</strong><span>free for everyone</span></div>
+        <div class="plan-price"><strong>FCFA 0</strong><span>free for everyone</span></div>
         <ul class="ticks">
           <li>The Windows app, which works without the internet</li>
           <li>A limited number of questions and documents</li>
@@ -533,7 +533,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
         <svg class="doodle plan-star" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" class="gold" d="M30 6 C 31 18, 33 24, 44 28 C 34 31, 31 36, 30 52 C 28 37, 25 32, 14 29 C 25 25, 28 19, 30 6"/><path pathLength="1" class="gold" d="M50 8 L 51 16 M 47 12 L 55 12"/></svg>
         <header><h3>Individual</h3><span class="tag tag-gold">7 days free</span></header>
         <p>You search your documents every day, on your computer.</p>
-        <div class="plan-price"><strong>$20</strong><span>per month</span><small>about 12,000 FCFA</small></div>
+        <div class="plan-price"><strong>FCFA 12,000</strong><span>per month</span><small>about $20, for one person</small></div>
         <ul class="ticks">
           <li>More questions and more documents</li>
           <li>Google Drive, SharePoint, OneDrive and Notion</li>
@@ -552,7 +552,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           <li>The Android app for the whole team</li>
           <li>Training for your administrators</li>
         </ul>
-        <a class="btn btn-line" href="#contact">Ask for a quote</a>
+        <a class="btn btn-line" href="/en/assistance/" data-assistant="personne" data-sujet="devis">Ask for a quote</a>
       </article>
     </div>
     <details class="cmp">
@@ -560,7 +560,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <div class="cmp-scroll">
       <table class="cmp-table">
         <caption class="sr-only">Features included in each plan</caption>
-        <thead><tr><td></td><th scope="col">Free<span>0 FCFA</span></th><th scope="col" class="cmp-main">Individual<span>$20 / month</span><span>approx. 12,000 FCFA</span></th><th scope="col">Business<span>On request</span></th></tr></thead>
+        <thead><tr><td></td><th scope="col">Free<span>FCFA 0</span></th><th scope="col" class="cmp-main">Individual<span>FCFA 12,000 / month</span><span>approx. $20</span></th><th scope="col">Business<span>On request</span></th></tr></thead>
         <tbody>
           <tr class="cmp-group"><th colspan="4" scope="colgroup">Usage</th></tr>
           <tr><th scope="row">Number of questions</th><td>Limited</td><td class="cmp-main">Extended</td><td>Custom</td></tr>
@@ -589,6 +589,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       </table>
       </div>
     </details>
+    <p class="plans-suite"><a class="btn btn-ink" href="/en/tarifs/#calcul">Work out the price for my team<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
   </div>
 </section>
 
@@ -637,7 +638,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <p class="sub">Another question? <a class="link" href="/en/assistance/" data-assistant>Ask the assistant</a>.</p>
     </div>
     <div>
-    <form class="fq" role="search" data-src="/questions-en.js?v=cf795133">
+    <form class="fq" role="search" data-src="/questions-en.js?v=b6702362">
       <label for="fq-q">Ask your question about Ragoria</label>
       <div class="fq-champ"><input id="fq-q" type="text" maxlength="160" autocomplete="off" enterkeyhint="search" placeholder="How much does it cost?"><button type="submit" class="es-go" aria-label="Ask"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button></div>
       <p class="fq-idees"><button type="button" data-q="How much does it cost?">How much does it cost?</button><button type="button" data-q="Does it work on a phone?">Does it work on a phone?</button><button type="button" data-q="Who made Ragoria?">Who made Ragoria?</button></p>
@@ -696,10 +697,10 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     </div>
     <nav aria-label="Your profession"><h2>Your profession</h2><a href="/en/archivistes/">Archivists</a><a href="/en/administrations/">Town halls and public bodies</a><a href="/en/notaires-avocats/">Notaries and lawyers</a><a href="/en/banques-microfinance/">Banks and microfinance</a><a href="/en/ressources-humaines/">Human resources</a><a href="/en/ecoles-universites/">Schools and universities</a><a href="/en/cliniques-sante/">Clinics and health centres</a><a href="/en/ong-projets/">NGOs and projects</a></nav>
     <nav aria-label="Product"><h2>Product</h2><a href="#fonctionnement">How it works</a><a href="/en/connecteurs/">Connectors</a><a href="/en/securite/">Security</a><a href="#faq">Common questions</a><a href="/en/developpeurs/">Developers</a></nav>
-    <nav aria-label="Get started"><h2>Get started</h2><a href="#essai">Try without signing up</a><a href="#votre">Try with your document</a><a href="#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="/en/assistance/">Support</a><a href="#offres">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
+    <nav aria-label="Get started"><h2>Get started</h2><a href="#essai">Try without signing up</a><a href="#votre">Try with your document</a><a href="#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="/en/assistance/">Support</a><a href="/en/tarifs/">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
   </div>
-  <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.</span><a href="/en/confidentialite/">Privacy</a><a href="#top">Back to top</a></div>
-  <a class="aide-btn" id="aide" href="/en/assistance/" data-idees="What is Ragoria?|How much does it cost?|Do my documents leave my premises?|How do I install Ragoria?" data-style="/assistant.css?v=81e174dc" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=4984250b" data-fiches="/questions-en.js?v=cf795133" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=aed8bc79"><svg class="i" aria-hidden="true"><use href="#i-aide"/></svg><span>Any question?</span></a>
+  <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.</span><nav class="foot-legal" aria-label="Legal"><a href="/en/mentions-legales/">Legal notice</a><a href="/en/conditions/">Terms of use</a><a href="/en/conditions-vente/">Terms of sale</a><a href="/en/confidentialite/">Privacy</a><a href="/en/donnees-organisations/">Organisations’ data</a></nav><a href="#top">Back to top</a></div>
+  <a class="aide-btn" id="aide" href="/en/assistance/" data-idees="What is Ragoria?|How much does it cost?|Do my documents leave my premises?|How do I install Ragoria?" data-style="/assistant.css?v=81e174dc" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=b261a4a6" data-fiches="/questions-en.js?v=b6702362" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=aed8bc79"><svg class="i" aria-hidden="true"><use href="#i-aide"/></svg><span>Any question?</span></a>
 </footer>
 
 <script src="/menu.js?v=74badf10" defer></script>
@@ -707,7 +708,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 <script src="/app.js?v=8ad9566e" defer></script>
 <script src="/essai-en.js?v=a9bca71b" defer></script>
 <script src="/essai.js?v=58dcb2db" defer></script>
-<script src="/questions.js?v=4984250b" defer></script>
+<script src="/questions.js?v=b261a4a6" defer></script>
 
 <!-- Film de présentation : chargé seulement quand on le demande -->
 <dialog class="film-d" aria-label="Ragoria introduction film">
@@ -777,7 +778,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           <option value="Autre">Other</option>
         </select><span>Country</span></label>
         <label class="fl"><textarea name="usage" rows="2" maxlength="600" placeholder=" "></textarea><span>Which documents would you like to read? (optional)</span></label>
-        <label class="check"><input type="checkbox" name="consentement" required><span><span class="dlm-accord">I agree that Archivexa, the publisher of Ragoria, may keep this information to track Ragoria downloads and contact me about my trial.</span> It is neither sold nor shared; I can ask to see it or have it deleted at any time<span class="dlm-contact"></span>.</span></label>
+        <label class="check"><input type="checkbox" name="consentement" required><span><span class="dlm-accord">I agree that Archivexa, the publisher of Ragoria, may keep this information for three years, to track Ragoria downloads and contact me about my trial.</span> It is hosted outside Benin and never sold. I can see it or have it deleted at any time<span class="dlm-contact"></span>.</span></label>
         <label class="check"><input type="checkbox" name="nouvelles"><span>I would also like to receive Ragoria news (optional).</span></label>
       </fieldset>
 
@@ -832,7 +833,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   </div>
 </div>
 <!-- /formulaire -->
-<script src="/download.js?v=f76632e9" defer></script>
-<script src="/assistant.js?v=17c6ec89" defer></script>
+<script src="/download.js?v=9b0592c4" defer></script>
+<script src="/assistant.js?v=427b8795" defer></script>
 </body>
 </html>

@@ -8,13 +8,16 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { VERSION_VENTE } from "../../site/api/_editeur.js";
 import { archivistes } from "./archivistes.mjs";
 import { assistance } from "./assistance.mjs";
 import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied, votre } from "./gabarit.mjs";
 import { installer } from "./installer.mjs";
+import { PAGES_JURIDIQUES, juridique, texteVente } from "./juridique.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { desFiches, ecrireSavoir, passages } from "./savoir.mjs";
 import { securite } from "./securite.mjs";
+import { tarifs } from "./tarifs.mjs";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "../../site");
 const lire = (f) => readFileSync(join(SITE, f), "utf8");
@@ -105,6 +108,13 @@ function formulaire(langue) {
   return lire(langue === "en" ? "en/index.html" : "index.html").match(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/)[0];
 }
 
+/** Les trois forfaits et leur comparaison, écrits sur l'accueil et repris par la page « Tarifs » (ADR-0138). */
+function forfaits(langue) {
+  const h = lire(langue === "en" ? "en/index.html" : "index.html"), i = h.indexOf('<div class="plans">'), j = h.indexOf("</details>", i) + 10, base = langue === "en" ? "/en/" : "/";
+  if (i < 0 || j < 10) throw new Error("les forfaits ne sont plus sur l'accueil");
+  return h.slice(i, j).replace(/href="#/g, `href="${base}#`);
+}
+
 /** Version et poids des applications en ligne, tels que l'accueil les annonce. */
 function versionsEnLigne(langue) {
   const h = lire(langue === "en" ? "en/index.html" : "index.html");
@@ -139,7 +149,9 @@ for (const langue of ["fr", "en"]) {
   ajouter("archivistes", archivistes(langue));
   ajouter("securite", securite(langue));
   ajouter("assistance", assistance(langue));
+  for (const nom of PAGES_JURIDIQUES) ajouter(nom, juridique(langue, nom));
   ajouter("installer", installer(langue, versionsEnLigne(langue)));
+  ajouter("tarifs", tarifs(langue, forfaits(langue)));
   for (const nom of Object.keys(PAGES_METIER)) {
     const { titre, description } = PAGES_METIER[nom][langue];
     ajouter(nom, { titre, description, essai: true, corps: corpsMetier(langue, nom) });
@@ -190,6 +202,16 @@ ${publiques.map((p) => {
   // Ce que l'assistant du site peut citer : les pages elles-mêmes, jamais un texte écrit à part (ADR-0135).
   const savoir = (l) => [...desFiches(lire(`questions-${l}.js`)), ...PAGES.filter((p) => p !== "404.html" && p.startsWith("en/") === (l === "en")).flatMap((p) => passages(sorties.get(p), `/${p.replace(/index\.html$/, "")}`))];
   sorties.set("api/_savoir.js", ecrireSavoir({ fr: savoir("fr"), en: savoir("en") }));
+  // Chaque commande garde la version des conditions qu'elle a acceptée, et l'empreinte de son texte (ADR-0137).
+  // Un texte déjà publié ne change plus : pour le corriger, on publie une nouvelle version.
+  const vente = texteVente(), trace = createHash("sha256").update(vente).digest("hex"), versionsVente = existe("textes/versions.json") ? JSON.parse(lire("textes/versions.json")) : {};
+  if (versionsVente[VERSION_VENTE] && versionsVente[VERSION_VENTE] !== trace && !process.env.RAGORIA_REFAIRE_VERSION) throw new Error(`Le texte des conditions de vente a changé : donnez-lui une nouvelle date dans site/api/_editeur.js (VERSION_VENTE). Version ${VERSION_VENTE} jamais publiée ? Relancez avec RAGORIA_REFAIRE_VERSION=1.`);
+  sorties.set("textes/versions.json", `${JSON.stringify({ ...versionsVente, [VERSION_VENTE]: trace }, null, 2)}\n`);
+  sorties.set(`textes/conditions-vente-${VERSION_VENTE}.txt`, vente);
+  sorties.set("api/_conditions.js", `// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
+// Écrit par tools/site/pages.mjs : la version des conditions de vente en vigueur, et l'empreinte SHA-256 de son texte.
+export const CONDITIONS = ${JSON.stringify({ version: VERSION_VENTE, texte: `/textes/conditions-vente-${VERSION_VENTE}.txt`, empreinte: trace })};
+`);
   sorties.set("vercel.json", politique(lire("vercel.json"), [...sorties.values()]));
   sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);
   return sorties;

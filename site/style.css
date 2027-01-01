@@ -366,6 +366,7 @@ html:not(.js) .pas button { display: none; }
 .plan .ticks { margin: 22px 0 28px; gap: 10px; }
 .plan .ticks li { font-size: 14.5px; }
 .plan .btn { margin-top: auto; align-self: flex-start; }
+.plans-suite { margin-top: 26px; text-align: center; }
 .plan-main { position: relative; border-color: var(--border-strong); box-shadow: var(--shadow); }
 .plan-main::before { content: ""; position: absolute; left: 28px; right: 28px; top: -1px; height: 2px; border-radius: 2px; background: var(--gold-grad); }
 
@@ -417,8 +418,9 @@ html:not(.js) .pas button { display: none; }
 .foot h2 { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 12px; }
 .foot nav a { display: block; padding: 4px 0; color: var(--text-2); overflow-wrap: anywhere; }
 .foot nav a:hover, .foot-mail:hover { color: var(--text); }
-.foot-base { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 13px; }
+.foot-base { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; color: var(--muted); font-size: 13px; }
 .foot-base a:hover { color: var(--text); }
+.foot .foot-legal { order: -1; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 24px; } .foot .foot-legal a { padding: 0; color: inherit; }
 
 /* « Cette page est-elle claire ? » (ADR-0124) : inutile sans script, donc absent */
 .avis { padding: 36px 0; border-top: 1px solid var(--border); }

@@ -24,32 +24,32 @@
     telechargement: {
       eyebrow: "Ragoria pour Windows", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement",
       sous: "Le téléchargement démarre à la fin de ces deux étapes.",
-      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
+      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, garde ces informations trois ans, pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
     android: {
       eyebrow: "Ragoria pour Android", title: "Avant de télécharger", last: "Télécharger", endpoint: "/api/telechargement", plateforme: "android",
       sous: "Le téléchargement démarre à la fin de ces deux étapes.",
-      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
+      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, garde ces informations trois ans, pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour télécharger.",
     },
     demo: {
       eyebrow: "Démonstration en ligne", title: "Essayer Ragoria", last: "Créer mon accès", endpoint: "/api/demande-demo",
       sous: "Gratuit pendant 7 jours. Vos accès s’affichent à la fin de ces deux étapes.",
-      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
+      accord: "J’accepte qu’Archivexa, éditeur de Ragoria, garde ces informations trois ans, pour ouvrir mon compte de démonstration et me recontacter au sujet de mon essai.",
       manque: "Cochez votre accord pour ouvrir un compte de démonstration.",
     },
   };
 
   if (EN) {
-    var accordDl = "I agree that Archivexa, the publisher of Ragoria, may keep this information to track Ragoria downloads and contact me about my trial.";
+    var accordDl = "I agree that Archivexa, the publisher of Ragoria, may keep this information for three years, to track Ragoria downloads and contact me about my trial.";
     MODES.telechargement.eyebrow = "Ragoria for Windows"; MODES.android.eyebrow = "Ragoria for Android";
     MODES.telechargement.title = MODES.android.title = "Before you download";
     MODES.telechargement.last = MODES.android.last = "Download";
     MODES.telechargement.accord = MODES.android.accord = accordDl;
     MODES.telechargement.manque = MODES.android.manque = "Tick the box to agree before downloading.";
     MODES.demo.eyebrow = "Online demo"; MODES.demo.title = "Try Ragoria"; MODES.demo.last = "Create my access";
-    MODES.demo.accord = "I agree that Archivexa, the publisher of Ragoria, may keep this information to open my demo account and contact me about my trial.";
+    MODES.demo.accord = "I agree that Archivexa, the publisher of Ragoria, may keep this information for three years, to open my demo account and contact me about my trial.";
     MODES.demo.manque = "Tick the box to agree before opening a demo account.";
     MODES.telechargement.sous = MODES.android.sous = "The download starts after these two steps.";
     MODES.demo.sous = "Free for 7 days. Your login details appear after these two steps.";

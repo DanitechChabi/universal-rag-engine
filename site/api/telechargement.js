@@ -1,8 +1,9 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Formulaire de téléchargement : garde le profil dans le stockage privé du site (ADR-0102), puis remet l'adresse de
 // l'installateur Windows (dernière version du dépôt public de téléchargement) ou de l'application Android (ADR-0050 : fichier du site, sauf réglage RAGORIA_ANDROID_URL). GET : versions proposées.
+import { daterAnciennes } from "./_ancien.js";
 import { derniere, lien } from "./_installateur.js";
-import { json, valider } from "./_prospects.js";
+import { finVisiteur, json, valider } from "./_prospects.js";
 import { ecrire } from "./_rangement.js";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -40,7 +41,7 @@ function contexte(request, c) {
 
 /** Trace d'un téléchargement par un visiteur déjà enregistré. */
 const tracer = (request, c, prospect) =>
-  ecrire(`telechargements/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}`, { prospect, ...contexte(request, c) });
+  ecrire(`telechargements/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}`, { prospect, ...contexte(request, c) }, finVisiteur());
 
 export async function POST(request) {
   let corps;
@@ -63,7 +64,8 @@ export async function POST(request) {
   if (!v.ok) return json({ message: v.message, champ: v.champ }, 400);
   const id = crypto.randomUUID();
   // Le fichier ne dépend pas du stockage : une fiche qui ne s'enregistre pas ne le retient pas.
-  await ecrire(`prospects/${id}`, { id, ...v.valeur, ...contexte(request, c) }).catch(noter("fiche"));
+  await ecrire(`prospects/${id}`, { id, ...v.valeur, ...contexte(request, c) }, finVisiteur()).catch(noter("fiche"));
+  await daterAnciennes().catch(noter("durées"));
   return json({ id, url: c.url, version: c.version });
 }
 

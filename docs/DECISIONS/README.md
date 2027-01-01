@@ -140,5 +140,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0134](ADR-0134-la-vraie-page-sur-le-site.md) | Sur le site, le PDF choisi s'ouvre en vraie page, phrase surlignée, dessinée dans le navigateur sans rien envoyer | acceptée |
 | [ADR-0135](ADR-0135-assistant-et-service-client.md) | Un assistant sur le site, qui ne dit que ce que disent les pages ; une personne sous 24 heures, avec numéro, lien de suivi et page d'équipe | acceptée |
 | [ADR-0136](ADR-0136-etat-des-postes-avec-accord.md) | L'état technique des postes, visible de l'équipe seulement avec l'accord du client, qui voit ce qui part et peut tout effacer | acceptée |
+| [ADR-0137](ADR-0137-textes-legaux-et-achat.md) | Cinq textes légaux résumés phrase par phrase ; un achat avec accord daté, droit de changer d'avis, reçu, rappel et licence qui se retrouve | acceptée |
+| [ADR-0138](ADR-0138-page-tarifs.md) | Le prix exact calculé sous les yeux, en francs CFA d'abord, et un devis demandé en une touche | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

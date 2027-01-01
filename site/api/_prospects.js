@@ -18,6 +18,9 @@ function texte(v, min, max) {
   return t.length >= min && t.length <= max ? t : null;
 }
 
+/** Une fiche de visiteur s'efface trois ans après sa dernière demande (page Confidentialité). */
+export const finVisiteur = (depuis = Date.now()) => ({ fin: new Date(depuis).getTime() + 3 * 365 * 86400e3 });
+
 /** Vérifie la saisie ; renvoie { ok, valeur } ou { ok: false, champ, message }. */
 export function valider(b, accord = "Votre accord est nécessaire pour télécharger.") {
   if (!b || typeof b !== "object") return { ok: false, champ: null, message: "Requête invalide." };

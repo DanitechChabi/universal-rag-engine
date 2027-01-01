@@ -10,7 +10,7 @@
     var langue = Q.langue;
     function mots(t) {
       // « M-Files » est un seul nom ; « on utilise » ne parle pas des utilisateurs ; une lettre seule (« c’est ») ne dit rien.
-      return O.decouper(String(t).replace(/\bm[\s-]?files\b/gi, "mfiles").replace(/\bmots? de passe\b/gi, "motdepasse").replace(/\b(?:on|nous|vous|j[’'])\s*utilis\w+/gi, " "), langue).filter(function (m) { return m.length > 1 && m !== "ca"; });
+      return O.decouper(String(t).replace(/\bm[\s-]?files\b/gi, "mfiles").replace(/\bmots? de passe\b/gi, "motdepasse").replace(/\b(?:on|nous|vous|j[’'])\s*utilis\w+/gi, " "), langue).filter(function (m) { return m.length > 1 && !/^(?:ca|quand|when|depuis|since)$/.test(m); });
     }
     if (!Q.poids) {
       // Un mot qui mène à peu de fiches compte plus qu'un mot qu'on trouve partout.

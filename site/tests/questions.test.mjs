@@ -73,8 +73,15 @@ test("des questions comme on les tape", () => {
   for (const [q, r] of [["how much", "How much does it cost?"], ["is my data safe", "Do my documents leave my premises?"], ["does it work with m-files", "Is it compatible with M-Files?"], ["excel files", "Which files can it read?"], ["who are you", "Who made Ragoria?"], ["what is it", "What is Ragoria?"], ["is it in english", "Which languages does it speak?"]]) assert.equal(en(q), r, q);
 });
 
+test("argent, licence et aide : les questions qu’on pose après l’achat", () => {
+  const fr = charger("fr").reponse, en = charger("en").reponse;
+  for (const [q, a] of [["annuler mon abonnement", "La licence se renouvelle-t-elle toute seule ?"], ["est-ce que je peux arrêter", "La licence se renouvelle-t-elle toute seule ?"], ["remboursement", "Puis-je être remboursé ?"], ["je veux être remboursée", "Puis-je être remboursé ?"],
+    ["ma licence expire bientot", "Que se passe-t-il quand la licence expire ?"], ["j’ai besoin d’aide", "Comment obtenir de l’aide ?"], ["vous faites des factures ?", "Peut-on avoir un devis ou une facture ?"], ["il me faut un devis", "Peut-on avoir un devis ou une facture ?"]]) assert.equal(fr(q), a, q);
+  for (const [q, a] of [["refund", "Can I get a refund?"], ["cancel my subscription", "Does the licence renew by itself?"], ["I need help", "How do I get help?"], ["can I have an invoice", "Can I get a quote or an invoice?"]]) assert.equal(en(q), a, q);
+});
+
 test("quand le site n’en parle pas, il ne répond pas à côté", () => {
   const { reponse } = charger("fr"), en = charger("en").reponse;
-  for (const q of ["Quel temps fait-il à Cotonou ?", "Qui est le président du Bénin ?", "recette de la sauce gombo", "peut il traduire en fon", "annuler mon abonnement", "remboursement", "ça existe depuis quand", "est-ce que je peux arrêter", "???", ""]) assert.equal(reponse(q), null, q);
-  for (const q of ["weather in paris", "who is the president", "refund", "cancel my subscription", "???"]) assert.equal(en(q), null, q);
+  for (const q of ["Quel temps fait-il à Cotonou ?", "Qui est le président du Bénin ?", "recette de la sauce gombo", "peut il traduire en fon", "ça existe depuis quand", "???", ""]) assert.equal(reponse(q), null, q);
+  for (const q of ["weather in paris", "who is the president", "???"]) assert.equal(en(q), null, q);
 });
