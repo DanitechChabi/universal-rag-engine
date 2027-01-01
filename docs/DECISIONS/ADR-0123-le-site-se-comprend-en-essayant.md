@@ -28,7 +28,9 @@ utilisées ; la source est intéressée, l'ordre de grandeur est à prendre avec
 3. **Le collègue, pas la machine.** L'accueil explique Ragoria par trois dessins : on lui montre ses dossiers, il les lit une fois,
    il répond avec la page. Vient ensuite ce qu'il ajoute à Windows, à ChatGPT et à une GED, que les gens connaissent déjà.
 4. **Une page par métier.** Même plan pour les six : l'essai du métier, ce qui change dans la journée, des questions à poser à ses
-   propres documents, ce qui reste le travail de la personne, les données sensibles.
+   propres documents, ce qui reste le travail de la personne, les données sensibles. *Depuis le 1er janvier 2027, huit métiers : les
+   écoles et les cliniques ont la leur. La question piège de la clinique est « Quelle dose de paracétamol pour un enfant ? » : le site
+   montre qu'il ne répond pas quand les documents n'en parlent pas.*
 5. **La technique a sa page.** `/securite/` répond d'abord en dessins (où travaille l'IA, qui voit quoi), puis donne les détails à
    l'informaticien. Un essai automatique refuse les mots d'informaticien sur l'accueil et les pages de métier.
 6. **Un formulaire en deux étapes.** Le métier choisi dans l'essai et le pays du fuseau horaire sont proposés d'avance. Sur un

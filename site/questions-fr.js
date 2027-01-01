@@ -94,8 +94,8 @@ window.RAGORIA_QUESTIONS = {
       r: "Écrivez à read.archicorp@gmail.com pour consulter, corriger ou supprimer les informations du formulaire.", s: ["/confidentialite/", "Confidentialité", "Pour consulter, corriger ou supprimer les informations du formulaire, écrivez à"] },
     { q: "Peut-on se connecter avec l’annuaire de l’entreprise ?", k: "annuaire active directory ldap sso scim oidc saml motdepasse chiffrement chiffre postgresql dsi",
       r: "Oui, avec le forfait Entreprise : connexion unique et annuaire. Les détails pour votre informaticien sont en bas de la page Sécurité.", s: ["/securite/", "Sécurité", "Mots de passe protégés par Argon2id, compte bloqué après plusieurs échecs, connexion unique et SCIM avec l’annuaire de l’entreprise."] },
-    { q: "Est-ce utile à mon métier ?", k: "metier metiers secteur domaine hopital clinique ecole universite etudiant etudiants chercheur comptable commerce",
-      r: "Oui, dès que vous cherchez une information dans des documents. Six métiers ont leur exemple ; le principe reste le même pour les autres.", s: ["/", "Questions fréquentes", "C’est un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse."] },
+    { q: "Est-ce utile à mon métier ?", k: "metier metiers secteur domaine etudiant etudiants chercheur comptable commerce",
+      r: "Oui, dès que vous cherchez une information dans des documents. Huit métiers ont leur exemple ; le principe reste le même pour les autres.", s: ["/", "Questions fréquentes", "C’est un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse."] },
     { q: "Est-ce fait pour les archivistes ?", k: "archiviste archivistes archivistique archives archive documentaliste bibliotheque bibliothecaire isad versement cote dua eliminer",
       r: "Oui. Leur page dit, activité par activité, ce que Ragoria aide à faire et ce que vous gardez. Il ne propose aucune élimination.", s: ["/archivistes/", "Archivistes", "Le tri, le bordereau et la demande de visa. Ragoria ne propose aucune élimination."] },
     { q: "Est-ce utile à une mairie ou une administration ?", k: "mairie mairies commune communes administration administrations public publique guichet usager usagers prefecture etat deliberation",
@@ -106,6 +106,10 @@ window.RAGORIA_QUESTIONS = {
       r: "Oui. Leur page montre un essai sur une convention de prêt, un procès-verbal et une politique de crédit.", s: ["/banques-microfinance/", "Banques et microfinance", "Répondez sur un dossier de crédit sans le rouvrir en entier"] },
     { q: "Est-ce utile aux ressources humaines ?", k: "rh ressources humaines salarie salaries conge conges paie personnel reglement embauche",
       r: "Oui. Leur page montre un essai sur un règlement intérieur, avec l’article surligné.", s: ["/ressources-humaines/", "Ressources humaines", "Répondez au salarié avec l’article du règlement"] },
+    { q: "Est-ce utile à une école ou une université ?", k: "ecole ecoles college lycee universite universites faculte scolaire scolarite eleve eleves parent parents enseignant enseignants professeur professeurs proviseur",
+      r: "Oui. Leur page montre un essai sur un règlement, un procès-verbal du conseil et les frais de scolarité.", s: ["/ecoles-universites/", "Écoles et universités", "Répondez aux parents sans fouiller le secrétariat"] },
+    { q: "Est-ce utile à une clinique ou un centre de santé ?", k: "clinique cliniques hopital hopitaux sante medecin medecins infirmier infirmiere patient patients pharmacie medical dispensaire laboratoire",
+      r: "Oui, pour les procédures, les contrats et les notes de service. Le soin et le dossier du patient restent dans vos outils.", s: ["/cliniques-sante/", "Cliniques et centres de santé", "Ragoria retrouve les textes de votre établissement."] },
     { q: "Est-ce utile à une ONG ou un projet ?", k: "ong ongs association associations projet projets bailleur bailleurs subvention cooperation",
       r: "Oui. Leur page montre un essai sur une convention, un rapport trimestriel et un suivi de budget.", s: ["/ong-projets/", "ONG et projets", "Préparez le rapport du bailleur sans rouvrir tout le projet"] }
   ]

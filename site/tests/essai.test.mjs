@@ -90,6 +90,24 @@ const FR = {
     ["où en sont les forages ?", "Combien de forages"], ["combien d'argent reste-t-il pour former les villageois", "Combien reste-t-il pour la formation"], ["quand envoyer le rapport au bailleur", "Quand faut-il"], ["qui finance le projet ?", "Quelle part"],
     ["jusqu'à quand dure le projet", "Quand se termine"], ["combien de villageois formés", "Combien de personnes"], ["règle pour les achats", "À partir de quel"],
   ],
+  ecole: [
+    ["combien pour la 4ème", "Combien coûte une année en 4e"], ["frais de la classe de 3e", "Combien coûte une année en 4e"], ["prix d'une année en sixième", "Combien coûte une année en 6e"], ["terminale c'est combien", "Combien coûte une année en terminale"],
+    ["quels sont vos tarifs", "Quels sont les frais"], ["scolarité", "Quels sont les frais"], ["on peut payer en plusieurs fois ?", "En combien de fois"], ["payer par tranches", "En combien de fois"],
+    ["mon fils a été absent trois fois, que risque-t-il", "Que se passe-t-il"], ["convocation des parents pour absence", "Que se passe-t-il"], ["comment justifier l'absence de ma fille", "Comment justifier"], ["mot d'excuse pour une absence", "Comment justifier"],
+    ["téléphone confisqué", "Un élève peut-il"], ["portable en classe", "Un élève peut-il"], ["date de remise des bulletins", "Quand les bulletins"], ["bulletin", "Quand les bulletins"],
+    ["à quelle heure ferme-t-on le portail", "À quelle heure"], ["mon enfant arrive en retard", "À quelle heure"], ["cours de maths", "Y a-t-il"], ["y a-t-il école le samedi", "Y a-t-il"],
+    ["moyenne pour passer en classe supérieure", "Quelle moyenne"], ["faut-il redoubler", "Quelle moyenne"], ["résumé", "Résume"],
+    ["Qui est le proviseur ?", null], ["y a-t-il une cantine", null], ["date des vacances de Pâques", null], ["quelle note a eue Fatou", null], ["nom du professeur de physique", null],
+  ],
+  sante: [
+    ["coupure d'électricité", "Que faire si le courant"], ["délestage", "Que faire si le courant"], ["que fait-on quand il n'y a plus de courant", "Que faire si le courant"], ["le groupe ne démarre pas", "Que faire si le courant"],
+    ["qui prévenir si ça dure", "Qui appeler"], ["le technicien vient en combien de temps", "Qui appeler"], ["délai d'intervention du prestataire", "Qui appeler"],
+    ["température du frigo", "À quelle température"], ["à combien de degrés garder les vaccins", "À quelle température"], ["chaîne du froid", "À quelle température"],
+    ["date du prochain entretien", "Quand le groupe"], ["révision du groupe électrogène", "Quand le groupe"], ["le frigo est trop chaud", "Que faire si le réfrigérateur"], ["faut-il jeter les flacons", "Que faire si le réfrigérateur"],
+    ["autonomie du groupe", "Combien de temps"], ["réservoir plein", "Combien de temps"], ["prix du contrat", "Combien coûte"], ["forfait annuel", "Combien coûte"],
+    ["combien de fois par jour noter la température", "Combien de fois"], ["le bloc opératoire est-il prioritaire ?", "Quels services"], ["salle d'accouchement", "Quels services"], ["résumer", "Résume"],
+    ["quel traitement contre le paludisme", null], ["combien de lits avez-vous", null], ["nom du directeur de la clinique", null], ["prix d'une consultation", null],
+  ],
 };
 
 const EN = {
@@ -135,6 +153,20 @@ const EN = {
     ["when do we send the report", "When is the next"], ["report deadline", "When is the next"], ["do we need quotes to buy something", "Above what"], ["purchase rule", "Above what"], ["what does the donor pay", "What share"], ["percentage funded by the foundation", "What share"],
     ["total cost of the project", "What is the project"], ["project end date", "When does the project"], ["how many villagers were trained", "How many people"], ["fuel", "How much is left for transport"], ["why are the boreholes late", "Why are some"], ["summarise", "Summarise"],
     ["Who chairs the Rivages Foundation?", null], ["name of the village", null], ["project manager salary", null],
+  ],
+  ecole: [
+    ["how much is year 10", "How much does Year 9"], ["cost of year 8", "How much does Year 7"], ["price for year 13", "How much does Year 12"], ["tuition", "What are the school fees"], ["registration fee", "What are the school fees"],
+    ["can we pay in instalments", "How many instalments"], ["my son was absent three times", "What happens after"], ["do you call the parents after missed days", "What happens after"], ["how to justify an absence", "How do you explain"],
+    ["phone confiscated", "Can pupils"], ["are mobiles allowed in class", "Can pupils"], ["date of the school reports", "When are school reports"], ["when do we get the grades", "When are school reports"],
+    ["what time do you close the gate", "What time"], ["my daughter is late", "What time"], ["maths lessons", "Is there a support"], ["saturday class", "Is there a support"], ["minimum average to pass", "What mark"], ["overview", "Summarise"],
+    ["Who is the head teacher?", null], ["is there a canteen", null], ["when are the Easter holidays", null], ["name of the physics teacher", null],
+  ],
+  sante: [
+    ["power outage", "What do we do"], ["the electricity is out", "What do we do"], ["generator does not start", "What do we do"], ["who should I call at night", "Who do we call"], ["technician phone", "Who do we call"],
+    ["fridge temperature", "What temperature"], ["how many degrees for vaccines", "What temperature"], ["cold chain", "What temperature"], ["next maintenance visit", "When is the next"], ["when is the generator serviced", "When is the next"],
+    ["the fridge is too hot", "What if the fridge"], ["should we discard the vials", "What if the fridge"], ["fuel tank", "How long does"], ["price of the contract", "How much does maintenance"], ["yearly fee", "How much does maintenance"],
+    ["how often do we check the fridge", "How often"], ["is the operating theatre a priority", "Which rooms"], ["delivery room", "Which rooms"], ["summary", "Summarise"],
+    ["which treatment for malaria", null], ["how many beds do you have", null], ["name of the director", null],
   ],
 };
 
@@ -188,7 +220,7 @@ for (const [langue, cas] of [["fr", FR], ["en", EN]]) {
         assert.ok(blocs, `${m.id} · ${f.q} : page ${page} de ${doc}`);
         source += ` ${titres(doc, page)}`;
         for (const id of ids) {
-          const p = blocs.find((b) => b[0] === "p" && b[1] === id)?.[2] ?? blocs.filter((b) => b[0] === "t").flatMap((b) => b[2]).find((l) => l[0] === id)?.slice(1).join(" ");
+          const p = blocs.find((b) => b[0] === "p" && b[1] === id)?.[2] ?? blocs.filter((b) => b[0] === "t").flatMap((b) => b[2]).find((l) => l[0] === id)?.slice(1).join(" | "); // deux nombres voisins ne se lisent pas comme un seul
           assert.ok(p, `${m.id} · ${f.q} : passage ${id}`);
           source += ` ${p}`;
         }

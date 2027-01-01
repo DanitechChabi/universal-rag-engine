@@ -1,5 +1,5 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-/* Essai sans inscription : six métiers, trois documents fictifs chacun, et les réponses qu'on y trouve (ADR-0123).
+/* Essai sans inscription : huit métiers, trois documents fictifs chacun, et les réponses qu'on y trouve (ADR-0123).
    Tout est inventé pour la page. « c » : idées que la question doit contenir (un mot de chaque groupe suffit) ;
    « b » : mots qui départagent deux réponses proches ; « src » : document, page, passages à surligner. */
 window.RAGORIA_ESSAI = {
@@ -537,6 +537,166 @@ window.RAGORIA_ESSAI = {
           r: "La Fondation Rivages finance **70 %** d’un projet de 84 000 000 FCFA[1]. Fin septembre 2026, **huit forages sur douze** sont en service[2]. Le poste des forages a dépensé 41 500 000 FCFA sur 60 000 000[3].", src: [["conv", 5, ["a"]], ["rap", 6, ["a"]], ["bud", 1, ["f"]]] }
       ],
       hors: "Qui préside la Fondation Rivages ?"
+    },
+    {
+      id: "ecole", nom: "École, université", ico: "i-ecole", lieu: "Le complexe scolaire de Rivemar", profil: "École ou université",
+      page: "/ecoles-universites/", lien: "Ragoria pour les écoles et les universités",
+      docs: {
+        reg: {
+          t: "Règlement intérieur", s: "PDF, 12 pages", f: "Reglement_interieur.pdf", n: 12, g: "acte",
+          p: { 4: [
+            ["h", "Article 8. Absences"],
+            ["p", "a", "Toute absence est justifiée par écrit dans les deux jours. Après trois absences sans motif, les parents sont convoqués."],
+            ["h", "Article 9. Retards"],
+            ["p", "b", "Le portail ferme à 7 h 30. Un élève en retard passe par le bureau du surveillant."],
+            ["h", "Article 12. Téléphones"],
+            ["p", "c", "Le téléphone reste éteint dans le sac. S’il est confisqué, un parent vient le reprendre."]
+          ] }
+        },
+        pv: {
+          t: "Procès-verbal du conseil", s: "Scan de décembre 2026", f: "PV_conseil_2026-12-11.pdf", n: 3, g: "scan",
+          p: { 2: [
+            ["p", "a", "La moyenne de passage reste fixée à 10 sur 20."],
+            ["p", "b", "Un cours de soutien en mathématiques ouvre le 16 janvier 2027, chaque samedi de 9 heures à 11 heures."],
+            ["p", "c", "Les bulletins seront remis aux parents le vendredi 5 février 2027."]
+          ] }
+        },
+        fra: {
+          t: "Frais de scolarité", s: "Excel, 2026-2027", f: "Frais_2026-2027.xlsx", n: 1, g: "tableau",
+          p: { 1: [
+            ["t", ["Classe", "Inscription (FCFA)", "Scolarité (FCFA)"], [
+              ["a", "6e et 5e", "10 000", "90 000"],
+              ["b", "4e et 3e", "10 000", "105 000"],
+              ["c", "Seconde à terminale", "15 000", "130 000"]
+            ]],
+            ["p", "d", "La scolarité se paie en trois fois : octobre, janvier et avril. Chaque versement donne lieu à un reçu."]
+          ] }
+        }
+      },
+      faits: [
+        { s: 1, q: "Combien coûte une année en 4e ?",
+          c: [["4e", "4eme", "quatrieme", "3e", "3eme", "troisieme"]], w: 1,
+          b: ["combien", "cout", "coute", "annee", "payer", "prix", "scolarite", "frais"],
+          calc: 1, r: "**115 000 FCFA** : 105 000 de scolarité et 10 000 d’inscription[1]. La scolarité se paie en trois fois[1].", src: [["fra", 1, ["b", "d"]]] },
+        { s: 2, q: "Que se passe-t-il après trois absences ?",
+          c: [["absence", "absent", "absenteisme", "manque", "manquer", "secher"], ["trois", "passe", "risque", "sanction", "convoque", "convocation", "motif", "consequence", "parent"]],
+          b: ["trois", "absence", "parent", "enfant", "fils", "fille"],
+          r: "**Les parents sont convoqués** si les trois absences sont sans motif[1].", src: [["reg", 4, ["a"]]] },
+        { s: 3, q: "Quand les bulletins sont-ils remis ?",
+          c: [["bulletin", "releve", "carnet", "remise"]], b: ["quand", "date", "remis", "jour"],
+          r: "**Le vendredi 5 février 2027**, aux parents[1].", src: [["pv", 2, ["c"]]] },
+        { s: 4, q: "Un élève peut-il utiliser son téléphone ?",
+          c: [["telephone", "portable", "smartphone", "confisque", "confisquer"]], b: ["eleve", "utiliser", "sac", "droit"],
+          r: "**Non.** Il reste éteint dans le sac. S’il est confisqué, un parent vient le reprendre[1].", src: [["reg", 4, ["c"]]] },
+        { q: "Comment justifier une absence ?",
+          c: [["absence", "absent", "manque", "manquer"], ["justifier", "justification", "justificatif", "ecrit", "mot", "excuse", "delai", "prevenir", "maladie", "malade"]], w: 0.5,
+          b: ["comment", "justifier", "ecrit", "absence", "enfant", "fils", "fille"],
+          r: "**Par écrit**, dans les deux jours[1].", src: [["reg", 4, ["a"]]] },
+        { q: "À quelle heure ferme le portail ?",
+          c: [["portail", "retard", "heure", "ferme", "matin", "entree", "surveillant"]], b: ["portail", "heure", "ferme", "retard", "enfant", "fils", "fille", "arrive"],
+          r: "**À 7 h 30**. Un élève en retard passe par le bureau du surveillant[1].", src: [["reg", 4, ["b"]]] },
+        { q: "Y a-t-il un cours de soutien ?",
+          c: [["soutien", "mathematique", "math", "maths", "samedi", "rattrapage", "renforcement"]], w: 1, b: ["cours", "heure", "ecole"],
+          r: "Oui, en mathématiques : **chaque samedi de 9 heures à 11 heures**, à partir du 16 janvier 2027[1].", src: [["pv", 2, ["b"]]] },
+        { q: "Quelle moyenne faut-il pour passer ?",
+          c: [["moyenne", "passage", "redoubler", "redoublement", "admis", "note"], ["passer", "passage", "redoubler", "redoublement", "admis", "superieure", "faut", "minimum"]],
+          b: ["passer", "passage", "moyenne", "classe"],
+          r: "**10 sur 20**[1].", src: [["pv", 2, ["a"]]] },
+        { q: "Combien coûte une année en 6e ?",
+          c: [["6e", "6eme", "sixieme", "5e", "5eme", "cinquieme"]], w: 1,
+          b: ["combien", "cout", "coute", "annee", "payer", "prix", "scolarite", "frais"],
+          calc: 1, r: "**100 000 FCFA** : 90 000 de scolarité et 10 000 d’inscription[1].", src: [["fra", 1, ["a"]]] },
+        { q: "Combien coûte une année en terminale ?",
+          c: [["terminale", "seconde", "premiere", "lycee"]], w: 1,
+          b: ["combien", "cout", "coute", "annee", "payer", "prix", "scolarite", "frais"],
+          calc: 1, r: "**145 000 FCFA** : 130 000 de scolarité et 15 000 d’inscription[1].", src: [["fra", 1, ["c"]]] },
+        { q: "En combien de fois payer la scolarité ?",
+          c: [["fois", "tranche", "echelonner", "versement", "echeance", "octobre", "janvier", "avril", "recu"], ["payer", "scolarite", "frais", "verser", "paiement", "versement", "fois", "tranche", "ecolage"]],
+          b: ["fois", "payer", "scolarite"],
+          r: "**En trois fois** : octobre, janvier et avril. Chaque versement donne lieu à un reçu[1].", src: [["fra", 1, ["d"]]] },
+        { q: "Quels sont les frais de scolarité ?",
+          c: [["frais", "scolarite", "ecolage", "tarif", "prix", "inscription", "cout", "couter"]], b: ["scolarite", "frais", "classe"],
+          r: "La scolarité va de **90 000 à 130 000 FCFA** selon la classe, plus l’inscription[1].", m: [["", "Inscription", "Scolarité"], ["6e et 5e", "10 000", "90 000"], ["4e et 3e", "10 000", "105 000"], ["Seconde à terminale", "15 000", "130 000"]],
+          src: [["fra", 1, ["a", "b", "c"]]] },
+        { q: "Résume ces trois documents.",
+          c: [["resume", "resumer", "synthese", "essentiel", "contenu", "parlent"]],
+          r: "Le règlement fixe les absences, les retards et les téléphones[1]. Le conseil garde la moyenne de passage à 10 sur 20 et ouvre un cours de soutien le samedi[2]. La scolarité coûte de 90 000 à 130 000 FCFA selon la classe, payables en trois fois[3].", src: [["reg", 4, ["a", "b", "c"]], ["pv", 2, ["a", "b"]], ["fra", 1, ["a", "b", "c", "d"]]] }
+      ],
+      hors: "Quelle est la moyenne de Fatou ?"
+    },
+    {
+      id: "sante", nom: "Clinique", ico: "i-sante", lieu: "Une clinique de quartier", profil: "Clinique ou centre de santé",
+      page: "/cliniques-sante/", lien: "Ragoria pour les cliniques et les centres de santé",
+      docs: {
+        cou: {
+          t: "Coupure de courant", s: "PDF, 6 pages", f: "Procedure_coupure_courant.pdf", n: 6, g: "acte",
+          p: { 2: [
+            ["h", "1. Dans la première minute"],
+            ["p", "a", "Le groupe électrogène démarre seul en moins de trente secondes. S’il ne démarre pas, le gardien le lance à la main."],
+            ["h", "2. Les priorités"],
+            ["p", "b", "Le bloc opératoire, la salle d’accouchement et le réfrigérateur à vaccins sont alimentés en premier."],
+            ["h", "3. Si la coupure dure"],
+            ["p", "c", "Après deux heures, le surveillant appelle le technicien d’astreinte. Un réservoir plein tient huit heures."]
+          ] }
+        },
+        vac: {
+          t: "Réfrigérateur à vaccins", s: "Consigne affichée, scan", f: "Consigne_refrigerateur_vaccins.pdf", n: 1, g: "scan",
+          p: { 1: [
+            ["p", "a", "La température reste entre 2 °C et 8 °C."],
+            ["p", "b", "Elle est relevée deux fois par jour, à 8 heures et à 17 heures, puis notée sur la fiche."],
+            ["p", "c", "Au-dessus de 8 °C, les flacons sont mis de côté et le pharmacien décide de leur sort."]
+          ] }
+        },
+        con: {
+          t: "Contrat de maintenance", s: "Word, 5 pages", f: "Contrat_maintenance_groupe.docx", n: 5, g: "texte",
+          p: { 3: [
+            ["h", "Article 4. Intervention"],
+            ["p", "a", "Le prestataire intervient sous quatre heures, de jour comme de nuit."],
+            ["h", "Article 5. Entretien"],
+            ["p", "b", "Le groupe électrogène est révisé tous les trois mois. La prochaine visite est fixée au 15 mars 2027."],
+            ["h", "Article 6. Prix"],
+            ["p", "c", "Le forfait annuel est de 1 200 000 FCFA, pièces non comprises."]
+          ] }
+        }
+      },
+      faits: [
+        { s: 1, q: "Que faire si le courant coupe ?",
+          c: [["courant", "coupure", "coupe", "couper", "electricite", "delestage", "groupe", "electrogene", "generateur", "lumiere", "noir"]],
+          b: ["faire", "courant", "coupe", "demarre", "panne"],
+          r: "Le groupe électrogène démarre seul **en moins de trente secondes**. S’il ne démarre pas, **le gardien le lance à la main**[1].", src: [["cou", 2, ["a"]]] },
+        { s: 2, q: "Qui appeler si la coupure dure ?",
+          c: [["appeler", "appelle", "prevenir", "technicien", "astreinte", "contacter", "joindre", "prestataire", "depanneur", "intervention"]], w: 1,
+          b: ["qui", "dure", "panne", "coupure", "intervient", "nuit", "vient", "delai"],
+          r: "**Le technicien d’astreinte**, après deux heures[1]. Le contrat prévoit une intervention **sous quatre heures**, de jour comme de nuit[2].", src: [["cou", 2, ["c"]], ["con", 3, ["a"]]] },
+        { s: 3, q: "À quelle température garder les vaccins ?",
+          c: [["temperature", "degre", "froid", "chaine"], ["vaccin", "refrigerateur", "frigo", "flacon", "temperature", "froid", "garder"]],
+          b: ["temperature", "vaccin", "garder", "conserver"],
+          r: "**Entre 2 °C et 8 °C**[1]. La température est relevée deux fois par jour, à 8 heures et à 17 heures[1].", src: [["vac", 1, ["a", "b"]]] },
+        { s: 4, q: "Quand le groupe sera-t-il révisé ?",
+          c: [["revise", "revision", "entretien", "visite", "maintenance", "reviser"]], b: ["quand", "groupe", "prochain", "prochaine", "date"],
+          r: "**Le 15 mars 2027**. La révision a lieu tous les trois mois[1].", src: [["con", 3, ["b"]]] },
+        { q: "Quels services passent en premier ?",
+          c: [["priorite", "prioritaire", "premier", "premiers", "urgence", "alimente", "alimenter", "bloc", "operatoire", "accouchement", "maternite"]],
+          b: ["service", "salle", "premier", "courant"],
+          r: "**Le bloc opératoire, la salle d’accouchement et le réfrigérateur à vaccins**[1].", src: [["cou", 2, ["b"]]] },
+        { q: "Que faire si le réfrigérateur chauffe ?",
+          c: [["chauffe", "chaud", "dessus", "depasse", "depasser", "monte", "pharmacien", "jeter", "flacon", "perdu"]], w: 1,
+          b: ["refrigerateur", "frigo", "vaccin", "temperature", "8", "trop"],
+          r: "Au-dessus de 8 °C, les flacons sont mis de côté. **Le pharmacien décide** de leur sort[1].", src: [["vac", 1, ["c"]]] },
+        { q: "Combien de temps tient le groupe ?",
+          c: [["autonomie", "tient", "tenir", "reservoir", "carburant", "gasoil", "essence", "duree"]], w: 1, b: ["combien", "temps", "groupe", "heure"],
+          r: "**Huit heures** avec un réservoir plein[1].", src: [["cou", 2, ["c"]]] },
+        { q: "Combien coûte la maintenance ?",
+          c: [["cout", "coute", "couter", "prix", "forfait", "tarif", "montant", "payer"]], w: 1, b: ["combien", "maintenance", "contrat", "annuel", "an"],
+          r: "**1 200 000 FCFA par an**, pièces non comprises[1].", src: [["con", 3, ["c"]]] },
+        { q: "Combien de fois relever la température ?",
+          c: [["releve", "relever", "noter", "mesurer", "controler", "fois"], ["temperature", "refrigerateur", "frigo", "fiche", "vaccin", "jour"]], w: 1, b: ["fois", "jour", "heure", "temperature"],
+          r: "**Deux fois par jour**, à 8 heures et à 17 heures[1].", src: [["vac", 1, ["b"]]] },
+        { q: "Résume ces trois documents.",
+          c: [["resume", "resumer", "synthese", "essentiel", "contenu", "parlent"]],
+          r: "En cas de coupure, le groupe électrogène démarre seul et alimente d’abord le bloc[1]. Les vaccins restent entre 2 °C et 8 °C[2]. Le prestataire intervient sous quatre heures et révise le groupe tous les trois mois[3].", src: [["cou", 2, ["a", "b"]], ["vac", 1, ["a"]], ["con", 3, ["a", "b"]]] }
+      ],
+      hors: "Quelle dose de paracétamol pour un enfant ?"
     }
   ]
 };

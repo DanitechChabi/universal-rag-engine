@@ -65,8 +65,8 @@ test("identifiants : jamais deux fois le même sur une page", () => {
 test("mots simples : aucun terme d'informaticien sur l'accueil, les pages de métier et la page Installer", () => {
   // La page Sécurité, les connecteurs et les pages des développeurs ont le droit d'en employer.
   const JARGON = /\b(indexer|indexation|index(?:ed|ing)?|passages? indexés?|vecteurs?|vectors?|embeddings?|tokens?|LLM|RAG|OCR|SCIM|SSO|API REST|PostgreSQL|Argon2id|backend|frontend|provisionnement|provisioning|chunks?|prompt)\b/i;
-  const visees = [...html].filter(([p]) => /^(en\/)?(index\.html|(installer|administrations|notaires-avocats|banques-microfinance|ressources-humaines|ong-projets)\/)/.test(p));
-  assert.equal(visees.length, 14);
+  const visees = [...html].filter(([p]) => /^(en\/)?(index\.html|(installer|administrations|notaires-avocats|banques-microfinance|ressources-humaines|ecoles-universites|cliniques-sante|ong-projets)\/)/.test(p));
+  assert.equal(visees.length, 18);
   for (const [page, h] of visees) {
     const texte = h.slice(h.indexOf("<main"), h.indexOf("</main>")).replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ");
     assert.equal(texte.match(JARGON)?.[0], undefined, page);

@@ -68,6 +68,7 @@
     for (var i = 0; i < nb && p + 46 <= n; i++) {
       var long = v.getUint16(p + 28, true), ou = v.getUint32(p + 42, true);
       if (nom.decode(new Uint8Array(tampon, p + 46, long)) === voulu) {
+        if (v.getUint32(p + 24, true) > 4 * POIDS_MAX) return Promise.reject(new Error("lourd")); // petit fichier, énorme une fois ouvert
         var debut = ou + 30 + v.getUint16(ou + 26, true) + v.getUint16(ou + 28, true), corps = new Uint8Array(tampon, debut, v.getUint32(p + 20, true));
         if (v.getUint16(p + 10, true) === 0) return Promise.resolve(nom.decode(corps));
         if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("ancien"));
@@ -304,7 +305,7 @@
       if (definir && new RegExp("^(?:article[^:.]{0,14}[:.]?[ -]*)?(?:l[ea’']s? ?|une? |on entend par )[^.]{0,60}\\b(?:est|sont|designe|s entend)\\b", "i").test(x.t.normalize("NFD").replace(/[\u0300-\u036f]/g, "")) && places.length && places[0] <= 1) note *= 2.2;
       note /= Math.max(0.72, 0.6 + 0.4 * ix.suite.length / doc.moyenne); // une phrase longue contient plus de mots sans mieux répondre
       if (x.sommaire) note *= 0.25;
-      if (/ \| /.test(x.t) && !/\d/.test(x.t)) note *= 0.35; // la ligne de titres d'un tableau
+      if (/ \| /.test(x.t) && !/\d/.test(x.t)) note *= 0.5; // la ligne de titres d'un tableau
       if (x.t.length < 26 || (x.t.length < 70 && ARTICLE.test(x.t))) note *= 0.7; // un titre seul ne répond pas
       if (!vrais || rare || titre || (trouves + autour * 0.6) / vrais >= 0.3) notes.push({ x: x, note: note });
     });
@@ -334,7 +335,11 @@
 
   /** Un titre ou une case de tableau seuls ne disent rien : ce qui suit vient avec. `z` : dernier paragraphe compris. */
   function avecSuite(doc, x, combien) {
-    var blocs = doc.pages[x.p], z = x.b, t = x.t, annonce = x.titre || combien || x.tete === null ? "" : doc.phrases[x.tete].t;
+    var blocs = doc.pages[x.p], z = x.b, t = x.t, colonnes = / \| /.test(t) && !/\d/.test(t), annonce = x.titre || combien || x.tete === null ? "" : doc.phrases[x.tete].t;
+    if (colonnes) { // les titres d'un tableau : ses lignes viennent avec
+      while (z + 1 < blocs.length && z < x.b + 8 && / \| /.test(blocs[z + 1])) { z++; t += " \u00b7 " + blocs[z]; }
+      return { p: x.p, b: x.b, z: z, d: 0, f: blocs[x.b].length, t: t, sous: annonce };
+    }
     if (!combien && (x.d || x.f < blocs[x.b].length || x.t.length > 70 || /[.!?;]$| \| /.test(x.t))) return { p: x.p, b: x.b, z: z, d: x.d, f: x.f, t: t, sous: annonce };
     while (z + 1 < blocs.length && z < x.b + (combien || 3) && t.length < 150 && !(ARTICLE.test(blocs[z + 1]) && z > x.b)) { z++; t += (/[.:;,!?]$/.test(t) ? " " : " \u00b7 ") + blocs[z]; }
     return { p: x.p, b: x.b, z: z, d: 0, f: blocs[x.b].length, t: t, sous: annonce };

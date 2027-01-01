@@ -34,6 +34,8 @@ FR = {
         "La machine d’impression, donnée en gage",
     ),
     "ressources-humaines": ("rh", "Combien de jours de congé après deux ans ?", "25 jours ouvrables"),
+    "ecoles-universites": ("ecole", "Combien coûte une année en 4e ?", "115 000 FCFA, inscription comprise"),
+    "cliniques-sante": ("sante", "Qui appeler si la coupure dure ?", "Le technicien d’astreinte, après deux heures"),
     "ong-projets": ("ong", "Combien de forages restent à terminer ?", "Quatre forages sur douze"),
 }
 EN = {
@@ -47,6 +49,8 @@ EN = {
     "notaires-avocats": ("notaire", "What is the rent in 2027?", "495,000 FCFA a month"),
     "banques-microfinance": ("banque", "What collateral covers loan 2041?", "The printing machine, pledged"),
     "ressources-humaines": ("rh", "How many days of leave after two years?", "25 working days"),
+    "ecoles-universites": ("ecole", "How much does Year 9 cost?", "115,000 FCFA, registration included"),
+    "cliniques-sante": ("sante", "Who do we call if the cut lasts?", "The on-call technician, after two hours"),
     "ong-projets": ("ong", "How many boreholes are left to finish?", "Four boreholes out of twelve"),
 }
 ACCROCHE = {
