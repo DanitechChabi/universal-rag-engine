@@ -1,6 +1,6 @@
 # ADR-0131 — Premiers pas sans obstacle : des mots d'archiviste, une leçon au bon moment, un téléchargement qui tient
 
-- Statut : proposée
+- Statut : acceptée
 - Date : 1er janvier 2027
 - Complète : ADR-0078 (visite guidée), 0112 (ouverture), 0129 (première visite : un document déjà ouvert), 0130 (page « Installer »)
 
