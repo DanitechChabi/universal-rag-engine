@@ -1,7 +1,7 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // La page « Assistance » (ADR-0135) : poser sa question, réparer soi-même, écrire à une personne, suivre sa demande.
 // Chaque panne vient de docs/GUIDE-DEPANNAGE.md ; les boutons cités existent dans l'application (apps/web/src/i18n.ts).
-import { ico } from "./gabarit.mjs";
+import { PRENOM, ico } from "./gabarit.mjs";
 
 const SCENES = [
   '<svg class="scene scene-g" viewBox="0 0 150 104" aria-hidden="true" focusable="false"><path class="s plein" pathLength="1" d="M22 22h106v18a11 11 0 0 0 0 22v20H22V62a11 11 0 0 0 0-22z"/><path class="s dash" pathLength="1" d="M96 26v52"/><path class="s or" pathLength="1" d="M38 44h42"/><path class="s" pathLength="1" d="M38 58h28"/><path class="s or" pathLength="1" d="M100 53l5 5 8-11"/></svg>',
@@ -14,8 +14,8 @@ const C = {
     titre: "Assistance Ragoria : une réponse tout de suite, puis une personne",
     description: "Posez votre question, réparez une panne courante ou écrivez à une personne de l’équipe. Réponse sous 24 heures, avec un lien pour suivre votre demande.",
     pour: "Assistance", h1: "Dites-nous ce qui bloque",
-    lead: "L’assistant répond tout de suite et montre la page où c’est écrit. S’il ne suffit pas, une personne de l’équipe vous répond sous 24 heures.",
-    poser: "Poser une question", personne: "Écrire à l’équipe",
+    lead: `${PRENOM}, l’assistante IA, répond tout de suite et montre la page où c’est écrit. Si elle ne suffit pas, une personne de l’équipe vous répond sous 24 heures.`,
+    poser: `Demander à ${PRENOM}`, personne: "Écrire à l’équipe",
     suivi: "Votre demande",
     pannes: "Les pannes courantes, et comment les régler", pannesSous: "Ouvrez celle qui ressemble à la vôtre. Les mots en gras sont écrits tels quels dans Ragoria.",
     groupes: [
@@ -68,8 +68,8 @@ const C = {
     titre: "Ragoria support: an answer right away, then a person",
     description: "Ask your question, fix a common problem or write to a person on the team. We reply within 24 hours, with a link to follow your request.",
     pour: "Support", h1: "Tell us what is stopping you",
-    lead: "The assistant answers right away and shows the page where it is written. If that is not enough, a person on the team replies within 24 hours.",
-    poser: "Ask a question", personne: "Write to the team",
+    lead: `${PRENOM}, the AI assistant, answers right away and shows the page where it is written. If that is not enough, a person on the team replies within 24 hours.`,
+    poser: `Ask ${PRENOM}`, personne: "Write to the team",
     suivi: "Your request",
     pannes: "Common problems, and how to fix them", pannesSous: "Open the one that looks like yours. Ragoria’s screens are in French: each button is given as it appears, with its meaning.",
     groupes: [
@@ -127,10 +127,10 @@ export const assistance = (langue) => {
     titre: c.titre, description: c.description, styles: ["/assistance.css"], scripts: ["/assistance.js"],
     corps: `<section class="pg-hero mt-hero">
   <div class="wrap mt-tete">
-    <p class="kicker">${c.pour}</p>
+    <img class="sv-dossi" src="/dossi.svg" alt="" width="96" height="96" decoding="async">
     <h1>${c.h1}</h1>
     <p class="lead">${c.lead}</p>
-    <div class="sv-btns"><a class="btn btn-gold btn-lg" href="mailto:read.archicorp@gmail.com" data-assistant>${ico("i-chat")}${c.poser}</a><a class="btn btn-line btn-lg" href="mailto:read.archicorp@gmail.com" data-assistant="personne">${ico("i-people")}${c.personne}</a></div>
+    <div class="sv-btns"><a class="btn btn-gold btn-lg" href="mailto:read.archicorp@gmail.com" data-assistant>${c.poser}</a><a class="btn btn-line btn-lg" href="mailto:read.archicorp@gmail.com" data-assistant="personne">${ico("i-people")}${c.personne}</a></div>
     <noscript><p class="sub">${c.sansScript} <a class="link" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a></p></noscript>
   </div>
 </section>

@@ -1,5 +1,6 @@
 /* © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE. */
 /* La page Assistance et le suivi d'une demande (ADR-0135). */
+.sv-dossi { display: block; width: 96px; height: 96px; margin: 0 auto 20px; border-radius: 50%; background: #ffe7ad; }
 .sv-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; } .sv-btns .btn .i { width: 20px; height: 20px; }
 html:not(.js) .sv-btns { display: none; }
 .sv-groupes { columns: 2; column-gap: 56px; }

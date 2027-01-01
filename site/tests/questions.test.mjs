@@ -54,7 +54,7 @@ for (const langue of ["fr", "en"]) {
 
 test("des questions comme on les tape", () => {
   const { reponse } = charger("fr"), attendu = [
-    ["C'est combien ?", "Combien ça coûte ?"], ["ça coute cher ?", "Combien ça coûte ?"], ["prix", "Combien ça coûte ?"],
+    ["C'est combien ?", "Combien ça coûte ?"], ["ça coute cher ?", "Est-ce cher ?"], ["c’est trop cher pour nous", "Est-ce cher ?"], ["tu es un robot ?", "Êtes-vous une vraie personne ?"], ["je dois convaincre mon directeur", "Comment en parler à ma direction ?"], ["pourquoi vous choisir", "Pourquoi choisir Ragoria ?"], ["qu’est ce que je gagne", "Combien de temps peut-on gagner ?"], ["prix", "Combien ça coûte ?"],
     ["je peux payer avec MTN momo ?", "Comment payer ?"], ["comment ca marche", "Ragoria, c’est quoi ?"], ["mes fichiers sont ils en sécurité", "Mes documents sortent-ils de chez moi ?"],
     ["mon patron peut il voir mes documents", "Un collègue peut-il voir mes documents ?"], ["ça marche sur un macbook", "Ça marche sur Mac ?"], ["sur iphone ?", "Y a-t-il une application pour iPhone ?"],
     ["windows bloque l'installation", "Windows dit qu’il a protégé mon ordinateur, que faire ?"], ["les vieux registres manuscrits", "Et si mes documents sont en papier ?"], ["est ce que l'ia invente", "Invente-t-il des réponses ?"],

@@ -17,7 +17,7 @@ import { PAGES_JURIDIQUES, juridique, texteVente } from "./juridique.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { desFiches, ecrireSavoir, passages } from "./savoir.mjs";
 import { securite } from "./securite.mjs";
-import { tarifs } from "./tarifs.mjs";
+import { PRIX, tarifs } from "./tarifs.mjs";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "../../site");
 const lire = (f) => readFileSync(join(SITE, f), "utf8");
@@ -45,10 +45,17 @@ function version(fichier) {
   if (!empreintes.has(fichier)) empreintes.set(fichier, createHash("sha256").update(readFileSync(join(SITE, fichier))).digest("hex").slice(0, 8));
   return empreintes.get(fichier);
 }
+/** L'image fixe de l'assistante (le bouton, la page sans script) : le même dessin que dans le chat, sans ce qui ne sert qu'à l'animer. */
+const PORTRAIT = (() => {
+  const window = {};
+  vm.runInNewContext(lire("dossi.js"), { window });
+  return `${window.RagoriaDossi.dessin({ geste: "accueille", vue: "visage", fixe: true }).replace(/ data-d="[^"]*"| aria-hidden="true"| focusable="false"/g, "")}\n`;
+})();
+empreintes.set("dossi.svg", createHash("sha256").update(PORTRAIT).digest("hex").slice(0, 8));
 function versions(html, page) {
-  return html.replace(/((?:href|src|data-(?:script|pdf|ouvrier|style|essai|moteur|fiches|suivi|suivi-style))=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
+  return html.replace(/((?:href|src|data-(?:script|pdf|ouvrier|style|essai|moteur|fiches|suivi|suivi-style|dossi|conseil))=")([\w./-]+\.(?:css|js)|\/dossi\.svg)(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
     const f = chemin.startsWith("/") ? chemin.slice(1) : posix.join(posix.dirname(page), chemin);
-    return existsSync(join(SITE, f)) ? `${a}${chemin}?v=${version(f)}${b}` : tout;
+    return empreintes.has(f) || existsSync(join(SITE, f)) ? `${a}${chemin}?v=${version(f)}${b}` : tout;
   });
 }
 
@@ -72,7 +79,7 @@ export function harmoniser(html, page) {
   const autre = existe(jumelle) ? `/${jumelle.replace(/index\.html$/, "")}` : langue === "fr" ? "/en/" : "/";
   let h = html
     .replace(/<header class="nav"[\s\S]*?<\/header>/, () => entete({ langue, chemin, autre }))
-    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin, idees: idees(langue, chemin) }));
+    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin, idees: idees(langue, chemin), prix: PRIX }));
   if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
   if (!/src="\/assistant\.js/.test(h)) h = h.replace("</body>", '<script src="/assistant.js" defer></script>\n</body>');
   if (chemin !== "/") h = h.replace(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/, () => formulaire(langue));
@@ -199,6 +206,7 @@ ${publiques.map((p) => {
   }).join("\n")}
 </urlset>
 `);
+  sorties.set("dossi.svg", PORTRAIT);
   // Ce que l'assistant du site peut citer : les pages elles-mêmes, jamais un texte écrit à part (ADR-0135).
   const savoir = (l) => [...desFiches(lire(`questions-${l}.js`)), ...PAGES.filter((p) => p !== "404.html" && p.startsWith("en/") === (l === "en")).flatMap((p) => passages(sorties.get(p), `/${p.replace(/index\.html$/, "")}`))];
   sorties.set("api/_savoir.js", ecrireSavoir({ fr: savoir("fr"), en: savoir("en") }));
