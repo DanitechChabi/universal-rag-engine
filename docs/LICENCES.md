@@ -98,6 +98,12 @@ Rien sous AGPL ni SSPL. Ces mentions figurent dans l'écran « À propos » de l
 | 10 polices des sites (`core/src/urag_core/site_polices/`) | SIL Open Font License 1.1 | fichiers des paquets `@fontsource-variable`, non modifiés ; auteurs et texte de la licence dans `LICENCES.txt`, joint à chaque site téléchargé |
 | Logo Ragoria (craie, `apps/web/public/*.svg`) | création du projet (ADR-0034) | tracés dessinés à la main en SVG d'après le logo fourni par le porteur du projet ; aucune police tierce |
 
+## 5 bis. Site vitrine (ADR-0132)
+
+| Composant | Licence | Rôle |
+|---|---|---|
+| pdf.js 6.5.438, version « legacy » (Mozilla) | Apache-2.0 | lit dans le navigateur le PDF choisi par un visiteur ; deux fichiers non modifiés dans `site/lib/`, avec leur licence, comparés à leur empreinte par `site/tests/votre.test.mjs` |
+
 ## 6. Actions restantes
 
 1. **Notice des tiers** livrée avec le produit (`THIRD-PARTY-NOTICES`) : textes complets des

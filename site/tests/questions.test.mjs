@@ -64,6 +64,7 @@ test("des questions comme on les tape", () => {
     ["est ce que l ia peut inventer", "Invente-t-il des réponses ?"], ["comment on l'utilise", "Est-ce difficile à utiliser ?"], ["je ne suis pas informaticien", "Est-ce difficile à utiliser ?"],
     ["mes documents sont dans des cartons", "Et si mes documents sont en papier ?"], ["est-ce que vous vendez mes données", "Que faites-vous de mes données personnelles ?"], ["quelle taille fait l'application", "Comment installer Ragoria ?"],
     ["tarif étudiant", "Combien ça coûte ?"], ["hôpital", "Est-ce utile à mon métier ?"], ["reconnaissance vocale", "Ça marche sur téléphone ?"], ["je veux parler à quelqu'un", "Comment vous contacter ?"],
+    ["je peux essayer avec mon propre document ?", "Puis-je essayer avec un document à moi ?"], ["tester avec mes fichiers à moi", "Puis-je essayer avec un document à moi ?"],
     ["on est 12 dans le bureau", "Peut-on l’installer pour toute une équipe ?"], ["combien de temps ca prend pour installer", "Comment installer Ragoria ?"],
     ["comment le désinstaller", "Comment désinstaller Ragoria ?"], ["le controle intelligent des apps bloque ragoria", "Le contrôle intelligent des applications bloque Ragoria, que faire ?"], ["supprimer mes informations", "Comment supprimer mes informations ?"],
   ];

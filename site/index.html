@@ -29,7 +29,7 @@
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=ae62044a">
-<link rel="stylesheet" href="/essai.css?v=a8b52e53">
+<link rel="stylesheet" href="/essai.css?v=99c3facf">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
 {
@@ -64,6 +64,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   <defs>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 4l8 5.5zM6.5 9.5v8M10.2 9.5v8M13.8 9.5v8M17.5 9.5v8M5 17.5h14M4 20.5h16"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8M9.5 13h.01M14.5 13h.01M9.5 16h5"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5h16V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M3 4.5h18v4H3zM9.5 12.5h5"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -87,6 +88,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1"/></symbol>
     <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></symbol>
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6.5a3 3 0 0 0 5 0zM19 7l-2.5 6.5a3 3 0 0 0 5 0z"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/></symbol>
     <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 4v16M5 8l-2 4 2 4M19 8l2 4-2 4"/></symbol>
     <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4 10h16M4 14.5h16M10 10v9"/></symbol>
@@ -261,8 +263,20 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <p class="es-lien"><!-- essai:lien --><a href="/archivistes/">Ragoria pour les archivistes<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a><!-- /essai:lien --></p>
     <p class="es-note">Exemple avec des documents fictifs et des réponses écrites pour cette page. Vos questions ne quittent pas votre appareil.</p>
   </div>
+  <!-- votre --><div class="wrap votre" id="votre" data-script="/votre.js?v=10cda266" data-pdf="/lib/pdfjs-6.5.438.min.js?v=522ad2c8" data-ouvrier="/lib/pdfjs-6.5.438-ouvrier.min.js?v=b4c8353d">
+    <h2 class="suite-titre">Et avec un document à vous ?</h2>
+    <input class="sr" type="file" id="votre-fichier" accept=".pdf,.docx,.txt" aria-describedby="votre-dit">
+    <label class="vo-depot" for="votre-fichier">
+      <svg class="vo-dessin" viewBox="0 0 120 92" aria-hidden="true" focusable="false"><path d="M12 38h96v40a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z"/><path d="M12 38v-4a8 8 0 0 1 8-8h80a8 8 0 0 1 8 8v4"/><path d="M21 32h.01M28 32h.01M35 32h.01"/><g class="vo-feuille"><path class="plein" d="M42 6h26l11 11v43H42z"/><path d="M68 6v11h11"/><path d="M50 27h21"/><path class="or" d="M50 36h21"/><path d="M50 45h14"/></g></svg>
+      <span class="vo-dit"><b>Choisissez un PDF ou un Word</b><br><small id="votre-dit">Lu ici, dans votre navigateur. Rien n’est envoyé.</small></span>
+      <span class="vo-choix"><span class="btn btn-ink">Choisir un fichier</span><small>ou déposez-le ici</small></span>
+    </label>
+    <div class="vo-etat" role="status" hidden></div>
+    <div class="es-carte vo-carte" tabindex="-1" hidden></div>
+    <div class="vo-fin" hidden></div>
+  </div><!-- /votre -->
   <div class="wrap suite">
-    <p class="suite-titre">Et avec vos propres documents ?</p>
+    <p class="suite-titre">Et pour tous vos dossiers ?</p>
     <div class="hero-ctas">
       <a class="btn btn-gold btn-lg" href="#essayer" data-demo>Essayer la démo en ligne<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <a class="btn btn-line btn-lg" href="#telecharger" data-download><svg class="i fill" aria-hidden="true"><use href="#i-windows"/></svg>Télécharger pour Windows</a>
@@ -617,7 +631,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <p class="sub">Une autre question ? <a class="link" href="#contact">Écrivez-nous</a>.</p>
     </div>
     <div>
-    <form class="fq" role="search" data-src="/questions-fr.js?v=58186340">
+    <form class="fq" role="search" data-src="/questions-fr.js?v=5eea9f20">
       <label for="fq-q">Posez votre question sur Ragoria</label>
       <div class="fq-champ"><input id="fq-q" type="text" maxlength="160" autocomplete="off" enterkeyhint="search" placeholder="Combien ça coûte ?"><button type="submit" class="es-go" aria-label="Demander"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button></div>
       <p class="fq-idees"><button type="button" data-q="Combien ça coûte ?">Combien ça coûte ?</button><button type="button" data-q="Ça marche sur téléphone ?">Ça marche sur téléphone ?</button><button type="button" data-q="Qui a créé Ragoria ?">Qui a créé Ragoria ?</button></p>
@@ -685,7 +699,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
 <script src="/avis.js?v=cf747cda" defer></script>
 <script src="/app.js?v=8ad9566e" defer></script>
 <script src="/essai-fr.js?v=a4802cca" defer></script>
-<script src="/essai.js?v=72ead859" defer></script>
+<script src="/essai.js?v=f2c27dd9" defer></script>
 <script src="/questions.js?v=f4acf121" defer></script>
 
 <!-- Film de présentation : chargé seulement quand on le demande -->
@@ -809,6 +823,6 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   </div>
 </div>
 <!-- /formulaire -->
-<script src="/download.js?v=82ed7afe" defer></script>
+<script src="/download.js?v=f76632e9" defer></script>
 </body>
 </html>

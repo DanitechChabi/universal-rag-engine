@@ -110,7 +110,9 @@
       bonjour: "Bonjour. Posez une question sur ces trois documents, ou touchez une des questions proposées.",
       maison: "Ici, Ragoria ne lit que ces trois documents. Votre question porte sur le logiciel : <a href=\"#faq\">voir la réponse</a>.",
       maisonPage: "Touchez un document pour le lire.",
-      envoyer: "Envoyer cet exemple", envoye: "Lien copié", message: "Un exemple de Ragoria à essayer, sans inscription :"
+      envoyer: "Envoyer cet exemple", envoye: "Lien copié", message: "Un exemple de Ragoria à essayer, sans inscription :",
+      panne: "La lecture n’a pas pu démarrer. Vérifiez votre connexion, puis choisissez le fichier à nouveau.",
+      ancien: "Votre navigateur est trop ancien pour lire un document ici. Essayez avec un autre navigateur."
     },
     en: {
       docs: "Your documents", question: "Your question", reponse: "The answer", preuve: "The page that proves it",
@@ -123,7 +125,9 @@
       bonjour: "Hello. Ask a question about these three documents, or tap one of the suggestions.",
       maison: "Here, Ragoria only reads these three documents. Your question is about the software: <a href=\"#faq\">see the answer</a>.",
       maisonPage: "Tap a document to read it.",
-      envoyer: "Share this example", envoye: "Link copied", message: "A Ragoria example to try, no sign-up:"
+      envoyer: "Share this example", envoye: "Link copied", message: "A Ragoria example to try, no sign-up:",
+      panne: "The reader could not load. Check your connection and choose the file again.",
+      ancien: "Your browser is too old to read a document here. Try another browser."
     }
   };
   var N = "\u00a0";
@@ -370,6 +374,38 @@
   try { var u = new URLSearchParams(location.search); voulu = metiers && E.metiers.filter(function (x) { return x.id === u.get("metier"); }).length ? u.get("metier") : null; posee = (u.get("question") || "").slice(0, 160); } catch (err) { /* navigateur ancien */ }
   poser(voulu || bloc.getAttribute("data-metier"), posee);
   if (!metiers) global.RAGORIA_PROFIL = m.profil;
+
+  /* ——— « Et avec un document à vous ? » (ADR-0132) : le lecteur n'est chargé qu'au premier fichier choisi ou déposé. ——— */
+  var votre = document.getElementById("votre"), champ = document.getElementById("votre-fichier"), lecteur = null;
+  function lireVotre(fichier) {
+    if (!fichier) return;
+    lecteur = lecteur || new Promise(function (ok, non) {
+      var s = document.createElement("script");
+      s.src = votre.getAttribute("data-script"); s.onload = ok; s.onerror = non;
+      document.head.appendChild(s);
+    });
+    votre.querySelector(".vo-depot").classList.add("lit");
+    function dire(texte) {
+      champ.value = "";
+      votre.querySelector(".vo-depot").classList.remove("lit");
+      var etat = votre.querySelector(".vo-etat");
+      etat.textContent = texte; etat.hidden = false;
+    }
+    lecteur.then(function () {
+      if (global.RagoriaVotre) global.RagoriaVotre.prendre(fichier); else dire(D.ancien); // un vieux navigateur n'a pas su lire le script
+    }, function () { lecteur = null; dire(D.panne); });
+  }
+  if (votre && champ) {
+    champ.addEventListener("change", function () { lireVotre(champ.files[0]); });
+    ["dragenter", "dragover", "dragleave", "drop"].forEach(function (nom) {
+      votre.addEventListener(nom, function (e) {
+        if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types, "Files") < 0) return;
+        e.preventDefault();
+        votre.classList.toggle("dessus", nom === "dragenter" || nom === "dragover");
+        if (nom === "drop") lireVotre(e.dataTransfer.files[0]);
+      });
+    });
+  }
 
   var largeur = global.innerWidth;
   global.addEventListener("resize", function () { if (global.innerWidth !== largeur) { largeur = global.innerWidth; if ($(".es-feuille")) { $(".es-feuille").classList.remove("coupee"); cadrer(); } } });
