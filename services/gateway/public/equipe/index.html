@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111118">
+<title>Équipe Ragoria</title>
+<link rel="stylesheet" href="/equipe/equipe.css">
+</head>
+<body>
+<header class="haut" hidden>
+  <b>Ragoria<span>Équipe</span></b>
+  <nav aria-label="Parties">
+    <button type="button" data-partie="demandes">Demandes<i class="pastille" id="n-demandes" hidden></i></button>
+    <button type="button" data-partie="clients">Clients<i class="pastille" id="n-clients" hidden></i></button>
+    <button type="button" data-partie="reglages">Réglages</button>
+  </nav>
+</header>
+<main id="vue" aria-live="polite"><p class="attente">Ouverture…</p></main>
+<p id="annonce" role="status"></p>
+<script src="/equipe/equipe.js"></script>
+</body>
+</html>

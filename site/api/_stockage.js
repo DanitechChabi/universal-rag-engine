@@ -12,7 +12,7 @@ const LOT_MAX = 50;
 export class StockageFerme extends Error {}
 
 /** Jeton d'identité de la fonction en cours, posé par Vercel sur la demande (lu comme le fait le kit @vercel/oidc). */
-function identite() {
+export function identite() {
   const contexte = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
   return contexte?.headers?.["x-vercel-oidc-token"] || process.env.VERCEL_OIDC_TOKEN || "";
 }
