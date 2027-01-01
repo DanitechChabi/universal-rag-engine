@@ -7,7 +7,7 @@
   var O = global.RagoriaEssai.outils;
   var PAGES_MAX = 300, POIDS_MAX = 25 * 1024 * 1024, atelier = null;
 
-  /* ——— Lire ———  Un document lu : { nom, pages: [[paragraphe…]…], numeros, total, vides } */
+  /* ——— Lire ———  Un document lu : { nom, pages: [[paragraphe…]…], numeros, total, vides, pdf } */
 
   /** Les fragments d'une page PDF, rassemblés en lignes puis en paragraphes. */
   function paragraphes(items) {
@@ -129,14 +129,12 @@
       if (ext === "docx") return dezipper(tampon, "word/document.xml").then(motsDeWord);
       if (ext !== "pdf") return texteNu(tampon);
       return lecteurPdf(adresses).then(function (pdfjs) {
-        return pdfjs.getDocument({ data: new Uint8Array(tampon), worker: atelier, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0 }).promise;
+        return pdfjs.getDocument({ data: new Uint8Array(tampon), worker: atelier, isEvalSupported: false, useSystemFonts: true, useWasm: false, wasmUrl: adresses.images, verbosity: 0 }).promise;
       }).then(function (pdf) {
         var n = Math.min(pdf.numPages, PAGES_MAX), pages = [], vides = 0;
         return (function suivante(i) {
-          if (i > n) {
-            pdf.loadingTask.destroy(); // rend la mémoire
-            return { pages: sansRepetitions(pages), numeros: true, total: pdf.numPages, vides: vides };
-          }
+          // Le PDF reste ouvert : ses pages se dessinent quand la personne les demande.
+          if (i > n) return { pages: sansRepetitions(pages), numeros: true, total: pdf.numPages, vides: vides, pdf: pdf };
           if (dire) dire(i, n);
           return pdf.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (c) {
             var blocs = paragraphes(c.items);
@@ -150,9 +148,87 @@
       d.nom = nom;
       d.total = d.total || d.pages.length;
       d.vides = d.vides || 0;
-      if (!d.pages.some(function (p) { return p.length; })) throw new Error(ext === "pdf" ? "scan" : "illisible");
+      if (!d.pages.some(function (p) { return p.length; })) { fermerPdf(d); throw new Error(ext === "pdf" ? "scan" : "illisible"); }
       return d;
     });
+  }
+  /** Rend la mémoire d'un document qu'on quitte. */
+  function fermerPdf(d) { if (d && d.pdf) { d.pdf.loadingTask.destroy(); d.pdf = null; } }
+
+  /* ——— Retrouver la phrase sur la vraie page ———  La méthode de l'application (ADR-0133), sur ce que pdf.js sait de la page. */
+
+  /** Lettres et chiffres seulement : ni accents, ni espaces, ni traits d'union. « loca-⏎taire » vaut « locataire ». */
+  function nu(t) { return t.toLowerCase().normalize("NFKD").replace(/œ/g, "oe").replace(/[^\p{L}\p{N}]+/gu, ""); }
+  /** La largeur moyenne d'un caractère (entre Arial et Times), de l'espace au « ~ » : pdf.js ne donne que celle de la ligne entière. */
+  var LARGEURS = "78addmi588be7877dddddddddd77eeecohhhigfji8bhfmijfjhffihohhf878cd8cdcdc8dd66c6kdddd8b7dciccca6ae";
+  function large(c) { return parseInt(LARGEURS[c.normalize("NFD").charCodeAt(0) - 32] || (c === "’" ? "7" : "d"), 36); }
+  /** Les mots d'une page, dans l'ordre du fichier, et leur place en pourcentage : [mot, gauche, haut, droite, bas]. */
+  function motsDePage(items, vue) {
+    var v = vue.transform, mots = [];
+    items.forEach(function (i) {
+      if (typeof i.str !== "string" || !i.str.trim()) return;
+      var a = i.transform, x = v[0] * a[4] + v[2] * a[5] + v[4], y = v[1] * a[4] + v[3] * a[5] + v[5];
+      var ux = v[0] * a[0] + v[2] * a[1], uy = v[1] * a[0] + v[3] * a[1], hx = v[0] * a[2] + v[2] * a[3], hy = v[1] * a[2] + v[3] * a[3];
+      var sommes = [0];
+      for (var k = 0; k < i.str.length; k++) sommes.push(sommes[k] + large(i.str[k]));
+      var pas = i.width * vue.scale / (Math.sqrt(ux * ux + uy * uy) || 1) / sommes[i.str.length];
+      i.str.replace(/\S+/g, function (mot, ou) {
+        var d = sommes[ou] * pas, f = sommes[ou + mot.length] * pas, xs = [], ys = [];
+        [[d, 0.9], [f, 0.9], [d, -0.24], [f, -0.24]].forEach(function (c) { xs.push(x + ux * c[0] + hx * c[1]); ys.push(y + uy * c[0] + hy * c[1]); });
+        mots.push([mot, Math.min.apply(null, xs) / vue.width * 100, Math.min.apply(null, ys) / vue.height * 100, Math.max.apply(null, xs) / vue.width * 100, Math.max.apply(null, ys) / vue.height * 100]);
+        return mot;
+      });
+    });
+    return mots;
+  }
+  /** L'endroit le plus proche de `de` où se trouve ce morceau : la même somme revient parfois deux fois dans une page. */
+  function pres(texte, morceau, de) {
+    var apres = texte.indexOf(morceau, de), avant = texte.lastIndexOf(morceau, de);
+    return apres < 0 || (avant >= 0 && de - avant < apres - de) ? avant : apres;
+  }
+  /** Où le texte de la page dit cette phrase : [début, fin] de chaque morceau, car une note ou un en-tête peut la couper. Rien s'il en manque trop. */
+  function morceaux(texte, phrase, de) {
+    var entier = phrase ? pres(texte, phrase, de) : -1, l = [], couvert = 0;
+    if (entier >= 0) return [[entier, entier + phrase.length]];
+    for (var i = 0; i + 12 <= phrase.length;) {
+      if (texte.indexOf(phrase.slice(i, i + 12)) < 0) { i++; continue; }
+      var sur = 12, plus = phrase.length - i;
+      while (sur < plus) { var moitie = (sur + plus + 1) >> 1; if (texte.indexOf(phrase.slice(i, i + moitie)) >= 0) sur = moitie; else plus = moitie - 1; }
+      var ou = pres(texte, phrase.slice(i, i + sur), de);
+      l.push([ou, ou + sur]); couvert += sur; de = ou + sur; i += sur;
+    }
+    return couvert >= phrase.length * 0.6 ? l : [];
+  }
+  /** Les traits de surligneur d'un passage, un par ligne : [gauche, haut, droite, bas]. Aucun si la page ne dit pas cela. */
+  function surligner(mots, blocs, r) {
+    var texte = "", a = [], z = r.z === undefined ? r.b : r.z, seul = z === r.b, de = nu(blocs.slice(0, r.b).join("")).length, dernier = -1, lignes = [];
+    mots.forEach(function (m, n) { var t = nu(m[0]); for (var k = 0; k < t.length; k++) a.push(n); texte += t; });
+    for (var b = r.b; b <= z; b++) {
+      morceaux(texte, nu(seul ? blocs[b].slice(r.d, r.f) : blocs[b]), de + (seul ? nu(blocs[b].slice(0, r.d)).length : 0)).forEach(function (t) {
+        for (var n = t[0]; n < t[1]; n++) {
+          if (a[n] === dernier) continue;
+          dernier = a[n];
+          var m = mots[dernier], l = lignes[lignes.length - 1];
+          if (l && Math.abs(m[2] + m[4] - l[1] - l[3]) < Math.max(m[4] - m[2], l[3] - l[1]) && m[3] > l[0] && m[1] - l[2] < 15) { l[0] = Math.min(l[0], m[1]); l[1] = Math.min(l[1], m[2]); l[2] = Math.max(l[2], m[3]); l[3] = Math.max(l[3], m[4]); }
+          else lignes.push([m[1], m[2], m[3], m[4]]);
+        }
+      });
+      de += nu(blocs[b]).length;
+    }
+    return lignes;
+  }
+  /** Bords gauche et droit du texte, en pourcentage de la page : sans les taches d'un scan, lues comme des mots. */
+  function bords(mots) {
+    function tri(k) { return mots.map(function (m) { return m[k]; }).sort(function (x, y) { return x - y; }); }
+    var n = mots.length, ecart = Math.floor(n * 0.03);
+    return n ? [tri(1)[ecart], tri(3)[n - 1 - ecart]] : [0, 100];
+  }
+  /** Agrandissement de la page dans une fenêtre de `place` pixels : le texte sans ses marges, et des lettres encore lisibles. */
+  function agrandir(mots, rapport, place) {
+    if (!mots.length) return 1;
+    var e = bords(mots), z = Math.min(1.8, Math.max(1, 100 / (e[1] - e[0] + 5))), hauts = mots.map(function (m) { return m[4] - m[2]; }).sort(function (x, y) { return x - y; });
+    var lettres = hauts[mots.length >> 1] / 100 * place * rapport * z;
+    return lettres < 6.5 ? Math.min(4, z * 9.5 / lettres) : z;
   }
 
   /* ——— Chercher ——— */
@@ -167,8 +243,8 @@
   };
   // Mots qui disent la même chose dans un papier : la question emploie l'un, le document l'autre.
   var PROCHES = {
-    fr: "loyer redevance mensualite|salaire remuneration traitement paie|prix montant cout tarif somme|preavis conge|resilier resiliation rupture denonciation|payer paiement paye payee paient versement verser reglement regler|vendeur cedant|acheteur acquereur|bailleur proprietaire|locataire preneur|salarie employe travailleur agent|travailler employer embauche|caution garantie depot|penalite amende sanction|reunion seance assemblee|adresse siege domicile|debut commence effet|fin echeance expire expiration terme|duree dure durer terme|responsable charge|dossier cote reference|boite carton|signataire signe signature|objet sujet|controler controle verifier|obtenu obtenir gagne remporte attribue adjudicataire titulaire|sous-louer sous-location|contrat bail convention accord|quitter partir depart resiliation preavis",
-    en: "rent lease|salary wage remuneration|price amount cost fee sum|terminate termination cancel cancellation|pay payment paid|seller vendor|buyer purchaser|landlord owner lessor|tenant lessee|employee worker staff|deposit guarantee|penalty fine sanction|meeting session|address headquarters|start begin commence effective|end expiry expire deadline|length duration term last|file reference|box|signed signature signatory|subject purpose|won win winner awarded awards|sublet subletting|contract agreement lease|leave leaving departure termination notice"
+    fr: "loyer redevance mensualite|salaire remuneration traitement paie|prix montant cout tarif somme|preavis conge|resilier resiliation rupture denonciation|payer paiement paye payee paient versement verser reglement regler|vendeur cedant|acheteur acquereur|bailleur proprietaire|locataire preneur|salarie employe travailleur agent|travailler employer embauche|caution garantie depot|penalite amende sanction|reunion seance assemblee|adresse siege domicile|debut commence effet|fin echeance expire expiration terme|duree dure durer terme|responsable charge|dossier cote reference|boite carton|signataire signe signature|objet sujet|controler controle verifier|obtenu obtenir gagne remporte attribue adjudicataire titulaire|sous-louer sous-location|contrat bail convention accord|quitter partir depart resiliation preavis|minimum minimal moins|maximum maximal plafond",
+    en: "rent lease|salary wage remuneration|price amount cost fee sum|terminate termination cancel cancellation|pay payment paid|seller vendor|buyer purchaser|landlord owner lessor|tenant lessee|employee worker staff|deposit guarantee|penalty fine sanction|meeting session|address headquarters|start begin commence effective|end expiry expire deadline|length duration term last|file reference|box|signed signature signatory|subject purpose|won win winner awarded awards|sublet subletting|contract agreement lease|leave leaving departure termination notice|minimum least|maximum most"
   };
   // Ce que la question attend : une somme, une date ou une durée. Le premier genre reconnu l'emporte.
   var ATTENDU = [
@@ -184,20 +260,26 @@
   var REDIGER = /^(?:tu peux |peux tu |pouvez vous |can you |please )?(?:me |nous )?(?:resum|synthes|compar|tradui|redig|reformul|explique|summar|translat|rewrite|explain|draft)/;
   var DEFINIR = /qu est ce qu|c est quoi|que veut dire|definition|que signifie|definir|what is a|what does .* mean|definition of/;
   var ARTICLE = /^(?:article|art|chapitre|section|titre|annexe|clause|chapter|schedule|appendix)\b/i;
+  var PLAN = ["partie|part", "livre|book", "titre|title", "chapitre|chapter", "section"].map(function (n) { return new RegExp("^(?:sous-)?(?:" + n + ")\\s+(?:[\\divxlc]+\\b|premi|uni|prelim|one|two|three)", "i"); });
 
   /** Les phrases du document, avec leur place exacte : { p: page, b: paragraphe, d: début, f: fin, t: texte }. */
   function phrases(doc) {
     if (doc.phrases) return doc.phrases;
-    var l = [];
+    var l = [], plan = [], suite = -1;
     doc.pages.forEach(function (blocs, p) {
       // Une table des matières cite tous les sujets et n'en traite aucun.
       var renvois = blocs.filter(function (t) { return /\.{4,}|\s\d{1,3}$/.test(t); }).length, sommaire = blocs.length > 6 && renvois > blocs.length * 0.4, tete = null;
       blocs.forEach(function (t, b) {
+        // Le plan du texte : sous « LIVRE 3, SOCIETE A RESPONSABILITE LIMITEE », tout parle de cette société sans la nommer.
+        var court = t.length < 160, rang = court && !sommaire ? PLAN.findIndex(function (n) { return n.test(t); }) : -1;
+        if (rang >= 0) { plan = plan.slice(0, rang); plan[rang] = t; suite = rang; }
+        else if (suite >= 0 && court && t === t.toUpperCase() && /\p{L}{4}/u.test(t)) { plan = plan.slice(); plan[suite] += " " + t; }
+        else suite = -1;
         var d = 0, bouts = t.split(/(?<=[.!?;])\s+(?=[A-ZÀ-ÝŒ0-9«"(–-])/), i = 0;
         while (i < bouts.length) {
           var x = bouts[i++];
           while (i < bouts.length && (x.length < 34 || /(?:^|\s)(?:M|Mme|Mlle|Me|Dr|Pr|art|al|n°|no|cf|etc|Mr|Mrs|p|St|Ste)\.$/i.test(x))) x += " " + bouts[i++];
-          l.push({ p: p, b: b, d: d, f: d + x.length, t: x, sommaire: sommaire, tete: tete });
+          l.push({ p: p, b: b, d: d, f: d + x.length, t: x, sommaire: sommaire, tete: tete, plan: plan });
           d += x.length + 1;
         }
         // Ce qui annonce la suite : « Les seuils sont fixés ainsi : » vaut pour toute la liste, « Article 5. Loyer » pour ce qui le suit.
@@ -245,6 +327,11 @@
       O.normer(x.t).split(" ").forEach(function (m) { if (m) doc.mots.push(m); });
       total += suite.length;
       return { s: s, suite: suite };
+    });
+    var dernier = null, sous = null;
+    l.forEach(function (x, i) {
+      if (x.plan !== dernier) { dernier = x.plan; sous = Object.create(null); racines(x.plan.join(" "), langue).forEach(function (r) { sous[r] = 1; }); }
+      doc.index[i].plan = sous;
     });
     doc.moyenne = total / Math.max(1, l.length);
   }
@@ -297,7 +384,7 @@
       var note = 0, trouves = 0, autour = 0, rare = false, titre = false, genreVu = false, places = [];
       if (attendu) { MOTIFS[attendu].lastIndex = 0; genreVu = MOTIFS[attendu].test(x.t); }
       demande.forEach(function (d) {
-        var v = vaut(ix.s, d), w = v ? 0 : Math.max(tete ? vaut(tete, d) * 0.6 : 0, avant ? vaut(avant, d) * 0.4 : 0);
+        var v = vaut(ix.s, d), w = v ? 0 : Math.max(tete ? vaut(tete, d) * 0.6 : 0, avant ? vaut(avant, d) * 0.4 : 0, vaut(ix.plan, d) * 0.35);
         if (d.dit) { note += (v || w) * 0.6 + (genreVu ? 1 : 0); titre = titre || (genreVu && (v || w) > 0); return; }
         note += v + w;
         if (v) { trouves++; rare = rare || v > Math.log(1 + N / 4) * 0.6; places.push(d.sigle ? 0 : place(ix.suite, d)); } else if (w) autour++;
@@ -314,6 +401,7 @@
       if (x.sommaire) note *= 0.25;
       if (/ \| /.test(x.t) && !/\d/.test(x.t)) note *= 0.5; // la ligne de titres d'un tableau
       if (x.t.length < 26 || (x.t.length < 70 && ARTICLE.test(x.t))) note *= 0.7; // un titre seul ne répond pas
+      else if (attendu && !genreVu && x.t === x.t.toUpperCase()) note *= 0.5;
       if (!vrais || rare || titre || (trouves + autour * 0.6) / vrais >= 0.3) notes.push({ x: x, note: note });
     });
     notes.sort(function (a, b) { return b.note - a.note || a.x.p - b.x.p; });
@@ -398,7 +486,7 @@
     return [(a ? "… " : "") + t.slice(a, d), t.slice(d, d + n), t.slice(d + n, Math.max(z, d + n)) + (z < t.length ? " …" : "")];
   }
 
-  global.RagoriaVotre = { paragraphes: paragraphes, motsDeWord: motsDeWord, dezipper: dezipper, texteNu: texteNu, lire: lire, phrases: phrases, chercher: chercher, relever: relever, absents: absents, genre: genre, sujets: sujets, rediger: function (q) { return REDIGER.test(O.normer(q)); } };
+  global.RagoriaVotre = { paragraphes: paragraphes, motsDePage: motsDePage, surligner: surligner, bords: bords, agrandir: agrandir, fermerPdf: fermerPdf, motsDeWord: motsDeWord, dezipper: dezipper, texteNu: texteNu, lire: lire, phrases: phrases, chercher: chercher, relever: relever, absents: absents, genre: genre, sujets: sujets, rediger: function (q) { return REDIGER.test(O.normer(q)); } };
   if (typeof document === "undefined") return;
 
   /* ——— Montrer ——— */
@@ -412,7 +500,7 @@
     accueil: "Ask a question or tap a button. The page finds the passage and opens the right page.", attente: "Your document will open here, at the right place.",
     rien: "These words are not in the document.", rienT: "Try one it uses: a name, a number, a title.", un: "“{n}” is not in the document.", deux: "“{i}” and “{n}” are not in the document.", liste: { dates: "Here are the dates in your document:", montants: "Here are the amounts in your document:", delais: "Here are the time limits in your document:" },
     rediger: "Summarising, comparing or translating is work for Ragoria’s AI.", redigerT: "This page only finds passages.",
-    ici: "It is written here", p: "page", feuille: "Page {i} of {n}", suite: "And {n} more.", vides: "{n} pages are images. This page cannot read them; Ragoria can.", vide: "One page is an image. This page cannot read it; Ragoria can.",
+    ici: "It is written here", p: "page", feuille: "Page {i} of {n}", premiere: "Here is your document. It will open at the right place.", grand: "Enlarge the page", petit: "Make it smaller", texte: "Show the text only", image: "Show the real page", suite: "And {n} more.", vides: "{n} pages are images. This page cannot read them; Ragoria can.", vide: "One page is an image. This page cannot read it; Ragoria can.",
     prive: "Your document has not left this device", priveT: "To check, turn off the internet: your questions still work.", plus: "Ragoria goes further", plusT: "This page looks for your words. Ragoria understands the question, writes the answer, reads scans and searches all your files at once.", demo: "Try the online demo",
     erreurs: {
       photo: ["This is a photo.", "This page cannot read images. Ragoria reads the text of photos and scans."], scan: ["This PDF is a scan: its pages are images.", "This page cannot read them. Ragoria reads the text of scanned pages."],
@@ -427,7 +515,7 @@
     accueil: "Posez une question ou touchez un bouton. Le passage s’affiche et le document s’ouvre à la bonne page.", attente: "Votre document s’ouvrira ici, au bon endroit.",
     rien: "Ces mots ne sont pas dans le document.", rienT: "Essayez avec un mot qu’il emploie : un nom, un numéro, un titre.", un: "« {n} » n’est pas dans le document.", deux: "« {i} » et « {n} » ne sont pas dans le document.", liste: { dates: "Voici les dates de votre document :", montants: "Voici les montants de votre document :", delais: "Voici les délais de votre document :" },
     rediger: "Résumer, comparer ou traduire, c’est le travail de l’IA de Ragoria.", redigerT: "Cette page, elle, retrouve des passages.",
-    ici: "C’est écrit ici", p: "page", feuille: "Page {i} sur {n}", suite: "Et {n} autres.", vides: "{n} pages sont des images. Cette page ne sait pas les lire, Ragoria si.", vide: "Une page est une image. Cette page ne sait pas la lire, Ragoria si.",
+    ici: "C’est écrit ici", p: "page", feuille: "Page {i} sur {n}", premiere: "Voici votre document. Il s’ouvrira au bon endroit.", grand: "Agrandir la page", petit: "Réduire la page", texte: "Voir le texte seul", image: "Voir la vraie page", suite: "Et {n} autres.", vides: "{n} pages sont des images. Cette page ne sait pas les lire, Ragoria si.", vide: "Une page est une image. Cette page ne sait pas la lire, Ragoria si.",
     prive: "Votre document n’a pas quitté cet appareil", priveT: "Pour le vérifier, coupez internet : vos questions marchent encore.", plus: "Ragoria va plus loin", plusT: "Cette page cherche vos mots. Ragoria comprend la question, rédige la réponse, lit les scans et cherche dans tous vos dossiers à la fois.", demo: "Essayer la démo en ligne",
     erreurs: {
       photo: ["C’est une photo.", "Cette page ne sait pas lire les images. Ragoria lit le texte des photos et des scans."], scan: ["Ce PDF est un scan : ses pages sont des images.", "Cette page ne sait pas les lire. Ragoria lit le texte des pages scannées."],
@@ -437,6 +525,7 @@
   };
   var txt = O.txt, ico = O.ico, carte = bloc.querySelector(".vo-carte"), depot = bloc.querySelector(".vo-depot"), etat = bloc.querySelector(".vo-etat"), fin = bloc.querySelector(".vo-fin"), champ = document.getElementById("votre-fichier");
   var calme = global.matchMedia("(prefers-reduced-motion: reduce)").matches, doc = null, resultats = [], jeton = 0;
+  var ouvert = null, vue = 0, dessin = null, tache = null, enTexte = false, loupe = false; // le passage ouvert, et la dernière page dessinée
   var DEMO = '<a class="vo-demo" href="' + (EN ? "/en/" : "/") + '#essayer" data-demo>' + T.demo + ico("i-arrow") + "</a>";
   function $(s) { return carte.querySelector(s); }
   function avec(t, i, n) { return t.replace("{i}", i).replace("{n}", n); }
@@ -454,25 +543,115 @@
       '<div class="es-droite"><div class="es-reponse" tabindex="-1">' + titre(3, T.trouve) + '<div class="es-texte" aria-live="polite"><p>' + T.accueil + '</p></div></div><div class="es-preuve" id="votre-preuve">' + titre(4, T.page) + '<div class="es-page"><p class="es-vide">' + T.attente + "</p></div></div></div>";
     fin.innerHTML = "<p>" + ico("i-lock") + "<span><b>" + T.prive + "</b>" + txt(T.priveT) + "</span></p><p>" + ico("i-bot") + "<span><b>" + T.plus + "</b>" + txt(T.plusT) + " " + DEMO + "</span></p>";
     depot.hidden = etat.hidden = true;
+    offrir(false);
     carte.hidden = fin.hidden = false;
   }
 
-  /** Ouvre la page du passage `k`, le passage surligné. */
+  /** Le champ de fichier suit la zone où déposer : sans elle, il n'a plus de nom, et c'est « Choisir un autre document » qui l'ouvre. */
+  function offrir(oui) { champ.tabIndex = oui ? 0 : -1; champ.setAttribute("aria-hidden", String(!oui)); }
+
+  /** Ouvre le document au passage `k`. */
   function ouvrir(k, geste) {
-    var r = resultats[k], z = r.z === undefined ? r.b : r.z, n = r.p + 1;
+    ouvert = resultats[k];
+    Array.prototype.forEach.call(carte.querySelectorAll(".es-texte [data-k]"), function (b) { b.classList.toggle("on", +b.getAttribute("data-k") === k); });
+    var montre = montrer(ouvert);
+    if (geste && $(".es-preuve").getBoundingClientRect().top > global.innerHeight - 190) aller($(".es-preuve"));
+    return montre;
+  }
+  /** Avant toute question, et quand rien ne répond : la première page du PDF, ou l'attente. */
+  function accueillir() {
+    resultats = [];
+    if (doc.pdf) montrer({ p: 0, debut: true });
+    else attendre();
+  }
+  function attendre() { vue++; $(".es-page").innerHTML = '<p class="es-vide">' + T.attente + "</p>"; }
+
+  /** Montre la page d'un passage : la vraie page d'un PDF ; son texte pour un Word, à la demande, ou si elle ne se dessine pas bien. */
+  function montrer(r) {
+    var moi = ++vue, cadre;
+    if (tache) tache.cancel();
+    if (!doc.pdf || (enTexte && !r.debut)) { ouvrirTexte(r); return Promise.resolve(); }
+    if (!$(".vo-vue")) feuille(r, "vo-page", '<div class="vo-vue vo-attend" tabindex="0"></div>', r.debut ? "" : T.grand);
+    cadre = $(".vo-vue");
+    cadre.classList.add("tourne");
+    var tard = new Promise(function (_, non) { setTimeout(non, 9000); });
+    return Promise.race([dessiner(r, cadre.clientWidth), tard]).then(function (d) { if (moi === vue) poser(r, d); }, function () { if (moi === vue) (r.debut ? attendre : ouvrirTexte)(r); });
+  }
+  /** La feuille ouverte : où l'on est, ce qu'elle montre, et l'autre façon de la voir. */
+  function feuille(r, genre, corps, outil) {
+    var n = r.p + 1;
+    $(".es-page").innerHTML = (r.debut ? '<p class="es-ici es-libre">' + ico("i-file") + "<span>" + T.premiere : '<p class="es-ici">' + ico("i-ici") + "<span>" + T.ici + (doc.numeros ? ", " + T.p + " " + n : "")) + '</span></p><article class="es-feuille ' + genre + '"><header><span>' + txt(doc.nom) + "</span>" + (doc.numeros ? "<span>" + avec(T.feuille, n, doc.total) + "</span>" : "") + "</header>" + corps + "</article>" +
+      (outil || enTexte ? '<p class="vo-outils">' + (outil ? '<button type="button" data-loupe>' + outil + "</button>" : "") + '<button type="button" data-texte>' + (outil ? T.texte : T.image) + "</button></p>" : "");
+  }
+  /** La page, dessinée ici par pdf.js, et ses traits de surligneur. Rejette si la phrase n'y est pas nettement : le texte de la page la montre alors. */
+  function dessiner(r, place) {
+    var mien = doc, cle = [r.p, place, loupe, r.debut].join();
+    if (dessin && dessin.doc === doc && dessin.cle === cle) return Promise.resolve(dessin).then(avecTraits);
+    return doc.pdf.getPage(r.p + 1).then(function (page) {
+      return page.getTextContent().then(function (c) {
+        var un = page.getViewport({ scale: 1 }), d = { doc: mien, cle: cle, mots: motsDePage(c.items, un), toile: document.createElement("canvas") };
+        d.zoom = r.debut ? 1 : agrandir(d.mots, un.height / un.width, place) * (loupe ? 1.7 : 1);
+        avecTraits(d);
+        // Deux points par pixel au plus, et neuf millions en tout : un petit téléphone garde sa mémoire.
+        var fin = page.getViewport({ scale: Math.min(Math.min(global.devicePixelRatio || 1, 2) * place * d.zoom / un.width, Math.sqrt(9e6 / un.width / un.height)) });
+        d.toile.width = Math.round(fin.width); d.toile.height = Math.round(fin.height);
+        var travail = tache = page.render({ canvas: d.toile, viewport: fin, background: "#fff" });
+        return travail.promise.then(function () {
+          if (tache === travail) tache = null;
+          page.cleanup();
+          d.fait = true;
+          if (mien === doc) dessin = d;
+          return d;
+        });
+      });
+    }).then(avecTraits);
+    function avecTraits(d) {
+      d.traits = r.debut ? [] : surligner(d.mots, mien.pages[r.p], r);
+      if ((!r.debut && !d.traits.length) || (d.fait && !encre(d, r.debut ? [[0, 0, 100, 100]] : d.traits))) throw new Error("absente");
+      return d;
+    }
+  }
+  /** Y a-t-il de l'encre à ces endroits ? Une image ou une police que le navigateur n'a pas su dessiner laisse un blanc. */
+  function encre(d, zones) {
+    var l = d.toile.width, h = d.toile.height, bas = 255, haut = 0, somme = 0, n = 0;
+    zones.forEach(function (m) {
+      var points = d.toile.getContext("2d").getImageData(Math.floor(m[0] / 100 * l), Math.floor(m[1] / 100 * h), Math.max(1, Math.ceil((m[2] - m[0]) / 100 * l)), Math.max(1, Math.ceil((m[3] - m[1]) / 100 * h))).data;
+      for (var i = 0; i < points.length; i += 4) { var clarte = (points[i] + 2 * points[i + 1] + points[i + 2]) / 4; bas = Math.min(bas, clarte); haut = Math.max(haut, clarte); somme += clarte; n++; }
+    });
+    d.sombre = somme / n < 140; // un bandeau de couleur : le jaune ne s'y voit pas, un cadre si
+    return haut - bas > 60;
+  }
+  /** Pose la page dessinée dans la feuille, ouverte à l'endroit surligné. */
+  function poser(r, d) {
+    feuille(r, "vo-page", '<div class="vo-vue" tabindex="0"><div class="vo-papier' + (d.sombre ? " sombre" : "") + '" style="width:' + d.zoom * 100 + '%">' + d.traits.map(function (m, i) { return '<i style="--k:' + i + ";left:" + m[0] + "%;top:" + m[1] + "%;width:" + (m[2] - m[0]) + "%;height:" + (m[3] - m[1]) + '%"></i>'; }).join("") + "</div></div>", r.debut ? "" : loupe ? T.petit : T.grand);
+    var papier = $(".vo-papier");
+    d.toile.setAttribute("role", "img");
+    d.toile.setAttribute("aria-label", avec(T.feuille, r.p + 1, doc.total) + (r.debut ? "" : ". " + T.ici + " : " + (r.v || r.t)));
+    papier.insertBefore(d.toile, papier.firstChild);
+    viser();
+  }
+  /** La fenêtre sur la page va au surligneur. Le texte tient en largeur : elle part de sa marge ; sinon, de la phrase. */
+  function viser() {
+    var cadre = $(".vo-vue"), papier = $(".vo-papier"), d = dessin;
+    if (!papier || !d.traits.length) return;
+    var e = bords(d.mots), phrase = Math.min.apply(null, d.traits.map(function (m) { return m[0]; }));
+    cadre.scrollLeft = ((d.zoom * (e[1] - e[0]) > 101 ? phrase : Math.min(e[0], phrase)) - 2.5) / 100 * papier.offsetWidth;
+    cadre.scrollTop = d.traits[0][1] / 100 * papier.offsetHeight - cadre.clientHeight * 0.34;
+  }
+  /** Le texte de la page : pour un Word, pour une page que le navigateur n'a pas su dessiner, ou à la demande. */
+  function ouvrirTexte(r) {
+    var z = r.z === undefined ? r.b : r.z;
     var corps = doc.pages[r.p].map(function (t, b) {
       if (b < r.b || b > z) return "<p>" + txt(t) + "</p>";
       if (b !== r.b || z > r.b) return "<p><mark>" + txt(t) + "</mark></p>";
       return "<p>" + txt(t.slice(0, r.d)) + "<mark>" + txt(t.slice(r.d, r.f)) + "</mark>" + txt(t.slice(r.f)) + "</p>";
     }).join("");
-    $(".es-page").innerHTML = '<p class="es-ici">' + ico("i-ici") + "<span>" + T.ici + (doc.numeros ? ", " + T.p + " " + n : "") + '</span></p><article class="es-feuille"><header><span>' + txt(doc.nom) + "</span>" + (doc.numeros ? "<span>" + avec(T.feuille, n, doc.total) + "</span>" : "") + '</header><div class="es-corps vo-corps" tabindex="0">' + corps + "</div></article>";
-    Array.prototype.forEach.call(carte.querySelectorAll(".es-texte [data-k]"), function (b) { b.classList.toggle("on", +b.getAttribute("data-k") === k); });
+    feuille(r, "", '<div class="es-corps vo-corps" tabindex="0">' + corps + "</div>");
     var zone = $(".vo-corps"), vu = zone.querySelector("mark");
     // La page s'ouvre au début d'un paragraphe, avec celui d'avant quand il est court.
     var bloc1 = vu.closest("p"), avant = bloc1.previousElementSibling, y = vu.getBoundingClientRect().top;
     if (avant && y - avant.getBoundingClientRect().top < 130) bloc1 = avant;
     zone.scrollTop = Math.max(0, (y - bloc1.getBoundingClientRect().top > 180 ? y - 40 : bloc1.getBoundingClientRect().top) - zone.getBoundingClientRect().top);
-    if (geste && $(".es-preuve").getBoundingClientRect().top > global.innerHeight - 190) aller($(".es-preuve"));
   }
   function repondre(html) {
     var zone = $(".es-texte"), cadre = $(".es-reponse");
@@ -481,7 +660,6 @@
     var haut = cadre.getBoundingClientRect().top;
     if (haut > global.innerHeight - 190 || haut < 60) global.scrollBy({ top: haut - Math.min(global.innerHeight * 0.3, 220), behavior: calme ? "auto" : "smooth" });
   }
-  function fermer() { resultats = []; $(".es-page").innerHTML = '<p class="es-vide">' + T.attente + "</p>"; }
   function renvoi(k, r) { return '<a class="cite" href="#votre-preuve" data-k="' + k + '" aria-label="' + T.ici + (doc.numeros ? ", " + T.p + " " + (r.p + 1) : "") + '">' + (doc.numeros ? T.p + "\u00a0" + (r.p + 1) : k + 1) + "</a>"; }
   function passages() {
     repondre('<ul class="vo-passages">' + resultats.map(function (r, k) {
@@ -501,31 +679,38 @@
   function demander(q) {
     q = q.trim();
     if (!q) { $("#votre-q").focus(); return; }
-    if (REDIGER.test(O.normer(q))) { fermer(); repondre('<div class="es-hors">' + ico("i-bot") + "<p><strong>" + txt(T.rediger) + "</strong> " + txt(T.redigerT) + " " + DEMO + "</p></div>"); return; }
+    if (REDIGER.test(O.normer(q))) { accueillir(); repondre('<div class="es-hors">' + ico("i-bot") + "<p><strong>" + txt(T.rediger) + "</strong> " + txt(T.redigerT) + " " + DEMO + "</p></div>"); return; }
     resultats = chercher(doc, q, langue);
     if (resultats.length) { passages(); return; }
     var g = genre(q), a = absents(doc, q, langue), dit = a.length === 1 ? avec(T.un, 0, a[0]) : a.length ? avec(T.deux, a[0], a[1]) : "";
     if (T.liste[g] && relever(doc, g).length) { releve(g, (dit ? dit + " " : "") + T.liste[g]); return; }
-    fermer();
+    accueillir();
     repondre('<div class="es-hors">' + ico("i-vide") + "<p><strong>" + txt(dit || T.rien) + "</strong> " + txt(T.rienT) + "</p></div>");
   }
 
-  var ADRESSES = { pdf: bloc.getAttribute("data-pdf"), ouvrier: bloc.getAttribute("data-ouvrier") };
+  /** La même page, vue autrement ; le clavier reste sur le bouton touché. */
+  function revoir(bouton) { montrer(ouvert).then(function () { var b = $(bouton); if (b) b.focus({ preventScroll: true }); }); }
+
+  var ADRESSES = { pdf: bloc.getAttribute("data-pdf"), ouvrier: bloc.getAttribute("data-ouvrier"), images: bloc.getAttribute("data-images") };
   /** Pendant que la personne cherche son fichier : le lecteur de PDF arrive, et la lecture commence aussitôt le choix fait. */
   function precharger() { lecteurPdf(ADRESSES).catch(function () { /* la lecture le redemandera et dira ce qui manque */ }); }
   /** Point d'entrée : un fichier choisi ou déposé. */
   function prendre(fichier) {
     var moi = ++jeton;
     function dire(titre, suite) { etat.innerHTML = "<b>" + txt(titre) + "</b><span>" + suite + "</span>"; etat.hidden = false; }
+    offrir(true);
     depot.hidden = false; carte.hidden = fin.hidden = true;
     depot.classList.add("lit"); etat.classList.remove("refus");
     dire(fichier.name, /\.pdf$/i.test(fichier.name) && !atelier ? T.charge : T.lecture);
     return lire(fichier, function (i, n) { if (moi === jeton) etat.lastChild.textContent = avec(T.avance, i, n); }, ADRESSES).then(function (d) {
-      if (moi !== jeton) return;
+      if (moi !== jeton) { fermerPdf(d); return; }
       depot.classList.remove("lit");
-      doc = d; resultats = [];
+      fermerPdf(doc);
+      doc = d; resultats = []; dessin = null; enTexte = loupe = false;
       afficher();
       aller(bloc);
+      var calmee = ++vue; // rien de l'ancien document ne se pose sur le nouveau
+      if (doc.pdf) setTimeout(function () { if (calmee === vue) accueillir(); }, calme ? 0 : 500); // la page a fini de défiler
       // Au doigt, le clavier cacherait la carte : c'est elle qui prend la place, pas la zone de saisie.
       (global.matchMedia("(pointer: coarse)").matches ? carte : $("#votre-q")).focus({ preventScroll: true });
     }).catch(function (e) {
@@ -543,7 +728,11 @@
     if (g) releve(g.getAttribute("data-genre"));
     if (s) { var p = +s.getAttribute("data-p"), b = +s.getAttribute("data-b"); resultats = [avecSuite(doc, phrases(doc).filter(function (x) { return x.p === p && x.b === b; })[0])]; passages(); }
     if (k) { e.preventDefault(); ouvrir(+k.getAttribute("data-k"), true); }
+    if (e.target.closest("[data-loupe]")) { loupe = !loupe; revoir("[data-loupe]"); }
+    if (e.target.closest("[data-texte]")) { enTexte = !enTexte; revoir("[data-texte]"); }
   });
+  var largeur = global.innerWidth;
+  global.addEventListener("resize", function () { if (global.innerWidth !== largeur) { largeur = global.innerWidth; viser(); } }); // téléphone tourné
   global.RagoriaVotre.prendre = prendre;
   global.RagoriaVotre.precharger = precharger;
 })(typeof window === "undefined" ? globalThis : window);

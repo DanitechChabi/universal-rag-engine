@@ -189,8 +189,8 @@ html:not(.js) .votre { display: none; }
 .vo-nom { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 16px; }
 .vo-nom b { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vo-nom small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
-.vo-autre { margin-top: 5px; padding: 4px 0; text-align: left; font-size: 14px; font-weight: 540; color: var(--text-2); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
-.vo-autre:hover { color: var(--text); text-decoration-color: var(--gold); }
+.vo-autre, .vo-outils button { margin-top: 5px; padding: 4px 0; text-align: left; font-size: 14px; font-weight: 540; color: var(--text-2); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
+.vo-autre:hover, .vo-outils button:hover { color: var(--text); text-decoration-color: var(--gold); }
 .vo-vides { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
 .vo-vides .i { width: 17px; height: 17px; margin-top: 2px; color: var(--amber); }
 .vo-genres { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -209,6 +209,24 @@ html:not(.js) .votre { display: none; }
 .vo-releve strong { font-weight: 600; color: var(--text); }
 .vo-suite { font-size: 14px; color: var(--muted); }
 .vo-corps { max-height: 430px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -10px; padding: 0 10px; overflow-wrap: anywhere; }
+/* Sur un ordinateur, la question reste sous les yeux pendant qu'on lit la page. « clip » : « hidden » empêcherait de rester. */
+@media (min-width: 861px) {
+  .vo-carte { overflow: clip; }
+  .vo-carte .es-gauche { position: sticky; top: 72px; align-self: start; }
+}
+/* La vraie page du PDF choisi, dessinée dans le navigateur (ADR-0134) */
+.vo-page { padding: 0; overflow: hidden; }
+.vo-page header { margin: 0; padding: 12px 18px 10px; }
+.vo-vue { max-height: 430px; overflow: auto; }
+.vo-attend { height: 430px; background: linear-gradient(100deg, #fff 32%, var(--teinte) 50%, #fff 68%) 0 0 / 240% 100%; animation: vo-attend 1.4s linear infinite; }
+@keyframes vo-attend { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+.vo-vue.tourne .vo-papier { opacity: .45; transition: opacity .15s linear .12s; }
+.vo-papier { position: relative; }
+.vo-papier canvas { display: block; width: 100%; height: auto; }
+.vo-papier i { position: absolute; box-sizing: content-box; margin: -.15% -.5%; padding: .15% .5%; border-radius: 2px; background: #ffe27a; mix-blend-mode: multiply; transform-origin: left; animation: vo-trait .5s var(--ease) calc(.2s + var(--k) * .16s) both; }
+.vo-papier.sombre i { background: none; mix-blend-mode: normal; box-shadow: 0 0 0 2.5px #ffcf3f, 0 0 0 4px rgb(17 17 24 / .55); }
+@keyframes vo-trait { from { transform: scaleX(0); } }
+.vo-outils { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 4px 0 0 4px; }
 .vo-fin { display: grid; grid-template-columns: 6fr 7fr; gap: 14px 44px; max-width: 980px; margin: 22px auto 0; text-align: left; font-size: 15px; line-height: 1.55; color: var(--text-2); }
 .vo-fin p { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
 .vo-fin .i { width: 22px; height: 22px; margin-top: 2px; color: var(--amber); }
@@ -228,7 +246,7 @@ html:not(.js) .votre { display: none; }
   .vo-carte .es-corps { max-height: 300px; overflow-y: auto; }
   .vo-releve { max-height: 300px; }
 }
-@media (prefers-reduced-motion: reduce) { .vo-depot.lit .or { animation: none; } .vo-feuille { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vo-depot.lit .or, .vo-papier i, .vo-attend { animation: none; } .vo-feuille { transition: none; } }
 
 /* « Posez votre question sur Ragoria » (ADR-0128) : le site répond comme le logiciel, avec la phrase surlignée */
 html:not(.js) .fq { display: none; }
