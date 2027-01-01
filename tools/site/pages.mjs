@@ -9,7 +9,7 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { archivistes } from "./archivistes.mjs";
-import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied } from "./gabarit.mjs";
+import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied, votre } from "./gabarit.mjs";
 import { installer } from "./installer.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { securite } from "./securite.mjs";
@@ -41,14 +41,14 @@ function version(fichier) {
   return empreintes.get(fichier);
 }
 function versions(html, page) {
-  return html.replace(/((?:href|src)=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
+  return html.replace(/((?:href|src|data-script|data-pdf|data-ouvrier)=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
     const f = chemin.startsWith("/") ? chemin.slice(1) : posix.join(posix.dirname(page), chemin);
     return existsSync(join(SITE, f)) ? `${a}${chemin}?v=${version(f)}${b}` : tout;
   });
 }
 
-/** Pictogrammes posés par le script de l'essai, en plus de ceux écrits dans la page. */
-const DE_L_ESSAI = [...lire("essai.js").matchAll(/"(i-[a-z]+)"/g)].map((m) => m[1]);
+/** Pictogrammes posés par les scripts de l'essai, en plus de ceux écrits dans la page. */
+const DE_L_ESSAI = ["essai.js", "votre.js"].flatMap((f) => [...lire(f).matchAll(/"(i-[a-z]+)"/g)].map((m) => m[1]));
 
 /** Une page de site/ (« en/connecteurs/index.html ») avec ses parties communes à jour. */
 export function harmoniser(html, page) {
@@ -61,6 +61,7 @@ export function harmoniser(html, page) {
     .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin }));
   if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
   if (chemin !== "/") h = h.replace(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/, () => formulaire(langue));
+  h = h.replace(/<!-- votre -->[\s\S]*?<!-- \/votre -->/, () => `<!-- votre -->${votre(langue)}<!-- /votre -->`);
   h = essai(h, langue).replace(/<!-- avis -->[\s\S]*?<!-- \/avis -->/, () => `<!-- avis -->${avis(langue)}<!-- /avis -->`);
   const sansDefs = h.replace(/<symbol\b[\s\S]*?<\/symbol>/g, "");
   const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]);

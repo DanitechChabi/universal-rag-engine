@@ -14,6 +14,8 @@ window.RAGORIA_QUESTIONS = {
       r: "**Gratuit** pour découvrir, sur un ordinateur Windows. **20 $ par mois**, environ 12 000 FCFA, pour un usage de tous les jours. **Sur devis** pour une équipe.", s: ["/", "Tarifs", "soit environ 12 000 FCFA", "offres"] },
     { q: "Peut-on essayer gratuitement ?", k: "essai essayer tester test gratuit gratuite gratuitement gratis engagement",
       r: "Oui. L’essai en haut de l’accueil se fait sans inscription. L’application s’essaie pendant **7 jours**, sans payer ni donner de carte.", s: ["/", "Tarifs", "Vous commencez par 7 jours d’essai gratuit, sans payer ni donner de carte.", "offres"] },
+    { q: "Puis-je essayer avec un document à moi ?", k: "moi mien miens propre propres personnel personnels deposer depose deposez glisser ouvrir document documents fichier fichiers essayer tester pdf word",
+      r: "Oui, tout de suite. En haut de l’accueil, choisissez un PDF ou un Word : il est lu dans votre navigateur et reste sur votre appareil. La démo en ligne accepte aussi deux de vos documents.", s: ["/", "Accueil", "Lu ici, dans votre navigateur. Rien n’est envoyé.", "votre"] },
     { q: "Quelles sont les limites du forfait gratuit ?", k: "limite limites limite quota maximum illimite illimitee plafond restriction restrictions",
       r: "Le forfait gratuit compte un nombre limité de questions et de documents. Le forfait Particulier en permet plus.", s: ["/", "Tarifs", "Un nombre limité de questions et de documents", "offres"] },
     { q: "Comment payer ?", k: "payer paye paiement paiements regler reglement mobile money momo mtn moov wave orange celtiis carte bancaire visa virement saspay acheter achat commander",

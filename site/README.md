@@ -1,6 +1,7 @@
 # Site vitrine de Ragoria
 
-Pages statiques en français (racine) et en anglais (`en/`), sans bibliothèque ni service externe, distinctes de l'application.
+Pages statiques en français (racine) et en anglais (`en/`), sans service externe, distinctes de l'application. Une seule
+bibliothèque, pdf.js, demandée quand un visiteur choisit un document (voir plus bas).
 Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
 
 - **Contact** : l'adresse des demandes est dans `index.html` et `en/index.html` (`window.RAGORIA_CONTACT = "..."`).
@@ -45,6 +46,13 @@ Film de présentation (ADR-0125) : `python tools/site/film/filmer.py fr film.mp4
 
 Fiches d'une page (ADR-0127) : `python tools/site/fiches.py` après tout changement d'une page de métier, puis
 `node tools/site/pages.mjs`.
+
+## « Et avec un document à vous ? » (ADR-0132)
+
+`votre.js` lit dans le navigateur un PDF, un Word ou un texte choisi par le visiteur, retrouve les passages de sa question et relève
+les dates, les montants et les délais. `essai.js` ne le charge qu'au premier fichier. Il n'a le droit d'appeler aucune adresse. Le
+bloc commun aux pages est `votre()` dans `tools/site/gabarit.mjs`, entre les marques `<!-- votre -->`. Essais :
+`node --test site/tests/votre.test.mjs`.
 
 ## « Posez votre question sur Ragoria » (ADR-0128)
 

@@ -13,6 +13,8 @@ window.RAGORIA_QUESTIONS = {
       r: "**Free** to discover, on a Windows computer. **$20 a month**, about 12,000 FCFA, for everyday use. **On request** for a team.", s: ["/en/", "Pricing", "about 12,000 FCFA", "offres"] },
     { q: "Can I try it for free?", k: "trial try test free freely commitment",
       r: "Yes. The trial at the top of the home page needs no sign-up. The app can be tried for **7 days**, with no payment and no card.", s: ["/en/", "Pricing", "You start with a free 7-day trial, with no payment and no card.", "offres"] },
+    { q: "Can I try it with a document of mine?", k: "mine own personal upload drop open document documents file files try test pdf word",
+      r: "Yes, straight away. At the top of the home page, choose a PDF or a Word file: it is read in your browser and stays on your device. The online demo also takes two of your documents.", s: ["/en/", "Home page", "Read here, in your browser. Nothing is sent.", "votre"] },
     { q: "What are the limits of the free plan?", k: "limit limits limited quota maximum unlimited cap restriction restrictions",
       r: "The free plan has a limited number of questions and documents. The Individual plan allows more.", s: ["/en/", "Pricing", "A limited number of questions and documents", "offres"] },
     { q: "How do I pay?", k: "pay payment payments mobile money momo mtn moov wave orange card visa transfer saspay buy purchase order checkout",

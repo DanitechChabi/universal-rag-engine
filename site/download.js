@@ -325,7 +325,7 @@
     var cards = document.querySelector(".dl-cards"), card = document.querySelector(".dl-cards [data-download-android]");
     if (cards && card) cards.insertBefore(card.closest(".dl-card"), cards.firstElementChild);
   }
-  [].slice.call(document.querySelectorAll("[data-demo]")).forEach(function (a) { a.addEventListener("click", function (e) { open(e, "demo"); }); });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-demo]")) open(e, "demo"); }); // y compris les liens posés par votre.js
   [].slice.call(modal.querySelectorAll("[data-close]")).forEach(function (b) { b.addEventListener("click", close); });
   modal.addEventListener("keydown", function (e) {
     if (e.key === "Escape") close();

@@ -207,6 +207,25 @@ export function avis(langue) {
 </div></section>`;
 }
 
+/** « Et avec un document à vous ? » (ADR-0132), sous l'essai : votre.js n'est demandé qu'au premier fichier choisi. */
+export function votre(langue) {
+  const T = langue === "en"
+    ? { titre: "And with a document of yours?", choisir: "Choose a PDF or a Word file", dit: "Read here, in your browser. Nothing is sent.", bouton: "Choose a file", lacher: "or drop it here" }
+    : { titre: "Et avec un document à vous ?", choisir: "Choisissez un PDF ou un Word", dit: "Lu ici, dans votre navigateur. Rien n’est envoyé.", bouton: "Choisir un fichier", lacher: "ou déposez-le ici" };
+  return `<div class="wrap votre" id="votre" data-script="/votre.js" data-pdf="/lib/pdfjs-6.5.438.min.js" data-ouvrier="/lib/pdfjs-6.5.438-ouvrier.min.js">
+    <h2 class="suite-titre">${T.titre}</h2>
+    <input class="sr" type="file" id="votre-fichier" accept=".pdf,.docx,.txt" aria-describedby="votre-dit">
+    <label class="vo-depot" for="votre-fichier">
+      <svg class="vo-dessin" viewBox="0 0 120 92" aria-hidden="true" focusable="false"><path d="M12 38h96v40a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z"/><path d="M12 38v-4a8 8 0 0 1 8-8h80a8 8 0 0 1 8 8v4"/><path d="M21 32h.01M28 32h.01M35 32h.01"/><g class="vo-feuille"><path class="plein" d="M42 6h26l11 11v43H42z"/><path d="M68 6v11h11"/><path d="M50 27h21"/><path class="or" d="M50 36h21"/><path d="M50 45h14"/></g></svg>
+      <span class="vo-dit"><b>${T.choisir}</b><br><small id="votre-dit">${T.dit}</small></span>
+      <span class="vo-choix"><span class="btn btn-ink">${T.bouton}</span><small>${T.lacher}</small></span>
+    </label>
+    <div class="vo-etat" role="status" hidden></div>
+    <div class="es-carte vo-carte" tabindex="-1" hidden></div>
+    <div class="vo-fin" hidden></div>
+  </div>`;
+}
+
 const PICTOS = Object.fromEntries(
   [...readFileSync(new URL("./pictogrammes.html", import.meta.url), "utf8").matchAll(/<symbol id="([^"]+)"[^\n]*<\/symbol>/g)].map((m) => [m[1], m[0]]),
 );

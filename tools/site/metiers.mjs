@@ -353,7 +353,8 @@ export function blocEssai(langue, metier, intro) {
     <div class="es-carte"><!-- essai:carte --><!-- /essai:carte --></div>
     <p class="es-lien"></p>
     <p class="es-note">${M.note}</p>
-  </div>`;
+  </div>
+  <!-- votre --><!-- /votre -->`;
 }
 
 export function appel(langue, metier) {
