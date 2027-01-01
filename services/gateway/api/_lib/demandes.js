@@ -3,7 +3,7 @@
 // La personne n'a pas de compte : le jeton de son lien ouvre sa demande et elle seule ; on n'en garde que l'empreinte.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
-export const SUJETS = ["installation", "documents", "reponses", "connexion", "licence", "remboursement", "donnees", "idee", "autre"];
+export const SUJETS = ["installation", "documents", "reponses", "connexion", "licence", "devis", "remboursement", "donnees", "idee", "autre"];
 export const DELAI_S = 24 * 3600;
 const GARDE_S = 365 * 86400; // un an après le dernier échange
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L : le numéro se dicte au téléphone

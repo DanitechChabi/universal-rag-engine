@@ -157,7 +157,7 @@ ${colonne(groupe("mh-for", M.pourDev, [lien(page("/developpeurs/technologies/"),
 </header>`;
 }
 
-export function pied({ langue, chemin }) {
+export function pied({ langue, chemin, idees = [] }) {
   const M = MOTS[langue], { accueil, ancre, page } = liens(langue, chemin);
   const l = (href, t, plus = "") => `<a href="${href}"${plus}>${t}</a>`;
   return `<footer class="foot">
@@ -172,7 +172,7 @@ export function pied({ langue, chemin }) {
     <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(page("/assistance/"), M.assistance)}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
   <div class="wrap foot-base"><span>${M.marque}</span><nav class="foot-legal" aria-label="${M.legal}">${M.legaux.map(([p, t]) => l(page(`/${p}/`), t, chemin === `/${p}/` ? ' aria-current="page"' : "")).join("")}</nav><a href="#top">${M.hautDePage}</a></div>
-  <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js">${ico("i-chat")}<span>${M.uneQuestion}</span></a>
+  <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-idees="${idees.join("|").replace(/"/g, "&quot;")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js" data-suivi="/assistance.js" data-suivi-style="/assistance.css">${ico("i-aide")}<span>${M.uneQuestion}</span></a>
 </footer>`;
 }
 

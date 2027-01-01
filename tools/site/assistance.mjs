@@ -15,7 +15,7 @@ const C = {
     description: "Posez votre question, réparez une panne courante ou écrivez à une personne de l’équipe. Réponse sous 24 heures, avec un lien pour suivre votre demande.",
     pour: "Assistance", h1: "Dites-nous ce qui bloque",
     lead: "L’assistant répond tout de suite et montre la page où c’est écrit. S’il ne suffit pas, une personne de l’équipe vous répond sous 24 heures.",
-    poser: "Poser une question", personne: "Parler à une personne",
+    poser: "Poser une question", personne: "Écrire à l’équipe",
     suivi: "Votre demande",
     pannes: "Les pannes courantes, et comment les régler", pannesSous: "Ouvrez celle qui ressemble à la vôtre. Les mots en gras sont écrits tels quels dans Ragoria.",
     groupes: [
@@ -69,7 +69,7 @@ const C = {
     description: "Ask your question, fix a common problem or write to a person on the team. We reply within 24 hours, with a link to follow your request.",
     pour: "Support", h1: "Tell us what is stopping you",
     lead: "The assistant answers right away and shows the page where it is written. If that is not enough, a person on the team replies within 24 hours.",
-    poser: "Ask a question", personne: "Talk to a person",
+    poser: "Ask a question", personne: "Write to the team",
     suivi: "Your request",
     pannes: "Common problems, and how to fix them", pannesSous: "Open the one that looks like yours. Ragoria’s screens are in French: each button is given as it appears, with its meaning.",
     groupes: [

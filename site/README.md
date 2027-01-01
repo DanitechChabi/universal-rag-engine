@@ -166,8 +166,10 @@ seulement à déclencher cette vérification. Tests : `node --test site/tests/*.
 
 ## Assistant et assistance (ADR-0135)
 
-Le bouton « Une question ? » est posé sur chaque page par `tools/site/gabarit.mjs`. `assistant.js` et `assistant.css` ne sont demandés en
-entier qu'au premier clic ; sans script, le bouton mène à `/assistance/`.
+Le bouton « Une question ? » est posé sur chaque page par `tools/site/gabarit.mjs`, avec les questions à proposer (`data-idees`). À la
+première page d'une visite, `assistant.js` montre une carte d'accueil, qui se range dès qu'on lit ; sans script, le bouton mène à
+`/assistance/`. L'essai de l'accueil attend qu'elle se soit rangée (événement `ragoria:libre`). Pour ouvrir la fenêtre depuis une page :
+`data-assistant`, `data-assistant="personne"`, avec au besoin `data-question` ou `data-sujet`.
 
 1. Une réponse toute prête (`questions-fr.js`, `questions-en.js`) se trouve sur l'appareil. `idees` donne les questions proposées selon la page.
 2. Sinon, `api/aide.js` cherche dans `api/_savoir.js`, fait rédiger la réponse par la passerelle, puis la contrôle : un passage cité, et
@@ -176,8 +178,11 @@ entier qu'au premier clic ; sans script, le bouton mène à `/assistance/`.
    passerelle (`services/gateway/README.md`).
 
 `api/_savoir.js` est écrit par `node tools/site/pages.mjs` à partir des pages : ne jamais le modifier à la main. Une partie à tenir hors du
-savoir (exemple fictif, calculette) porte la classe `sans-savoir`. Sur une version d'essai du site, `/api/aide?essai=<question>` montre la
-réponse et ce que l'IA avait écrit avant le contrôle ; en ligne, cette adresse n'existe pas.
+savoir (exemple fictif, calculette) porte la classe `sans-savoir`. Sur une version d'essai du site, `/api/aide?essai=<question>|<question>`
+montre les réponses et ce que l'IA avait écrit avant le contrôle ; en ligne, cette adresse n'existe pas.
+
+La page qui prouve une réponse est lue au moment de répondre, dans le site lui-même : `assistant.js` la demande, y retrouve la phrase et en
+montre le passage. Une phrase citée dans `questions-*.js` doit donc rester mot pour mot sur sa page (`site/tests/questions.test.mjs`).
 
 ## Écrire pour le site
 

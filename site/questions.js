@@ -57,8 +57,8 @@
   if (!form || !rep) return;
   var EN = document.documentElement.lang === "en", champ = form.querySelector("input"), chargement = null;
   var T = EN
-    ? { ici: "It is written here", aussi: "See also", vide: "There is no ready answer to that question.", invite: "The assistant can look through the whole site. A person can answer you too.", assistant: "Ask the assistant", personne: "Talk to a person", aide: "/en/assistance/", panne: "The answers could not be loaded. Check your connection, then try again.", bonjour: "Hello. What would you like to know about Ragoria?" }
-    : { ici: "C’est écrit ici", aussi: "Voir aussi", vide: "Cette question n’a pas de réponse toute prête.", invite: "L’assistant peut chercher dans tout le site. Une personne peut aussi vous répondre.", assistant: "Demander à l’assistant", personne: "Parler à une personne", aide: "/assistance/", panne: "Les réponses ne se sont pas chargées. Vérifiez votre connexion, puis réessayez.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?" };
+    ? { ici: "It is written here", aussi: "See also", vide: "There is no ready answer to that question.", invite: "The assistant can look through the whole site. The team can answer you too, within 24 hours.", assistant: "Ask the assistant", personne: "Write to the team", aide: "/en/assistance/", panne: "The answers could not be loaded. Check your connection, then try again.", bonjour: "Hello. What would you like to know about Ragoria?" }
+    : { ici: "C’est écrit ici", aussi: "Voir aussi", vide: "Cette question n’a pas de réponse toute prête.", invite: "L’assistant peut chercher dans tout le site. L’équipe peut aussi vous répondre, sous 24 heures.", assistant: "Demander à l’assistant", personne: "Écrire à l’équipe", aide: "/assistance/", panne: "Les réponses ne se sont pas chargées. Vérifiez votre connexion, puis réessayez.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?" };
 
   // Les réponses ne se chargent que si quelqu'un s'approche du champ.
   function charger() {
