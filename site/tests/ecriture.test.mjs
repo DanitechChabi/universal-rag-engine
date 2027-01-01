@@ -47,7 +47,7 @@ test("apostrophes : une seule forme sur tout le site", () => {
 
 test("textes affichés par les scripts : mêmes règles de ponctuation", () => {
   const fautes = [];
-  for (const f of ["app.js", "menu.js", "avis.js", "essai.js", "essai-fr.js", "essai-en.js", "download.js", "acheter/acheter.js"])
+  for (const f of ["app.js", "menu.js", "avis.js", "essai.js", "essai-fr.js", "essai-en.js", "download.js", "installer.js", "acheter/acheter.js"])
     for (const ligne of readFileSync(join(SITE, f), "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)))
       for (const [, texte] of ligne.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (/\p{L}'\p{L}|—|\p{L} ?!(\s|$)/u.test(texte)) fautes.push(`${f} : ${texte}`);
   assert.deepEqual(fautes, []);

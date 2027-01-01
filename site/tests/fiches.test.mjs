@@ -24,7 +24,7 @@ test("chaque page de métier propose sa fiche, dans sa langue", () => {
   for (const langue of ["fr", "en"]) for (const page of METIERS) {
     const h = lire(`${racine(langue)}${page}/index.html`), pdf = `/media/fiches/ragoria-${page}-${langue}.pdf`;
     assert.ok(h.includes(`href="${pdf}"`) && h.includes(`data-fiche="${pdf}"`), `${langue}/${page}`);
-    const annonce = Number(h.match(/<small>[^<]*?(\d+) K[oB]<\/small>/)[1]);
+    const annonce = Number(h.match(/<small>[^<]*?(\d+)\sK[oB]<\/small>/)[1]);
     assert.equal(annonce, Math.round(statSync(join(SITE, pdf)).size / 1024), `${pdf} : poids annoncé`);
   }
   for (const langue of ["fr", "en"]) assert.ok(lire(`${racine(langue)}index.html`).includes(`href="/media/fiches/ragoria-${langue}.pdf"`));

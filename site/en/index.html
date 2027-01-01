@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://ragoria.vercel.app/media/apercu/accueil-en.jpg?v=4656270a">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=a5b48bcb">
+<link rel="stylesheet" href="/style.css?v=ae62044a">
 <link rel="stylesheet" href="/essai.css?v=a8b52e53">
 <script>document.documentElement.classList.add("js");</script>
 <script type="application/ld+json">
@@ -115,7 +115,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-quiet" href="#telecharger">Download</a>
+      <a class="btn btn-quiet" href="/en/installer/">Download</a>
       <a class="btn btn-ink" href="#essayer" data-demo>Try the demo</a>
     </div>
     <a class="lang-sw" href="/" hreflang="fr" lang="fr"><span>FR</span><span class="lang-on" aria-hidden="true">EN</span><span class="sr">, Version française</span></a>
@@ -131,11 +131,12 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           <li><a href="#essayer" data-demo>Online demo<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
           <li><a href="#offres">Pricing and free trial</a></li>
         </ul>
-        <p class="mega-h" id="mh-apps">Install<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <p class="mega-h" id="mh-apps"><a class="mega-h-link" href="/en/installer/">Install</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul aria-labelledby="mh-apps">
-          <li><a href="#telecharger">Ragoria for Windows</a></li>
-          <li><a href="#telecharger">Ragoria for Android</a></li>
-          <li><a href="#offres">Ragoria on your server</a></li>
+          <li><a href="/en/installer/#windows">On a Windows computer</a></li>
+          <li><a href="/en/installer/#android">On an Android phone</a></li>
+          <li><a href="/en/installer/#navigateur">On an iPhone or a Mac</a></li>
+          <li><a href="/en/installer/#equipe">For a whole team</a></li>
         </ul>
       </div>
       <div class="mega-col">
@@ -181,7 +182,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <span class="mega-foot-links"><a class="mega-foot-link" href="/en/connecteurs/">All connectors</a></span>
       <div class="mega-foot-btns">
         <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
-        <a class="btn btn-line btn-sm" href="#telecharger">Download<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-line btn-sm" href="/en/installer/">Download<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
         <a class="btn btn-ink btn-sm" href="#essayer" data-demo>Try the demo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
@@ -234,7 +235,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     <div class="mm-slot"></div>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Product<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
-    <a href="#offres">Pricing</a><a href="#telecharger">Download</a><a href="/en/securite/">Security</a><a href="#faq">Questions</a>
+    <a href="#offres">Pricing</a><a href="/en/installer/">Download</a><a href="/en/securite/">Security</a><a href="#faq">Questions</a>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a class="btn btn-ink" href="#essayer" data-demo>Try the online demo</a>
@@ -590,10 +591,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           <span class="dl-meta" id="dl-meta">Preview 0.4.0 · 268 MB</span>
         </div>
         <a class="btn btn-ink dl-btn" id="dl-btn" href="#telecharger" data-download data-state="ready"><span id="dl-label">Download</span></a>
-        <details class="dl-help">
-          <summary>Windows says “Windows protected your PC”?</summary>
-          <p>This message appears as long as the app is not signed with Microsoft. Click <b>More info</b>, then <b>Run anyway</b>. The first launch downloads about 1.2 GB, once only: plan for a good connection.</p>
-        </details>
+        <a class="dl-etapes" href="/en/installer/#windows">See the steps in pictures<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="dl-card reveal">
         <span class="dl-ico"><svg class="i fill"><use href="#i-phone"/></svg></span>
@@ -602,10 +600,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
           <span class="dl-meta">Preview 0.3.2 · 73 MB · Android 8 or later</span>
         </div>
         <a class="btn btn-ink dl-btn" href="#telecharger" data-download-android><span>Download</span></a>
-        <details class="dl-help">
-          <summary>Android asks for a permission?</summary>
-          <p>The app does not come from the Play Store. Open the downloaded file, tap <b>Settings</b>, allow your browser to <b>install unknown apps</b>, then tap <b>Install</b>. When it opens, type your server’s address or choose <b>Try the demo</b>.</p>
-        </details>
+        <a class="dl-etapes" href="/en/installer/#android">See the steps in pictures<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </div>
@@ -622,7 +617,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <p class="sub">Another question? <a class="link" href="#contact">Write to us</a>.</p>
     </div>
     <div>
-    <form class="fq" role="search" data-src="/questions-en.js?v=ff4a31a6">
+    <form class="fq" role="search" data-src="/questions-en.js?v=832cc485">
       <label for="fq-q">Ask your question about Ragoria</label>
       <div class="fq-champ"><input id="fq-q" type="text" maxlength="160" autocomplete="off" enterkeyhint="search" placeholder="How much does it cost?"><button type="submit" class="es-go" aria-label="Ask"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg></button></div>
       <p class="fq-idees"><button type="button" data-q="How much does it cost?">How much does it cost?</button><button type="button" data-q="Does it work on a phone?">Does it work on a phone?</button><button type="button" data-q="Who made Ragoria?">Who made Ragoria?</button></p>
@@ -681,7 +676,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     </div>
     <nav aria-label="Your profession"><h2>Your profession</h2><a href="/en/archivistes/">Archivists</a><a href="/en/administrations/">Town halls and public bodies</a><a href="/en/notaires-avocats/">Notaries and lawyers</a><a href="/en/banques-microfinance/">Banks and microfinance</a><a href="/en/ressources-humaines/">Human resources</a><a href="/en/ong-projets/">NGOs and projects</a></nav>
     <nav aria-label="Product"><h2>Product</h2><a href="#fonctionnement">How it works</a><a href="/en/connecteurs/">Connectors</a><a href="/en/securite/">Security</a><a href="/en/developpeurs/">Developers</a></nav>
-    <nav aria-label="Get started"><h2>Get started</h2><a href="#essai">Try without signing up</a><a href="#essayer" data-demo>Online demo</a><a href="#telecharger" data-download>Windows</a><a href="#telecharger" data-download-android>Android</a><a href="#offres">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
+    <nav aria-label="Get started"><h2>Get started</h2><a href="#essai">Try without signing up</a><a href="#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="#offres">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
   </div>
   <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria is a trademark of Archivexa.</span><a href="/en/confidentialite/">Privacy</a><a href="#top">Back to top</a></div>
 </footer>
@@ -699,7 +694,8 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
   <video controls playsinline preload="none" data-affiche="/media/film/affiche-en.webp" width="720" height="900" aria-label="A question comes in. Files are opened one by one with no result. With Ragoria, you ask the question: it reads the documents, answers and opens the highlighted page. When it cannot find it, it says so."></video>
 </dialog>
 
-<!-- Formulaire de téléchargement -->
+<!-- formulaire -->
+<!-- Formulaire de téléchargement : tools/site/pages.mjs le reprend dans la page « Installer » -->
 <div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
   <div class="dlm-backdrop" data-close></div>
   <div class="dlm-card">
@@ -773,10 +769,8 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
       <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
       <h3>Thank you<span class="dlm-name"></span></h3>
       <p>Your download is starting. If it does not, <a class="dlm-link" href="#">click here</a>.</p>
-      <ul class="dlm-tips">
-        <li>Windows says “Windows protected your PC”? Click <b>More info</b>, then <b>Run anyway</b>.</li>
-        <li>First launch: a few minutes to prepare the database and the models (about 1.2 GB, once only).</li>
-      </ul>
+      <p>Keep this window open: the next steps are drawn, screen by screen.</p>
+      <a class="btn btn-gold dlm-suite" href="/en/installer/#windows-2" target="_blank" rel="noopener">See the next steps</a>
     </div>
 
     <div class="dlm-done dlm-done-demo" hidden>
@@ -814,6 +808,7 @@ window.RAGORIA_CONTACT = "read.archicorp@gmail.com";
     </div>
   </div>
 </div>
-<script src="/download.js?v=65fd3977" defer></script>
+<!-- /formulaire -->
+<script src="/download.js?v=82ed7afe" defer></script>
 </body>
 </html>

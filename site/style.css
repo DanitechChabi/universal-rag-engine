@@ -377,13 +377,9 @@ html:not(.js) .pas button { display: none; }
 .dl-info strong { display: block; font-size: 16px; font-weight: 600; }
 .dl-meta { display: block; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dl-btn { height: 40px; }
-.dl-help { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 12px; font-size: 13.5px; color: var(--text-2); }
-.dl-help summary { cursor: pointer; list-style: none; font-weight: 520; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-.dl-help summary::-webkit-details-marker { display: none; }
-.dl-help summary::before { content: ""; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .2s var(--ease); margin-right: 2px; }
-.dl-help[open] summary::before { transform: rotate(45deg); }
-.dl-help summary:hover { color: var(--text); }
-.dl-help p { margin-top: 8px; line-height: 1.6; }
+.dl-etapes { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin-bottom: -6px; padding: 12px 0 6px; border-top: 1px solid var(--border); font-size: 14.5px; font-weight: 560; color: var(--amber); }
+.dl-etapes .i { width: 15px; height: 15px; transition: transform .2s var(--ease); }
+.dl-etapes:hover .i { transform: translateX(3px); }
 
 /* Questions */
 .faq-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 64px; align-items: start; }
@@ -499,7 +495,8 @@ body.dlm-lock { overflow: hidden; }
 .dlm-check circle { fill: none; stroke: var(--ok); stroke-width: 2.5; stroke-dasharray: 190; stroke-dashoffset: 190; animation: draw .7s var(--ease) forwards; }
 .dlm-check path { fill: none; stroke: var(--ok); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 44; stroke-dashoffset: 44; animation: draw .45s .5s var(--ease) forwards; }
 .dlm-done h3 { font-size: 22px; letter-spacing: -0.022em; }
-.dlm-done > p { margin-top: 8px; color: var(--text-2); font-size: 15px; }
+.dlm-done > p { margin-top: 8px; color: var(--text-2); font-size: 15px; text-wrap: balance; }
+.dlm-suite { margin-top: 18px; }
 .dlm-link { color: var(--amber); text-decoration: underline; text-underline-offset: 3px; }
 .dlm-direct { margin-top: 6px; }
 .dlm-keep { margin: 20px 0 0; font-size: 13.5px; color: var(--muted); text-align: left; }

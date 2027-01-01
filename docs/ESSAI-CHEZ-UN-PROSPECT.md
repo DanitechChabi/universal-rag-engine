@@ -20,7 +20,7 @@ Le serveur de démonstration ne peut pas entrer dans le réseau d'une entreprise
 
 **Avec l'application Windows, préparez l'ordinateur la veille.** Il faut la version 0.4.0 ou une plus récente : les précédentes ne
 connaissent ni Alfresco ni « Collez l'adresse ». L'installateur pèse environ 270 Mo ; à la première ouverture, Ragoria télécharge encore
-environ 1,2 Go, une seule fois. Ouvrez-la donc une fois avec une bonne connexion, avant le rendez-vous. Les réponses de l'IA en ligne
+environ 1,3 Go, une seule fois. Ouvrez-la donc une fois avec une bonne connexion, avant le rendez-vous. Les réponses de l'IA en ligne
 demandent Internet ; si le réseau du prospect le bloque, partagez la connexion de votre téléphone.
 
 ## 3. Relier

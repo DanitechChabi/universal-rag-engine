@@ -4,6 +4,8 @@ Architecture et choix : [ADR-0033](DECISIONS/ADR-0033-application-desktop.md).
 
 ## 1. Pour l'utilisateur
 
+**À donner aux utilisateurs** : <https://ragoria.vercel.app/installer/>, où chaque écran est dessiné (ADR-0130).
+
 **Installation** : lancer `Ragoria_<version>_x64-setup.exe`. Aucune installation de Docker, de
 base de données ni de Python : tout est embarqué. Installation pour l'utilisateur courant, sans
 droits d'administrateur. Windows 11 (ou 10 récent), 16 Go de mémoire recommandés, 20 Go libres.
