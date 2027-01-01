@@ -4052,3 +4052,41 @@ p.masked-note, .masked-note summary { display: flex; align-items: center; gap: 7
 .masking-result p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .masking-result mark { background: var(--amber-soft); color: inherit; padding: 1px 5px; border-radius: 5px; font-size: .92em; }
 @media (prefers-reduced-motion: reduce) { .masked-note svg, .masking-try svg { transition: none !important; } }
+
+/* ——— La vraie page du document, la phrase surlignée (ADR-0133) ——— */
+.page-proof { --pp-h: 190px; margin: 0; display: grid; gap: 7px; }
+.pp-here { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; margin: 0; min-height: 22px; font-size: 13px; font-weight: 600; color: var(--text); }
+.pp-here svg { width: 20px; height: 20px; color: var(--gold); transform: translateY(2px); }
+.pp-here small { flex-basis: 100%; font-size: 12.5px; font-weight: 400; color: var(--text-3); }
+.pp-window {
+  position: relative; display: block; width: 100%; height: var(--pp-h); padding: 0; overflow: hidden; text-align: left; cursor: zoom-in;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-3); transition: border-color .15s, box-shadow .15s;
+}
+.pp-window:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.pp-window::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 -26px 22px -20px rgb(15 15 17 / 14%), inset 0 16px 14px -16px rgb(15 15 17 / 12%); }
+.pp-wait { cursor: default; background: linear-gradient(90deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+.pp-sheet { position: relative; display: block; background: #fff; }
+.pp-sheet img { display: block; width: 100%; height: 100%; }
+.pp-window .pp-sheet { transition: transform .5s var(--ease), width .5s var(--ease); } /* page scannée : la fenêtre va à la phrase trouvée */
+/* Le papier reste blanc dans le thème sombre, et le surligneur garde l'encre lisible. */
+.pp-sheet i { position: absolute; margin: -.15% -.35%; padding: .15% .35%; box-sizing: content-box; border-radius: 2px; background: #ffe27a; mix-blend-mode: multiply; transform-origin: left; animation: pp-mark .5s var(--ease) calc(.25s + var(--i) * .16s) both; }
+@keyframes pp-mark { from { transform: scaleX(0); } }
+.pp-zoom { position: absolute; z-index: 1; right: 8px; bottom: 8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.pp-zoom svg { width: 17px; height: 17px; }
+
+dialog.agent-editor.page-reader { width: min(980px, 100vw); }
+.page-reader .agent-editor-body { display: block; padding: 0; overflow: hidden; background: var(--surface-3); }
+.pr-area { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain; }
+.pr-area:focus-visible { outline-offset: -2px; }
+.pr-sheet { width: min(100%, 900px); margin: 0 auto; padding: 14px; cursor: zoom-in; }
+.pr-sheet.is-most { cursor: zoom-out; }
+.pr-sheet .pp-sheet { box-shadow: 0 1px 3px rgb(0 0 0 / 18%), 0 8px 24px rgb(0 0 0 / 10%); }
+.pr-area.is-turning .pp-sheet { opacity: .4; transition: opacity .15s linear .12s; }
+.pr-failed { margin: 0; padding: 48px 24px; text-align: center; color: var(--text-2); }
+.pr-pages { display: flex; align-items: center; gap: 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-pages .icon-btn:disabled { opacity: .3; cursor: default; }
+@media (max-width: 640px) {
+  .pr-sheet { padding: 8px; }
+  .page-reader .pr-pages { flex: 1 0 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .pp-sheet i, .pp-wait { animation: none; } .pp-window .pp-sheet, .pr-area.is-turning .pp-sheet { transition: none; } }

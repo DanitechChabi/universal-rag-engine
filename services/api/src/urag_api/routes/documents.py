@@ -1,5 +1,5 @@
 # © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-"""Ouverture du document original (scénario de recette 7, docs/API.md §2).
+"""Ouverture du document original (scénario de recette 7, docs/API.md §2), et image d'une de ses pages (ADR-0133).
 
 Les droits sont **revérifiés** au moment de l'ouverture (clés d'accès recalculées) ;
 un document absent, supprimé ou non autorisé donne la même réponse 404, pour ne
@@ -9,18 +9,25 @@ conservée par la RAG) et servi dans un bac à sable (CSP ``sandbox``).
 
 from __future__ import annotations
 
+import base64
 import shutil
 import tempfile
+import threading
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import Path as InAddress
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlalchemy import text
 from starlette.background import BackgroundTask
 from urag_connectors_base import ConnectorError, DocumentRef, NotFoundError
 from urag_core.audit import record
+from urag_core.extraction import EXTRACTORS
 from urag_core.jobs import enqueue
+from urag_core.page_image import PageImageError, can_draw, page_image, scanned_words
 from urag_core.permissions import AccessScope, late_check
 from urag_core.sources import open_connector, personal_sql
 from urag_core.versions import list_versions, visible_document
@@ -33,6 +40,20 @@ router = APIRouter(tags=["documents"])
 # Types affichés dans le navigateur ; tout le reste est proposé au téléchargement.
 INLINE = {"application/pdf", "image/png", "image/jpeg", "text/plain"}
 SANDBOX_CSP = "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'"
+
+# Pages dessinées en même temps, et pages scannées relues : au-delà, la demande attend son tour, puis renonce.
+# Jamais plus de dix demandes à la fois, fichier compris : les questions gardent toujours de quoi répondre.
+DRAWING, READING = threading.BoundedSemaphore(2), threading.BoundedSemaphore(1)
+PAGES = threading.BoundedSemaphore(10)
+DRAWING_WAIT_S = 15.0
+NO_PAGE = {
+    "absent": (404, "document.page_not_found", "Ce document n'a pas de page à ce numéro"),
+    "protected": (422, "document.page_protected", "Ce document est protégé par un mot de passe"),
+    "unreadable": (422, "document.page_unreadable", "Cette page ne peut pas être affichée"),
+    "slow": (503, "document.page_slow", "Cette page est trop longue à dessiner : ouvrez le document"),
+    "busy": (503, "document.page_busy", "Ragoria prépare déjà d'autres pages : réessayez dans un instant"),
+    "format": (415, "document.no_page_image", "Ce type de document n'a pas de page à montrer"),
+}
 
 
 @router.get("/documents/{document_id}/versions")
@@ -64,7 +85,99 @@ def open_document(
     return open_for(state, user.org_id, user.user_id, document_id)
 
 
-def open_for(
+@router.get("/documents/{document_id}/pages/{number}")
+def document_page(
+    document_id: uuid.UUID,
+    number: int = InAddress(ge=1, le=100_000),
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """Une page telle qu'elle est, en image, avec la place de ses mots : l'interface y surligne la preuve (ADR-0133).
+
+    Mêmes droits que l'ouverture, revérifiés. Le fichier est relu dans sa source et rien n'est gardé."""
+    drawn = _page_work(state, user, document_id, DRAWING, lambda path: page_image(path, number))
+    with state.db.org(user.org_id) as conn:
+        record(
+            conn, user.org_id, "document.page", actor=user.user_id, target_type="document", target_id=str(document_id),
+            details={"page": number},
+        )  # fmt: skip
+    return JSONResponse(
+        {
+            "page": drawn.page,
+            "pages": drawn.pages,
+            "width": drawn.width,
+            "height": drawn.height,
+            "words": drawn.words,
+            "image": "data:image/webp;base64," + base64.b64encode(drawn.image).decode(),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/documents/{document_id}/pages/{number}/words")
+def scanned_page_words(
+    document_id: uuid.UUID,
+    number: int = InAddress(ge=1, le=100_000),
+    user: CurrentUser = Depends(require(*CAN_ASK)),
+    state: AppState = Depends(get_state),
+):
+    """La place des mots d'une page scannée, relue sur cette machine quand quelqu'un regarde la preuve (ADR-0133)."""
+    engine = state.settings.ocr_engine
+    if engine == "none":
+        raise problem(*NO_PAGE["format"])
+    words = _page_work(state, user, document_id, READING, lambda path: scanned_words(path, number, engine))
+    return JSONResponse({"page": number, "words": words}, headers={"Cache-Control": "no-store"})
+
+
+def _page_work(state: AppState, user: CurrentUser, document_id: uuid.UUID, turn: threading.Semaphore, work_on):
+    """Fait travailler le programme à part sur le fichier, relu dans sa source avec les droits de la personne."""
+    if not PAGES.acquire(blocking=False):
+        raise problem(*NO_PAGE["busy"])
+    try:
+        return _work_on_page(state, user, document_id, turn, work_on)
+    finally:
+        PAGES.release()
+
+
+def _work_on_page(state: AppState, user: CurrentUser, document_id: uuid.UUID, turn: threading.Semaphore, work_on):
+    doc, connector = _granted(state, user.org_id, user.user_id, document_id)
+    if f".{doc.extension}" in EXTRACTORS and not can_draw(doc.extension):  # Word, Excel, texte : source pas jointe
+        raise problem(*NO_PAGE["format"])
+    work = _workspace(state)
+    try:
+        with _refusals(), connector:
+            fetched = connector.fetch_content(DocumentRef(doc.external_id, doc.source_version), work)
+        if not can_draw(fetched.path.suffix):
+            raise problem(*NO_PAGE["format"])
+        if not turn.acquire(timeout=DRAWING_WAIT_S):
+            raise problem(*NO_PAGE["busy"])
+        try:
+            return work_on(fetched.path)
+        except PageImageError as e:
+            raise problem(*NO_PAGE.get(e.reason, NO_PAGE["unreadable"])) from None
+        finally:
+            turn.release()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _workspace(state: AppState) -> Path:
+    state.settings.tmp_dir.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix="urag-open-", dir=state.settings.tmp_dir))
+
+
+@contextmanager
+def _refusals() -> Iterator[None]:
+    """Les refus de la source deviennent ceux de l'API."""
+    try:
+        yield
+    except NotFoundError:
+        raise problem(404, "document.not_found", "Document introuvable") from None
+    except ConnectorError:
+        raise problem(502, "source.unavailable", "La source du document est indisponible") from None
+
+
+def _granted(
     state: AppState,
     org_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -72,13 +185,13 @@ def open_for(
     sources: list[uuid.UUID] | None = None,
     details: dict | None = None,
 ):
-    """Ouvre un document avec les droits de ``user_id``, revérifiés ; ``sources`` restreint encore (clé d'API,
-    ADR-0084). Absent, supprimé ou interdit : même 404."""
+    """Le document et le connecteur de sa source, droits de ``user_id`` revérifiés. Absent, supprimé ou interdit :
+    même 404, et une trace dans le journal."""
     with state.db.org(org_id) as conn:
         scope = AccessScope.for_user(conn, org_id, user_id)
         doc = conn.execute(
             text("""
-            SELECT d.id, d.external_id, d.source_version, d.title, d.filename, d.mime_type,
+            SELECT d.id, d.external_id, d.source_version, d.title, d.filename, d.extension, d.mime_type,
                    s.id AS source_id, s.kind::text AS kind, s.config, s.secret_id
             FROM documents d JOIN sources s ON s.id = d.source_id
             WHERE d.id = :i AND d.deleted_at IS NULL AND d.acl_status = 'complete'
@@ -112,20 +225,29 @@ def open_for(
             ) from None
     if doc is None or connector is None:
         raise problem(404, "document.not_found", "Document introuvable")
+    return doc, connector
 
+
+def open_for(
+    state: AppState,
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    document_id: uuid.UUID,
+    sources: list[uuid.UUID] | None = None,
+    details: dict | None = None,
+):
+    """Ouvre un document avec les droits de ``user_id``, revérifiés ; ``sources`` restreint encore (clé d'API,
+    ADR-0084). Absent, supprimé ou interdit : même 404."""
+    doc, connector = _granted(state, org_id, user_id, document_id, sources, details)
     ref = DocumentRef(doc.external_id, doc.source_version)
-    state.settings.tmp_dir.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="urag-open-", dir=state.settings.tmp_dir))
+    work = _workspace(state)
     try:
-        with connector:
+        with _refusals(), connector:
             link = connector.external_link(ref)
             fetched = None if link else connector.fetch_content(ref, work)
-    except NotFoundError:
+    except BaseException:
         shutil.rmtree(work, ignore_errors=True)
-        raise problem(404, "document.not_found", "Document introuvable") from None
-    except ConnectorError:
-        shutil.rmtree(work, ignore_errors=True)
-        raise problem(502, "source.unavailable", "La source du document est indisponible") from None
+        raise
 
     with state.db.org(org_id) as conn:
         record(

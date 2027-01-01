@@ -50,6 +50,16 @@ def write_blank_pdf(path: Path) -> Path:
     return path
 
 
+def write_scan(path: Path, source: Path, number: int) -> Path:
+    """La page ``number`` d'un PDF, telle qu'un scanner la rend : une image, sans texte."""
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(source))
+    pdf[number - 1].render(scale=200 / 72).to_pil().convert("L").save(path, "PDF", resolution=200)
+    pdf.close()
+    return path
+
+
 def write_docx(path: Path) -> Path:
     import docx
 
