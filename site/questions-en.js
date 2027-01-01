@@ -83,7 +83,7 @@ window.RAGORIA_QUESTIONS = {
       r: "It reads them without moving or changing them. On Windows it can suggest a new file name; nothing changes without your approval.", s: ["/en/confidentialite/", "Privacy", "It does not move or change your files."] },
     { q: "Can it be installed for a whole team?", k: "team teams server servers organisation organization several users user institution ministry business linux accounts office people",
       r: "Yes, on your server: one account per person, each with their own rights, and the Android app for the team. This is the Business plan, on request.", s: ["/en/", "Pricing", "One account per person, each with their own rights", "offres"] },
-    { q: "Is there any training?", k: "training train learn support assistance tutorial tutorials guide manual help",
+    { q: "Is there any training?", k: "training train learn assistance tutorial tutorials guide manual ",
       r: "Training for your administrators is part of the Business plan. For anything else, write to us.", s: ["/en/", "Pricing", "Training for your administrators", "offres"] },
     { q: "What is in the online demo?", k: "demo demonstration demos contain contains",
       r: "Around twenty public documents to question (OHADA law, employment, public contracts, banking), mostly in French, and room for two of your own. Access lasts 7 days.", s: ["/en/", "Try it", "You will find around twenty public documents to question", "contact"] },
