@@ -8,7 +8,12 @@ window.RAGORIA_QUESTIONS = {
   idees: {
     "/": ["What is Ragoria?", "How much does it cost?", "Do my documents leave my premises?", "How do I install Ragoria?"],
     "/installer/": ["Windows says it protected my PC, what do I do?", "What computer do I need?", "Does it work on a phone?", "How do I uninstall Ragoria?"],
-    "/acheter/": ["How do I pay?", "How much does it cost?", "Can I try it for free?"],
+    "/acheter/": ["How do I pay?", "Do I need one licence per person?", "Can I get a refund?", "Can I get a quote or an invoice?"],
+    "/conditions-vente/": ["Can I get a refund?", "Does the licence renew by itself?", "Do I need one licence per person?", "Can I get a quote or an invoice?"],
+    "/conditions/": ["Do my documents leave my premises?", "What happens when the licence expires?", "Can it be wrong?"],
+    "/mentions-legales/": ["Who made Ragoria?", "How can I contact you?", "How much does it cost?"],
+    "/donnees-organisations/": ["Do my documents leave my premises?", "Does it keep a record of questions?", "Can the AI run on our premises?"],
+    "/assistance/": ["How soon does the team reply?", "Can I change computers?", "What if my computer has little memory?", "Can I get a refund?"],
     "/securite/": ["Do my documents leave my premises?", "Can a colleague see my documents?", "Can the AI run on our premises?"],
     "/confidentialite/": ["Do my documents leave my premises?", "What do you do with my personal data?", "How do I delete my information?"],
     "/connecteurs/": ["Which services does it connect to?", "Is it compatible with M-Files?", "Will it change or delete my files?"],

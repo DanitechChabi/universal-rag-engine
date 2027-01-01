@@ -51,7 +51,9 @@
   var boite = null, fil, eq, champ, form, cote = 0, moteur = null, O, R, Q, echanges = [], occupe = false, ferme = false, dernier = null, inertes = [], garde = null, yVu = 0, pages = {}, teinte = document.querySelector('meta[name="theme-color"]');
 
   function txt(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function gras(s) { return txt(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); }
+  /** « chez moi ? » ne laisse pas son point d'interrogation seul à la ligne. */
+  function lie(s) { return txt(s).replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"); }
+  function gras(s) { return lie(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); }
   function ico(id) { return '<svg class="i" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
   function lire(stock, cle) { try { return JSON.parse(stock.getItem(cle)); } catch (e) { return null; } }
   function garder(stock, cle, v) { try { if (v === null) stock.removeItem(cle); else stock.setItem(cle, JSON.stringify(v)); } catch (e) { /* navigation privée : rien n'est gardé */ } }
@@ -138,11 +140,11 @@
     return d;
   }
   function memoriser() { garder(sessionStorage, "ragoria-aide", echanges.length ? echanges.slice(-12) : null); boite.querySelector(".as-neuf").hidden = !echanges.length; }
-  function rang(q, attribut, sous) { return '<button type="button" ' + (attribut || 'data-q="' + txt(q) + '"') + "><span>" + txt(q) + (sous ? "<small>" + sous + "</small>" : "") + "</span>" + ico("i-arrow") + "</button>"; }
+  function rang(q, attribut, sous) { return '<button type="button" ' + (attribut || 'data-q="' + txt(q) + '"') + "><span>" + lie(q) + (sous ? "<small>" + sous + "</small>" : "") + "</span>" + ico("i-arrow") + "</button>"; }
   /** Une réponse : { q, texte, sources: [[chemin, page, phrase, ancre, passage]], ia, aussi } */
   function montrer(rep, relue) {
     var d = poser('<p class="as-dit">' + gras(rep.texte) + "</p>" + (rep.sources || []).map(feuille).join("") + (rep.ia ? '<p class="as-ia">' + T.ia + "</p>" : "") +
-      (rep.aussi && rep.aussi.length ? '<p class="as-aussi"><span>' + T.aussi + "</span>" + rep.aussi.map(function (q) { return '<button type="button" data-q="' + txt(q) + '">' + txt(q) + "</button>"; }).join("") + "</p>" : ""), "as-bot" + (relue ? " relue" : ""));
+      (rep.aussi && rep.aussi.length ? '<p class="as-aussi"><span>' + T.aussi + "</span>" + rep.aussi.map(function (q) { return '<button type="button" data-q="' + txt(q) + '">' + lie(q) + "</button>"; }).join("") + "</p>" : ""), "as-bot" + (relue ? " relue" : ""));
     if (!relue && rep.q) avis(d, rep);
     return d;
   }
@@ -191,7 +193,7 @@
     deployer(); tourner(0);
     if (fil.querySelector(".as-accueil")) fil.textContent = "";
     [].forEach.call(fil.querySelectorAll(".as-avis"), function (x) { x.remove(); }); // on a changé de sujet
-    poser("<p>" + txt(q) + "</p>", "as-moi");
+    poser("<p>" + lie(q) + "</p>", "as-moi");
     champ.value = ""; ajuster();
     if (!fin()) champ.blur(); // le clavier du téléphone cachait la réponse
     if (SALUT.test(q)) { montrer({ texte: T.bonjour }); return; }
@@ -355,7 +357,7 @@
     if (window.visualViewport) { visualViewport.addEventListener("resize", place); visualViewport.addEventListener("scroll", place); }
     echanges = lire(sessionStorage, "ragoria-aide") || [];
     tourner(0);
-    if (echanges.length) echanges.forEach(function (x) { poser("<p>" + txt(x.q) + "</p>", "as-moi"); montrer({ texte: x.r, sources: x.s, ia: x.ia }, true); }); else accueil();
+    if (echanges.length) echanges.forEach(function (x) { poser("<p>" + lie(x.q) + "</p>", "as-moi"); montrer({ texte: x.r, sources: x.s, ia: x.ia }, true); }); else accueil();
     boite.querySelector(".as-neuf").hidden = !echanges.length;
     return pret;
   }

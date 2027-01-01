@@ -10,7 +10,12 @@ window.RAGORIA_QUESTIONS = {
   idees: {
     "/": ["Ragoria, c’est quoi ?", "Combien ça coûte ?", "Mes documents sortent-ils de chez moi ?", "Comment installer Ragoria ?"],
     "/installer/": ["Windows dit qu’il a protégé mon ordinateur, que faire ?", "Quel ordinateur faut-il ?", "Ça marche sur téléphone ?", "Comment désinstaller Ragoria ?"],
-    "/acheter/": ["Comment payer ?", "Combien ça coûte ?", "Peut-on essayer gratuitement ?"],
+    "/acheter/": ["Comment payer ?", "Faut-il une licence par personne ?", "Puis-je être remboursé ?", "Peut-on avoir un devis ou une facture ?"],
+    "/conditions-vente/": ["Puis-je être remboursé ?", "La licence se renouvelle-t-elle toute seule ?", "Faut-il une licence par personne ?", "Peut-on avoir un devis ou une facture ?"],
+    "/conditions/": ["Mes documents sortent-ils de chez moi ?", "Que se passe-t-il quand la licence expire ?", "Peut-il se tromper ?"],
+    "/mentions-legales/": ["Qui a créé Ragoria ?", "Comment vous contacter ?", "Combien ça coûte ?"],
+    "/donnees-organisations/": ["Mes documents sortent-ils de chez moi ?", "Garde-t-il une trace des questions ?", "L’IA peut-elle tourner chez nous ?"],
+    "/assistance/": ["Quel est le délai de réponse de l’équipe ?", "Puis-je changer d’ordinateur ?", "Et si mon ordinateur a peu de mémoire ?", "Puis-je être remboursé ?"],
     "/securite/": ["Mes documents sortent-ils de chez moi ?", "Un collègue peut-il voir mes documents ?", "L’IA peut-elle tourner chez nous ?"],
     "/confidentialite/": ["Mes documents sortent-ils de chez moi ?", "Que faites-vous de mes données personnelles ?", "Comment supprimer mes informations ?"],
     "/connecteurs/": ["Avec quels services se branche-t-il ?", "Est-ce compatible avec M-Files ?", "Va-t-il modifier ou supprimer mes fichiers ?"],
