@@ -375,28 +375,33 @@
   poser(voulu || bloc.getAttribute("data-metier"), posee);
   if (!metiers) global.RAGORIA_PROFIL = m.profil;
 
-  /* ——— « Et avec un document à vous ? » (ADR-0132) : le lecteur n'est chargé qu'au premier fichier choisi ou déposé. ——— */
+  /* ——— « Et avec un document à vous ? » (ADR-0132) : le lecteur n'est chargé que pour qui touche « Choisir un fichier » ou dépose
+     un document. ——— */
   var votre = document.getElementById("votre"), champ = document.getElementById("votre-fichier"), lecteur = null;
-  function lireVotre(fichier) {
-    if (!fichier) return;
+  function chargerLecteur() {
     lecteur = lecteur || new Promise(function (ok, non) {
       var s = document.createElement("script");
       s.src = votre.getAttribute("data-script"); s.onload = ok; s.onerror = non;
       document.head.appendChild(s);
     });
-    votre.querySelector(".vo-depot").classList.add("lit");
-    function dire(texte) {
-      champ.value = "";
-      votre.querySelector(".vo-depot").classList.remove("lit");
-      var etat = votre.querySelector(".vo-etat");
-      etat.textContent = texte; etat.hidden = false;
-    }
+    return lecteur;
+  }
+  function lireVotre(fichier) {
+    if (!fichier) return;
+    var depot = votre.querySelector(".vo-depot"), etat = votre.querySelector(".vo-etat");
+    function ecrire(texte) { etat.textContent = texte; etat.hidden = false; }
+    function dire(texte) { champ.value = ""; depot.classList.remove("lit"); ecrire(texte); }
+    chargerLecteur();
+    depot.classList.add("lit");
+    ecrire(fichier.name); // sur un réseau lent, le choix se voit tout de suite
     lecteur.then(function () {
       if (global.RagoriaVotre) global.RagoriaVotre.prendre(fichier); else dire(D.ancien); // un vieux navigateur n'a pas su lire le script
     }, function () { lecteur = null; dire(D.panne); });
   }
   if (votre && champ) {
     champ.addEventListener("change", function () { lireVotre(champ.files[0]); });
+    // Le choix du fichier prend quelques secondes : le lecteur arrive pendant ce temps.
+    champ.addEventListener("click", function () { chargerLecteur().then(function () { if (global.RagoriaVotre) global.RagoriaVotre.precharger(); }, function () { lecteur = null; }); }, { once: true });
     ["dragenter", "dragover", "dragleave", "drop"].forEach(function (nom) {
       votre.addEventListener(nom, function (e) {
         if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types, "Files") < 0) return;

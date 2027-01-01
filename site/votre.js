@@ -1,7 +1,7 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* « Et avec un document à vous ? » (ADR-0132) : la personne choisit un PDF, un Word ou un texte, le navigateur le lit, et la
    page retrouve les passages qui répondent à sa question, ou relève les dates, les montants et les délais. Aucune IA ici, et
-   rien n'est envoyé : ce fichier n'écrit à aucune adresse. Chargé seulement quand quelqu'un choisit un document. */
+   rien n'est envoyé : ce fichier n'écrit à aucune adresse. Chargé quand quelqu'un touche « Choisir un fichier ». */
 (function (global) {
   "use strict";
   var O = global.RagoriaEssai.outils;
@@ -110,6 +110,15 @@
     return { pages: [t.replace(/\r\n?/g, "\n").split(/\n\s*\n|\n(?=\s*(?:[-•*#]|\d{1,2}[.)]|article\b))/i).map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(Boolean)], numeros: false };
   }
 
+  /** pdf.js et son ouvrier, gardés d'un document à l'autre : le suivant se lit sans internet. */
+  function lecteurPdf(adresses) {
+    return import(adresses.pdf).catch(function (e) { throw new Error(e && e.name === "SyntaxError" ? "ancien" : "reseau"); }).then(function (pdfjs) {
+      pdfjs.GlobalWorkerOptions.workerSrc = adresses.ouvrier;
+      atelier = atelier || new pdfjs.PDFWorker({ verbosity: 0 });
+      return pdfjs;
+    });
+  }
+
   /** Lit un fichier. `dire(page, total)` suit la lecture. Erreurs : « format », « lourd », « scan », « code », « ancien », « illisible ». */
   function lire(fichier, dire, adresses) {
     var nom = fichier.name || "", ext = (nom.match(/\.(\w+)$/) || ["", ""])[1].toLowerCase();
@@ -119,9 +128,7 @@
     return fichier.arrayBuffer().then(function (tampon) {
       if (ext === "docx") return dezipper(tampon, "word/document.xml").then(motsDeWord);
       if (ext !== "pdf") return texteNu(tampon);
-      return import(adresses.pdf).catch(function (e) { throw new Error(e && e.name === "SyntaxError" ? "ancien" : "reseau"); }).then(function (pdfjs) {
-        pdfjs.GlobalWorkerOptions.workerSrc = adresses.ouvrier;
-        atelier = atelier || new pdfjs.PDFWorker({ verbosity: 0 }); // gardé pour le document suivant : il se lit alors sans internet
+      return lecteurPdf(adresses).then(function (pdfjs) {
         return pdfjs.getDocument({ data: new Uint8Array(tampon), worker: atelier, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0 }).promise;
       }).then(function (pdf) {
         var n = Math.min(pdf.numPages, PAGES_MAX), pages = [], vides = 0;
@@ -399,7 +406,7 @@
   if (!bloc) return;
   var T = EN ? {
     doc: "Your document", question: "Your question", trouve: "What it says", page: "The page",
-    lecture: "Reading…", avance: "Reading page {i} of {n}", lues: "{n} pages read on your device", lue: "Read on your device", debut: "The first {i} pages of {n}. Ragoria reads them all.", autre: "Choose another document",
+    lecture: "Reading…", charge: "Loading the reader: 0.5 MB, once only…", avance: "Reading page {i} of {n}", lues: "{n} pages read on your device", lue: "Read on your device", debut: "The first {i} pages of {n}. Ragoria reads them all.", autre: "Choose another document",
     ecrire: "Type your question…", demander: "Ask", ou: "Or tap what you are looking for",
     genres: { dates: "Dates", montants: "Amounts", delais: "Time limits" },
     accueil: "Ask a question or tap a button. The page finds the passage and opens the right page.", attente: "Your document will open here, at the right place.",
@@ -414,7 +421,7 @@
     }
   } : {
     doc: "Votre document", question: "Votre question", trouve: "Ce qui y est écrit", page: "La page",
-    lecture: "Lecture…", avance: "Lecture de la page {i} sur {n}", lues: "{n} pages lues sur votre appareil", lue: "Lu sur votre appareil", debut: "Les {i} premières pages sur {n}. Ragoria lit tout.", autre: "Choisir un autre document",
+    lecture: "Lecture…", charge: "Chargement du lecteur : 0,5 Mo, une seule fois…", avance: "Lecture de la page {i} sur {n}", lues: "{n} pages lues sur votre appareil", lue: "Lu sur votre appareil", debut: "Les {i} premières pages sur {n}. Ragoria lit tout.", autre: "Choisir un autre document",
     ecrire: "Écrivez votre question…", demander: "Demander", ou: "Ou touchez ce que vous cherchez",
     genres: { dates: "Les dates", montants: "Les montants", delais: "Les délais" },
     accueil: "Posez une question ou touchez un bouton. Le passage s’affiche et le document s’ouvre à la bonne page.", attente: "Votre document s’ouvrira ici, au bon endroit.",
@@ -503,14 +510,17 @@
     repondre('<div class="es-hors">' + ico("i-vide") + "<p><strong>" + txt(dit || T.rien) + "</strong> " + txt(T.rienT) + "</p></div>");
   }
 
+  var ADRESSES = { pdf: bloc.getAttribute("data-pdf"), ouvrier: bloc.getAttribute("data-ouvrier") };
+  /** Pendant que la personne cherche son fichier : le lecteur de PDF arrive, et la lecture commence aussitôt le choix fait. */
+  function precharger() { lecteurPdf(ADRESSES).catch(function () { /* la lecture le redemandera et dira ce qui manque */ }); }
   /** Point d'entrée : un fichier choisi ou déposé. */
   function prendre(fichier) {
     var moi = ++jeton;
     function dire(titre, suite) { etat.innerHTML = "<b>" + txt(titre) + "</b><span>" + suite + "</span>"; etat.hidden = false; }
     depot.hidden = false; carte.hidden = fin.hidden = true;
     depot.classList.add("lit"); etat.classList.remove("refus");
-    dire(fichier.name, T.lecture);
-    return lire(fichier, function (i, n) { if (moi === jeton) etat.lastChild.textContent = avec(T.avance, i, n); }, { pdf: bloc.getAttribute("data-pdf"), ouvrier: bloc.getAttribute("data-ouvrier") }).then(function (d) {
+    dire(fichier.name, /\.pdf$/i.test(fichier.name) && !atelier ? T.charge : T.lecture);
+    return lire(fichier, function (i, n) { if (moi === jeton) etat.lastChild.textContent = avec(T.avance, i, n); }, ADRESSES).then(function (d) {
       if (moi !== jeton) return;
       depot.classList.remove("lit");
       doc = d; resultats = [];
@@ -535,4 +545,5 @@
     if (k) { e.preventDefault(); ouvrir(+k.getAttribute("data-k"), true); }
   });
   global.RagoriaVotre.prendre = prendre;
+  global.RagoriaVotre.precharger = precharger;
 })(typeof window === "undefined" ? globalThis : window);

@@ -24,8 +24,8 @@ ont raison d'hésiter : ils n'envoient pas un bail ou un dossier du personnel à
 4. **Ce que la page ne sait pas faire est dit.** Elle cherche des mots ; elle ne rédige pas, ne résume pas et ne lit pas les scans.
    Dans ces cas, elle le dit en une phrase et montre la démo, qui le fait. Un mot absent est nommé : « dinosaure » n'est pas dans le
    document.
-5. **Un lecteur chargé à la demande.** pdf.js, de Mozilla (Apache-2.0), 550 Ko compressés, servi par notre site et demandé au premier
-   fichier choisi. Qui ne choisit rien ne télécharge rien.
+5. **Un lecteur chargé à la demande.** pdf.js, de Mozilla (Apache-2.0), 550 Ko compressés, servi par notre site et demandé quand on
+   touche « Choisir un fichier » : il arrive pendant que la personne cherche son document. Qui ne touche rien ne télécharge rien.
 
 La touche propre à Ragoria : un sigle se retrouve par ses initiales. « SMIG » mène à « salaire minimum interprofessionnel garanti »
 dans un décret qui n'écrit jamais le sigle.
@@ -59,5 +59,6 @@ questions de l'essai comprennent les demandes de résumé, que la page renvoie v
 - `site/votre.js` n'a le droit d'appeler aucune adresse : `site/tests/votre.test.mjs` refuse `fetch`, `sendBeacon` et les autres, et
   compare les deux fichiers de Mozilla à leur empreinte.
 - Changer de version de pdf.js : deux fichiers dans `site/lib/`, leurs noms dans `tools/site/gabarit.mjs`, leurs empreintes dans l'essai.
-- Un navigateur trop ancien reçoit une phrase qui le lui dit. Essais faits dans Chrome, sur ordinateur et au format d'un téléphone ;
-  ni Safari ni Firefox n'étaient disponibles dans l'environnement d'essai.
+- Un navigateur trop ancien reçoit une phrase qui le lui dit. Essais faits dans Chrome et dans WebKit, le moteur de Safari, sur
+  ordinateur et au format d'un téléphone (`tools/site/safari.py`) : PDF, Word et texte lus, scan, photo, PDF protégé et fichier abîmé
+  refusés avec la bonne phrase. Firefox n'était pas disponible dans l'environnement d'essai.
