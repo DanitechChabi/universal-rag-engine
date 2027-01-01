@@ -5,12 +5,10 @@
   "use strict";
   var $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
   var EN = document.documentElement.lang === "en", L = function (fr, en) { return EN ? en : fr; };
-  var UA = navigator.userAgent, ANDROID = /android/i.test(UA);
-  var IOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  var appareil = ANDROID ? "android" : /windows nt/i.test(UA) ? "windows" : IOS || /mac os x/i.test(UA) ? "navigateur" : "";
+  // L'appareil est reconnu dès l'en-tête de la page (tools/site/installer.mjs) : ici, on lit seulement le résultat.
+  var sur = function (c) { return document.documentElement.classList.contains(c); };
+  var ANDROID = sur("sur-android"), appareil = ANDROID ? "android" : sur("sur-windows") ? "windows" : "";
 
-  var carte = document.querySelector('[data-appareil="' + appareil + '"]');
-  if (carte) { carte.classList.add("ici"); carte.querySelector(".in-ici").hidden = false; }
   // Sur un téléphone Android, ses quatre étapes passent devant celles de l'ordinateur.
   var premiere = document.getElementById("windows"), android = document.getElementById("android");
   if (ANDROID && premiere && android && !location.hash) premiere.parentNode.insertBefore(android, premiere);
@@ -31,9 +29,8 @@
   }
 
   // Installer Ragoria pour Windows se fait sur un ordinateur : depuis un téléphone, la page s'envoie.
-  var bloc = document.querySelector(".in-tel"), envoyer = bloc && bloc.querySelector("button");
-  if (bloc && (ANDROID || IOS)) {
-    bloc.hidden = false;
+  var envoyer = document.querySelector(".in-tel button");
+  if (envoyer) {
     var adresse = "https://ragoria.vercel.app" + (EN ? "/en" : "") + "/installer/#windows", libelle = envoyer.textContent;
     envoyer.addEventListener("click", function () {
       function copier() {

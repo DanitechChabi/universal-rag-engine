@@ -33,6 +33,9 @@ const dessins = (T, v) => ({
   a4: tel(`<div class="ec-sombre"><img src="/wordmark.svg" alt="" width="92" height="27" loading="lazy"><b>Vos documents répondent.</b><span class="ec-champ">ragoria.votre-organisation.com</span>${btn("Continuer")}<small>ou</small>${btn("Essayer la démonstration", true)}</div>`),
 });
 
+// Exécuté avant le premier affichage : la carte de l'appareil est tout de suite à sa place, rien ne bouge sous les yeux.
+const APPAREIL = `(function(u,c){c.add(/android/i.test(u)?"sur-android":/windows nt/i.test(u)?"sur-windows":/iphone|ipad|ipod|mac os x/i.test(u)?"sur-navigateur":"sur-autre");if(/android|iphone|ipad|ipod/i.test(u))c.add("au-telephone")})(navigator.userAgent,document.documentElement.classList);`;
+
 const C = {
   fr: {
     titre: "Installer Ragoria sur Windows ou Android, étape par étape",
@@ -179,10 +182,10 @@ ${liste.map(([t, texte, action, ...aides], i) => `    <li class="in-etape reveal
       <div class="in-dire"><h3>${t}</h3><p>${texte(vu)}</p>${bouton(action)}${aides.map(aide).join("")}</div>
       <div class="in-vue" aria-hidden="true">${D[`${lettre}${i + 1}`]}</div></li>`).join("\n")}
   </ol>`;
-  const carte = (id, picto, plein, actions) => `    <li data-appareil="${id}"><span class="tag tag-gold in-ici" hidden>${c.ici}</span><span class="in-ico">${ico(picto, plein ? "i fill" : "i")}</span><h2>${c.choix[id][0]}</h2><p>${c.choix[id][1]}</p><div class="in-btns">${actions}</div></li>`;
+  const carte = (id, picto, plein, actions) => `    <li data-appareil="${id}"><span class="tag tag-gold in-ici">${c.ici}</span><span class="in-ico">${ico(picto, plein ? "i fill" : "i")}</span><h2>${c.choix[id][0]}</h2><p>${c.choix[id][1]}</p><div class="in-btns">${actions}</div></li>`;
   return {
     titre: c.titre, description: c.description,
-    styles: ["/installer.css"], scripts: ["/download.js", "/installer.js"], formulaire: true,
+    styles: ["/installer.css"], scripts: ["/download.js", "/installer.js"], formulaire: true, avantTout: APPAREIL,
     corps: `<section class="pg-hero mt-hero in-hero">
   <div class="wrap mt-tete">
     <p class="kicker">${c.pour}</p>
@@ -198,7 +201,7 @@ ${carte("navigateur", "i-compass", false, `<a class="btn btn-ink" href="${b}/#es
 
 <section class="pg-sec tint" id="windows"><div class="wrap">
   <h2>${c.windows}</h2>
-  <p class="in-tel" hidden><span>${c.surTelephone}</span><button type="button" class="btn btn-line btn-sm" data-copie="${c.copie}">${c.envoyer}</button></p>
+  <p class="in-tel"><span>${c.surTelephone}</span><button type="button" class="btn btn-line btn-sm" data-copie="${c.copie}">${c.envoyer}</button></p>
   <h3 class="in-h3">${c.avant}</h3>
   <ul class="in-besoins">
 ${c.besoins.map(([i, t, x, mo]) => `    <li>${ico(i, i === "i-windows" ? "i fill" : "i")}<span><b>${t}</b>${x ? `<small>${x}</small>` : ""}${mo ? `<small data-duree="windows" data-mo="${mo}" hidden></small>` : ""}</span></li>`).join("\n")}

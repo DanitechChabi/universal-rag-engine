@@ -227,7 +227,7 @@ const TREMBLE = '<svg class="fx-defs" width="0" height="0" aria-hidden="true" fo
 const attribut = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /** Une page intérieure entière. En-tête, pied, pictogrammes et versions des fichiers sont posés ensuite par pages.mjs. */
-export function pageEntiere({ langue, chemin, titre, description, corps, apercu, essai, styles = [], scripts = [], formulaire }) {
+export function pageEntiere({ langue, chemin, titre, description, corps, apercu, essai, styles = [], scripts = [], formulaire, avantTout }) {
   const M = MOTS[langue], url = `${SITE}${langue === "en" ? "/en" : ""}${chemin}`;
   return `<!doctype html>
 <html lang="${langue}">
@@ -256,7 +256,7 @@ export function pageEntiere({ langue, chemin, titre, description, corps, apercu,
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/pages.css">${(essai ? ["/essai.css", ...styles] : styles).map((s) => `\n<link rel="stylesheet" href="${s}">`).join("")}
-<script>document.documentElement.classList.add("js");</script>
+<script>document.documentElement.classList.add("js");</script>${avantTout ? `\n<script>${avantTout}</script>` : ""}
 </head>
 <body class="pg">
 ${TREMBLE}

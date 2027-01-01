@@ -5,8 +5,10 @@
 .in-hero { padding-bottom: 64px; }
 .in-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 44px; }
 .in-choix li { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 26px 26px 24px; border-radius: var(--r-lg); border: 1px solid var(--border-strong); background: var(--surface); box-shadow: var(--shadow); }
-.in-choix li.ici { border-color: var(--gold-deep); box-shadow: 0 0 0 4px rgb(245 184 46 / .18), var(--shadow); }
-.in-ici { position: absolute; top: -13px; right: 22px; }
+/* L'appareil de la personne (classe posée sur <html> avant le premier affichage) */
+:is(.sur-windows [data-appareil="windows"], .sur-android [data-appareil="android"], .sur-navigateur [data-appareil="navigateur"]) { border-color: var(--gold-deep); box-shadow: 0 0 0 4px rgb(245 184 46 / .18), var(--shadow); }
+.in-ici { display: none; position: absolute; top: -13px; right: 22px; }
+:is(.sur-windows [data-appareil="windows"], .sur-android [data-appareil="android"], .sur-navigateur [data-appareil="navigateur"]) .in-ici { display: inline-flex; }
 .in-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--teinte); border: 1px solid var(--teinte-bord); }
 .in-ico .i { width: 24px; height: 24px; }
 .in-choix h2 { margin-top: 18px; font-size: 20px; letter-spacing: -0.02em; }
@@ -22,8 +24,8 @@
 .in-besoins .fill { color: var(--text); width: 19px; height: 19px; margin-top: 3px; }
 .in-besoins b { display: block; font-size: 16px; font-weight: 600; }
 .in-besoins small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.in-tel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 26px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgb(138 95 0 / .2); background: var(--amber-soft); font-size: 15.5px; line-height: 1.5; }
-.in-tel[hidden] { display: none; }
+.in-tel { display: none; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 26px; padding: 16px 18px; border-radius: 16px; border: 1px solid rgb(138 95 0 / .2); background: var(--amber-soft); font-size: 15.5px; line-height: 1.5; }
+.au-telephone .in-tel { display: flex; }
 
 /* Les étapes : un fil doré relie les numéros */
 .in-etapes { list-style: none; margin: 18px 0 0; padding: 0; }
@@ -181,7 +183,7 @@
   .in-choix h2 { margin-top: 0; font-size: 19px; align-self: end; }
   .in-choix p { margin: 4px 0 0; }
   .in-choix .in-btns { grid-column: 1 / -1; margin-top: 18px; }
-  .in-choix li.ici { order: -1; }
+  :is(.sur-windows [data-appareil="windows"], .sur-android [data-appareil="android"], .sur-navigateur [data-appareil="navigateur"]) { order: -1; }
 }
 @media (max-width: 640px) {
   .in-hero { padding-bottom: 48px; }
