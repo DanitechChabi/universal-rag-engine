@@ -288,7 +288,7 @@ def create_batch(body: BatchIn, user: CurrentUser = Depends(require(*CAN_ASK)), 
             },
         ).all()
         if not docs:
-            raise problem(422, "renaming.no_document", "Aucun document indexé à renommer dans cette source")
+            raise problem(422, "renaming.no_document", "Aucun document lu à renommer dans cette source")
         batch_id = conn.execute(
             text("""INSERT INTO rename_batches (org_id, source_id, rule_name, rule_snapshot, created_by)
                     VALUES (:o, :s, :n, CAST(:r AS jsonb), :u) RETURNING id"""),

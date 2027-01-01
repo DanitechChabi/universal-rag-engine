@@ -274,7 +274,7 @@ def compare(
         return "Document introuvable ou inaccessible."
     versions = list_versions(conn, doc.id, doc.current_version_id)
     if not versions:
-        return "Ce document n'est pas encore indexé : réessayez dans un instant."
+        return "Ce document n'est pas encore lu : réessayez dans un instant."
     current, older = versions[0], versions[1:]
     if base_version_id is not None:
         older = [v for v in older if v.id == base_version_id]

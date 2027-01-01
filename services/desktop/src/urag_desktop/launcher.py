@@ -483,17 +483,15 @@ class Launcher:
         if all(m.folder in models.OPTIONAL for m in todo):  # mise à jour : on n'attend pas pour ouvrir Ragoria
             threading.Thread(target=self._optional_models, name="modeles", daemon=True).start()
             return
-        self.progress("models", "Téléchargement de ce qui sert à lire vos documents (environ 1,3 Go)", 0)
-        last = [0.0]
+        self.progress("models", f"{models.Track.LABEL}\nEnviron 1,3 Go, une seule fois.", 0)
+        track = models.Track(lambda message, pct: self.emit("progress", step="models", message=message, pct=pct))
 
-        def step(done: int, total: int, name: str) -> None:
-            pct = round(100 * done / total, 1) if total else 100
-            if pct - last[0] >= 1 or done == total:
-                last[0] = pct
-                self.emit("progress", step="models", message=f"Téléchargement des modèles : {name}", pct=pct)
+        def waiting(seconds: int) -> None:
+            log.warning("téléchargement coupé : nouvel essai dans %d s", seconds)
+            track.waiting(seconds)
 
         try:
-            models.ensure(dest, step, source=self.models_from or self.resources.bundled_models)
+            models.ensure(dest, track.step, source=self.models_from or self.resources.bundled_models, waiting=waiting)
         except (OSError, httpx.HTTPError, ValueError) as e:
             if all(m.folder in models.OPTIONAL for m in models.missing(dest)):
                 log.warning("modèle des tableaux pas encore téléchargé : %s", e)  # repris au prochain démarrage
@@ -502,8 +500,9 @@ class Launcher:
                 raise
             if isinstance(e, httpx.HTTPError):
                 raise RuntimeError(
-                    "Téléchargement des modèles impossible. Une connexion Internet est nécessaire au premier "
-                    f"lancement (huggingface.co). Détail : {e}"
+                    "Ragoria n'a pas pu télécharger ce qui lui sert à lire vos documents. Il lui faut une connexion "
+                    "Internet le premier jour. Vérifiez-la, puis réessayez : il reprendra où il en était.\n\n"
+                    f"Pour votre informaticien : accès à huggingface.co. Détail : {e}"
                 ) from e
             if e.errno == errno.ENOSPC:
                 raise RuntimeError(

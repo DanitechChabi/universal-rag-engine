@@ -1084,7 +1084,7 @@ def parse_plan(reply: str, question: str) -> list[str]:
 
 
 NO_OTHER_VERSION = (
-    "Ce document n'a qu'une version indexée : il n'y a rien à comparer pour l'instant. Dès qu'une nouvelle "
+    "Ce document n'a qu'une version lue : il n'y a rien à comparer pour l'instant. Dès qu'une nouvelle "
     "version sera synchronisée, vous pourrez voir ce qui a changé."
 )
 SAME_TEXT = (

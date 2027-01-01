@@ -1,6 +1,6 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
-import { claims, highlightProof, tableProof, spelled, terms } from "./proof";
+import { citedPages, claims, highlightProof, tableProof, spelled, terms } from "./proof";
 
 const BAIL =
   "Article 1 - Objet. Le bailleur donne à bail des locaux situés à Cotonou, quartier\nGanhi.\n\n" +
@@ -72,5 +72,14 @@ describe("surligneur de preuve", () => {
   it("laisse les passages ordinaires en texte", () => {
     for (const text of ["Le délai est de 48 heures.", "Une ligne | seule", "Choix a | b\nPuis un texte ordinaire.\nEt la suite."])
       expect(tableProof(text, "48 heures [1]", 1), text).toBeNull();
+  });
+
+  it("dit à quelles pages d'un document la réponse s'appuie", () => {
+    const c = (document_id: string, pages: string | null) => ({ document_id, pages });
+    const cites = [c("bail", "page 12"), c("bail", "page 2"), c("avenant", "p. 1"), c("bail", "page 2"), c("bail", "pages 4-5"), c("note", null)];
+    expect(citedPages(cites, "bail")).toBe("2, 4-5, 12");
+    expect(citedPages(cites, "avenant")).toBe("1");
+    expect(citedPages(cites, "note")).toBe(""); // un texte sans pages : rien d'inventé
+    expect(citedPages([...cites, c("bail", "page 30")], "bail")).toBe("2, 4-5, 12…");
   });
 });

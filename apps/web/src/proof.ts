@@ -185,3 +185,12 @@ export function highlightProof(excerpt: string, answer: string, rank: number, mo
   if (at < excerpt.length) out.push({ text: excerpt.slice(at), hit: false });
   return out;
 }
+
+/** Les pages d'un document citées par une réponse, sans doublon et dans l'ordre : « page 2 » et « pages 4-5 » donnent
+ * « 2, 4-5 ». Vide s'il n'en a pas. */
+export function citedPages(citations: { document_id: string; pages: string | null }[], documentId: string): string {
+  const pages = [...new Set(citations.filter((c) => c.document_id === documentId).map((c) => (c.pages ?? "").replace(/^\D+/, "")))]
+    .filter(Boolean)
+    .sort((x, y) => parseInt(x, 10) - parseInt(y, 10));
+  return pages.slice(0, 3).join(", ") + (pages.length > 3 ? "…" : "");
+}

@@ -4,6 +4,8 @@
 // documents, historique) ; une étape dont l'élément n'est pas à l'écran (droit absent, téléphone) est
 // sautée. La visite ne se termine pas sur un texte mais sur une vraie réponse : elle propose une
 // première question sur un document de l'utilisateur, puis montre le numéro de source qui la prouve.
+// Elle ne s'impose plus à l'arrivée (ADR-0131) : après la première réponse, seule la dernière étape se montre, sans
+// assombrir l'écran ni prendre la main (« proof »).
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
@@ -24,6 +26,12 @@ const STEPS: Step[] = [
   { target: '[data-tour="history"]', title: v.history.title, body: v.history.body },
 ];
 const CITE = ".thread .cite";
+
+/** L'élément à éclairer. Pour la preuve : le premier numéro de la dernière réponse, celle que la personne vient de lire. */
+function find(target: string): Element | null {
+  if (target !== CITE) return document.querySelector(target);
+  return [...document.querySelectorAll(".thread .msg-answer")].at(-1)?.querySelector(".cite") ?? null;
+}
 
 export function tourKey(userId: string) {
   return `ragoria.visite.${userId}`;
@@ -46,13 +54,13 @@ function visible(el: Element | null): el is HTMLElement {
 
 type Phase = { kind: "step"; index: number } | { kind: "finale" } | { kind: "waiting" } | { kind: "cite" };
 
-export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => void; onAsk: (q: string) => void }) {
+export function Tour({ open, proof = false, onClose, onAsk }: { open: boolean; proof?: boolean; onClose: () => void; onAsk: (q: string) => void }) {
   const { me } = useAuth();
   const [steps, setSteps] = useState<Step[]>([]);
   const [phase, setPhase] = useState<Phase | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const card = useRef<HTMLDivElement>(null);
-  const docs = useQuery({ queryKey: ["tour"], queryFn: () => api<{ documents: string[] }>("/tour"), enabled: open });
+  const docs = useQuery({ queryKey: ["tour"], queryFn: () => api<{ documents: string[] }>("/tour"), enabled: open && !proof });
 
   const finish = useCallback(() => {
     try {
@@ -66,11 +74,28 @@ export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => v
 
   // Ouverture : seules les étapes dont l'élément est à l'écran.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setPhase(null); // conversation quittée avec la bulle à l'écran
+      return;
+    }
+    if (proof) {
+      setPhase(visible(find(CITE)) ? { kind: "cite" } : { kind: "waiting" });
+      return;
+    }
     const present = STEPS.filter((s) => visible(document.querySelector(s.target)));
     setSteps(present);
     setPhase(present.length ? { kind: "step", index: 0 } : { kind: "finale" });
   }, [open]);
+
+  // Le numéro a été touché : la leçon est apprise, la bulle s'en va.
+  useEffect(() => {
+    if (!proof || phase?.kind !== "cite") return;
+    const learnt = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest(".cite, .doc-chip")) finish();
+    };
+    document.addEventListener("click", learnt, true);
+    return () => document.removeEventListener("click", learnt, true);
+  }, [proof, phase, finish]);
 
   const target = phase?.kind === "step" ? steps[phase.index]?.target : phase?.kind === "cite" ? CITE : null;
 
@@ -80,18 +105,18 @@ export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => v
       setRect(null);
       return;
     }
-    const el = document.querySelector(target);
+    const el = find(target);
     if (!visible(el)) {
       setRect(null);
       return;
     }
-    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!proof) el.scrollIntoView({ block: "nearest", inline: "nearest" }); // la bulle, elle, ne déplace pas la lecture
     // Suivi à chaque image : la réponse finit de s'afficher, la page défile, le clavier s'ouvre…
     // Mise à jour seulement quand l'élément a bougé (aucun rendu inutile).
     let frame = 0;
     let last = "";
     const place = () => {
-      const now = document.querySelector(target); // l'élément peut être remplacé par un nouveau rendu
+      const now = find(target); // l'élément peut être remplacé par un nouveau rendu
       const r = (visible(now) ? now : el).getBoundingClientRect();
       const key = `${r.top}|${r.left}|${r.width}|${r.height}`;
       if (key !== last) {
@@ -102,26 +127,28 @@ export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => v
     };
     place();
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, proof]);
 
   // Après la première question : attendre le premier numéro de source de la réponse.
   useEffect(() => {
     if (phase?.kind !== "waiting") return;
     const found = () => {
-      if (visible(document.querySelector(CITE))) setPhase({ kind: "cite" });
+      if (visible(find(CITE))) setPhase({ kind: "cite" });
     };
     const obs = new MutationObserver(found);
     obs.observe(document.body, { childList: true, subtree: true });
-    const giveUp = window.setTimeout(finish, 120_000); // pas de source (réponse insuffisante) : on s'efface
+    // Pas de source à l'écran : on s'efface. Après une première réponse, rien n'a été montré : ce sera pour la suivante.
+    const giveUp = window.setTimeout(() => (proof ? (setPhase(null), onClose()) : finish()), 120_000);
     return () => {
       obs.disconnect();
       window.clearTimeout(giveUp);
     };
-  }, [phase, finish]);
+  }, [phase, finish, proof, onClose]);
 
   useEffect(() => {
-    if (phase && phase.kind !== "waiting") card.current?.focus({ preventScroll: true });
-  }, [phase]);
+    // La personne lit, ou écrit déjà sa question suivante : la bulle ne lui prend pas le clavier.
+    if (phase && phase.kind !== "waiting" && !proof) card.current?.focus({ preventScroll: true });
+  }, [phase, proof]);
 
   const next = useCallback(() => {
     setPhase((p) => {
@@ -147,6 +174,8 @@ export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => v
   }, [phase, next, back, finish]);
 
   if (!phase || phase.kind === "waiting") return null;
+  // Numéro hors de l'écran (longue réponse, ancienne conversation) : la bulle attend qu'on y arrive.
+  if (proof && (!rect || rect.top < 0 || rect.bottom > window.innerHeight)) return null;
 
   const total = steps.length + 1;
   const position = phase.kind === "step" ? phase.index + 1 : total;
@@ -170,14 +199,14 @@ export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => v
   const titles = docs.data?.documents ?? [];
 
   return (
-    <div className="tour" role="presentation">
-      {hole ? <div className="tour-hole" style={hole} aria-hidden /> : <div className="tour-scrim" aria-hidden />}
+    <div className={`tour ${proof ? "tour-light" : ""}`} role="presentation">
+      {hole ? <div className="tour-hole" style={hole} aria-hidden /> : !proof && <div className="tour-scrim" aria-hidden />}
       <div
         ref={card}
         className={`tour-card ${hole ? "" : "tour-card-center"}`}
         style={style}
         role="dialog"
-        aria-modal="true"
+        aria-modal={!proof}
         aria-labelledby="tour-title"
         tabIndex={-1}
       >
@@ -240,7 +269,7 @@ export function Tour({ open, onClose, onAsk }: { open: boolean; onClose: () => v
             <p>{v.cite.body}</p>
             <div className="tour-actions">
               <button type="button" className="btn btn-primary" onClick={finish}>
-                {v.done}
+                {proof ? v.cite.seen : v.done}
               </button>
             </div>
           </>

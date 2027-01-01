@@ -341,7 +341,7 @@ def check_local_roots(conn, org_id: uuid.UUID, config: dict) -> None:
         for r in conn.execute(text("SELECT * FROM urag_local_roots_elsewhere(:o)"), {"o": org_id}).scalars()
     ]
     if any(m.is_relative_to(o) or o.is_relative_to(m) for m in mine for o in others):
-        raise problem(422, "source.root_not_allowed", "Ce dossier est déjà indexé par une autre organisation")
+        raise problem(422, "source.root_not_allowed", "Ce dossier est déjà lu par une autre organisation")
 
 
 @router.post("/sources", status_code=201, dependencies=[Depends(desktop_only)])

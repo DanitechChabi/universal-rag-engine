@@ -68,7 +68,7 @@ export function LocalAiOffer({ onRetry }: { onRetry?: () => void }) {
             >
               <span style={s.state === "testing" ? undefined : { width: `${s.pct ?? 0}%` }} />
             </span>
-            <span>{t.aiChoice.local.goOn}</span>
+            <span>{s.message ?? t.aiChoice.local.goOn}</span>
           </>
         ) : s.state === "ready" ? (
           <span>{o.readyText}</span>

@@ -303,7 +303,18 @@ class LocalAI:
                     raise Cancelled
                 self._set("downloading", pct=round(100 * done / total, 1) if total else 100)
 
-            models.ensure(self.folder, step, client=self._client, manifest=choice.manifest)
+            def lost(
+                _seconds: int,
+            ) -> None:  # le téléchargement reprend seul (ADR-0131) : on le dit, sans rien demander
+                self._set("downloading", "Connexion perdue : Ragoria réessaie tout seul.", self.status()["pct"])
+
+            def pause(seconds: float) -> None:  # entre deux essais, « Annuler » et la fermeture répondent tout de suite
+                end = time.monotonic() + seconds
+                while (rest := end - time.monotonic()) > 0:
+                    if self._cancel.wait(min(rest, 0.5)) or self._closing.is_set():
+                        raise Cancelled
+
+            models.ensure(self.folder, step, client=self._client, manifest=choice.manifest, waiting=lost, sleep=pause)
             self._set("testing")
             speed = self._try(choice)
             with self._lock:

@@ -101,6 +101,75 @@ def test_modele_altere_rejete(monkeypatch, tmp_path):
     assert not (tmp_path / "enc" / "a.onnx").exists() and not (tmp_path / "enc" / "a.onnx.part").exists()
 
 
+def _cut_after(data: bytes, n: int):
+    """Une réponse qui livre ``n`` octets puis perd la connexion."""
+    yield data[:n]
+    raise httpx.ReadError("connexion coupée")
+
+
+def test_coupures_le_telechargement_reprend_seul(monkeypatch, tmp_path):
+    data = b"A" * 9000
+    _fake_manifest(monkeypatch, {"a.onnx": data})
+    asked, pauses, lost = [], [], []
+    # Sans réseau, puis deux livraisons coupées, puis un service débordé, puis la fin.
+    steps = iter(["absent", 4000, 3000, "deborde", None])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        start = int((request.headers.get("range") or "bytes=0-").split("=")[1].rstrip("-"))
+        asked.append(start)
+        what = next(steps)
+        if what == "absent":
+            raise httpx.ConnectError("pas de réseau")
+        if what == "deborde":
+            return httpx.Response(503)
+        body = data[start:]
+        return httpx.Response(206 if start else 200, content=body if what is None else _cut_after(body, what))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        models.ensure(tmp_path, client=client, waiting=lost.append, sleep=pauses.append)
+    assert (tmp_path / "enc" / "a.onnx").read_bytes() == data
+    assert asked == [0, 0, 4000, 7000, 7000]  # jamais un octet redemandé
+    assert pauses == lost == [2, 2, 2, 4]  # l'attente repart de zéro dès que des octets arrivent
+
+
+def test_telechargement_abandonne_quand_rien_n_arrive(monkeypatch, tmp_path):
+    _fake_manifest(monkeypatch, {"a.onnx": b"A"})
+    pauses = []
+
+    def offline(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("pas de réseau")
+
+    with httpx.Client(transport=httpx.MockTransport(offline)) as client, pytest.raises(httpx.ConnectError):
+        models.ensure(tmp_path, client=client, sleep=pauses.append)
+    assert len(pauses) == models.TRIES - 1 and sum(pauses) == 479  # environ huit minutes
+    gone = httpx.MockTransport(lambda r: httpx.Response(404))  # fichier absent : attendre n'y changerait rien
+    with httpx.Client(transport=gone) as client, pytest.raises(httpx.HTTPStatusError):
+        models.ensure(tmp_path, client=client, sleep=lambda s: pytest.fail("attente inutile"))
+
+
+def test_ecran_de_demarrage_dit_ou_en_est_le_telechargement():
+    now, said = [0.0], []
+    track = models.Track(lambda message, pct: said.append((message.split("\n"), pct)), clock=lambda: now[0])
+    track.step(100_000_000, 1_345_000_000)  # 100 Mo déjà là : ils ne comptent pas dans le débit
+    assert said[-1] == ([models.Track.LABEL, "100 Mo sur 1,3 Go. Une seule fois."], 7.4)
+    now[0] = 4
+    track.step(101_000_000, 1_345_000_000)  # moins de 1 % et moins de 5 s : rien de neuf à dire
+    assert len(said) == 1
+    now[0] = 60
+    track.step(200_000_000, 1_345_000_000)  # 100 Mo en une minute : 1 145 Mo demandent 12 minutes
+    assert said[-1][0][1] == "200 Mo sur 1,3 Go, encore 12 minutes. Une seule fois."
+    track.waiting(2)
+    assert said[-1][0][0] == "Connexion perdue" and said[-1][1] == 14.9
+    now[0] = 700
+    track.step(200_500_000, 1_345_000_000)  # reprise : redit tout de suite, et le temps coupé ne fausse pas le débit
+    assert said[-1][0] == [models.Track.LABEL, "200 Mo sur 1,3 Go. Une seule fois."]
+    now[0] = 760
+    track.step(1_340_000_000, 1_345_000_000)
+    assert "encore une minute" in said[-1][0][1]
+    track.step(1_345_000_000, 1_345_000_000)
+    assert said[-1] == ([models.Track.LABEL, "1,3 Go sur 1,3 Go. Une seule fois."], 100.0)
+
+
 def _with_tables_model(monkeypatch, tmp_path, ensure, here: tuple[str, ...]):
     """Lanceur dont les modèles sont ``enc`` (indispensable) et ``tab`` (facultatif) ; ``here`` : déjà téléchargés."""
     monkeypatch.setattr(
