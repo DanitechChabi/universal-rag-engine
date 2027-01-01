@@ -67,6 +67,12 @@ function zip(nom, contenu, comprime) {
   return Buffer.concat([tete, n, corps, entree, n, fin]);
 }
 
+test("Word : un petit fichier qui cache un texte énorme n'est pas ouvert", async () => {
+  const piege = zip("word/document.xml", "<w:p/>", true);
+  piege.writeUInt32LE(2_000_000_000, piege.indexOf(Buffer.from([0x50, 0x4b, 1, 2])) + 24);
+  assert.equal(await ouvrir("piege.docx", piege).then(() => "lu", (e) => e.message), "lourd");
+});
+
 test("Word : paragraphes, tableaux, entités et pages", async () => {
   const p = (t, avant = "") => `<w:p><w:r>${avant}<w:t xml:space="preserve">${t}</w:t></w:r></w:p>`;
   const xml = `<w:document><w:body>${p("Article 1 : Objet")}${p("Le bailleur &amp; le preneur s&#8217;accordent.")}<w:tbl><w:tr><w:tc>${p("Mars")}</w:tc><w:tc>${p("75 000 FCFA")}</w:tc></w:tr></w:tbl>${p("Article 2 : Durée", "<w:lastRenderedPageBreak/>")}${p("Douze mois.")}</w:body></w:document>`;

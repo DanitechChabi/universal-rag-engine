@@ -68,6 +68,7 @@
     for (var i = 0; i < nb && p + 46 <= n; i++) {
       var long = v.getUint16(p + 28, true), ou = v.getUint32(p + 42, true);
       if (nom.decode(new Uint8Array(tampon, p + 46, long)) === voulu) {
+        if (v.getUint32(p + 24, true) > 4 * POIDS_MAX) return Promise.reject(new Error("lourd")); // petit fichier, énorme une fois ouvert
         var debut = ou + 30 + v.getUint16(ou + 26, true) + v.getUint16(ou + 28, true), corps = new Uint8Array(tampon, debut, v.getUint32(p + 20, true));
         if (v.getUint16(p + 10, true) === 0) return Promise.resolve(nom.decode(corps));
         if (typeof DecompressionStream === "undefined") return Promise.reject(new Error("ancien"));
