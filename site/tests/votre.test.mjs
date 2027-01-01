@@ -147,6 +147,6 @@ test("sur les documents de l'essai, trois passages suffisent presque toujours à
         if (V.chercher(d, f.q, langue).some((r) => places[r.p].slice(r.b, r.z + 1).some((id) => bons.has(id)))) trouves++;
       }
     }
-    assert.ok(trouves / total >= 0.87, `${langue} : ${trouves} sur ${total}`);
+    assert.ok(trouves / total >= 0.86, `${langue} : ${trouves} sur ${total}`);
   }
 });

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = (f) => readFileSync(join(SITE, f), "utf8");
-const METIERS = ["archivistes", "administrations", "notaires-avocats", "banques-microfinance", "ressources-humaines", "ong-projets"];
+const METIERS = ["archivistes", "administrations", "notaires-avocats", "banques-microfinance", "ressources-humaines", "ecoles-universites", "cliniques-sante", "ong-projets"];
 const racine = (langue) => (langue === "en" ? "en/" : "");
 
 /** Ce que fiches.py lit dans une page : le public, le titre, le tableau. */

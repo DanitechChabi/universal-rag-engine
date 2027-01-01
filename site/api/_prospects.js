@@ -3,7 +3,7 @@
 
 export const PROFILS = [
   "Archiviste ou documentaliste", "Avocat ou juriste", "Notaire ou huissier", "Banque ou microfinance", "Assurance",
-  "Administration publique", "Entreprise", "ONG ou institution", "Étudiant ou chercheur", "Autre",
+  "Administration publique", "École ou université", "Clinique ou centre de santé", "Entreprise", "ONG ou institution", "Étudiant ou chercheur", "Autre",
 ];
 export const PAYS = [
   "Bénin", "Burkina Faso", "Cameroun", "Côte d'Ivoire", "Gabon", "Guinée", "Mali", "Niger",

@@ -93,8 +93,8 @@ window.RAGORIA_QUESTIONS = {
       r: "Write to read.archicorp@gmail.com to see, correct or delete the form information.", s: ["/en/confidentialite/", "Privacy", "To see, correct or delete the form information, write to"] },
     { q: "Can people sign in with the company directory?", k: "directory active ldap sso scim oidc saml password passwords encryption encrypted postgresql it",
       r: "Yes, with the Business plan: single sign-on and directory. The details for your IT person are at the bottom of the Security page.", s: ["/en/securite/", "Security", "Passwords protected with Argon2id, accounts locked after repeated failures, single sign-on and SCIM with your company directory."] },
-    { q: "Is it useful for my line of work?", k: "job profession sector field hospital clinic school university student students researcher accountant trade",
-      r: "Yes, whenever you look for information in documents. Six professions have their own example; the principle is the same for the others.", s: ["/en/", "Frequent questions", "It is software that reads your documents and answers your questions by showing the page where the answer is."] },
+    { q: "Is it useful for my line of work?", k: "job profession sector field student students researcher accountant trade",
+      r: "Yes, whenever you look for information in documents. Eight professions have their own example; the principle is the same for the others.", s: ["/en/", "Frequent questions", "It is software that reads your documents and answers your questions by showing the page where the answer is."] },
     { q: "Is it made for archivists?", k: "archivist archivists archive archives librarian library records isad accession retention disposal",
       r: "Yes. Their page says, task by task, what Ragoria helps with and what you keep. It never suggests a disposal.", s: ["/en/archivistes/", "Archivists", "The appraisal, the disposal list and the request for approval. Ragoria never suggests a disposal."] },
     { q: "Is it useful for a town hall or public body?", k: "town hall municipality council administration public government counter bylaw resident residents",
@@ -105,6 +105,10 @@ window.RAGORIA_QUESTIONS = {
       r: "Yes. Their page offers a trial on a loan agreement, committee minutes and a credit policy.", s: ["/en/banques-microfinance/", "Banks and microfinance", "Answer a question on a loan file without reopening all of it"] },
     { q: "Is it useful for human resources?", k: "hr human resources employees staff leave holidays payroll handbook",
       r: "Yes. Their page offers a trial on a staff handbook, with the article highlighted.", s: ["/en/ressources-humaines/", "Human resources", "Answer employees with the article from the handbook"] },
+    { q: "Is it useful for a school or a university?", k: "school schools college university universities pupil pupils parent parents teacher teachers head headmaster faculty tuition",
+      r: "Yes. Their page offers a trial on school rules, council minutes and a fee table.", s: ["/en/ecoles-universites/", "Schools and universities", "Answer parents without searching the whole office"] },
+    { q: "Is it useful for a clinic or health centre?", k: "clinic clinics hospital hospitals health doctor doctors nurse nurses patient patients pharmacy medical laboratory",
+      r: "Yes, for procedures, contracts and memos. Care and the patient record stay in your own tools.", s: ["/en/cliniques-sante/", "Clinics and health centres", "Ragoria finds your establishment’s own texts."] },
     { q: "Is it useful for an NGO or a project?", k: "ngo ngos nonprofit association project projects donor donors grant cooperation",
       r: "Yes. Their page offers a trial on an agreement, a quarterly report and a budget tracker.", s: ["/en/ong-projets/", "NGOs and projects", "Prepare the donor report without reopening the whole project"] }
   ]

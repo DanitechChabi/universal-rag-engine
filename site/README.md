@@ -23,7 +23,7 @@ node tools/site/pages.mjs --verifier   # dit seulement ce qui n'est plus à jour
 | Fichier | Ce qu'il contient |
 |---|---|
 | `tools/site/gabarit.mjs` | en-tête et menus, pied de page, tête du document, dans les deux langues |
-| `tools/site/metiers.mjs` | textes des pages mairies, notaires et avocats, banques, ressources humaines, ONG |
+| `tools/site/metiers.mjs` | textes des pages mairies, notaires et avocats, banques, ressources humaines, écoles, cliniques, ONG |
 | `tools/site/archivistes.mjs`, `tools/site/securite.mjs` | textes de ces deux pages |
 | `tools/site/pictogrammes.html` | tous les pictogrammes ; chaque page ne reçoit que les siens |
 
@@ -37,7 +37,7 @@ retrouve la réponse à partir des mots du visiteur. Rien n'est envoyé. Pour aj
 page et les passages à surligner, puis `node --test site/tests/essai.test.mjs` et `node tools/site/pages.mjs`.
 
 Lien à envoyer à une personne : `https://ragoria.vercel.app/?metier=notaire` (`archives`, `mairie`, `notaire`, `banque`, `rh`,
-`ong`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
+`ong`, `ecole`, `sante`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
 
 Images des liens partagés (WhatsApp, LinkedIn) : `python tools/site/apercus.py`, puis `node tools/site/pages.mjs`.
 
