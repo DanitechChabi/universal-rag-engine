@@ -44,7 +44,7 @@ l'application, essayer avec ses propres papiers.
 |---|---|
 | Site, `node --test site/tests/*.test.mjs` | 89 réussis, 0 échec |
 | Site dans WebKit, le moteur de Safari, `tools/site/safari.py` : 51 pages, trois largeurs, un document lu | rien à signaler |
-| Interface de l'application, `vitest run` | 243 réussis |
+| Interface de l'application, `vitest run` | 244 réussis |
 | Python, toute la suite (moteur, API, connecteurs, essais de bout en bout) | 1406 réussis, 40 ignorés (services absents ici) |
 | Application Windows, `services/desktop/tests` | 27 réussis |
 | Parcours complets dans un navigateur | 104 réussis |

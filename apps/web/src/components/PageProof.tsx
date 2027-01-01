@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { API, api } from "../api";
 import { openHref, type Citation } from "../chat";
 import { t } from "../i18n";
-import { fitZoom, pagesToTry, placesOnPage, textSpan, type PageView, type PageWord, type Place } from "../pageProof";
+import { fitZoom, pagesToTry, placesOnPage, readingSpan, textSpan, type PageView, type PageWord, type Place } from "../pageProof";
 import { IconFile, IconHere, IconLeft, IconOpen, IconRight, IconZoomIn, IconZoomOut } from "./icons";
 import { Panel, usePanelClose } from "./Panel";
 
@@ -151,14 +151,7 @@ export function PageReader({
     () => (view && view.page === number ? placesOnPage(view.words, passages, excerpt) : NOWHERE),
     [view, number, passages, excerpt],
   );
-  // Ce qu'il faut avoir sous les yeux : la phrase surlignée, sinon le texte de la page sans ses marges.
-  const [from, to] = useMemo(
-    () =>
-      places.length
-        ? [Math.min(...places.map((m) => m.left)), Math.max(...places.map((m) => m.left + m.width))]
-        : textSpan(view?.words ?? []),
-    [places, view],
-  );
+  const [from, to] = useMemo(() => readingSpan(view?.words ?? [], places), [places, view]);
   const readable = narrow && view ? Math.max(1.25, fitZoom(view, [from, to], window.innerWidth)) : 1.9;
   const zooms = narrow ? [1, readable, readable * 1.7] : [1, readable];
   const zoom = zooms[level]!;

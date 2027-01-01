@@ -148,6 +148,18 @@ export function textSpan(words: PageWord[]): [number, number] {
 }
 
 /**
+ * Ce qu'un téléphone doit montrer en largeur : les lignes entières, pour lire sans faire glisser la page. Sur une page en
+ * colonnes, elles seraient minuscules : la phrase surlignée passe alors avant.
+ */
+export function readingSpan(words: PageWord[], places: Place[]): [number, number] {
+  const text = textSpan(words);
+  if (!places.length) return text;
+  const from = Math.min(...places.map((m) => m.left));
+  const to = Math.max(...places.map((m) => m.left + m.width));
+  return text[1] - text[0] <= (to - from) * 1.35 ? text : [from, to];
+}
+
+/**
  * Agrandissement de la page dans une fenêtre de `room` pixels de large : ce qu'il faut voir tient en largeur, sauf si ses
  * lettres deviennent illisibles (dépliant, double page) ; elles passent alors avant.
  */

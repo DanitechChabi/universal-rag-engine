@@ -1,7 +1,7 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
 import core from "../../../core/src/urag_core/page_image.py?raw";
-import { drawable, fitZoom, pageRange, pagesToTry, placesOnPage, proofPassages, textSpan, type PageWord } from "./pageProof";
+import { drawable, fitZoom, pageRange, pagesToTry, placesOnPage, proofPassages, readingSpan, textSpan, type PageWord } from "./pageProof";
 
 /** Une page écrite en lignes : chaque signe fait 100 de large, chaque ligne 200 de haut. */
 function page(...lines: string[]): PageWord[] {
@@ -95,6 +95,16 @@ describe("la preuve sur la vraie page", () => {
     const spread = fitZoom({ width: 1754, height: 1241, words: small }, [5, 95], 340);
     expect(spread).toBeGreaterThan(2.5);
     expect(spread).toBeLessThanOrEqual(4);
+  });
+
+  it("montre des lignes entières sur un téléphone, ou la phrase seule quand la page est en colonnes", () => {
+    const line = page("Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois, sans relance.");
+    const sentence = placesOnPage(line, [["Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois"]]);
+    expect(readingSpan(line, sentence)).toEqual(textSpan(line));
+    const columns = page("Objet du contrat                                        Le loyer est de 450 000 FCFA");
+    const right = placesOnPage(columns, [["Le loyer est de 450 000 FCFA"]]);
+    expect(readingSpan(columns, right)).toEqual([right[0]!.left, right[0]!.left + right[0]!.width]);
+    expect(readingSpan(line, [])).toEqual(textSpan(line));
   });
 
   it("donne les bords du texte", () => {
