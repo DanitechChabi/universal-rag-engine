@@ -485,7 +485,7 @@ export function appel(langue, metier) {
   const M = T[langue], b = langue === "en" ? "/en/" : "/";
   return `<section class="pg-cta"><div class="wrap pg-cta-in">
   <div><h2>${M.cta}</h2><p>${M.ctaTexte}</p></div>
-  <div class="pg-cta-btns"><a class="btn btn-line" href="${b}#offres">${M.tarifs}</a><a class="btn btn-gold" href="${b}${metier ? `?metier=${metier}` : ""}#essayer">${M.demo}${ico("i-arrow")}</a></div>
+  <div class="pg-cta-btns"><a class="btn btn-line" href="${b}tarifs/">${M.tarifs}</a><a class="btn btn-gold" href="${b}${metier ? `?metier=${metier}` : ""}#essayer">${M.demo}${ico("i-arrow")}</a></div>
 </div></section>`;
 }
 

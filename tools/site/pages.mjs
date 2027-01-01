@@ -17,6 +17,7 @@ import { PAGES_JURIDIQUES, juridique, texteVente } from "./juridique.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { desFiches, ecrireSavoir, passages } from "./savoir.mjs";
 import { securite } from "./securite.mjs";
+import { tarifs } from "./tarifs.mjs";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "../../site");
 const lire = (f) => readFileSync(join(SITE, f), "utf8");
@@ -107,6 +108,13 @@ function formulaire(langue) {
   return lire(langue === "en" ? "en/index.html" : "index.html").match(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/)[0];
 }
 
+/** Les trois forfaits et leur comparaison, écrits sur l'accueil et repris par la page « Tarifs » (ADR-0138). */
+function forfaits(langue) {
+  const h = lire(langue === "en" ? "en/index.html" : "index.html"), i = h.indexOf('<div class="plans">'), j = h.indexOf("</details>", i) + 10, base = langue === "en" ? "/en/" : "/";
+  if (i < 0 || j < 10) throw new Error("les forfaits ne sont plus sur l'accueil");
+  return h.slice(i, j).replace(/href="#/g, `href="${base}#`);
+}
+
 /** Version et poids des applications en ligne, tels que l'accueil les annonce. */
 function versionsEnLigne(langue) {
   const h = lire(langue === "en" ? "en/index.html" : "index.html");
@@ -143,6 +151,7 @@ for (const langue of ["fr", "en"]) {
   ajouter("assistance", assistance(langue));
   for (const nom of PAGES_JURIDIQUES) ajouter(nom, juridique(langue, nom));
   ajouter("installer", installer(langue, versionsEnLigne(langue)));
+  ajouter("tarifs", tarifs(langue, forfaits(langue)));
   for (const nom of Object.keys(PAGES_METIER)) {
     const { titre, description } = PAGES_METIER[nom][langue];
     ajouter(nom, { titre, description, essai: true, corps: corpsMetier(langue, nom) });

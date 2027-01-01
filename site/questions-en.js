@@ -33,7 +33,7 @@ window.RAGORIA_QUESTIONS = {
     { q: "Is it hard to use?", k: "use using hard difficult difficulty easy easily simple complicated beginner technical",
       r: "You show Ragoria a folder, it reads it, then you type questions as you would to a colleague. The trial at the top of the home page shows how.", s: ["/en/", "Home page", "Write your question as you would to a colleague."] },
     { q: "How much does it cost?", k: "cost costs price prices pricing expensive cheap subscription fcfa budget invoice dollar dollars plan plans monthly fee fees licence license",
-      r: "**Free** to discover, on a Windows computer. **$20 a month**, about 12,000 FCFA, for everyday use. **On request** for a team.", s: ["/en/", "Pricing", "about 12,000 FCFA", "offres"] },
+      r: "**Free** to discover. After that, **FCFA 12,000 per person per month**, about $20. Installation on a server is by quote.", s: ["/en/tarifs/", "Pricing", "After that, FCFA 12,000 per person per month, updates and support included."] },
     { q: "Can I try it for free?", k: "trial try test free freely commitment",
       r: "Yes. The trial at the top of the home page needs no sign-up. The app can be tried for **7 days**, with no payment and no card.", s: ["/en/", "Pricing", "You start with a free 7-day trial, with no payment and no card.", "offres"] },
     { q: "Can I try it with a document of mine?", k: "mine own personal upload drop open document documents file files try test pdf word",
@@ -162,5 +162,9 @@ window.RAGORIA_QUESTIONS = {
       r: "**No.** A question asked to this assistant is not recorded. In the software, your questions stay with you, in a log that only your administrator opens.", s: ["/en/confidentialite/", "Privacy", "We keep neither the question nor the answer.", "assistant"] },
     { q: "How soon does the team reply?", k: "delay soon wait reply respond sunday night urgent quickly",
       r: "**Within 24 hours**, by email or on WhatsApp. Your request has a number, and a link to follow it.", s: ["/en/assistance/", "Support", "By email or on WhatsApp, as you prefer, within 24 hours.", "apres"] },
+    { q: "What does the price include?", k: "include includes included covers hidden extra extras",
+      r: "New versions, support, reading scans and the connectors. Installation on your server and training come on top, **by quote**.", s: ["/en/tarifs/", "Pricing", "New versions, as soon as they are out", "compris"] },
+    { q: "Can we take just one month?", k: "just minimum commitment quarter yearly annual short",
+      r: "Yes. **One, three, six or twelve months**, at the same monthly price.", s: ["/en/tarifs/", "Pricing", "One month, three, six or twelve, at the same monthly price.", "questions-prix"] },
   ]
 };

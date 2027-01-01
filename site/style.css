@@ -366,6 +366,7 @@ html:not(.js) .pas button { display: none; }
 .plan .ticks { margin: 22px 0 28px; gap: 10px; }
 .plan .ticks li { font-size: 14.5px; }
 .plan .btn { margin-top: auto; align-self: flex-start; }
+.plans-suite { margin-top: 26px; text-align: center; }
 .plan-main { position: relative; border-color: var(--border-strong); box-shadow: var(--shadow); }
 .plan-main::before { content: ""; position: absolute; left: 28px; right: 28px; top: -1px; height: 2px; border-radius: 2px; background: var(--gold-grad); }
 

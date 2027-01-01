@@ -35,7 +35,7 @@ window.RAGORIA_QUESTIONS = {
     { q: "Est-ce difficile à utiliser ?", k: "utiliser difficile difficulte facile facilement simple simplement complique compliquee utilisation informaticien debutant novice comprendre",
       r: "Vous montrez un dossier à Ragoria, il le lit, puis vous écrivez vos questions comme à un collègue. L’essai en haut de l’accueil montre le geste.", s: ["/", "Accueil", "Écrivez votre question comme à un collègue."] },
     { q: "Combien ça coûte ?", k: "prix tarif tarifs coute cout couter cher abonnement fcfa budget dollar dollars forfait forfaits mensuel payant licence particulier",
-      r: "**Gratuit** pour découvrir, sur un ordinateur Windows. **20 $ par mois**, environ 12 000 FCFA, pour un usage de tous les jours. **Sur devis** pour une équipe.", s: ["/", "Tarifs", "soit environ 12 000 FCFA", "offres"] },
+      r: "**Gratuit** pour découvrir. Ensuite, **12 000 FCFA par personne et par mois**, environ 20 $. L’installation sur un serveur se fait sur devis.", s: ["/tarifs/", "Tarifs", "Ensuite, 12 000 FCFA par personne et par mois, mises à jour et assistance comprises."] },
     { q: "Peut-on essayer gratuitement ?", k: "essai essayer tester test gratuit gratuite gratuitement gratis engagement",
       r: "Oui. L’essai en haut de l’accueil se fait sans inscription. L’application s’essaie pendant **7 jours**, sans payer ni donner de carte.", s: ["/", "Tarifs", "Vous commencez par 7 jours d’essai gratuit, sans payer ni donner de carte.", "offres"] },
     { q: "Puis-je essayer avec un document à moi ?", k: "moi mien miens propre propres personnel personnels deposer depose deposez glisser ouvrir document documents fichier fichiers essayer tester pdf word",
@@ -164,5 +164,9 @@ window.RAGORIA_QUESTIONS = {
       r: "**Non.** Une question posée à cet assistant n’est pas enregistrée. Dans le logiciel, vos questions restent chez vous, dans un journal que seul votre administrateur ouvre.", s: ["/confidentialite/", "Confidentialité", "Nous ne gardons ni la question, ni la réponse.", "assistant"] },
     { q: "Quel est le délai de réponse de l’équipe ?", k: "delai delais attendre attente repond repondez dimanche nuit urgent urgence rapidement",
       r: "**Sous 24 heures**, par courriel ou sur WhatsApp. Votre demande a un numéro, et un lien pour la suivre.", s: ["/assistance/", "Assistance", "Par courriel ou sur WhatsApp, comme vous préférez, sous 24 heures.", "apres"] },
+    { q: "Que comprend le prix ?", k: "comprend compris inclus inclut comprises caches cache supplement supplements extra",
+      r: "Les nouvelles versions, l’assistance, la lecture des scans et les connecteurs. L’installation sur votre serveur et la formation sont en plus, **sur devis**.", s: ["/tarifs/", "Tarifs", "Les nouvelles versions, dès leur sortie", "compris"] },
+    { q: "Peut-on ne prendre qu’un mois ?", k: "seul minimum minimale engagement trimestre annuel annee courte",
+      r: "Oui. **Un, trois, six ou douze mois**, au même prix par mois.", s: ["/tarifs/", "Tarifs", "Un mois, trois, six ou douze, au même prix par mois.", "questions-prix"] },
   ]
 };

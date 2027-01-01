@@ -239,7 +239,8 @@
     function sujet() { var r = f.querySelector("[name=sujet]:checked"); return r ? r.value : ""; }
     function guider() { var s = sujet(); f.querySelector("#as-am").textContent = T.sujets[s || "autre"][1]; f.querySelector("[data-commande]").hidden = s !== "licence" && s !== "remboursement"; }
     guider();
-    if (der && !o.vide && (der.rien || !o.sujet)) f.message.value = der.q; // ce qui vient d'être écrit n'est pas à redire
+    if (o.message) f.message.value = o.message;
+    else if (der && !o.vide && (der.rien || !o.sujet)) f.message.value = der.q; // ce qui vient d'être écrit n'est pas à redire
     f.querySelector("fieldset").addEventListener("change", guider);
     eq.scrollTop = 0;
     if (fin()) (f.message.value ? f.contact : f.message).focus({ preventScroll: true });
@@ -475,7 +476,7 @@
     var a = e.target.closest("#aide, [data-assistant]");
     if (a) {
       e.preventDefault();
-      ouvrir({ personne: a.getAttribute("data-assistant") === "personne" || (a === lien && a.classList.contains("nouveau")), question: a.getAttribute("data-question"), sujet: a.getAttribute("data-sujet") });
+      ouvrir({ personne: a.getAttribute("data-assistant") === "personne" || (a === lien && a.classList.contains("nouveau")), question: a.getAttribute("data-question"), sujet: a.getAttribute("data-sujet"), message: a.getAttribute("data-message") });
     } else if (enBref() && !boite.contains(e.target)) fermer(true); // on se sert de la page : la carte s'écarte
   });
   // Au clavier, la carte ne doit jamais cacher ce qu'on atteint.

@@ -53,7 +53,10 @@
 
   function formulaire() {
     const seg = $("[data-durees]");
-    mois = tarif.durees.includes(12) ? 12 : tarif.durees[tarif.durees.length - 1];
+    // Ce qui a été choisi sur la page « Tarifs » : /acheter/?utilisateurs=4&mois=6
+    const choisi = new URLSearchParams(location.search), u = Math.floor(Number(choisi.get("utilisateurs"))), m0 = Number(choisi.get("mois"));
+    if (u >= 1 && u <= tarif.max_utilisateurs) form.utilisateurs.value = u;
+    mois = tarif.durees.includes(m0) ? m0 : tarif.durees.includes(12) ? 12 : tarif.durees[tarif.durees.length - 1];
     seg.innerHTML = "";
     for (const m of tarif.durees) {
       const l = document.createElement("label");

@@ -77,7 +77,7 @@ ${contenu.map((l) => `          <li>${l}</li>`).join("\n")}
   const actif = (oui) => (oui ? " active" : "");
   const bouton = (classe, id, texte, oui) => `<button type="button" class="${classe}${actif(oui)}" aria-expanded="false" aria-controls="${id}">${texte}${ico("i-chev", "i chev")}</button>`;
   const surMetier = dans(...Object.keys(METIERS).map((n) => `/${n}/`)), surDev = dans("/developpeurs/"), surProduit = dans("/connecteurs/", "/acheter/");
-  const simples = `<a href="${ancre("offres")}">${M.tarifs}</a>`;
+  const simples = `<a href="${page("/tarifs/")}"${ici("/tarifs/")}>${M.tarifs}</a>`;
   const secu = `<a href="${page("/securite/")}"${chemin === "/securite/" ? ' class="active" aria-current="page"' : ""}>${M.securite}</a>`;
   const drapeau = langue === "fr" ? '<span class="lang-on" aria-hidden="true">FR</span><span>EN</span>' : '<span>FR</span><span class="lang-on" aria-hidden="true">EN</span>';
   const l2 = langue === "fr" ? "en" : "fr";
@@ -103,7 +103,7 @@ ${contenu.map((l) => `          <li>${l}</li>`).join("\n")}
   <div class="mega" id="mega-produit">
     <div class="mega-cols">
 ${colonne(
-    groupe("mh-start", M.decouvrir, [lien(ancre("fonctionnement"), M.marche), lien(ancre("essai"), M.sansInscription), lien(ancre("votre"), M.avecLeSien), `<a ${demo}>${M.demo}${ico("i-out")}</a>`, lien(ancre("offres"), M.tarifsEssai)]),
+    groupe("mh-start", M.decouvrir, [lien(ancre("fonctionnement"), M.marche), lien(ancre("essai"), M.sansInscription), lien(ancre("votre"), M.avecLeSien), `<a ${demo}>${M.demo}${ico("i-out")}</a>`, lien(page("/tarifs/"), M.tarifsEssai)]),
     groupe("mh-apps", `<a class="mega-h-link" href="${page("/installer/")}"${ici("/installer/")}>${M.installer}</a>`, [lien(page("/installer/#windows"), M.windows), lien(page("/installer/#android"), M.android), lien(page("/installer/#navigateur"), M.navigateur), lien(page("/installer/#equipe"), M.serveur)]),
   )}
 ${colonne(groupe("mh-fonc", M.demander, M.modes.map(([n, t]) => lien(ancre(`m-${n}`), t))))}
@@ -149,7 +149,7 @@ ${colonne(groupe("mh-for", M.pourDev, [lien(page("/developpeurs/technologies/"),
     <div class="mm-slot"></div>
     ${bouton("mm-drop", "mega-produit", M.produit, false)}
     <div class="mm-slot"></div>
-    <a href="${ancre("offres")}">${M.tarifs}</a><a href="${page("/installer/")}"${ici("/installer/")}>${M.telecharger}</a><a href="${page("/securite/")}"${ici("/securite/")}>${M.securite}</a><a href="${page("/assistance/")}"${ici("/assistance/")}>${M.assistance}</a>
+    <a href="${page("/tarifs/")}"${ici("/tarifs/")}>${M.tarifs}</a><a href="${page("/installer/")}"${ici("/installer/")}>${M.telecharger}</a><a href="${page("/securite/")}"${ici("/securite/")}>${M.securite}</a><a href="${page("/assistance/")}"${ici("/assistance/")}>${M.assistance}</a>
     ${bouton("mm-drop", "mega-dev", M.dev, false)}
     <div class="mm-slot"></div>
     <a class="btn btn-ink" ${demo}>${M.essayerLong}</a>
@@ -169,7 +169,7 @@ export function pied({ langue, chemin, idees = [] }) {
     </div>
     <nav aria-label="${M.metier}"><h2>${M.metier}</h2>${Object.keys(METIERS).map((n) => l(page(`/${n}/`), M.metiers[n])).join("")}</nav>
     <nav aria-label="${M.produit}"><h2>${M.produit}</h2>${l(ancre("fonctionnement"), M.marche)}${l(page("/connecteurs/"), M.connecteurs)}${l(page("/securite/"), M.securite)}${l(ancre("faq"), M.questionsFrequentes)}${l(page("/developpeurs/"), M.dev)}</nav>
-    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(page("/assistance/"), M.assistance)}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
+    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(page("/assistance/"), M.assistance)}${l(page("/tarifs/"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
   <div class="wrap foot-base"><span>${M.marque}</span><nav class="foot-legal" aria-label="${M.legal}">${M.legaux.map(([p, t]) => l(page(`/${p}/`), t, chemin === `/${p}/` ? ' aria-current="page"' : "")).join("")}</nav><a href="#top">${M.hautDePage}</a></div>
   <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-idees="${idees.join("|").replace(/"/g, "&quot;")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js" data-suivi="/assistance.js" data-suivi-style="/assistance.css">${ico("i-aide")}<span>${M.uneQuestion}</span></a>
