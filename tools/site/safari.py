@@ -131,6 +131,19 @@ def main() -> int:
         time.sleep(3)
         if not safari.execute_script(ENCRE, ".vo-papier i"):
             defauts.append("la vraie page du PDF n'est pas dessinée, ou sa phrase n'est pas surlignée")
+        # L'assistant : une question proposée, sa réponse et la phrase de la page ; puis le formulaire pour une personne.
+        safari.get(plein + "/assistance/")
+        time.sleep(1)
+        safari.find_element(By.ID, "aide").click()
+        time.sleep(2)
+        safari.find_element(By.CSS_SELECTOR, ".as-idees button:nth-child(2)").click()
+        time.sleep(1)
+        if not safari.execute_script("const m = document.querySelector('.as[open] .as-page mark'); return !!m && m.textContent.length > 8"):
+            defauts.append("l'assistant ne montre pas la phrase qui prouve sa réponse")
+        safari.execute_script("document.querySelector('[data-personne]').click()")
+        time.sleep(0.5)
+        if not safari.execute_script("const b = document.querySelector('.as-form .btn'); return !!b && b.getBoundingClientRect().height > 40"):
+            defauts.append("l'assistant n'ouvre pas le formulaire pour parler à une personne")
         print(f"{len(pages)} pages vues à 3 largeurs dans WebKit {safari.capabilities.get('browserVersion')}")
     finally:
         safari.quit()

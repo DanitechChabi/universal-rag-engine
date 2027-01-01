@@ -1161,3 +1161,15 @@ html, body { overflow-x: clip; }
   .foot-brand { grid-column: 1 / -1; }
   .foot-base { flex-direction: row; flex-wrap: wrap; gap: 6px 22px; margin-top: 30px; padding-top: 18px; }
 }
+
+/* ——— « Une question ? » : ouvre l'assistant (ADR-0135) ——— */
+.aide-btn { position: fixed; z-index: 45; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 20px 0 16px; border-radius: 99px; background: var(--text); color: var(--bg); font-size: 15.5px; font-weight: 600; box-shadow: 0 12px 30px -10px rgb(17 17 24 / .5); transition: padding .25s var(--ease), gap .25s var(--ease), background .2s; }
+.aide-btn:hover { background: #2d2d32; }
+.aide-btn .i { width: 22px; height: 22px; stroke-width: 1.8; color: var(--gold); }
+.aide-btn span { overflow: hidden; max-width: 160px; white-space: nowrap; transition: max-width .25s var(--ease), opacity .2s; }
+.aide-btn.petit { gap: 0; padding: 0 14px; } .aide-btn.petit span { max-width: 0; opacity: 0; }
+html.as-ouvert .aide-btn { visibility: hidden; }
+.foot { padding-bottom: 84px; }
+@media (max-width: 759.98px) { .aide-btn { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .aide-btn, .aide-btn span { transition: none; } }
+@media print { .aide-btn { display: none; } }

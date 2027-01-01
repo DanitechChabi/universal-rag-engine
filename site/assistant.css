@@ -1,0 +1,48 @@
+/* © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE. */
+/* La fenêtre de l'assistant (ADR-0135), demandée au premier clic. Le bouton qui l'ouvre est dans style.css. */
+.as { position: fixed; z-index: 120; inset: auto 20px 20px auto; display: none; flex-direction: column; width: 404px; max-width: none; height: min(660px, calc(100dvh - 40px)); max-height: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: 0 30px 80px -24px rgb(17 17 24 / .42), 0 6px 18px -8px rgb(17 17 24 / .18); font-size: 15.5px; line-height: 1.52; }
+.as[open] { display: flex; animation: as-vient .28s var(--ease) both; }
+@keyframes as-vient { from { opacity: 0; transform: translateY(14px); } }
+.as-tete { flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 12px 13px 16px; border-bottom: 1px solid var(--border); }
+.as-tete div { flex: 1; min-width: 0; } .as-tete h2 { font-size: 17px; letter-spacing: -.02em; } .as-tete p { font-size: 13.5px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+.as-bulle { flex: none; width: 42px; height: 39px; } .as-bulle path { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .as-bulle .or { fill: var(--amber-soft); stroke: var(--gold-deep); }
+.as-x { flex: none; width: 44px; height: 44px; border-radius: 12px; font-size: 27px; line-height: 1; color: var(--text-2); } .as-x:hover { background: var(--bg-2); color: var(--text); }
+.as-fil { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; outline: none; }
+.as-m { max-width: 94%; margin-bottom: 14px; animation: as-vient .24s var(--ease) both; }
+.as-moi { width: fit-content; max-width: 84%; margin-left: auto; padding: 9px 14px; border-radius: 18px 18px 5px 18px; background: var(--text); color: var(--bg); overflow-wrap: anywhere; }
+.as-dit { font-size: 16px; } .as-num { white-space: nowrap; }
+.as-ici { display: flex; align-items: center; gap: 7px; margin: 12px 0 7px; font-size: 14px; font-weight: 600; color: var(--amber); } .as-ici .i { width: 20px; height: 20px; stroke-width: 1.8; }
+.as-page { display: block; margin-bottom: 8px; padding: 10px 14px 13px; border: 1px solid var(--border); border-radius: 5px; background: #fff; box-shadow: 0 10px 22px -15px rgb(17 17 24 / .32); font-size: 14.5px; line-height: 1.55; transition: transform .2s var(--ease); } .as-page:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+.as-page small { display: block; margin-bottom: 7px; padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.as-page mark, .as-vu { color: inherit; background: rgb(245 184 46 / .48); -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 2px; } .as-page mark { padding: 1px 2px; }
+.as-ia { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.as-avis, .as-aussi, .as-idees, .as-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; font-size: 14px; color: var(--text-2); }
+.as-avis button, .as-aussi button, .as-idees button { min-height: 38px; padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 99px; background: var(--surface); color: var(--text); font-size: 14.5px; line-height: 1.35; text-align: left; } .as-avis button:hover, .as-aussi button:hover, .as-idees button:hover { border-color: var(--gold-deep); background: var(--teinte); }
+.as-avis > span { flex-basis: 100%; }
+.as-avis .as-fort { border-color: var(--gold-deep); background: var(--amber-soft); font-weight: 600; }
+.as-idees { flex-direction: column; align-items: flex-start; }
+.as-attente { display: flex; align-items: center; gap: 5px; color: var(--muted); } .as-attente i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: as-point 1.1s ease-in-out infinite; } .as-attente i:nth-child(2) { animation-delay: .15s; } .as-attente i:nth-child(3) { animation-delay: .3s; margin-right: 6px; }
+@keyframes as-point { 0%, 60%, 100% { transform: none; opacity: .55; } 30% { transform: translateY(-5px); opacity: 1; } }
+.as-pied { flex: none; padding: 12px 14px 13px; border-top: 1px solid var(--border); background: var(--surface); }
+.as-champ { position: relative; } .as-champ textarea { display: block; width: 100%; min-height: 48px; padding: 11px 56px 11px 15px; resize: none; border: 1px solid var(--border-strong); border-radius: 15px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; line-height: 1.5; } .as-champ textarea:focus { outline: none; border-color: var(--text-2); box-shadow: 0 0 0 4px rgb(245 184 46 / .24); } .as-champ textarea::placeholder { color: var(--muted); }
+.as-go { position: absolute; right: 5px; bottom: 5px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--bg); } .as-go .i { width: 20px; height: 20px; stroke-width: 2; }
+.as-pied > p { margin: 8px 2px 9px; font-size: 12.5px; line-height: 1.42; color: var(--muted); } .as a:not(.btn, .as-page) { text-decoration: underline; text-underline-offset: 2px; }
+.as-humain { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .as-humain [data-personne] { display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 11px; border: 1px solid var(--teinte-bord); border-radius: 13px; background: var(--teinte); text-align: left; line-height: 1.25; } .as-humain [data-personne]:hover { border-color: var(--gold-deep); } .as-humain .i { width: 22px; height: 22px; color: var(--amber); } .as-humain b { display: block; font-size: 14.5px; } .as-humain small { font-size: 12.5px; color: var(--text-2); }
+.as-vider { padding: 8px 2px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.as-form, .as-recu { padding: 16px; border: 1px solid var(--teinte-bord); border-radius: 16px; background: var(--teinte); } .as-m:has(.as-form, .as-recu) { max-width: none; }
+.as-form h3, .as-recu h3 { font-size: 17px; letter-spacing: -.02em; } .as-form h3 + p { margin: 5px 0 12px; color: var(--text-2); }
+.as-form label { display: block; margin-bottom: 11px; } .as-form label > span { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; } .as-form small { display: block; margin-top: 5px; font-size: 13px; line-height: 1.42; color: var(--muted); }
+.as-form textarea, .as-form input[type="text"] { width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 11px; background: var(--surface); color: inherit; font: inherit; font-size: 16px; } .as-form textarea { resize: vertical; } .as-form [aria-invalid] { border-color: var(--danger); }
+.as-form .as-coche { display: flex; gap: 9px; align-items: flex-start; } .as-form .as-coche span { margin: 0; font-weight: 500; } .as-form .as-coche input { flex: none; width: 19px; height: 19px; margin-top: 1px; accent-color: var(--text); }
+.as-erreur { margin-bottom: 10px; color: var(--danger); font-size: 14.5px; font-weight: 600; } .as-piege { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; } .as-form .btn { width: 100%; height: 46px; }
+.as-recu h3 { display: flex; align-items: center; gap: 8px; } .as-recu h3 .i { width: 22px; height: 22px; color: var(--ok); stroke-width: 2.2; } .as-recu dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 12px 0 14px; } .as-recu dt { color: var(--text-2); } .as-recu dd { margin: 0; font-weight: 620; } .as-recu small { display: block; margin-top: 9px; font-size: 13px; color: var(--muted); }
+/* Pendant qu'on écrit à une personne, le champ de l'assistant laisse sa place au formulaire. */
+.as-ecrit .as-pied { display: none; }
+.as-retour { display: block; width: 100%; margin-top: 10px; padding: 9px; font-size: 14.5px; font-weight: 600; color: var(--text-2); } .as-retour:hover { color: var(--text); }
+.as-vu { width: fit-content; }
+@media (max-width: 759.98px) {
+  .as { inset: var(--as-y, 0) 0 auto 0; width: 100%; height: var(--as-h, 100dvh); border: 0; border-radius: 0; font-size: 16px; }
+  .as-pied { padding-bottom: calc(12px + env(safe-area-inset-bottom)); } .as::backdrop { background: var(--surface); }
+  html.as-ouvert { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .as[open], .as-m, .as-attente i { animation: none; } .as-page { transition: none; } }

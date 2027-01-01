@@ -8,7 +8,7 @@ const SITE = "https://ragoria.vercel.app";
 const MOTS = {
   fr: {
     accueil: "Ragoria, page d’accueil", haut: "Ragoria, retour en haut de page", nav: "Navigation principale", ouvrir: "Ouvrir le menu", aller: "Aller au contenu",
-    produit: "Produit", metier: "Votre métier", tarifs: "Tarifs", securite: "Sécurité", questions: "Questions", dev: "Développeurs",
+    produit: "Produit", metier: "Votre métier", tarifs: "Tarifs", securite: "Sécurité", questionsFrequentes: "Questions fréquentes", dev: "Développeurs",
     telecharger: "Télécharger", essayer: "Essayer la démo", essayerLong: "Essayer la démo en ligne", bientot: "Bientôt", beta: "Bêta",
     decouvrir: "Découvrir", marche: "Comment ça marche", sansInscription: "Essayer sans inscription", avecLeSien: "Essayer avec votre document", demo: "Démo en ligne", tarifsEssai: "Tarifs et essai gratuit", enUnePage: "Ragoria en une page (PDF)",
     installer: "Installer", windows: "Sur un ordinateur Windows", android: "Sur un téléphone Android", navigateur: "Sur un iPhone ou un Mac", serveur: "Pour toute une équipe",
@@ -22,11 +22,11 @@ const MOTS = {
     avec: "Développer avec", api: "API Ragoria", interfaceConnecteurs: "Interface des connecteurs", formats: "Formats pris en charge",
     pourDev: "Pour les développeurs", technologies: "Technologies utilisées", documentation: "Documentation technique", architecture: "Architecture du système", architectureCourt: "Architecture", ensemble: "Vue d’ensemble",
     autreLangue: "English version", signature: "Le logiciel qui répond à partir de vos documents. Édité par Archivexa.", demarrer: "Démarrer",
-    marque: "© 2026-2027 Archivexa. Ragoria est une marque d’Archivexa.", hautDePage: "Haut de page",
+    marque: "© 2026-2027 Archivexa. Ragoria est une marque d’Archivexa.", hautDePage: "Haut de page", uneQuestion: "Une question ?", assistance: "Assistance",
   },
   en: {
     accueil: "Ragoria, home page", haut: "Ragoria, back to top", nav: "Main navigation", ouvrir: "Open menu", aller: "Skip to content",
-    produit: "Product", metier: "Your profession", tarifs: "Pricing", securite: "Security", questions: "Questions", dev: "Developers",
+    produit: "Product", metier: "Your profession", tarifs: "Pricing", securite: "Security", questionsFrequentes: "Common questions", dev: "Developers",
     telecharger: "Download", essayer: "Try the demo", essayerLong: "Try the online demo", bientot: "Soon", beta: "Beta",
     decouvrir: "Discover", marche: "How it works", sansInscription: "Try without signing up", avecLeSien: "Try with your document", demo: "Online demo", tarifsEssai: "Pricing and free trial", enUnePage: "Ragoria on one page (PDF)",
     installer: "Install", windows: "On a Windows computer", android: "On an Android phone", navigateur: "On an iPhone or a Mac", serveur: "For a whole team",
@@ -40,7 +40,7 @@ const MOTS = {
     avec: "Build with", api: "Ragoria API", interfaceConnecteurs: "Connector interface", formats: "Supported formats",
     pourDev: "For developers", technologies: "Technologies used", documentation: "Technical documentation", architecture: "System architecture", architectureCourt: "Architecture", ensemble: "Overview",
     autreLangue: "Version française", signature: "The software that answers from your documents. Published by Archivexa.", demarrer: "Get started",
-    marque: "© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.", hautDePage: "Back to top",
+    marque: "© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.", hautDePage: "Back to top", uneQuestion: "Any question?", assistance: "Support",
   },
 };
 
@@ -90,7 +90,7 @@ ${contenu.map((l) => `          <li>${l}</li>`).join("\n")}
       ${bouton("nav-drop", "mega-metiers", M.metier, surMetier)}
       ${simples}
       ${secu}
-      <a href="${ancre("faq")}">${M.questions}</a>
+      <a href="${page("/assistance/")}"${chemin === "/assistance/" ? ' class="active" aria-current="page"' : ""}>${M.assistance}</a>
       ${bouton("nav-drop", "mega-dev", M.dev, surDev)}
     </nav>
     <div class="nav-cta">
@@ -149,7 +149,7 @@ ${colonne(groupe("mh-for", M.pourDev, [lien(page("/developpeurs/technologies/"),
     <div class="mm-slot"></div>
     ${bouton("mm-drop", "mega-produit", M.produit, false)}
     <div class="mm-slot"></div>
-    <a href="${ancre("offres")}">${M.tarifs}</a><a href="${page("/installer/")}"${ici("/installer/")}>${M.telecharger}</a><a href="${page("/securite/")}"${ici("/securite/")}>${M.securite}</a><a href="${ancre("faq")}">${M.questions}</a>
+    <a href="${ancre("offres")}">${M.tarifs}</a><a href="${page("/installer/")}"${ici("/installer/")}>${M.telecharger}</a><a href="${page("/securite/")}"${ici("/securite/")}>${M.securite}</a><a href="${page("/assistance/")}"${ici("/assistance/")}>${M.assistance}</a>
     ${bouton("mm-drop", "mega-dev", M.dev, false)}
     <div class="mm-slot"></div>
     <a class="btn btn-ink" ${demo}>${M.essayerLong}</a>
@@ -168,10 +168,11 @@ export function pied({ langue, chemin }) {
       <a class="foot-mail" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>
     </div>
     <nav aria-label="${M.metier}"><h2>${M.metier}</h2>${Object.keys(METIERS).map((n) => l(page(`/${n}/`), M.metiers[n])).join("")}</nav>
-    <nav aria-label="${M.produit}"><h2>${M.produit}</h2>${l(ancre("fonctionnement"), M.marche)}${l(page("/connecteurs/"), M.connecteurs)}${l(page("/securite/"), M.securite)}${l(page("/developpeurs/"), M.dev)}</nav>
-    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
+    <nav aria-label="${M.produit}"><h2>${M.produit}</h2>${l(ancre("fonctionnement"), M.marche)}${l(page("/connecteurs/"), M.connecteurs)}${l(page("/securite/"), M.securite)}${l(ancre("faq"), M.questionsFrequentes)}${l(page("/developpeurs/"), M.dev)}</nav>
+    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(page("/assistance/"), M.assistance)}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
   <div class="wrap foot-base"><span>${M.marque}</span><a href="${page("/confidentialite/")}">${M.confidentialite}</a><a href="#top">${M.hautDePage}</a></div>
+  <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js">${ico("i-chat")}<span>${M.uneQuestion}</span></a>
 </footer>`;
 }
 
