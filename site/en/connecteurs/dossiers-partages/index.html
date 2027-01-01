@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=797e8efe">
+<link rel="stylesheet" href="/style.css?v=fa037f1e">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
 <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -31,6 +31,7 @@
 <!-- Pictogrammes (trait 1,6, grille 24) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="i-aide" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4.1a2.5 2.5 0 0 1-2-2.4z"/><path d="M8 8.3h8"/><path class="or" d="M8 12h5"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 4l8 5.5zM6.5 9.5v8M10.2 9.5v8M13.8 9.5v8M17.5 9.5v8M5 17.5h14M4 20.5h16"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5h16V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M3 4.5h18v4H3zM9.5 12.5h5"/></symbol>
@@ -41,12 +42,14 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5c3.5 4.2 6 7.2 6 10.3a6 6 0 0 1-12 0c0-3.1 2.5-6.1 6-10.3z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.4 2.7"/></symbol>
     <symbol id="i-ecole" viewBox="0 0 24 24"><path d="M2.5 9.2 12 4.5l9.5 4.7L12 13.9z"/><path d="M6.3 11.3v4.9c0 1.6 2.6 3 5.7 3s5.7-1.4 5.7-3v-4.9M21.5 9.2v5.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1"/></symbol>
     <symbol id="i-sante" viewBox="0 0 24 24"><path d="M12 20.2C7.2 17 3.5 13.6 3.5 9.6a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 4-3.7 7.4-8.5 10.6z"/><path d="M6.8 12.2h2.7l1.5-2.6 2.2 5 1.4-2.4h2.6"/></symbol>
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6.5a3 3 0 0 0 5 0zM19 7l-2.5 6.5a3 3 0 0 0 5 0z"/></symbol>
     <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   </defs>
 </svg>
 <header class="nav" id="nav">
@@ -57,7 +60,7 @@
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-metiers">Your profession<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <a href="/en/#offres">Pricing</a>
       <a href="/en/securite/">Security</a>
-      <a href="/en/#faq">Questions</a>
+      <a href="/en/assistance/">Support</a>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="nav-cta">
@@ -184,7 +187,7 @@
     <div class="mm-slot"></div>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Product<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
-    <a href="/en/#offres">Pricing</a><a href="/en/installer/">Download</a><a href="/en/securite/">Security</a><a href="/en/#faq">Questions</a>
+    <a href="/en/#offres">Pricing</a><a href="/en/installer/">Download</a><a href="/en/securite/">Security</a><a href="/en/assistance/">Support</a>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Developers<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a class="btn btn-ink" href="/en/#essayer" data-demo>Try the online demo</a>
@@ -222,12 +225,14 @@
       <a class="foot-mail" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>
     </div>
     <nav aria-label="Your profession"><h2>Your profession</h2><a href="/en/archivistes/">Archivists</a><a href="/en/administrations/">Town halls and public bodies</a><a href="/en/notaires-avocats/">Notaries and lawyers</a><a href="/en/banques-microfinance/">Banks and microfinance</a><a href="/en/ressources-humaines/">Human resources</a><a href="/en/ecoles-universites/">Schools and universities</a><a href="/en/cliniques-sante/">Clinics and health centres</a><a href="/en/ong-projets/">NGOs and projects</a></nav>
-    <nav aria-label="Product"><h2>Product</h2><a href="/en/#fonctionnement">How it works</a><a href="/en/connecteurs/">Connectors</a><a href="/en/securite/">Security</a><a href="/en/developpeurs/">Developers</a></nav>
-    <nav aria-label="Get started"><h2>Get started</h2><a href="/en/#essai">Try without signing up</a><a href="/en/#votre">Try with your document</a><a href="/en/#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="/en/#offres">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
+    <nav aria-label="Product"><h2>Product</h2><a href="/en/#fonctionnement">How it works</a><a href="/en/connecteurs/">Connectors</a><a href="/en/securite/">Security</a><a href="/en/#faq">Common questions</a><a href="/en/developpeurs/">Developers</a></nav>
+    <nav aria-label="Get started"><h2>Get started</h2><a href="/en/#essai">Try without signing up</a><a href="/en/#votre">Try with your document</a><a href="/en/#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="/en/assistance/">Support</a><a href="/en/#offres">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
   </div>
   <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.</span><a href="/en/confidentialite/">Privacy</a><a href="#top">Back to top</a></div>
+  <a class="aide-btn" id="aide" href="/en/assistance/" data-idees="Which services does it connect to?|Is it compatible with M-Files?|Will it change or delete my files?" data-style="/assistant.css?v=81e174dc" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=4984250b" data-fiches="/questions-en.js?v=cf795133" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=aed8bc79"><svg class="i" aria-hidden="true"><use href="#i-aide"/></svg><span>Any question?</span></a>
 </footer>
 <script src="/menu.js?v=74badf10" defer></script>
 <script src="/pages.js?v=7f61718e" defer></script>
+<script src="/assistant.js?v=17c6ec89" defer></script>
 </body>
 </html>

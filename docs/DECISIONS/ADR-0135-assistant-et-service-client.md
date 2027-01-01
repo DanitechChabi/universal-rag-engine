@@ -10,6 +10,9 @@ Le porteur du projet l'a demandé ainsi : « Met un assistant ia, pour des quest
 trouve satisfaction même avec l'ia. S'il veut réellement parler à un vrai agent ragoria il sera répondu sous 24h », puis « Met en
 place un excellent service après vente ».
 
+Il a ensuite demandé un chat « professionnel tout en étant original », qui « doit déjà s'afficher quand on vient sur le site », et
+rappelé que Ragoria « n'est pas un logiciel archivistique uniquement ».
+
 Jusqu'ici, le site répondait à 53 questions toutes prêtes et donnait une adresse électronique. Un message envoyé à cette adresse
 n'avait ni numéro, ni délai, ni suite visible.
 
@@ -31,6 +34,20 @@ n'avait ni numéro, ni délai, ni suite visible.
    notification arrive à chaque demande, et un rappel quand la limite approche.
 7. **Le service est mesuré, non déclaré** : délai médian, part de réponses à temps, part de clients satisfaits.
 
+## La forme du chat
+
+- **Le chat est Ragoria lui-même.** La réponse ouvre la vraie page du site dans la conversation, à la bonne partie, avec ce qui précède
+  et ce qui suit, et la phrase se surligne. Le passage est lu dans la page publiée au moment de répondre : aucun texte n'est recopié
+  ailleurs, et un essai ouvre ainsi les 106 réponses toutes prêtes. Sur ordinateur, « Voir sur cette page » montre la phrase à côté.
+- **Visible à l'arrivée.** Une carte salue, propose quelques questions et laisse écrire. Elle se montre une fois par visite, sans prendre
+  le clavier, et se range dès qu'on fait défiler, qu'on touche la page ou qu'on atteint au clavier ce qu'elle cache. Elle couvre moins
+  d'un tiers d'un écran de téléphone. Elle ne se montre ni pendant un achat, ni sur un écran trop bas, ni devant une demande qu'on suit.
+- **Deux côtés, toujours visibles.** « Poser une question » et « Écrire à l'équipe ». Personne n'est obligé de passer par l'IA.
+- **Chaque métier trouve ses questions** : elles sont écrites avec les réponses toutes prêtes et posées dans chaque page.
+- **Écrire à l'équipe** annonce l'heure limite réelle, demande ce qui aide à répondre selon le sujet, puis donne un numéro, un lien et un
+  suivi dans la même fenêtre. Quand l'équipe a répondu, le bouton le dit sur chaque page.
+- **Le signe** est celui de la marque : le R et son point, qui respire. Aucun décor de métier, aucun son, aucun faux « en ligne ».
+
 ## Sécurité et vie privée
 
 - Le site n'a aucune clé. Vercel signe l'identité de sa fonction ; la passerelle n'accepte que le projet du site, dans l'équipe
@@ -49,6 +66,11 @@ n'avait ni numéro, ni délai, ni suite visible.
 - **Envoyer les réponses par courriel depuis nos serveurs** : il faudrait un domaine et un service d'envoi. L'équipe répond depuis sa
   messagerie ; le lien de suivi montre la même réponse.
 - **Un compte client** : un mot de passe de plus, pour poser une question.
+
+- **Un décor d'archives** (un guichet, une sonnette, un tampon) : proposé, refusé par le porteur. Ragoria sert aussi des avocats, des
+  banques, des cliniques, des écoles et des ONG.
+- **Une fenêtre qui s'ouvre en grand à l'arrivée** : elle cacherait la page qu'on est venu lire, et les moteurs de recherche la pénalisent
+  sur téléphone.
 
 ## Conséquences
 

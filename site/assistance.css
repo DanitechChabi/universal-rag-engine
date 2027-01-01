@@ -1,0 +1,23 @@
+/* © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE. */
+/* La page Assistance et le suivi d'une demande (ADR-0135). */
+.sv-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; } .sv-btns .btn .i { width: 20px; height: 20px; }
+html:not(.js) .sv-btns { display: none; }
+.sv-groupes { columns: 2; column-gap: 56px; }
+.sv-groupe { break-inside: avoid; margin-bottom: 44px; scroll-margin-top: calc(var(--nav-h) + 20px); }
+.sv-groupe h3 { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; font-size: 20px; } .sv-groupe h3 .i { width: 25px; height: 25px; color: var(--gold-deep); }
+.sv-groupe .faq summary { padding: 16px 2px; font-size: 16.5px; } .sv-groupe .faq details p { padding: 0 30px 18px 2px; }
+.sv-groupe ol { list-style: none; counter-reset: pas; padding: 2px 24px 18px 2px; } .sv-groupe ol li { position: relative; counter-increment: pas; padding: 0 0 10px 34px; font-size: 15.5px; line-height: 1.62; color: var(--text-2); } .sv-groupe ol li::before { content: counter(pas); position: absolute; left: 0; top: 1px; width: 23px; height: 23px; border: 1.5px solid var(--gold-deep); border-radius: 50%; font-size: 12.5px; font-weight: 700; line-height: 20px; text-align: center; color: var(--amber); }
+.sv-groupe p b, .sv-groupe li b { color: var(--text); font-weight: 620; }
+.sv-encore { margin-top: 13px; font-size: 15px; color: var(--muted); }
+html:not(.js) .sv-encore { display: none; }
+.sv-etapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; } .sv-etapes .scene { width: 150px; margin-left: 0; } .sv-etapes h3 { font-size: 19px; } .sv-etapes p { margin-top: 7px; color: var(--text-2); }
+#suivi { scroll-margin-top: var(--nav-h); }
+.su { max-width: 760px; } .su-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; } .su-tete b { font-size: 19px; letter-spacing: -.01em; } .su-tete span { color: var(--text-2); }
+.su-pas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0 24px; } .su-pas li { padding-top: 10px; border-top: 3px solid var(--border-strong); font-size: 14.5px; color: var(--muted); } .su-pas li.fait { border-color: var(--gold-deep); color: var(--text); font-weight: 600; }
+.su-dit { margin-bottom: 12px; padding: 13px 17px; border: 1px solid var(--border); border-radius: 16px 16px 16px 5px; background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; } .su-dit small { display: block; margin-bottom: 4px; font-size: 13.5px; color: var(--muted); } .su-dit.nous { margin-left: 32px; border-color: var(--gold); border-radius: 16px 16px 5px 16px; }
+.su form { margin-top: 20px; } .su label { display: block; margin-bottom: 6px; font-weight: 600; } .su textarea { display: block; width: 100%; min-height: 96px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; } .su-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.su-avis { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--teinte-bord); border-radius: 16px; background: var(--surface); } .su-avis p { font-weight: 600; } .su-erreur { margin-top: 10px; color: var(--danger); font-weight: 600; }
+.su-effacer { margin-top: 18px; padding: 8px 0; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; } .su-effacer:hover { color: var(--danger); }
+.su-liste { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; } .su-liste button { min-height: 40px; padding: 7px 15px; border: 1px solid var(--border-strong); border-radius: 99px; background: var(--surface); font-size: 14.5px; } .su-liste [aria-current] { border-color: var(--text); font-weight: 600; }
+@media (max-width: 900px) { .sv-groupes { columns: 1; } .sv-groupe { margin-bottom: 38px; } .sv-etapes { grid-template-columns: 1fr; gap: 26px; } .sv-etapes li { display: grid; grid-template-columns: 104px 1fr; column-gap: 18px; align-content: center; } .sv-etapes .scene { grid-row: 1 / 3; width: 104px; margin: 0; align-self: center; } .sv-etapes h3 { align-self: end; } }
+@media (max-width: 560px) { .sv-btns .btn { width: 100%; } .su-dit.nous { margin-left: 14px; } }

@@ -131,6 +131,35 @@ def main() -> int:
         time.sleep(3)
         if not safari.execute_script(ENCRE, ".vo-papier i"):
             defauts.append("la vraie page du PDF n'est pas dessinée, ou sa phrase n'est pas surlignée")
+        # L'assistant : sa carte à l'arrivée, qui se range dès qu'on lit ; une question et la phrase de la page ; l'équipe.
+        safari.get(plein + "/assistance/")
+        safari.execute_script("sessionStorage.clear()")
+        safari.refresh()
+        time.sleep(3)
+        if not safari.execute_script(
+            "const r = document.querySelector('.as.bref[open]')?.getBoundingClientRect();"
+            "return !!r && r.height > 150 && r.height < innerHeight * .55 && r.bottom <= innerHeight"
+        ):
+            defauts.append("la carte de l'assistant ne se montre pas à l'arrivée")
+        safari.execute_script("scrollTo({top: 500, behavior: 'instant'})")
+        time.sleep(1)
+        if safari.execute_script("return !!document.querySelector('.as[open]')"):
+            defauts.append("la carte de l'assistant reste devant la page qu'on lit")
+        safari.find_element(By.ID, "aide").click()
+        time.sleep(1)
+        safari.find_element(By.CSS_SELECTOR, ".as-idees button:nth-child(2)").click()
+        time.sleep(3)
+        if not safari.execute_script(
+            "const m = document.querySelector('.as[open] .as-page mark'), b = document.querySelector('.as-px b');"
+            "return !!m && m.textContent.length > 8 && !!b"
+        ):
+            defauts.append("l'assistant n'ouvre pas la page qui prouve sa réponse")
+        safari.find_element(By.ID, "as-o1").click()
+        time.sleep(0.5)
+        if not safari.execute_script(
+            "const b = document.querySelector('.as-form .btn'); return !!b && b.getBoundingClientRect().height > 40"
+        ):
+            defauts.append("l'assistant n'ouvre pas le formulaire pour écrire à l'équipe")
         print(f"{len(pages)} pages vues à 3 largeurs dans WebKit {safari.capabilities.get('browserVersion')}")
     finally:
         safari.quit()

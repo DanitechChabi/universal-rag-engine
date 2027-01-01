@@ -418,6 +418,8 @@
   // Une seule fois, quand la carte arrive à l'écran : la première question se pose toute seule, pour montrer le geste.
   function montrerUneFois() {
     if (touche || calme || posee) return;
+    // La carte de l'assistant est devant : l'essai se montre quand elle s'est rangée (assistant.js).
+    if (document.documentElement.classList.contains("as-carte")) { document.addEventListener("ragoria:libre", function () { plusTard(montrerUneFois, 400); }, { once: true }); return; }
     var champ = $("#es-q"), q = fait.q, i = 0, moi = jeton;
     champ.value = "";
     (function lettre() {

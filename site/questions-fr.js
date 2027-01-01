@@ -5,6 +5,25 @@ window.RAGORIA_QUESTIONS = {
   langue: "fr",
   // Sujets dont le site ne parle pas : mieux vaut le dire que répondre à côté.
   absents: "annuler annulation resilier resiliation rembourser remboursement remise reduction rabais promotion traduire traduction president meteo emploi recrutez stage",
+  // Ce que l'assistant propose selon la page ouverte ; à défaut, les questions de l'accueil. Écrit dans chaque page par
+  // tools/site/pages.mjs : chaque métier trouve d'abord ce qui le préoccupe.
+  idees: {
+    "/": ["Ragoria, c’est quoi ?", "Combien ça coûte ?", "Mes documents sortent-ils de chez moi ?", "Comment installer Ragoria ?"],
+    "/installer/": ["Windows dit qu’il a protégé mon ordinateur, que faire ?", "Quel ordinateur faut-il ?", "Ça marche sur téléphone ?", "Comment désinstaller Ragoria ?"],
+    "/acheter/": ["Comment payer ?", "Combien ça coûte ?", "Peut-on essayer gratuitement ?"],
+    "/securite/": ["Mes documents sortent-ils de chez moi ?", "Un collègue peut-il voir mes documents ?", "L’IA peut-elle tourner chez nous ?"],
+    "/confidentialite/": ["Mes documents sortent-ils de chez moi ?", "Que faites-vous de mes données personnelles ?", "Comment supprimer mes informations ?"],
+    "/connecteurs/": ["Avec quels services se branche-t-il ?", "Est-ce compatible avec M-Files ?", "Va-t-il modifier ou supprimer mes fichiers ?"],
+    "/archivistes/": ["Remplace-t-il notre GED, M-Files par exemple ?", "Et si mes documents sont en papier ?", "Invente-t-il des réponses ?", "Combien ça coûte ?"],
+    "/administrations/": ["Et si mes documents sont en papier ?", "Peut-on l’installer pour toute une équipe ?", "Un collègue peut-il voir mes documents ?", "Combien ça coûte ?"],
+    "/notaires-avocats/": ["Mes documents sortent-ils de chez moi ?", "Invente-t-il des réponses ?", "Peut-il comparer deux documents ?", "Combien ça coûte ?"],
+    "/banques-microfinance/": ["Mes documents sortent-ils de chez moi ?", "Garde-t-il une trace des questions ?", "Peut-on l’installer pour toute une équipe ?", "Combien ça coûte ?"],
+    "/ressources-humaines/": ["Un collègue peut-il voir mes documents ?", "Mes documents sortent-ils de chez moi ?", "Et si mes documents sont en papier ?", "Combien ça coûte ?"],
+    "/ecoles-universites/": ["Et si mes documents sont en papier ?", "Est-ce difficile à utiliser ?", "Combien ça coûte ?", "Ça marche sans Internet ?"],
+    "/cliniques-sante/": ["Mes documents sortent-ils de chez moi ?", "Ça marche sans Internet ?", "Un collègue peut-il voir mes documents ?", "Combien ça coûte ?"],
+    "/ong-projets/": ["Peut-il résumer ou rédiger ?", "Ça marche sans Internet ?", "Avec quels services se branche-t-il ?", "Combien ça coûte ?"],
+    "/developpeurs/": ["L’IA peut-elle tourner chez nous ?", "Quels fichiers lit-il ?", "Avec quels services se branche-t-il ?"],
+  },
   fiches: [
     { q: "Ragoria, c’est quoi ?", k: "quoi definition principe but utilite sert servir fonctionne fonctionner fonctionnement marche expliquer presentation concept intelligence artificielle pourquoi",
       r: "Un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse.", s: ["/", "Questions fréquentes", "C’est un logiciel qui lit vos documents et répond à vos questions en montrant la page où se trouve la réponse."] },

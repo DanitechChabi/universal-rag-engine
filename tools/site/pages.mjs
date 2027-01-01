@@ -9,9 +9,11 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { archivistes } from "./archivistes.mjs";
+import { assistance } from "./assistance.mjs";
 import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied, votre } from "./gabarit.mjs";
 import { installer } from "./installer.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
+import { desFiches, ecrireSavoir, passages } from "./savoir.mjs";
 import { securite } from "./securite.mjs";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "../../site");
@@ -41,14 +43,23 @@ function version(fichier) {
   return empreintes.get(fichier);
 }
 function versions(html, page) {
-  return html.replace(/((?:href|src|data-script|data-pdf|data-ouvrier)=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
+  return html.replace(/((?:href|src|data-(?:script|pdf|ouvrier|style|essai|moteur|fiches|suivi|suivi-style))=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
     const f = chemin.startsWith("/") ? chemin.slice(1) : posix.join(posix.dirname(page), chemin);
     return existsSync(join(SITE, f)) ? `${a}${chemin}?v=${version(f)}${b}` : tout;
   });
 }
 
 /** Pictogrammes posés par les scripts de l'essai, en plus de ceux écrits dans la page. */
-const DE_L_ESSAI = ["essai.js", "votre.js"].flatMap((f) => [...lire(f).matchAll(/"(i-[a-z]+)"/g)].map((m) => m[1]));
+const poses = (...fichiers) => fichiers.flatMap((f) => [...lire(f).matchAll(/"(i-[a-z]+)"/g)].map((m) => m[1]));
+const DE_L_ESSAI = poses("essai.js", "votre.js"), DE_L_ASSISTANT = poses("assistant.js");
+
+/** Ce que l'assistant propose sur chaque page : écrit avec les réponses toutes prêtes, et chaque question a la sienne. */
+const IDEES = Object.fromEntries(["fr", "en"].map((l) => {
+  const window = {};
+  vm.runInNewContext(lire(`questions-${l}.js`), { window });
+  return [l, window.RAGORIA_QUESTIONS.idees];
+}));
+const idees = (langue, chemin) => IDEES[langue][Object.keys(IDEES[langue]).find((k) => k !== "/" && chemin.startsWith(k)) || "/"];
 
 /** Une page de site/ (« en/connecteurs/index.html ») avec ses parties communes à jour. */
 export function harmoniser(html, page) {
@@ -58,13 +69,14 @@ export function harmoniser(html, page) {
   const autre = existe(jumelle) ? `/${jumelle.replace(/index\.html$/, "")}` : langue === "fr" ? "/en/" : "/";
   let h = html
     .replace(/<header class="nav"[\s\S]*?<\/header>/, () => entete({ langue, chemin, autre }))
-    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin }));
+    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin, idees: idees(langue, chemin) }));
   if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
+  if (!/src="\/assistant\.js/.test(h)) h = h.replace("</body>", '<script src="/assistant.js" defer></script>\n</body>');
   if (chemin !== "/") h = h.replace(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/, () => formulaire(langue));
   h = h.replace(/<!-- votre -->[\s\S]*?<!-- \/votre -->/, () => `<!-- votre -->${votre(langue)}<!-- /votre -->`);
   h = essai(h, langue).replace(/<!-- avis -->[\s\S]*?<!-- \/avis -->/, () => `<!-- avis -->${avis(langue)}<!-- /avis -->`);
   const sansDefs = h.replace(/<symbol\b[\s\S]*?<\/symbol>/g, "");
-  const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]);
+  const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]).concat(DE_L_ASSISTANT);
   h = h.replace(/<!-- Pictogrammes[^>]*-->(?:\s*<svg width="0" height="0"[\s\S]*?<\/defs>\s*<\/svg>)?/, () => pictogrammes(h.includes('id="essai"') ? ids.concat(DE_L_ESSAI) : ids));
   h = h.replace(/https:\/\/ragoria\.vercel\.app\/media\/(?:og|apercu\/[a-z-]+)\.jpg(?:\?v=\w+)?/g, () => `${ADRESSE}${apercu(chemin.replace(/\//g, "") || "accueil", langue)}`);
   h = donnees(questions(h, langue), langue);
@@ -126,6 +138,7 @@ for (const langue of ["fr", "en"]) {
   const ajouter = (nom, c) => FABRIQUEES.set(`${racine}${nom}/index.html`, () => pageEntiere({ langue, chemin: `/${nom}/`, apercu: apercu(nom, langue), ...c }));
   ajouter("archivistes", archivistes(langue));
   ajouter("securite", securite(langue));
+  ajouter("assistance", assistance(langue));
   ajouter("installer", installer(langue, versionsEnLigne(langue)));
   for (const nom of Object.keys(PAGES_METIER)) {
     const { titre, description } = PAGES_METIER[nom][langue];
@@ -174,6 +187,9 @@ ${publiques.map((p) => {
   }).join("\n")}
 </urlset>
 `);
+  // Ce que l'assistant du site peut citer : les pages elles-mêmes, jamais un texte écrit à part (ADR-0135).
+  const savoir = (l) => [...desFiches(lire(`questions-${l}.js`)), ...PAGES.filter((p) => p !== "404.html" && p.startsWith("en/") === (l === "en")).flatMap((p) => passages(sorties.get(p), `/${p.replace(/index\.html$/, "")}`))];
+  sorties.set("api/_savoir.js", ecrireSavoir({ fr: savoir("fr"), en: savoir("en") }));
   sorties.set("vercel.json", politique(lire("vercel.json"), [...sorties.values()]));
   sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);
   return sorties;

@@ -4,6 +4,24 @@ window.RAGORIA_QUESTIONS = {
   langue: "en",
   // Topics this site does not cover: better to say so than to answer beside the point.
   absents: "cancel cancellation refund refunds discount discounts coupon president weather job jobs hiring internship",
+  // Ce que l'assistant propose selon la page ouverte ; à défaut, les questions de l'accueil.
+  idees: {
+    "/": ["What is Ragoria?", "How much does it cost?", "Do my documents leave my premises?", "How do I install Ragoria?"],
+    "/installer/": ["Windows says it protected my PC, what do I do?", "What computer do I need?", "Does it work on a phone?", "How do I uninstall Ragoria?"],
+    "/acheter/": ["How do I pay?", "How much does it cost?", "Can I try it for free?"],
+    "/securite/": ["Do my documents leave my premises?", "Can a colleague see my documents?", "Can the AI run on our premises?"],
+    "/confidentialite/": ["Do my documents leave my premises?", "What do you do with my personal data?", "How do I delete my information?"],
+    "/connecteurs/": ["Which services does it connect to?", "Is it compatible with M-Files?", "Will it change or delete my files?"],
+    "/archivistes/": ["Does it replace our document management system, such as M-Files?", "What if my documents are on paper?", "Does it make up answers?", "How much does it cost?"],
+    "/administrations/": ["What if my documents are on paper?", "Can it be installed for a whole team?", "Can a colleague see my documents?", "How much does it cost?"],
+    "/notaires-avocats/": ["Do my documents leave my premises?", "Does it make up answers?", "Can it compare two documents?", "How much does it cost?"],
+    "/banques-microfinance/": ["Do my documents leave my premises?", "Does it keep a record of questions?", "Can it be installed for a whole team?", "How much does it cost?"],
+    "/ressources-humaines/": ["Can a colleague see my documents?", "Do my documents leave my premises?", "What if my documents are on paper?", "How much does it cost?"],
+    "/ecoles-universites/": ["What if my documents are on paper?", "Is it hard to use?", "How much does it cost?", "Does it work without the internet?"],
+    "/cliniques-sante/": ["Do my documents leave my premises?", "Does it work without the internet?", "Can a colleague see my documents?", "How much does it cost?"],
+    "/ong-projets/": ["Can it summarise or write?", "Does it work without the internet?", "Which services does it connect to?", "How much does it cost?"],
+    "/developpeurs/": ["Can the AI run on our premises?", "Which files can it read?", "Which services does it connect to?"],
+  },
   fiches: [
     { q: "What is Ragoria?", k: "what definition purpose explain overview concept works working work artificial intelligence why",
       r: "Software that reads your documents and answers your questions by showing the page where the answer is.", s: ["/en/", "Frequent questions", "It is software that reads your documents and answers your questions by showing the page where the answer is."] },

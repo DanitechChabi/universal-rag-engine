@@ -1,6 +1,6 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Le site répond aux questions qu'on se pose sur lui (ADR-0128) : la réponse, puis la phrase du site qui le dit, ouverte et
-   surlignée. Tout se passe dans la page ; une question ne part que si la personne choisit de l'envoyer. */
+   surlignée. Tout se passe dans la page ; sans réponse, l'assistant prend la suite (ADR-0135). */
 (function (global) {
   "use strict";
   var O = global.RagoriaEssai.outils;
@@ -55,10 +55,10 @@
 
   var form = document.querySelector(".fq"), rep = document.querySelector(".fq-rep");
   if (!form || !rep) return;
-  var EN = document.documentElement.lang === "en", champ = form.querySelector("input"), arrivee = Date.now(), chargement = null;
+  var EN = document.documentElement.lang === "en", champ = form.querySelector("input"), chargement = null;
   var T = EN
-    ? { ici: "It is written here", aussi: "See also", vide: "This site does not answer that question yet.", invite: "Send it to us as it is, or write to us to get a reply.", envoyer: "Send this question", ecrire: "Write to the team", note: "Sent without your name or address.", merci: "Thank you. We have your question.", panne: "It could not be sent. You can write to read.archicorp@gmail.com.", objet: "A question about Ragoria", bonjour: "Hello. What would you like to know about Ragoria?" }
-    : { ici: "C’est écrit ici", aussi: "Voir aussi", vide: "Ce site ne répond pas encore à cette question.", invite: "Envoyez-la telle quelle, ou écrivez-nous pour recevoir une réponse.", envoyer: "Envoyer cette question", ecrire: "Écrire à l’équipe", note: "Envoyée sans votre nom ni votre adresse.", merci: "Merci. Nous avons votre question.", panne: "L’envoi n’a pas marché. Vous pouvez écrire à read.archicorp@gmail.com.", objet: "Une question sur Ragoria", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?" };
+    ? { ici: "It is written here", aussi: "See also", vide: "There is no ready answer to that question.", invite: "The assistant can look through the whole site. The team can answer you too, within 24 hours.", assistant: "Ask the assistant", personne: "Write to the team", aide: "/en/assistance/", panne: "The answers could not be loaded. Check your connection, then try again.", bonjour: "Hello. What would you like to know about Ragoria?" }
+    : { ici: "C’est écrit ici", aussi: "Voir aussi", vide: "Cette question n’a pas de réponse toute prête.", invite: "L’assistant peut chercher dans tout le site. L’équipe peut aussi vous répondre, sous 24 heures.", assistant: "Demander à l’assistant", personne: "Écrire à l’équipe", aide: "/assistance/", panne: "Les réponses ne se sont pas chargées. Vérifiez votre connexion, puis réessayez.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?" };
 
   // Les réponses ne se chargent que si quelqu'un s'approche du champ.
   function charger() {
@@ -77,8 +77,7 @@
     rep.hidden = false;
     form.classList.add("fq-pose"); // la réponse vient juste sous le champ
     if (!trouves.length) {
-      rep.innerHTML = '<p class="fq-r">' + T.vide + "</p><p>" + T.invite + '</p><div class="fq-btns"><button type="button" class="btn btn-ink" data-envoi>' + T.envoyer + '</button><a class="btn btn-line" href="mailto:read.archicorp@gmail.com?subject=' + encodeURIComponent(T.objet) + "&amp;body=" + encodeURIComponent(question) + '">' + T.ecrire + "</a></div><small>" + T.note + "</small>";
-      rep.setAttribute("data-question", question);
+      rep.innerHTML = '<p class="fq-r">' + T.vide + "</p><p>" + T.invite + '</p><div class="fq-btns"><a class="btn btn-ink" href="' + T.aide + '" data-assistant data-question="' + O.txt(question) + '">' + T.assistant + '</a><a class="btn btn-line" href="' + T.aide + '" data-assistant="personne">' + T.personne + "</a></div>";
       return;
     }
     var f = trouves[0].f, autres = trouves.slice(1, 3).filter(function (x) { return x.note > trouves[0].note * 0.45; });
@@ -111,14 +110,8 @@
   });
   form.addEventListener("click", function (e) { var b = e.target.closest("[data-q]"); if (b) demander(b.getAttribute("data-q")); });
   rep.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-q]"), envoi = e.target.closest("[data-envoi]"), lien = e.target.closest(".fq-page");
+    var b = e.target.closest("[data-q]"), lien = e.target.closest(".fq-page");
     if (b) demander(b.getAttribute("data-q"));
-    if (envoi) {
-      envoi.disabled = true;
-      fetch("/api/avis", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ page: EN ? "/en/" : "/", clair: false, depuis_ms: Date.now() - arrivee, texte: "Question : " + rep.getAttribute("data-question") }) })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); rep.innerHTML = '<p class="fq-r">' + T.merci + "</p>"; })
-        .catch(function () { rep.innerHTML = "<p>" + T.panne + "</p>"; });
-    }
     if (lien && lien.pathname === location.pathname) { // la phrase est sur cette page : on la montre ici
       var phrase = lien.querySelector("mark").textContent.replace(/\s+/g, " "), cible = null;
       Array.prototype.forEach.call(document.querySelectorAll("main p, main li, main small, main summary, main span, main td, main b, main div.offre-prix"), function (el) {
