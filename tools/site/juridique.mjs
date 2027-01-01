@@ -1,7 +1,7 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Les textes légaux du site (ADR-0137) : chaque article a sa phrase simple et son texte complet, côte à côte. Lire la colonne
 // de gauche suffit à comprendre ; le texte de droite engage. Les données de l'éditeur viennent de site/api/_editeur.js.
-import { EDITEUR } from "../../site/api/_editeur.js";
+import { EDITEUR, VERSION_VENTE } from "../../site/api/_editeur.js";
 import { ico } from "./gabarit.mjs";
 import { EN } from "./juridique-en.mjs";
 import { FR } from "./juridique-fr.mjs";
@@ -82,4 +82,12 @@ ${PAGES_JURIDIQUES.filter((n) => n !== nom).map((n) => `    <li><a href="${b}/${
 </div></section>`,
   };
 }
-export const nomsJuridiques = (langue) => TEXTES[langue].commun.noms;
+
+/** Les conditions de vente en texte simple : l'exemplaire gardé avec chaque commande, à son adresse pour dix ans. */
+export function texteVente() {
+  const p = FR["conditions-vente"], nu = (t) => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
+  const poser = (t) => nu(t.replace(/\{(\w+)\}/g, (_, cle) => (cle === "calcul" ? calcul("fr").replace(/^[\s\S]*<figcaption>/, "") : EDITEUR[cle])));
+  const e = EDITEUR, l = [`CONDITIONS DE VENTE DES LICENCES RAGORIA`, `Version du ${VERSION_VENTE}. ${e.nom}, entreprise individuelle de ${e.exploitant}, RCCM ${e.rccm}, IFU ${e.ifu}, ${e.courriel}.`, p.lead];
+  p.articles.forEach((a, i) => l.push(`${i + 1}. ${a.t.toUpperCase()}\n${a.c}`, ...a.x.map(poser), ...(a.l || []).map((x) => `  - ${poser(x)}`), ...(a.o || []).map((x, k) => `  ${k + 1}) ${poser(x)}`), ...(a.f || []).map(poser)));
+  return `${l.join("\n\n")}\n`;
+}

@@ -8,11 +8,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { VERSION_VENTE } from "../../site/api/_editeur.js";
 import { archivistes } from "./archivistes.mjs";
 import { assistance } from "./assistance.mjs";
 import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied, votre } from "./gabarit.mjs";
 import { installer } from "./installer.mjs";
-import { PAGES_JURIDIQUES, juridique } from "./juridique.mjs";
+import { PAGES_JURIDIQUES, juridique, texteVente } from "./juridique.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { desFiches, ecrireSavoir, passages } from "./savoir.mjs";
 import { securite } from "./securite.mjs";
@@ -184,6 +185,13 @@ ${publiques.map((p) => {
   // Ce que l'assistant du site peut citer : les pages elles-mêmes, jamais un texte écrit à part (ADR-0135).
   const savoir = (l) => [...desFiches(lire(`questions-${l}.js`)), ...PAGES.filter((p) => p !== "404.html" && p.startsWith("en/") === (l === "en")).flatMap((p) => passages(sorties.get(p), `/${p.replace(/index\.html$/, "")}`))];
   sorties.set("api/_savoir.js", ecrireSavoir({ fr: savoir("fr"), en: savoir("en") }));
+  // Chaque commande garde la version des conditions qu'elle a acceptée, et l'empreinte de son texte (ADR-0137).
+  const vente = texteVente();
+  sorties.set(`textes/conditions-vente-${VERSION_VENTE}.txt`, vente);
+  sorties.set("api/_conditions.js", `// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
+// Écrit par tools/site/pages.mjs : la version des conditions de vente en vigueur, et l'empreinte SHA-256 de son texte.
+export const CONDITIONS = ${JSON.stringify({ version: VERSION_VENTE, texte: `/textes/conditions-vente-${VERSION_VENTE}.txt`, empreinte: createHash("sha256").update(vente).digest("hex") })};
+`);
   sorties.set("vercel.json", politique(lire("vercel.json"), [...sorties.values()]));
   sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);
   return sorties;

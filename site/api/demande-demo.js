@@ -11,7 +11,7 @@
 import { ajouter, ecrire, lire } from "./_rangement.js";
 import { adresseDemo } from "./demo.js";
 import { cleSite, signer } from "./_cle-site.js";
-import { json, valider } from "./_prospects.js";
+import { finVisiteur, json, valider } from "./_prospects.js";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // sans 0/O, 1/l/I
 const PREFIXE = /^demo-(\d{2})(\d{2})(\d{2})-[a-z0-9]{4}$/;
@@ -198,7 +198,7 @@ async function enAttente(request, valeur, cause) {
     pays_detecte: request.headers.get("x-vercel-ip-country") || "",
     ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
   };
-  const ok = await ecrire(`prospects/${id}`, fiche).then(
+  const ok = await ecrire(`prospects/${id}`, fiche, finVisiteur()).then(
     () => true,
     (e) => (console.error("demande-demo, fiche en attente :", e.message), false),
   );
@@ -303,7 +303,7 @@ export async function POST(request) {
       date,
       pays_detecte: request.headers.get("x-vercel-ip-country") || "",
       ville_detectee: decodeURIComponent(request.headers.get("x-vercel-ip-city") || ""),
-    }),
+    }, finVisiteur()),
   ]);
 
   // Désactivation des comptes expirés, au plus une fois par heure.

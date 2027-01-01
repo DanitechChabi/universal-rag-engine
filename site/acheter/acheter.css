@@ -36,3 +36,16 @@
 .buy-hint { display: block; margin: 6px 2px 0; font-size: 13px; color: var(--muted); }
 .buy-closed p { color: var(--text-2); }
 .buy-closed .btn { margin-top: 20px; }
+/* Accord aux conditions, reçu, lien perdu (ADR-0137) */
+.buy-choix { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; border: 0; min-width: 0; } .buy-choix[hidden] { display: none; }
+.buy-choix legend { margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.buy-choix label { display: flex; align-items: flex-start; gap: 11px; padding: 13px 15px; border: 1px solid var(--border-strong); border-radius: 14px; cursor: pointer; } .buy-choix label:has(input:checked) { border-color: var(--gold-deep); background: var(--teinte); }
+.buy-choix input, .buy-accord input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--text); } .buy-choix b { font-weight: 560; } .buy-choix small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.buy-accord { display: flex; align-items: flex-start; gap: 11px; padding: 6px 2px; cursor: pointer; }
+.buy-done { max-width: none; } .buy-done > :not(.buy-piece) { max-width: 640px; }
+.buy-piece { max-width: 760px; margin-top: 30px; padding: 26px 28px; border: 1px solid var(--border-strong); border-radius: 6px; background: #fff; box-shadow: 0 16px 36px -24px rgb(17 17 24 / .35); font-size: 15px; } .buy-piece h3 { font-size: 20px; } .buy-piece-n { margin: 4px 0 18px; color: var(--muted); }
+.buy-piece-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 34px; } .buy-piece dl { margin: 0; } .buy-piece dl div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 4px 0; } .buy-piece dt { color: var(--muted); } .buy-piece dd { margin: 0; overflow-wrap: anywhere; }
+.buy-piece table { width: 100%; margin: 20px 0 16px; border-collapse: collapse; } .buy-piece th, .buy-piece td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; } .buy-piece thead th { font-size: 13.5px; font-weight: 600; color: var(--muted); } .buy-piece td:last-child, .buy-piece thead th:last-child { padding-right: 0; text-align: right; white-space: nowrap; } .buy-piece tfoot th, .buy-piece tfoot td { border: 0; font-weight: 650; }
+.buy-retrouver { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px 56px; align-items: start; } .buy-retrouver form { display: grid; gap: 14px; } .buy-retrouver .sub { margin-bottom: 0; }
+@media (max-width: 860px) { .buy-retrouver, .buy-piece-2 { grid-template-columns: 1fr; } .buy-piece { padding: 20px 18px; } .buy-piece thead { display: none; } .buy-piece tr { display: grid; } .buy-piece tbody td { border: 0; padding: 3px 0; text-align: left !important; } .buy-piece tfoot tr { grid-template-columns: 1fr auto; border-top: 1px solid var(--border); } }
+@media print { .nav, .foot, .pg-hero, #retrouver, .buy-done > :not(.buy-piece), .fx-defs { display: none !important; } .buy-piece { max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; } .pg-sec { padding: 0; border: 0; } }

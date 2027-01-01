@@ -21,7 +21,7 @@
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=d796f60e">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
-<link rel="stylesheet" href="/acheter/acheter.css?v=de042268">
+<link rel="stylesheet" href="/acheter/acheter.css?v=06e37be1">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
@@ -224,6 +224,15 @@
         <label class="fl"><input name="email" type="email" autocomplete="email" maxlength="200" required placeholder=" "><span>Adresse e-mail (reçu et licence)</span></label>
         <label class="fl"><input name="utilisateurs" type="number" inputmode="numeric" min="1" max="1000" value="1" required placeholder=" "><span>Nombre d’utilisateurs</span></label>
         <fieldset class="buy-durees"><legend>Durée</legend><div class="buy-seg" data-durees></div></fieldset>
+        <fieldset class="buy-choix"><legend>Vous achetez</legend>
+          <label><input type="radio" name="acheteur" value="professionnel" required><span><b>Pour une organisation ou pour mon métier</b></span></label>
+          <label><input type="radio" name="acheteur" value="consommateur"><span><b>Pour moi, à titre personnel</b></span></label>
+        </fieldset>
+        <fieldset class="buy-choix" data-depart hidden><legend>Votre licence commence</legend>
+          <label><input type="radio" name="depart" value="tout_de_suite"><span><b>Dès le paiement</b><small>Vous changez d’avis avant le <span data-limite></span> ? Vous payez seulement les jours écoulés.</small></span></label>
+          <label><input type="radio" name="depart" value="apres_delai"><span><b>Le <span data-apres></span></b><small>Une fois passé le délai pour changer d’avis.</small></span></label>
+        </fieldset>
+        <label class="buy-accord"><input type="checkbox" name="conditions" required><span>J’ai lu les <a class="link" href="/conditions-vente/" target="_blank" rel="noopener">conditions de vente</a> et je les accepte.</span></label>
         <p class="buy-err" role="alert" hidden></p>
       </div>
       <aside class="buy-recu" aria-label="Récapitulatif avant paiement">
@@ -242,9 +251,10 @@
     <div class="buy-done" data-pour="payee">
       <h2>Merci, votre licence est prête</h2>
       <p data-resume></p>
-      <div class="buy-actions"><button class="btn btn-ink" type="button" data-telecharger>Télécharger la licence</button></div>
+      <div class="buy-actions"><button class="btn btn-ink" type="button" data-telecharger>Télécharger la licence</button><button class="btn btn-line" type="button" data-imprimer-recu>Imprimer le reçu</button><button class="btn btn-line" type="button" data-rappel>Me rappeler la fin dans mon agenda</button></div>
       <ol class="buy-steps"><li>Ouvrez Ragoria en administrateur.</li><li>Administration → Licence → « Activer une licence ».</li><li>Choisissez le fichier téléchargé : la signature est vérifiée sur place, sans Internet.</li></ol>
-      <p class="buy-keep">Gardez ce lien pour retrouver votre licence : <a data-lien></a></p>
+      <p class="buy-keep">Gardez ce lien pour retrouver votre licence et votre reçu : <a data-lien></a></p>
+      <div class="buy-piece" data-piece></div>
     </div>
     <div class="buy-closed" data-pour="echec">
       <h2 data-echec-titre>Paiement non abouti</h2>
@@ -252,6 +262,16 @@
       <a class="btn btn-ink" href="/acheter/">Recommencer</a>
     </div>
   </div>
+</div></section>
+<section class="pg-sec tint" id="retrouver"><div class="wrap buy-retrouver">
+  <div><h2>Retrouver une licence ou un reçu</h2><p class="sub">Vous avez perdu le lien reçu à l’achat ? Le numéro de commande et le courriel donné ce jour-là en ouvrent un nouveau.</p></div>
+  <form novalidate>
+    <label class="fl"><input name="commande" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="none" required placeholder=" "><span>Numéro de commande</span></label>
+    <label class="fl"><input name="email" type="email" autocomplete="email" maxlength="200" required placeholder=" "><span>Courriel donné à l’achat</span></label>
+    <p class="buy-err" role="alert" hidden></p>
+    <button class="btn btn-ink">Ouvrir ma commande</button>
+    <p class="buy-note">Plus de numéro non plus ? <a class="link" href="/assistance/" data-assistant="personne" data-sujet="licence">Parlez à une personne</a>.</p>
+  </form>
 </div></section>
 </main>
 <footer class="foot">
@@ -270,7 +290,7 @@
 </footer>
 <script src="/menu.js?v=74badf10" defer></script>
 <script src="/pages.js?v=7f61718e" defer></script>
-<script src="/acheter/acheter.js?v=eeffcc81" defer></script>
+<script src="/acheter/acheter.js?v=e88621e3" defer></script>
 <script src="/assistant.js?v=fae496a6" defer></script>
 </body>
 </html>
