@@ -22,7 +22,7 @@ const MOTS = {
     avec: "Développer avec", api: "API Ragoria", interfaceConnecteurs: "Interface des connecteurs", formats: "Formats pris en charge",
     pourDev: "Pour les développeurs", technologies: "Technologies utilisées", documentation: "Documentation technique", architecture: "Architecture du système", architectureCourt: "Architecture", ensemble: "Vue d’ensemble",
     autreLangue: "English version", signature: "Le logiciel qui répond à partir de vos documents. Édité par Archivexa.", demarrer: "Démarrer",
-    marque: "© 2026-2027 Archivexa. Ragoria est une marque d’Archivexa.", hautDePage: "Haut de page", uneQuestion: "Une question ?", assistance: "Assistance",
+    marque: "© 2026-2027 Archivexa. Ragoria est une marque d’Archivexa.", hautDePage: "Haut de page", uneQuestion: "Une question ?", legal: "Textes légaux", legaux: [["mentions-legales", "Mentions légales"], ["conditions", "Conditions d’utilisation"], ["conditions-vente", "Conditions de vente"], ["confidentialite", "Confidentialité"], ["donnees-organisations", "Données des organisations"]], assistance: "Assistance",
   },
   en: {
     accueil: "Ragoria, home page", haut: "Ragoria, back to top", nav: "Main navigation", ouvrir: "Open menu", aller: "Skip to content",
@@ -40,7 +40,7 @@ const MOTS = {
     avec: "Build with", api: "Ragoria API", interfaceConnecteurs: "Connector interface", formats: "Supported formats",
     pourDev: "For developers", technologies: "Technologies used", documentation: "Technical documentation", architecture: "System architecture", architectureCourt: "Architecture", ensemble: "Overview",
     autreLangue: "Version française", signature: "The software that answers from your documents. Published by Archivexa.", demarrer: "Get started",
-    marque: "© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.", hautDePage: "Back to top", uneQuestion: "Any question?", assistance: "Support",
+    marque: "© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.", hautDePage: "Back to top", uneQuestion: "Any question?", legal: "Legal", legaux: [["mentions-legales", "Legal notice"], ["conditions", "Terms of use"], ["conditions-vente", "Terms of sale"], ["confidentialite", "Privacy"], ["donnees-organisations", "Organisations’ data"]], assistance: "Support",
   },
 };
 
@@ -171,7 +171,7 @@ export function pied({ langue, chemin }) {
     <nav aria-label="${M.produit}"><h2>${M.produit}</h2>${l(ancre("fonctionnement"), M.marche)}${l(page("/connecteurs/"), M.connecteurs)}${l(page("/securite/"), M.securite)}${l(ancre("faq"), M.questionsFrequentes)}${l(page("/developpeurs/"), M.dev)}</nav>
     <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(page("/assistance/"), M.assistance)}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
-  <div class="wrap foot-base"><span>${M.marque}</span><a href="${page("/confidentialite/")}">${M.confidentialite}</a><a href="#top">${M.hautDePage}</a></div>
+  <div class="wrap foot-base"><span>${M.marque}</span><nav class="foot-legal" aria-label="${M.legal}">${M.legaux.map(([p, t]) => l(page(`/${p}/`), t, chemin === `/${p}/` ? ' aria-current="page"' : "")).join("")}</nav><a href="#top">${M.hautDePage}</a></div>
   <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js">${ico("i-chat")}<span>${M.uneQuestion}</span></a>
 </footer>`;
 }

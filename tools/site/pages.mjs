@@ -12,6 +12,7 @@ import { archivistes } from "./archivistes.mjs";
 import { assistance } from "./assistance.mjs";
 import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied, votre } from "./gabarit.mjs";
 import { installer } from "./installer.mjs";
+import { PAGES_JURIDIQUES, juridique } from "./juridique.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { desFiches, ecrireSavoir, passages } from "./savoir.mjs";
 import { securite } from "./securite.mjs";
@@ -131,6 +132,7 @@ for (const langue of ["fr", "en"]) {
   ajouter("archivistes", archivistes(langue));
   ajouter("securite", securite(langue));
   ajouter("assistance", assistance(langue));
+  for (const nom of PAGES_JURIDIQUES) ajouter(nom, juridique(langue, nom));
   ajouter("installer", installer(langue, versionsEnLigne(langue)));
   for (const nom of Object.keys(PAGES_METIER)) {
     const { titre, description } = PAGES_METIER[nom][langue];

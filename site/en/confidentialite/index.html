@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Privacy · Ragoria</title>
-<meta name="description" content="What Ragoria reads, what stays on your computer, what leaves it, and how to have your data deleted.">
+<title>Privacy: what stays with you, and what leaves</title>
+<meta name="description" content="Your documents stay with you. What goes through the online AI, what Archivexa keeps, for how long, who receives it, and your rights.">
 <link rel="canonical" href="https://ragoria.vercel.app/en/confidentialite/">
 <link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/confidentialite/">
 <link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/confidentialite/">
@@ -13,16 +13,19 @@
 <meta name="color-scheme" content="light">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ragoria">
-<meta property="og:locale" content="en_US">
+<meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://ragoria.vercel.app/en/confidentialite/">
-<meta property="og:title" content="Privacy · Ragoria">
-<meta property="og:description" content="What Ragoria reads, what stays on your computer, what leaves it, and how to have your data deleted.">
+<meta property="og:title" content="Privacy: what stays with you, and what leaves">
+<meta property="og:description" content="Your documents stay with you. What goes through the online AI, what Archivexa keeps, for how long, who receives it, and your rights.">
 <meta property="og:image" content="https://ragoria.vercel.app/media/apercu/accueil-en.jpg?v=4656270a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=1471ed9f">
+<link rel="stylesheet" href="/style.css?v=d796f60e">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
+<link rel="stylesheet" href="/juridique.css?v=0a47c133">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
@@ -43,6 +46,7 @@
     <symbol id="i-ecole" viewBox="0 0 24 24"><path d="M2.5 9.2 12 4.5l9.5 4.7L12 13.9z"/><path d="M6.3 11.3v4.9c0 1.6 2.6 3 5.7 3s5.7-1.4 5.7-3v-4.9M21.5 9.2v5.6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
     <symbol id="i-ici" viewBox="0 0 24 24"><path d="M4 5.5c7-1.8 12 1.8 12.4 12"/><path d="m11.8 13.6 4.7 4.2 3.4-5.4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1"/></symbol>
     <symbol id="i-sante" viewBox="0 0 24 24"><path d="M12 20.2C7.2 17 3.5 13.6 3.5 9.6a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 4-3.7 7.4-8.5 10.6z"/><path d="M6.8 12.2h2.7l1.5-2.6 2.2 5 1.4-2.4h2.6"/></symbol>
@@ -193,17 +197,65 @@
 </header>
 <main id="contenu">
 <span id="top"></span>
-<section class="pg-hero"><div class="wrap pg-hero-in"><div class="pg-hero-copy">
-<p class="kicker">Privacy</p>
-<div class="pg-title"><h1>What stays with you, <span class="pg-gold">and what leaves</span></h1></div>
-<p class="lead">This page describes the data used by Ragoria (Windows, Android, server) and by this website. Ragoria is published by Archivexa, in Cotonou, Benin. Last updated: 2 January 2027.</p>
-</div></div></section>
-<section class="pg-sec"><div class="wrap"><h2>What stays on your computer</h2><p class="sub">In the Windows app, your documents, the search index, your questions and your conversations are stored on your computer, in your Windows account. Archivexa has no access to them.</p><p class="sub">Ragoria only reads the folders and services you choose. It does not move or change your files.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>What leaves with the online AI</h2><p class="sub">Archivexa’s online AI is on by default. For each question, Ragoria sends your question and the relevant excerpts to our service, which passes them to an AI provider to write the answer.</p><p class="sub">Before sending, Ragoria replaces the names, addresses, phone numbers, account numbers and ID numbers it recognises with placeholders. This protection does not catch everything.</p><p class="sub">Archivexa keeps neither the question, nor the excerpts, nor the answer. During the free trial, some providers may keep or use requests under their own terms: do not use the online AI with sensitive documents.</p><p class="sub">To keep everything local, install the on-device AI under Administration, Artificial intelligence, and turn the online AI off.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>Other exchanges</h2><p class="sub">A web search, if you use it, sends the search terms to our service, then to a search engine. Dictation sends the recording to be transcribed; Archivexa does not keep it.</p><p class="sub">If you connect Google Drive, SharePoint, OneDrive, Notion or another service, Ragoria talks to it directly to read what you allow. You can remove this access at any time.</p><p class="sub">A page you share by link is encrypted before it is sent. The key stays in the link, so we cannot read the page. It is deleted on its end date.</p><p class="sub">On first launch, Ragoria downloads its analysis models from huggingface.co, which then sees your IP address.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>What Archivexa keeps</h2><p class="sub">To enforce usage limits, our service keeps counters tied to a hash of the installation, licence and IP address, never in clear text. A counter is erased two days later.</p><p class="sub">The document you choose under the trial on this website is read by your browser. It is neither sent nor kept. Close the page and nothing remains.</p><p class="sub">On this website, the download or demo form records your name, email address, organisation, role, country, intended use, estimated city and browser. We use it to follow downloads and contact you. We do not sell this information. We keep it as long as it serves that purpose, or until you ask us to delete it.</p><p class="sub">If you answer “Is this page clear?”, we keep what you wrote and the address of the page for a year. We do not ask for your name. A fingerprint of the connection, erased within two days, prevents bulk submissions.</p><p class="sub">Licence payments are handled by SasPay. Archivexa does not receive your card number.</p><p class="sub">This data is hosted by Vercel and Supabase, outside Benin.</p></div></section>
-<section class="pg-sec" id="assistant"><div class="wrap"><h2>The website assistant and your requests</h2><p class="sub">The assistant first looks for a ready answer on your device: nothing is sent. If it finds none, your question goes through our server, then to an AI provider, along with the passages of this site that may answer it. Any address or number you typed is hidden before it leaves. We keep neither the question nor the answer. The conversation stays in the open tab and disappears with it.</p><p class="sub">When you write to the team, we keep your message, your email or phone number, your name if you give it, and the conversation with the assistant if you attach it. This information is encrypted and only serves to answer you. It is erased one year after the last exchange, or at once if you tap “Delete this request” in your follow-up.</p></div></section>
-<section class="pg-sec" id="droits"><div class="wrap"><h2>Deleting your data</h2><p class="sub">In the Microsoft Store version, uninstalling Ragoria removes its data from the computer. With the classic installer, tick the delete box during uninstall.</p><p class="sub">To see, correct or delete the form information, write to <a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>. You may also contact Benin’s data protection authority (APDP).</p></div></section>
+<section class="pg-hero mt-hero ju-hero">
+  <div class="wrap mt-tete">
+    <p class="kicker">Legal</p>
+    <h1>What stays with you, and what leaves</h1>
+    <p class="lead">This page describes the data used by Ragoria, on a computer, a phone or a server, and by this website.</p>
+    <div class="ju-barre sans-savoir"><div class="ju-vues" role="group" aria-label="Reading mode"><button type="button" data-vue="complet" aria-pressed="true">Full text</button><button type="button" data-vue="essentiel" aria-pressed="false">The essentials</button></div><button type="button" class="ju-imprimer" data-imprimer>Print</button></div>
+    <p class="ju-date">In force since 2 January 2027. This is a translation: the French version prevails.</p>
+  </div>
+</section>
+
+<section class="pg-sec ju"><div class="wrap">
+    <article class="ju-art" id="chez-vous">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">1</span>What stays on your computer</h2><p class="ju-clair">Your documents and conversations never reach us.</p></div>
+      <div class="ju-texte"><p>In the Windows app, your documents, the search index, your questions and your conversations are stored on your computer, in your Windows account. Archivexa has no access to them.</p><p>Ragoria only reads the folders and services you choose. It does not move or change your files.</p></div>
+    </article>
+    <article class="ju-art" id="ia">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">2</span>What leaves with the online AI</h2><p class="ju-clair">Your question and a few excerpts, never a whole file.</p></div>
+      <div class="ju-texte"><p>Archivexa’s online AI is on at the start. For each question, Ragoria sends your question and the relevant excerpts to our service, which passes them to an AI provider to write the answer.</p><p>Before sending, Ragoria replaces the names, addresses, phone numbers, account numbers and ID numbers it recognises with placeholders. This protection does not catch everything.</p><p>Archivexa keeps neither the question, nor the excerpts, nor the answer. During the free trial, some providers may keep or use requests under their own terms: do not use the online AI with sensitive documents.</p><p>To keep everything local, install the on-device AI under Administration, Artificial intelligence, and turn the online AI off.</p></div>
+    </article>
+    <article class="ju-art" id="echanges">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">3</span>Other exchanges</h2><p class="ju-clair">Only when you use the feature.</p></div>
+      <div class="ju-texte"><p>A web search sends the search terms to our service, then to a search engine. Dictation sends the recording to be transcribed; Archivexa does not keep it.</p><p>If you connect Google Drive, SharePoint, OneDrive, Notion or another service, Ragoria talks to it directly to read what you allow. With one-click connection, your consent passes through this site, which hands it to your Ragoria and keeps none of it. You can remove this access at any time.</p><p>A page you share by link is encrypted before it is sent. The key stays in the link, so we cannot read the page.</p><p>On first launch, Ragoria downloads its analysis models from huggingface.co, which then sees your IP address.</p></div>
+    </article>
+    <article class="ju-art" id="gardees">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">4</span>What Archivexa keeps</h2><p class="ju-clair">What is needed, for a time set in advance.</p></div>
+      <div class="ju-texte"><table class="ju-table"><caption class="sr">What we keep</caption><thead><tr><th scope="col">What</th><th scope="col">What for</th><th scope="col">On what basis</th><th scope="col">Until when</th></tr></thead><tbody><tr><th scope="row">Download or demo form: name, email, organisation, role, country, intended use, estimated city, browser</th><td data-t="What for">To hand over the file or open the demo, and contact you about the trial</td><td data-t="On what basis">Your consent</td><td data-t="Until when">Three years after your last request<i class="ju-duree" style="--d:55%" aria-hidden="true"></i></td></tr><tr><th scope="row">Your choice to receive news</th><td data-t="What for">To write to you when Ragoria changes</td><td data-t="On what basis">Your consent</td><td data-t="Until when">Until you refuse, three years at most<i class="ju-duree" style="--d:55%" aria-hidden="true"></i></td></tr><tr><th scope="row">Demo account: your questions, and the two documents you may upload</th><td data-t="What for">To let you try it</td><td data-t="On what basis">Your request</td><td data-t="Until when">Seven days of access, then erased on request<i class="ju-duree" style="--d:9%" aria-hidden="true"></i></td></tr><tr><th scope="row">Support request: message, contact, replies</th><td data-t="What for">To answer you</td><td data-t="On what basis">Your request</td><td data-t="Until when">One year after the last exchange<i class="ju-duree" style="--d:30%" aria-hidden="true"></i></td></tr><tr><th scope="row">Order: organisation, name, email, amount, dates</th><td data-t="What for">To hand over the licence and keep our accounts</td><td data-t="On what basis">The contract and the law</td><td data-t="Until when">Ten years<i class="ju-duree" style="--d:100%" aria-hidden="true"></i></td></tr><tr><th scope="row">Usage counters, tied to a fingerprint</th><td data-t="What for">To apply the limits and stop abuse</td><td data-t="On what basis">Protecting the service</td><td data-t="Until when">Two days<i class="ju-duree" style="--d:5%" aria-hidden="true"></i></td></tr><tr><th scope="row">“Is this page clear?” replies, without a name</th><td data-t="What for">To correct the page</td><td data-t="On what basis">Your reply</td><td data-t="Until when">One year<i class="ju-duree" style="--d:30%" aria-hidden="true"></i></td></tr><tr><th scope="row">Page shared by link, unreadable to us</th><td data-t="What for">To show it to those who have the link</td><td data-t="On what basis">Your request</td><td data-t="Until when">The date you choose</td></tr></tbody></table><p>We sell none of this information. None of it is used to decide anything about you automatically.</p></div>
+    </article>
+    <article class="ju-art" id="site">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">5</span>This website</h2><p class="ju-clair">No tracker, no advertising.</p></div>
+      <div class="ju-texte"><p>This site sets no cookie to follow you. It keeps on your device what saves you from starting again: a download already requested, the numbers of your support requests, the address of your Ragoria if you connect an account in one click. Clearing the browser data erases it.</p><p>The document you choose under the trial on the home page is read by your browser. It is neither sent nor kept. Close the page and nothing remains.</p></div>
+    </article>
+    <article class="ju-art" id="assistant">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">6</span>The assistant and your support requests</h2><p class="ju-clair">A question with no ready answer goes through an AI.</p></div>
+      <div class="ju-texte"><p>The assistant first looks for a ready answer on your device: nothing is sent. If it finds none, your question goes through our server, then to an AI provider, along with the passages of this site that may answer it. Any address or number you typed is hidden before it leaves. We keep neither the question nor the answer. The conversation stays in the open tab and disappears with it.</p><p>When you write to the team, we keep your message, your email or phone number, your name if you give it, and the conversation with the assistant if you attach it. All of it is encrypted and only serves to answer you. You can erase it yourself, with “Delete this request” in your follow-up.</p></div>
+    </article>
+    <article class="ju-art" id="destinataires">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">7</span>Who helps us run Ragoria</h2><p class="ju-clair">Each provider gets its share, and nothing more.</p></div>
+      <div class="ju-texte"><table class="ju-table"><caption class="sr">Our providers</caption><thead><tr><th scope="col">Provider</th><th scope="col">Where</th><th scope="col">What it does</th><th scope="col">What it receives</th></tr></thead><tbody><tr><th scope="row">Vercel</th><td data-t="Where">United States</td><td data-t="What it does">Hosts the site and the online services</td><td data-t="What it receives">What passes through, for the time it takes to process</td></tr><tr><th scope="row">Supabase</th><td data-t="Where">Singapore, database in Paris</td><td data-t="What it does">Keeps the data in the table above</td><td data-t="What it receives">That data, encrypted for support requests</td></tr><tr><th scope="row">Groq</th><td data-t="Where">United States</td><td data-t="What it does">Writes the online AI’s answers, transcribes dictation</td><td data-t="What it receives">The question and the excerpts, the dictated recording</td></tr><tr><th scope="row">Tavily, Nebius group</th><td data-t="Where">United States</td><td data-t="What it does">Searches the web, if you ask for it</td><td data-t="What it receives">The search terms</td></tr><tr><th scope="row">Altare</th><td data-t="Where">Outside Benin</td><td data-t="What it does">Hosts the demo</td><td data-t="What it receives">What you write and upload there</td></tr><tr><th scope="row">SasPay</th><td data-t="Where">Depends on your operator</td><td data-t="What it does">Opens the payment page</td><td data-t="What it receives">Your name, your email and the amount</td></tr><tr><th scope="row">GitHub</th><td data-t="Where">United States</td><td data-t="What it does">Distributes the Windows installer</td><td data-t="What it receives">Your IP address when you download</td></tr></tbody></table><p>Most of them are outside Benin. By filling in a form, buying a licence or using the online AI, you accept that this information is processed there to provide the service.</p></div>
+    </article>
+    <article class="ju-art" id="securite">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">8</span>Protection</h2><p class="ju-clair">Encrypted, limited, watched over.</p></div>
+      <div class="ju-texte"><p>Exchanges are encrypted. Support requests and keys are encrypted in our database too. IP addresses are only kept as fingerprints. Only the owner of Archivexa has access to the data we keep.</p><p>If a leak affected your data, we would tell the data protection authority and the people concerned without delay.</p></div>
+    </article>
+    <article class="ju-art" id="droits">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">9</span>Your rights</h2><p class="ju-clair">See, correct, erase, refuse: one message is enough.</p></div>
+      <div class="ju-texte"><p>You may ask to see the information we hold about you, to have it corrected or erased, or object to its use. You may withdraw your consent at any time. It is free.</p><p><a class="link" href="/en/assistance/" data-assistant="personne" data-sujet="donnees">Write to us</a> or send an email to <a class="link" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>. The law gives us thirty days for an objection, forty-five for a correction or an erasure, sixty for a copy. We reply as soon as we can.</p><p>Uninstalling the Microsoft Store version removes its data from the computer. With the classic installer, tick the delete box during uninstall.</p><p>Not satisfied with our answer? You may contact Benin’s data protection authority (APDP): rue 6.076, immeuble El Marzouk Joël, Aïdjèdo, 01 BP 04837 Cotonou; +229 01 69 55 00 00; contact@apdp.bj.</p></div>
+    </article>
+    <p class="ju-aide sans-savoir">A question about this text? <a class="link" href="/en/assistance/" data-assistant>Ask the assistant</a>.</p>
+</div></section>
+
+<section class="pg-sec tint sans-savoir" id="autres"><div class="wrap">
+  <h2>The other texts</h2>
+  <ul class="ju-autres">
+    <li><a href="/en/mentions-legales/"><svg class="i" aria-hidden="true"><use href="#i-bank"/></svg><b>Legal notice</b><span>The company, and how to reach it.</span></a></li>
+    <li><a href="/en/conditions/"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><b>Terms of use</b><span>What you can do with Ragoria.</span></a></li>
+    <li><a href="/en/conditions-vente/"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg><b>Terms of sale</b><span>Price, licence, refund.</span></a></li>
+    <li><a href="/en/donnees-organisations/"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg><b>Organisations’ data</b><span>The agreement to add to your file.</span></a></li>
+  </ul>
+</div></section>
 </main>
 <footer class="foot">
   <div class="wrap foot-grid">
@@ -216,11 +268,13 @@
     <nav aria-label="Product"><h2>Product</h2><a href="/en/#fonctionnement">How it works</a><a href="/en/connecteurs/">Connectors</a><a href="/en/securite/">Security</a><a href="/en/#faq">Common questions</a><a href="/en/developpeurs/">Developers</a></nav>
     <nav aria-label="Get started"><h2>Get started</h2><a href="/en/#essai">Try without signing up</a><a href="/en/#votre">Try with your document</a><a href="/en/#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="/en/assistance/">Support</a><a href="/en/#offres">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
   </div>
-  <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.</span><a href="/en/confidentialite/">Privacy</a><a href="#top">Back to top</a></div>
-  <a class="aide-btn" id="aide" href="/en/assistance/" data-style="/assistant.css?v=1598eabb" data-essai="/essai.js?v=38879b9b" data-moteur="/questions.js?v=52ffb53f" data-fiches="/questions-en.js?v=366048c3"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span>Any question?</span></a>
+  <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.</span><nav class="foot-legal" aria-label="Legal"><a href="/en/mentions-legales/">Legal notice</a><a href="/en/conditions/">Terms of use</a><a href="/en/conditions-vente/">Terms of sale</a><a href="/en/confidentialite/" aria-current="page">Privacy</a><a href="/en/donnees-organisations/">Organisations’ data</a></nav><a href="#top">Back to top</a></div>
+  <a class="aide-btn" id="aide" href="/en/assistance/" data-style="/assistant.css?v=1598eabb" data-essai="/essai.js?v=38879b9b" data-moteur="/questions.js?v=52ffb53f" data-fiches="/questions-en.js?v=36719118"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span>Any question?</span></a>
 </footer>
 <script src="/menu.js?v=74badf10" defer></script>
 <script src="/pages.js?v=7f61718e" defer></script>
+<script src="/avis.js?v=cf747cda" defer></script>
+<script src="/juridique.js?v=f90d8197" defer></script>
 <script src="/assistant.js?v=fae496a6" defer></script>
 </body>
 </html>

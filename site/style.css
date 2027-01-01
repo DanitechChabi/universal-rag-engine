@@ -419,6 +419,7 @@ html:not(.js) .pas button { display: none; }
 .foot nav a:hover, .foot-mail:hover { color: var(--text); }
 .foot-base { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 13px; }
 .foot-base a:hover { color: var(--text); }
+.foot .foot-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; } .foot .foot-legal a { padding: 0; color: inherit; }
 
 /* « Cette page est-elle claire ? » (ADR-0124) : inutile sans script, donc absent */
 .avis { padding: 36px 0; border-top: 1px solid var(--border); }
