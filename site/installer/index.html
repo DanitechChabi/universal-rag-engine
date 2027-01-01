@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Installer Ragoria sur Windows ou Android, étape par étape</title>
+<meta name="description" content="Chaque écran de l’installation est dessiné, avec le bouton à toucher : ordinateur Windows, téléphone Android, iPhone et Mac, serveur d’équipe.">
+<link rel="canonical" href="https://ragoria.vercel.app/installer/">
+<link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/installer/">
+<link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/installer/">
+<link rel="alternate" hreflang="x-default" href="https://ragoria.vercel.app/installer/">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ragoria">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://ragoria.vercel.app/installer/">
+<meta property="og:title" content="Installer Ragoria sur Windows ou Android, étape par étape">
+<meta property="og:description" content="Chaque écran de l’installation est dessiné, avec le bouton à toucher : ordinateur Windows, téléphone Android, iPhone et Mac, serveur d’équipe.">
+<meta property="og:image" content="https://ragoria.vercel.app/media/apercu/installer-fr.jpg?v=916abf75">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=ae62044a">
+<link rel="stylesheet" href="/pages.css?v=71b0f643">
+<link rel="stylesheet" href="/installer.css?v=dad40333">
+<script>document.documentElement.classList.add("js");</script>
+<script>(function(u,c){c.add(/android/i.test(u)?"sur-android":/windows nt/i.test(u)?"sur-windows":/iphone|ipad|ipod|mac os x/i.test(u)?"sur-navigateur":"sur-autre");if(/android|iphone|ipad|ipod/i.test(u))c.add("au-telephone")})(navigator.userAgent,document.documentElement.classList);</script>
+</head>
+<body class="pg">
+<svg class="fx-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="boil" x="-15%" y="-25%" width="130%" height="150%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"><animate attributeName="seed" values="1;4;7;2;9;5" dur="1.1s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<!-- Pictogrammes (trait 1,6, grille 24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 4l8 5.5zM6.5 9.5v8M10.2 9.5v8M13.8 9.5v8M17.5 9.5v8M5 17.5h14M4 20.5h16"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5h16V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M3 4.5h18v4H3zM9.5 12.5h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6.8" rx="5.5" ry="2.8"/><path d="M3.5 6.8v9.4c0 1.4 2 2.5 4.6 2.8M3.5 11.5c0 1.4 2 2.5 4.6 2.8M14.5 6.8v2.4"/><ellipse cx="15.7" cy="12.8" rx="4.9" ry="2.6"/><path d="M10.8 12.8v5c0 1.4 2.2 2.6 4.9 2.6s4.9-1.2 4.9-2.6v-5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 4-4 2 2-4z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5c3.5 4.2 6 7.2 6 10.3a6 6 0 0 1-12 0c0-3.1 2.5-6.1 6-10.3z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.4 2.7"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 20 8.5 12 13 4 8.5zM4 12.5l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zm0 1.5v13h7v-13zM7 12.5h2V14H7z"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6.5a3 3 0 0 0 5 0zM19 7l-2.5 6.5a3 3 0 0 0 5 0z"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 16 16"><path d="M1 2.5 6.5 1.8v5.6H1zM7.4 1.7 15 .7v6.7H7.4zM1 8.3h5.5v5.6L1 13.2zm6.4 0H15V15l-7.6-1z"/></symbol>
+  </defs>
+</svg>
+<header class="nav" id="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/" aria-label="Ragoria, page d’accueil"><img src="/wordmark-encre.svg" alt="Ragoria" width="122" height="36"></a>
+    <nav class="nav-links" aria-label="Navigation principale">
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-metiers">Votre métier<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <a href="/#offres">Tarifs</a>
+      <a href="/securite/">Sécurité</a>
+      <a href="/#faq">Questions</a>
+      <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-quiet" href="/installer/" aria-current="page">Télécharger</a>
+      <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo</a>
+    </div>
+    <a class="lang-sw" href="/en/installer/" hreflang="en" lang="en"><span class="lang-on" aria-hidden="true">FR</span><span>EN</span><span class="sr">, English version</span></a>
+    <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu-mobile"><span></span><span></span></button>
+  </div>
+  <div class="mega" id="mega-produit">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-start">Découvrir<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-start">
+          <li><a href="/#fonctionnement">Comment ça marche</a></li>
+          <li><a href="/#essai">Essayer sans inscription</a></li>
+          <li><a href="/#essayer" data-demo>Démo en ligne<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
+          <li><a href="/#offres">Tarifs et essai gratuit</a></li>
+        </ul>
+        <p class="mega-h" id="mh-apps"><a class="mega-h-link" href="/installer/" aria-current="page">Installer</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-apps">
+          <li><a href="/installer/#windows">Sur un ordinateur Windows</a></li>
+          <li><a href="/installer/#android">Sur un téléphone Android</a></li>
+          <li><a href="/installer/#navigateur">Sur un iPhone ou un Mac</a></li>
+          <li><a href="/installer/#equipe">Pour toute une équipe</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-fonc">Vous pouvez lui demander de…<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-fonc">
+          <li><a href="/#m-0">comparer deux devis</a></li>
+          <li><a href="/#m-1">retracer un dossier</a></li>
+          <li><a href="/#m-2">relever les chiffres d’un contrat</a></li>
+          <li><a href="/#m-5">montrer ce qui a changé</a></li>
+          <li><a href="/#m-4">repérer une contradiction</a></li>
+          <li><a href="/#m-3">faire le tour d’un sujet</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-conn"><a class="mega-h-link" href="/connecteurs/">Connecteurs</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns" aria-labelledby="mh-conn">
+          <li><a href="/connecteurs/dossiers-partages/"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Dossiers partagés</a></li>
+          <li><a href="/connecteurs/sharepoint/"><img src="/media/logos/sharepoint.webp" alt="" width="20" height="20" loading="lazy" decoding="async">SharePoint</a></li>
+          <li><a href="/connecteurs/onedrive/"><img src="/media/logos/onedrive.webp" alt="" width="20" height="20" loading="lazy" decoding="async">OneDrive</a></li>
+          <li><a href="/connecteurs/google-drive/"><img src="/media/logos/google-drive.webp" alt="" width="20" height="20" loading="lazy" decoding="async">Google Drive</a></li>
+          <li><a href="/connecteurs/notion/"><img src="/media/logos/notion.webp" alt="" width="20" height="20" loading="lazy" decoding="async">Notion</a></li>
+          <li><a href="/connecteurs/alfresco/"><img src="/media/logos/alfresco.webp" alt="" width="20" height="20" loading="lazy" decoding="async">Alfresco</a></li>
+          <li><a href="/connecteurs/nextcloud/"><img src="/media/logos/nextcloud.webp" alt="" width="20" height="20" loading="lazy" decoding="async">Nextcloud</a></li>
+        </ul>
+        <p class="mega-h" id="mh-soon">Bientôt<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns mega-soon" aria-labelledby="mh-soon">
+          <li><span class="mega-wm"><img src="/media/logos/m-files.webp" alt="" width="66" height="15" loading="lazy" decoding="async"></span><span class="sr">M-Files</span></li>
+          <li><img src="/media/logos/slack.webp" alt="" width="20" height="20" loading="lazy" decoding="async">Slack</li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-ctrl">Confiance<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-ctrl">
+          <li><a href="/securite/#ia">Où passent vos documents</a></li>
+          <li><a href="/securite/#droits">Qui voit quoi</a></li>
+          <li><a href="/securite/#journal">Journal des accès</a></li>
+          <li><a href="/securite/#sauvegardes">Sauvegardes vérifiées</a></li>
+          <li><a href="/confidentialite/">Confidentialité</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <span class="mega-foot-links"><a class="mega-foot-link" href="/connecteurs/">Tous les connecteurs</a></span>
+      <div class="mega-foot-btns">
+        <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
+        <a class="btn btn-line btn-sm" href="/installer/">Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-ink btn-sm" href="/#essayer" data-demo>Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <div class="mega mega-2" id="mega-metiers">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-doc">Papiers et dossiers<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns" aria-labelledby="mh-doc">
+          <li><a href="/archivistes/"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Archivistes</a></li>
+          <li><a href="/administrations/"><svg class="i" aria-hidden="true"><use href="#i-bank"/></svg>Mairies et administrations</a></li>
+          <li><a href="/notaires-avocats/"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg>Notaires et avocats</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-org">Entreprises et projets<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul class="mega-conns" aria-labelledby="mh-org">
+          <li><a href="/banques-microfinance/"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg>Banques et microfinance</a></li>
+          <li><a href="/ressources-humaines/"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg>Ressources humaines</a></li>
+          <li><a href="/ong-projets/"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg>ONG et projets</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="mega mega-2" id="mega-dev">
+    <div class="mega-cols">
+      <div class="mega-col">
+        <p class="mega-h" id="mh-with">Développer avec<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-with">
+          <li><a href="/developpeurs/api/">API Ragoria<span class="tag tag-gold mega-tag">Bêta</span></a></li>
+          <li><a href="/developpeurs/documentation/#connecteurs">Interface des connecteurs</a></li>
+          <li><a href="/developpeurs/documentation/#formats">Formats pris en charge</a></li>
+        </ul>
+      </div>
+      <div class="mega-col">
+        <p class="mega-h" id="mh-for">Pour les développeurs<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <ul aria-labelledby="mh-for">
+          <li><a href="/developpeurs/technologies/">Technologies utilisées</a></li>
+          <li><a href="/developpeurs/documentation/">Documentation technique</a></li>
+          <li><a href="/developpeurs/architecture/">Architecture du système</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mega-foot">
+      <a class="mega-foot-link" href="/developpeurs/">Vue d’ensemble</a>
+    </div>
+  </div>
+  <div class="menu-mobile" id="menu-mobile" hidden>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-metiers">Votre métier<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <a href="/#offres">Tarifs</a><a href="/installer/" aria-current="page">Télécharger</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions</a>
+    <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <div class="mm-slot"></div>
+    <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo en ligne</a>
+  </div>
+</header>
+<main id="contenu">
+<span id="top"></span>
+<section class="pg-hero mt-hero in-hero">
+  <div class="wrap mt-tete">
+    <p class="kicker">Installation</p>
+    <h1>Installer Ragoria, étape par étape</h1>
+    <p class="lead">Choisissez votre appareil. Chaque écran que vous allez rencontrer est dessiné, avec le bouton à toucher.</p>
+  </div>
+  <ul class="wrap in-choix">
+    <li data-appareil="windows"><span class="tag tag-gold in-ici">Votre appareil</span><span class="in-ico"><svg class="i fill" aria-hidden="true"><use href="#i-windows"/></svg></span><h2>Un ordinateur Windows</h2><p>Ragoria s’installe dessus, et vos documents y restent.</p><div class="in-btns"><a class="btn btn-ink" href="#windows" data-download>Télécharger</a><a class="in-voir" href="#windows">Voir les 7 étapes</a></div></li>
+    <li data-appareil="android"><span class="tag tag-gold in-ici">Votre appareil</span><span class="in-ico"><svg class="i fill" aria-hidden="true"><use href="#i-phone"/></svg></span><h2>Un téléphone Android</h2><p>Pour poser vos questions et photographier vos papiers.</p><div class="in-btns"><a class="btn btn-ink" href="#android" data-download-android>Télécharger</a><a class="in-voir" href="#android">Voir les 4 étapes</a></div></li>
+    <li data-appareil="navigateur"><span class="tag tag-gold in-ici">Votre appareil</span><span class="in-ico"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg></span><h2>Un iPhone, un Mac, une tablette</h2><p>Rien à installer : la démo s’ouvre dans le navigateur.</p><div class="in-btns"><a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo</a></div></li>
+  </ul>
+</section>
+
+<section class="pg-sec tint" id="windows"><div class="wrap">
+  <h2>Sur un ordinateur Windows</h2>
+  <p class="in-tel"><span>Vous lisez cette page sur un téléphone ? Ouvrez-la sur l’ordinateur où vous voulez installer Ragoria.</span><button type="button" class="btn btn-line btn-sm" data-copie="Lien copié">M’envoyer la page</button></p>
+  <h3 class="in-h3">Avant de commencer</h3>
+  <ul class="in-besoins">
+    <li><svg class="i fill" aria-hidden="true"><use href="#i-windows"/></svg><span><b>Windows 10 ou 11</b></span></li>
+    <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b>16 Go de mémoire</b><small>De préférence. C’est écrit dans Paramètres, Système, Informations système.</small></span></li>
+    <li><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span><b>20 Go libres</b><small>sur le disque de l’ordinateur.</small></span></li>
+    <li><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span><b>1,6 Go à télécharger</b><small>en deux fois, le premier jour seulement.</small><small data-duree="windows" data-mo="1613" hidden></small></span></li>
+  </ul>
+  <ol class="in-etapes">
+    <li class="in-etape reveal" id="windows-1"><span class="in-n" aria-hidden="true">1</span>
+      <div class="in-dire"><h3>Téléchargez Ragoria</h3><p>Remplissez un court formulaire, puis le fichier arrive. Il pèse <span data-poids>268 Mo</span>.</p><p class="in-action"><a class="btn btn-gold" href="#windows" data-download>Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a></p><details class="in-aide"><summary>Le navigateur dit que ce fichier est rarement téléchargé ?</summary><p>Edge se méfie des logiciels récents. Ouvrez la liste des téléchargements, cliquez sur les trois points à côté du fichier, puis sur <b>Conserver</b>, <b>Afficher plus</b> et <b>Conserver quand même</b>.</p></details></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec"><div class="ec-adr"><span>ragoria.vercel.app</span><b><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></b></div><div class="ec-tele"><b>Téléchargements</b><div class="ec-fic"><span class="ec-r"><img src="/logo-encre.svg" alt="" width="18" height="18"></span><span><b data-fichier>Ragoria_0.4.0_x64-setup.exe</b><i class="ec-jauge"><i></i></i><small data-poids>268 Mo</small></span></div></div></div></div></li>
+    <li class="in-etape reveal" id="windows-2"><span class="in-n" aria-hidden="true">2</span>
+      <div class="in-dire"><h3>Ouvrez le fichier</h3><p>Il se trouve dans votre dossier Téléchargements. Double-cliquez dessus.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec"><div class="ec-t"><span>Téléchargements</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><ul class="ec-dossier"><li><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span class="ec-l"><i style="width:46%"></i></span></li><li class="vu"><span class="ec-r"><img src="/logo-encre.svg" alt="" width="18" height="18"></span><b data-fichier>Ragoria_0.4.0_x64-setup.exe</b><svg class="ec-souris" viewBox="0 0 20 24"><path d="M3 2l13.500 12.500-6.200.5 3.700 7.100-2.900 1.400-3.500-7.200L3 20.500z"/></svg></li><li><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span class="ec-l"><i style="width:62%"></i></span></li></ul></div></div></li>
+    <li class="in-etape reveal" id="windows-3"><span class="in-n" aria-hidden="true">3</span>
+      <div class="in-dire"><h3>Windows demande si vous êtes sûr</h3><p>Ragoria n’est pas encore signé auprès de Microsoft, alors Windows prévient. Cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. Faites-le seulement pour un fichier pris sur ce site.</p><details class="in-aide"><summary>Windows parle du « contrôle intelligent des applications » ?</summary><p>Certains ordinateurs sous Windows 11 bloquent toute application sans signature, et Windows ne prévoit pas d’exception. Laissez cette protection active. En attendant notre version signée, <a class="link" href="/#essayer" data-demo>la démo en ligne</a> s’ouvre dans votre navigateur.</p></details><details class="in-aide" data-sha hidden><summary>Pour votre informaticien : vérifier le fichier</summary><p>L’empreinte SHA-256 du fichier doit être <code data-sha></code>. La commande <code>Get-FileHash</code> de PowerShell l’affiche.</p></details></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-duo"><div class="ec ec-bleu"><b>Windows a protégé votre ordinateur</b><span class="ec-l"><i style="width:96%"></i><i style="width:88%"></i><i style="width:40%"></i></span><span class="ec-lien ec-ici">Informations complémentaires</span><div class="ec-bas"><span class="ec-btn">Ne pas exécuter</span></div></div>
+      <div class="ec ec-bleu"><b>Windows a protégé votre ordinateur</b><p>Application :<br><span data-fichier>Ragoria_0.4.0_x64-setup.exe</span></p><div class="ec-bas"><span class="ec-btn ec-ici">Exécuter quand même</span><span class="ec-btn">Ne pas exécuter</span></div></div></div></div></li>
+    <li class="in-etape reveal" id="windows-4"><span class="in-n" aria-hidden="true">4</span>
+      <div class="in-dire"><h3>Cliquez sur Suivant jusqu’au bout</h3><p>Aucun mot de passe d’administrateur n’est demandé. À la fin, laissez la case <b>Lancer Ragoria</b> cochée, puis cliquez sur <b>Fermer</b>.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-duo"><div class="ec"><div class="ec-t"><span>Installation de Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-corps"><b>Bienvenue dans le programme d’installation de Ragoria</b><span class="ec-l"><i style="width:90%"></i><i style="width:74%"></i></span></div><div class="ec-bas"><span class="ec-btn ec-ici">Suivant &gt;</span><span class="ec-btn">Annuler</span></div></div>
+      <div class="ec"><div class="ec-t"><span>Installation de Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-corps"><b>Fin de l’installation de Ragoria</b><p class="ec-case"><i><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></i>Lancer Ragoria</p></div><div class="ec-bas"><span class="ec-btn ec-ici">Fermer</span></div></div></div></div></li>
+    <li class="in-etape reveal" id="windows-5"><span class="in-n" aria-hidden="true">5</span>
+      <div class="in-dire"><h3>Laissez-le se préparer</h3><p>La première fois, Ragoria télécharge 1,3 Go : c’est ce qui lui sert à lire vos documents. Comptez une vingtaine de minutes avec une connexion de 10 mégabits par seconde. Si elle coupe, il reprendra où il en était.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec"><div class="ec-t"><span>Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-demarre"><span class="ec-mot"><img src="/wordmark-encre.svg" alt="" width="200" height="59" loading="lazy"><img class="encre" src="/wordmark-encre.svg" alt="" width="200" height="59" loading="lazy"></span><p>Téléchargement de ce qui sert à lire vos documents</p><small>Une seule fois</small></div></div></div></li>
+    <li class="in-etape reveal" id="windows-6"><span class="in-n" aria-hidden="true">6</span>
+      <div class="in-dire"><h3>Montrez-lui vos dossiers</h3><p>Ragoria a repéré les dossiers où vous rangez vos papiers. Gardez cochés ceux qu’il peut lire, puis cliquez sur <b>Lire ces dossiers</b>. Vos fichiers restent à leur place.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec"><div class="ec-t"><span>Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-corps"><b class="ec-h">Où sont vos papiers ?</b><ul class="ec-cases"><li class="oui"><i><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></i><span><b>Documents</b><small>214 papiers, surtout des PDF</small></span></li><li class="oui"><i><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></i><span><b>Bureau</b><small>37 papiers, un peu de tout</small></span></li><li class=""><i></i><span><b>Téléchargements</b><small>Plus de 400 papiers</small></span></li></ul></div><div class="ec-bas ec-g"><span class="ec-btn ec-ici">Lire ces 2 dossiers</span></div></div></div></li>
+    <li class="in-etape reveal" id="windows-7"><span class="in-n" aria-hidden="true">7</span>
+      <div class="in-dire"><h3>Posez votre première question</h3><p>Écrivez comme à un collègue, même si la lecture n’est pas finie. Ragoria répond et montre la page où c’est écrit.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec"><div class="ec-t"><span>Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-corps ec-rep"><p class="mp-q">Quel est le loyer en 2027 ?</p><div class="mp-card"><p><b>495 000 FCFA par mois</b><span class="cite static">1</span></p></div><div class="ec-page"><small>Avenant n° 1, page 1</small><p>À compter du 1er janvier 2027, <mark>le loyer mensuel est porté à 495 000 FCFA</mark>.</p></div></div></div></div></li>
+  </ol>
+  <p class="sc-fictif">Les dossiers et les documents dessinés sont fictifs.</p>
+</div></section>
+
+<section class="pg-sec" id="apres"><div class="wrap">
+  <h2>Une fois installé</h2>
+  <div class="pg-cards">
+    <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>Un clic droit suffit</h3><p>Sur un document, choisissez « Demander à Ragoria » : il arrive déjà joint à votre question. Sous Windows 11, passez par « Afficher plus d’options ».</p></article>
+    <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><h3>Les nouveaux papiers se lisent seuls</h3><p>Rangez un document dans un dossier choisi : il est lu en quelques minutes, sans rien faire de plus.</p></article>
+    <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>Il vous rappelle les échéances</h3><p>Une notification par jour au plus, le matin : trois jours avant, la veille et le jour même.</p></article>
+  </div>
+  <div class="in-soucis" id="souci"><h2>Quelque chose bloque ?</h2>
+    <div class="faq">
+      <details><summary>Le premier lancement n’avance plus</summary><p>Vérifiez votre connexion, puis rouvrez Ragoria. Le téléchargement reprend où il s’était arrêté.</p></details>
+      <details><summary>Il manque de la place sur le disque</summary><p>Ragoria a besoin d’environ 1,3 Go pour se préparer. Faites de la place, puis cliquez sur <b>Réessayer</b>.</p></details>
+      <details><summary>« Ragoria n’a pas pu démarrer »</summary><p>Cliquez sur <b>Réessayer</b>. Si le message revient, <b>Ouvrir le journal</b> montre des fichiers à nous envoyer. Ils ne contiennent ni vos documents, ni vos questions.</p></details>
+      <details><summary>Comment le désinstaller</summary><p>Dans Paramètres, Applications, Applications installées, cherchez Ragoria puis <b>Désinstaller</b>. Vos documents ne bougent pas. Une case permet d’effacer aussi ce que Ragoria en avait retenu.</p></details>
+      <details><summary>Un autre message s’affiche</summary><p>Prenez l’écran en photo et envoyez-la à <a class="link" href="mailto:read.archicorp@gmail.com?subject=Installation%20de%20Ragoria">read.archicorp@gmail.com</a>.</p></details>
+    </div>
+  </div>
+</div></section>
+
+<section class="pg-sec tint" id="android"><div class="wrap">
+  <h2>Sur un téléphone Android</h2>
+  <p class="sub">L’application se relie au serveur de votre organisation ou à la démo. Le téléphone affiche les réponses et ne garde aucune copie de vos documents.</p>
+  <ol class="in-etapes">
+    <li class="in-etape reveal" id="android-1"><span class="in-n" aria-hidden="true">1</span>
+      <div class="in-dire"><h3>Téléchargez l’application</h3><p>Remplissez un court formulaire, puis le fichier arrive. Il pèse 73 Mo et demande Android 8 ou plus. Touchez <b>Ouvrir</b> quand il est là.</p><p class="in-action"><a class="btn btn-gold" href="#android" data-download-android>Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a><small data-duree="android" data-mo="73" hidden></small></p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-tel"><div class="ec-ecran"><div class="ec-haut">ragoria.vercel.app</div><div class="ec-vide"><span class="ec-l"><i style="width:70%"></i><i style="width:92%"></i><i style="width:56%"></i></span></div><div class="ec-avis"><span><span class="ec-r"><img src="/logo-encre.svg" alt="" width="18" height="18"></span><span><b>ragoria-android.apk</b><small>73 Mo</small></span></span><span class="ec-btn ec-ici">Ouvrir</span></div></div></div></div></li>
+    <li class="in-etape reveal" id="android-2"><span class="in-n" aria-hidden="true">2</span>
+      <div class="in-dire"><h3>Donnez votre accord</h3><p>Ragoria n’est pas encore sur le Play Store, alors Android vous demande confirmation. Touchez <b>Paramètres</b>, puis activez <b>Autoriser depuis cette source</b>. Vous pourrez retirer cette autorisation ensuite.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-tels"><div class="ec-tel ec-voile"><div class="ec-ecran"><div class="ec-vide"><span class="ec-l"><i style="width:80%"></i><i style="width:60%"></i></span></div><div class="ec-boite"><p>L’installation d’applis inconnues n’est pas autorisée</p><div><span class="ec-btn">Annuler</span><span class="ec-btn ec-ici">Paramètres</span></div></div></div></div>
+      <div class="ec-tel"><div class="ec-ecran"><div class="ec-haut">Installer applis inconnues</div><div class="ec-vide"><span class="ec-l"><i style="width:44%"></i></span></div><p class="ec-regle ec-ici"><span>Autoriser depuis cette source</span><i></i></p></div></div></div></div></li>
+    <li class="in-etape reveal" id="android-3"><span class="in-n" aria-hidden="true">3</span>
+      <div class="in-dire"><h3>Touchez Installer</h3><p>Revenez en arrière d’un geste, puis touchez <b>Installer</b>. À la fin, touchez <b>Ouvrir</b>.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-tel ec-voile"><div class="ec-ecran"><div class="ec-vide"><span class="ec-l"><i style="width:64%"></i><i style="width:84%"></i></span></div><div class="ec-boite"><span class="ec-r"><img src="/logo-encre.svg" alt="" width="18" height="18"></span><b>Ragoria</b><p>Voulez-vous installer cette appli ?</p><div><span class="ec-btn">Annuler</span><span class="ec-btn ec-ici">Installer</span></div></div></div></div></div></li>
+    <li class="in-etape reveal" id="android-4"><span class="in-n" aria-hidden="true">4</span>
+      <div class="in-dire"><h3>Choisissez où vous connecter</h3><p>Si votre organisation a son serveur, tapez l’adresse donnée par votre administrateur. Pour découvrir, touchez <b>Essayer la démonstration</b>.</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-tel"><div class="ec-ecran"><div class="ec-sombre"><img src="/wordmark.svg" alt="" width="92" height="27" loading="lazy"><b>Vos documents répondent.</b><span class="ec-champ">ragoria.votre-organisation.com</span><span class="ec-btn">Continuer</span><small>ou</small><span class="ec-btn ec-ici">Essayer la démonstration</span></div></div></div></div></li>
+  </ol>
+</div></section>
+
+<section class="pg-sec" id="navigateur"><div class="wrap in-autres">
+  <div>
+    <h2>Sur un iPhone, un Mac ou une tablette</h2>
+    <p class="sub">Ragoria s’ouvre dans votre navigateur. La démo est gratuite pendant 7 jours : elle contient une vingtaine de documents publics, avec de la place pour deux des vôtres.</p>
+    <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo en ligne<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+  <figure class="ecran-tel"><picture><source type="image/webp" srcset="/media/app-telephone.webp"><img src="/media/app-telephone.jpg" alt="Ragoria ouvert dans le navigateur d’un téléphone : la réponse, puis la phrase surlignée dans le document." width="640" height="1247" loading="lazy" decoding="async"></picture></figure>
+</div></section>
+
+<section class="pg-sec tint" id="equipe"><div class="wrap">
+  <h2>Pour toute une équipe</h2>
+  <p class="sub">Ragoria s’installe une seule fois, sur un serveur Linux de votre organisation. Chacun s’y connecte avec son compte, depuis son navigateur ou l’application Android.</p>
+  <div class="in-btns"><a class="btn btn-ink" href="/#contact">Nous parler de votre équipe</a><a class="in-voir" href="/developpeurs/documentation/">Documentation pour votre informaticien</a></div>
+</div></section>
+
+<!-- avis --><section class="avis" aria-labelledby="avis-t" data-merci="Merci." data-suite="Merci. Nous allons revoir ce passage." data-panne="L’envoi n’a pas marché. Vous pouvez écrire à read.archicorp@gmail.com."><div class="wrap avis-in">
+  <p class="avis-q" id="avis-t">Cette page est-elle claire ?</p>
+  <div class="avis-choix"><button type="button" class="btn btn-line" data-clair="oui">Oui</button><button type="button" class="btn btn-line" data-clair="non">Pas tout à fait</button></div>
+  <form hidden><label for="avis-texte">Quel mot ou quel passage vous a arrêté ?</label><textarea id="avis-texte" rows="2" maxlength="500"></textarea><input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><div><button class="btn btn-ink">Envoyer</button><small>Anonyme : seules votre réponse et la page sont gardées.</small></div></form>
+  <p class="avis-fin" role="status" hidden></p>
+</div></section><!-- /avis -->
+
+<section class="pg-cta"><div class="wrap pg-cta-in">
+  <div><h2>Essayez avec vos documents</h2><p>La démo en ligne contient une vingtaine de documents publics, et vous pouvez y déposer deux des vôtres.</p></div>
+  <div class="pg-cta-btns"><a class="btn btn-line" href="/#offres">Voir les tarifs</a><a class="btn btn-gold" href="/#essayer">Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+</div></section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="/wordmark-encre.svg" alt="Ragoria" width="122" height="36">
+      <p>Le logiciel qui répond à partir de vos documents. Édité par Archivexa.</p>
+      <a class="foot-mail" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>
+    </div>
+    <nav aria-label="Votre métier"><h2>Votre métier</h2><a href="/archivistes/">Archivistes</a><a href="/administrations/">Mairies et administrations</a><a href="/notaires-avocats/">Notaires et avocats</a><a href="/banques-microfinance/">Banques et microfinance</a><a href="/ressources-humaines/">Ressources humaines</a><a href="/ong-projets/">ONG et projets</a></nav>
+    <nav aria-label="Produit"><h2>Produit</h2><a href="/#fonctionnement">Comment ça marche</a><a href="/connecteurs/">Connecteurs</a><a href="/securite/">Sécurité</a><a href="/developpeurs/">Développeurs</a></nav>
+    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/installer/">Installer, étape par étape</a><a href="/#offres">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
+  </div>
+  <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d’Archivexa.</span><a href="/confidentialite/">Confidentialité</a><a href="#top">Haut de page</a></div>
+</footer>
+<!-- formulaire -->
+<!-- Formulaire de téléchargement : tools/site/pages.mjs le reprend dans la page « Installer » -->
+<div class="dl-modal" id="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dlm-title" hidden>
+  <div class="dlm-backdrop" data-close></div>
+  <div class="dlm-card">
+    <button class="dlm-close" type="button" data-close aria-label="Fermer">×</button>
+    <div class="dlm-head">
+      <img src="/logo-encre.svg" alt="" width="40" height="40">
+      <div>
+        <p class="eyebrow dlm-eyebrow">Ragoria pour Windows</p>
+        <h2 id="dlm-title">Avant de télécharger</h2>
+      </div>
+    </div>
+    <p class="dlm-sous"></p>
+    <ol class="dlm-steps" aria-hidden="true"><li class="on"><i></i>Vous</li><li><i></i>Votre activité</li></ol>
+
+    <form id="dlm-form" novalidate>
+      <input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <fieldset class="dlm-panel on" data-step="0">
+        <legend class="sr">Vous</legend>
+        <label class="fl"><input name="nom" autocomplete="name" maxlength="120" required placeholder=" "><span>Nom et prénom</span></label>
+        <label class="fl"><input name="email" type="email" autocomplete="email" maxlength="200" required placeholder=" "><span>Adresse e-mail</span></label>
+        <label class="fl"><input name="organisation" autocomplete="organization" maxlength="160" required placeholder=" "><span>Organisation ou école</span></label>
+      </fieldset>
+
+      <fieldset class="dlm-panel" data-step="1">
+        <legend class="sr">Votre activité</legend>
+        <label class="fl select"><select name="profil" required>
+          <option value="" selected disabled></option>
+          <option value="Archiviste ou documentaliste">Archiviste ou documentaliste</option>
+          <option value="Avocat ou juriste">Avocat ou juriste</option>
+          <option value="Notaire ou huissier">Notaire ou huissier</option>
+          <option value="Banque ou microfinance">Banque ou microfinance</option>
+          <option value="Assurance">Assurance</option>
+          <option value="Administration publique">Administration publique</option>
+          <option value="Entreprise">Entreprise</option>
+          <option value="ONG ou institution">ONG ou institution</option>
+          <option value="Étudiant ou chercheur">Étudiant ou chercheur</option>
+          <option value="Autre">Autre</option>
+        </select><span>Votre métier</span></label>
+        <label class="fl select"><select name="pays" required>
+          <option value="" selected disabled></option>
+          <option value="Bénin" data-fuseau="Africa/Porto-Novo">Bénin</option>
+          <option value="Burkina Faso" data-fuseau="Africa/Ouagadougou">Burkina Faso</option>
+          <option value="Cameroun" data-fuseau="Africa/Douala">Cameroun</option>
+          <option value="Côte d'Ivoire" data-fuseau="Africa/Abidjan">Côte d’Ivoire</option>
+          <option value="Gabon" data-fuseau="Africa/Libreville">Gabon</option>
+          <option value="Guinée" data-fuseau="Africa/Conakry">Guinée</option>
+          <option value="Mali" data-fuseau="Africa/Bamako">Mali</option>
+          <option value="Niger" data-fuseau="Africa/Niamey">Niger</option>
+          <option value="Sénégal" data-fuseau="Africa/Dakar">Sénégal</option>
+          <option value="Togo" data-fuseau="Africa/Lome">Togo</option>
+          <option value="RD Congo" data-fuseau="Africa/Kinshasa Africa/Lubumbashi">RD Congo</option>
+          <option value="France" data-fuseau="Europe/Paris">France</option>
+          <option value="Belgique" data-fuseau="Europe/Brussels">Belgique</option>
+          <option value="Canada" data-fuseau="America/Toronto America/Montreal America/Vancouver America/Edmonton America/Winnipeg America/Halifax">Canada</option>
+          <option value="Autre">Autre</option>
+        </select><span>Pays</span></label>
+        <label class="fl"><textarea name="usage" rows="2" maxlength="600" placeholder=" "></textarea><span>Quels documents voulez-vous lire ? (facultatif)</span></label>
+        <label class="check"><input type="checkbox" name="consentement" required><span><span class="dlm-accord">J’accepte qu’Archivexa, éditeur de Ragoria, conserve ces informations pour suivre les téléchargements de Ragoria et me recontacter au sujet de mon essai.</span> Elles ne sont ni vendues ni partagées ; je peux en demander la consultation ou la suppression à tout moment<span class="dlm-contact"></span>.</span></label>
+        <label class="check"><input type="checkbox" name="nouvelles"><span>Je souhaite aussi recevoir les nouveautés de Ragoria (facultatif).</span></label>
+      </fieldset>
+
+      <p class="dlm-error" role="alert" aria-live="assertive"></p>
+      <div class="dlm-actions">
+        <button class="btn btn-ghost dlm-back" type="button" hidden>Retour</button>
+        <button class="btn btn-gold dlm-next" type="submit"><span>Continuer</span></button>
+      </div>
+    </form>
+
+    <div class="dlm-done" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3>Merci<span class="dlm-name"></span></h3>
+      <p>Votre téléchargement démarre. S’il ne démarre pas, <a class="dlm-link" href="#">cliquez ici</a>.</p>
+      <p>Gardez cette fenêtre ouverte : la suite est dessinée, écran par écran.</p>
+      <a class="btn btn-gold dlm-suite" href="/installer/#windows-2" target="_blank" rel="noopener">Voir la suite en images</a>
+    </div>
+
+    <div class="dlm-done dlm-done-demo" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3>Vos accès<span class="dlm-name"></span></h3>
+      <p class="dlm-direct" hidden>Votre compte est prêt : le bouton ci-dessous vous fait entrer directement, sans rien recopier.</p>
+      <a class="btn btn-gold dlm-open" href="/demo" target="_blank" rel="noopener">Entrer dans la démonstration <span aria-hidden="true">→</span></a>
+      <p class="dlm-keep">Pour vos prochaines visites, gardez vos accès (touchez une ligne pour la copier) :</p>
+      <div class="dlm-creds">
+        <button class="dlm-cred" type="button" data-copy="login"><span class="dlm-cred-label">Identifiant</span><code class="dlm-login"></code><span class="dlm-copy">Copier</span></button>
+        <button class="dlm-cred" type="button" data-copy="password"><span class="dlm-cred-label">Mot de passe</span><code class="dlm-password"></code><span class="dlm-copy">Copier</span></button>
+        <button class="dlm-copy-all" type="button">Copier l’identifiant et le mot de passe</button>
+      </div>
+      <p class="dlm-mailed" hidden>Votre identifiant vous a aussi été envoyé par courriel, avec un lien pour choisir votre propre mot de passe.</p>
+      <ul class="dlm-tips">
+        <li>Compte valable <b class="dlm-days">7</b> jours. L’accueil vous montre une vingtaine de documents publics à questionner. Vous pouvez aussi en déposer jusqu’à 2 des vôtres dans « Mes documents » (aucun document confidentiel).</li>
+        <li>La démonstration tourne sur un petit serveur : la première réponse peut prendre un peu de temps.</li>
+      </ul>
+    </div>
+
+    <div class="dlm-done dlm-done-pc" hidden>
+      <p>Ragoria pour Windows s’installe sur un ordinateur. Envoyez-vous le lien, ou tapez cette adresse dans son navigateur :</p>
+      <p class="dlm-adresse"><code>ragoria.vercel.app</code></p>
+      <button class="btn btn-gold dlm-envoyer" type="button">M’envoyer le lien</button>
+      <p class="dlm-ou">Vous n’avez que ce téléphone ? <button type="button" class="dlm-vers-demo">Ouvrez la démo en ligne</button> dans votre navigateur.</p>
+    </div>
+
+    <div class="dlm-done dlm-done-pending" hidden>
+      <svg class="dlm-check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 17-19"/></svg>
+      <h3 tabindex="-1">Demande reçue<span class="dlm-name"></span></h3>
+      <p>La démonstration est en maintenance pour quelques instants. Votre demande est enregistrée : nous ouvrons votre accès nous-mêmes et vous écrivons à <b class="dlm-email"></b> dans la journée.</p>
+      <ul class="dlm-tips">
+        <li>Rien d’autre à faire de votre côté. Vous pouvez aussi réessayer plus tard : vos informations ne sont pas comptées deux fois.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<!-- /formulaire -->
+<script src="/menu.js?v=74badf10" defer></script>
+<script src="/pages.js?v=7f61718e" defer></script>
+<script src="/avis.js?v=cf747cda" defer></script>
+<script src="/download.js?v=82ed7afe" defer></script>
+<script src="/installer.js?v=44fd68bb" defer></script>
+</body>
+</html>

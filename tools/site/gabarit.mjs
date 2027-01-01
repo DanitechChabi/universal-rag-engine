@@ -11,8 +11,9 @@ const MOTS = {
     produit: "Produit", metier: "Votre métier", tarifs: "Tarifs", securite: "Sécurité", questions: "Questions", dev: "Développeurs",
     telecharger: "Télécharger", essayer: "Essayer la démo", essayerLong: "Essayer la démo en ligne", bientot: "Bientôt", beta: "Bêta",
     decouvrir: "Découvrir", marche: "Comment ça marche", sansInscription: "Essayer sans inscription", demo: "Démo en ligne", tarifsEssai: "Tarifs et essai gratuit", enUnePage: "Ragoria en une page (PDF)",
-    installer: "Installer", windows: "Ragoria pour Windows", android: "Ragoria pour Android", serveur: "Ragoria sur votre serveur",
+    installer: "Installer", windows: "Sur un ordinateur Windows", android: "Sur un téléphone Android", navigateur: "Sur un iPhone ou un Mac", serveur: "Pour toute une équipe",
     demander: "Vous pouvez lui demander de…",
+    installerRagoria: "Installer, étape par étape",
     modes: [[0, "comparer deux devis"], [1, "retracer un dossier"], [2, "relever les chiffres d’un contrat"], [5, "montrer ce qui a changé"], [4, "repérer une contradiction"], [3, "faire le tour d’un sujet"]],
     connecteurs: "Connecteurs", tousConnecteurs: "Tous les connecteurs", dossiers: "Dossiers partagés",
     confiance: "Confiance", ia: "Où passent vos documents", droits: "Qui voit quoi", journal: "Journal des accès", sauvegardes: "Sauvegardes vérifiées", confidentialite: "Confidentialité",
@@ -28,8 +29,9 @@ const MOTS = {
     produit: "Product", metier: "Your profession", tarifs: "Pricing", securite: "Security", questions: "Questions", dev: "Developers",
     telecharger: "Download", essayer: "Try the demo", essayerLong: "Try the online demo", bientot: "Soon", beta: "Beta",
     decouvrir: "Discover", marche: "How it works", sansInscription: "Try without signing up", demo: "Online demo", tarifsEssai: "Pricing and free trial", enUnePage: "Ragoria on one page (PDF)",
-    installer: "Install", windows: "Ragoria for Windows", android: "Ragoria for Android", serveur: "Ragoria on your server",
+    installer: "Install", windows: "On a Windows computer", android: "On an Android phone", navigateur: "On an iPhone or a Mac", serveur: "For a whole team",
     demander: "You can ask it to…",
+    installerRagoria: "Install, step by step",
     modes: [[0, "compare two quotes"], [1, "retrace a case"], [2, "pull the figures from a contract"], [5, "show what changed"], [4, "spot a contradiction"], [3, "cover a whole topic"]],
     connecteurs: "Connectors", tousConnecteurs: "All connectors", dossiers: "Shared folders",
     confiance: "Trust", ia: "Where your documents go", droits: "Who sees what", journal: "Access log", sauvegardes: "Tested backups", confidentialite: "Privacy",
@@ -92,7 +94,7 @@ ${contenu.map((l) => `          <li>${l}</li>`).join("\n")}
       ${bouton("nav-drop", "mega-dev", M.dev, surDev)}
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-quiet" href="${ancre("telecharger")}">${M.telecharger}</a>
+      <a class="btn btn-quiet" href="${page("/installer/")}"${ici("/installer/")}>${M.telecharger}</a>
       <a class="btn btn-ink" ${demo}>${M.essayer}</a>
     </div>
     <a class="lang-sw" href="${autre}" hreflang="${l2}" lang="${l2}">${drapeau}<span class="sr">, ${M.autreLangue}</span></a>
@@ -102,7 +104,7 @@ ${contenu.map((l) => `          <li>${l}</li>`).join("\n")}
     <div class="mega-cols">
 ${colonne(
     groupe("mh-start", M.decouvrir, [lien(ancre("fonctionnement"), M.marche), lien(ancre("essai"), M.sansInscription), `<a ${demo}>${M.demo}${ico("i-out")}</a>`, lien(ancre("offres"), M.tarifsEssai)]),
-    groupe("mh-apps", M.installer, [lien(ancre("telecharger"), M.windows), lien(ancre("telecharger"), M.android), lien(ancre("offres"), M.serveur)]),
+    groupe("mh-apps", `<a class="mega-h-link" href="${page("/installer/")}"${ici("/installer/")}>${M.installer}</a>`, [lien(page("/installer/#windows"), M.windows), lien(page("/installer/#android"), M.android), lien(page("/installer/#navigateur"), M.navigateur), lien(page("/installer/#equipe"), M.serveur)]),
   )}
 ${colonne(groupe("mh-fonc", M.demander, M.modes.map(([n, t]) => lien(ancre(`m-${n}`), t))))}
 ${colonne(
@@ -122,7 +124,7 @@ ${colonne(groupe("mh-ctrl", M.confiance, [lien(page("/securite/#ia"), M.ia), lie
       <span class="mega-foot-links"><a class="mega-foot-link" href="${page("/connecteurs/")}">${M.tousConnecteurs}</a></span>
       <div class="mega-foot-btns">
         <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
-        <a class="btn btn-line btn-sm" href="${ancre("telecharger")}">${M.telecharger}${ico("i-down")}</a>
+        <a class="btn btn-line btn-sm" href="${page("/installer/")}">${M.telecharger}${ico("i-down")}</a>
         <a class="btn btn-ink btn-sm" ${demo}>${M.essayer}${ico("i-arrow")}</a>
       </div>
     </div>
@@ -147,7 +149,7 @@ ${colonne(groupe("mh-for", M.pourDev, [lien(page("/developpeurs/technologies/"),
     <div class="mm-slot"></div>
     ${bouton("mm-drop", "mega-produit", M.produit, false)}
     <div class="mm-slot"></div>
-    <a href="${ancre("offres")}">${M.tarifs}</a><a href="${ancre("telecharger")}">${M.telecharger}</a><a href="${page("/securite/")}"${ici("/securite/")}>${M.securite}</a><a href="${ancre("faq")}">${M.questions}</a>
+    <a href="${ancre("offres")}">${M.tarifs}</a><a href="${page("/installer/")}"${ici("/installer/")}>${M.telecharger}</a><a href="${page("/securite/")}"${ici("/securite/")}>${M.securite}</a><a href="${ancre("faq")}">${M.questions}</a>
     ${bouton("mm-drop", "mega-dev", M.dev, false)}
     <div class="mm-slot"></div>
     <a class="btn btn-ink" ${demo}>${M.essayerLong}</a>
@@ -167,7 +169,7 @@ export function pied({ langue, chemin }) {
     </div>
     <nav aria-label="${M.metier}"><h2>${M.metier}</h2>${Object.keys(METIERS).map((n) => l(page(`/${n}/`), M.metiers[n])).join("")}</nav>
     <nav aria-label="${M.produit}"><h2>${M.produit}</h2>${l(ancre("fonctionnement"), M.marche)}${l(page("/connecteurs/"), M.connecteurs)}${l(page("/securite/"), M.securite)}${l(page("/developpeurs/"), M.dev)}</nav>
-    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("essayer"), M.demo, " data-demo")}${l(ancre("telecharger"), "Windows", accueil ? " data-download" : "")}${l(ancre("telecharger"), "Android", accueil ? " data-download-android" : "")}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
+    <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(ancre("offres"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
   <div class="wrap foot-base"><span>${M.marque}</span><a href="${page("/confidentialite/")}">${M.confidentialite}</a><a href="#top">${M.hautDePage}</a></div>
 </footer>`;
@@ -225,7 +227,7 @@ const TREMBLE = '<svg class="fx-defs" width="0" height="0" aria-hidden="true" fo
 const attribut = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /** Une page intérieure entière. En-tête, pied, pictogrammes et versions des fichiers sont posés ensuite par pages.mjs. */
-export function pageEntiere({ langue, chemin, titre, description, corps, apercu, essai }) {
+export function pageEntiere({ langue, chemin, titre, description, corps, apercu, essai, styles = [], scripts = [], formulaire, avantTout }) {
   const M = MOTS[langue], url = `${SITE}${langue === "en" ? "/en" : ""}${chemin}`;
   return `<!doctype html>
 <html lang="${langue}">
@@ -253,8 +255,8 @@ export function pageEntiere({ langue, chemin, titre, description, corps, apercu,
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">${essai ? '\n<link rel="stylesheet" href="/essai.css">' : ""}
-<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="/pages.css">${(essai ? ["/essai.css", ...styles] : styles).map((s) => `\n<link rel="stylesheet" href="${s}">`).join("")}
+<script>document.documentElement.classList.add("js");</script>${avantTout ? `\n<script>${avantTout}</script>` : ""}
 </head>
 <body class="pg">
 ${TREMBLE}
@@ -265,9 +267,9 @@ ${TREMBLE}
 <span id="top"></span>
 ${corps.trim()}
 </main>
-<footer class="foot"></footer>
+<footer class="foot"></footer>${formulaire ? "\n<!-- formulaire --><!-- /formulaire -->" : ""}
 <script src="/menu.js" defer></script>
-<script src="/pages.js" defer></script>\n<script src="/avis.js" defer></script>${essai ? `\n<script src="/essai-${langue}.js" defer></script>\n<script src="/essai.js" defer></script>` : ""}
+<script src="/pages.js" defer></script>\n<script src="/avis.js" defer></script>${essai ? `\n<script src="/essai-${langue}.js" defer></script>\n<script src="/essai.js" defer></script>` : ""}${scripts.map((s) => `\n<script src="${s}" defer></script>`).join("")}
 </body>
 </html>
 `;

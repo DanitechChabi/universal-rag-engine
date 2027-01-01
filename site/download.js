@@ -11,7 +11,7 @@
   var back = modal.querySelector(".dlm-back"), next = modal.querySelector(".dlm-next");
   var errorBox = modal.querySelector(".dlm-error"), done = modal.querySelector(".dlm-done:not(.dlm-done-demo)");
   var doneDemo = modal.querySelector(".dlm-done-demo"), pending = modal.querySelector(".dlm-done-pending"), pc = modal.querySelector(".dlm-done-pc");
-  var entete = modal.querySelector(".dlm-steps"), sous = modal.querySelector(".dlm-sous");
+  var entete = modal.querySelector(".dlm-steps"), sous = modal.querySelector(".dlm-sous"), suite = modal.querySelector(".dlm-suite");
   // Un installateur Windows ne sert à rien sur un téléphone : on propose d'envoyer le lien vers l'ordinateur.
   var ANDROID = /android/i.test(navigator.userAgent);
   var IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -127,7 +127,7 @@
     envoyer.focus({ preventScroll: true });
   }
   if (pc) {
-    var ADRESSE = "https://ragoria.vercel.app/" + (EN ? "en/" : "") + "#telecharger-maintenant";
+    var ADRESSE = "https://ragoria.vercel.app/" + (EN ? "en/" : "") + "installer/#telecharger-maintenant";
     var envoyer = pc.querySelector(".dlm-envoyer"), libelleEnvoi = envoyer.textContent;
     envoyer.addEventListener("click", function () {
       function copie() { copier(ADRESSE).then(function (ok) { envoyer.textContent = ok ? L("Lien copié", "Link copied") : ADRESSE; setTimeout(function () { envoyer.textContent = libelleEnvoi; }, 2600); }); }
@@ -178,10 +178,18 @@
   function finish(url, name) {
     form.hidden = true;
     done.hidden = false;
+    fini(L("C’est parti", "Here it comes"));
     modal.querySelector(".dlm-name").textContent = name ? ", " + name.split(" ")[0] : "";
     modal.querySelector(".dlm-link").href = url;
-    dots.forEach(function (d) { d.classList.add("on"); });
+    if (suite) suite.href = (EN ? "/en" : "") + "/installer/#" + (mode === "android" ? "android" : "windows") + "-2";
     setTimeout(function () { window.location.href = url; }, 900);
+  }
+
+  // Le formulaire est rempli : ses deux étapes et sa consigne n'ont plus rien à dire.
+  function fini(titre) {
+    entete.hidden = true;
+    if (sous) sous.hidden = true;
+    if (titre) modal.querySelector("#dlm-title").textContent = titre;
   }
 
   // Copie avec repli : sur Android (navigateur intégré, page sans permission), l'API du presse-papiers
@@ -204,6 +212,7 @@
   function showAccess(j, name) {
     form.hidden = true;
     doneDemo.hidden = false;
+    fini();
     doneDemo.querySelector(".dlm-name").textContent = name ? ", " + name.split(" ")[0] : "";
     doneDemo.querySelector(".dlm-login").textContent = j.login;
     doneDemo.querySelector(".dlm-password").textContent = j.password;
@@ -241,7 +250,6 @@
       var texte = L("Identifiant : ", "Username: ") + j.login + "\n" + L("Mot de passe : ", "Password: ") + j.password;
       copier(texte).then(function (ok) { marquer(all, ok, libelleTout); });
     };
-    dots.forEach(function (d) { d.classList.add("on"); });
     open.focus({ preventScroll: true });
   }
 
@@ -249,9 +257,9 @@
   function showPending(j, name) {
     form.hidden = true;
     pending.hidden = false;
+    fini();
     pending.querySelector(".dlm-name").textContent = name ? ", " + name.split(" ")[0] : "";
     pending.querySelector(".dlm-email").textContent = j.email || "";
-    dots.forEach(function (d) { d.classList.add("on"); });
     pending.querySelector("h3").focus({ preventScroll: true });
   }
 
@@ -268,6 +276,13 @@
       if (res.ok) finish(res.j.url, known.nom);
       else { store(false, null); form.hidden = false; show(0); if (!res.j.formulaire && res.j.message) fail(res.j.message); }
     }).catch(function () { form.hidden = false; show(0); fail(L("Connexion impossible. Réessayez dans un instant.", "Can’t connect. Try again in a moment.")); });
+  }
+
+  // Sur la page « Installer », la suite est juste derrière le formulaire : il se referme dessus (ADR-0130). Ailleurs, elle
+  // s'ouvre à côté, pour ne pas interrompre le téléchargement qui commence.
+  if (suite && /\/installer\/$/.test(location.pathname)) {
+    suite.removeAttribute("target");
+    suite.addEventListener("click", function () { lastFocus = null; close(); });
   }
 
   form.addEventListener("submit", function (e) {
@@ -320,6 +335,10 @@
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
-  if (location.hash === "#telecharger-maintenant") open(null, "telechargement");
-  if (location.hash === "#essayer") open(null, "demo");
+  function selonAdresse() {
+    if (location.hash === "#telecharger-maintenant") open(null, "telechargement");
+    if (location.hash === "#essayer") open(null, "demo");
+  }
+  selonAdresse();
+  window.addEventListener("hashchange", selonAdresse);
 })();

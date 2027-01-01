@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { archivistes } from "./archivistes.mjs";
 import { METIERS, SITE as ADRESSE, avis, entete, pageEntiere, pictogrammes, pied } from "./gabarit.mjs";
+import { installer } from "./installer.mjs";
 import { PAGES_METIER, corpsMetier } from "./metiers.mjs";
 import { securite } from "./securite.mjs";
 
@@ -59,13 +60,43 @@ export function harmoniser(html, page) {
     .replace(/<header class="nav"[\s\S]*?<\/header>/, () => entete({ langue, chemin, autre }))
     .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin }));
   if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
+  if (chemin !== "/") h = h.replace(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/, () => formulaire(langue));
   h = essai(h, langue).replace(/<!-- avis -->[\s\S]*?<!-- \/avis -->/, () => `<!-- avis -->${avis(langue)}<!-- /avis -->`);
   const sansDefs = h.replace(/<symbol\b[\s\S]*?<\/symbol>/g, "");
   const ids = [...sansDefs.matchAll(/href="#(i-[a-z]+)"/g)].map((m) => m[1]);
   h = h.replace(/<!-- Pictogrammes[^>]*-->(?:\s*<svg width="0" height="0"[\s\S]*?<\/defs>\s*<\/svg>)?/, () => pictogrammes(h.includes('id="essai"') ? ids.concat(DE_L_ESSAI) : ids));
   h = h.replace(/https:\/\/ragoria\.vercel\.app\/media\/(?:og|apercu\/[a-z-]+)\.jpg(?:\?v=\w+)?/g, () => `${ADRESSE}${apercu(chemin.replace(/\//g, "") || "accueil", langue)}`);
   h = donnees(questions(h, langue), langue);
-  return versions(h, page);
+  return versions(langue === "fr" ? insecables(h) : h, page);
+}
+
+/** Un « ? », un « » » ou « 000 FCFA » ne se retrouve jamais seul au début d'une ligne. Ne touche qu'au texte lu : ni les
+    balises, ni les scripts, ni le code, ni la carte de l'essai, que son script réécrit à l'identique. */
+function insecables(html) {
+  const garder = /(<!-- essai:(\w+) -->[\s\S]*?<!-- \/essai:\2 -->|<(script|style|pre|code|textarea|title)\b[\s\S]*?<\/\3>|<!--[\s\S]*?-->|<[^>]+>)/;
+  const [tete, ...reste] = html.split(/(?=<body)/);
+  let sortie = tete, suite = reste.join("");
+  while (suite) {
+    const m = suite.match(garder), texte = m ? suite.slice(0, m.index) : suite;
+    sortie += texte
+      .replace(/ (?=[?:;»%])/g, "\u00a0").replace(/« /g, "«\u00a0")
+      .replace(/(\d) (?=\d{3}(?!\d)|(?:FCFA|[GMK]o|\$|€)(?!\p{L}))/gu, "$1\u00a0");
+    sortie += m ? m[0] : "";
+    suite = m ? suite.slice(m.index + m[0].length) : "";
+  }
+  return sortie;
+}
+
+/** Le formulaire de téléchargement : écrit sur l'accueil, repris tel quel par la page « Installer » (download.js l'ouvre). */
+function formulaire(langue) {
+  return lire(langue === "en" ? "en/index.html" : "index.html").match(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/)[0];
+}
+
+/** Version et poids des applications en ligne, tels que l'accueil les annonce. */
+function versionsEnLigne(langue) {
+  const h = lire(langue === "en" ? "en/index.html" : "index.html");
+  const [, version, poids] = h.match(/id="dl-meta">\D*([\d.]+) · (\d+\s\w+)</), [, poidsAndroid] = h.match(/<span class="dl-meta">\D*[\d.]+ · (\d+\s\w+) ·/);
+  return { version, poids, poidsAndroid };
 }
 
 /** Les questions fréquentes de l'accueil, redites aux moteurs de recherche et aux assistants dans le format qu'ils lisent. */
@@ -94,6 +125,7 @@ for (const langue of ["fr", "en"]) {
   const ajouter = (nom, c) => FABRIQUEES.set(`${racine}${nom}/index.html`, () => pageEntiere({ langue, chemin: `/${nom}/`, apercu: apercu(nom, langue), ...c }));
   ajouter("archivistes", archivistes(langue));
   ajouter("securite", securite(langue));
+  ajouter("installer", installer(langue, versionsEnLigne(langue)));
   for (const nom of Object.keys(PAGES_METIER)) {
     const { titre, description } = PAGES_METIER[nom][langue];
     ajouter(nom, { titre, description, essai: true, corps: corpsMetier(langue, nom) });

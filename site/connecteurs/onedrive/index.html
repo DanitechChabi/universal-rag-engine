@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=a5b48bcb">
+<link rel="stylesheet" href="/style.css?v=ae62044a">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
 <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -60,7 +60,7 @@
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-quiet" href="/#telecharger">Télécharger</a>
+      <a class="btn btn-quiet" href="/installer/">Télécharger</a>
       <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo</a>
     </div>
     <a class="lang-sw" href="/en/connecteurs/onedrive/" hreflang="en" lang="en"><span class="lang-on" aria-hidden="true">FR</span><span>EN</span><span class="sr">, English version</span></a>
@@ -76,11 +76,12 @@
           <li><a href="/#essayer" data-demo>Démo en ligne<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
           <li><a href="/#offres">Tarifs et essai gratuit</a></li>
         </ul>
-        <p class="mega-h" id="mh-apps">Installer<svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
+        <p class="mega-h" id="mh-apps"><a class="mega-h-link" href="/installer/">Installer</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul aria-labelledby="mh-apps">
-          <li><a href="/#telecharger">Ragoria pour Windows</a></li>
-          <li><a href="/#telecharger">Ragoria pour Android</a></li>
-          <li><a href="/#offres">Ragoria sur votre serveur</a></li>
+          <li><a href="/installer/#windows">Sur un ordinateur Windows</a></li>
+          <li><a href="/installer/#android">Sur un téléphone Android</a></li>
+          <li><a href="/installer/#navigateur">Sur un iPhone ou un Mac</a></li>
+          <li><a href="/installer/#equipe">Pour toute une équipe</a></li>
         </ul>
       </div>
       <div class="mega-col">
@@ -126,7 +127,7 @@
       <span class="mega-foot-links"><a class="mega-foot-link" href="/connecteurs/">Tous les connecteurs</a></span>
       <div class="mega-foot-btns">
         <svg class="mega-arrow" viewBox="0 0 52 26" aria-hidden="true" focusable="false"><path pathLength="1" d="M3 20q18-18 40-9"/><path pathLength="1" d="M36 4l8 7-9 5"/></svg>
-        <a class="btn btn-line btn-sm" href="/#telecharger">Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <a class="btn btn-line btn-sm" href="/installer/">Télécharger<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
         <a class="btn btn-ink btn-sm" href="/#essayer" data-demo>Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
@@ -179,7 +180,7 @@
     <div class="mm-slot"></div>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
-    <a href="/#offres">Tarifs</a><a href="/#telecharger">Télécharger</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions</a>
+    <a href="/#offres">Tarifs</a><a href="/installer/">Télécharger</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions</a>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo en ligne</a>
@@ -204,7 +205,7 @@
 <path pathLength="1" class="gold" d="M148 70 L 140 58 M 158 64 L 160 48 M 168 70 L 180 60"/>
 </svg>
   </div>
-</section><section class="pg-sec"><div class="wrap"><h2>Ce qu’il faut savoir</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>Les fichiers partagés avec vous</h3><p>Un rapport rangé dans le OneDrive d’un collègue apparaît dans vos réponses si ce collègue l’a partagé avec vous.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><h3>La même connexion que SharePoint</h3><p>Si vous avez déjà relié Microsoft 365, il vous reste à ajouter les OneDrive dans la même source.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Une liste fermée</h3><p>Ragoria ignore tous les OneDrive que vous n’avez pas inscrits dans la liste.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>Comment le brancher</h2><div class="pg-two one"><div class="pg-how"><h3><span class="tag">Manuellement</span>Ajouter des OneDrive</h3><ol class="pg-steps"><li>Préparez l’application Microsoft 365 comme pour SharePoint : inscription dans Microsoft Entra, autorisations en lecture, secret client.</li><li>Dans Ragoria, ouvrez <b>Connecteurs</b>, puis <b>Microsoft 365</b> et <b>Ajouter manuellement</b>.</li><li>Dans le champ OneDrive, indiquez l’adresse de connexion de chaque personne dont le OneDrive doit être lu.</li><li>Touchez <b>Tester la connexion</b>, puis <b>Créer et synchroniser</b>.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Qui voit quoi</h2><div class="pg-who"><p>Comme pour SharePoint, une personne voit les fichiers qui lui sont partagés dans Microsoft 365. Les liens anonymes sont ignorés.</p><a class="pg-more" href="/securite/#droits">La radiographie des droits<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Bon à savoir</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>La connexion en un clic lit les sites SharePoint. Pour les OneDrive personnels, passez par l’ajout manuel.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Les changements sont relevés toutes les 15 minutes.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>L’accès accordé par Microsoft est en lecture seule.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
+</section><section class="pg-sec"><div class="wrap"><h2>Ce qu’il faut savoir</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>Les fichiers partagés avec vous</h3><p>Un rapport rangé dans le OneDrive d’un collègue apparaît dans vos réponses si ce collègue l’a partagé avec vous.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><h3>La même connexion que SharePoint</h3><p>Si vous avez déjà relié Microsoft 365, il vous reste à ajouter les OneDrive dans la même source.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Une liste fermée</h3><p>Ragoria ignore tous les OneDrive que vous n’avez pas inscrits dans la liste.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>Comment le brancher</h2><div class="pg-two one"><div class="pg-how"><h3><span class="tag">Manuellement</span>Ajouter des OneDrive</h3><ol class="pg-steps"><li>Préparez l’application Microsoft 365 comme pour SharePoint : inscription dans Microsoft Entra, autorisations en lecture, secret client.</li><li>Dans Ragoria, ouvrez <b>Connecteurs</b>, puis <b>Microsoft 365</b> et <b>Ajouter manuellement</b>.</li><li>Dans le champ OneDrive, indiquez l’adresse de connexion de chaque personne dont le OneDrive doit être lu.</li><li>Touchez <b>Tester la connexion</b>, puis <b>Créer et synchroniser</b>.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Qui voit quoi</h2><div class="pg-who"><p>Comme pour SharePoint, une personne voit les fichiers qui lui sont partagés dans Microsoft 365. Les liens anonymes sont ignorés.</p><a class="pg-more" href="/securite/#droits">La radiographie des droits<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Bon à savoir</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>La connexion en un clic lit les sites SharePoint. Pour les OneDrive personnels, passez par l’ajout manuel.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Les changements sont relevés toutes les 15 minutes.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>L’accès accordé par Microsoft est en lecture seule.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
   <div><h2>Essayer sans rien installer</h2><p>La démo en ligne contient une vingtaine de documents publics, et vous pouvez y déposer deux des vôtres.</p></div>
   <div class="pg-cta-btns"><a class="btn btn-line" href="/#offres">Voir les tarifs</a><a class="btn btn-gold" href="/#essayer">Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 </div></section>
@@ -218,7 +219,7 @@
     </div>
     <nav aria-label="Votre métier"><h2>Votre métier</h2><a href="/archivistes/">Archivistes</a><a href="/administrations/">Mairies et administrations</a><a href="/notaires-avocats/">Notaires et avocats</a><a href="/banques-microfinance/">Banques et microfinance</a><a href="/ressources-humaines/">Ressources humaines</a><a href="/ong-projets/">ONG et projets</a></nav>
     <nav aria-label="Produit"><h2>Produit</h2><a href="/#fonctionnement">Comment ça marche</a><a href="/connecteurs/">Connecteurs</a><a href="/securite/">Sécurité</a><a href="/developpeurs/">Développeurs</a></nav>
-    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/#telecharger">Windows</a><a href="/#telecharger">Android</a><a href="/#offres">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
+    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/installer/">Installer, étape par étape</a><a href="/#offres">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
   </div>
   <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d’Archivexa.</span><a href="/confidentialite/">Confidentialité</a><a href="#top">Haut de page</a></div>
 </footer>

@@ -9,6 +9,7 @@ réponse, la page qui la prouve. Documents lus dans site/essai-fr.js et site/ess
 
 import html
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -131,11 +132,42 @@ def pour(page: str, langue: str) -> str:
     return source.split('<p class="kicker">')[1].split("</p>")[0]
 
 
+def photographier(ecran, fichier: Path, contenu: str) -> None:
+    fichier.write_text(f"<!doctype html><meta charset=utf-8>{contenu}", encoding="utf-8")
+    ecran.goto(f"file://{fichier}")
+    ecran.evaluate("document.fonts.ready")
+    ecran.screenshot(path=str(fichier.with_suffix(".jpg")), type="jpeg", quality=84)
+    fichier.unlink()
+
+
+def installer(langue: str) -> str:
+    """La page « Installer » : son titre, l'avertissement de Windows et le téléphone, tels qu'elle les dessine."""
+    source = (SITE / ("en" if langue == "en" else "") / "installer" / "index.html").read_text(encoding="utf-8")
+    titre = source.split("<h1>")[1].split("</h1>")[0]
+    vues = {
+        nom: source.split(f'id="{nom}"')[1].split('<div class="in-vue" aria-hidden="true">')[1].split("</div></li>")[0]
+        for nom in ("windows-3", "android-3")
+    }
+    fenetre = '<div class="ec ec-bleu">' + vues["windows-3"].split('<div class="ec ec-bleu">')[2].rsplit("</div>", 1)[0]
+    appareils = "Windows, Android, iPhone, Mac"
+    dessins = (fenetre, vues["android-3"])
+    vue = "".join(f'<div class="v{i}">{d}</div>' for i, d in enumerate(dessins)).replace(
+        'src="/', f'src="file://{SITE}/'
+    )
+    return f"""<link rel="stylesheet" href="file://{SITE}/style.css"><link rel="stylesheet" href="file://{SITE}/installer.css">
+<style>{STYLE % SITE}
+.titre {{ font-size: 66px; font-weight: 720; line-height: 1.06; letter-spacing: -.04em; text-wrap: balance; }}
+.g {{ width: 520px; }} .ec-l i {{ animation: none; }} .ec-ici {{ animation: none; }}
+.v0 {{ position: absolute; left: 600px; top: 104px; width: 372px; zoom: 1.1; }} .v1 {{ position: absolute; left: 912px; top: 196px; zoom: 1.02; }}
+.v0 .ec {{ padding: 24px 24px 8px; }} .v0 .ec-bas {{ justify-content: flex-start; }} .v0 .ec > b {{ font-size: 21px; }} .v0 .ec-btn {{ font-size: 14px; padding: 7px 12px; }}</style>
+<body><div class="g"><img src="file://{SITE}/wordmark-encre.svg"><p class="titre">{titre}</p><p class="b">{appareils}<br><b>ragoria.vercel.app</b></p></div>{vue}"""
+
+
 def main() -> None:
     sortie = SITE / "media" / "apercu"
     sortie.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
-        navigateur = p.chromium.launch()
+        navigateur = p.chromium.launch(executable_path=os.environ.get("CHROME"))
         ecran = navigateur.new_page(viewport={"width": 1200, "height": 630})
         for langue, pages in (("fr", FR), ("en", EN)):
             metiers = {m["id"]: m for m in essai(langue)["metiers"]}
@@ -146,13 +178,8 @@ def main() -> None:
 {feuille(metiers[metier], question, mot)}
 <svg class="ici" viewBox="0 0 74 40"><path d="M4 28C22 10 44 8 66 20M52 8l15 12-17 9"/></svg>"""
                 fichier = sortie / f"{page}-{langue}.html"
-                fichier.write_text(
-                    f"<!doctype html><meta charset=utf-8><style>{STYLE % SITE}</style><body>{corps}", encoding="utf-8"
-                )
-                ecran.goto(f"file://{fichier}")
-                ecran.evaluate("document.fonts.ready")
-                ecran.screenshot(path=str(fichier.with_suffix(".jpg")), type="jpeg", quality=84)
-                fichier.unlink()
+                photographier(ecran, fichier, f"<style>{STYLE % SITE}</style><body>{corps}")
+            photographier(ecran, sortie / f"installer-{langue}.html", installer(langue))
         navigateur.close()
     for langue in ("fr", "en"):
         print(langue, [f"{f.name} {f.stat().st_size // 1024} Ko" for f in sorted(sortie.glob(f"*-{langue}.jpg"))])
