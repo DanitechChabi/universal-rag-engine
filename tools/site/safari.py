@@ -138,11 +138,15 @@ def main() -> int:
         time.sleep(2)
         safari.find_element(By.CSS_SELECTOR, ".as-idees button:nth-child(2)").click()
         time.sleep(1)
-        if not safari.execute_script("const m = document.querySelector('.as[open] .as-page mark'); return !!m && m.textContent.length > 8"):
+        if not safari.execute_script(
+            "const m = document.querySelector('.as[open] .as-page mark'); return !!m && m.textContent.length > 8"
+        ):
             defauts.append("l'assistant ne montre pas la phrase qui prouve sa réponse")
         safari.execute_script("document.querySelector('[data-personne]').click()")
         time.sleep(0.5)
-        if not safari.execute_script("const b = document.querySelector('.as-form .btn'); return !!b && b.getBoundingClientRect().height > 40"):
+        if not safari.execute_script(
+            "const b = document.querySelector('.as-form .btn'); return !!b && b.getBoundingClientRect().height > 40"
+        ):
             defauts.append("l'assistant n'ouvre pas le formulaire pour parler à une personne")
         print(f"{len(pages)} pages vues à 3 largeurs dans WebKit {safari.capabilities.get('browserVersion')}")
     finally:
