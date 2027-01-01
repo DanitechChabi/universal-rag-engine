@@ -11,7 +11,7 @@ import { deflateRawSync } from "node:zlib";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = (f) => readFileSync(join(SITE, f), "utf8");
-const PDF = "lib/pdfjs-6.5.438.min.js", OUVRIER = "lib/pdfjs-6.5.438-ouvrier.min.js";
+const PDF = "lib/pdfjs-6.5.438.min.js", OUVRIER = "lib/pdfjs-6.5.438-ouvrier.min.js", IMAGES = "lib/pdfjs-6.5.438/";
 
 const contexte = vm.createContext({ TextDecoder, TextEncoder, Response, Blob, DecompressionStream, Uint8Array, DataView });
 for (const f of ["essai.js", "votre.js"]) vm.runInContext(lire(f), contexte, { importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
@@ -20,7 +20,7 @@ const document = (pages, numeros = true) => ({ nom: "essai", pages, numeros, tot
 const fichier = (nom, octets) => ({ name: nom, size: octets.length, type: "", arrayBuffer: async () => octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.length) });
 const ouvrir = (nom, octets, dire) => V.lire(fichier(nom, octets), dire, { pdf: pathToFileURL(join(SITE, PDF)).href, ouvrier: pathToFileURL(join(SITE, OUVRIER)).href });
 
-test("rien ne part : le lecteur n'écrit à aucune adresse, et ne charge que les deux fichiers du site", () => {
+test("rien ne part : le lecteur n'écrit à aucune adresse, et ne charge que les fichiers du site", () => {
   const code = lire("votre.js").replace(/^\s*(?:\/\/|\/?\*).*$/gm, "");
   assert.doesNotMatch(code, /\bfetch\b|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\.submit\(|new Image|localStorage|sessionStorage|indexedDB|document\.cookie|https?:/);
   assert.deepEqual([...code.matchAll(/import\(([^)]*)\)/g)].map((m) => m[1]), ["adresses.pdf"]);
@@ -28,6 +28,7 @@ test("rien ne part : le lecteur n'écrit à aucune adresse, et ne charge que les
     const bloc = lire(page).match(/<div class="wrap votre"[^>]*>/)?.[0];
     assert.ok(bloc, page);
     for (const [, adresse] of bloc.matchAll(/data-(?:script|pdf|ouvrier)="([^"]+)"/g)) assert.ok(/^\/[\w./-]+\?v=[0-9a-f]{8}$/.test(adresse) && existsSync(join(SITE, adresse.split("?")[0])), `${page} : ${adresse}`);
+    assert.equal(bloc.match(/data-images="([^"]+)"/)?.[1], `/${IMAGES}`, page);
   }
 });
 
@@ -35,7 +36,11 @@ test("lecteur de PDF : les fichiers de Mozilla, sans retouche, avec leur licence
   const empreinte = (f) => createHash("sha256").update(readFileSync(join(SITE, f))).digest("hex");
   assert.equal(empreinte(PDF), "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42");
   assert.equal(empreinte(OUVRIER), "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31");
+  // Les images des pages scannées (JBIG2, fax, JPEG 2000) : demandés par pdf.js, et seulement pour un document qui en contient.
+  assert.equal(empreinte(`${IMAGES}jbig2_nowasm_fallback.js`), "70150223396487e1ccfef7eac61fc780074ad7fcc9e843b702a8a3bc23107494");
+  assert.equal(empreinte(`${IMAGES}openjpeg_nowasm_fallback.js`), "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa763fe8b4f3");
   assert.match(lire("lib/LICENSE-pdfjs.txt"), /Apache License/);
+  assert.match(lire(`${IMAGES}LICENSES.txt`), /The PDFium Authors[\s\S]*openjpeg/i);
 });
 
 test("un vrai PDF se lit page par page, paragraphes compris", async () => {
@@ -44,6 +49,51 @@ test("un vrai PDF se lit page par page, paragraphes compris", async () => {
   assert.equal(d.total, 1);
   assert.ok(d.pages[0].some((t) => t.length > 60 && !/\s{2}|\n/.test(t)), "aucun paragraphe rassemblé");
   assert.ok(V.chercher(d, "Qui décide de l’élimination ?", "fr").length);
+});
+
+const nu = (t) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
+/** Ce que le surligneur couvre : les mots dont le milieu est sous un trait. */
+const sous = (mots, traits) => nu(mots.filter((m) => traits.some((t) => (m[1] + m[3]) / 2 >= t[0] && (m[1] + m[3]) / 2 <= t[2] && (m[2] + m[4]) / 2 >= t[1] && (m[2] + m[4]) / 2 <= t[3])).map((m) => m[0]).join(""));
+
+test("la vraie page : chaque phrase du document est surlignée là où elle est écrite", async () => {
+  const d = await ouvrir("fiche.pdf", readFileSync(join(SITE, "media/fiches/ragoria-archivistes-fr.pdf")));
+  const page = await d.pdf.getPage(1), mots = V.motsDePage((await page.getTextContent()).items, page.getViewport({ scale: 1 }));
+  assert.ok(mots.length > 100 && mots.every((m) => m[1] >= 0 && m[2] >= 0 && m[3] <= 100.5 && m[4] <= 100.5 && m[1] < m[3] && m[2] < m[4]), "un mot hors de la page");
+  const l = V.phrases(d);
+  for (const x of l) {
+    const traits = V.surligner(mots, d.pages[x.p], x);
+    assert.ok(traits.length && sous(mots, traits).includes(nu(x.t)), x.t);
+  }
+  assert.ok(l.length > 15);
+  V.fermerPdf(d);
+  assert.equal(d.pdf, null, "la mémoire du document n'est pas rendue");
+});
+
+test("la vraie page : la bonne des deux sommes identiques, la phrase coupée par une note, et rien pour une phrase absente", () => {
+  const vue = { transform: [1, 0, 0, -1, 0, 800], width: 600, height: 800, scale: 1 };
+  const lignes = ["Caution : 50 000 francs CFA", "Loyer mensuel : 50 000 francs CFA, payable le premier jour", "1 Note de bas de page du bailleur", "de chaque mois au domicile du bailleur, contre reçu."];
+  const items = lignes.map((str, i) => ({ str, transform: [12, 0, 0, 12, 60, 700 - i * 20], width: str.length * 6, height: 12 }));
+  const mots = V.motsDePage(items, vue), blocs = [lignes[0], `${lignes[1]} ${lignes[3]}`];
+  const d = blocs[1].indexOf("50 000"), somme = V.surligner(mots, blocs, { b: 1, d, f: d + "50 000 francs CFA".length });
+  assert.equal(somme.length, 1);
+  assert.ok(somme[0][1] > 12.5 && somme[0][3] < 15.5, `la caution a été surlignée à la place du loyer : ${somme[0]}`);
+  const coupee = V.surligner(mots, blocs, { b: 1, d: 0, f: blocs[1].length });
+  assert.equal(coupee.length, 2, "la note ne fait pas partie de la phrase");
+  for (const absente of ["Le présent contrat est conclu pour une durée de trois ans renouvelable.", "Une avance de 50 000 francs CFA sera versée par virement à la signature, puis chaque trimestre."])
+    assert.equal(V.surligner(mots, [absente], { b: 0, d: 0, f: absente.length }).length, 0, absente);
+  // Une page tournée d'un quart de tour : les mots sont debout sur la feuille, couchés une fois affichés.
+  const debout = V.motsDePage([{ str: "Procès-verbal de remise", transform: [0, 12, -12, 0, 100, 50], width: 140, height: 12 }], { transform: [0, 1, 1, 0, 0, 0], width: 800, height: 600, scale: 1 });
+  assert.ok(debout[0][1] < debout[1][1] && debout[0][4] - debout[0][2] < 3, "page tournée mal lue");
+});
+
+test("la vraie page : le texte remplit la fenêtre, sans ses marges ni les taches d'un scan, et ses lettres restent lisibles", () => {
+  const ligne = (x, l, y, h = 1.6) => ["mot", x, y, x + l, y + h], page = Array.from({ length: 200 }, (_, i) => ligne(14 + (i % 10) * 7, 6, 5 + Math.floor(i / 10) * 3));
+  const tache = [["·", 1, 2, 1.4, 2.5], ["'", 98, 60, 98.5, 61]];
+  assert.deepEqual([...V.bords([...page, ...tache])], [...V.bords(page)]);
+  assert.ok(Math.abs(V.agrandir(page, 1.414, 560) - 100 / 74) < 0.01);
+  const serree = page.map((m) => ["mot", m[1], m[2], m[3], m[2] + 0.5]); // une affiche, un dépliant
+  assert.ok(0.5 / 100 * 330 * 1.414 * V.agrandir(serree, 1.414, 330) > 8);
+  assert.equal(V.agrandir([], 1.414, 330), 1);
 });
 
 test("ce que la page ne sait pas lire est nommé : photo, type inconnu, fichier trop lourd, fichier abîmé", async () => {

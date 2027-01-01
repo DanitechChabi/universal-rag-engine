@@ -137,5 +137,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0131](ADR-0131-premiers-pas-sans-obstacle.md) | Premiers pas : « lu » et non « indexé », une bulle après la première réponse à la place de la visite imposée, un premier téléchargement qui reprend seul | acceptée |
 | [ADR-0132](ADR-0132-essayer-avec-son-propre-document.md) | Sous l'essai du site, un document à soi : lu dans le navigateur, jamais envoyé ; questions, dates, montants et délais avec leur page | acceptée |
 | [ADR-0133](ADR-0133-la-vraie-page-et-sa-phrase.md) | Toucher une source montre la vraie page, la phrase surlignée, même sur un scan ; une image par page, dessinée par un programme à part | acceptée |
+| [ADR-0134](ADR-0134-la-vraie-page-sur-le-site.md) | Sur le site, le PDF choisi s'ouvre en vraie page, phrase surlignée, dessinée dans le navigateur sans rien envoyer | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

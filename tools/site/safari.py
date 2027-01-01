@@ -40,6 +40,15 @@ return { large: w.innerWidth, contenu: doc.documentElement.scrollWidth, titre: !
          mal: [...doc.querySelectorAll('a.btn, button')].filter((e) => e.scrollWidth > e.clientWidth + 2 && e.clientWidth)
               .map((e) => e.textContent.trim().slice(0, 40)) };
 """
+# Y a-t-il de l'encre sur la page dessinée ? Sous le surligneur, quand il y en a un.
+ENCRE = """
+const toile = document.querySelector('.vo-papier canvas'), trait = arguments[0] && document.querySelector(arguments[0]);
+if (!toile || (arguments[0] && !trait)) return false;
+const t = toile.getBoundingClientRect(), z = (trait || toile).getBoundingClientRect(), e = toile.width / t.width;
+const p = toile.getContext('2d').getImageData((z.left - t.left) * e, (z.top - t.top) * e, Math.max(1, z.width * e), Math.max(1, z.height * e)).data;
+for (let i = 0; i < p.length; i += 4) if (p[i] < 140) return true;
+return false;
+"""
 
 
 class Serveur(SimpleHTTPRequestHandler):
@@ -95,7 +104,7 @@ def main() -> int:
                 if vu["menu"] > 45:
                     defauts.append(f"{ou} : le menu passe sur deux lignes")
                 defauts += [f"{ou} : bouton coupé, « {b} »" for b in vu["mal"]]
-        # Un document à soi : lu ici, interrogé, ouvert à la bonne ligne.
+        # Un document à soi : lu ici, interrogé, ouvert à la bonne ligne. Puis un PDF : sa vraie page, l'encre sous le surligneur.
         note = Path(dossier.name) / "note-de-service.txt"
         note.write_text(NOTE, "utf8")
         safari.set_window_size(1280, 900)
@@ -111,6 +120,17 @@ def main() -> int:
         lu = safari.find_element(By.CSS_SELECTOR, ".vo-carte").text.replace("\u202f", " ").replace("\u00a0", " ")
         if "coûte 45 000 FCFA" not in lu:
             defauts.append("le document choisi n'a pas répondu à la question")
+        safari.find_element(By.ID, "votre-fichier").send_keys(str(SITE / "media/fiches/ragoria-archivistes-fr.pdf"))
+        time.sleep(5)
+        if not safari.execute_script(ENCRE, None):
+            defauts.append("le PDF choisi ne montre pas sa première page")
+        champ = safari.find_element(By.ID, "votre-q")
+        safari.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", champ)
+        champ.click()
+        champ.send_keys("Qui décide de l’élimination ?" + Keys.ENTER)
+        time.sleep(3)
+        if not safari.execute_script(ENCRE, ".vo-papier i"):
+            defauts.append("la vraie page du PDF n'est pas dessinée, ou sa phrase n'est pas surlignée")
         print(f"{len(pages)} pages vues à 3 largeurs dans WebKit {safari.capabilities.get('browserVersion')}")
     finally:
         safari.quit()

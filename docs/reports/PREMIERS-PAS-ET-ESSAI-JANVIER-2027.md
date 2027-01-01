@@ -27,13 +27,14 @@ l'application, essayer avec ses propres papiers.
 | Application : « vos documents » à la personne seule, menu « Agents IA » | ADR-0131 | 23 |
 | Site : lecteur de PDF chargé pendant le choix du fichier, menu sur une ligne dans Safari | ADR-0132 | 24 |
 | Application : la vraie page sous chaque source, en grand au toucher ; « Lire » un PDF page à page | ADR-0133 | 25 |
+| Site : le PDF choisi s'ouvre en vraie page, sa première page dès le choix, la phrase surlignée | ADR-0134 | 26 |
 
 ## 3. Fichiers principaux
 
 - Application : `apps/web/src/i18n.ts`, `components/Tour.tsx`, `pages/Assistant.tsx`, `proof.ts` ;
   `components/PageProof.tsx`, `pageProof.ts`, `core/src/urag_core/page_image.py`, `services/api/src/urag_api/routes/documents.py` ;
   `services/desktop/src/urag_desktop/models.py`, `launcher.py`, `local_ai.py` ; `apps/desktop/ui/splash.js`.
-- Site : `site/votre.js`, `site/lib/` (pdf.js), `site/installer.css`, `site/installer.js`, `tools/site/installer.mjs`,
+- Site : `site/votre.js`, `site/lib/` (pdf.js et ses décodeurs d'images), `site/installer.css`, `site/installer.js`, `tools/site/installer.mjs`,
   `tools/site/metiers.mjs`, `tools/site/gabarit.mjs`, `site/essai-fr.js`, `site/essai-en.js`.
 - Essais : `site/tests/votre.test.mjs`, `site/tests/essai.test.mjs`, `apps/web/src/vocabulaire.test.ts`,
   `apps/web/tests/e2e/parcours.spec.ts`, `services/desktop/tests/`.
@@ -42,17 +43,18 @@ l'application, essayer avec ses propres papiers.
 
 | Essai | Résultat |
 |---|---|
-| Site, `node --test site/tests/*.test.mjs` | 89 réussis, 0 échec |
-| Site dans WebKit, le moteur de Safari, `tools/site/safari.py` : 51 pages, trois largeurs, un document lu | rien à signaler |
+| Site, `node --test site/tests/*.test.mjs` | 92 réussis, 0 échec |
+| Site dans WebKit, le moteur de Safari, `tools/site/safari.py` : 51 pages, trois largeurs, un texte et un PDF lus, encre sous le surligneur | rien à signaler |
 | Interface de l'application, `vitest run` | 244 réussis |
 | Python, toute la suite (moteur, API, connecteurs, essais de bout en bout) | 1406 réussis, 40 ignorés (services absents ici) |
 | Application Windows, `services/desktop/tests` | 27 réussis |
 | Parcours complets dans un navigateur | 104 réussis |
 | La phrase retrouvée sur sa page : 888 phrases de 20 textes officiels | 887 retrouvées ; aucune surlignée à tort sur 365 témoins |
+| La même chose sur le site, dans le navigateur : 1299 phrases des mêmes textes | 1297 retrouvées, 1262 au signe près selon un second moteur |
 | Page scannée relue pour y trouver la phrase | 7 sur 7, en 2 à 6 secondes selon la machine |
 | Installateur construit, installé et ouvert sous Windows par l'intégration continue | réussi |
 | « Document à vous » : 12 fichiers, dont protégés, scannés et abîmés ; 8 largeurs d'écran | conforme |
-| « Document à vous » : demandes réseau après le choix du fichier | les trois fichiers du lecteur, rien d'autre ; connexion coupée, tout marche |
+| « Document à vous » : demandes réseau après le choix du fichier | les fichiers du lecteur, rien d'autre ; connexion coupée, tout marche |
 | Lighthouse, téléphone : accueil français, accueil anglais, page de métier | vitesse 99 ou 100, le reste 100 |
 | Fichiers en ligne comparés au dépôt après publication | identiques |
 
@@ -69,7 +71,7 @@ jamais vus.
 
 ## 6. Décisions
 
-ADR-0130 à 0133. Restent au porteur du projet : publier l'installateur 0.5.0 (il arrivera chez toutes les personnes déjà équipées),
+ADR-0130 à 0134. Restent au porteur du projet : publier l'installateur 0.5.0 (il arrivera chez toutes les personnes déjà équipées),
 enregistrer l'application Android chez Google, régler `PROSPECTS_PASSWORD` pour lire les avis, rendre le dépôt GitHub privé.
 
 ## 7. Limites connues
