@@ -14,7 +14,7 @@
     titre: "Ragoria assistant", sous: "An AI that shows its sources", sousEquipe: "Reply within 24 hours", fermer: "Close", recommencer: "Start again", onglets: ["Ask a question", "Write to the team"],
     champ: "Your question", envoyer: "Ask", sous24: "Reply within 24 hours", court: "Reply within 24 h", note: ["Write nothing confidential.", "A question with no ready answer goes through an online AI."], plus: "Learn more", confidentialite: "/en/confidentialite/",
     ouvrir: "Open the page", voir: "See it on this page", ia: "Written by an AI from the pages of this site", cherche: "Reading the pages of this site", encore: "Just a moment",
-    question: "Does this help?", oui: "Yes", non: "Not yet", ravi: "Good. I am here if another question comes up.", bonjour: "Hello. What would you like to know about Ragoria?", loin: "Look further with the AI", aussi: "See also",
+    question: "Does this help?", oui: "Yes", non: "Not yet", ravi: "Good. I am here if another question comes up.", bonjour: "Hello. What would you like to know about Ragoria?", loin: "Look further with the AI", aussi: "See also", achat: "For a purchase already made, the team looks at your order with you.",
     inconnu: "I did not find that on this site. The team can answer you.", demain: "The AI has answered its share of questions for today. The team can answer you.",
     instant: "The AI is not answering right now. Try again in a moment, or write to the team.", horsligne: "There is no connection. Your question is kept here: send it again when you are back online.", reessayer: "Try again",
     f: { titre: "Write to the team", dit: "A person reads your message and replies by ", sujet: "About", message: "Your message", contact: "Your email or WhatsApp number", contactAide: "Add the country code to the number.", commande: "Order number, if you have it", nom: "Your name (optional)", joindre: "Include my conversation with the assistant", envoyer: "Send", envoi: "Sending…",
@@ -28,7 +28,7 @@
     titre: "Assistant Ragoria", sous: "Une IA qui montre ses sources", sousEquipe: "Réponse sous 24 heures", fermer: "Fermer", recommencer: "Recommencer", onglets: ["Poser une question", "Écrire à l’équipe"],
     champ: "Votre question", envoyer: "Demander", sous24: "Réponse sous 24 heures", court: "Réponse sous 24 h", note: ["N’écrivez rien de confidentiel.", "Une question sans réponse toute prête passe par une IA en ligne."], plus: "En savoir plus", confidentialite: "/confidentialite/",
     ouvrir: "Ouvrir la page", voir: "Voir sur cette page", ia: "Rédigé par une IA avec les pages de ce site", cherche: "Je lis les pages du site", encore: "Encore un instant",
-    question: "Cela vous aide ?", oui: "Oui", non: "Pas encore", ravi: "Parfait. Je reste là si une autre question vous vient.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?", loin: "Chercher plus loin avec l’IA", aussi: "Voir aussi",
+    question: "Cela vous aide ?", oui: "Oui", non: "Pas encore", ravi: "Parfait. Je reste là si une autre question vous vient.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?", loin: "Chercher plus loin avec l’IA", aussi: "Voir aussi", achat: "Pour un achat déjà fait, l’équipe regarde votre commande avec vous.",
     inconnu: "Je ne l’ai pas trouvé sur ce site. L’équipe peut vous répondre.", demain: "L’IA a répondu à toutes les questions prévues pour aujourd’hui. L’équipe peut vous répondre.",
     instant: "L’IA ne répond pas en ce moment. Réessayez dans un instant, ou écrivez à l’équipe.", horsligne: "Il n’y a pas de connexion. Votre question reste ici : renvoyez-la quand Internet revient.", reessayer: "Réessayer",
     f: { titre: "Écrivez à l’équipe", dit: "Une personne lit votre message et vous répond au plus tard ", sujet: "À propos de", message: "Votre message", contact: "Votre courriel ou votre numéro WhatsApp", contactAide: "Hors du Bénin, ajoutez l’indicatif du pays.", commande: "Numéro de commande, si vous l’avez", nom: "Votre nom (facultatif)", joindre: "Joindre ma conversation avec l’assistant", envoyer: "Envoyer", envoi: "Envoi…",
@@ -41,6 +41,8 @@
   // « Je veux parler à quelqu’un », « un conseiller svp », « rappelez-moi » : on passe la main sans discuter.
   var PERSONNE = EN ? /\b(?:(?:talk|speak|chat|write) (?:to|with)|reach|contact|get (?:a|an|the|some)?)\b.{0,25}\b(?:human|person|agent|someone|advisor|support|team)\b|^(?:an? )?(?:real |live )?(?:human|person|agent|advisor|support)\b.{0,12}$|\bcall me\b/i
     : /(?:parler|discuter|échanger|echanger|joindre|contacter|écrire|ecrire)\b.{0,30}(?:humain|agent|conseill|quelqu['’]un|personne|équipe|equipe|support|service client)|(?:avoir|besoin|voir) (?:d['’]|de |à |a )?(?:une? )?(?:vraie? )?(?:humain|agent|conseill|quelqu['’]un|personne)|^(?:une? )?(?:vraie? )?(?:humain|agent|personne|conseill\S*|service client|assistance)\b.{0,12}$|rappele[rz]?[- ]moi/i;
+  // « J’ai payé et je n’ai rien reçu » : aucune page ne peut voir une commande, l'équipe si.
+  var ACHAT = EN ? /\b(?:i|we)(?:['’]ve| have)? (?:already )?(?:paid|bought|ordered)\b|\bmy (?:order|payment)\b|\brefund me\b/i : /(?:j['’ ]ai|on a|nous avons) (?:déjà |deja |bien )?(?:pay|achet|command)|(?:mon|notre) paiement|(?:ma|notre) commande|rembourse[rz]?[- ]moi/i;
   var POLI = /^(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|good (?:morning|afternoon|evening))\b[\s.,!?]*|[\s.,!]*\b(?:merci(?: beaucoup| bien| d['’]avance)?|svp|stp|s['’]il (?:vous|te) pla[iî]t|please|thanks?(?: you)?)[\s.,!]*$/gi;
   var SALUT = /^(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|good (?:morning|afternoon|evening))[\s.,!?]*$/i, MERCI = /^(?:merci(?: beaucoup| bien)?|thanks?(?: you)?|ok|d['’]accord|super|parfait|great)[\s.,!?]*$/i;
   // Le R de la marque, et son point qui respire : le même signe sur la carte, la fenêtre et le bouton.
@@ -195,6 +197,11 @@
     if (SALUT.test(q)) { montrer({ texte: T.bonjour }); return; }
     if (MERCI.test(q)) { montrer({ texte: T.ravi }); return; }
     if (PERSONNE.test(q) && q.length < 90) { equipe({ neuve: true }); return; }
+    if (ACHAT.test(q)) {
+      echanges.push({ q: q, r: T.achat, rien: true }); memoriser();
+      poser('<p class="as-dit">' + T.achat + '</p><div class="as-suites">' + rang(T.onglets[1], 'data-equipe data-sujet="licence"', T.sous24) + rang(T.loin, "data-loin") + "</div>", "as-bot").querySelector("[data-loin]").onclick = function () { parIA(q); };
+      return;
+    }
     preparer().then(function () {
       var l = R.chercher(Q, q.replace(POLI, "") || q);
       // Une longue question décrit un cas : la réponse toute prête passerait à côté.
@@ -229,7 +236,7 @@
     function sujet() { var r = f.querySelector("[name=sujet]:checked"); return r ? r.value : ""; }
     function guider() { var s = sujet(); f.querySelector("#as-am").textContent = T.sujets[s || "autre"][1]; f.querySelector("[data-commande]").hidden = s !== "licence" && s !== "remboursement"; }
     guider();
-    if (!o.sujet && der && der.q) f.message.value = der.q;
+    if (der && der.q && (der.rien || !o.sujet)) f.message.value = der.q; // ce qui vient d'être écrit n'est pas à redire
     f.querySelector("fieldset").addEventListener("change", guider);
     eq.scrollTop = 0;
     if (fin()) (f.message.value ? f.contact : f.message).focus({ preventScroll: true });
@@ -338,7 +345,7 @@
       var b = e.target.closest("button, a");
       if (!b) return;
       if (b.hasAttribute("data-q")) demander(b.getAttribute("data-q"));
-      else if (b.hasAttribute("data-equipe") || b.id === "as-o1") equipe();
+      else if (b.hasAttribute("data-equipe") || b.id === "as-o1") equipe({ sujet: b.getAttribute("data-sujet"), neuve: Boolean(b.closest(".as-suites")) });
       else if (b.hasAttribute("data-neuve")) formulaire({});
       else if (b.id === "as-o0") { tourner(0); if (fin()) champ.focus(); }
       else if (b.classList.contains("as-page") && b.pathname === location.pathname && montrerIci(b)) e.preventDefault();

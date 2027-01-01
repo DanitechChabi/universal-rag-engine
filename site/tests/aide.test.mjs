@@ -63,6 +63,10 @@ test("une réponse sans source, ou avec un nombre inventé, n'est pas montrée",
   assert.equal(controler("INCONNU", e, "météo ?"), null);
   assert.equal(controler("Voir https://pirate.exemple [1].", e, ""), null);
   assert.equal(controler("Oui [9].", e, ""), null);
+  // Une citation ne suffit pas : l'extrait cité doit parler de la même chose.
+  assert.equal(controler("Nos conseillers se déplacent gratuitement dans toute la région le samedi [1].", e, "vous venez ?"), null);
+  assert.equal(controler("Ragoria coûte 20 $ par mois [1]. Nos conseillers se déplacent gratuitement le samedi [1].", e, "prix ?").texte, "Ragoria coûte 20 $ par mois.");
+  assert.deepEqual(controler("L’essai gratuit dure 7 jours [1].", e, "essai ?").cites, [2], "la bonne source n'est pas rétablie");
 });
 
 test("question : la réponse arrive avec sa page et sa phrase ; rien de personnel ne part", async () => {

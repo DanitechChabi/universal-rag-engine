@@ -3,7 +3,7 @@
 // contrôle ; { action: "demande" } et { action: "suivre" } transmettent à la passerelle, qui garde les demandes.
 // Aucune question n'est enregistrée ni écrite dans les journaux.
 import { json } from "./_prospects.js";
-import { chercher, phraseDe } from "./_recherche.js";
+import { appui, chercher, phraseDe } from "./_recherche.js";
 import { identite } from "./_stockage.js";
 
 const PASSERELLE = process.env.RAGORIA_IA_URL || "https://ragoria-ia.vercel.app";
@@ -61,18 +61,25 @@ async function passerelle(action, corps, request, { fetchFn }) {
 
 const nombres = (t) => new Set((t.replace(/(\d)[\s\u00a0\u202f.,](?=\d{3}(?!\d))/g, "$1").match(/\d+(?:[.,]\d+)?/g) || []).map((n) => n.replace(",", ".")));
 
-/** La réponse de l'IA, contrôlée : chaque phrase gardée cite un extrait, et aucun nombre ne vient de nulle part. Sinon null. */
-export function controler(brut, extraits, question) {
+/** La réponse de l'IA, contrôlée : aucun nombre ne vient de nulle part, et chaque phrase citée se retrouve dans son extrait. Si elle
+ *  cite le mauvais extrait, on rétablit le bon ; si aucun ne la dit, elle est retirée. Sinon null. */
+export function controler(brut, extraits, question, langue = "fr") {
   const t = net(String(brut).replace(/\*\*|__|^#+\s*/gm, ""), 1400);
   if (!t || /\bINCONNU\b/.test(t)) return null;
   const permis = nombres(`${question} ${extraits.map((e) => `${e.h} ${e.x}`).join(" ")}`);
   const cites = new Set(), phrases = [];
+  const dit = (phrase, n) => { const e = extraits[n - 1]; return appui(phrase, `${e.t || ""} ${e.h} ${e.x} ${e.p || ""}`, question, langue); };
   for (const p of t.replace(/\s*\[(\d+(?:\s*[,;]\s*\d+)*)\]/g, (_, l) => l.split(/[,;]/).map((n) => `[${n.trim()}]`).join("")).match(/[\s\S]+?(?:[.?!:]+(?:\s*\[\d+\])+|\[\d+\]+[.?!]*|[.?!]+(?=\s|$)|$)/g) || []) {
-    const numeros = [...p.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])).filter((n) => n >= 1 && n <= extraits.length);
+    let numeros = [...p.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])).filter((n) => n >= 1 && n <= extraits.length);
     const propre = p.replace(/\s*\[\d+\]/g, "").replace(/\s+([.,])/g, "$1").trim();
     if (propre.length < 2) { numeros.forEach((n) => cites.add(n)); continue; }
     if (/https?:|www\./i.test(propre) || [...propre.matchAll(/\S+@\S+\.\w+/g)].some((m) => !m[0].includes(COURRIEL_MAISON))) continue;
     if ([...nombres(propre)].some((n) => !permis.has(n))) return null; // un prix ou un délai inventé : mieux vaut ne rien dire
+    if (numeros.length && !numeros.some((n) => dit(propre, n) >= 0.4)) {
+      const [note, n] = extraits.map((_, i) => [dit(propre, i + 1), i + 1]).sort((a, b) => b[0] - a[0])[0];
+      if (note < 0.6) continue;
+      numeros = [n];
+    }
     numeros.forEach((n) => cites.add(n));
     phrases.push(/[.?!:]$/.test(propre) ? propre : `${propre}.`);
   }
@@ -89,7 +96,7 @@ async function question(b, request, c) {
   const r = await passerelle("question", { messages: [{ role: "system", content: CONSIGNE[langue] }, { role: "user", content: demande }], stream: false, temperature: 0.1, max_tokens: 1000 }, request, c);
   if (r.status === 429) return json({ indisponible: "demain" });
   if (!r.ok) return json({ indisponible: "instant" });
-  const ok = controler((await r.json())?.choices?.[0]?.message?.content ?? "", extraits, q);
+  const ok = controler((await r.json())?.choices?.[0]?.message?.content ?? "", extraits, q, langue);
   if (!ok) return json({ inconnu: true });
   const vues = new Set(), sources = [];
   for (const n of ok.cites) {

@@ -40,6 +40,15 @@ function demande(question, langue, I) {
   return q;
 }
 
+/** La part des mots d'une phrase que le texte cité, ou la question, contient déjà : 0, rien ; 1, tout. Sans aucun mot du texte
+ *  cité, c'est 0. Les mots de liaison ne comptent pas. */
+export function appui(phrase, texte, question, langue) {
+  const racines = (t) => new Set(O.decouper(t.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, "$1"), langue).filter((m) => /\d/.test(m) || (m.length > 2 && !O.NEUTRES[langue].includes(m))).map((m) => O.racine(m, langue)));
+  const dits = racines(texte), demandes = racines(question), mots = [...racines(phrase)];
+  if (!mots.length) return 1;
+  return mots.some((m) => dits.has(m)) ? mots.filter((m) => dits.has(m) || demandes.has(m)).length / mots.length : 0;
+}
+
 /** Les meilleurs passages : [{ p, note }]. `avant` : la question d'avant, pour « et sur Android ? ». */
 export function chercher(question, langue, { avant = "", combien = 7 } = {}) {
   const I = preparer(langue), q = demande(question, langue, I), N = I.l.length;
