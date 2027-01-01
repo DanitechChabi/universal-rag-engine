@@ -907,6 +907,24 @@ export const t = typeset({
       seen: "Compris",
     },
   },
+  // La vraie page du document, la phrase surlignée (ADR-0133).
+  pageProof: {
+    show: (n: number) => `Voir la page ${n}`,
+    loading: (n: number) => `Ragoria ouvre la page ${n}…`,
+    here: (n: number) => `C'est écrit ici, page ${n}`,
+    page: (n: number) => `La page ${n} du document`,
+    searching: "Page scannée : Ragoria y cherche la phrase…",
+    scanned: "Page scannée : la phrase est à chercher dans l'image.",
+    enlarge: (n: number, title: string) => `Voir en grand la page ${n} de « ${title} »`,
+    reading: (title: string) => `Lecture de « ${title} »`,
+    alt: (n: number, title: string) => `Page ${n} de « ${title} »`,
+    of: (n: number, total: number) => (total ? `Page ${n} sur ${total}` : `Page ${n}`),
+    previous: "Page précédente",
+    next: "Page suivante",
+    zoom: "Agrandir",
+    fit: "Page entière",
+    failed: "Cette page ne peut pas être affichée ici. Ouvrez le document.",
+  },
   // « Vos documents » (ADR-0106) : ce que la personne peut questionner, dès l'ouverture du compte.
   readable: {
     title: "Vos documents",
@@ -2273,6 +2291,7 @@ export const t = typeset({
       "source.disable": "Source désactivée",
       "source.enable": "Source réactivée",
       "document.open": "Document ouvert",
+      "document.page": "Page affichée",
       "document.open_denied": "Ouverture refusée",
       "document.reindex": "Nouvelle lecture demandée",
       "document.exclude": "Document exclu",

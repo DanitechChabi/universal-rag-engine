@@ -27,6 +27,7 @@ from urag_core.agents import (
 from urag_core.audit import record
 from urag_core.citations import pages_label
 from urag_core.extraction import passage_warning
+from urag_core.page_image import has_page
 from urag_core.permissions import AccessScope
 from urag_core.rag import AgentProfile, web_citation
 from urag_core.retrieval import SearchBusy, SearchFilters
@@ -619,7 +620,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         cites = conn.execute(
             text("""
             SELECT c.message_id, c.rank, c.document_id, c.version_id, c.page_start, c.page_end, c.excerpt, c.also_in,
-                   d.title,
+                   d.title, d.extension,
                    d.source_modified_at, s.name AS source_name, v.warnings,
                    (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) AND d.acl_status = 'complete'
                     AND d.deleted_at IS NULL) AS accessible
@@ -679,6 +680,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                     {"document_id": str(d), "title": twins[d]} for d in (c.also_in or ()) if c.accessible and d in twins
                 ],
                 "versions": counts.get(c.document_id, 1) if c.accessible else 1,
+                # Une comparaison cite aussi l'ancienne version, dont le fichier n'est plus à la source.
+                "page_image": c.accessible and c.message_id not in older and has_page(c.extension, c.page_start),
                 **(
                     {"version_tag": "ancienne" if str(c.version_id) == older[c.message_id] else "actuelle"}
                     if c.message_id in older

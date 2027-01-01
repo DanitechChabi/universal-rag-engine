@@ -654,7 +654,7 @@ jugées **à revoir**.
 
 ## 13. Journal d'audit (auditeurs et administrateurs)
 
-Toutes les actions sensibles : connexions, questions, ouvertures de documents (et refus),
+Toutes les actions sensibles : connexions, questions, ouvertures de documents (et refus), pages affichées sous une réponse,
 modifications de sources, de droits, de comptes, sauvegardes, appels aux IA externes (y compris les
 transcriptions vocales, sans contenu), passages suspects écartés (tentatives d'injection dans un
 document). Filtrage par action, par résultat (réussite ou refus) et par période.

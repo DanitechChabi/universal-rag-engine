@@ -170,6 +170,137 @@ test("assistant : réponse sourcée, extrait, ouverture du document, historique"
   await expect(page.locator(".history-item").first()).toContainText("Quel est le loyer mensuel");
 });
 
+test("la vraie page : la phrase surlignée à sa place, puis la page en grand et ses voisines (ADR-0133)", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => /\/documents\/[^/]+\/pages\//.test(r.url()) && asked.push(r.url().split("/").pop()!));
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  expect(asked).toEqual([]); // rien n'est demandé avant le geste
+  await answer.locator(".cite").first().click();
+  const figure = page.locator(".page-proof");
+  await expect(figure.locator("figcaption")).toHaveText("C'est écrit ici, page 2");
+  const href = await page.locator(".source-active").getByRole("link", { name: "Ouvrir le document" }).getAttribute("href");
+  const view = await (await page.request.get(href!.replace(/open#page=(\d+)$/, "pages/$1"))).json();
+  // Chaque mot de la phrase est sous le surligneur, et le titre de l'article n'y est pas.
+  const marks = await figure.locator(".pp-sheet i").evaluateAll((all) =>
+    all.map((e) => ["left", "top", "width", "height"].map((k) => parseFloat((e as HTMLElement).style.getPropertyValue(k)) * 100)),
+  );
+  const covered = (view.words as [string, number, number, number, number][])
+    .filter(([, x0, y0, x1, y1]) => marks.some(([l, t, w, h]) => (x0 + x1) / 2 > l! && (x0 + x1) / 2 < l! + w! && (y0 + y1) / 2 > t! && (y0 + y1) / 2 < t! + h!))
+    .map(([word]) => word);
+  expect(covered.join(" ")).toBe("Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois.");
+
+  await figure.getByRole("button", { name: /Voir en grand la page 2/ }).click();
+  const reader = page.getByRole("dialog", { name: /Lecture de/ });
+  await expect(reader.getByText("Page 2 sur 2")).toBeVisible();
+  await expect(reader.getByRole("button", { name: "Page suivante" })).toBeDisabled();
+  await expect(reader.locator(".pp-sheet i").first()).toBeInViewport();
+  await reader.getByRole("button", { name: "Page précédente" }).click();
+  await expect(reader.getByRole("img", { name: /^Page 1 de/ })).toBeVisible();
+  await expect(reader.locator(".pp-sheet i")).toHaveCount(0); // la preuve n'est pas sur cette page
+  const requests = asked.length;
+  await page.keyboard.press("ArrowRight");
+  await expect(reader.getByRole("img", { name: /^Page 2 de/ })).toBeVisible();
+  const before = (await reader.locator(".pp-sheet").boundingBox())!.width;
+  await reader.getByRole("button", { name: "Agrandir" }).click();
+  expect((await reader.locator(".pp-sheet").boundingBox())!.width).toBeGreaterThan(before * 1.5);
+  await page.keyboard.press("Escape");
+  await expect(reader).toHaveCount(0);
+  await expect(figure).toBeVisible(); // le panneau des sources reste ouvert
+  expect(asked).toHaveLength(requests); // une page déjà vue n'est pas redemandée
+  expect([...new Set(asked)]).toEqual(["2", "1"]); // et aucune autre ne part sans qu'on la regarde
+});
+
+test("la vraie page sur un téléphone : la phrase tient dans l'écran, et rien ne part sans accord (ADR-0133)", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  // « Économiser les données » : la page attend d'être demandée.
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { get: () => ({ saveData: true }), configurable: true }));
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  await answer.locator(".cite").first().tap();
+  await page.getByRole("button", { name: "Voir la page 2" }).tap();
+  await page.getByRole("button", { name: /Voir en grand la page 2/ }).tap();
+  const reader = page.getByRole("dialog", { name: /Lecture de/ });
+  for (const mark of await reader.locator(".pp-sheet i").all()) {
+    const box = (await mark.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.close();
+});
+
+test("la vraie page d'un scan : l'image d'abord, puis la phrase retrouvée dessus (ADR-0133)", async ({ page }) => {
+  // La page du bail, telle qu'un scanner la rendrait : aucun mot dans le fichier, leur place relue ensuite.
+  let words: unknown[] = [];
+  let release = () => {};
+  const read = new Promise<void>((done) => (release = done));
+  await page.route(/\/documents\/[^/]+\/pages\/\d+$/, async (route) => {
+    const view = await (await route.fetch()).json();
+    words = view.words;
+    await route.fulfill({ json: { ...view, words: [] } });
+  });
+  await page.route(/\/pages\/\d+\/words$/, async (route) => {
+    await read;
+    await route.fulfill({ json: { page: 2, words } });
+  });
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  await answer.locator(".cite").first().click();
+  const figure = page.locator("figure.page-proof");
+  await expect(figure.locator("figcaption")).toContainText("Page scannée : Ragoria y cherche la phrase…");
+  await expect(figure.locator("img")).toBeVisible(); // la page se lit déjà
+  release();
+  await expect(figure.locator("figcaption")).toHaveText("C'est écrit ici, page 2");
+  await expect(figure.locator(".pp-sheet i")).toHaveCount(2);
+});
+
+test("la vraie page : la phrase reprise de la page d'avant est montrée sur sa page (ADR-0133)", async ({ page }) => {
+  // L'extrait de la page 2 commence par la fin de la page 1, et c'est cette fin que la réponse reprend.
+  await page.route("**/api/v1/chat", async (route) => {
+    const r = await route.fetch();
+    const said = "Le bailleur donne à bail des locaux situés à Cotonou, quartier Ganhi [1].";
+    const body = (await r.text())
+      .replace(/event: token\ndata: .*\n\n/g, "")
+      .replace(/event: done\ndata: (.*)\n/, (_, d) => `event: done\ndata: ${JSON.stringify({ ...JSON.parse(d), answer: said })}\n`);
+    await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body: body.replace("event: citations", `event: token\ndata: ${JSON.stringify({ text: said })}\n\nevent: citations`) });
+  });
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  await answer.locator(".cite").first().click();
+  await expect(page.locator(".source-active .source-meta")).toContainText("page 2"); // la page de l'extrait
+  await expect(page.locator("figure.page-proof figcaption")).toHaveText("C'est écrit ici, page 1"); // celle de la phrase
+  await expect(page.locator("figure.page-proof .pp-sheet i").first()).toBeAttached();
+});
+
+test("la vraie page : quand elle ne peut pas être dessinée, l'extrait et l'ouverture restent (ADR-0133)", async ({ page }) => {
+  await page.route("**/api/v1/documents/*/pages/*", (route) => route.fulfill({ status: 503, json: { code: "document.page_busy", title: "Occupé" } }));
+  await login(page, "alice");
+  const answer = await ask(page, "Quel est le loyer mensuel du bail ?");
+  await answer.locator(".cite").first().click();
+  const source = page.locator(".source-active");
+  await expect(source.locator(".excerpt mark")).toContainText("450 000 FCFA");
+  await expect(page.locator(".page-proof")).toHaveCount(0);
+  await expect(source.getByRole("link", { name: "Ouvrir le document" })).toBeVisible();
+});
+
+test("« Lire » : un PDF se lit page à page dans l'application, sans être téléchargé (ADR-0133)", async ({ page }) => {
+  await login(page, "alice");
+  const row = (name: string) => page.locator(".rd-row").filter({ hasText: name });
+  if ((await row("contrat_bail_alpha").getAttribute("aria-expanded")) !== "true") await row("contrat_bail_alpha").click();
+  await page.locator(".is-open").getByRole("button", { name: "Lire" }).click();
+  const reader = page.getByRole("dialog", { name: "Lecture de « contrat_bail_alpha »" });
+  await expect(reader.getByText("Page 1 sur 2")).toBeVisible();
+  await expect(reader.getByRole("img", { name: "Page 1 de « contrat_bail_alpha »" })).toBeVisible();
+  await reader.getByRole("button", { name: "Page suivante" }).click();
+  await expect(reader.getByText("Page 2 sur 2")).toBeVisible();
+  await reader.getByRole("button", { name: "Fermer" }).click();
+  await expect(reader).toHaveCount(0);
+  // Un fichier texte n'a pas de pages : il s'ouvre comme avant.
+  await row("procedure_archivage").click();
+  await expect(page.locator(".is-open").getByRole("link", { name: "Lire" })).toHaveAttribute("href", /\/open$/);
+});
+
 test("assistant : question de suite reformulée à partir de la conversation", async ({ page }) => {
   await login(page, "alice");
   await page.getByRole("button", { name: "Nouvelle conversation" }).click();

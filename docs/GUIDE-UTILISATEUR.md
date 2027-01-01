@@ -81,7 +81,8 @@ commencer. Touchez un document pour l'ouvrir :
 - deux questions prêtes, à poser d'un geste. Dans la bibliothèque publique, chacune indique la page où se trouve la réponse :
   vous pouvez vérifier Ragoria dès la première question ;
 - **Poser ma question** joint le document : la réponse ne portera que sur lui ;
-- **Résumer** et **Lire**.
+- **Résumer** ;
+- **Lire** : un PDF ou une image se lit page à page dans Ragoria, sans être téléchargé. Les autres fichiers s'ouvrent comme avant.
 
 « Voir les N documents » déplie la liste et permet de chercher un titre. Un document que vous n'avez pas le droit de lire n'y
 figure pas. La liste complète est aussi dans **Mes documents**.
@@ -313,9 +314,11 @@ la période suivante.
 
 ## 4. Lire une réponse et ses sources
 
-- Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre
-  l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine
-  (un PDF s'ouvre directement à la page de l'extrait).
+- Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre **la vraie page** du
+  document, ouverte à l'endroit de la phrase surlignée : « C'est écrit ici, page 2 ». Touchez la page pour la voir en grand,
+  puis les flèches pour lire les pages voisines. Dessous, l'**extrait exact** utilisé, et **Ouvrir le document** d'origine.
+- **Une page scannée** s'affiche d'abord, puis Ragoria y cherche la phrase, en quelques secondes. Un fichier Word, Excel ou
+  PowerPoint n'a pas de page à montrer : l'extrait suffit.
 - **La phrase qui appuie la réponse est surlignée** dans l'extrait, amenée sous vos yeux. Au survol d'un
   numéro, elle s'affiche seule. Si rien n'est surligné, aucune phrase ne correspond nettement : lisez
   l'extrait en entier avant de vous y fier.

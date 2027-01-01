@@ -42,7 +42,7 @@ export const HELP: HelpEntry[] = [
     id: "citations",
     title: "Lire une réponse et vérifier ses sources",
     steps: [
-      "Chaque affirmation renvoie à un extrait numéroté [1], [2]… Touchez-le pour lire le passage exact.",
+      "Chaque affirmation porte un numéro [1], [2]… Touchez-le : la vraie page du document s'affiche, la phrase surlignée. Touchez la page pour la voir en grand.",
       "« Ouvrir le document » affiche le document d'origine, si vous avez le droit de le lire.",
       "Si les documents ne suffisent pas, Ragoria le dit au lieu d'inventer.",
     ],

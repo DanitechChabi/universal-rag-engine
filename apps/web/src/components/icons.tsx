@@ -13,6 +13,7 @@ import {
   ArrowDown, Ban, CalendarDays, Circle, CircleCheck, ClipboardCheck, Flag, Hourglass, ListTodo, MessageCircle,
   Undo2, WandSparkles, Workflow,
   AppWindow, Monitor, Eye, FileCode2, FileSpreadsheet, Presentation, MailOpen, SlidersHorizontal, Volume2, Ellipsis, KeyRound, Plug, Power,
+  ZoomIn, ZoomOut,
 } from "lucide";
 
 type Node = readonly (readonly [string, Record<string, string | number | undefined>])[];
@@ -118,6 +119,13 @@ export const IconRight = icon(ArrowRight);
 export const IconBot = icon(Bot);
 export const IconSparkle = icon(Sparkles);
 export const IconFolder = icon(Folder);
+export const IconZoomIn = icon(ZoomIn);
+export const IconZoomOut = icon(ZoomOut);
+/** La flèche tracée à la main du site : « c'est écrit ici ». */
+export const IconHere = icon([
+  ["path", { d: "M4 5.5c7-1.8 12 1.8 12.4 12" }],
+  ["path", { d: "m11.8 13.6 4.7 4.2 3.4-5.4" }],
+]);
 
 /** Icônes proposées pour un agent (ADR-0060) : mêmes clés que urag_core.agents.ICONS. */
 export const AGENT_ICONS: Record<string, ReturnType<typeof icon>> = {

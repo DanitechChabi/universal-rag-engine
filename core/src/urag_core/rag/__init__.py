@@ -44,6 +44,7 @@ from ..citations import (
     validate,
 )
 from ..extraction import detect_language
+from ..page_image import has_page
 from ..papiers import PAPER_FORM
 from ..permissions import AccessScope, late_check
 from ..productions import (
@@ -1227,6 +1228,7 @@ def citation_item(c: Citation, versions: int | None = None, tag: str | None = No
         "warning": c.passage.warning,
         "also_in": [{"document_id": str(d), "title": t} for d, t in c.passage.also_in],
         "open_url": f"/api/v1/documents/{c.passage.document_id}/open",
+        "page_image": has_page(c.passage.extension, c.passage.page_start),
         **({"versions": versions} if versions is not None else {}),
         **({"version_tag": tag} if tag else {}),
     }
