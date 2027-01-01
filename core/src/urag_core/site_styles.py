@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Styles des sites sur mesure (ADR-0111) : cinq caractères dessinés à la main, chacun avec ses polices livrées.
 
 Un style fixe ce qui se règle mal au hasard (polices, formes, rythme) ; la couleur reste au choix de la personne et

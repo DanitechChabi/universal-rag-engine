@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* « Cette page est-elle claire ? » (ADR-0124). La réponse part au clic, sans nom ni témoin de connexion (api/avis.js). */
 (function () {
   "use strict";

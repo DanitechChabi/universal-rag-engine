@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Créer un site (ADR-0111) : formulaire, message relu, retouches sur l'aperçu, contrôle avant ouverture.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";

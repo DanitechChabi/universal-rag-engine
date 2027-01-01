@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /**
  * Le surligneur de preuve (ADR-0097) : dans l'extrait d'une source, retrouver la phrase qui appuie ce que la
  * réponse affirme juste avant le renvoi [n]. Calculé ici, sans IA : nombres et mots communs, rien d'autre.

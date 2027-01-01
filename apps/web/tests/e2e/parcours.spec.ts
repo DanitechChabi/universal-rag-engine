@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
@@ -210,6 +211,29 @@ test("assistant : réessayer la dernière réponse, puis modifier la dernière q
   await page.reload();
   await expect(page.locator(".msg-user")).toHaveCount(1);
   await expect(page.locator(".msg-user")).toContainText("durée du bail");
+});
+
+test("assistant : réessayer puis modifier aussitôt ne laisse qu'une question ; un refus rend la réponse", async ({ page }) => {
+  await login(page, "alice");
+  await page.getByRole("button", { name: "Nouvelle conversation" }).click();
+  await ask(page, "Quel est le loyer mensuel du bail ?");
+  // Le serveur refuse : la réponse revient, avec un message.
+  await page.route("**/rewind", (r) => r.fulfill({ status: 500, contentType: "application/json", body: "{}" }), { times: 1 });
+  await page.locator(".msg-answer").last().getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".messages-inner > .alert-error")).toBeVisible();
+  await expect(page.locator(".msg-answer")).toContainText("450 000 FCFA");
+  // Réseau lent : le second geste arrive pendant le retrait.
+  await page.route("**/rewind", async (r) => {
+    await new Promise((ok) => setTimeout(ok, 800));
+    await r.continue();
+  });
+  await page.locator(".msg-answer").last().getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.locator(".msg-answer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Modifier la question" }).click();
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.locator(".msg-user")).toHaveCount(1);
+  await expect(page.locator(".msg-answer")).toHaveCount(1);
 });
 
 test("assistant : modifier une question antérieure retire les échanges suivants, après confirmation", async ({ page }) => {
@@ -2901,7 +2925,8 @@ test("accueil : une personne voit les documents qu'elle a et les questionne en d
   await expect(block.getByRole("button", { name: "Archives" })).toHaveCount(0);
   const first = block.getByRole("listitem").first();
   const name = (await first.locator("strong").first().textContent())!;
-  await first.getByRole("button").first().click();
+  const row = first.getByRole("button").first();
+  if ((await row.getAttribute("aria-expanded")) !== "true") await row.click(); // déjà ouvert à la première visite (ADR-0129)
   await first.getByRole("button", { name: "De quoi parle ce document ?" }).click();
   const answer = page.locator(".msg-answer").last();
   await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
@@ -2927,7 +2952,8 @@ test("bibliothèque publique : rien au départ, un geste, des documents à quest
   // Rangés par thème ; chaque question dit où se trouve sa réponse.
   await block.getByRole("button", { name: "Travail", exact: true }).click();
   await expect(block.locator(".rd-row")).toHaveCount(1);
-  await block.locator(".rd-row").click();
+  // Déjà ouvert si ce compte n'a encore rien demandé (ADR-0129) ; un autre parcours a pu passer avant.
+  if ((await block.locator(".rd-row").getAttribute("aria-expanded")) !== "true") await block.locator(".rd-row").click();
   await expect(block).toContainText("Éditeur public. Texte officiel.");
   await expect(block.getByText("réponse page 1")).toBeVisible();
   await block.getByRole("button", { name: /Question sur Guide des congés/ }).click();

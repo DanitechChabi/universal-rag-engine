@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* En-tête du site, commun à toutes les pages (ADR-0123) : barre du haut, menu du téléphone, menus en colonnes. */
 (function () {
   "use strict";

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Indexation en cours, vue par l'utilisateur connecté (indicateur de l'interface).
 
 Administrateurs documentaires : toute l'organisation. Autres utilisateurs : leurs seuls dépôts

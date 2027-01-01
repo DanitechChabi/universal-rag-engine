@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """API publique : clés d'API, consommation et débit (ADR-0084).
 
 Revision ID: 0032

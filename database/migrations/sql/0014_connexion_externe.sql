@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Connexion par un fournisseur d'identité externe (Google, GitHub) : réglages dans `settings`
 -- (clés 'auth.oauth.<fournisseur>', secret chiffré dans `secrets`). L'écran de connexion apprend
 -- quels fournisseurs sont activés ; l'identifiant de l'organisation sert à la suite de l'échange.

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Autorités de Windows reprises au démarrage (ADR-0114) : une racine posée par l'entreprise suffit, une racine
 bannie ou réservée à un autre usage n'est jamais reprise."""
 

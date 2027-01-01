@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Client Python de l'API publique de Ragoria (ADR-0084).
 
 Un seul fichier, une seule dépendance (``httpx``). Exemple ::

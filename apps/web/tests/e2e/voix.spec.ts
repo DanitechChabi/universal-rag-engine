@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Conversation vocale mains libres (ADR-0036), dans un vrai Chromium : micro simulé par un fichier
 // WAV (silence, voix, silence), vraie détection de fin de phrase, vrai /chat. Seule la transcription
 // est simulée (elle passe par l'IA en ligne d'Archivexa, hors de l'environnement de test) ; la

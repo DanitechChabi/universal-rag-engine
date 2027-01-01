@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Model Router (ADR-0014, docs/AI_MODELS.md §2).
 
 Adaptateurs : Ollama (local), Gemini et Anthropic/Claude (externes), compatible OpenAI

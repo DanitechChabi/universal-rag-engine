@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Ce que toutes les pages du site ont en commun : l'en-tête et ses menus, le pied de page, les pictogrammes, la tête du
 // document. Une seule source pour le français et l'anglais (ADR-0123) ; tools/site/pages.mjs l'écrit dans chaque page.
 import { readFileSync, statSync } from "node:fs";

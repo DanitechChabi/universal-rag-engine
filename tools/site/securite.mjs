@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // La page « Sécurité » (ADR-0123) : d'abord les réponses simples et dessinées, ensuite les détails pour l'informaticien.
 // Chaque affirmation vient d'une décision du dépôt : ADR-0035, 0067, 0094, 0117, page Confidentialité.
 import { ico } from "./gabarit.mjs";

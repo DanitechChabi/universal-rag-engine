@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Ce que le site sait dire de Ragoria (ADR-0128). « k » : les mots par lesquels on pose la question ; « r » : la réponse ;
    « s » : la page, son nom, et la phrase du site qui le dit (site/tests/questions.test.mjs vérifie qu'elle y est). */
 window.RAGORIA_QUESTIONS = {

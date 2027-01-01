@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Relais de connexion en un clic (ADR-0096) : une seule fonction pour ses quatre adresses, car l'offre
 // Vercel du site en accepte douze en tout. « /api/connexion » arrive ici par vercel.json (étape « services »).
 import * as depart from "../_connexion-depart.js";

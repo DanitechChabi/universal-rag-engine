@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Deuxième lecture (ADR-0089) : quand les premiers extraits ne suffisent pas, le serveur relit plus large ; à
 défaut, une question générale reçoit une réponse générale, à part, jamais citée. Refus gardé partout ailleurs."""
 

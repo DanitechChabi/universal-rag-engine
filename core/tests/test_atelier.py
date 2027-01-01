@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Atelier de code (ADR-0100) : gestes sûrs, vérifiés sans modèle ni base."""
 
 from __future__ import annotations

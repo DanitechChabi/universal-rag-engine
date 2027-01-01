@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { jpegPdf, preparePage, scanName, type ScanPage } from "../scan";

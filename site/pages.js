@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Pages intérieures : les dessins se tracent et les blocs apparaissent quand ils arrivent à l'écran ; la fiche d'une page
    s'envoie en fichier (ADR-0127). L'en-tête est dans menu.js. */
 (function () {

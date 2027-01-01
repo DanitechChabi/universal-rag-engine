@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Workflows (ADR-0062) : mes tâches, celles que j'ai confiées, les circuits ; détail, décision, fil d'activité.
 import { PageHead } from "../components/PageHead";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

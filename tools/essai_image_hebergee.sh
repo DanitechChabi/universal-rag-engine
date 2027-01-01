@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Essai d'une image hébergée avant sa publication (ADR-0109) : elle doit démarrer pour de bon, et repartir après un
 # arrêt brutal, dans les limites de l'hébergeur (4 Go de mémoire, 1,25 cœur).
 #   tools/essai_image_hebergee.sh <image> [port]

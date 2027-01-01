@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Outlook et Gmail reliés en un clic, lecture seule (ADR-0096).
 
 Même résultat que la boîte IMAP (ADR-0092) — une conversation est un document, une pièce jointe aussi — mais

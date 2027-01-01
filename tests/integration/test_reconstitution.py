@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Reconstitution signalée du texte mal reconnu (ADR-0046) : consigne selon le réglage de l'organisation,
 valeurs jamais devinées, réglage réservé à l'administrateur."""
 

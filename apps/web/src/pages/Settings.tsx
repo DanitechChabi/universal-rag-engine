@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Paramètres (ADR-0069) : profil, personnalisation de l'IA, connecteurs, apparence, sécurité,
 // rangés en sections ; un seul endroit pour tout ce qui ne regarde que soi.
 import { PageHead } from "../components/PageHead";

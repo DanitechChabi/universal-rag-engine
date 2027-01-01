@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Orchestration : profil, PostgreSQL, migrations (sauvegarde avant), Qdrant, modèles, API et worker.
 
 Événements JSON sur la sortie standard, une ligne chacun, lus par la fenêtre Tauri :
@@ -30,10 +31,18 @@ from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
 from .maintenance import KEPT, Maintenance, dump_date, dumps
 from .poste import Poste, drives, private_folders
-from .services import Postgres, Qdrant, free_port, move, put_aside
+from .services import Postgres, Qdrant, free_port, from_store, move, put_aside
 
 log = logging.getLogger("urag.desktop")
 DISK_FLOOR = 300_000_000  # en dessous, une panne au démarrage vient du disque, pas des fichiers
+
+
+def index_dir(data: Path, store: bool) -> Path:
+    """Dossier de l'index. Il y crée des chemins de 170 caractères, et Windows s'arrête à 260 : le dossier du paquet du
+    Store est déjà trop long. L'index va sous un nom court, que Windows range dans le paquet, et supprime avec lui."""
+    if not store:
+        return data / "qdrant"
+    return Path(os.environ["LOCALAPPDATA"]) / "ragoria.index" / "q"
 
 
 def default_data_dir() -> Path:
@@ -145,6 +154,7 @@ class Launcher:
         if self.bind_port is None:  # poste ; un serveur hébergé a ses propres sauvegardes
             self.maintenance = Maintenance(superuser, self.data / "backups", lambda: self._backup(secrets_))
             self.maintenance.start()
+        threading.Thread(target=self._watch, args=(secrets_,), name="gardien", daemon=True).start()
         if self._rebuild:
             threading.Thread(target=self._rebuild_index, args=(superuser,), name="reconstruction", daemon=True).start()
         log.info("service prêt", extra={"step": "ready"})
@@ -221,7 +231,7 @@ class Launcher:
 
     def _start_index(self, s: profile.ProfileSecrets) -> None:
         self.progress("vectors", "Démarrage de la recherche")
-        self.qdrant = Qdrant(self.resources.qdrant_exe, self.data / "qdrant", s.qdrant_api_key,
+        self.qdrant = Qdrant(self.resources.qdrant_exe, index_dir(self.data, from_store()), s.qdrant_api_key,
                              self.data / "logs" / "qdrant.log")  # fmt: skip
         if self.qdrant.release():
             log.warning("index resté en marche après un arrêt forcé : arrêté")
@@ -238,6 +248,39 @@ class Launcher:
             put_aside(self.qdrant.storage, "abime")
             self.qdrant.start()
             self._rebuild = True
+
+    WATCH_S = 10.0
+    RESCUES = 5  # par heure : au-delà, quelque chose les arrête exprès, inutile d'insister
+
+    def _watch(self, s: profile.ProfileSecrets) -> None:
+        """Relance l'index ou la base arrêtés pendant l'utilisation (antivirus, mémoire pleine), à la même adresse :
+        sans lui, la recherche resterait en panne jusqu'au prochain lancement de Ragoria (ADR-0122)."""
+        rescues: list[float] = []
+        silent = 0
+        while not self.stopping.wait(self.WATCH_S):
+            silent = 0 if self.pg.answers() else silent + 1
+            index_down = self.qdrant is not None and not self.qdrant.running
+            if not index_down and silent < 2:
+                continue
+            rescues = [t for t in rescues if t > time.monotonic() - 3600]
+            if len(rescues) >= self.RESCUES or self.stopping.is_set():
+                continue
+            rescues.append(time.monotonic())
+            try:
+                if index_down:
+                    log.warning("index arrêté pendant l'utilisation : relancé")
+                    self.qdrant.start(port=self.qdrant.port)
+                if silent >= 2:
+                    log.warning("base arrêtée pendant l'utilisation : relancée")
+                    self.pg.release(s.pg_superuser_password)
+                    self.pg.start(port=self.pg.port)
+                    silent = 0
+            except Exception:  # noqa: BLE001 - nouvel essai au tour suivant
+                log.exception("relance impossible pour l'instant")
+            if self.stopping.is_set():  # Ragoria s'est fermé pendant la relance : rien ne doit rester en marche
+                if self.qdrant is not None:
+                    self.qdrant.stop()
+                self.pg.stop()
 
     def _rebuild_index(self, superuser: str) -> None:
         """Remet dans l'index ce qui lui manque, en arrière-plan : Ragoria reste utilisable pendant ce temps."""

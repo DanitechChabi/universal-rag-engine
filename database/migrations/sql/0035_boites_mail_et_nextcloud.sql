@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Boîte mail (IMAP) et Nextcloud / WebDAV, partagés ou personnels (ADR-0092).
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'imap';
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'webdav';

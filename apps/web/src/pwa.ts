@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Application installable (ADR-0048) : service worker et invitation à installer.
 import { useEffect, useState } from "react";
 import { androidBridge, isAndroidApp } from "./android";

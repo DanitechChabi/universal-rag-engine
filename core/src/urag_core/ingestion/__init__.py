@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ingestion : synchronisation d'une source et indexation d'un document (docs/ARCHITECTURE.md §4.1).
 
 - ``sync_source`` : liste la source, met à jour les documents (idempotent par
@@ -26,13 +27,14 @@ from urag_connectors_base import (
     BaseConnector,
     ConnectorError,
     NotFoundError,
+    TransientError,
     UnsupportedError,
 )
 
 from .. import library_vectors
 from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
-from ..extraction import WITH_TABLES, ExtractionError, UnsupportedFormatError, detect_language, extract
+from ..extraction import FAITHFUL, WITH_TABLES, ExtractionError, UnsupportedFormatError, detect_language, extract
 from ..injection import suspicious_reason
 from ..jobs import enqueue
 from ..ocr import LocalRereadEngine, OcrEngine, OnlineVisionEngine
@@ -49,7 +51,7 @@ log = logging.getLogger(__name__)
 PIPELINE_VERSION = 3
 # Dossiers de fichiers sans droits par document : seule la liste compte pour savoir si quelque chose a changé.
 FILE_SHARES = ("local_files", "webdav")
-PICTURES = ("png", "jpg", "jpeg")
+PICTURES = ("png", "jpg", "jpeg", "tif", "tiff")
 
 
 @dataclass
@@ -64,7 +66,8 @@ class SyncReport:
     principals: int = 0  # identités externes (utilisateurs et groupes) synchronisées
     remaining: int = 0  # conversations anciennes pas encore lues : la suite arrive au passage suivant
     deferred: int = 0  # restés chez un service en ligne, jamais lus : ignorés tant qu'ils n'ont pas été téléchargés
-    waiting: str | None = None  # emplacement absent ou vide : rien n'a été retiré
+    waiting: str | None = None  # emplacement absent ou vide : rien n'a été retiré ; ou limite atteinte
+    outdated: bool = False  # réglages changés pendant la lecture : à refaire aussitôt avec les nouveaux
     link_proposals: int = 0  # correspondances proposées, à confirmer par un administrateur
     errors: list[str] = field(default_factory=list)
 
@@ -92,6 +95,15 @@ def _without_tables(extractor: str | None, ocr_engine: str | None) -> bool:
     pages scannées repartiraient à l'OCR, voire à la lecture en ligne, sans rien y gagner."""
     name = extractor or ""
     return ocr_engine is None and name.startswith("pypdfium2/") and not name.endswith(WITH_TABLES)
+
+
+READERS = ("python-docx", "csv", "text", "openpyxl/", "python-pptx/", "html.parser")
+
+
+def _partly_read(extractor: str | None) -> bool:
+    """Document bureautique lu avant la lecture fidèle (ADR-0121) : montants coupés, textes oubliés."""
+    name = extractor or ""
+    return name.startswith(READERS) and not name.endswith(FAITHFUL)
 
 
 class IngestionService:
@@ -273,9 +285,18 @@ class IngestionService:
             connector = self.connector_for(conn, source)
         incremental = connector.capabilities.incremental
         if mode != "full" and incremental and cursor is not None:
-            return self._sync_incremental(org_id, source, connector, cursor)
-        known = cursor.get("empreinte") if mode == "quick" and not incremental and cursor else None
-        return self._sync_full(org_id, source, connector, incremental, known)
+            report = self._sync_incremental(org_id, source, connector, cursor)
+        else:
+            known = cursor.get("empreinte") if mode == "quick" and not incremental and cursor else None
+            report = self._sync_full(org_id, source, connector, incremental, known)
+        # Une première lecture peut durer des heures. Droits de l'espace retirés ou dossiers changés entre-temps :
+        # la demande de synchronisation faite à ce moment-là a été confondue avec celle qui tournait (ADR-0120).
+        with self.db.org(org_id) as conn:
+            now = self._source(conn, source_id)
+        report.outdated = now.enabled and any(
+            getattr(now, k) != getattr(source, k) for k in ("config", "inherit_space_access", "space_id")
+        )
+        return report
 
     def _finder(self):
         """Modèle des tableaux, s'il est activé et déjà téléchargé."""
@@ -284,7 +305,7 @@ class IngestionService:
     def _listing(self, source: Any, documents: list[Any]) -> str:
         """Empreinte d'une liste : ce que contient la source, et ce que Ragoria sait en faire."""
         abilities = [PIPELINE_VERSION, self.ocr is not None, str(source.space_id), source.inherit_space_access,
-                     bool((source.config or {}).get(HANDWRITING_KEY))]  # fmt: skip
+                     bool((source.config or {}).get(HANDWRITING_KEY)), FAITHFUL]  # fmt: skip
         if self._finder() is not None:
             abilities.append(WITH_TABLES)
         lines = sorted(f"{d.ref.external_id}|{d.ref.version}|{d.deferred}" for d in documents)
@@ -302,13 +323,15 @@ class IngestionService:
                 OR (d.status IN ('indexed', 'indexed_with_warning') AND coalesce(v.pipeline_version >= :p, false)
                     AND NOT (d.status = 'indexed_with_warning' AND v.ocr_engine IS NULL AND :ocr)
                     AND NOT (:tables AND v.ocr_engine IS NULL AND coalesce(v.extractor, '') LIKE 'pypdfium2/%'
-                             AND v.extractor NOT LIKE '%' || :with))
+                             AND v.extractor NOT LIKE '%' || :with)
+                    AND NOT (coalesce(v.extractor, '') LIKE ANY(CAST(:readers AS text[]))
+                             AND v.extractor NOT LIKE '%' || :faithful))
                 OR EXISTS (SELECT 1 FROM jobs j WHERE j.dedup_key = 'ingest:' || d.id
                            AND j.status IN ('queued', 'running'))) AS healthy
             FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
             WHERE d.source_id = :s AND d.deleted_at IS NULL"""),
             {"s": source_id, "p": PIPELINE_VERSION, "ocr": self.ocr is not None, "with": WITH_TABLES,
-             "tables": self._finder() is not None},
+             "tables": self._finder() is not None, "readers": [f"{x}%" for x in READERS], "faithful": FAITHFUL},
         )  # fmt: skip
         return {r.external_id: Known(r.source_version, dict(r.source_metadata or {}), r.healthy) for r in rows}
 
@@ -352,6 +375,8 @@ class IngestionService:
                     connector.memory = dict(memory.scalar() or {})
             documents = list(connector.list_documents())
             report.remaining = connector.remaining
+            if connector.truncated:
+                report.waiting = f"Limite atteinte : {len(documents)} documents sont lus, les suivants ne le sont pas."
             listing = self._listing(source, documents) if source.kind in FILE_SHARES else None
             if listing is not None and listing == known:
                 report.mode, report.seen, report.unchanged = "quick", len(documents), len(documents)
@@ -567,9 +592,16 @@ class IngestionService:
             )
             # PDF lu avant que les tableaux ne gardent leurs colonnes (ADR-0116)
             or (self._finder() is not None and _without_tables(row.current_extractor, row.current_ocr))
+            or _partly_read(row.current_extractor)
             # traitement d'indexation amélioré depuis (découpage, contexte…) : réindexation
             or (row.current_pipeline is not None and row.current_pipeline < PIPELINE_VERSION)
         )
+        changed_keys = list(row.old_keys or []) != list(keys.keys) or list(row.old_deny or []) != list(keys.deny)
+        if changed_keys and row.current_version_id:
+            # Même si le document est aussi à relire : une GED crée souvent une version en changeant les droits, et un
+            # contenu identique n'est pas réindexé.
+            report.access_changed += 1
+            self.vectors.set_access_keys(profile.collection, org_id, row.id, keys.keys, keys.deny)
         if changed and not row.excluded:  # exclu par un administrateur : jamais réindexé automatiquement
             if (
                 enqueue(
@@ -585,10 +617,6 @@ class IngestionService:
                 report.queued += 1
         else:
             report.unchanged += 1
-            changed_keys = list(row.old_keys or []) != list(keys.keys) or list(row.old_deny or []) != list(keys.deny)
-            if changed_keys and row.current_version_id:
-                report.access_changed += 1
-                self.vectors.set_access_keys(profile.collection, org_id, row.id, keys.keys, keys.deny)
 
     # -------------------------------------------------------------- document
 
@@ -630,6 +658,9 @@ class IngestionService:
         except NotFoundError as e:
             self._set_status(org_id, document_id, "deleted", "introuvable dans la source")
             return IngestReport(document_id, "deleted", detail=str(e))
+        except TransientError as e:  # réseau, service occupé : la tâche est reprise un peu plus tard (ADR-0120)
+            self._set_status(org_id, document_id, "pending", f"nouvel essai dans un instant : {e}"[:500])
+            raise
         except (ExtractionError, ConnectorError) as e:
             self._set_status(org_id, document_id, "failed", str(e))
             return IngestReport(document_id, "failed", detail=str(e))
@@ -668,7 +699,8 @@ class IngestionService:
 
         with connector:
             fetched = connector.fetch_content(DocumentRef(doc.external_id, doc.source_version), work_dir)
-        digest = hashlib.sha256(fetched.path.read_bytes()).digest()
+        with fetched.path.open("rb") as content:  # par morceaux : un gros fichier ne remplit pas la mémoire
+            digest = hashlib.file_digest(content, "sha256").digest()
 
         with self.db.org(org_id) as conn:
             same = conn.execute(
@@ -694,10 +726,11 @@ class IngestionService:
                 )
             )
             finder = self._finder()
-            tables_now_possible = (
+            better_read_possible = (
                 same is not None and finder is not None and _without_tables(same.extractor, same.ocr_engine)
             )
-            if same is not None and not ocr_now_possible and not tables_now_possible:
+            better_read_possible = better_read_possible or (same is not None and _partly_read(same.extractor))
+            if same is not None and not ocr_now_possible and not better_read_possible:
                 self._still_good(conn, document_id, same.status, digest)
                 return IngestReport(document_id, "unchanged", same.chunk_count)
 
@@ -718,8 +751,8 @@ class IngestionService:
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)
-        if tables_now_possible and not ocr_now_possible and self._same_passages(org_id, same.id, drafts):
-            # Relu pour ses tableaux, il n'en a pas : rien à recalculer, seulement à noter.
+        if better_read_possible and not ocr_now_possible and self._same_passages(org_id, same.id, drafts):
+            # Relu pour rien de nouveau (pas de tableau, pas de texte oublié) : rien à recalculer, seulement à noter.
             with self.db.org(org_id) as conn:
                 conn.execute(
                     text("UPDATE document_versions SET extractor = :x WHERE id = :v"),
@@ -836,7 +869,7 @@ class IngestionService:
                     {"e": str(e)[:2000], "v": version_id},
                 )
             self.vectors.delete_where(profile.collection, org_id, "version_id", version_id)
-            raise ConnectorError(f"indexation vectorielle impossible : {e}") from e
+            raise TransientError(f"index momentanément indisponible ({type(e).__name__})") from e
 
         # 3. Bascule atomique : la nouvelle version devient courante, l'ancienne est invalidée.
         with self.db.org(org_id) as conn:
@@ -853,9 +886,10 @@ class IngestionService:
                 ),
                 {"d": document_id, "v": version_id},
             )
-            conn.execute(
+            now = conn.execute(
                 text("""UPDATE documents SET current_version_id = :v, status = CAST(:st AS index_status),
-                                 status_detail = :det, sha256 = :h, updated_at = now() WHERE id = :d"""),
+                                 status_detail = :det, sha256 = :h, updated_at = now() WHERE id = :d
+                        RETURNING access_keys, deny_keys"""),
                 {
                     "v": version_id,
                     "st": status,
@@ -863,7 +897,11 @@ class IngestionService:
                     "d": document_id,
                     "det": "; ".join(extracted.warnings) or None,
                 },
-            )
+            ).one()
+            granted = (list(now.access_keys or []), list(now.deny_keys or []))
+            if granted != (payload_base["access_keys"], payload_base["deny_keys"]):
+                # Droits changés par une synchronisation pendant la lecture du document.
+                self.vectors.set_access_keys(profile.collection, org_id, document_id, *granted)
         if doc.current_version_id is not None:
             self.vectors.delete_where(profile.collection, org_id, "version_id", doc.current_version_id)
         return IngestReport(document_id, status, len(drafts))

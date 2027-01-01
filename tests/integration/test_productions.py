@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Productions (ADR-0086) : Ragoria rédige, prépare un classeur, une présentation, une page web ou du code à
 partir des documents ; le fichier est fabriqué au téléchargement, avec les droits du moment.
 

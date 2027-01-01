@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
 import { MAX_MESSAGE, adjustMessage, countEdits, ownPhotos, readSite, siteChange, siteMessage, siteNote, writePhotos, type SiteDraft } from "./site";
 

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Agents IA personnalisés et espaces typés (ADR-0060).
 
 Revision ID: 0022

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Sources web d'une réponse, gardées avec le message (ADR-0056).
 
 Revision ID: 0021

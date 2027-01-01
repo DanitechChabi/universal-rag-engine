@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Microsoft 365 : bibliothèques SharePoint et OneDrive, lecture seule (ADR-0066).
 
 Accès « application » (flux client credentials de Microsoft Entra ID) avec les autorisations
@@ -62,7 +63,8 @@ GRAPH_ORIGIN = "https://graph.microsoft.com"
 SCOPE = "https://graph.microsoft.com/.default"
 SEP = "::"  # identifiant externe : {bibliothèque}::{élément}
 DEFAULT_EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".html",
-                      ".htm", ".md", ".png", ".jpg", ".jpeg", ".msg", ".eml")  # fmt: skip
+                      ".htm", ".md", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".odt", ".ods", ".odp",
+                      ".msg", ".eml")  # fmt: skip
 ITEM_FIELDS = "id,name,eTag,cTag,size,file,folder,deleted,createdDateTime,lastModifiedDateTime,createdBy,webUrl"
 TENANT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$")
 SITE_RE = re.compile(r"^(?:https?://)?([A-Za-z0-9.-]+\.[A-Za-z]{2,})(/[^?#\s]*)?/?$")
@@ -93,6 +95,16 @@ def split_id(external_id: str) -> tuple[str, str]:
     if not sep or not drive or not item:
         raise NotFoundError(external_id)
     return drive, item
+
+
+def _json(r: httpx.Response) -> dict[str, Any]:
+    try:
+        body = r.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise TransientError("réponse incomplète de Microsoft")
+    return body
 
 
 class Microsoft365Connector(BaseConnector):
@@ -164,8 +176,10 @@ class Microsoft365Connector(BaseConnector):
             except ValueError:
                 code = r.status_code
             raise AuthenticationError(f"autorisation refusée par Microsoft : {code}")
-        body = r.json()
-        self._token = (body["access_token"], time.time() + int(body.get("expires_in", 3599)))
+        body = _json(r)
+        if not body.get("access_token"):
+            raise TransientError("réponse incomplète de Microsoft Entra ID")
+        self._token = (str(body["access_token"]), time.time() + int(body.get("expires_in") or 3599))
         return self._token[0]
 
     def _request(self, url: str, params: dict[str, Any] | None = None) -> httpx.Response:
@@ -188,7 +202,7 @@ class Microsoft365Connector(BaseConnector):
     def _get(self, url: str, params: dict[str, Any] | None = None) -> Any:
         r = self._request(url, params)
         if r.status_code == 200:
-            return r.json()
+            return _json(r)
         self._raise(r)
 
     @staticmethod
@@ -377,7 +391,7 @@ class Microsoft365Connector(BaseConnector):
                 continue
             if r.status_code != 200:
                 self._raise(r)
-            page = r.json()
+            page = _json(r)
             for item in page.get("value", []) or []:
                 ref = DocumentRef(f"{drive_id}{SEP}{item['id']}")
                 if "folder" in item:

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Ragoria · interactions du site vitrine (sans bibliothèque).
    Le formulaire de téléchargement et de démonstration est géré par download.js. */
 (function () {

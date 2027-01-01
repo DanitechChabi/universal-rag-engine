@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Calcule d'avance les vecteurs de la bibliothèque publique (ADR-0108).
 
     .venv/bin/python tools/calculer_vecteurs_bibliotheque.py <dossier des documents> <dossier des modèles> [passes]

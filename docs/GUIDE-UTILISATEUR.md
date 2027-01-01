@@ -457,7 +457,7 @@ ce qui a été lu.
 ### Mes documents (si l'administrateur l'a ouvert)
 
 Menu **Mes documents** → « Déposer un document », ou glissez un fichier dans le cadre. Formats :
-PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), texte (TXT, MD, CSV). Le nombre de documents et
+PDF, Word (DOCX), Excel (XLSX), PowerPoint (PPTX), LibreOffice (ODT, ODS, ODP), scans et photos (TIFF, JPEG, PNG), courriels (EML), texte (TXT, MD, CSV). Le nombre de documents et
 leur taille sont limités par l'administrateur (le compteur « 1 sur 2 documents » l'indique). Après
 quelques secondes, l'état passe à **Indexé** : posez alors vos questions dans l'assistant. Vos
 documents sont **visibles de vous seul** dans les réponses. La corbeille supprime un document et le

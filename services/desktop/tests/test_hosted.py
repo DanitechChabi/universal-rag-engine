@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mode hébergé (ADR-0045) : premier démarrage, réglages Server. L'essai complet se fait sur l'image."""
 
 # ruff: noqa: S104 - adresse d'écoute du conteneur, vérifiée ici

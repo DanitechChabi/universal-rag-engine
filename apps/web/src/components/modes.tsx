@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Modes de réponse de l'assistant (§8.5, ADR-0058, ADR-0061) : partagés par l'assistant et l'éditeur d'agents.
 import type { ReactNode } from "react";
 import {

@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Essais du stockage en ligne (ADR-0102). Lancé par test_rangement.sh sur une base neuve.
 \set ON_ERROR_STOP 1
 create function pg_temp.un(espace text, operation text) returns jsonb language sql as

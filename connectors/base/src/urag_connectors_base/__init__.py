@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Interface commune des connecteurs documentaires (docs/CONNECTORS.md §2).
 
 Un connecteur sait parler à une source : se connecter, lister, lire le contenu,
@@ -204,6 +205,7 @@ class BaseConnector:
         self.known: dict[str, Known] = {}
         self.memory: dict[str, Any] = {}
         self.remaining = 0
+        self.truncated = False  # limite de documents ou de profondeur atteinte : la suite n'est pas lue
         # Posé par le cœur (``open_connector``) : ``refresh_secrets(update)`` relit les identifiants
         # enregistrés sous un verrou propre à la source, applique ``update(actuels) -> nouveaux`` et
         # enregistre le résultat *avant* de le rendre, dans sa propre transaction. Sert aux jetons de

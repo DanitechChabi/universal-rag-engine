@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Créer un site » (ADR-0111) : trois étapes courtes, avec les mots de la personne. Le formulaire écrit un message
 // lisible ; Ragoria n'ajoute aucun fait qui n'y soit pas.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";

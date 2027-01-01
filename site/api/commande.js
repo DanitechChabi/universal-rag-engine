@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Suivi d'une commande (ADR-0079) : l'acheteur ou l'application présente le jeton ; la boutique va
 // vérifier le paiement chez SasPay et rend la licence signée dès qu'il est confirmé.
 import { confirmer, jetonValide, lireCommande, reglagesBoutique, vueCommande } from "./_boutique.js";

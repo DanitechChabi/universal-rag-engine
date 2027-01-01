@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Google Drive : contrat commun et comportements propres à Drive, contre un faux Google."""
 
 from __future__ import annotations
@@ -179,9 +180,10 @@ def test_liste_incomplete_jamais_appliquee(google):
         (401, "authError", AuthenticationError),
     ],
 )
-def test_erreurs_google(google, status, reason, error):
+def test_erreurs_google(google, monkeypatch, status, reason, error):
+    monkeypatch.setattr(gd, "SLEEP", lambda _s: None)
     fid = google.add_file("a.txt", "a")
-    google.fail_next = [(status, reason)]
+    google.fail_next = [(status, reason)] * 5  # qui dure : les nouveaux essais n'y changent rien
     with workspace(google) as c, pytest.raises(error):
         c.fetch_content(DocumentRef(fid), google_tmp(c))
 
@@ -219,3 +221,40 @@ def test_drives_partages_explorables(google):
     with workspace(google) as c:
         items = c.browse()
     assert [(i.id, i.name) for i in items] == [("d1", "Juridique")]
+
+
+# ---------------------------------------------------------------------- robustesse (ADR-0120)
+
+
+def test_jeton_revoque_avant_l_heure_renouvele_une_fois(google, monkeypatch):
+    google.add_file("note.txt", "Bonjour")
+    with workspace(google) as c:
+        list(c.list_documents())
+        google.issued.clear()  # Google a retiré le jeton : il en faut un neuf, sans déranger personne
+        assert len(list(c.list_documents())) == 1
+        google.issued.clear()
+        monkeypatch.setattr(c, "_renewed", lambda _t: "toujours-refuse")
+        with pytest.raises(AuthenticationError):
+            list(c.list_documents())
+
+
+def test_limite_de_debit_attendue(google, monkeypatch):
+    waits = []
+    monkeypatch.setattr(gd, "SLEEP", waits.append)
+    google.add_file("note.txt", "Bonjour")
+    with workspace(google) as c:
+        c._load_drive_names()
+        google.fail_next = [(403, "userRateLimitExceeded"), (429, "rateLimitExceeded")]
+        assert len(list(c.list_documents())) == 1
+    assert waits == [2, 8]
+
+
+def test_vue_publiee_n_ouvre_pas_le_fichier(google):
+    """Une permission « view » donne accès à la page publiée ou aux métadonnées, pas au document."""
+    fid = google.add_file("budget.txt", "Budget", perms=[
+        {"id": "p1", "type": "user", "role": "writer", "emailAddress": f"alice@{google.domain}"},
+        {"id": "p2", "type": "group", "role": "reader", "emailAddress": f"juridique@{google.domain}",
+         "view": "published"}])  # fmt: skip
+    with workspace(google) as c:
+        (access,) = c.get_access([DocumentRef(fid)])
+    assert [e.principal.external_id for e in access.entries] == [f"alice@{google.domain}"]

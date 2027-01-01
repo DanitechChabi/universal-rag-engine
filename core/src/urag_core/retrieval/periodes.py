@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Questions qui portent sur plusieurs périodes (« à fin juin 2025 et à fin décembre 2025 »).
 
 Une seule recherche ramène surtout les passages de l'une des périodes : les documents périodiques

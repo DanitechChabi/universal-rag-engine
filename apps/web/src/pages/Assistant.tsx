@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { BrandWordmark, ThemedLogo } from "../components/ThemedLogo";
 import { isDesktop } from "../desktop";
 import { AnswerSkeleton } from "../components/Loaders";
@@ -714,8 +715,9 @@ export function Assistant() {
    * que la suite reparte de l'historique antérieur.
    */
   const [rewindError, setRewindError] = useState<string | null>(null);
+  const rewinding = useRef(false); // un seul retrait à la fois : deux gestes rapprochés laissaient deux questions sur le serveur
   async function rewind(edit: boolean, at?: number) {
-    if (streaming) return;
+    if (streaming || rewinding.current) return;
     const lastIndex = turns.map((x) => x.role).lastIndexOf("user");
     const last = at ?? lastIndex;
     if (last < 0 || turns[last]?.role !== "user") return;
@@ -730,6 +732,8 @@ export function Assistant() {
     setRewindError(null);
     const conversation = convRef.current;
     if (conversation) {
+      rewinding.current = true;
+      setTurns((all) => all.slice(0, last + 1)); // l'ancienne réponse part au clic : on ne peut plus agir dessus
       try {
         await api(`/conversations/${conversation}/rewind`, {
           method: "POST",
@@ -738,10 +742,16 @@ export function Assistant() {
       } catch (err) {
         // 404 : la question n'avait pas été enregistrée (erreur avant l'envoi) ; rien à retirer.
         if (!(err instanceof ApiError && err.status === 404)) {
-          setRewindError(a.actionFailed);
+          if (convRef.current === conversation) {
+            setTurns(turns);
+            setRewindError(a.actionFailed);
+          }
           return;
         }
+      } finally {
+        rewinding.current = false;
       }
+      if (convRef.current !== conversation) return; // la personne a ouvert une autre conversation entre-temps
     }
     setTurns((all) => all.slice(0, last));
     setSelected(null);

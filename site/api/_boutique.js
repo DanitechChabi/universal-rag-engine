@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Boutique Ragoria (ADR-0079) : prix, commandes, clé de signature des licences, confirmation.
 // Réglages Vercel : RAGORIA_PRIX_UTILISATEUR_MOIS (FCFA, entier) ; sans prix ni clé SasPay, la
 // boutique est fermée. Facultatif : BREVO_API_KEY et RAGORIA_COURRIEL_EXPEDITEUR pour envoyer la

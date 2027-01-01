@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """La page de test /api/v1/docs fonctionne hors ligne et sous une politique CSP compatible."""
 
 from datetime import timedelta

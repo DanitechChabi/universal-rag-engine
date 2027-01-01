@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // État de Ragoria (ADR-0095) : un verdict en une phrase, puis le détail en mots de tous les jours, et un seul bouton
 // quand il y a quelque chose à remettre en ordre.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

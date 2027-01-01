@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // L'IA en ligne ne répond plus (connexion coupée, questions du jour épuisées) et rien ne prend le relais : au lieu
 // de s'arrêter à un message d'erreur, Ragoria propose d'installer celle de l'ordinateur, puis de reposer la question
 // (ADR-0095). Application Windows seulement ; muet si l'ordinateur est trop petit ou si elle est déjà installée.

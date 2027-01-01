@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Phase 3 : identifiant et courriel des identités externes ; seules les correspondances confirmées donnent des droits.
 
 Revision ID: 0003

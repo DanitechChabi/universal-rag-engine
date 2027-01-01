@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinDePhrase, ecouterNatif, formatEnregistrement, lecturePossible, lire, lireStop, phrases, texteALire } from "./voice";
 

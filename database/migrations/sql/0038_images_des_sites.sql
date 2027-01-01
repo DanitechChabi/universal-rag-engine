@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Photos et logo envoyés par une personne pour ses sites (ADR-0111) : redimensionnés, sans leurs métadonnées
 -- (position GPS, appareil). Visibles de leur seul auteur ; elles ne partent qu'avec le site téléchargé ou partagé.
 CREATE TABLE site_images (

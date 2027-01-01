@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Serveur d'essai : la page de lecture avec les vraies règles de vercel.json, et le vrai code de la passerelle avec
 // un stockage en mémoire. « node serveur.mjs <port> ». Rien ne sort de l'ordinateur.
 import { readFile } from "node:fs/promises";

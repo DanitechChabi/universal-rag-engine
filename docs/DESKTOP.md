@@ -119,3 +119,28 @@ des modèles.)
 
 **Signer l'installateur** (supprime l'avertissement SmartScreen) : nécessite un certificat de
 signature de code ; il s'ajoute à l'étape « Installateur NSIS » sans autre changement.
+
+## 3. Édition du Microsoft Store (ADR-0118)
+
+Microsoft signe gratuitement les paquets MSIX publiés dans son Store : aucun certificat à acheter. La même construction
+fabrique ce paquet (`tools/fabriquer_msix.py`), l'installe et l'ouvre sous Windows, puis le garde comme artefact
+`ragoria-microsoft-store`.
+
+**Identité** : `apps/desktop/msix/identite.json` reprend, à la lettre près, la page « Identité du produit » de Partner Center.
+Elle est publique. Ne pas la changer : le Store refuserait le paquet.
+
+**Envoyer.** Télécharger l'artefact, déposer le fichier `.msix` tel quel dans la page « Packages » (ne pas le signer), et
+justifier `runFullTrust` : « Ragoria est une application de bureau classique ; elle lance sa base de données et son moteur de
+recherche en local pour lire les documents choisis par la personne. »
+
+**Numéro de version** : le Store refuse un premier nombre nul. Ragoria 0.4.0 y porte le numéro 1.4.0.0.
+
+**Différences avec l'installateur**
+
+| | Installateur | Microsoft Store |
+|---|---|---|
+| Données | `%LOCALAPPDATA%\app.ragoria.desktop\`, gardées à la désinstallation | `%LOCALAPPDATA%\Packages\<famille>\LocalState\Ragoria\`, **supprimées à la désinstallation** |
+| Mises à jour | menu de Ragoria | Microsoft Store |
+| Explorateur | « Demander à Ragoria », « Lire ce dossier », « Envoyer vers » | « Ouvrir avec » → Ragoria |
+
+Les deux éditions ne partagent pas leurs données : ne pas les utiliser ensemble sur le même ordinateur.

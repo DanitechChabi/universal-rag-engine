@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Aide sur Ragoria (ADR-0055) : fiches rédigées à l'avance, montrées sous la réponse quand la
 // question porte sur l'utilisation de Ragoria. Rien n'est généré ni envoyé : tout est ici.
 import { Link } from "react-router";

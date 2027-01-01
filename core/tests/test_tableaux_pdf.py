@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Tableaux des PDF (ADR-0116) : chaque nombre reste dans sa colonne, aucun mot n'est perdu."""
 
 import os

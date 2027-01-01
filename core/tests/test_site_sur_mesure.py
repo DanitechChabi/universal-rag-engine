@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Site sur mesure (ADR-0111), pièce par pièce : description, photos, textes, page, finitions, contrôle."""
 
 from __future__ import annotations

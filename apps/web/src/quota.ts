@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Indicateur des questions d'IA en ligne restantes aujourd'hui (passerelle Archivexa).
 // Les chiffres viennent du serveur ; rien n'est déduit ni compté ici.
 

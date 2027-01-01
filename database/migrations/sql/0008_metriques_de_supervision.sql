@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0008 — métriques de supervision (docs/DEPLOYMENT.md §5).
 -- Agrégats de toute l'installation, sans contenu ni identifiant : nombres seulement.
 -- Exécutée avec les droits de urag_maintenance (lecture seule, contourne la RLS pour compter).

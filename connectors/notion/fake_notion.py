@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Notion : pages, blocs (enfants paginés), blocs synchronisés, recherche, limitation de débit.
 
 Il ne reproduit que ce que le connecteur utilise, d'après la documentation officielle (ADR-0068),
@@ -92,6 +93,9 @@ class FakeNotion:
 
     def sub_page(self, parent: str, title: str) -> str:
         bid = self._block(parent, "child_page", {"title": title}, children=True)
+        # Une sous-page est aussi une page, lisible par le même identifiant (documentation « child_page »).
+        self.pages[bid] = {**self.pages[self.add_root(title, shared=False)], "id": bid}
+        self.hidden_from_search.add(bid)
         return bid
 
     def database(self, parent: str, title: str) -> str:

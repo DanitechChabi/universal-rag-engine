@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Organisations ayant une tâche « en cours » dont le worker ne donne plus signe de vie : le worker
 -- les parcourt pour remettre ces tâches en file, même quand aucune autre tâche n'est prête.
 CREATE FUNCTION urag_orgs_with_stale_jobs(stale_after_seconds integer) RETURNS SETOF uuid

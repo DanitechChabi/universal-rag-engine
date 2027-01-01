@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Fiches d'une page (PDF, A4), à imprimer ou à envoyer à un responsable : une par métier et une générale (ADR-0127).
 Le texte vient des pages du site, l'exemple vient de l'essai. Rien n'est écrit deux fois.
 

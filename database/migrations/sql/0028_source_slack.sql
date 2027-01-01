@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Connecteur Slack : canaux où l'application est invitée (ADR-0076).
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'slack';
 

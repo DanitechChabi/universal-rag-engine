@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Schéma initial (figé) : copie du schéma de référence de la phase 1 dans migrations/sql/.
 
 Revision ID: 0001

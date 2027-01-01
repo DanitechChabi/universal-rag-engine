@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Où sont vos papiers ? » (ADR-0095) : Ragoria regarde lui-même dans les dossiers habituels de l'ordinateur et
 // propose, plutôt que de demander un chemin. Rien n'est lu tant que la personne n'a pas choisi.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Fournisseurs d'IA de la passerelle, modifiables depuis la page d'administration (/admin).
 // Gardés dans le stockage en ligne (ADR-0102), chiffrés (AES-256-GCM, clé dérivée de PASSERELLE_SECRET) :
 // une clé d'API n'y est jamais en clair. Sans configuration enregistrée depuis la page, la liste

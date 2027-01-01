@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Rédaction d'un site sur mesure (ADR-0111) : ce qui est demandé à l'IA, et ce qui est refusé de sa réponse.
 
 L'IA écrit des textes et choisit des photos, sous forme de données. Un chiffre, un prix ou une promesse que la

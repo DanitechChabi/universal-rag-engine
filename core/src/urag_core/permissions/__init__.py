@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Clés d'accès (docs/SECURITY.md §2, ADR-0006).
 
 Une clé est une chaîne ``u:``, ``g:``, ``sp:``, ``xu:`` ou ``xg:`` suivie d'un UUID.

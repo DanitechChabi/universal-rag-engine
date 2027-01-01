@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Lecture d'une page partagée (ADR-0101). La page est gardée chiffrée ; la clé est la fin du lien, après « # », que
 // le navigateur n'envoie à aucun serveur. Elle est déchiffrée ici, puis montrée dans un cadre fermé.
 (() => {

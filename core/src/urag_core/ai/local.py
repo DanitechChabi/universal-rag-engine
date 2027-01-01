@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """IA de cet ordinateur (ADR-0094) : modèle exécuté sur le poste par l'application de bureau.
 
 Le moteur appartient au lanceur (``urag_desktop.local_ai``) : il télécharge le modèle, le démarre à la

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Comptes reliés en un clic : Outlook, Gmail, OneDrive, Dropbox (ADR-0096).
 
 Revision ID: 0036

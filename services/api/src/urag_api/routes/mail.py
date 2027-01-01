@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Courriels automatiques (ADR-0075) : réglage de l'organisation, essai, envoi après réponse.
 
 Le serveur SMTP est déclaré par l'administrateur de l'organisation (mot de passe chiffré), sinon fourni

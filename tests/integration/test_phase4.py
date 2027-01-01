@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: F811 - fixture « env » réutilisée depuis le module de la phase 1
 """Routes d'administration des sources et des documents utilisées par l'interface (phase 4)."""
 

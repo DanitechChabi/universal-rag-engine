@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0025 — entreprise (ADR-0064, docs/ENTREPRISE.md) : connexion unique OpenID Connect et
 -- provisionnement SCIM 2.0. Fermé par défaut : rien ne change tant que l'administrateur n'a rien configuré.
 

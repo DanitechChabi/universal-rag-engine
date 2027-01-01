@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Compte de service de la démonstration publique tenu à jour au démarrage (ADR-0077).
 
 Reproduit la panne du 15 décembre 2026 : serveur de démonstration réinstallé, mot de passe du site

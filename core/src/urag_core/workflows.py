@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Workflows (ADR-0062, docs/WORKFLOWS.md) : tâches, validation humaine, circuits à étapes, actions suggérées.
 
 Rien ne s'exécute sans une personne : les suggestions du modèle ne sont que du texte, contrôlé ici, qui

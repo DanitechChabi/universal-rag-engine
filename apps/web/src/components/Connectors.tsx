@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Connecteurs (ADR-0069) : logos, catalogue et anneau de fraîcheur, partagés par la page
 // « Connecteurs » et par Paramètres. Logos simplifiés, utilisés pour désigner le service relié.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";

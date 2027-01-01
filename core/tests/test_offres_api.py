@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Offres de l'API publique (ADR-0084) : dates de remise à zéro et choix de l'offre."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Adresses saisies par une personne : jamais un moyen d'atteindre le réseau interne du serveur (ADR-0092).
 
 Une boîte mail ou un Nextcloud personnel se connecte avec un nom de serveur **tapé par l'utilisateur**.
@@ -23,7 +24,7 @@ from typing import Any
 
 import httpx
 
-from . import AccessDeniedError, TransientError
+from . import AccessDeniedError, TransientError, UnsupportedError
 
 HOSTNAME = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
 RESOLVE: Any = socket.getaddrinfo  # remplacé dans les tests
@@ -35,9 +36,25 @@ def is_hostname(value: str) -> bool:
 
 def _public(address: str) -> bool:
     ip = ipaddress.ip_address(address.partition("%")[0])
-    mapped = getattr(ip, "ipv4_mapped", None)
-    ip = mapped or ip
-    return ip.is_global and not ip.is_multicast
+    return all(x.is_global and not x.is_multicast for x in _every(ip))
+
+
+NAT64 = ipaddress.ip_network("64:ff9b::/96")  # RFC 6052
+
+
+def _hidden(ip: Any) -> list[Any]:
+    """Adresses IPv4 portées par une adresse IPv6 (RFC 4291, 6052, 3056, 4380) : une passerelle y mène vraiment."""
+    if ip.version == 4:
+        return []
+    found = [ip.ipv4_mapped, ip.sixtofour, *(ip.teredo or ())]
+    if ip in NAT64:
+        found.append(ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF))
+    return [x for x in found if x is not None]
+
+
+def _every(ip: Any) -> list[Any]:
+    """Adresses à contrôler : l'adresse elle-même (sauf simple écriture d'une IPv4) et celles qu'elle porte."""
+    return _hidden(ip) if getattr(ip, "ipv4_mapped", None) else [ip, *_hidden(ip)]
 
 
 # Adresses de métadonnées d'hébergeurs qui ne sont pas de liaison locale (169.254.169.254 l'est déjà).
@@ -48,10 +65,10 @@ def inside(host: str, port: int) -> bool:
     """Adresse donnée par un **administrateur** : son réseau local est permis, l'adresse de métadonnées d'un
     hébergeur jamais. Vrai si le nom mène au réseau interne, seul cas où l'absence de chiffrement s'accepte."""
     ip = ipaddress.ip_address(resolve(host, port, public_only=False).partition("%")[0])
-    ip = getattr(ip, "ipv4_mapped", None) or ip
-    if ip.is_link_local or ip.is_multicast or ip.is_unspecified or str(ip) in METADATA:
+    every = _every(ip)
+    if any(x.is_link_local or x.is_multicast or x.is_unspecified or str(x) in METADATA for x in every):
         raise AccessDeniedError(f"adresse refusée : {host}")
-    return not ip.is_global
+    return not all(x.is_global for x in every)
 
 
 def resolve(host: str, port: int, *, public_only: bool) -> str:
@@ -65,6 +82,20 @@ def resolve(host: str, port: int, *, public_only: bool) -> str:
     if public_only and not all(_public(a) for a in found):
         raise AccessDeniedError(f"adresse interne refusée : {host}")
     return found[0]
+
+
+def limited(client: httpx.Client, method: str, url: str, limit: int, **kwargs: Any) -> httpx.Response:
+    """Demande dont la réponse est lue jusqu'à ``limit`` octets, pas davantage : le serveur est choisi par la
+    personne, et une réponse sans fin remplirait la mémoire de Ragoria."""
+    with client.stream(method, url, **kwargs) as r:
+        content = bytearray()
+        for chunk in r.iter_bytes():
+            content += chunk
+            if len(content) > limit:
+                raise UnsupportedError("réponse du serveur trop volumineuse")
+        dropped = ("content-encoding", "content-length", "transfer-encoding")  # contenu déjà décodé
+        headers = [(k, v) for k, v in r.headers.multi_items() if k.lower() not in dropped]
+        return httpx.Response(r.status_code, headers=headers, content=bytes(content), request=r.request)
 
 
 # ------------------------------------------------------------------ certificats d'entreprise (ADR-0114)

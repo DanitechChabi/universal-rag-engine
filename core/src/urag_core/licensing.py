@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Licences signées et activation hors ligne (cahier des charges §17, ADR-0029).
 
 Un fichier de licence est un JSON ``{"payload": {...}, "signature": "<base64>"}`` : la signature

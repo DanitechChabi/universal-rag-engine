@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Boîte noire du mode hébergé : après un arrêt brutal, dire quand il a eu lieu et dans quel état était la machine.
 
 Un hébergeur arrête une application qui dépasse sa mémoire ou son disque sans lui laisser le temps d'écrire. Le lanceur

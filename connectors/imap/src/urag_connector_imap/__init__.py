@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur de boîte mail : toute messagerie qui parle IMAP, en lecture seule (ADR-0092).
 
 Protocole standard (RFC 3501), bibliothèque standard de Python, aucune dépendance :
@@ -309,6 +310,7 @@ class ImapConnector(MailConnector):
         """Ouvre un dossier en lecture seule ; renvoie son UIDVALIDITY."""
         if self._selected is not None and self._selected[0] == folder and self._imap is not None:
             return self._selected[1]
+        self._selected = None  # refusé : le serveur n'a plus aucun dossier ouvert
         self._command("select", _quote(folder), True)
         assert self._imap is not None
         _, data = self._imap.response("UIDVALIDITY")
@@ -354,7 +356,7 @@ class ImapConnector(MailConnector):
                 scan.skipped_bulk += len(thread.mails)
                 continue
             scan.threads[thread.id] = thread
-        self._scan = scan
+        self._scan, self.truncated = scan, scan.truncated
         return scan
 
     def _mail(self, row: dict[str, Any], folder: str, validity: int) -> Mail | None:

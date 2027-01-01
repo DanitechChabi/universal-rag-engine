@@ -302,7 +302,7 @@ Actions : **Réindexer**, **Exclure / Réintégrer**, **Retirer de l'index** (fr
 supprimés ; le document d'origine n'est jamais touché), **Ouvrir l'original**.
 
 Formats pris en charge : PDF (y compris scannés, par reconnaissance de caractères), Word, Excel,
-PowerPoint, texte ; formats anciens (DOC, XLS, PPT, RTF, ODT) si le service Apache Tika est
+PowerPoint, texte ; LibreOffice (ODT, ODS, ODP), scans TIFF, courriels EML ; formats anciens (DOC, XLS, PPT, RTF) si le service Apache Tika est
 installé.
 
 ### 5.5 Renommage des documents (menu Renommage)

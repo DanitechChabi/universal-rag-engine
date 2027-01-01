@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Google (jeton OAuth, Drive API v3, Admin SDK Directory) pour les tests du connecteur.
 
 Il ne reproduit que ce que le connecteur utilise, d'après la documentation officielle, et vérifie

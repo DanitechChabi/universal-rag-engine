@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Le site répond aux questions qu'on se pose sur lui (ADR-0128) : la réponse, puis la phrase du site qui le dit, ouverte et
    surlignée. Tout se passe dans la page ; une question ne part que si la personne choisit de l'envoyer. */
 (function (global) {

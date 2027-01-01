@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Chaîne complète avec les vrais modèles locaux (Ollama : bge-m3 + modèle de génération).
 
 Première mesure de qualité sur le corpus synthétique (docs/TESTING.md §4). Les seuils

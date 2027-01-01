@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- =============================================================================
 -- Rôles PostgreSQL (niveau cluster) — à exécuter une fois, avant schema.sql.
 -- Les mots de passe sont définis à l'installation (jamais dans Git) :

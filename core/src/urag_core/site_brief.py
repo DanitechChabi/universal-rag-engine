@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Description d'un site écrite par la personne (ADR-0111) : ce qu'elle a dit, et rien d'autre.
 
 Le formulaire « Créer un site » envoie un message lisible, une information par ligne ::

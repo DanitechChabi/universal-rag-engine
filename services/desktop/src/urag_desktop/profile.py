@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Secrets du profil local, chiffrés par DPAPI sous Windows (portée utilisateur), fichier 600 ailleurs.
 
 Le fichier ``profile.json`` ne contient jamais de secret en clair sous Windows : la valeur

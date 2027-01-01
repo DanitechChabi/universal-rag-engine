@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: F811 - fixture « env » importée de test_phase1
 """Revue de sécurité et de robustesse de décembre 2026 : chaque défaut trouvé a son test.
 

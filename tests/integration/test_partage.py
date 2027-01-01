@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Partage d'un site par un lien (ADR-0101), avec un faux hébergement qui répond comme la passerelle.
 
 Vérifié ici : page chiffrée avant l'envoi et lisible avec la seule clé du lien, aucune trace interne, ce que le lien

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Le modèle de l'installation suit le réglage du serveur (URAG_CHAT_MAX_CONCURRENCY, repris de
 URAG_OLLAMA_NUM_PARALLEL par infrastructure/compose.yml ; docs/reports/CHARGE-GPU.md)."""
 

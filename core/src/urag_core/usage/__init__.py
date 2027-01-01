@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Consommation des modèles et plafonds (docs/AI_MODELS.md §2.4).
 
 Chaque appel est enregistré dans ``usage_records`` (jetons, coût estimé, local ou externe). Les

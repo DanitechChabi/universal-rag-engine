@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Utilisateurs, espaces, sources, documents, tâches, santé (docs/API.md §2)."""
 
 from __future__ import annotations
@@ -233,6 +234,7 @@ def set_grants(
             table = "users" if g.principal_type == "user" else "groups"
             if conn.execute(text(f"SELECT 1 FROM {table} WHERE id = :i"), {"i": g.principal_id}).first() is None:
                 raise problem(422, "space.bad_principal", "Utilisateur ou groupe inconnu")
+        grants = list({(g.principal_type, g.principal_id): g for g in grants}.values())
         conn.execute(text("DELETE FROM space_grants WHERE space_id = :s"), {"s": space_id})
         for g in grants:
             conn.execute(
@@ -977,11 +979,15 @@ def retry_job(job_id: int, user: CurrentUser = Depends(require(*DOC_ADMIN)), sta
     with state.db.org(user.org_id) as conn:
         if _job(conn, job_id).status not in ("failed", "cancelled"):
             raise problem(409, "job.not_retryable", "Seule une tâche en échec ou annulée peut être relancée")
-        conn.execute(
+        done = conn.execute(
             text("""UPDATE jobs SET status = 'queued', attempts = 0, run_after = now(), last_error = NULL,
-                    finished_at = NULL, cancel_requested = false, locked_by = NULL WHERE id = :i"""),
+                    finished_at = NULL, cancel_requested = false, locked_by = NULL
+                    WHERE id = :i AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.dedup_key = jobs.dedup_key
+                                                  AND j.org_id = jobs.org_id AND j.status IN ('queued', 'running'))"""),
             {"i": job_id},
-        )
+        ).rowcount
+        if not done:
+            raise problem(409, "job.already_queued", "Cette tâche a déjà été relancée : elle attend son tour")
         record(conn, user.org_id, "job.retry", actor=user.user_id, target_type="job", target_id=str(job_id))
 
 

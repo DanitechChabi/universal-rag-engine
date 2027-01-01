@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Courriels automatiques (ADR-0075) : réglage fermé par défaut, essai, bienvenue, identifiants de
 démonstration, mot de passe oublié avec mot-sceau, création de compte à la première connexion Google.
 Vrai protocole SMTP sur un faux serveur local."""

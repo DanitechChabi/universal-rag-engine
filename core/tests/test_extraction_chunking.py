@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 from urag_core.chunking import ChunkingProfile, chunk_document
 from urag_core.extraction import Block, ExtractedDocument, clean_text, detect_language, extract
 

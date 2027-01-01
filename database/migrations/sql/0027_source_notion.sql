@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Connecteur Notion : pages partagées avec une intégration interne (ADR-0068).
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'notion';
 

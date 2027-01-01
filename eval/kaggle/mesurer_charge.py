@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: S310, S602, S603, S607 - carnet Kaggle isolé : commandes fixes, seule adresse appelée = Ollama local
 """Carnet Kaggle (GPU) : mesure de charge de la génération, comme sur un serveur Ragoria avec GPU.
 

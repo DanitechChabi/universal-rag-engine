@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Agents IA et espaces (ADR-0060) : consignes transmises au modèle sous les règles du système,
 périmètre qui restreint sans jamais élargir les droits, partage réservé aux administrateurs, espaces
 réservés à leurs membres, agent retenu par la conversation, audit sans consignes, isolation."""

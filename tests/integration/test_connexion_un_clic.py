@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Relier un compte en un clic (ADR-0096), de bout en bout : faux relais Archivexa, faux Microsoft, faux Gmail,
 faux Dropbox, faux Notion. Un lien reçu de quelqu'un ne relie rien ; les documents ne sont vus que d'une personne."""
 

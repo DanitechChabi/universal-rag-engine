@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Administration des fournisseurs d'IA (page /admin) : connexion par mot de passe, liste, modification, test.
 // - Mot de passe : réglage Vercel ADMIN_MOT_DE_PASSE (12 caractères au moins). Absent : administration fermée (404).
 // - Session : cookie HttpOnly, Secure, SameSite=Strict, signé, valable 2 heures.

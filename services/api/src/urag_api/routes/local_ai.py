@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """IA de cet ordinateur et choix de l'IA en mots simples (ADR-0094).
 
 - ``/admin/ai/local`` : état, installation, arrêt et retrait du modèle du poste. Le moteur appartient au

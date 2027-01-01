@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Dropbox d'une personne, relié en un clic, lecture seule (ADR-0096).
 
 Points d'accès (documentation Dropbox API v2) : ``files/list_folder``, ``files/list_folder/continue``,
@@ -44,7 +45,7 @@ from urag_connectors_base import (
 API = "https://api.dropboxapi.com/2"
 CONTENT = "https://content.dropboxapi.com/2"
 EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".odt", ".txt", ".csv", ".rtf", ".html",
-              ".htm", ".md", ".eml", ".msg")  # fmt: skip
+              ".htm", ".md", ".eml", ".msg", ".ods", ".odp")  # fmt: skip
 MAX_WAIT = 30
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Dropbox (httpx.MockTransport)
 SLEEP: Any = time.sleep
@@ -102,7 +103,10 @@ class DropboxConnector(BaseConnector):
             except httpx.HTTPError as e:
                 raise TransientError(f"Dropbox injoignable ({type(e).__name__})") from e
             if r.status_code == 200:
-                return r.json()
+                try:
+                    return r.json()
+                except ValueError:
+                    raise TransientError("réponse incomplète de Dropbox") from None
             if r.status_code == 401 and not renewed:
                 renewed, token = True, relais.token(self, stale=token)
                 continue

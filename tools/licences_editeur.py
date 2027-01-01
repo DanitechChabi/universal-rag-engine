@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Outil de l'éditeur : clés de signature et fichiers de licence (cahier des charges §17, ADR-0029).
 
 À utiliser sur le poste de l'éditeur, jamais sur un serveur client. La clé **privée** reste hors du

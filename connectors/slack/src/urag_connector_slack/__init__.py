@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Slack : canaux où l'application Ragoria est invitée, lecture seule (ADR-0076).
 
 Tout vient de la documentation officielle de l'API Web Slack (docs.slack.dev), rappelée dans l'ADR :
@@ -30,7 +31,6 @@ Identifiants (chiffrés) : ``{"token": "xoxb-…"}``.
 
 from __future__ import annotations
 
-import hashlib
 import re
 import time
 from collections.abc import Iterator, Sequence
@@ -60,6 +60,7 @@ from urag_connectors_base import (
     SourceDocument,
     TransientError,
     UnsupportedError,
+    memoire,
 )
 
 API = "https://slack.com/api/"
@@ -269,7 +270,10 @@ class SlackConnector(BaseConnector):
         if self._scan is not None:
             return self._scan
         scan = _Scan(self._channels())
-        oldest = f"{(datetime.now(UTC) - timedelta(days=self.days)).timestamp():.6f}"
+        # À partir de minuit : une journée est lue entière ou pas du tout. Coupée à l'heure de la synchronisation,
+        # la plus ancienne changerait à chaque passage et serait réindexée pour rien.
+        first_day = (datetime.now(UTC) - timedelta(days=self.days)).replace(hour=0, minute=0, second=0, microsecond=0)
+        oldest = f"{first_day.timestamp():.6f}"
         for cid, ch in scan.channels.items():
             label = f"#{ch.get('name') or cid}"
             days: dict[str, list[dict[str, Any]]] = {}
@@ -289,8 +293,12 @@ class SlackConnector(BaseConnector):
                     title = f"{label} — {_day_label(day)}"
                     doc = _Doc(f"{cid}:{day}", cid, title, lines, _ts_time(first), self._modified(msgs), first)
                     self._add(scan, doc)
-        self._scan = scan
+        self._scan, self.truncated = scan, scan.truncated
+        memoire.keep(self._memory_key(), {did: self._text(scan.docs[did]) for did in scan.order})
         return scan
+
+    def _memory_key(self) -> str | None:
+        return memoire.key_of(self.kind, self.config, self.secrets)
 
     @staticmethod
     def _modified(msgs: list[dict[str, Any]]) -> datetime:
@@ -309,7 +317,7 @@ class SlackConnector(BaseConnector):
         lines = [x for x in (self._line(m) for m in msgs) if x]
         if not lines:
             return
-        first = self._render(str(msgs[0].get("text") or "")).splitlines()[0] if msgs[0].get("text") else ""
+        first = next(iter(self._render(str(msgs[0].get("text") or "")).splitlines()), "")
         short = first[:60] + ("…" if len(first) > 60 else "")
         title = f"{label} — fil de {self._name(msgs[0].get('user'))}" + (f" : {short}" if short else "")
         n = len(msgs) - 1
@@ -332,7 +340,7 @@ class SlackConnector(BaseConnector):
 
     def _document(self, doc: _Doc, scan: _Scan) -> SourceDocument:
         text = self._text(doc)
-        version = hashlib.sha256(text.encode()).hexdigest()[:32]
+        version = memoire.version_of(text)
         ch = scan.channels.get(doc.channel) or {}
         return SourceDocument(
             ref=DocumentRef(doc.id, version),
@@ -354,21 +362,29 @@ class SlackConnector(BaseConnector):
             yield self._document(scan.docs[did], scan)
 
     def fetch_content(self, ref: DocumentRef, dest_dir: Path) -> FetchedFile:
-        doc = self.scan().docs.get(ref.external_id)
-        if doc is None:
-            raise NotFoundError(ref.external_id)
+        text = memoire.recall(self._memory_key(), ref.external_id, ref.version) if self._scan is None else None
+        if text is None:
+            doc = self.scan().docs.get(ref.external_id)
+            if doc is None:
+                raise NotFoundError(ref.external_id)
+            text = self._text(doc)
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest = dest_dir / "conversation.md"
-        dest.write_text(self._text(doc), encoding="utf-8")
+        dest.write_text(text, encoding="utf-8")
         return FetchedFile(dest, "text/markdown", dest.stat().st_size)
 
     def external_link(self, ref: DocumentRef) -> str | None:
         cid, _, rest = ref.external_id.partition(":")
         doc = (self._scan.docs if self._scan else {}).get(ref.external_id)
         ts = doc.anchor_ts if doc else (rest if re.fullmatch(r"\d+\.\d+", rest) else None)
-        if not ts:
-            return None
         try:
+            if not ts and re.fullmatch(r"\d{4}-\d{2}-\d{2}", rest):  # journée : son dernier message suffit
+                start = datetime.fromisoformat(rest).replace(tzinfo=UTC).timestamp()
+                found = self._call("conversations.history", channel=cid, oldest=f"{start:.6f}",
+                                   latest=f"{start + 86400:.6f}", limit=1).get("messages")  # fmt: skip
+                ts = str(found[0]["ts"]) if found else None
+            if not ts:
+                return None
             return self._call("chat.getPermalink", channel=cid, message_ts=ts).get("permalink")
         except ConnectorError:
             return None

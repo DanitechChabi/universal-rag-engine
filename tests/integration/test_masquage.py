@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Masquage des données personnelles, de la question à la conversation relue (ADR-0117). Personnes fictives."""
 
 from __future__ import annotations

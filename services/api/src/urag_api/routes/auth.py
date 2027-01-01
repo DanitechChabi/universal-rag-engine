@@ -1,8 +1,8 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Authentification (docs/API.md, ADR-0011)."""
 
 from __future__ import annotations
 
-import hmac
 import ipaddress
 import secrets
 import uuid
@@ -25,6 +25,7 @@ from ..deps import (
     demo_visitor,
     get_state,
     problem,
+    same,
 )
 from ..state import AppState
 
@@ -418,7 +419,7 @@ def logout(
             org_id = uuid.UUID(org_part)
         except ValueError:
             org_id = None
-        if org_id is not None and token and expected and hmac.compare_digest(sent, expected):
+        if org_id is not None and token and expected and same(sent, expected):
             with state.db.org(org_id) as conn:
                 closed = conn.execute(
                     text("""UPDATE sessions SET revoked_at = now()

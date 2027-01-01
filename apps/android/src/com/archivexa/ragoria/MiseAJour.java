@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 package com.archivexa.ragoria;
 
 import android.Manifest;
@@ -186,8 +187,12 @@ final class MiseAJour {
         File fin = fichier(c, a);
         if (fin.length() == a.taille && empreinte(fin).equals(a.sha256)) return fin;
         File part = new File(dossier(c), fin.getName() + ".part");
-        if (part.length() > a.taille) //noinspection ResultOfMethodCallIgnored
+        if (part.length() >= a.taille) {
+            // Tout était reçu quand l'application s'est arrêtée : redemander la suite, qui n'existe pas, serait refusé.
+            if (empreinte(part).equals(a.sha256) && part.renameTo(fin)) return fin;
+            //noinspection ResultOfMethodCallIgnored
             part.delete();
+        }
         String adresse = a.url;
         for (int essai = 0; essai < 3; essai++) {
             long deja = part.length();

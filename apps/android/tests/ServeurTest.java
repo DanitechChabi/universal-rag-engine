@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 package com.archivexa.ragoria;
 
 /** Contrôles de Serveur, exécutés par build.sh sur la machine Java ordinaire (pas d'émulateur requis). */

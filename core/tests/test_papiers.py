@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Comprendre un papier » (ADR-0090) : relevé établi sans modèle, avec la phrase exacte du papier."""
 
 from datetime import date

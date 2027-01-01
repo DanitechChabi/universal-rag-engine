@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ouverture des connecteurs avec leurs identifiants chiffrés (ADR-0012, ADR-0032).
 
 Les identifiants d'une source (compte de service, jeton d'accès…) ne sont jamais dans sa

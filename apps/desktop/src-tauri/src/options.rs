@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 //! Réglages de la fenêtre (raccourci, rappels), gardés à côté des données de la personne : `fenetre.json`.
 
 use std::path::Path;

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Notion de bout en bout (ADR-0068) : source créée par l'API avec un jeton chiffré, synchronisation par
 le worker contre un faux Notion, espace fermé puis ouvert, bloc synchronisé cité une seule fois."""
 

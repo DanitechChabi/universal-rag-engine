@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Courriels automatiques (ADR-0075) : bienvenue, mot de passe oublié, identifiants de démonstration.
 
 Envoi par SMTP standard (bibliothèque standard) : le serveur de l'organisation, sinon celui de

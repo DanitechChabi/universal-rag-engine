@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Relevé d'un papier (ADR-0090) : signes d'arnaque, dates à ne pas rater, sommes. Établi par le serveur sans IA ;
 // chaque élément montre la phrase exacte du papier. Un rappel est une tâche ordinaire.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

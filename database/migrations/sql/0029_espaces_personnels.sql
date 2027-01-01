@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Revue de sécurité de décembre 2026.
 -- 1. Les espaces des Drive personnels deviennent « personnels » (comme Mes documents) : ils ne se partagent pas.
 --    Leurs fichiers restent visibles par les droits Google de leur propriétaire (héritage désactivé).

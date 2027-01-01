@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux serveur SMTP pour les tests (ADR-0075) : vrai protocole sur une socket locale, messages gardés.
 
 Suffisant pour `smtplib` : EHLO/HELO, AUTH PLAIN, MAIL, RCPT, DATA, RSET, NOOP, QUIT. Pas de chiffrement

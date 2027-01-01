@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Journal d'audit en ajout seul (docs/SECURITY.md §7). Jamais de contenu documentaire ni de secret."""
 
 from __future__ import annotations

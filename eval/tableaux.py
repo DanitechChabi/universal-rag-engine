@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mesure de la lecture des tableaux PDF (ADR-0116) sur un jeu public avec corrigé.
 
 Jeu : ICDAR 2013 Table Competition, version corrigée en 2023 (documents officiels européens et américains),

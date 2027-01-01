@@ -1,3 +1,4 @@
+/* © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE. */
 /* Essai sans inscription (ADR-0123) : trois documents, une question, la réponse, la page qui la prouve. */
 .essai { margin-top: 40px; }
 .es-intro { display: flex; align-items: flex-end; justify-content: center; gap: 12px; margin-bottom: 14px; font-size: 16px; font-weight: 560; color: var(--text); }

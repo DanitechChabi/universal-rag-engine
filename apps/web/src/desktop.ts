@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /** Fenêtre Ragoria pour Windows (Tauri, ADR-0033) : liste fermée de commandes natives. */
 import { invoke, isTauri } from "@tauri-apps/api/core";
 

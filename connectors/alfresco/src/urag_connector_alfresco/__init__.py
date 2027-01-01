@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Alfresco Content Services, éditions Community et Enterprise, en lecture seule (ADR-0113).
 
 Source : API REST v1 publique d'Alfresco (5.2 et suivantes), telle que la décrivent les définitions

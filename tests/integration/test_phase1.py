@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Scénarios de la phase 1 sur la pile réelle (PostgreSQL, Qdrant) avec un encodeur et un
 modèle de génération déterministes. Couvre les scénarios de recette 1, 2, 3, 5, 6 et les
 règles de sécurité de docs/SECURITY.md."""

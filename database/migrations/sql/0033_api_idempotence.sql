@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- API publique (ADR-0084) : une question ou une recherche renvoyée avec le même en-tête Idempotency-Key
 -- reçoit la même réponse sans être décomptée deux fois. Réponses gardées 24 heures.
 CREATE TABLE api_idempotency (

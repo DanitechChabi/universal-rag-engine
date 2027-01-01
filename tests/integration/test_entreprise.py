@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: F811 - fixture « env » réutilisée depuis le module de la phase 1
 """Entreprise (ADR-0064) : connexion unique OpenID Connect contre un faux annuaire (httpx.MockTransport) et
 provisionnement SCIM 2.0 (RFC 7643, 7644)."""

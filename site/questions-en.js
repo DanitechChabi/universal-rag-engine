@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* What this site can say about Ragoria (ADR-0128). Same shape as questions-fr.js: « k » words, « r » answer, « s » source. */
 window.RAGORIA_QUESTIONS = {
   langue: "en",

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Relier un compte en un clic (ADR-0096) : un bouton, l'accord chez le fournisseur, c'est fini.
 
 Archivexa a déclaré une fois son application chez Microsoft, Google, Dropbox, Notion et Slack ; son relais
@@ -31,7 +32,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import text
 from urag_connectors_base import ConnectorError, relais
 
-from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, problem, require, same
 from ..state import AppState
 from . import connect, connections, drive_personal, oauth
 
@@ -329,7 +330,7 @@ def finish(
             flow["to"] = page(query)
         return _html(query["connexion"], flow["k"])
     flow = oauth._unsign(state, request.cookies.get(COOKIE), TICKET)
-    if flow is None or not secrets.compare_digest(str(flow.get("s")), etat):
+    if flow is None or not same(etat, str(flow.get("s"))):
         # Pas de secret ici : parti d'une autre application (Ragoria pour Android) ou lien reçu de quelqu'un.
         return _elsewhere(request, etat, billet, erreur)
     query = _outcome(state, flow, billet, erreur)

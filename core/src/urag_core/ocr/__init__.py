@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Reconnaissance de texte des pages scannées (ADR-0017).
 
 Deux moteurs derrière la même interface :

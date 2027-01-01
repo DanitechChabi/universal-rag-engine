@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { androidBridge } from "./android";
 // Préférence d'affichage (sans donnée sensible) : système, clair ou sombre.
 export type Theme = "system" | "light" | "dark";

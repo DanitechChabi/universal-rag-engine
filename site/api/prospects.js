@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Export CSV des personnes qui ont téléchargé Ragoria ou demandé la démonstration (accès : _export.js).
 import { reprendreProspects } from "./_ancien.js";
 import { enPanne, refus, tableur } from "./_export.js";

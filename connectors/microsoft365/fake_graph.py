@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Microsoft Graph (jeton Entra ID, sites, bibliothèques, delta, contenu, droits, annuaire).
 
 Il ne reproduit que ce que le connecteur utilise, d'après la documentation officielle (ADR-0066), et

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Bien démarrer » : les premiers pas, cochés d'après l'état réel (documents, lecture, questions,
 // collègues). Sur l'accueil de l'assistant ; disparaît une fois tout fait, ou quand on la masque.
 import { useQuery } from "@tanstack/react-query";

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Recherche web (ADR-0063) : demande explicite, requête nettoyée, pages trouvées montrées sans balisage."""
 
 from urag_core.rag import explicit_web, web_found_list, web_query

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Tableaux des PDF (ADR-0116) : chaque nombre reste dans sa colonne.
 
 Un PDF ne contient pas de tableau, seulement des mots posés à un endroit de la page. Lue ligne par ligne, une

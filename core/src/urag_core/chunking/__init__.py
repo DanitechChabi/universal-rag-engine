@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Découpage en fragments (section 6.4).
 
 - les titres ouvrent une section ; leur chemin est conservé avec chaque fragment ;
@@ -136,18 +137,23 @@ def _split_long(text: str, max_chars: int) -> list[str]:
 
 
 def _split_table(block: Block, max_chars: int) -> list[str]:
+    """Coupe un tableau entre ses lignes, l'en-tête répété. Une ligne trop longue (lettre mise en page dans un
+    tableau, cellule de plusieurs pages) est coupée à son tour : d'un seul bloc, sa fin serait introuvable."""
     rows = block.text.split("\n")
-    if len(block.text) <= max_chars or len(rows) < 3:
+    if len(block.text) <= max_chars:
         return [block.text]
-    header, body = rows[0], rows[1:]
-    parts, current = [], [header]
-    for row in body:
-        if len("\n".join(current)) + len(row) + 1 > max_chars and len(current) > 1:
-            parts.append("\n".join(current))
-            current = [header]
+    titled = len(rows) > 1 and len(rows[0]) <= max_chars // 3
+    header, body = ([rows[0]], rows[1:]) if titled else ([], rows)
+    room = max_chars - sum(len(h) + 1 for h in header)
+    parts, current, size = [], [], 0
+    for row in (piece for line in body for piece in _split_long(line, room)):
+        if current and size + len(row) + 1 > room:
+            parts.append("\n".join(header + current))
+            current, size = [], 0
         current.append(row)
-    if len(current) > 1:
-        parts.append("\n".join(current))
+        size += len(row) + 1
+    if current:
+        parts.append("\n".join(header + current))
     return parts
 
 
@@ -156,15 +162,17 @@ def chunk_document(doc: ExtractedDocument, profile: ChunkingProfile = ChunkingPr
     path: list[tuple[int, str]] = []  # (niveau, titre)
     buffer: list[Block] = []
     previous_tail = ""
+    alone: list[Block] = []  # titres sans rien dessous (diapositive de titre, plan) : lus comme du texte
+    waiting: Block | None = None  # dernier titre, tant qu'aucun contenu ne le suit
 
     def section() -> tuple[str, ...]:
         return tuple(t for _, t in path)
 
-    def emit(text: str, kind: str, blocks: list[Block]) -> None:
+    def emit(text: str, kind: str, blocks: list[Block], under: tuple[str, ...] | None = None) -> None:
         start, end = _pages(blocks)
         if is_navigational(text):
             kind = "navigation"
-        chunks.append(ChunkDraft(len(chunks), text, kind, section(), start, end))
+        chunks.append(ChunkDraft(len(chunks), text, kind, section() if under is None else under, start, end))
 
     def flush() -> None:
         nonlocal buffer, previous_tail
@@ -189,15 +197,28 @@ def chunk_document(doc: ExtractedDocument, profile: ChunkingProfile = ChunkingPr
             previous_tail = _tail(text, profile.overlap_chars)
         buffer = []
 
+    def emit_alone() -> None:
+        nonlocal alone
+        for text in _split_long("\n".join(b.text for b in alone), profile.max_chars) if alone else ():
+            emit(text, "text", alone, ())
+        alone = []
+
     for block in doc.blocks:
         if block.kind == "heading":
             flush()
             previous_tail = ""
             level = block.level or 1
+            if waiting is not None and level <= (waiting.level or 1):
+                alone.append(waiting)
+            waiting = block
             while path and path[-1][0] >= level:
                 path.pop()
             path.append((level, block.text))
-        elif block.kind == "table":
+            continue
+        waiting = None
+        if alone:
+            emit_alone()
+        if block.kind == "table":
             flush()
             for part in _split_table(block, profile.max_chars):
                 emit(f"{block.caption}\n{part}" if block.caption else part, "table", [block])
@@ -206,4 +227,7 @@ def chunk_document(doc: ExtractedDocument, profile: ChunkingProfile = ChunkingPr
                 flush()  # changement de page : nouveau fragment (le chevauchement garde le contexte)
             buffer.append(block)
     flush()
+    if waiting is not None:
+        alone.append(waiting)
+    emit_alone()
     return chunks

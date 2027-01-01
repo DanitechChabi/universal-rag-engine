@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0007 — fournisseurs externes compatibles OpenAI : OpenRouter, Groq, Mistral.
 -- Toujours externes. La contrainte compare le texte : une valeur d'énumération ajoutée dans la
 -- même transaction ne peut pas encore servir de constante.

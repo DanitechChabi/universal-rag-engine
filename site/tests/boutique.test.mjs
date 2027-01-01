@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Boutique (ADR-0079) : parcours complet contre un faux SasPay et un faux stockage.
 // Lancer : node --test site/tests/*.test.mjs
 import assert from "node:assert/strict";

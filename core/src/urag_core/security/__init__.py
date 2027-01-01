@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Mots de passe (Argon2id), jetons (ADR-0011) et chiffrement des secrets (ADR-0012)."""
 
 from __future__ import annotations

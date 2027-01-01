@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Cette page est-elle claire ? » (ADR-0124) : un oui, un « pas tout à fait », et une phrase si la personne le veut.
 // Ni nom, ni adresse, ni témoin de connexion : on garde la page, la réponse, la phrase et le jour. Une empreinte de la
 // connexion, effacée sous deux jours, évite seulement les envois en série.

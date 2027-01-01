@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Un agent préparé à partir d'une phrase (ADR-0104) : la proposition de l'IA est relue, jamais crue sur parole."""
 
 import uuid

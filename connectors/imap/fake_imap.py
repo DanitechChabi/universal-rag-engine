@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux serveur IMAP pour les tests : un vrai serveur TCP local qui parle le sous-ensemble utilisé.
 
 Il **refuse** toute commande qui modifierait la boîte (``SELECT``, ``STORE``, ``BODY[...]`` sans

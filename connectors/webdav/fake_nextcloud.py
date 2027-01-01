@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Nextcloud pour les tests (httpx.MockTransport) : fichiers, API utilisateur et Login Flow v2."""
 
 from __future__ import annotations

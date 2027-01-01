@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Le calcul refait par Ragoria (ADR-0103), sous la réponse : chaque opération, d'où vient chaque chiffre, et un champ
 // pour reposer la question avec un autre nombre.
 import { useState, type FormEvent } from "react";

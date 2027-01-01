@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """M-Files de bout en bout (ADR-0085) : source créée par l'API avec un mot de passe chiffré,
 synchronisation par le worker contre le faux serveur gRPC M-Files, droits effectifs donnés par M-Files,
 revérification à la question quand un droit est retiré dans M-Files après l'indexation."""

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion des connecteurs par un lien (ADR-0071) : on clique, le service donne son accord, la source est
 créée avec ses contenus découverts et synchronisée. Faux Notion, faux Microsoft Graph, faux Google."""
 

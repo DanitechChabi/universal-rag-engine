@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Microsoft 365 : contrat commun et comportements propres, contre un faux Microsoft Graph."""
 
 from __future__ import annotations

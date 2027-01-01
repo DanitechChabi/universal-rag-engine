@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Relais de connexion (ADR-0096) : parcours complet contre de faux fournisseurs et un faux stockage.
 // Lancer : node --test site/tests/*.test.mjs
 import assert from "node:assert/strict";

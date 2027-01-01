@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Compte de service de la démonstration publique, tenu à jour au démarrage (ADR-0037, ADR-0077).
 
 Le site vitrine ouvre les comptes de démonstration en se connectant à Ragoria avec un compte de

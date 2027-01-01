@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Workflows (ADR-0062) : tâches et affectation, droits de lecture (document masqué), circuit avec
 corrections puis approbation, refus et annulation, actions suggérées gardées et jamais exécutées."""
 

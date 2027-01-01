@@ -1,3 +1,4 @@
+/* © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE. */
 /* Pages Connecteurs et Développeurs */
 .pg-hero { position: relative; padding: 64px 0 44px; overflow: hidden; }
 .pg-hero-in { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 40px; align-items: center; }

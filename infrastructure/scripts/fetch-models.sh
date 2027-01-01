@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Modèles ONNX d'encodage (BGE-M3, MIT), de reclassement (bge-reranker-v2-m3, Apache-2.0) et de repérage des
 # tableaux (Docling Heron, Apache-2.0). Révisions figées, empreintes SHA-256 vérifiées (ADR-0018, ADR-0021, ADR-0116).
 #   fetch-models.sh DESTINATION              téléchargement depuis huggingface.co

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux Alfresco pour les tests : reproduit les réponses relevées sur de vrais serveurs 26.3 et 7.4
 (``docs/reports/ALFRESCO.md``), travers compris : membres d'un groupe vides par l'API v1 quand l'index
 manque, jeton commun à toutes les fenêtres d'une personne, propriétaire toujours lecteur."""

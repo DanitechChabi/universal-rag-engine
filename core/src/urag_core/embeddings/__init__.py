@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Encodeurs d'embeddings liés à un profil versionné (section 9.6).
 
 - ``OnnxEncoder`` : BGE-M3 exporté en ONNX et quantifié int8, exécuté localement

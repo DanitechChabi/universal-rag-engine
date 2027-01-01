@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Page « Acheter » (ADR-0079) : formulaire, reçu daté avant paiement, retour de SasPay, licence.
 (() => {
   const racine = document.getElementById("achat");

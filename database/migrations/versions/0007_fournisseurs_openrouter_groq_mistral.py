@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Fournisseurs externes OpenRouter, Groq et Mistral (compatibles OpenAI).
 
 Revision ID: 0007

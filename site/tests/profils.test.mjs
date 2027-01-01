@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Les profils proposés sur les deux pages d'accueil sont exactement ceux que le serveur accepte.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

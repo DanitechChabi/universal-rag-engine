@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Comprendre un papier » (ADR-0090) : dépôt d'un courrier (photo comprise), relevé sans IA, échéances de ses
 seuls papiers, rappel par une tâche, agenda. Bureau : dépôt ouvert sans réglage."""
 

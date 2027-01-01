@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // La page des archivistes (ADR-0123) : vocabulaire et partage du travail d'après le RéGGA, le référentiel général de
 // gestion des archives du Bénin (Direction des Archives nationales, 2024), l'ISAD(G) et les principes d'accès de l'ICA.
 import { fiche, ico } from "./gabarit.mjs";

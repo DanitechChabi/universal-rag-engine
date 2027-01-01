@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Page d'un site sur mesure (ADR-0111), écrite à partir d'un contenu structuré.
 
 L'IA rédige les textes et choisit les photos ; la page, elle, est construite ici : en-tête, menu, coordonnées,

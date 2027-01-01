@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Adaptateur Amazon Bedrock (API Chat Completions compatible OpenAI, clé d'API Bedrock ; ADR-0039).
 
 Aucun appel réseau : faux point d'accès ``bedrock-runtime`` au format décrit par la documentation

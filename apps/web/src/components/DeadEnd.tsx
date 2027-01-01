@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Adresse inconnue ou page réservée : dire ce qui se passe, proposer la page la plus proche, toujours une sortie.
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";

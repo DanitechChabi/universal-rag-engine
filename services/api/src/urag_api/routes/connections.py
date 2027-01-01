@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Comptes connectés par chacun : boîte mail, Nextcloud (ADR-0092), et ceux qui se relient en un clic, Outlook,
 Gmail, OneDrive, SharePoint, Google Drive, Dropbox (ADR-0096, départ et retour dans ``connexion.py``).
 

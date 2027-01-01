@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Exports réservés au porteur du projet (fiches des visiteurs, avis) : fermés tant que PROSPECTS_PASSWORD n'est pas défini
 // dans les réglages Vercel, puis protégés par l'authentification du navigateur (identifiant « admin »).
 

@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Récupération de compte (cahier des charges §10.2) : code à usage unique émis par un
 -- administrateur ; seul son hachage est stocké.
 CREATE TABLE password_resets (

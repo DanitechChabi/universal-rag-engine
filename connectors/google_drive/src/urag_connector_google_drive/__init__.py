@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Google Drive, lecture seule (ADR-0032).
 
 Deux modes :
@@ -83,20 +84,40 @@ EXPORTS = {  # formats natifs Google → format bureautique lisible par le moteu
         ".pptx",
     ),
 }
-DEFAULT_EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".html",
-                      ".htm", ".md", ".png", ".jpg", ".jpeg")  # fmt: skip
+DEFAULT_EXTENSIONS = (".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".odt",
+                      ".ods", ".odp", ".html", ".htm", ".md", ".eml", ".png", ".jpg", ".jpeg",
+                      ".tif", ".tiff")  # fmt: skip
 FILE_FIELDS = (
     "id,name,mimeType,size,md5Checksum,modifiedTime,createdTime,trashed,driveId,webViewLink,"
     "owners(displayName,emailAddress)"
 )
-PERMISSION_FIELDS = "nextPageToken,permissions(id,type,role,emailAddress,domain,deleted)"
+PERMISSION_FIELDS = "nextPageToken,permissions(id,type,role,emailAddress,domain,deleted,view)"
 ALL = "__all__"
 
+SLEEP: Any = time.sleep
+WAITS = (2, 8, 20)
+RATE = ("rateLimitExceeded", "userRateLimitExceeded")
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Google (httpx.MockTransport)
 
 
 def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _error(r: httpx.Response) -> Any:
+    try:
+        body = r.json()
+    except ValueError:
+        return None
+    return body.get("error") if isinstance(body, dict) else None
+
+
+def _reason(r: httpx.Response) -> str:
+    error = _error(r)
+    if not isinstance(error, dict):
+        return str(error or "")
+    first = (error.get("errors") or [{}])[0]
+    return str(first.get("reason") or "") if isinstance(first, dict) else ""
 
 
 def _time(value: str | None) -> datetime | None:
@@ -210,13 +231,43 @@ class GoogleDriveConnector(BaseConnector):
         if r.status_code >= 500:
             raise TransientError(f"Google indisponible ({r.status_code})")
         if r.status_code != 200:
-            raise AuthenticationError(f"autorisation refusée par Google : {r.json().get('error', r.status_code)}")
-        body = r.json()
-        self._token = (body["access_token"], time.time() + int(body.get("expires_in", 3600)))
+            raise AuthenticationError(f"autorisation refusée par Google : {_error(r) or r.status_code}")
+        try:
+            body = r.json()
+            self._token = (str(body["access_token"]), time.time() + int(body.get("expires_in") or 3600))
+        except (ValueError, KeyError, TypeError):
+            raise TransientError("réponse incomplète de Google") from None
         return self._token[0]
 
     def _get(self, url: str, params: dict[str, Any] | None = None, *, stream_to: Path | None = None) -> Any:
-        headers = {"Authorization": f"Bearer {self._access_token()}", "Accept": "application/json"}
+        """Lecture ; jeton refusé (révoqué ou expiré avant l'heure) renouvelé une fois, limite de débit attendue un
+        moment, comme Google le demande (attente croissante)."""
+        token, renewed, waits = self._access_token(), False, list(WAITS)
+        while True:
+            r = self._once(url, params, token, stream_to)
+            if isinstance(r, int):
+                return r
+            if r.status_code == 200:
+                try:
+                    return r.json()
+                except ValueError:
+                    raise TransientError("réponse incomplète de Google") from None
+            if r.status_code == 401 and not renewed:
+                renewed, token = True, self._renewed(token)
+                continue
+            if waits and (r.status_code == 429 or (r.status_code == 403 and _reason(r) in RATE)):
+                SLEEP(waits.pop(0))
+                continue
+            self._raise(r)
+
+    def _renewed(self, stale: str) -> str:
+        if self.secrets.get("relais"):
+            return relais.token(self, stale=stale)
+        self._token = None
+        return self._access_token()
+
+    def _once(self, url: str, params: dict[str, Any] | None, token: str, stream_to: Path | None) -> Any:
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         try:
             if stream_to is None:
                 r = self.http.get(url, params=params, headers=headers)
@@ -234,21 +285,15 @@ class GoogleDriveConnector(BaseConnector):
                     r.read()
         except httpx.HTTPError as e:
             raise TransientError(f"Google injoignable : {e}") from e
-        if r.status_code == 200:
-            return r.json()
-        self._raise(r)
+        return r
 
     @staticmethod
     def _raise(r: httpx.Response) -> None:
-        try:
-            error = r.json().get("error", {})
-            reason = (error.get("errors") or [{}])[0].get("reason", "") if isinstance(error, dict) else str(error)
-            message = error.get("message", "") if isinstance(error, dict) else ""
-        except ValueError:
-            reason, message = "", r.text[:200]
+        error, reason = _error(r), _reason(r)
+        message = str(error.get("message") or "") if isinstance(error, dict) else ""
         if r.status_code == 401:
             raise AuthenticationError("jeton Google refusé")
-        if r.status_code == 429 or r.status_code >= 500 or reason in ("rateLimitExceeded", "userRateLimitExceeded"):
+        if r.status_code == 429 or r.status_code >= 500 or reason in RATE:
             raise TransientError(f"Google occupé ({r.status_code} {reason})")
         if r.status_code == 404:
             raise NotFoundError(message or "élément introuvable")
@@ -518,6 +563,9 @@ class GoogleDriveConnector(BaseConnector):
             entries, ignored = [], []
             for p in perms:
                 if p.get("deleted"):
+                    continue
+                if p.get("view"):  # vue publiée ou métadonnées seulement : ce n'est pas un droit de lire le fichier
+                    ignored.append(f"vue {p['view']}")
                     continue
                 kind = p.get("type")
                 if kind == "anyone":

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Dropbox relié en un clic (ADR-0096), contre un faux Dropbox."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # ruff: noqa: F811 - fixture « env » réutilisée depuis le module de la phase 1
 """IA de cet ordinateur et choix de l'IA en mots simples (ADR-0094), de l'API à la réponse affichée.
 

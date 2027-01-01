@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Essai sans inscription, version anglaise : mêmes métiers et mêmes documents fictifs que essai-fr.js (ADR-0123).
    « c » : idées que la question doit contenir (un mot de chaque groupe suffit) ; « b » : mots qui départagent deux
    réponses proches ; « src » : document, page, passages à surligner. */

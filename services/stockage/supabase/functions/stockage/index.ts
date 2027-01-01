@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Fonction Supabase « stockage » (ADR-0102) : branche la porte d'entrée (service.js) sur la base du projet.
 // Déployée sans la vérification de jeton de Supabase (verify_jwt = false) : c'est service.js qui vérifie l'identité.
 import postgres from "npm:postgres@3.4.7";

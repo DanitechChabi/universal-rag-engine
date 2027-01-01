@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Pile réelle pour les tests d'intégration : PostgreSQL (base neuve migrée), Qdrant, Ollama.
 
 Variables (valeurs par défaut = environnement de développement, docs/DEVELOPMENT.md) :

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Achat d'une licence (ADR-0079) : la boutique calcule le prix, crée la page de paiement SasPay et
 // garde la commande. Le jeton remis à l'acheteur (ou à l'application) sert à suivre la commande ;
 // seule son empreinte est conservée.

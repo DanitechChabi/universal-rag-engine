@@ -1,3 +1,4 @@
+/* © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE. */
 @font-face { font-family: Inter; src: url("inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { color-scheme: light dark; --bg: #ffffff; --text: #0f0f11; --muted: #6b6c74; --line: #e4e4e8; --hover: #f6f6f7; --danger: #b42318; }
 @media (prefers-color-scheme: dark) { :root { --bg: #0b0b0c; --text: #f4f4f5; --muted: #a0a1a9; --line: #3a3a40; --hover: #1b1b1e; --danger: #ff9b8f; } }

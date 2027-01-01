@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur M-Files : un coffre M-Files, lecture seule, par l'API gRPC officielle (ADR-0085).
 
 **Non validé sur un coffre réel** (directive 27.5) : le connecteur est testé contre un faux serveur
@@ -164,6 +165,7 @@ DEFAULT_EXTENSIONS = (
     ".md",
     ".odt",
     ".ods",
+    ".odp",
     ".png",
     ".jpg",
     ".jpeg",

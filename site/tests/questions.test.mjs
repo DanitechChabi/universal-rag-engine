@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Posez votre question sur Ragoria » (ADR-0128) : chaque réponse s'appuie sur une phrase du site, et le site dit quand il ne sait pas.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";

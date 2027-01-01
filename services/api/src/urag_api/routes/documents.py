@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ouverture du document original (scénario de recette 7, docs/API.md §2).
 
 Les droits sont **revérifiés** au moment de l'ouverture (clés d'accès recalculées) ;

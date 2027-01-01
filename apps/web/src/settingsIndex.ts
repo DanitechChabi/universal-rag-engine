@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /**
  * Index des réglages (ADR-0057) : chaque réglage a une seule place, dans une famille
  * et un onglet, et se retrouve par ses mots à lui ou par ceux de l'utilisateur.

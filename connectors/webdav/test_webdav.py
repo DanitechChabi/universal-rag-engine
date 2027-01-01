@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Nextcloud / WebDAV : contrat commun et comportements propres, contre un faux serveur."""
 
 from __future__ import annotations
@@ -199,3 +200,62 @@ def test_droits(fake):
         assert c.get_access(refs)[0].entries[0].principal == me and c.list_principals().principals == (me,)
     with connector(fake, mode="shared") as c:
         assert c.get_access(refs)[0].entries[0].principal == "space"
+
+
+# ---------------------------------------------------------------------- serveur hostile (ADR-0120)
+
+
+def test_reponse_sans_fin_coupee(monkeypatch):
+    """Le serveur est choisi par la personne : sa réponse ne doit pas pouvoir remplir la mémoire de Ragoria."""
+    sent = []
+
+    class Endless(httpx.SyncByteStream):
+        def __iter__(self):
+            while True:
+                sent.append(1)
+                yield b"x" * 65536
+
+    monkeypatch.setattr(dav, "TRANSPORT", httpx.MockTransport(lambda _r: httpx.Response(200, stream=Endless())))
+    monkeypatch.setattr(dav, "MAX_LISTING", 1_000_000)
+    assert recognize("https://cloud.exemple.test") is None
+    with pytest.raises(ConnectorError):
+        start_login("https://cloud.exemple.test", public_only=True)
+    c = WebdavConnector({"url": "https://cloud.exemple.test/remote.php/dav", "login": "a"}, {"password": "b"})
+    with c, pytest.raises(ConnectorError):
+        list(c.list_documents())
+    assert len(sent) < 60
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-32"])
+def test_entites_xml_refusees_dans_tout_encodage(encoding):
+    bomb = (f'<?xml version="1.0" encoding="{encoding}"?>' + " " * 3000
+            + '<!DOCTYPE d [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]><d>&b;</d>')  # fmt: skip
+    with pytest.raises(ConnectorError):
+        dav._xml(bomb.encode(encoding))
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "2002:7f00:1::", "2002:c0a8:101::1", "::ffff:10.0.0.5", "::1",
+     "2001:0:7f00:1::", "169.254.169.254", "0.0.0.0"],  # noqa: S104 - essai
+)  # fmt: skip
+def test_adresse_interne_deguisee_refusee(monkeypatch, address):
+    monkeypatch.setattr(net, "RESOLVE", lambda *_a, **_k: [(0, 0, 0, "", (address, 443))])
+    with pytest.raises(AccessDeniedError):
+        net.resolve("cloud.exemple.test", 443, public_only=True)
+
+
+@pytest.mark.parametrize("address", ["8.8.8.8", "2606:4700:4700::1111", "::ffff:8.8.8.8", "64:ff9b::808:808"])
+def test_adresse_publique_acceptee(monkeypatch, address):
+    monkeypatch.setattr(net, "RESOLVE", lambda *_a, **_k: [(0, 0, 0, "", (address, 443))])
+    assert net.resolve("cloud.exemple.test", 443, public_only=True) == address
+    assert net.inside("cloud.exemple.test", 443) is False
+
+
+def test_metadonnees_refusees_meme_a_un_administrateur(monkeypatch):
+    for address in ("169.254.169.254", "64:ff9b::a9fe:a9fe", "::ffff:169.254.169.254", "fd00:ec2::254"):
+        monkeypatch.setattr(net, "RESOLVE", lambda *_a, a=address, **_k: [(0, 0, 0, "", (a, 80))])
+        with pytest.raises(AccessDeniedError):
+            net.inside("ged.exemple.test", 80)
+    monkeypatch.setattr(net, "RESOLVE", lambda *_a, **_k: [(0, 0, 0, "", ("192.168.1.20", 80))])
+    assert net.inside("ged.exemple.test", 80) is True

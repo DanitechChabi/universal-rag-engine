@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Comparaison de deux versions d'un document (ADR-0061, docs/ANALYSES.md §4).
 
 Le relevé des changements est établi par le serveur, de façon déterministe : le modèle ne fait

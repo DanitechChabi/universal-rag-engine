@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Noms employés sans exister (ADR-0100) : réparés quand un seul nom leur ressemble, signalés sinon."""
 
 from __future__ import annotations

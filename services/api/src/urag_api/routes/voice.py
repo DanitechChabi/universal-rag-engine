@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Dictée : voix → texte pour la conversation vocale (ADR-0036).
 
 La voix est une *question* : elle ne part vers l'IA en ligne d'Archivexa que si la politique d'IA de

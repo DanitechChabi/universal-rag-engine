@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Marques des fournisseurs d'identité, pour les boutons de connexion (usage prévu par leurs chartes).
 export function GoogleMark() {
   return (

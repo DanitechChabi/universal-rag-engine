@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Fiches d'une page à transmettre (ADR-0127) : présentes, légères, d'une seule page, et fidèles au texte du site.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

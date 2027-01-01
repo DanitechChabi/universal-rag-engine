@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Productions (ADR-0086) : demande reconnue en toutes lettres, sujet cherché, reprise ; code gardé intact."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connecteur Nextcloud, et tout espace de fichiers qui parle WebDAV, en lecture seule (ADR-0092).
 
 Sources : manuel du développeur Nextcloud (docs.nextcloud.com, « WebDAV » et « Login Flow ») et
@@ -58,14 +59,15 @@ from urag_connectors_base import (
     TransientError,
     UnsupportedError,
 )
-from urag_connectors_base.net import CERTIFICATE_CHANGED, certificate_refused, inside, resolve, trust
+from urag_connectors_base.net import CERTIFICATE_CHANGED, certificate_refused, inside, limited, resolve, trust
 
 TRANSPORT: httpx.BaseTransport | None = None  # tests : faux Nextcloud (httpx.MockTransport)
 USER_AGENT = "Ragoria"  # nom montré par Nextcloud dans « Appareils et sessions »
 MAX_LISTING = 20 * 1024 * 1024
+SMALL = 200_000  # page d'état, connexion
 EXTENSIONS = (
     ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".odt", ".txt", ".csv", ".rtf",
-    ".html", ".htm", ".png", ".jpg", ".jpeg", ".md",
+    ".html", ".htm", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".ods", ".odp", ".eml", ".md",
 )  # fmt: skip
 IGNORED = re.compile(r"^(\.|~\$|\._|thumbs\.db$|desktop\.ini$)|(\.tmp|\.part|\.crdownload)$", re.IGNORECASE)
 DAV, OC = "{DAV:}", "{http://owncloud.org/ns}"
@@ -133,8 +135,8 @@ def recognize(value: str, certificate: str = "") -> dict[str, str] | None:
                     continue  # mot de passe en clair sur Internet : jamais
             with make_client(False, certificate=certificate) as client:
                 client.timeout = httpx.Timeout(8, connect=4)
-                r = client.get(f"{base}/status.php")
-                state = json.loads(r.content[:20_000]) if r.status_code == 200 else {}
+                r = limited(client, "GET", f"{base}/status.php", SMALL)
+                state = json.loads(r.content) if r.status_code == 200 else {}
         except (httpx.HTTPError, ConnectorError, ValueError):
             continue
         if isinstance(state, dict) and state.get("installed") and state.get("versionstring"):
@@ -177,7 +179,6 @@ class WebdavConnector(BaseConnector):
         self._root: str | None = None  # chemin (encodé) du dossier lu
         self._nextcloud = False
         self._files: dict[str, _File] | None = None
-        self.truncated = False
 
     # ------------------------------------------------------------------ connexion
 
@@ -210,7 +211,7 @@ class WebdavConnector(BaseConnector):
         assert self._client is not None
         for attempt in range(3):
             try:
-                r = self._client.request(method, url, **kwargs)
+                r = limited(self._client, method, url, MAX_LISTING, **kwargs)
             except httpx.HTTPError as e:
                 if certificate_refused(e):
                     raise ConnectorError(CERTIFICATE_CHANGED.format(host=urlsplit(self.url).hostname)) from e
@@ -316,7 +317,8 @@ class WebdavConnector(BaseConnector):
                         seen.add(path)
                         queue.append(path)
                     continue
-                size = int(props.get(f"{DAV}getcontentlength") or 0)
+                length = (props.get(f"{DAV}getcontentlength") or "").strip()
+                size = int(length) if length.isascii() and length.isdigit() and len(length) < 19 else 0
                 if posixpath.splitext(path)[1].lower() not in self.extensions or not 0 < size <= self.max_size:
                     continue
                 if len(found) >= self.max_documents:
@@ -437,7 +439,7 @@ def start_login(url: str, *, public_only: bool, certificate: str = "") -> dict[s
     base = clean_url(url, public_only=public_only)
     with make_client(public_only, certificate=certificate) as client:
         try:
-            r = client.post(f"{base}/index.php/login/v2")
+            r = limited(client, "POST", f"{base}/index.php/login/v2", SMALL)
         except httpx.HTTPError as e:
             raise TransientError(f"serveur injoignable : {urlsplit(base).hostname}") from e
     try:
@@ -460,7 +462,7 @@ def poll_login(endpoint: str, token: str, *, public_only: bool, certificate: str
     """``None`` tant que la personne n'a pas approuvé ; sinon ``login`` et ``password`` (donnés une seule fois)."""
     with make_client(public_only, certificate=certificate) as client:
         try:
-            r = client.post(endpoint, data={"token": token})
+            r = limited(client, "POST", endpoint, SMALL, data={"token": token})
         except httpx.HTTPError as e:
             raise TransientError("serveur injoignable") from e
     if r.status_code == 404:
@@ -489,9 +491,8 @@ def revoke_password(config: dict[str, Any], secrets: dict[str, Any]) -> bool:
 
 
 def _xml(content: bytes) -> ET.Element:
-    if len(content) > MAX_LISTING:
-        raise ConnectorError("dossier trop grand pour être lu en une fois")
-    if b"<!DOCTYPE" in content[:2000].upper() or b"<!ENTITY" in content.upper():
+    # Octet nul : texte en UTF-16 ou UTF-32, où « <!DOCTYPE » s'écrit autrement et passerait inaperçu.
+    if b"\0" in content or any(word in content.upper() for word in (b"<!DOCTYPE", b"<!ENTITY")):
         raise ConnectorError("réponse du serveur refusée (DOCTYPE)")
     try:
         return ET.fromstring(content)  # noqa: S314 — taille bornée, DOCTYPE et entités refusés

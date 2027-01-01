@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Retoucher un site sur son aperçu (ADR-0111) : toucher une photo ou un texte le change aussitôt sous les yeux ;
 // « Enregistrer » envoie les retouches, que Ragoria applique sans IA. Et le contrôle avant ouverture.
 import { useEffect, useMemo, useRef, useState } from "react";

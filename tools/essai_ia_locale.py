@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Essai réel de l'IA de cet ordinateur (ADR-0094) : vrai téléchargement, vrai moteur, vraie question.
 
     uv run --with openvino-genai==2026.5.1.0 python tools/essai_ia_locale.py DOSSIER [legere|precise]

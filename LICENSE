@@ -16,7 +16,13 @@ interdits, sans l'autorisation écrite préalable d'Archivexa :
   3. la distribution, la location, la vente, la sous-licence ou la mise à disposition de tiers,
      y compris sous forme de service en ligne ;
   4. la décompilation, le désassemblage ou l'ingénierie inverse, hors des cas permis par la loi ;
-  5. le contournement du système de licences ou de toute mesure technique de protection.
+  5. le contournement du système de licences ou de toute mesure technique de protection ;
+  6. la suppression ou la modification des mentions de propriété présentes dans les fichiers ;
+  7. l'utilisation du Logiciel pour entraîner, régler ou évaluer un modèle d'intelligence
+     artificielle, ou pour concevoir un produit concurrent à partir de son code.
+
+La mise en ligne du code, même dans un dépôt accessible au public, n'est pas une licence libre et
+ne vaut pas autorisation. Elle ne retire rien aux droits d'Archivexa.
 
 L'utilisation du Logiciel n'est permise qu'aux titulaires d'une licence d'utilisation en cours
 de validité délivrée par Archivexa, dans les limites de cette licence.

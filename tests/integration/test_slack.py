@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Slack de bout en bout (ADR-0076) : source créée par l'API avec un jeton chiffré, synchronisation par
 le worker contre un faux Slack, droits suivant les membres du canal, fil cité comme un document."""
 

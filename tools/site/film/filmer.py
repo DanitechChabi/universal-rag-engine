@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Enregistre le film de présentation (ADR-0125) : chaque instant de film.html est dessiné, puis encodé scène par scène.
 
 pip install playwright && playwright install chromium       # ffmpeg est aussi nécessaire

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Aide sur Ragoria lui-même (ADR-0055) : rédigée ici, jamais générée. Montrée sous une réponse
 // quand la question porte sur l'utilisation de Ragoria, avec un bouton vers le bon écran.
 // Chaque fiche est filtrée par rôle : on ne montre pas un écran que la personne ne peut pas ouvrir.

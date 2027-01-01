@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Serveur de démonstration et de test de l'interface web (phase 4).
 
 Lance la **vraie API** sur une base PostgreSQL neuve, avec un petit corpus indexé, un worker en

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Application FastAPI."""
 
 from __future__ import annotations
@@ -251,6 +252,8 @@ def _serve_web(app: FastAPI, web_dir: Path) -> None:
     @app.get("/{path:path}", include_in_schema=False)
     async def web(path: str):
         if path.startswith("api/"):
+            raise HTTPException(404, detail={"code": "not_found", "title": "Ressource introuvable"})
+        if "\0" in path:
             raise HTTPException(404, detail={"code": "not_found", "title": "Ressource introuvable"})
         target = (root / path).resolve()
         if path and target.is_file() and target.is_relative_to(root):

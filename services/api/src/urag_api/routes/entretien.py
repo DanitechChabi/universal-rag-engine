@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """État de Ragoria et remise en état en un geste (ADR-0095).
 
 Chaque ligne répond à une question qu'une personne se pose vraiment : mes documents sont-ils tous

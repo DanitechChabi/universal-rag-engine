@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Publication de l'installateur Windows (ADR-0102), contre un dépôt Git local et le vrai fichier de travail GitHub."""
 
 from __future__ import annotations

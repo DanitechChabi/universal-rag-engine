@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Sauvegardes du poste (ADR-0095) : une par semaine sans rien demander, une autre dès qu'on la demande.
 
 Sur un serveur, c'est ``backup.sh`` qui s'en charge. Sur un ordinateur personnel, personne ne le ferait :

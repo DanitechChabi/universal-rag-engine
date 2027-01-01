@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Ce que le site garde (ADR-0102) : fiches des visiteurs, commandes, clés tirées par le site lui-même. Lève StockageFerme
 // si le stockage ne répond pas ; à l'appelant de dire quoi au visiteur.
 import { StockageFerme, traiter } from "./_stockage.js";

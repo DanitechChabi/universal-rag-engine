@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Le catalogue livré (ADR-0106) : chaque document dit d'où il vient et sous quelle licence, chaque question sa page."""
 
 import re

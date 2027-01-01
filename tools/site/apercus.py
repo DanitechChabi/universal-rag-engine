@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Images montrées quand on partage une page du site sur WhatsApp ou LinkedIn (1200 × 630) : la question du métier, la
 réponse, la page qui la prouve. Documents lus dans site/essai-fr.js et site/essai-en.js (ADR-0123).
 

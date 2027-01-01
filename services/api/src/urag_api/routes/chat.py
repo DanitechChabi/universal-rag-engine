@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Recherche, chat (SSE) et conversations (docs/API.md §2 et §3)."""
 
 from __future__ import annotations

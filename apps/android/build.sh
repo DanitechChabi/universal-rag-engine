@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 # Construit l'APK de Ragoria pour Android (ADR-0050) avec les seuls outils du SDK Android :
 # aapt2 (ressources), javac, d8 (bytecode Android), zipalign, apksigner. Les bibliothèques et modèles de
 # l'ADR-0051 (voix et scanner) sont listés dans deps.txt : téléchargés une fois dans DEPS_DIR (défaut

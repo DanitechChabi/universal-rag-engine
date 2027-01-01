@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Règles communes au formulaire de téléchargement (fichier non publié comme route : nom en « _ »).
 
 export const PROFILS = [

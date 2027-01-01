@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Icônes Lucide (licence ISC), intégrées au paquet : aucune ressource externe, CSP stricte.
 // Grille de 24, coins arrondis, trait fin régulier : un seul dessin pour toute l'interface.
 import { createElement } from "react";

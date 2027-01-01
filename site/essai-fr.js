@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Essai sans inscription : six métiers, trois documents fictifs chacun, et les réponses qu'on y trouve (ADR-0123).
    Tout est inventé pour la page. « c » : idées que la question doit contenir (un mot de chaque groupe suffit) ;
    « b » : mots qui départagent deux réponses proches ; « src » : document, page, passages à surligner. */

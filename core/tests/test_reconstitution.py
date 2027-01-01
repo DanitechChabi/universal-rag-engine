@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Reconstitution signalée du texte mal reconnu (ADR-0046)."""
 
 from urag_core.rag import RECONSTRUCTION_RULE, SYSTEM_PROMPT, guard_reconstructions, strip_reconstructions

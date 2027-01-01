@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Corpus de test synthétique (documents fictifs écrits pour les tests)."""
 
 from __future__ import annotations

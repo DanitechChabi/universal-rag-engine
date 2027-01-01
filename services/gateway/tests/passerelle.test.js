@@ -1,10 +1,11 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Passerelle IA (ADR-0035) contre de faux fournisseurs : jetons, quotas, relais, licences, confidentialité.
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { test } from "node:test";
 import { canonique } from "../api/_lib/jetons.js";
 import { viderCache } from "../api/_lib/config.js";
-import { completer, etat, extraitTechnique, inscrireEssai, jetonsCode, jetonsReponse, lirePage, lireQuota, longueurQuiTient, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
+import { completer, demander, etat, extraitTechnique, inscrireEssai, jetonsCode, jetonsReponse, lirePage, lireQuota, longueurQuiTient, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
 import { memoire } from "./memoire.js";
 
 const T0 = 1_796_000_000;
@@ -612,4 +613,14 @@ test("deux questions au même instant comptent pour deux, et chaque compteur s'e
   const quotas = [...store.m].filter(([k]) => k.startsWith("quota"));
   assert.deepEqual(quotas.map(([, n]) => n), [2, 2]);
   for (const [k] of store.m) assert.ok(store.fins.get(k).fin > T0 && store.fins.get(k).fin <= T0 + 2 * 86400, k);
+});
+
+test("un fournisseur muet est abandonné, la réponse commencée ne l'est pas", async () => {
+  const muet = (_, { signal }) => new Promise((_ok, non) => signal.addEventListener("abort", () => non(signal.reason)));
+  await assert.rejects(demander(muet, "https://un.exemple", {}, 20));
+  let vu;
+  const rapide = async (_, { signal }) => { vu = signal; return new Response("ok"); };
+  assert.equal(await (await demander(rapide, "https://un.exemple", {}, 20)).text(), "ok");
+  await new Promise((suite) => setTimeout(suite, 40));
+  assert.equal(vu.aborted, false); // le minuteur s'arrête dès que la réponse commence
 });

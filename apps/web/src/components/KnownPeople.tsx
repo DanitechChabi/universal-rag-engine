@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Personnes reconnues dans un service par leur adresse (ADR-0113) : l'administrateur lit la liste et confirme d'un
 // geste. Rien ne s'ouvre avant ; seules les personnes affichées et cochées sont confirmées.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

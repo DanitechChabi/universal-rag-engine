@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /**
  * « Trouver un réglage » (ADR-0057) : une seule saisie pour atteindre n'importe quel
  * réglage, quel que soit l'onglet. Tolère les accents oubliés et une faute de frappe ;

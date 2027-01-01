@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Clés d'API (ADR-0084) : authentification, périmètre et portée.
 
 Une clé appartient à une organisation et agit avec les droits d'un compte de cette organisation (le

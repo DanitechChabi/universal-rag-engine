@@ -1,6 +1,8 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Vos documents » (ADR-0106) : dès l'ouverture du compte, la personne voit sur quoi elle peut interroger Ragoria.
-// Un document s'ouvre sur des questions prêtes, avec la page où se trouve la réponse. Rien n'est listé qui ne soit
-// réellement lisible par elle : le serveur applique les mêmes droits que la recherche.
+// Un document s'ouvre sur des questions prêtes, avec la page où se trouve la réponse ; à la première visite, il est déjà
+// ouvert (ADR-0129). Rien n'est listé qui ne soit réellement lisible par elle : le serveur applique les mêmes droits que la
+// recherche.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useId, useState } from "react";
 import { Link } from "react-router";
@@ -191,7 +193,7 @@ export function ReadableDocuments({ place, onAsk, onJoin }: { place: "accueil" |
   const q = useDeferredValue(typed.trim());
   const [group, setGroup] = useState<string | null>(null);
   const [all, setAll] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null | undefined>(undefined); // undefined : la personne n'a encore rien touché
   const manages = can(...DOC_ADMIN) && !me?.demo;
   const waiting = (d?: Readable) => !!d && (d.reading > 0 || !!d.preparing);
 
@@ -209,6 +211,9 @@ export function ReadableDocuments({ place, onAsk, onJoin }: { place: "accueil" |
     enabled: manages && !!data && (place === "mes-documents" || data.total === 0 || !!data.preparing),
     refetchInterval: (x) => (["telechargement", "reseau", "lecture"].includes(x.state.data?.state ?? "") ? 5_000 : false),
   });
+  // Première visite : aucune conversation. Même clé que la colonne des conversations, donc aucune demande de plus.
+  const past = useQuery({ queryKey: ["conversations", ""], queryFn: () => api<{ items: unknown[] }>("/conversations"), enabled: place === "accueil" });
+  const first = place === "accueil" && past.data?.items.length === 0;
   if (!me || !data) return null; // rien à annoncer avant de savoir ; un échec ne barre pas l'accueil
 
   const refresh = () => {
@@ -248,12 +253,15 @@ export function ReadableDocuments({ place, onAsk, onJoin }: { place: "accueil" |
   const reachable = chosen ? chosen.documents.length : found.reduce((n, g) => n + g.documents.length, 0);
   const more = !q && !all && reachable > shown.length;
   const beyond = !q && all && !chosen && data.total > reachable;
+  // Une liste fermée ne dit pas quoi faire : le premier document qui a ses questions s'ouvre de lui-même.
+  const opened = open === undefined ? (first ? (shown.find((d) => d.questions.length > 0) ?? shown[0])?.id : null) : open;
   return (
     <section className="readable" aria-labelledby={title}>
       <header className="rd-head">
         <h2 id={title}>{place === "accueil" ? r.title : r.titleAll}</h2>
         <p aria-live="polite">
           {r.count(data.total)}
+          {first && opened && ` ${r.firstStep}`}
           {!preparing && data.reading > 0 && ` ${r.reading(data.reading)}`}
         </p>
       </header>
@@ -280,7 +288,7 @@ export function ReadableDocuments({ place, onAsk, onJoin }: { place: "accueil" |
       {shown.length > 0 ? (
         <ul className="rd-list">
           {shown.map((d) => (
-            <Row key={d.id} doc={d} open={open === d.id} onToggle={() => setOpen(open === d.id ? null : d.id)} onAsk={onAsk} onJoin={onJoin} />
+            <Row key={d.id} doc={d} open={opened === d.id} onToggle={() => setOpen(opened === d.id ? null : d.id)} onAsk={onAsk} onJoin={onJoin} />
           ))}
         </ul>
       ) : (

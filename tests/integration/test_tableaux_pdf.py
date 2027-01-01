@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Tableaux des PDF (ADR-0116) : les documents déjà lus sont repris une seule fois, et seulement s'il le faut."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Contrôle avant ouverture » (ADR-0111) : ce qu'une personne du métier vérifie avant de mettre un site en ligne.
 
 Chaque point est mesuré sur la page, jamais supposé : un numéro qui s'appelle d'un toucher, un contraste chiffré, un

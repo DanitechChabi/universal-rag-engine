@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Lecture du manuscrit par l'IA de vision en ligne (ADR-0046) : moteur enveloppe et avertissements."""
 
 from PIL import Image

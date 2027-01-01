@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- =============================================================================
 -- Universal RAG Engine — schéma de référence PostgreSQL (phase 0)
 --

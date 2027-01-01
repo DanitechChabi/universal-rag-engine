@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Visite guidée (ADR-0078) : de quoi poser une vraie première question.
 
 Renvoie au plus trois titres de documents prêts que l'utilisateur a le droit de lire, les plus récents

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /**
  * Progression d'une réponse (ADR-0080) : la phrase montrée pendant l'attente dit l'étape réellement en
  * cours, telle que le serveur l'annonce (événement « progression ») ou que le flux la montre (texte

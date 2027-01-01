@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """API publique de Ragoria (ADR-0084), servie sous ``/api/public/v1``.
 
 Application FastAPI à part, montée dans l'application principale : son schéma OpenAPI ne décrit que les
@@ -568,6 +569,7 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
         replay = _idem_begin(state, ctx, idempotency_key, "search", body)
         if replay is not None:
             return replay
+        used = None
         try:
             with state.db.org(key.org_id) as conn:
                 filters = _filters(conn, key, body.space_ids, body.document_ids)
@@ -589,13 +591,13 @@ def create_public_app(state: AppState, install_handlers, static_dir) -> FastAPI:
                     conn, key.org_id, "api.search", actor=key.account_id, target_type="api_key",
                     target_id=str(key.id), details={"results": len(passages)},
                 )  # fmt: skip
-        except SearchBusy:
-            with state.db.org(key.org_id) as conn:
-                give_back(conn, key.id, "searches", month_start())
+        except Exception as e:
+            if used is not None:  # recherche comptée mais pas rendue : elle ne coûte rien
+                with state.db.org(key.org_id) as conn:
+                    give_back(conn, key.id, "searches", month_start())
             _idem_abort(state, ctx, idempotency_key)
-            raise problem(503, "search.busy", "Serveur occupé : réessayez dans un instant") from None
-        except Exception:
-            _idem_abort(state, ctx, idempotency_key)
+            if isinstance(e, SearchBusy):
+                raise problem(503, "search.busy", "Serveur occupé : réessayez dans un instant") from None
             raise
         ctx.quota_headers(used.used, used.limit, used.resets_at)
         return _idem_finish(
@@ -883,7 +885,10 @@ def _idem_begin(state: AppState, ctx: KeyContext, idem: str | None, route: str, 
     digest = _idem_hash(route, body)
     with state.db.org(key.org_id) as conn:
         conn.execute(
-            text("DELETE FROM api_idempotency WHERE key_id = :k AND created_at < now() - make_interval(hours => :h)"),
+            # Sans réponse après un quart d'heure : le serveur s'est arrêté en route, la valeur est rendue.
+            text("""DELETE FROM api_idempotency WHERE key_id = :k
+                    AND (created_at < now() - make_interval(hours => :h)
+                         OR (status IS NULL AND created_at < now() - interval '15 minutes'))"""),
             {"k": key.id, "h": IDEM_TTL_HOURS},
         )
         row = conn.execute(

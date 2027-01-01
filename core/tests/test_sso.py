@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion unique OpenID Connect (ADR-0064) : contrôles sans réseau ni base."""
 
 import base64

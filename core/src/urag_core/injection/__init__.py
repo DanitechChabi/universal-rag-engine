@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Détection des consignes adressées à une IA dans le contenu des documents (docs/SECURITY.md §6).
 
 Un document est une donnée, jamais une instruction. Les passages qui contiennent des consignes

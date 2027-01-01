@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Alfresco, relié par son adresse (ADR-0113).
 ALTER TYPE source_kind ADD VALUE IF NOT EXISTS 'alfresco';
 

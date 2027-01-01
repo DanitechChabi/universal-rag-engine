@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Markdown, parseBlocks, plainText } from "./markdown";

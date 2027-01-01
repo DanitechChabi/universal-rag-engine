@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Relier un logiciel par la seule adresse qu'on ouvre tous les jours (ADR-0113) : Alfresco, M-Files, Nextcloud,
 services en ligne, mail et dossier ; ce que chacun voit ensuite ; confirmation des personnes en un geste."""
 

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion par un fournisseur d'identité externe : Google, GitHub (ADR-0031), annuaire d'entreprise OpenID
 Connect (ADR-0064, `urag_core.sso`).
 
@@ -41,9 +42,9 @@ from urag_core.sso import (
     resolve_account,
 )
 
-from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require
+from ..deps import ORG_ADMIN, CurrentUser, get_state, problem, require, same
 from ..state import AppState
-from .auth import _client_ip, _open_session, _set_cookies, check_ip_limit
+from .auth import _client_ip, _open_session, _set_cookies, check_ip_limit, sso_blocks
 from .license import check_limit
 
 router = APIRouter(tags=["auth"])
@@ -98,7 +99,7 @@ def _unsign(state: AppState, value: str | None, purpose: str = "oauth-state") ->
         return None
     body, mac = value.rsplit(".", 1)
     expected = hmac.new(state.tokens.derive(purpose), body.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(mac, expected):
+    if not same(mac, expected):
         return None
     try:
         payload = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
@@ -200,12 +201,7 @@ def callback(
     state: AppState = Depends(get_state),
 ):
     saved = _unsign(state, request.cookies.get(STATE_COOKIE))
-    if (
-        saved is None
-        or saved.get("p") != provider
-        or not state_param
-        or not hmac.compare_digest(str(saved.get("s")), state_param)
-    ):
+    if saved is None or saved.get("p") != provider or not state_param or not same(state_param, str(saved.get("s"))):
         return _back("expired")  # pas d'échange en cours, état falsifié ou expiré : rien n'est tenté
     if error or not code:
         return _back("refused")
@@ -270,6 +266,12 @@ def callback(
                 details={"methode": provider, "motif": "no_account"},
             )  # fmt: skip
             return _back("no_account")
+        if sso_blocks(conn, org_id, account.id):  # annuaire obligatoire (ADR-0064) : Google et GitHub compris
+            record(
+                conn, org_id, "auth.login", actor=account.id, outcome="failure", ip=ip,
+                details={"methode": provider, "motif": "sso_required"},
+            )  # fmt: skip
+            return _back("sso_required")
         if account.locked_until is not None and account.locked_until.timestamp() > time.time():
             return _back("locked")
         conn.execute(text("UPDATE users SET last_login_at = now() WHERE id = :u"), {"u": account.id})

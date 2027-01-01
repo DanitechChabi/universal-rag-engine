@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Récupération de compte et écran de connexion (cahier des charges §10.2).
 
 Sans messagerie configurée (réseau local, souvent hors ligne), la récupération passe par un

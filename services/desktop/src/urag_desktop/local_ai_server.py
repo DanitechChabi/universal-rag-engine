@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Processus de l'IA de cet ordinateur (ADR-0094) : un modèle OpenVINO derrière une adresse locale.
 
     python -m urag_desktop.local_ai_server <dossier du modèle> [--prudent]
@@ -100,7 +101,8 @@ def make_server(engine, key: str, port: int = 0) -> ThreadingHTTPServer:
             self.close_connection = True
 
         def _allowed(self) -> bool:
-            if hmac.compare_digest(self.headers.get("Authorization", ""), f"Bearer {key}"):
+            given = self.headers.get("Authorization", "").encode("utf-8", "replace")
+            if hmac.compare_digest(given, f"Bearer {key}".encode()):
                 return True
             self._json(401, {"error": {"message": "clé refusée"}})
             return False

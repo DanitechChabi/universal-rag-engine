@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Bibliothèque publique (ADR-0106) : de vrais documents pour essayer Ragoria sans rien confier.
 
 Une vingtaine de textes officiels ou sous licence libre, choisis pour leur utilité (droit des affaires OHADA, travail,

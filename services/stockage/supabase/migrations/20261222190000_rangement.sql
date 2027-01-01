@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Stockage en ligne d'Archivexa (ADR-0102) : compteurs de la passerelle, pages partagées (chiffrées par Ragoria),
 -- fiches du site. Un seul tableau « clé → valeur », hors de l'API publique de Supabase : le schéma « rangement » n'y est
 -- pas exposé, aucun rôle public n'y a de droit, et la sécurité par ligne est active sans aucune règle (tout est refusé).

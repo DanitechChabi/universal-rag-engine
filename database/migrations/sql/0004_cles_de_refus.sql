@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0004 — phase 3 : refus explicites des sources (ADR-0020).
 
 CREATE FUNCTION urag_doc_visible(access_keys text[], deny_keys text[], user_keys text[]) RETURNS boolean

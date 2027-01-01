@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Créer un site (ADR-0111) : styles, photothèque, photos et logo envoyés par la personne."""
 
 from __future__ import annotations

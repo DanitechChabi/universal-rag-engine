@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Clé PUBLIQUE du site pour la démonstration (ADR-0077) : à coller dans la variable
 // URAG_DEMO_SITE_KEY du serveur de démonstration. Elle n'ouvre rien à elle seule.
 import { cleSite } from "./_cle-site.js";

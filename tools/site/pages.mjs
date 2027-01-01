@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Écrit ce que les pages du site ont en commun (ADR-0123) : en-tête, pied, pictogrammes employés, carte de l'essai,
 // versions des fichiers ; et fabrique en entier les pages de métier, la page Sécurité, le plan du site.
 //   node tools/site/pages.mjs            met tout à jour

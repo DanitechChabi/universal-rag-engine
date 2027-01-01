@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Atelier de code (ADR-0100) : résultat exécuté, origine de chaque information, palette que l'on change en
 // direct, exemples consultés. Le code s'exécute dans un cadre fermé (origine opaque, aucun réseau) ; il ne parle
 // à l'aperçu que par des messages dont seuls quelques champs, du texte et des nombres, sont lus.

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """« Mes documents » de bout en bout (ADR-0038) : fermé par défaut, plafond par personne, documents
 visibles de leur seul propriétaire, suppression retirée de l'index, source protégée."""
 

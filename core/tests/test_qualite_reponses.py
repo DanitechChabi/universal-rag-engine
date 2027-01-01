@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Qualité des réponses (décembre 2026) : mise en page conservée, canal plein texte utile sur une question
 naturelle, raisonnement des modèles retiré, réponse partielle non classée « insuffisante »."""
 

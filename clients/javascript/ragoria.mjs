@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Client JavaScript de l'API publique de Ragoria (ADR-0084).
 // Un fichier, aucune dépendance : Node 18 ou plus (fetch intégré), Deno, Bun.
 // À utiliser côté serveur seulement : la clé ne doit jamais partir dans une page web.

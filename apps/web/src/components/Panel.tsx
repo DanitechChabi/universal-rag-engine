@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Panneau latéral modal (feuille du bas sur téléphone) : <dialog> natif — focus piégé, Échap —
 // et fermeture animée. Même habillage que l'éditeur d'agent (styles « agent-editor »).
 import { useEffect, useRef, useState, type ReactNode } from "react";

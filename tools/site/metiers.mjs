@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Les pages par métier (ADR-0123). Chacune : une situation connue, l'essai sur trois documents du métier, ce qui change,
 // des questions à poser à ses propres documents, ce qui reste le travail de la personne, et les données sensibles.
 // Règles : rien d'inventé sur le produit, exemples fictifs annoncés, une phrase longue n'apparaît que sur sa page.

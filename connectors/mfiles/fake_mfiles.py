@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux serveur M-Files pour les tests : un vrai serveur gRPC local qui répond avec les messages du
 paquet officiel ``mfiles-grpc`` (mêmes services, mêmes champs, mêmes erreurs dans les en-têtes de fin).
 

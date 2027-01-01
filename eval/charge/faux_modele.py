@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Faux modèle de génération « compatible OpenAI » pour les tests de charge (phase 7).
 
 Il simule un GPU : délai avant le premier jeton, puis débit constant. On mesure ainsi le

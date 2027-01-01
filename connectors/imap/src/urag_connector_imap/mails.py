@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ce que toutes les boîtes mail ont en commun, quel que soit le protocole (ADR-0092, ADR-0096).
 
 Une conversation est un document, une pièce jointe aussi ; les envois en nombre sans pièce jointe sont écartés.
@@ -35,8 +36,23 @@ from .protocol import Part, without_quote
 MAX_THREAD = 150  # messages lus dans une conversation (les plus récents)
 MAX_ATTACHMENT = 25 * 1024 * 1024
 MIN_IMAGE = 40_000  # en dessous : logo, pictogramme de signature
-KEPT = {".pdf", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".csv", ".rtf", ".odt", ".md"}
-IMAGES = {".jpg", ".jpeg", ".png"}
+KEPT = {
+    ".pdf",
+    ".docx",
+    ".doc",
+    ".xlsx",
+    ".xls",
+    ".pptx",
+    ".ppt",
+    ".txt",
+    ".csv",
+    ".rtf",
+    ".odt",
+    ".ods",
+    ".odp",
+    ".md",
+}
+IMAGES = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 MONTHS = (
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",

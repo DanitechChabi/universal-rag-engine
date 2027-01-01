@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Socle des sites codés (ADR-0100) : mise en page et menu écrits une fois pour toutes, que l'IA personnalise.
 
 Un modèle qui repart d'une feuille blanche oublie le téléphone, l'impression ou le contraste. Le socle porte ces

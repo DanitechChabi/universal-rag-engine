@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Porte d'entrée du stockage (ADR-0102) : qui entre, où, et ce qui est refusé.
 // Lancer : node --test services/stockage/tests/*.test.mjs
 import assert from "node:assert/strict";

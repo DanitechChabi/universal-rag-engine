@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """PostgreSQL : l'organisation courante est fixée au début de chaque transaction.
 
 Sans organisation (``Database.anonymous``), la RLS ne laisse rien voir : seule

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 /* Essai sans inscription (ADR-0123) : trois documents fictifs, une question libre, la réponse et la page qui la prouve.
    Tout se passe dans la page : aucune question n'est envoyée ni gardée. Les réponses sont écrites d'avance dans
    essai-fr.js et essai-en.js ; ce fichier retrouve celle qui convient, ou dit qu'il n'y en a pas. */

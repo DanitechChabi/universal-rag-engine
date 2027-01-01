@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Productions (ADR-0086) : Ragoria rédige, code et prépare des fichiers à partir des documents.
 
 Cinq formes : un texte rédigé (lettre, note, compte rendu…), un classeur Excel, une présentation, une page

@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Note les réponses de modèles produites ailleurs (ex. GPU Kaggle) avec la grille de run_eval.py.
 
 Entrées :

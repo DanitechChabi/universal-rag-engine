@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { PageHead } from "../components/PageHead";
 import { IconDownload } from "../components/icons";
 import { useInfiniteQuery } from "@tanstack/react-query";

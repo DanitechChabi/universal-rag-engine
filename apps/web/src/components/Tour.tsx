@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Visite guidée (ADR-0078) : une minute pour découvrir l'écran, sur l'interface réelle.
 // Chaque étape éclaire un vrai élément (zone de question, modes, pièce jointe, voix, espaces, Mes
 // documents, historique) ; une étape dont l'élément n'est pas à l'écran (droit absent, téléphone) est

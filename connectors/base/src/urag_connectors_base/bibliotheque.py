@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Dossier de la bibliothèque publique (ADR-0106), rempli par Ragoria seul : fichiers publiés par Archivexa, empreinte
 vérifiée. Fixé par l'installation ; lisible même s'il se trouve parmi les données de Ragoria."""
 

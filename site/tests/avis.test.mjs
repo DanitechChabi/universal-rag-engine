@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // « Cette page est-elle claire ? » (ADR-0124) : anonyme, borné, complété par la phrase, lisible par le seul porteur du projet.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Pages communes (ADR-0123) : ce que tools/site/pages.mjs écrit est à jour, et chaque lien du site mène quelque part.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -13,6 +14,10 @@ const html = new Map(PAGES.map((p) => [p, lire(p)]));
 test("pages à jour : lancer « node tools/site/pages.mjs » après chaque changement", () => {
   const retard = [...fabriquer()].filter(([f, contenu]) => !existsSync(join(SITE, f)) || lire(f) !== contenu).map(([f]) => f);
   assert.deepEqual(retard, []);
+});
+
+test("aucune marque de fusion oubliée dans une page", () => {
+  for (const [page, h] of html) assert.ok(!/^(?:<{7}|={7}|>{7})/m.test(h), page);
 });
 
 test("liens internes : la page existe, l'ancre aussi", () => {

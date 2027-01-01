@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 package com.archivexa.ragoria;
 
 /** Contrôles de Feuille (ADR-0051) sur des images synthétiques dont on connaît la réponse. */

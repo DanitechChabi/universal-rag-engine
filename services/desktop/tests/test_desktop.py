@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Lanceur du mode Desktop (ADR-0033) : profil, modèles, et démarrage réel des services embarqués.
 
 Le test de bout en bout utilise les binaires PostgreSQL 16 du poste (URAG_PG_BIN) et un binaire

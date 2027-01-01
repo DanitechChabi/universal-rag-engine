@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // La fenêtre Windows et la page (ADR-0095) : fichiers envoyés par l'Explorateur, raccourci clavier, rappel touché.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";

@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { t } from "../i18n";
 import { useEffect, useId, useState } from "react";
 import type { Stage } from "../progress";

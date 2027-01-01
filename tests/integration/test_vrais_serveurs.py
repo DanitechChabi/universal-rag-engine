@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Les mêmes parcours que les autres essais, mais contre de **vrais** serveurs (ADR-0113). Rien ne tourne sans les
 variables ci-dessous ; à relancer avant un essai chez quelqu'un, ou pour une version pas encore vérifiée.
 

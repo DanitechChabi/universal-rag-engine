@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0002 — phase 2 : réindexation quand le moteur OCR change, passages suspects.
 
 -- Une même empreinte peut être réindexée avec un autre moteur OCR (pages scannées enfin lues).

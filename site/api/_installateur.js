@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Installateur Windows : publié dans un dépôt GitHub public, sans le code de Ragoria (ADR-0102). GitHub ne limite pas ces
 // téléchargements. Chaque version y dépose « version.json » ; l'adresse « latest » mène toujours à la dernière.
 const DEPOT = process.env.RAGORIA_DEPOT_TELECHARGEMENTS || "DanitechChabi/ragoria-telechargements";

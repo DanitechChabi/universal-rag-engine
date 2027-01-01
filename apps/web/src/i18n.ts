@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Textes de l'interface (ADR-0023) : regroupés ici pour une traduction ultérieure. Les espaces insécables
 // ne s'écrivent pas à la main : « typeset » les pose (typography.ts).
 import { typeset } from "./typography";
@@ -134,6 +135,7 @@ export const t = typeset({
         "Cette adresse est déjà rattachée à une autre personne de l'annuaire. Demandez à l'administrateur de vérifier votre compte.",
       no_email: "L'annuaire n'a pas transmis d'adresse électronique. Demandez à l'administrateur d'ajouter l'adresse aux informations envoyées.",
       license: "Le nombre maximal de comptes prévu par la licence est atteint. Prévenez l'administrateur.",
+      sso_required: "Votre organisation demande de se connecter avec son annuaire.",
     } as Record<string, string>,
     ssoRequired: "Votre organisation demande de se connecter avec son annuaire.",
     otherMethod: "Se connecter avec un identifiant et un mot de passe",
@@ -908,6 +910,7 @@ export const t = typeset({
     title: "Vos documents",
     titleAll: "Tout ce que vous pouvez questionner",
     count: (n: number) => (n > 1 ? `${n} documents lus, que vous pouvez questionner.` : "1 document lu, que vous pouvez questionner."),
+    firstStep: "Touchez une question pour voir la réponse et sa page.",
     reading: (n: number) => (n > 1 ? `${n} documents sont en cours de lecture.` : "1 document est en cours de lecture."),
     filter: "Choisir un groupe de documents",
     allGroups: "Tous",
@@ -1003,7 +1006,7 @@ export const t = typeset({
       return `${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}${first ? `, ${first}` : ""}.`;
     },
     welcomeSub: (org: string) =>
-      `Interrogez les documents de ${org || "votre organisation"}. Chaque réponse s'appuie sur ses sources, et seulement sur celles que vous avez le droit de lire.`,
+      `Posez une question sur les documents de ${org || "votre organisation"}, comme à un collègue. Ragoria répond et ouvre la page où c'est écrit.`,
     trust: ["Réponses sourcées", "Droits d'accès respectés", "Rien d'inventé en silence"],
     groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
     modes: {

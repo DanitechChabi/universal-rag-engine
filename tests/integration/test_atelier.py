@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Atelier de code (ADR-0100), avec un modèle factice qui joue chaque étape.
 
 Vérifié ici : IA réservée au code (et seulement au code), exemples cherchés sur Internet à partir de la demande

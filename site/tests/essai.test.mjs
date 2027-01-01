@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Essai sans inscription (ADR-0123) : chaque question posée avec les mots d'un visiteur trouve la bonne page, et une
 // question sans réponse dans les documents n'en reçoit jamais une.
 import assert from "node:assert/strict";

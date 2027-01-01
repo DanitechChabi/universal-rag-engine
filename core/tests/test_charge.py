@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Comportement sous charge : calculs ONNX un à la fois, admission des recherches (phase 7)."""
 
 from __future__ import annotations

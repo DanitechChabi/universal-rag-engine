@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Cœur de la passerelle (ADR-0035) : quotas, relais entre fournisseurs, aucun contenu conservé.
 // Dépendances injectées (stockage des compteurs, fetch, horloge) : testable sans réseau.
 import { createHash } from "node:crypto";
@@ -163,6 +164,21 @@ export async function lireQuota(request, { env, store, maintenant }) {
   });
 }
 
+/** Demande à un fournisseur, abandonnée s'il n'a pas commencé à répondre à temps : le suivant prend le relais. Une fois
+ *  la réponse commencée, elle peut durer autant qu'il faut. */
+export async function demander(fetchFn, adresse, options, delaiMs) {
+  const arret = new AbortController();
+  const minuteur = setTimeout(() => arret.abort(), delaiMs);
+  try {
+    return await fetchFn(adresse, { ...options, signal: arret.signal });
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+const DELAI_TEXTE_MS = 45_000; // réponse au fil de l'eau : le premier mot vient en quelques secondes
+const DELAI_ENTIER_MS = 120_000; // réponse d'un seul bloc
+const DELAI_FICHIER_MS = 60_000; // voix ou page à lire
+
 /** Fournisseur mis de côté jusqu'à cette heure. */
 const ecarter = (store, cle, fin) => store.ecrire(cle, fin, { fin });
 
@@ -212,13 +228,13 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
     for (let essai = 0; essai < 2 && longueur; essai += 1) {
       let rep;
       try {
-        rep = await fetchFn(`${f.url}/chat/completions`, {
+        rep = await demander(fetchFn, `${f.url}/chat/completions`, {
           method: "POST",
           headers: { authorization: `Bearer ${f.valeurCle}`, "content-type": "application/json",
                      "x-title": "Ragoria", "http-referer": "https://ragoria.vercel.app" },
           // « parametres » : réglages propres au modèle (ex. reasoning_effort), fixés par Archivexa.
           body: JSON.stringify({ ...demande, max_tokens: longueur, ...(f.parametres || {}), model: (code && f.modeleCode) || f.modele }),
-        });
+        }, demande.stream ? DELAI_TEXTE_MS : DELAI_ENTIER_MS);
       } catch {
         break; // réseau : fournisseur suivant
       }
@@ -294,7 +310,7 @@ export async function transcrire(request, { env, store, fetchFn, maintenant }) {
     envoi.append("temperature", "0");
     let rep;
     try {
-      rep = await fetchFn(`${f.url}/audio/transcriptions`, { method: "POST", headers: { authorization: `Bearer ${f.valeurCle}` }, body: envoi });
+      rep = await demander(fetchFn, `${f.url}/audio/transcriptions`, { method: "POST", headers: { authorization: `Bearer ${f.valeurCle}` }, body: envoi }, DELAI_FICHIER_MS);
     } catch {
       continue;
     }
@@ -355,12 +371,12 @@ export async function lirePage(request, { env, store, fetchFn, maintenant }) {
     if (((await store.lire(clePause)) || 0) > maintenant) continue;
     let rep;
     try {
-      rep = await fetchFn(`${f.url}/chat/completions`, {
+      rep = await demander(fetchFn, `${f.url}/chat/completions`, {
         method: "POST",
         headers: { authorization: `Bearer ${f.valeurCle}`, "content-type": "application/json",
                    "x-title": "Ragoria", "http-referer": "https://ragoria.vercel.app" },
         body: JSON.stringify({ model: f.modeleVision, messages, temperature: 0, max_tokens: 4096, stream: false }),
-      });
+      }, DELAI_FICHIER_MS);
     } catch {
       continue;
     }

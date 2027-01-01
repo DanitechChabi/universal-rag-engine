@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Administration de l'IA : politique, fournisseurs, modèles, plafonds (docs/AI_MODELS.md §2, phase 5).
 
 Réservé à l'administrateur d'organisation. Les clés d'API sont chiffrées (ADR-0012) et **jamais

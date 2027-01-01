@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Ce qui sépare une page d'un site en ligne (ADR-0111) : icônes, image de partage, fiche pour les moteurs de
 recherche, plan du site, page introuvable, consignes de sécurité.
 

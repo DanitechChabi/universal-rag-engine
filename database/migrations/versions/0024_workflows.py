@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Workflows : tâches, validation humaine, circuits (ADR-0062).
 
 Revision ID: 0024

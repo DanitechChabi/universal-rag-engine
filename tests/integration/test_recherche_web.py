@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Recherche web de l'assistant (ADR-0056), contre une fausse passerelle Archivexa (vrai serveur HTTP
 local) : désactivée par défaut, demandée par question, refusée en « local uniquement », déclenchée
 seulement quand les documents ne suffisent pas, résultats suspects écartés, sources web marquées et

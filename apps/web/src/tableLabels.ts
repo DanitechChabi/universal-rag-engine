@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Sur téléphone, chaque ligne de tableau devient une fiche (styles.css, « Tableaux sur téléphone ») :
 // chaque cellule reçoit le nom de sa colonne (data-label), relu dans l'en-tête du tableau.
 export function labelTables(root: ParentNode): void {

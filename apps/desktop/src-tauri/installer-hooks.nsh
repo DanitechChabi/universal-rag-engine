@@ -32,6 +32,12 @@
   !insertmacro ${ACTION} "SystemFileAssociations\.png"
   !insertmacro ${ACTION} "SystemFileAssociations\.jpg"
   !insertmacro ${ACTION} "SystemFileAssociations\.jpeg"
+  !insertmacro ${ACTION} "SystemFileAssociations\.tif"
+  !insertmacro ${ACTION} "SystemFileAssociations\.tiff"
+  !insertmacro ${ACTION} "SystemFileAssociations\.odt"
+  !insertmacro ${ACTION} "SystemFileAssociations\.ods"
+  !insertmacro ${ACTION} "SystemFileAssociations\.odp"
+  !insertmacro ${ACTION} "SystemFileAssociations\.eml"
   !insertmacro ${ACTION} "SystemFileAssociations\.md"
 !macroend
 

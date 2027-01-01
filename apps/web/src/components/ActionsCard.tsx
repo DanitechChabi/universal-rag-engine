@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Actions suggérées sous une réponse (ADR-0062) : l'IA propose, une personne décide. Rien n'est créé
 // sans passer par le formulaire prérempli ; les suggestions sont gardées avec la réponse.
 import { useMutation, useQuery } from "@tanstack/react-query";

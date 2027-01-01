@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Construction du contexte numéroté et validation des citations (section 8.3, docs/SECURITY.md §6).
 
 Les extraits sont des **données** : ils sont encadrés, et tout délimiteur présent

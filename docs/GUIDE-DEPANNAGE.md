@@ -60,7 +60,7 @@ service en cause dans `services`.
 | Serveur : source créée mais 0 document | dossier illisible par le service (uid 10001) | `sudo setfacl -R -m u:10001:rX /srv/documents`, puis **Synchroniser** |
 | **Tester la connexion** échoue | chemin erroné ; Google : clé JSON, délégation de domaine ou administrateur délégué incorrects | corriger dans **Modifier** ; Google Workspace : vérifier la délégation au niveau du domaine dans la console d'administration Google |
 | Document en **Échec** | fichier protégé par mot de passe, corrompu, format non pris en charge, trop volumineux | voir l'erreur dans Documents ou Tâches ; corriger le fichier puis **Réindexer** |
-| Ancien format (DOC, XLS, PPT, RTF, ODT) en échec | service Apache Tika absent | installer/activer Tika (service `tika` du Compose) ; ou convertir en format récent |
+| Ancien format (DOC, XLS, PPT, RTF) en échec | service Apache Tika absent | installer/activer Tika (service `tika` du Compose) ; ou convertir en format récent |
 | Scan « Indexé avec avertissement » ou texte manquant | qualité de numérisation faible (reconnaissance de caractères partielle) | renumériser (300 dpi, droit, contrasté) puis Réindexer |
 | Tâches qui s'accumulent « en attente » | worker arrêté ou surchargé | serveur : `sudo docker compose ps worker` et `logs worker` ; Windows : Redémarrer Ragoria |
 | Source « introuvable : disque débranché, partage éteint ou dossier déplacé » | la clé, le disque ou le partage n'est pas là | rebrancher : la lecture reprend seule, aucun document n'a été retiré ; dossier déplacé : corriger dans **Modifier** |

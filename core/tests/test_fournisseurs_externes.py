@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Adaptateur Anthropic (Claude) testé contre un faux serveur au format de l'API Messages.
 
 Aucun appel réseau : le transport HTTP du SDK est remplacé par un gestionnaire local.

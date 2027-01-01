@@ -1,3 +1,4 @@
+// © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Photos d'un site (ADR-0111) : celles de la personne, envoyées réduites et sans position GPS, puis la photothèque
 // livrée avec Ragoria. Aucune recherche ne part sur Internet.
 import { useRef, useState } from "react";

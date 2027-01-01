@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Pages partagées par un lien (ADR-0101) : la page est hébergée chiffrée par Archivexa ; la clé du lien et la clé de
 -- gestion restent ici, dans « secrets ». Le lien survit à la conversation, pas aux droits qui l'ont permis.
 CREATE TABLE shared_pages (

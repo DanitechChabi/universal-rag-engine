@@ -1,3 +1,4 @@
+-- © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 -- Migration 0023 — analyses avancées (ADR-0061, docs/ANALYSES.md) : recherche approfondie,
 -- détection de contradictions, comparaison de versions d'un document.
 -- Démarche d'une analyse : sous-questions, versions comparées. Copie figée, 16 Kio au plus.

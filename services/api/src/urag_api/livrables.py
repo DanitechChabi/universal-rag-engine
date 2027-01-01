@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Fichiers des productions (ADR-0086) : classeur Excel, présentation, page web, code et texte rédigé.
 
 Chaque fichier est fabriqué au téléchargement à partir de la réponse telle que la personne a le droit de la

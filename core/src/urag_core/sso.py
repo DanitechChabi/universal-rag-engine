@@ -1,3 +1,4 @@
+# © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Connexion unique par l'annuaire de l'entreprise : OpenID Connect (ADR-0064, docs/ENTREPRISE.md).
 
 Normes : OpenID Connect Discovery 1.0 §4 (configuration lue à ``<émetteur>/.well-known/openid-configuration``),
