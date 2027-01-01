@@ -43,7 +43,7 @@ function version(fichier) {
   return empreintes.get(fichier);
 }
 function versions(html, page) {
-  return html.replace(/((?:href|src|data-(?:script|pdf|ouvrier|style|essai|moteur|fiches))=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
+  return html.replace(/((?:href|src|data-(?:script|pdf|ouvrier|style|essai|moteur|fiches|suivi|suivi-style))=")([\w./-]+\.(?:css|js))(?:\?v=\w+)?(")/g, (tout, a, chemin, b) => {
     const f = chemin.startsWith("/") ? chemin.slice(1) : posix.join(posix.dirname(page), chemin);
     return existsSync(join(SITE, f)) ? `${a}${chemin}?v=${version(f)}${b}` : tout;
   });
@@ -53,6 +53,14 @@ function versions(html, page) {
 const poses = (...fichiers) => fichiers.flatMap((f) => [...lire(f).matchAll(/"(i-[a-z]+)"/g)].map((m) => m[1]));
 const DE_L_ESSAI = poses("essai.js", "votre.js"), DE_L_ASSISTANT = poses("assistant.js");
 
+/** Ce que l'assistant propose sur chaque page : écrit avec les réponses toutes prêtes, et chaque question a la sienne. */
+const IDEES = Object.fromEntries(["fr", "en"].map((l) => {
+  const window = {};
+  vm.runInNewContext(lire(`questions-${l}.js`), { window });
+  return [l, window.RAGORIA_QUESTIONS.idees];
+}));
+const idees = (langue, chemin) => IDEES[langue][Object.keys(IDEES[langue]).find((k) => k !== "/" && chemin.startsWith(k)) || "/"];
+
 /** Une page de site/ (« en/connecteurs/index.html ») avec ses parties communes à jour. */
 export function harmoniser(html, page) {
   const langue = page.startsWith("en/") ? "en" : "fr";
@@ -61,7 +69,7 @@ export function harmoniser(html, page) {
   const autre = existe(jumelle) ? `/${jumelle.replace(/index\.html$/, "")}` : langue === "fr" ? "/en/" : "/";
   let h = html
     .replace(/<header class="nav"[\s\S]*?<\/header>/, () => entete({ langue, chemin, autre }))
-    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin }));
+    .replace(/<footer class="foot">[\s\S]*?<\/footer>/, () => pied({ langue, chemin, idees: idees(langue, chemin) }));
   if (!/src="\/?menu\.js/.test(h)) h = h.replace(/(<script src="(\/?)(?:pages|app)\.js)/, '<script src="$2menu.js" defer></script>\n$1');
   if (!/src="\/assistant\.js/.test(h)) h = h.replace("</body>", '<script src="/assistant.js" defer></script>\n</body>');
   if (chemin !== "/") h = h.replace(/<!-- formulaire -->[\s\S]*?<!-- \/formulaire -->/, () => formulaire(langue));

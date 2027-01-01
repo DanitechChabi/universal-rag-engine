@@ -8,7 +8,7 @@
   function txt(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function dire(t) { annonce.textContent = t; clearTimeout(fin); fin = setTimeout(function () { annonce.textContent = ""; }, 4500); }
 
-  var SUJETS = { installation: "Installation", documents: "Documents", reponses: "Réponses", connexion: "Connexion", licence: "Licence et paiement", remboursement: "Remboursement", donnees: "Données personnelles", idee: "Idée", autre: "Autre" };
+  var SUJETS = { installation: "Installation", documents: "Documents", reponses: "Réponses", connexion: "Connexion", licence: "Licence et paiement", devis: "Devis", remboursement: "Remboursement", donnees: "Données personnelles", idee: "Idée", autre: "Autre" };
   var ETATS = { recue: "À répondre", en_cours: "En cours", repondue: "Répondue", close: "Fermée" };
   var PIECES = { base: "Base de données", recherche: "Recherche", lecture: "Lecture des documents", ia: "IA", ia_locale: "IA de l’ordinateur", ia_en_ligne: "IA en ligne", sauvegarde: "Sauvegarde", sources: "Dossiers et services reliés", disque: "Place sur le disque", memoire: "Mémoire" };
   var SOURCES = { dossier: "Dossiers", "google-drive": "Google Drive", google_drive: "Google Drive", sharepoint: "SharePoint", onedrive: "OneDrive", notion: "Notion", nextcloud: "Nextcloud", alfresco: "Alfresco", mfiles: "M-Files" };

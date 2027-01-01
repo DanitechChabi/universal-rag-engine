@@ -19,7 +19,7 @@ test("le bouton est sur chaque page, mène à l'assistance sans script, et charg
     const en = p.startsWith("en/"), a = Object.fromEntries([...b[0][0].matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
     assert.equal(a.href, en ? "/en/assistance/" : "/assistance/");
     assert.match(a["data-fiches"], en ? /questions-en/ : /questions-fr/);
-    for (const n of ["data-style", "data-essai", "data-moteur", "data-fiches"]) assert.ok(existsSync(join(SITE, a[n].split("?")[0])) && /\?v=\w{8}$/.test(a[n]), `${p} ${n}`);
+    for (const n of ["data-style", "data-essai", "data-moteur", "data-fiches", "data-suivi", "data-suivi-style"]) assert.ok(existsSync(join(SITE, a[n].split("?")[0])) && /\?v=\w{8}$/.test(a[n]), `${p} ${n}`);
   }
 });
 
@@ -35,10 +35,26 @@ test("chaque question proposée a une réponse toute prête, dans les deux langu
   assert.equal(cles.fr, cles.en);
 });
 
-test("la fenêtre n'appelle que l'aide de ce site, et prévient avant que la question parte", () => {
-  for (const f of ["assistant.js", "assistance.js"]) assert.deepEqual([...new Set([...lire(f).matchAll(/fetch\(([^,]+)/g)].map((m) => m[1]))], ['"/api/aide"'], f);
+test("chaque page propose ses propres questions, celles de son métier d'abord", () => {
+  for (const l of ["fr", "en"]) {
+    const window = {};
+    vm.runInNewContext(lire(`questions-${l}.js`), { window });
+    const { idees } = window.RAGORIA_QUESTIONS;
+    for (const p of PAGES.filter((x) => x.startsWith("en/") === (l === "en"))) {
+      const chemin = `/${p.replace(/^en\//, "").replace(/index\.html$/, "")}`, attendues = idees[Object.keys(idees).find((k) => k !== "/" && chemin.startsWith(k)) || "/"];
+      assert.equal(lire(p).match(/data-idees="([^"]*)"/)[1], attendues.join("|"), p);
+    }
+    for (const m of ["administrations", "archivistes", "banques-microfinance", "cliniques-sante", "ecoles-universites", "notaires-avocats", "ong-projets", "ressources-humaines"]) assert.ok(idees[`/${m}/`].length >= 3, m);
+  }
+});
+
+test("la fenêtre n'appelle que l'aide et les pages de ce site, et prévient avant que la question parte", () => {
+  const appels = (f) => [...new Set([...lire(f).matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1]))];
+  assert.deepEqual(appels("assistance.js"), ['"/api/aide"']);
+  assert.deepEqual(appels("assistant.js"), ['"/api/aide"', "chemin"]);
   const s = lire("assistant.js");
-  for (const mots of ["N’écrivez rien de confidentiel", "passe par une IA en ligne", "Write nothing confidential", "Rédigé par une IA", "Written by an AI"]) assert.ok(s.includes(mots), mots);
+  assert.match(s, /!\/\^\\\/\(\?:\[\\w-\]\+\\\/\)\*\$\/\.test\(chemin\)\) return null/, "seule une page du site peut s'ouvrir dans la conversation");
+  for (const mots of ["N’écrivez rien de confidentiel", "passe par une IA en ligne", "Write nothing confidential", "Une IA qui montre ses sources", "An AI that shows its sources", "Rédigé par une IA", "Written by an AI"]) assert.ok(s.includes(mots), mots);
   assert.ok(!/localStorage[^;]*ragoria-aide/.test(s), "la conversation doit disparaître avec l'onglet");
 });
 
