@@ -156,6 +156,14 @@ test("« pas encore » relance la demande, et une nouvelle réponse redemande l'
   assert.deepEqual([vu.etat, vu.avis], ["repondue", null], "on ne redemande pas l'avis");
 });
 
+test("le client efface sa demande : il n'en reste rien", async () => {
+  const m = monde(), d = await (await m.site("demande", DEMANDE)).json();
+  assert.equal((await m.site("suivre", { ...d, jeton: "x", geste: "effacer" })).status, 404);
+  assert.deepEqual(await (await m.site("suivre", { ...d, geste: "effacer" })).json(), { efface: true });
+  assert.ok(![...m.store.m.keys()].some((k) => k.startsWith("demandes/")));
+  assert.equal((await m.site("suivre", d)).status, 404);
+});
+
 test("la liste met en haut ce qui presse le plus", async () => {
   const m = monde(), un = await (await m.site("demande", DEMANDE)).json();
   m.maintenant += 3600;

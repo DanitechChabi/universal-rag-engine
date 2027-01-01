@@ -109,9 +109,10 @@ export const vueClient = (f) => ({
   echanges: f.echanges.map(({ de, le, texte: t }) => ({ de, le, texte: t })),
 });
 
-/** Le client suit sa demande : il lit, ajoute, ferme, ou dit s'il est satisfait. */
+/** Le client suit sa demande : il lit, ajoute, ferme, dit s'il est satisfait, ou efface tout. */
 export async function suivre(b, { store, maintenant }) {
   const f = await duClient(store, b), avant = JSON.stringify(f), t = texte(b.texte, 3000);
+  if (b.geste === "effacer") { await store.effacer(cleDe(f.numero)); return { vue: { efface: true }, prevenir: false }; }
   let prevenir = false;
   // Un nouveau message après notre réponse attend à son tour une réponse sous 24 heures.
   const relancer = () => {
