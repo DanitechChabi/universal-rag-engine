@@ -439,7 +439,7 @@ export const t = typeset({
     account: "Paramètres",
     myDocuments: "Mes documents",
     renaming: "Renommage",
-    agents: "Agents",
+    agents: "Agents IA", // « Agents » seul désigne le personnel, dans une administration
     tasks: "Tâches",
     manage: "Gestion",
     tasksBadge: (n: number, fresh: boolean) => `${n} tâche${n > 1 ? "s" : ""} à faire${fresh ? ", dont des nouvelles" : ""}`,
@@ -577,7 +577,7 @@ export const t = typeset({
     },
   },
   agents: {
-    title: "Agents",
+    title: "Agents IA",
     intro:
       "Un agent est un assistant qui ne fait qu'une chose : renseigner vos clients, suivre vos contrats, répondre à vos courriers. Il ne lit jamais plus de documents que vous.",
     create: "Créer un agent",
@@ -1007,8 +1007,9 @@ export const t = typeset({
       const first = name.split(" ")[0];
       return `${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"}${first ? `, ${first}` : ""}.`;
     },
+    // « Mon espace » est le nom donné par l'application Windows à l'ordinateur d'une seule personne : ses documents sont les siens.
     welcomeSub: (org: string) =>
-      `Posez une question sur les documents de ${org || "votre organisation"}, comme à un collègue. Ragoria répond et ouvre la page où c'est écrit.`,
+      `Posez une question sur ${org && org !== "Mon espace" ? `les documents de ${org}` : "vos documents"}, comme à un collègue. Ragoria répond et ouvre la page où c'est écrit.`,
     trust: ["Chaque réponse montre sa page", "Chacun ne voit que ses documents", "Il dit quand il ne sait pas"],
     groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
     modes: {
