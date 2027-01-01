@@ -14,7 +14,7 @@ const ESSAIS_MAX = 5; // tentatives de connexion par adresse et par quart d'heur
 const NON_GARDE = "Le stockage ne répond pas : rien n'est enregistré. Réessayez dans un instant.";
 const NOM = /^[a-z0-9][a-z0-9._-]{0,39}$/i;
 
-function json(corps, statut = 200, entetes = {}) {
+export function json(corps, statut = 200, entetes = {}) {
   return new Response(JSON.stringify(corps), {
     status: statut,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...entetes },
@@ -44,7 +44,7 @@ export function sessionValide(request, env, maintenant) {
   return Number(exp) > maintenant && Boolean(sig) && egal(sig, signature(env, exp));
 }
 
-function garde(request, env, maintenant, modification = false) {
+export function garde(request, env, maintenant, modification = false) {
   if (!motDePasse(env) || !env.PASSERELLE_SECRET) return json({ message: "Administration désactivée." }, 404);
   if (!sessionValide(request, env, maintenant)) return json({ message: "Connexion requise." }, 401);
   if (modification && request.headers.get("x-ragoria-admin") !== "1") return json({ message: "Requête refusée." }, 403);

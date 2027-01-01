@@ -27,6 +27,9 @@ export function reglages(env) {
     licencePagesParJour: Number(env.LICENCE_PAGES_MANUSCRITES_PAR_JOUR || 200),
     essaiRecherchesParJour: Number(env.ESSAI_RECHERCHES_PAR_JOUR || 10),
     licenceRecherchesParJour: Number(env.LICENCE_RECHERCHES_PAR_JOUR || 30),
+    // L'assistant du site (ADR-0135) : un plafond à part, pour que les visiteurs n'épuisent pas l'IA des clients.
+    siteParJour: Number(env.SITE_QUESTIONS_PAR_JOUR || 250),
+    siteParVisiteur: Number(env.SITE_QUESTIONS_PAR_VISITEUR || 25),
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
     // Longueur de réponse visée même si Ragoria demande moins (réglage de son modèle), dans la limite de
@@ -98,6 +101,10 @@ export function longueurQuiTient(message, demandee) {
  *  sinon un seul compteur pour l'installation (serveurs plus anciens) ; dans tous les cas, un plafond
  *  commun à l'installation, car le rôle est déclaré par le serveur Ragoria lui-même. */
 async function quotasQuestions(request, qui, r, store, maintenant) {
+  if (qui.type === "site") {
+    const cle = `quota-site/${jour(maintenant)}`, n = (await store.lire(cle)) || 0;
+    return { admin: false, quota: r.siteParJour, plafond: r.siteParJour, cleQuota: cle, utilise: n, utiliseTous: n, restant: Math.max(0, r.siteParJour - n) };
+  }
   const essai = qui.type === "essai";
   const brute = (request.headers.get("x-ragoria-personne") || "").toLowerCase();
   const personne = PERSONNE.test(brute) ? brute : "";
@@ -185,10 +192,10 @@ const ecarter = (store, cle, fin) => store.ecrire(cle, fin, { fin });
 const ATTENTE_COURTE = 90; // secondes : au-delà, mieux vaut dire « plus tard »
 
 /** POST /v1/chat/completions : interface compatible OpenAI, relais vers le premier fournisseur disponible. */
-export async function completer(request, { env, store, fetchFn, maintenant }) {
+export async function completer(request, { env, store, fetchFn, maintenant, qui: connu }) {
   const r = reglages(env);
-  const auth = request.headers.get("authorization") || "";
-  const qui = identifier(auth, r, maintenant);
+  const qui = connu || identifier(request.headers.get("authorization") || "", r, maintenant);
+  const duSite = qui.type === "site";
   if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
 
   let corps;
@@ -200,10 +207,10 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   // Les fournisseurs sont lus en même temps que les compteurs : un seul aller-retour vers le stockage.
   const [q, tous] = await Promise.all([quotasQuestions(request, qui, r, store, maintenant), fournisseurs(env, store)]);
   const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous, cleSuites } = q;
-  const code = request.headers.get("x-ragoria-usage") === "code";
+  const code = !duSite && request.headers.get("x-ragoria-usage") === "code";
   // Autre étape d'une même question (reformulation, deuxième lecture, correction d'un code) : pas une question de
   // plus. Le plafond est commun à l'installation, car c'est le serveur Ragoria qui annonce ces étapes.
-  const suites = request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
+  const suites = !duSite && request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
   const suite = suites !== null && suites < plafond * r.suitesParQuestion;
   if (!suite && utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
   if (!suite && utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
@@ -212,12 +219,14 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const demande = {
     messages: corps.messages,
     stream: corps.stream !== false,
-    max_tokens: code ? jetonsCode(voulu, taille, r) : jetonsReponse(voulu, taille, r),
+    max_tokens: duSite ? Math.min(voulu, 1200) : code ? jetonsCode(voulu, taille, r) : jetonsReponse(voulu, taille, r),
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
   // Pour du code : d'abord les fournisseurs qui ont un modèle de code, puis les autres dans l'ordre du relais.
-  const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : tous;
+  // Le site commence par les petits modèles : chacun a sa propre limite gratuite, et les grands restent aux clients.
+  const petit = (f) => /(?:^|\D)(?:8|20)b\b|instant|mini/i.test(f.modele);
+  const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : duSite ? [...tous.filter(petit), ...tous.filter((f) => !petit(f))] : tous;
   const pauses = await Promise.all(relais.map((f) => store.lire(`pause/${f.nom}`)));
   const reprises = []; // heure où chaque fournisseur écarté peut répondre de nouveau
   for (const [i, f] of relais.entries()) {
@@ -242,7 +251,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
         if (suite) {
           await store.ajouter(cleSuites, duJour(maintenant));
         } else {
-          await Promise.all([cleQuota, clePlafond].map((c) => store.ajouter(c, duJour(maintenant))));
+          await Promise.all([cleQuota, clePlafond].filter(Boolean).map((c) => store.ajouter(c, duJour(maintenant))));
         }
         return new Response(rep.body, {
           status: 200,

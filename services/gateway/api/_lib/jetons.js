@@ -24,8 +24,9 @@ export function canonique(v) {
 
 /** Identité de l'appelant, ou { erreur }.
  *  ``sansFin`` : installations dont l'essai ne se termine pas (démonstration publique d'Archivexa,
- *  variable ESSAI_INSTALLATIONS_SANS_FIN) ; mêmes quotas que tout essai. */
-export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant, sansFin }) {
+ *  variable ESSAI_INSTALLATIONS_SANS_FIN) ; mêmes quotas que tout essai.
+ *  ``memeFinie`` : accepte un essai ou une licence terminés, pour le service client seulement. */
+export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant, sansFin, memeFinie = false }) {
   if (typeof jeton !== "string") return { erreur: "jeton absent" };
   if (jeton.startsWith("essai.")) {
     const [, donnees, sig] = jeton.split(".");
@@ -36,7 +37,7 @@ export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant, s
     let c;
     try { c = JSON.parse(unb64u(donnees).toString()); } catch { return { erreur: "jeton invalide" }; }
     if (!c.i || !Number.isFinite(c.exp)) return { erreur: "jeton invalide" };
-    if (c.exp < maintenant && !sansFin?.has(String(c.i).toLowerCase())) {
+    if (c.exp < maintenant && !memeFinie && !sansFin?.has(String(c.i).toLowerCase())) {
       // L'identifiant d'installation (aléatoire, sans donnée personnelle) aide l'exploitant à retrouver la sienne.
       return { erreur: "essai terminé", code: "essai_termine", installation: String(c.i) };
     }
@@ -53,7 +54,7 @@ export function verifierJeton(jeton, { secret, clePubliqueEditeur, maintenant, s
       ok = verify(null, Buffer.from(canonique(p), "utf8"), createPublicKey(clePubliqueEditeur), Buffer.from(doc.signature, "base64"));
     } catch { ok = false; }
     if (!ok || !p.license_id) return { erreur: "licence invalide" };
-    if (p.expires_at && new Date(`${p.expires_at}T23:59:59Z`).getTime() / 1000 < maintenant) {
+    if (!memeFinie && p.expires_at && new Date(`${p.expires_at}T23:59:59Z`).getTime() / 1000 < maintenant) {
       return { erreur: "licence expirée", code: "licence_expiree" };
     }
     return { sujet: `licence:${p.license_id}`, type: "licence" };
