@@ -32,7 +32,7 @@ Touche propre à Ragoria : une question n'est proposée que si sa réponse est d
 | `proof.test.ts`, `suggestions.test.ts`, `ReadableDocuments.test.tsx`, `guide.test.ts` | réussis |
 | Parcours « papier tout juste lu » dans Chromium | réussi |
 | Toute la suite | 1 568 essais Python, 348 de l'interface, 115 parcours dans Chromium, 135 du site, 72 de la passerelle, base conforme |
-| Vrai Windows | à vérifier sur la construction de la demande de fusion |
+| Vrai Windows (construction 53299890495) | 30 vérifications sur 30, dont « page montrée, avec la place de ses mots » ; installation comme un client et paquet Microsoft ouverts ; 96 pages tapées et 12 pages scannées par minute |
 
 ## 3. Anomalies trouvées et corrigées pendant le travail
 
