@@ -7,7 +7,7 @@ Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depui
 - **Contact** : l'adresse des demandes est dans `index.html` et `en/index.html` (`window.RAGORIA_CONTACT = "..."`).
 - **Charte** : thème clair « Encre et or », mêmes jetons que l'application (ADR-0073, ADR-0099).
 - **Contenu** : `fonts/` (Inter, licence OFL jointe), logos SVG, `media/og.jpg` (1200×630, réseaux sociaux),
-  `media/app-*.webp` (vraies captures de l'application, corpus de test).
+  `media/app-*.webp` (l'application, photographiée avec les papiers de l'essai : voir plus bas).
 - `media/posts/` sert les médias des publications programmées : ne pas déplacer.
 - Vidéos libres de droits, fournies par le porteur du projet (`docs/LICENCES.md` §5).
 
@@ -38,6 +38,10 @@ page et les passages à surligner, puis `node --test site/tests/essai.test.mjs` 
 
 Lien à envoyer à une personne : `https://ragoria.vercel.app/?metier=notaire` (`archives`, `mairie`, `notaire`, `banque`, `rh`,
 `ong`, `ecole`, `sante`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
+
+Images de l'application (ADR-0146), à refaire à chaque version, sans quoi `site/tests/captures.test.mjs` échoue :
+`uv run python tools/site/captures.py --dossier /tmp/captures --publier`, puis `node tools/site/pages.mjs`. Il faut PostgreSQL et
+Qdrant d'essai, comme pour les parcours de l'interface.
 
 Images des liens partagés (WhatsApp, LinkedIn) : `python tools/site/apercus.py`, puis `node tools/site/pages.mjs`.
 
