@@ -374,11 +374,11 @@ CREATE TABLE document_versions (
     UNIQUE (org_id, id),
     FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE
 );
--- Idempotence : une version par contenu, profil d'embedding, moteur OCR, version du traitement et lecture des
--- tableaux (migration 0040, ADR-0116).
+-- Idempotence : une version par contenu, profil d'embedding, moteur OCR, version du traitement et lecteur : un fichier
+-- inchangé mais mieux lu a une nouvelle version, l'ancienne répond jusqu'à la bascule (migration 0043, ADR-0142).
 CREATE UNIQUE INDEX document_versions_content_uq
     ON document_versions (document_id, sha256, embedding_profile_id, coalesce(ocr_engine, ''), pipeline_version,
-                          (coalesce(extractor, '') LIKE '%+tableaux'));
+                          coalesce(extractor, ''));
 
 ALTER TABLE documents
     ADD CONSTRAINT documents_current_version_fk

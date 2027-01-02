@@ -242,17 +242,23 @@ class RouterCache:
         self._ttl = ttl_s
         self._lock = threading.Lock()
         self._cache: dict[uuid.UUID, tuple[float, ModelRouter | None]] = {}
+        self._changes: dict[uuid.UUID, int] = {}
 
     def get(self, org_id: uuid.UUID) -> ModelRouter | None:
         with self._lock:
             hit = self._cache.get(org_id)
             if hit and time.monotonic() - hit[0] < self._ttl:
                 return hit[1]
+            change = self._changes.get(org_id, 0)
         router = self._factory(org_id)
         with self._lock:
-            self._cache[org_id] = (time.monotonic(), router)
+            # Réglages changés pendant la lecture : ce routeur est déjà d'avant, il ne sert qu'à cette question. Gardé,
+            # il continuerait d'envoyer à une IA que l'administrateur vient de couper.
+            if self._changes.get(org_id, 0) == change:
+                self._cache[org_id] = (time.monotonic(), router)
         return router
 
     def invalidate(self, org_id: uuid.UUID) -> None:
         with self._lock:
+            self._changes[org_id] = self._changes.get(org_id, 0) + 1
             self._cache.pop(org_id, None)

@@ -38,3 +38,22 @@ def test_liste_gemini_par_pages():
 
 def _model(name: str, method: str = "generateContent") -> dict:
     return {"name": f"models/{name}", "supportedGenerationMethods": [method]}
+
+
+def test_un_reglage_change_pendant_la_lecture_vaut_des_la_question_suivante():
+    """L'administrateur coupe une IA pendant qu'une question lit les réglages : ceux d'avant ne sont pas gardés."""
+    import uuid
+
+    from urag_core.ai.catalog import RouterCache
+
+    org, lus = uuid.uuid4(), []
+
+    def lire(_):
+        lus.append(f"réglages {len(lus) + 1}")
+        if len(lus) == 1:
+            cache.invalidate(org)
+        return lus[-1]
+
+    cache = RouterCache(lire)
+    assert cache.get(org) == "réglages 1"  # cette question était déjà partie
+    assert cache.get(org) == cache.get(org) == "réglages 2"  # la suivante les relit, puis ils sont gardés

@@ -144,5 +144,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0138](ADR-0138-page-tarifs.md) | Le prix exact calculé sous les yeux, en francs CFA d'abord, et un devis demandé en une touche | acceptée |
 | [ADR-0139](ADR-0139-dossi-assistante-et-conseil.md) | Dossi, l'assistante du site : dessinée, signalée comme IA, elle conseille en quatre questions, calcule le prix exact et prépare le devis | acceptée |
 | [ADR-0140](ADR-0140-la-licence-garde-l-ia-en-ligne.md) | L'application présente sa licence à l'IA en ligne après l'essai ; jamais moins que l'essai ; un poste est une installation | acceptée |
+| [ADR-0142](ADR-0142-relire-sans-perdre.md) | Un fichier mieux lu par une nouvelle version est relu tout seul, et répond pendant ce temps ; une relecture manquée ne retire rien | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

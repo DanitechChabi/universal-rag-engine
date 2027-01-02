@@ -87,15 +87,27 @@ def test_coupure_pendant_la_lecture_reessayee(ready):
 
 
 def test_coupure_qui_dure_le_document_finit_en_echec(ready):
-    ready["vault"]["transient_errors"] = ["101"]
-    ready["path"].write_text(json.dumps(ready["vault"]), encoding="utf-8")
-    doc = _doc(ready, "101")
-    with _db(ready).org(ready["org_id"]) as conn:
-        enqueue(conn, ready["org_id"], "ingest_document", {"document_id": str(doc.id)}, max_attempts=1)
-    ready["worker"].run_until_idle()
-    assert _doc(ready, "101").status == "failed"
-    ready["vault"]["transient_errors"] = []
+    """Un document jamais lu le dit ; un document déjà lu et inchangé, lui, continue de répondre (ADR-0142)."""
+    ready["vault"]["documents"].append(
+        {"id": "202", "title": "longue", "filename": "longue.txt", "text": "Jamais lu.", "acl": [{"group": "7"}]}
+    )
+    ready["vault"]["transient_errors"] = ["101", "202"]
+    log(ready, "upsert", "202")
     sync(ready)
+    new, known = _doc(ready, "202"), _doc(ready, "101")
+    with _db(ready).org(ready["org_id"]) as conn:
+        enqueue(conn, ready["org_id"], "ingest_document", {"document_id": str(known.id)}, max_attempts=1)
+        conn.execute(
+            sql("UPDATE jobs SET run_after = now(), max_attempts = attempts + 1 WHERE dedup_key = :d"),
+            {"d": f"ingest:{new.id}"},
+        )
+    ready["worker"].run_until_idle()
+    assert _doc(ready, "202").status == "failed" and _doc(ready, "101").status == "indexed"
+    ready["vault"]["transient_errors"] = []
+    ready["path"].write_text(json.dumps(ready["vault"]), encoding="utf-8")
+    ready["worker"].ingestion.sync_source(ready["org_id"], uuid.UUID(ready["source"]), "full")  # contrôle quotidien
+    ready["worker"].run_until_idle()
+    assert _doc(ready, "202").status == "indexed"
 
 
 def test_document_qui_fait_planter_le_worker_n_est_pas_repris_sans_fin(ready):
