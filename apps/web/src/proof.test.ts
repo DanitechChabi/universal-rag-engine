@@ -1,6 +1,6 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
-import { citedPages, claims, highlightProof, tableProof, spelled, terms } from "./proof";
+import { citedPages, claims, earlier, highlightProof, reflow, tableProof, spelled, terms } from "./proof";
 
 const BAIL =
   "Article 1 - Objet. Le bailleur donne à bail des locaux situés à Cotonou, quartier\nGanhi.\n\n" +
@@ -36,6 +36,52 @@ describe("surligneur de preuve", () => {
     expect(claims("- **Loyer** : 450 000 FCFA [1, 3]\n- Durée : trois ans [2]", 3)).toEqual(["-   Loyer   : 450 000 FCFA"]);
     expect(claims("| Loyer | 450 000 FCFA [1] |", 1)).toHaveLength(1);
     expect(claims("Le loyer est fixé [11].", 1)).toEqual([]);
+  });
+
+  it("prouve aussi les phrases qui attendent le renvoi, sans prendre celles d'un autre (ADR-0147)", () => {
+    const pv =
+      "La commission attribue le marché à l'entreprise Sèdjro Bâtiment, pour un montant de 18 450 000 FCFA.\n\n" +
+      "Les travaux dureront sept mois à compter de l'ordre de service.\n\nFait à Rivemar, le 12 mars 1998.";
+    const [decision, travaux, date] = pv.split("\n\n");
+    // Un seul renvoi, au bout de deux phrases : les deux sont prouvées.
+    expect(hits(pv, "**Sèdjro Bâtiment**, pour **18 450 000 FCFA**. La commission a décidé le 12 mars 1998 [1].")).toEqual([decision, date]);
+    // La première phrase porte un autre renvoi : elle ne demande rien à cette source-ci.
+    expect(hits(pv, "Le marché va à Sèdjro Bâtiment, pour 18 450 000 FCFA [2]. Les travaux dureront sept mois [1].")).toEqual([travaux]);
+    expect([claims, earlier].map((f) => f("Un. Deux [2]. Trois. Quatre [1].", 1))).toEqual([["Quatre  ."], ["Trois."]]);
+    // Rien ne remonte d'un paragraphe à l'autre, et une phrase sans rapport ne fait rien surligner, ni un intertitre.
+    expect(earlier("Un titre sans renvoi.\nLe loyer est fixé [1].", 1)).toEqual([]);
+    expect(hits(BAIL, "D'après les documents : Article 2 - Loyer. Le loyer mensuel est de 450 000 FCFA, payable le 5 [1].")).toEqual([
+      "Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois.",
+    ]);
+    expect(hits(pv, "Voici ce que disent vos papiers. Le marché date du 12 mars 1998 [1].")).toEqual([date]);
+  });
+
+  it("remet d'un trait les phrases coupées par la feuille, et garde titres et listes (ADR-0147)", () => {
+    const scan =
+      "Décision\n\nLa commission attribue le marché à l'entreprise Sèdjro\nBâtiment, pour un montant de 18 450 000 FCFA.\n\n" +
+      "Les travaux dureront sept mois à compter de l'ordre de\n\nservice.\n\nFait à Rivemar, le 12 mars 1998.";
+    const lu = reflow(scan);
+    expect(lu).toHaveLength(scan.length); // les positions à surligner ne bougent pas
+    expect(lu).toContain("l'entreprise Sèdjro Bâtiment, pour un montant");
+    expect(lu.replaceAll("\u200b", "")).toContain("compter de l'ordre de service.\n\nFait à Rivemar");
+    expect(lu).toContain("Décision\n\nLa commission");
+    expect(hits(lu, "Les travaux dureront sept mois, à compter de l'ordre de service [1].")[0].replaceAll("\u200b", "")).toBe(
+      "Les travaux dureront sept mois à compter de l'ordre de service.",
+    );
+    const pieces = "Le dossier de demande comprend les pièces suivantes, en deux exemplaires :\nune copie de la carte d'identité\nun acte de naissance\n- deux photos";
+    expect(reflow(pieces)).toBe(pieces); // une liste reste une liste
+    expect(reflow("Mois | Recettes de la caisse principale du marché\nJanvier | 450 000")).toContain("\n"); // un tableau aussi
+    const sommaire = "LES DISPOSITIONS RELATIVES À LA VALIDITÉ DE LA SAISIE 57\nCHAPITRE V\nLES DISPOSITIONS PROPRES AUX RÉCOLTES SUR PIED 61\nLES INCIDENTS";
+    expect(reflow(sommaire)).toBe(sommaire);
+    // Relevé sur de vrais textes officiels : un nom propre coupé se recolle, une phrase neuve et une puce gardent leur ligne.
+    expect(reflow("Il rend compte après avis du Comité de Politique\nMonétaire.")).toContain("Politique Monétaire");
+    expect(reflow("La Banque règle, sur décision du Conseil des\nMinistres, les quotes-parts.")).toContain("Conseil des Ministres");
+    for (const garde of [
+      "Certificat de nationalité délivré par le tribunal de Cotonou\nLe greffe ouvre à 8 heures.",
+      "Extrait du registre du commerce et du crédit mobilier\nQuittance de paiement de la caisse",
+      "Une copie de la pièce d'identité du parent béninois\n-Acte de naissance sécurisé",
+    ])
+      expect(reflow(garde)).toBe(garde);
   });
 
   it("rapproche les nombres et les mots malgré l'écriture", () => {

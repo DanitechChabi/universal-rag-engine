@@ -1086,7 +1086,7 @@ export const t = typeset({
     },
     // « Mon espace » est le nom donné par l'application Windows à l'ordinateur d'une seule personne : ses documents sont les siens.
     welcomeSub: (org: string) =>
-      `Posez une question sur ${org && org !== "Mon espace" ? `les documents de ${org}` : "vos documents"}, comme à un collègue. Ragoria répond et ouvre la page où c'est écrit.`,
+      `Posez une question sur ${org && org !== "Mon espace" ? "les documents de votre organisation" : "vos documents"}, comme à un collègue. Ragoria répond et ouvre la page où c'est écrit.`,
     trust: ["Chaque réponse montre sa page", "Chacun ne voit que ses documents", "Il dit quand il ne sait pas"],
     groups: { today: "Aujourd'hui", yesterday: "Hier", week: "7 derniers jours", month: "30 derniers jours", older: "Plus ancien" } as Record<string, string>,
     modes: {
@@ -1648,6 +1648,8 @@ export const t = typeset({
     attachPart: (percent: number) => `lecture… ${percent} %`,
     attachLost: "Ragoria ne répond plus. Le document est gardé dans « Mes documents » : joignez-le de nouveau dans un instant.",
     attachWait: "Patientez : le document joint est en cours de lecture",
+    askAttached: "Vous pouvez demander :",
+    askAttachedOne: (name: string) => `À « ${name} », vous pouvez demander :`,
     dropHere: "Déposez le document ici",
     dropHint: "Je le lis, puis vous posez vos questions dessus. Vous seul le voyez.",
     removeAttachment: (name: string) => `Retirer ${name}`,

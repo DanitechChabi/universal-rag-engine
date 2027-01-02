@@ -86,8 +86,8 @@ voix haute. L'aide ne passe pas par l'IA : elle ne compte pas dans vos questions
 Sous la zone de question, l'accueil montre **les documents que vous pouvez questionner** : combien ils sont, et quelques-uns pour
 commencer. Touchez un document pour l'ouvrir :
 
-- deux questions prêtes, à poser d'un geste. Dans la bibliothèque publique, chacune indique la page où se trouve la réponse :
-  vous pouvez vérifier Ragoria dès la première question ;
+- des questions prêtes, à poser d'un geste, tirées du document : « Quel est le loyer mensuel ? réponse page 4 ». Vous pouvez
+  ainsi vérifier Ragoria dès la première question. Si rien de sûr n'a été trouvé, deux questions valent pour tout document ;
 - **Poser ma question** joint le document : la réponse ne portera que sur lui ;
 - **Résumer** ;
 - **Lire** : un PDF ou une image se lit page à page dans Ragoria, sans être téléchargé. Les autres fichiers s'ouvrent comme avant.
@@ -122,7 +122,8 @@ Conseils :
 Si « Mes documents » est ouvert, le **trombone** de la zone de saisie (ou un glisser-déposer)
 joint un fichier à votre question : Ragoria le lit (« lecture… », puis « joint »), et la réponse
 ne s'appuie **que sur les documents joints**. Utile pour « Résume ce document » ou « Quelles sont
-les échéances de ce contrat ? ». Le document reste joint pour les questions suivantes jusqu'à ce
+les échéances de ce contrat ? ». Dès qu'il est lu, **Vous pouvez demander** propose des questions auxquelles il répond, avec la
+page ; touchez-en une, ou écrivez la vôtre. Le document reste joint pour les questions suivantes jusqu'à ce
 que vous le retiriez (×) ; il est rangé dans « Mes documents », visible de vous seul.
 
 ### Types d'analyse
@@ -247,8 +248,8 @@ relisez-le et essayez-le avant de vous en servir.
 
 ### Pour aller plus loin
 
-Sous la dernière réponse, Ragoria propose deux ou trois analyses des documents qu'elle vient de
-citer : voir **ce qui a changé** depuis sa version précédente (un seul document, déjà modifié),
+Sous la dernière réponse, si elle vient d'un seul document, Ragoria propose d'abord deux autres questions auxquelles ce document
+répond, avec la page. Puis deux ou trois analyses des documents qu'elle vient de citer : voir **ce qui a changé** depuis sa version précédente (un seul document, déjà modifié),
 **comparer** ces documents et chercher leurs **contradictions** (s'il y en a plusieurs), en faire la
 **synthèse**, en extraire les **dates, montants et parties**, ou retracer leur **chronologie**. Un clic pose la question : elle
 porte sur ces documents seulement, qui s'affichent dans votre bulle. L'analyse que vous venez de
@@ -322,13 +323,13 @@ la période suivante.
 
 ## 4. Lire une réponse et ses sources
 
-- Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre **la vraie page** du
+- Les numéros **[1]**, **[2]**… suivent l'ordre de la réponse et sont cliquables : le panneau « Sources de la réponse » montre **la vraie page** du
   document, ouverte à l'endroit de la phrase surlignée : « C'est écrit ici, page 2 ». Touchez la page pour la voir en grand,
   puis les flèches pour lire les pages voisines. Dessous, l'**extrait exact** utilisé, et **Ouvrir le document** d'origine.
-- **Une page scannée** s'affiche d'abord, puis Ragoria y cherche la phrase, en quelques secondes. Un fichier Word, Excel ou
-  PowerPoint n'a pas de page à montrer : l'extrait suffit.
-- **La phrase qui appuie la réponse est surlignée** dans l'extrait, amenée sous vos yeux. Au survol d'un
-  numéro, elle s'affiche seule. Si rien n'est surligné, aucune phrase ne correspond nettement : lisez
+- **Une page scannée** montre aussi sa phrase surlignée. Si elle a été lue par une version plus ancienne de Ragoria, la première fois
+  prend quelques secondes. Un fichier Word, Excel ou PowerPoint n'a pas de page à montrer : l'extrait suffit.
+- **Les phrases qui appuient la réponse sont surlignées** dans l'extrait, et amenées sous vos yeux. Au survol d'un
+  numéro, elles s'affichent seules. Si rien n'est surligné, aucune phrase ne correspond nettement : lisez
   l'extrait en entier avant de vous y fier.
 - Pour une question qui compare plusieurs périodes (« à fin juin 2025 et à fin décembre 2025 »),
   Ragoria cherche chaque période séparément et l'indique au-dessus de la réponse ; si l'une

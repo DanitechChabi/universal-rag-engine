@@ -69,6 +69,7 @@ Réponse :
 }
 ```
 
+- Les numéros `[n]` de `answer` et le `rank` des `citations` suivent l'ordre de la réponse : 1, 2, 3.
 - `insufficient: true` : les documents ne permettent pas de répondre (Ragoria ne devine pas).
 - Question de suite : renvoyez `conversation_id`.
 - Limiter la recherche : `space_ids` (10 au plus), `document_ids` (5 au plus).
@@ -90,6 +91,7 @@ cours : `409 idempotency.in_progress`. Non pris en charge avec `"stream": true`.
 Avec `"stream": true`, la réponse arrive en Server-Sent Events : `progression` (étape en cours),
 `meta` (`message_id`, `conversation_id`), `sources`, `token` (morceaux de texte, répétés),
 `citations`, puis `done` (réponse complète et quota). En cas d'erreur : `error` (`code`, `detail`).
+La réponse de `done` fait foi : un renvoi que rien ne justifie en a été retiré.
 
 ## 4. Rechercher sans réponse rédigée
 

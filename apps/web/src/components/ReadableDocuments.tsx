@@ -10,8 +10,9 @@ import { API, api, ApiError, del, post } from "../api";
 import { DOC_ADMIN, useAuth } from "../auth";
 import { openHref } from "../chat";
 import { t } from "../i18n";
-import type { SuggestedDoc } from "../suggestions";
+import type { DocQuestion, SuggestedDoc } from "../suggestions";
 import { drawable } from "../pageProof";
+import { french } from "../typography";
 import { IconChevron, IconGlobe, IconOpen, IconPaper, IconRight, IconSearch, IconUpload } from "./icons";
 import { PageReader } from "./PageProof";
 
@@ -25,7 +26,7 @@ export type ReadableDoc = {
   extension: string | null;
   pages: number | null;
   date: string | null;
-  questions: { text: string; place: string | null }[];
+  questions: DocQuestion[];
   year?: string;
   theme?: string | null;
   publisher?: string;
@@ -66,6 +67,28 @@ export function facts(d: ReadableDoc): string {
   return [d.pages ? r.pages(d.pages) : null, publisher, d.year ?? (d.date ? r.dated(day(d.date)) : null)].filter(Boolean).join(" · ");
 }
 
+/** Deux questions au moins : les siennes (ADR-0148), et s'il en manque, celles qui valent pour tout document. */
+export function ready(own: DocQuestion[]): DocQuestion[] {
+  const any = r.anyQuestions.map((text) => ({ text, place: null }));
+  return own.length > 1 ? own : [...own, ...any].slice(0, 2);
+}
+
+export function Questions({ title, items, onAsk, className }: { title: string; items: DocQuestion[]; onAsk: (question: string) => void; className: string }) {
+  return (
+    <ul className={className} aria-label={r.questionsOn(title)}>
+      {items.map((q) => (
+        <li key={q.text}>
+          <button type="button" onClick={() => onAsk(q.text)}>
+            <span>{french(q.text)}</span>
+            {q.place && <em>{r.answerAt(q.place)}</em>}
+            <IconRight />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export type Handlers = {
   /** Poser cette question sur ce seul document. */
   onAsk: (question: string, doc: SuggestedDoc, task?: string) => void;
@@ -77,7 +100,6 @@ function Row({ doc, open, onToggle, onAsk, onJoin }: { doc: ReadableDoc; open: b
   const id = useId();
   const [reading, setReading] = useState(false);
   const it = { id: doc.id, name: doc.title };
-  const ready = doc.questions.length ? doc.questions : r.anyQuestions.map((text) => ({ text, place: null }));
   return (
     <li className={open ? "is-open" : ""}>
       <button type="button" className="rd-row" aria-expanded={open} aria-controls={id} onClick={onToggle}>
@@ -90,17 +112,7 @@ function Row({ doc, open, onToggle, onAsk, onJoin }: { doc: ReadableDoc; open: b
       </button>
       {open && (
         <div id={id} className="rd-open">
-          <ul className="rd-questions" aria-label={r.questionsOn(doc.title)}>
-            {ready.map((q) => (
-              <li key={q.text}>
-                <button type="button" onClick={() => onAsk(q.text, it)}>
-                  <span>{q.text}</span>
-                  {q.place && <em>{r.answerAt(q.place)}</em>}
-                  <IconRight />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Questions className="rd-questions" title={doc.title} items={ready(doc.questions)} onAsk={(q) => onAsk(q, it)} />
           <div className="rd-actions">
             <button type="button" className="btn btn-primary" onClick={() => onJoin(it)}>
               {r.ownQuestion}

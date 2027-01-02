@@ -9,6 +9,7 @@ versions viennent de la base, jamais du texte généré.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import unicodedata
 from collections.abc import Iterable
@@ -466,3 +467,74 @@ def validate(
         cleaned, inferred = attribute(cleaned, passages, known)
     citations = [Citation(n, passages[n - 1]) for n in used] + [Citation(n, passages[n - 1], True) for n in inferred]
     return ValidatedAnswer(cleaned, citations, removed, insufficient)
+
+
+def in_reading_order(text: str, citations: list[Citation]) -> tuple[str, list[Citation], dict[int, int]]:
+    """Renumérote les sources dans l'ordre où la réponse les appelle : 1, 2, 3 (ADR-0147).
+
+    Le modèle cite les extraits par leur rang de recherche : une réponse tirée d'un seul document pouvait ne montrer
+    qu'un « 4 », et l'on cherchait les trois autres. Les sources déduites suivent celles que le texte appelle. Le code
+    garde ses ``liste[1]``. Rend aussi l'ancien numéro de chacune et son nouveau, pour la fiche de calcul."""
+    given = {c.rank for c in citations}
+    prose = _CODE_BLOCK.sub("", text)
+    called = [int(n) for group in _CITE.findall(prose) for n in re.split(r"\s*[,;]\s*", group)]
+    order = list(dict.fromkeys([n for n in called if n in given] + [c.rank for c in citations]))
+    new = {old: i for i, old in enumerate(order, start=1)}
+
+    def renumber(m: re.Match[str]) -> str:
+        if m.group(0).startswith("```"):
+            return m.group(0)
+        return "[" + re.sub(r"\d+", lambda n: str(new.get(int(n.group(0)), n.group(0))), m.group(1)) + "]"
+
+    if all(old == i for old, i in new.items()):
+        return text, citations, new
+    both = re.compile(f"{_CODE_BLOCK.pattern}|{_CITE.pattern}")
+    sources = sorted((dataclasses.replace(c, rank=new[c.rank]) for c in citations), key=lambda c: c.rank)
+    return both.sub(renumber, text), sources, new
+
+
+# Un renvoi, ou une clôture de code, peut-être coupés entre deux morceaux.
+_CUT = re.compile(r"(?:\[[\d,;\s]{0,24}|(?<!`)`{1,2})$")
+
+
+class Numbering:
+    """Une réponse qui s'écrit : ses renvois prennent tout de suite le numéro qu'ils auront à la fin
+    (``in_reading_order``).
+
+    Un renvoi coupé entre deux morceaux (« [1 », puis « ] ») attend sa fin. Un numéro qui ne désigne aucun extrait
+    passe tel quel : la validation le retirera."""
+
+    def __init__(self, passages: int) -> None:
+        self._passages = passages
+        self._new: dict[int, int] = {}
+        self._held = ""
+        self._code = False
+
+    def show(self, piece: str) -> str:
+        said = self._held + piece
+        cut = _CUT.search(said)
+        end = cut.start() if cut else len(said)
+        self._held = said[end:]
+        return self._numbered(said[:end])
+
+    def rest(self) -> str:
+        said, self._held = self._held, ""
+        return self._numbered(said)
+
+    def _numbered(self, said: str) -> str:
+        out = []
+        for i, part in enumerate(said.split("```")):
+            if i:
+                self._code = not self._code
+                out.append("```")
+            out.append(part if self._code else _CITE.sub(self._renumber, part))
+        return "".join(out)
+
+    def _renumber(self, m: re.Match[str]) -> str:
+        def one(n: re.Match[str]) -> str:
+            rank = int(n.group(0))
+            if not 1 <= rank <= self._passages:
+                return n.group(0)
+            return str(self._new.setdefault(rank, len(self._new) + 1))
+
+        return f"[{re.sub(r'[0-9]+', one, m.group(1))}]"

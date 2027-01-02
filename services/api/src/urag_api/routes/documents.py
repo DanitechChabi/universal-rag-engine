@@ -10,6 +10,7 @@ conservée par la RAG) et servi dans un bac à sable (CSP ``sandbox``).
 from __future__ import annotations
 
 import base64
+import dataclasses
 import shutil
 import tempfile
 import threading
@@ -24,10 +25,11 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlalchemy import text
 from starlette.background import BackgroundTask
 from urag_connectors_base import ConnectorError, DocumentRef, NotFoundError
+from urag_core import library, page_words, premieres_questions
 from urag_core.audit import record
 from urag_core.extraction import EXTRACTORS
 from urag_core.jobs import ASKED, enqueue
-from urag_core.page_image import PageImageError, can_draw, page_image, scanned_words
+from urag_core.page_image import PageImage, PageImageError, can_draw, page_image, scanned_words
 from urag_core.permissions import AccessScope, late_check
 from urag_core.sources import open_connector, personal_sql
 from urag_core.versions import list_versions, visible_document
@@ -56,6 +58,17 @@ NO_PAGE = {
 }
 
 
+def searchable(conn, state: AppState, user: CurrentUser, document_id: uuid.UUID):
+    """Les droits de la personne et le document, s'il est de ceux que ses recherches trouvent ; sinon 404."""
+    scope = AccessScope.for_user(conn, user.org_id, user.user_id)
+    doc = visible_document(conn, scope, document_id, None)
+    if doc is not None and state.settings.late_access_check and not late_check(conn, scope, [doc.id]):
+        doc = None
+    if doc is None:
+        raise problem(404, "document.not_found", "Document introuvable")
+    return scope, doc
+
+
 @router.get("/documents/{document_id}/versions")
 def document_versions(
     document_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
@@ -64,18 +77,34 @@ def document_versions(
 
     Mêmes droits que la recherche : document actuel visible ; une réindexation n'est pas une version."""
     with state.db.org(user.org_id) as conn:
-        scope = AccessScope.for_user(conn, user.org_id, user.user_id)
-        doc = visible_document(conn, scope, document_id, None)
-        if doc is not None and state.settings.late_access_check and not late_check(conn, scope, [doc.id]):
-            doc = None
-        if doc is None:
-            raise problem(404, "document.not_found", "Document introuvable")
+        _, doc = searchable(conn, state, user, document_id)
         versions = list_versions(conn, doc.id, doc.current_version_id)
     return {
         "document_id": str(doc.id),
         "title": doc.title,
         "items": [{"id": str(v.id), "label": v.label, "date": v.date, "current": v.current} for v in versions],
     }
+
+
+@router.get("/documents/{document_id}/questions")
+def document_questions(
+    document_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)
+):
+    """Ce qu'on peut encore demander à un document cité (ADR-0148). Mêmes droits que la recherche."""
+    with state.db.org(user.org_id) as conn:
+        _, doc = searchable(conn, state, user, document_id)
+        row = conn.execute(
+            text("""SELECT d.title, d.filename, d.source_id, d.current_version_id, v.questions
+                    FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id WHERE d.id = :d"""),
+            {"d": doc.id},
+        ).one()
+        here = library.installed(conn, user.org_id)
+        items = None
+        if here is not None and str(row.source_id) == str(here["source_id"]):
+            items = library.written_questions(row.filename)
+        if items is None:
+            items = premieres_questions.offered(conn, [row]).get(row.current_version_id, [])
+    return {"items": items}
 
 
 @router.get("/documents/{document_id}/open")
@@ -94,8 +123,8 @@ def document_page(
 ):
     """Une page telle qu'elle est, en image, avec la place de ses mots : l'interface y surligne la preuve (ADR-0133).
 
-    Mêmes droits que l'ouverture, revérifiés. Le fichier est relu dans sa source et rien n'est gardé."""
-    drawn = _page_work(state, user, document_id, DRAWING, lambda path: page_image(path, number))
+    Mêmes droits que l'ouverture, revérifiés. Le fichier est relu dans sa source et l'image n'est pas gardée."""
+    drawn = _page_work(state, user, document_id, DRAWING, lambda path: _drawn(state, user, document_id, number, path))
     with state.db.org(user.org_id) as conn:
         record(
             conn, user.org_id, "document.page", actor=user.user_id, target_type="document", target_id=str(document_id),
@@ -121,12 +150,32 @@ def scanned_page_words(
     user: CurrentUser = Depends(require(*CAN_ASK)),
     state: AppState = Depends(get_state),
 ):
-    """La place des mots d'une page scannée, relue sur cette machine quand quelqu'un regarde la preuve (ADR-0133)."""
+    """La place des mots d'une page scannée, relue sur cette machine quand quelqu'un regarde la preuve (ADR-0133).
+
+    Demandée seulement si la lecture ne l'a pas gardée (ADR-0147) : document lu par une version d'avant. Elle l'est
+    alors, pour la fois suivante."""
     engine = state.settings.ocr_engine
     if engine == "none":
         raise problem(*NO_PAGE["format"])
-    words = _page_work(state, user, document_id, READING, lambda path: scanned_words(path, number, engine))
+
+    def reread(path: Path) -> list[list]:
+        words = scanned_words(path, number, engine)
+        with state.db.org(user.org_id) as conn:
+            page_words.remember(conn, document_id, page_words.digest_of(path), number, words)
+        return words
+
+    words = _page_work(state, user, document_id, READING, reread)
     return JSONResponse({"page": number, "words": words}, headers={"Cache-Control": "no-store"})
+
+
+def _drawn(state: AppState, user: CurrentUser, document_id: uuid.UUID, number: int, path: Path) -> PageImage:
+    """La page, et la place de ses mots : celle du fichier, ou pour un scan celle que sa lecture a gardée (ADR-0147)."""
+    drawn = page_image(path, number)
+    if drawn.words:
+        return drawn
+    with state.db.org(user.org_id) as conn:
+        words = page_words.kept(conn, document_id, number)
+    return dataclasses.replace(drawn, words=page_words.of_file(words, path))
 
 
 def _page_work(state: AppState, user: CurrentUser, document_id: uuid.UUID, turn: threading.Semaphore, work_on):

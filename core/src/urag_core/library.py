@@ -48,6 +48,12 @@ def by_name() -> dict[str, dict]:
     return {d["fichier"]: d for d in catalogue()["documents"]}
 
 
+def written_questions(filename: str | None) -> list[dict] | None:
+    """Les questions écrites à la main pour un texte du catalogue, et où se trouve leur réponse. ``None`` : un autre."""
+    known = by_name().get(filename or "")
+    return None if known is None else [{"text": q["texte"], "place": q.get("lieu")} for q in known["questions"]]
+
+
 def available() -> bool:
     return library_dir() is not None
 

@@ -621,6 +621,17 @@ class Calculation:
         }
 
 
+def renumbered(sheet: dict | None, new: dict[int, int]) -> dict | None:
+    """La fiche de calcul, avec les numéros de source de la réponse une fois remis dans l'ordre (ADR-0147)."""
+    if sheet is None:
+        return None
+    lines = [
+        {**line, "termes": [{**x, "r": new.get(x["r"], x["r"])} if "r" in x else x for x in line["termes"]]}
+        for line in sheet["lignes"]
+    ]
+    return {**sheet, "lignes": lines}
+
+
 _VALUE = rf"(?:{_DATE.pattern}|{_NUMBER.pattern})(?:[{_SP}]?(?:[^\W\d_]{{1,12}}|[€$£%]))?"
 _VALUE = re.sub(r"\?P<\w+>", "?:", _VALUE)
 _SPACED = rf"[{_SP}][-+−–×÷*/x][{_SP}]"

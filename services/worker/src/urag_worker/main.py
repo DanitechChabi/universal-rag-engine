@@ -24,7 +24,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 from urag_connectors_base import AuthenticationError, AwayError, ConnectorError, TransientError, relais
-from urag_core import assistance, library, sharing
+from urag_core import assistance, library, page_words, sharing
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
@@ -392,6 +392,7 @@ class Worker:
             with self.db.org(r.org) as conn:
                 # Pages d'une lecture jamais finie, et documents dont le sens attend toujours (ADR-0145).
                 conn.execute(text("DELETE FROM page_readings WHERE created_at < now() - interval '30 days'"))
+                page_words.tidy(conn)
                 if again := understand_again(conn):
                     log.info("%s document(s) à étudier de nouveau", again)
         log.info("purge de conservation", extra=total)

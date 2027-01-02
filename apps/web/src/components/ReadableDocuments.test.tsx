@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plainSpaces } from "../typography";
-import { facts, groups, mixed, ReadableDocuments, type Readable, type ReadableDoc, type ReadableSpace } from "./ReadableDocuments";
+import { facts, groups, mixed, ReadableDocuments, ready, type Readable, type ReadableDoc, type ReadableSpace } from "./ReadableDocuments";
 
 const who = { roles: ["reader"], demo: false };
 vi.mock("../auth", () => ({
@@ -66,6 +66,15 @@ describe("rangement", () => {
     const all = [{ documents: [doc("a1"), doc("a2"), doc("a3")] }, { documents: [doc("b1")] }];
     expect(mixed(all, 3).map((d) => d.id)).toEqual(["a1", "b1", "a2"]);
     expect(mixed([], 6)).toEqual([]);
+  });
+
+  it("au moins deux questions : les siennes d'abord, puis celles qui valent pour tout document (ADR-0148)", () => {
+    const rent = { text: "Quel est le loyer mensuel ?", place: "page 2" };
+    const term = { text: "Quelle est la durée du bail ?", place: "page 3" };
+    expect(ready([rent, term])).toEqual([rent, term]);
+    const any = ["De quoi parle ce document ?", "Quelles dates et quels délais faut-il retenir ?"];
+    expect(ready([rent]).map((q) => plainSpaces(q.text))).toEqual([rent.text, any[0]]);
+    expect(ready([]).map((q) => plainSpaces(q.text))).toEqual(any);
   });
 
   it("dit l'essentiel sous le titre, sans rien inventer de ce qui manque", () => {

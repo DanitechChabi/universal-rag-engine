@@ -28,11 +28,12 @@ describe("vocabulaire de l'interface", () => {
 
   it("relève bien les textes", () => expect(all.length).toBeGreaterThan(1500));
 
-  it("parle de « vos documents » à la personne seule sur son ordinateur, et nomme l'organisation aux autres", () => {
+  it("parle de « vos documents » à la personne seule sur son ordinateur, et de « votre organisation » aux autres", () => {
     const sub = t.assistant.welcomeSub;
     expect(plainSpaces(sub("Mon espace"))).toContain("Posez une question sur vos documents, comme à un collègue.");
     expect(plainSpaces(sub(""))).toContain("sur vos documents");
-    expect(plainSpaces(sub("Cabinet Démo"))).toContain("sur les documents de Cabinet Démo");
+    // Le nom n'y est pas : « les documents de Commune de Rivemar » ne se dit pas, et il est déjà dans le menu.
+    expect(plainSpaces(sub("Commune de Rivemar"))).toContain("sur les documents de votre organisation, comme à un collègue.");
     // Le nom est celui que l'application Windows donne à l'espace d'une seule personne : les deux doivent rester les mêmes.
     expect(launcher).toContain('org_name: str = "Mon espace"');
   });

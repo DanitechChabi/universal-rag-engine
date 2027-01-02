@@ -637,4 +637,22 @@ SELECT pg_temp.expect_error($$UPDATE page_readings SET org_id = gen_random_uuid(
 DELETE FROM documents WHERE id = (SELECT document_id FROM page_readings);
 SELECT pg_temp.check((SELECT count(*) FROM page_readings) = 0, 'document supprimé : ses pages aussi');
 
+-- §32 La place des mots d'une page scannée (ADR-0147)
+INSERT INTO page_words (org_id, document_id, sha256, page, words)
+  SELECT d.org_id, d.id, sha256('scan'), 1, 'x' FROM documents d WHERE d.org_id = 'a0000000-0000-0000-0000-000000000001' LIMIT 1;
+SELECT pg_temp.check((SELECT count(*) FROM page_words) = 1, 'place des mots : gardée');
+SELECT pg_temp.check((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE relname = 'page_words'),
+    'place des mots : isolée par organisation');
+SELECT pg_temp.expect_error($$INSERT INTO page_words SELECT * FROM page_words$$, '23505');
+SELECT pg_temp.expect_error($$UPDATE page_words SET sha256 = 'court'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE page_words SET words = ''$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE page_words SET org_id = gen_random_uuid()$$, '23503');
+DELETE FROM documents WHERE id = (SELECT document_id FROM page_words);
+SELECT pg_temp.check((SELECT count(*) FROM page_words) = 0, 'document supprimé : la place de ses mots aussi');
+
+-- §33 Les questions auxquelles un document répond (ADR-0148)
+UPDATE document_versions SET questions = '{"v": 1, "q": [{"q": "Quel est le loyer ?", "p": 2}]}';
+SELECT pg_temp.expect_error($$UPDATE document_versions SET questions = '[]'$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE document_versions SET questions = '{"v": 1}'$$, '23514');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

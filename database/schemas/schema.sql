@@ -371,6 +371,9 @@ CREATE TABLE document_versions (
     superseded_at         timestamptz,         -- remplacée par une version plus récente (traçabilité)
     context               text,                -- titre et date du document, rappelés en tête des passages
     pipeline_version      integer NOT NULL DEFAULT 1,  -- version du traitement d'indexation (réindexation)
+    -- Questions auxquelles le document répond, trouvées sans IA (ADR-0148) : {"v": version des règles, "q": [...]}
+    questions             jsonb CONSTRAINT document_versions_questions_ck
+                              CHECK (questions IS NULL OR coalesce(jsonb_typeof(questions -> 'q'), '') = 'array'),
     UNIQUE (org_id, id),
     FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE
 );
@@ -1260,6 +1263,19 @@ CREATE TABLE page_readings (
     FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE
 );
 
+-- La place des mots d'une page scannée, gardée à la lecture (ADR-0147, migration 0045) : la phrase qui prouve la réponse se
+-- surligne tout de suite, sans relire la page. Suit le document : retiré ou modifié, ses mots partent.
+CREATE TABLE page_words (
+    org_id       uuid NOT NULL,
+    document_id  uuid NOT NULL,
+    sha256       bytea NOT NULL CHECK (length(sha256) = 32),   -- contenu lu : un fichier modifié ne se surligne pas d'après l'ancien
+    page         integer NOT NULL CHECK (page >= 1),
+    words        bytea NOT NULL CHECK (length(words) > 0),     -- JSON compressé : [mot, gauche, haut, droite, bas], en dix-millièmes
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (document_id, sha256, page),
+    FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE
+);
+
 -- -----------------------------------------------------------------------------
 -- Row Level Security : isolation stricte par organisation
 -- -----------------------------------------------------------------------------
@@ -1275,7 +1291,7 @@ BEGIN
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
         'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens', 'sign_in_tickets',
         'api_keys', 'api_usage', 'api_rate', 'api_idempotency', 'shared_pages',
-        'site_images', 'page_readings'
+        'site_images', 'page_readings', 'page_words'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
