@@ -263,7 +263,7 @@ jobs:
           New-Item -ItemType Directory -Force "$data\models" | Out-Null
           Copy-Item -Recurse -Force models-cache\* "$data\models\"
           # Une vie de client avant la mise à jour : un dossier, un papier déposé, une recherche.
-          & $python -X utf8 -I tools/desktop_maj.py vivre "$dossier\backend" $data "$env:RUNNER_TEMP\Papiers de Zoé"
+          & $python -X utf8 -I tools/desktop_maj.py vivre "$dossier\backend" $data "$env:RUNNER_TEMP\Papiers d'Épiphane"
           if ($LASTEXITCODE) { Get-Content $log -Tail 60; throw "la version en ligne n'a pas lu ses papiers" }
           $avant = Ouvertures
           Start-Process "$dossier\ragoria.exe"

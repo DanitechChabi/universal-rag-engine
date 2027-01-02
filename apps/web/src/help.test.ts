@@ -41,8 +41,8 @@ describe("aide : recherche web (ADR-0056)", () => {
 describe("aide : mises à jour (ADR-0141)", () => {
   it("sur l'ordinateur, la fiche dit de ne rien désinstaller", () => {
     const [fiche] = helpFor("Comment mettre à jour Ragoria ?", ["org_admin"], true);
-    expect(fiche!.id).toBe("ordinateur");
-    expect(fiche!.steps.join(" ")).toContain("ne désinstallez rien");
+    expect(fiche!.id).toBe("mise-a-jour");
+    expect(fiche!.steps.join(" ")).toContain("Ne désinstallez rien");
   });
 });
 

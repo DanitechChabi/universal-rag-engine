@@ -1,7 +1,7 @@
 # Passer à une nouvelle version sans rien perdre — compte rendu, 2 janvier 2027
 
-Objet : préparer la version Windows 0.5.0. Décisions : [ADR-0141](../DECISIONS/ADR-0141-mises-a-jour-sans-rien-perdre.md) et
-[ADR-0142](../DECISIONS/ADR-0142-relire-sans-perdre.md).
+Objet : préparer la version Windows 0.5.0. Décisions : [ADR-0141](../DECISIONS/ADR-0141-mises-a-jour-sans-rien-perdre.md),
+[ADR-0142](../DECISIONS/ADR-0142-relire-sans-perdre.md) et [ADR-0143](../DECISIONS/ADR-0143-dossi-dans-l-application.md).
 
 Le passage d'une version à l'autre n'avait jamais été vécu comme un client le vit : une version installée, des papiers lus, des
 conversations, puis l'installateur de la suivante par-dessus. C'est ce qui a été fait, ici et sous Windows, et c'est ce qui a montré les
@@ -17,6 +17,8 @@ défauts corrigés plus bas.
 | Même adresse locale d'une ouverture à l'autre : thème, menu et visite retenus | application |
 | Fenêtre à la taille de l'écran ; discrète quand elle est lancée avec Windows | application |
 | Documents mieux lus relus tout seuls, sans jamais manquer aux réponses | arrière-plan |
+| « Aide » sur chaque écran : Dossi répond avec des fiches rédigées, sans IA, puis entoure le vrai bouton | application, F1 |
+| « Comment mettre à jour ? » : une fiche et l'endroit montré dans l'application, une réponse toute prête sur le site | application, site |
 | Une version sans phrase disant ce qu'elle apporte ne peut pas être publiée | `tools/publier_installateur.py` |
 
 Ce qui n'existe pas ailleurs, à notre connaissance : la construction installe la version que les clients ont aujourd'hui, lui fait lire des
@@ -27,6 +29,7 @@ papiers, puis appuie sur les vrais boutons du nouvel installateur et vérifie qu
 - Cœur : `core/src/urag_core/mises_a_jour.py`, `nouveautes.json`, `ingestion/__init__.py` ; base : migration `0043_relecture_des_documents`.
 - API : `routes/mises_a_jour.py` ; écran : `components/Updates.tsx`, `settingsIndex.ts`.
 - Windows : `apps/desktop/src-tauri/installer-hooks.nsh`, `src/lib.rs`, `icons/installateur.bmp` ; `services/desktop/…/launcher.py`.
+- Aide : `guide.ts`, `help.ts`, `components/{Help,Dossi,pointing}.tsx` ; site : `questions-{fr,en}.js`, pages Installer et Confidentialité.
 - Essais Windows : `tools/desktop_maj.py`, `tools/fenetres.py`, `.github/workflows/desktop.yml`.
 - Réglage : `URAG_UPDATE_SITE` (vide : aucune demande).
 

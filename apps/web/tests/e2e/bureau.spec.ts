@@ -289,6 +289,20 @@ test("mises à jour : annoncée avec ce qu'elle apporte, téléchargée par le n
   await carte.getByRole("switch", { name: /Prévenir quand une version plus récente est prête/ }).click();
   await expect.poll(() => fait.regle).toEqual([false]);
 
+  // « Comment mettre à jour ? » : Dossi répond, puis montre l'endroit, depuis un autre écran (ADR-0143).
+  await page.goto("/mes-documents");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("F1");
+  const aide = page.getByRole("complementary", { name: "Aide" });
+  await aide.getByLabel("Que voulez-vous faire ?").fill("mettre à jour");
+  await aide.getByLabel("Que voulez-vous faire ?").press("Enter");
+  await expect(aide.getByRole("heading", { name: "Mettre Ragoria à jour" })).toBeFocused();
+  await aide.getByRole("button", { name: "Me montrer" }).click();
+  await expect(page).toHaveURL(/section=ordinateur/);
+  await expect(page.getByRole("dialog", { name: "Dossi vous montre" })).toContainText("Chercher une nouvelle version");
+  await expect(page.locator(".tour-hole")).toBeInViewport();
+  await page.getByRole("dialog", { name: "Dossi vous montre" }).getByRole("button", { name: "J'ai compris" }).click();
+
   // Mis à jour : ce qui a changé se lit une fois.
   Object.assign(vu, { version: "9.1.0", nouveautes: suivante.nouveautes });
   await page.goto("/");

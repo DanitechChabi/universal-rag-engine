@@ -2,8 +2,8 @@
   "0.5.0": {
     "tous": [
       "Touchez une source : la vraie page du document s'ouvre, avec la phrase surlignée.",
-      "Les tableaux des PDF sont lus case par case : chaque montant reste dans sa colonne.",
-      "Word, Excel et PowerPoint sont lus plus en entier, et les fichiers LibreOffice et les courriels (.eml) le sont aussi."
+      "Une question sur Ragoria ? Touchez Aide : Dossi vous répond, puis vous montre le bouton sur votre écran.",
+      "Les documents sont lus plus en entier : tableaux des PDF case par case, Word, Excel, PowerPoint, et maintenant LibreOffice et les courriels (.eml)."
     ],
     "administrateur": [
       "Les noms, téléphones et comptes que Ragoria reconnaît sont cachés avant toute question à l'IA en ligne, puis remis dans la réponse.",

@@ -51,7 +51,15 @@ export const SHOWS: Record<string, Show[]> = typeset<Record<string, Show[]>>({
     { menu: "/agents", say: "Ouvrez « Agents IA »." },
     { at: "/agents", target: ".page-head-actions .btn-primary", say: "Dites en une phrase ce que vous attendez de lui. Ragoria prépare le reste." },
   ],
-  ordinateur: [{ at: "/parametres?section=ordinateur", target: "#reglage-fenetre", say: "Raccourci clavier, rappels, ouverture avec Windows et mises à jour sont ici." }],
+  ordinateur: [{ at: "/parametres?section=ordinateur", target: "#reglage-fenetre", say: "Raccourci clavier, rappels et ouverture avec Windows sont ici." }],
+  "mise-a-jour": [
+    {
+      at: "/parametres?section=ordinateur",
+      target: ".update-settings",
+      say: "Touchez « Chercher une nouvelle version ». S'il y en a une, elle se télécharge d'ici.",
+      absent: "Il n'y a rien à faire ici : le Microsoft Store met cette installation à jour tout seul.",
+    },
+  ],
   "mot-de-passe": [{ at: "/parametres?section=securite", target: "#reglage-mot-de-passe", say: "Tapez l'ancien mot de passe, puis le nouveau." }],
   "mes-comptes": [{ at: "/parametres?section=connecteurs", target: "#reglage-mes-comptes", say: "Choisissez votre boîte mail ou votre Nextcloud." }],
   utilisateur: [
@@ -102,7 +110,7 @@ const SCREENS: [RegExp, string[]][] = [
   [/^\/administration\?.*onglet=assistance/, ["equipe"]],
   [/^\/administration/, ["utilisateur", "acces", "code-recuperation", "equipe"]],
   [/^\/parametres\?.*section=connecteurs/, ["mes-comptes", "sources"]],
-  [/^\/parametres\?.*section=ordinateur/, ["ordinateur"]],
+  [/^\/parametres\?.*section=ordinateur/, ["ordinateur", "mise-a-jour"]],
   [/^\/parametres/, ["mot-de-passe", "ordinateur", "telephone"]],
   [/^\/tableau-de-bord/, ["document-en-echec", "sources"]],
   [/^\/\?.*c=/, ["citations", "reponse-a-revoir", "exporter", "taches"]],

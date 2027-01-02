@@ -50,6 +50,8 @@ describe("Dossi trouve la bonne fiche (ADR-0143)", () => {
     expect(ids("mot de passe", USER, true)).not.toContain("mot-de-passe"); // Windows : la session de l'ordinateur suffit
     expect(ids("clic droit", USER, true)[0]).toBe("ordinateur");
     expect(ids("clic droit", USER)).not.toContain("ordinateur");
+    for (const q of ["mettre à jour ragoria", "nouvelle version", "faire la mise à jour", "ai-je la dernière version"]) expect(ids(q, ADMIN, true)[0]).toBe("mise-a-jour");
+    expect(ids("nouvelle version")).not.toContain("mise-a-jour"); // un serveur d'équipe : son administrateur choisit le moment
     expect(settingsFor("sauvegarde", USER)).toEqual([]);
     expect(settingsFor("thème sombre", USER)[0]!.id).toBe("theme");
     expect(settingsFor("sauvegarde", ADMIN)[0]!.id).toBe("sauvegardes");

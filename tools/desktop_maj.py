@@ -36,7 +36,7 @@ def papiers(folder: Path) -> int:
     from docx import Document
     from docx.oxml import parse_xml
 
-    folder.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True)  # un dossier neuf : ceux d'un autre essai fausseraient le compte
     (folder / "bail.txt").write_text("Contrat de location. Le loyer mensuel est de 85 000 FCFA, payable le 5.", "utf-8")
     (folder / "redevances.csv").write_text("Étal;Redevance\nZinsou;1200,50\nAssou;980,75\n", "utf-8")
     letter = Document()

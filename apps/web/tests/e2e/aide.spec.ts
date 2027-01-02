@@ -104,7 +104,7 @@ test("aide : une personne sans droits d'administration ne voit que ce qui la con
 test("aide : chaque « Me montrer » mène à un endroit affiché, sur ordinateur et sur téléphone", async ({ page }) => {
   test.setTimeout(240_000);
   await login(page, "admin");
-  const elsewhere = ["ordinateur", "recherche-web"]; // la fenêtre Windows ; un bouton que cette organisation n'a pas ouvert
+  const elsewhere = ["ordinateur", "mise-a-jour", "recherche-web"]; // la fenêtre Windows (bureau.spec.ts) ; un bouton que cette organisation n'a pas ouvert
   for (const [width, height] of [[1280, 800], [390, 780]] as const) {
     await page.setViewportSize({ width, height });
     for (const [id, steps] of Object.entries(SHOWS).filter(([x]) => !elsewhere.includes(x))) {
