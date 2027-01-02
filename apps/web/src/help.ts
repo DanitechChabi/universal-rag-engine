@@ -3,6 +3,8 @@
 // quand la question porte sur l'utilisation de Ragoria, avec un bouton vers le bon écran.
 // Chaque fiche est filtrée par rôle : on ne montre pas un écran que la personne ne peut pas ouvrir.
 
+import { typeset } from "./typography";
+
 export type HelpEntry = {
   id: string;
   title: string;
@@ -11,12 +13,13 @@ export type HelpEntry = {
   roles?: string[]; // au moins un de ces rôles ; absent = tout le monde
   link?: { to: string; label: string };
   desktop?: boolean; // seulement dans l'application Windows
+  server?: boolean; // jamais dans l'application Windows : la session de l'ordinateur y tient lieu de mot de passe
 };
 
 const ORG_ADMIN = ["org_admin"];
 const DOC_ADMIN = ["doc_admin", "org_admin"];
 
-export const HELP: HelpEntry[] = [
+export const HELP: HelpEntry[] = typeset<HelpEntry[]>([
   {
     id: "premiers-pas",
     title: "Utiliser Ragoria en 4 gestes",
@@ -47,6 +50,38 @@ export const HELP: HelpEntry[] = [
       "Si les documents ne suffisent pas, Ragoria le dit au lieu d'inventer.",
     ],
     keywords: ["source", "citation", "extrait", "verifier", "numero", "preuve", "invente", "fiable"],
+  },
+  {
+    id: "document-introuvable",
+    title: "Ragoria ne trouve pas un document",
+    steps: [
+      "Cherchez avec les mots du document : un nom, une année, un numéro.",
+      "La question est peut-être limitée à un espace : touchez « Dans », sous la zone de saisie, et choisissez tous vos documents.",
+      "Vous venez de l'ajouter ? « Mes documents » montre son état. Un gros scan demande plusieurs minutes.",
+      "Toujours rien : vous n'avez peut-être pas le droit de le voir. La personne qui gère Ragoria peut vous le donner.",
+    ],
+    keywords: ["introuvable", "ne trouve pas", "trouve pas", "pas trouve", "pas trouver", "retrouve pas", "manque", "manquant", "n'apparait pas", "disparu", "perdu", "absent"],
+  },
+  {
+    id: "reponse-a-revoir",
+    title: "La réponse est fausse ou incomplète",
+    steps: [
+      "Touchez le numéro de la source : la phrase surlignée montre sur quoi Ragoria s'appuie.",
+      "Précisez la question : l'année, le lieu, le nom du document.",
+      "Joignez le document avec le trombone : la réponse ne portera que sur lui.",
+      "Le pouce « Réponse à revoir » signale la réponse à la personne qui gère Ragoria.",
+    ],
+    keywords: ["fausse", "faux", "errone", "incomplet", "incomplete", "se trompe", "mauvaise reponse", "pas bonne", "a revoir"],
+  },
+  {
+    id: "questions-du-jour",
+    title: "Il ne me reste plus de questions aujourd'hui",
+    steps: [
+      "L'IA en ligne compte les questions de chacun, par jour. Ce qui reste s'affiche sous la zone de saisie, puis l'heure où les questions reviennent.",
+      "Relire une réponse, ouvrir une source ou chercher dans vos conversations ne compte pas.",
+      "L'IA de cet ordinateur, dans l'application Windows, n'a pas de limite : l'administrateur l'installe dans Administration → Intelligence artificielle.",
+    ],
+    keywords: ["limite", "quota", "plus de questions", "epuise", "epuisees", "nombre de questions", "questions par jour", "questions restantes"],
   },
   {
     id: "modes",
@@ -141,7 +176,7 @@ export const HELP: HelpEntry[] = [
       "Ajoutez un PDF, un fichier Word ou une photo ; sur téléphone, « Scanner » photographie un courrier et en fait un PDF.",
       "Ces documents ne sont visibles que de vous. Attendez la fin de la lecture, puis posez vos questions.",
     ],
-    keywords: ["importer", "televerser", "deposer", "mes documents", "ajouter un document", "ajouter des documents", "ajouter un fichier", "scanner", "photo", "pdf"],
+    keywords: ["importer", "televerser", "deposer", "mes documents", "ajouter un papier", "papier", "courrier", "ajouter un document", "ajouter des documents", "ajouter un fichier", "scanner", "photo", "pdf"],
     link: { to: "/mes-documents", label: "Ouvrir Mes documents" },
   },
   {
@@ -250,6 +285,7 @@ export const HELP: HelpEntry[] = [
       "Oublié : sur l'écran de connexion, « Mot de passe oublié ? », avec le code de récupération donné par votre administrateur.",
     ],
     keywords: ["mot de passe", "password", "oublie", "changer", "connexion", "se connecter", "compte", "mon compte"],
+    server: true,
     link: { to: "/parametres", label: "Ouvrir Paramètres" },
   },
   {
@@ -282,7 +318,7 @@ export const HELP: HelpEntry[] = [
       "Administration → Accès aux documents : ouvrez chaque ensemble de sources aux bons groupes ou personnes.",
       "Fermé par défaut : sans autorisation, personne ne voit rien. L'effet est immédiat.",
     ],
-    keywords: ["droit", "droits", "acces", "autorisation", "permission", "groupe", "voir les documents", "confidentiel", "espace"],
+    keywords: ["qui voit quoi", "donner acces", "droit", "droits", "acces", "autorisation", "permission", "groupe", "voir les documents", "confidentiel", "espace"],
     roles: ORG_ADMIN,
     link: { to: "/administration?onglet=espaces", label: "Ouvrir Accès aux documents" },
   },
@@ -299,7 +335,7 @@ export const HELP: HelpEntry[] = [
   },
   {
     id: "sources",
-    title: "Brancher les documents de l'organisation (dossier, Drive, SharePoint, Nextcloud, boîte mail partagée, GED)",
+    title: "Brancher les documents de l'organisation",
     steps: [
       "Ouvrez « Connecteurs » et collez l'adresse que vous ouvrez tous les jours : celle de votre Alfresco, M-Files, Nextcloud, SharePoint ou Google Drive, une adresse mail, ou le chemin d'un dossier. Ragoria reconnaît le logiciel et ne demande que ce qui manque.",
       "Vous préférez choisir ? Les tuiles plus bas ouvrent le même parcours : dossier, Google Drive, SharePoint / OneDrive, Nextcloud, boîte mail partagée, Notion, Slack, Alfresco, M-Files.",
@@ -311,6 +347,52 @@ export const HELP: HelpEntry[] = [
     keywords: ["source", "dossier", "drive", "google drive", "sharepoint", "onedrive", "microsoft 365", "office 365", "notion", "wiki", "slack", "canal", "fil", "radiographie", "droits", "invisible", "ged", "alfresco", "m-files", "coffre", "adresse", "lien", "reconnaitre", "synchroniser", "indexer", "brancher", "connecter", "importer"],
     roles: DOC_ADMIN,
     link: { to: "/connecteurs", label: "Ouvrir Connecteurs" },
+  },
+  {
+    id: "document-en-echec",
+    title: "Un document est en attente ou en échec",
+    steps: [
+      "Menu → Gestion → Documents : l'état est écrit à côté de chaque titre. « En attente » et « En cours » : il n'y a rien à faire.",
+      "« En échec » : ouvrez-le, la raison est écrite. Protégé par un mot de passe, abîmé, ou scan illisible.",
+      "Corrigez le fichier là où il est rangé, puis touchez « Relire ». Le document d'origine n'est jamais modifié par Ragoria.",
+    ],
+    keywords: ["echec", "en attente", "en erreur", "pas lu", "non lu", "relire", "illisible", "protege", "abime"],
+    roles: DOC_ADMIN,
+    link: { to: "/documents", label: "Ouvrir Documents" },
+  },
+  {
+    id: "renommage",
+    title: "Donner un nom clair à chaque fichier",
+    steps: [
+      "Menu → Gestion → Renommage : choisissez une règle, par exemple date, type et nom.",
+      "Ragoria lit chaque document et propose un nom, avec le passage qui le justifie.",
+      "Rien n'est renommé sans votre accord, et un lot peut être annulé.",
+    ],
+    keywords: ["renommer", "renommage", "nommer", "nommage", "nom des fichiers", "nom de fichier", "ranger", "classer", "classement", "regle"],
+    roles: DOC_ADMIN,
+    link: { to: "/renommage", label: "Ouvrir Renommage" },
+  },
+  {
+    id: "journal",
+    title: "Savoir qui a fait quoi",
+    steps: [
+      "Menu → Gestion → Journal d'audit : connexions, modifications, consultations et questions, par personne et par date.",
+      "Aucun extrait de document n'y figure, et chaque export est lui-même noté.",
+    ],
+    keywords: ["journal", "audit", "trace", "tracabilite", "qui a", "historique des actions", "controle", "surveiller", "consultation"],
+    roles: ["auditor", "org_admin"],
+    link: { to: "/journal", label: "Ouvrir le journal" },
+  },
+  {
+    id: "licence",
+    title: "Activer ou renouveler une licence",
+    steps: [
+      "Administration → Licence : la carte du haut dit ce que vous avez et jusqu'à quand.",
+      "« Activer une licence » : choisissez le fichier reçu. Il est vérifié sur place, même sans connexion.",
+    ],
+    keywords: ["licence", "abonnement", "acheter", "payer", "renouveler", "activer", "expire", "expiration", "essai", "prix", "facture"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=licence", label: "Ouvrir Licence" },
   },
   {
     id: "mes-comptes",
@@ -362,7 +444,7 @@ export const HELP: HelpEntry[] = [
     roles: ORG_ADMIN,
     link: { to: "/administration?onglet=assistance", label: "Ouvrir Assistance" },
   },
-];
+]);
 
 /** Minuscules sans accents ni ponctuation superflue, pour comparer. */
 export function plain(text: string): string {
@@ -388,11 +470,16 @@ export function isAboutRagoria(question: string): boolean {
   return HOW.test(q) && OBJECTS.test(q);
 }
 
+/** Cette personne, sur cet appareil, peut faire ce que dit la fiche. */
+export function readable(e: HelpEntry, roles: string[], onPc: boolean): boolean {
+  return (onPc ? !e.server : !e.desktop) && (!e.roles || e.roles.some((r) => roles.includes(r)));
+}
+
 /** Fiches les plus proches de la question (3 au plus), parmi celles que les rôles permettent. */
 export function helpFor(question: string, roles: string[], onPc = false): HelpEntry[] {
   if (!isAboutRagoria(question)) return [];
   const q = ` ${plain(question)} `;
-  const allowed = HELP.filter((e) => (onPc || !e.desktop) && (!e.roles || e.roles.some((r) => roles.includes(r))));
+  const allowed = HELP.filter((e) => readable(e, roles, onPc));
   const scored = allowed
     .map((e) => {
       const raw = e.keywords.reduce((s, k) => (q.includes(` ${plain(k)}`) ? s + (k.includes(" ") ? 2 : 1) : s), 0);

@@ -4,7 +4,11 @@
 import { Link } from "react-router";
 import { useAuth } from "../auth";
 import { isDesktop } from "../desktop";
+import { showsFor } from "../guide";
 import { helpFor } from "../help";
+import { t } from "../i18n";
+import { openHelp } from "./Help";
+import { IconHere } from "./icons";
 
 export function HelpCard({ question }: { question: string }) {
   const { me } = useAuth();
@@ -21,6 +25,11 @@ export function HelpCard({ question }: { question: string }) {
               <li key={s}>{s}</li>
             ))}
           </ol>
+          {showsFor(e.id, me?.roles ?? []).length > 0 && (
+            <button type="button" className="btn small" onClick={() => openHelp(e.id, true)}>
+              <IconHere /> {t.aide.show}
+            </button>
+          )}
           {e.link && (
             <Link className="btn btn-ghost small" to={e.link.to}>
               {e.link.label}

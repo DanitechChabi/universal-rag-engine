@@ -99,7 +99,7 @@ export function Documents() {
         <PageHead title={d.title} intro={d.intro}>
           {list.data && <span className="count-pill">{d.total(list.data.total)}</span>}
         </PageHead>
-        <div className="filters">
+        <div className="filters" data-aide="filtres">
           <input className="input" type="search" placeholder={d.search} aria-label={d.search} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <select className="input" aria-label={d.status} value={status} onChange={(e) => setParam("status", e.target.value)}>
             <option value="">{d.allStatuses}</option>

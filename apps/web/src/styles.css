@@ -43,7 +43,7 @@
   --hero: none;
   --sb-text: #45464d;
   --sb-strong: #0f0f11;
-  --sb-muted: #74757d;
+  --sb-muted: #6b6c74; /* contraste ≥ 4,5:1 sur le fond du menu */
   --sb-hover: rgb(15 15 17 / 4%);
   --sb-active: #ffffff;
   --sb-active-shadow: 0 1px 2px rgb(15 15 17 / 5%), 0 0 0 1px rgb(15 15 17 / 7%);
@@ -4170,3 +4170,71 @@ dialog.agent-editor.page-reader { width: min(980px, 100vw); }
   .team-note { animation: none; }
   .aid-ask-head > svg { transition: none; }
 }
+
+/* L'aide de Dossi (ADR-0143) : à côté de la page sur un grand écran, pour lire les étapes et les faire ; par-dessus ailleurs. */
+.dossi { display: block; flex: none; }
+.dossi svg { display: block; width: 100%; height: 100%; }
+.dossi-face { border-radius: 50%; overflow: hidden; background: #f3e6c4; }
+.help-open {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius); cursor: pointer;
+  background: transparent; color: var(--sb-text); font: inherit; font-size: 14px; font-weight: 600; text-align: left;
+}
+.help-open:hover, .help-open[aria-expanded="true"] { background: var(--sb-hover); color: var(--sb-strong); }
+.help-open .dossi { width: 28px; height: 28px; }
+.help-top .dossi { width: 26px; height: 26px; }
+.topbar .help-top { margin-left: auto; }
+.topbar .help-top + .icon-btn:last-child { margin-left: 0; }
+.shell.collapsed .help-open { width: auto; padding: 6px; }
+.shell.collapsed .help-open span:not(.dossi) { display: none; }
+.aide {
+  position: fixed; inset: 0 0 0 auto; z-index: 40; width: min(380px, 100vw); display: flex; flex-direction: column; min-height: 0;
+  background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); animation: aide-in .24s var(--ease);
+}
+.aide-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--border); }
+.aide-head > div { flex: 1; min-width: 0; }
+.aide-head h2 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+.aide-head p { margin: 0; }
+.aide-head .dossi { width: 52px; height: 52px; }
+.aide-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 20px; display: grid; gap: 16px; align-content: start; overscroll-behavior: contain; }
+.aide-find { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text-3); }
+.aide-find:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.aide-find svg { width: 17px; height: 17px; flex: none; }
+.aide-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; padding: 11px 0; }
+.aide h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-3); }
+.aide div > section + section { margin-top: 16px; }
+.aide .aide-body > section + section { margin-top: 0; }
+.aide-find input::-webkit-search-cancel-button { filter: grayscale(1); opacity: .6; cursor: pointer; }
+.aide section ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.aide section li :is(a, button) {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+  background: transparent; color: var(--text); font: inherit; font-size: 14.5px; line-height: 1.35; text-align: left; text-decoration: none;
+}
+.aide section li :is(a, button):hover { background: var(--surface-2); }
+.aide section li svg { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+.aide small { display: block; font-size: 12.5px; font-weight: 400; }
+.aide-none { display: grid; gap: 8px; justify-items: start; }
+.aide-none p { margin: 0; }
+.aide-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+.aide-back svg { width: 15px; height: 15px; }
+.aide h3.aide-title { margin: 0; font-size: 18px; line-height: 1.3; color: var(--text); letter-spacing: -.01em; outline: none; }
+.aide-body ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 15px; line-height: 1.5; }
+.aide-body ol li::marker { color: var(--text-3); font-weight: 600; }
+.aide-body > .dossi { width: 96px; height: 96px; justify-self: center; }
+.aide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.aide-foot { border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
+.aide-foot p { margin: 0; }
+.aide-team { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 14.5px; text-decoration: none; }
+.aide-team:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.aide-team svg { width: 18px; height: 18px; flex: none; }
+.guide-card { width: min(340px, calc(100vw - 24px)) !important; }
+.guide-say { display: flex; align-items: center; gap: 12px; }
+.guide-say .dossi { width: 46px; height: 46px; }
+.guide-say p { margin: 0; color: var(--text); font-size: 15px; }
+@keyframes aide-in { from { transform: translateX(24px); opacity: 0; } }
+@media (min-width: 1200px) {
+  .shell.with-aide { grid-template-columns: var(--sidebar) minmax(0, 1fr) 380px; }
+  .shell.with-aide.collapsed { grid-template-columns: 64px minmax(0, 1fr) 380px; }
+  .aide { box-shadow: none; }
+}
+@media (max-width: 520px) { .aide { width: 100vw; border-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .aide { animation: none; } }

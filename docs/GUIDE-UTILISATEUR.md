@@ -73,6 +73,14 @@ est fait ; la croix la masque pour de bon.
 Après votre **première réponse**, une bulle montre le petit numéro à toucher pour voir où c'est écrit. Elle ne vient qu'une
 fois. Pour faire le tour de l'écran : « Découvrir Ragoria en une minute », en bas de l'accueil.
 
+### Demander de l'aide
+
+« **Aide** », en bas du menu (en haut à droite sur téléphone, ou la touche F1), ouvre l'aide de Dossi. Écrivez ce que vous voulez faire
+avec vos mots : « ajouter un papier », « mot de passe ». Elle propose d'abord ce qui concerne l'écran où vous êtes.
+
+« **Me montrer** » entoure le vrai bouton et dit quoi faire ; touchez-le, et Dossi passe à l'étape suivante. « Écouter » lit la réponse à
+voix haute. L'aide ne passe pas par l'IA : elle ne compte pas dans vos questions du jour, et marche sans connexion.
+
 ### Vos documents
 
 Sous la zone de question, l'accueil montre **les documents que vous pouvez questionner** : combien ils sont, et quelques-uns pour
