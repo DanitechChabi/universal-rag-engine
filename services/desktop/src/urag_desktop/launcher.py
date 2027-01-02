@@ -27,6 +27,7 @@ from pathlib import Path
 import httpx
 
 from . import certificats, models, profile
+from .discretion import Discretion, Egalite
 from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
 from .maintenance import KEPT, Maintenance, dump_date, dumps
@@ -575,9 +576,11 @@ class Launcher:
                          poste=Poste(self.data) if self.bind_port is None else None)  # fmt: skip
         self.state = state
         app = create_app(state, warm=self.encoder_override is None)
-        config = uvicorn.Config(app, host=self.bind_host, port=port, access_log=False, log_config=None,
-                                lifespan="on", proxy_headers=settings.forwarded_allow_ips != "127.0.0.1",
-                                forwarded_allow_ips=settings.forwarded_allow_ips)  # fmt: skip
+        discretion = Discretion()
+        config = uvicorn.Config(
+            Egalite(app, discretion), host=self.bind_host, port=port, access_log=False, log_config=None, lifespan="on",
+            proxy_headers=settings.forwarded_allow_ips != "127.0.0.1", forwarded_allow_ips=settings.forwarded_allow_ips,
+        )  # fmt: skip
         self.server = uvicorn.Server(config)
         self.server.install_signal_handlers = lambda: None  # signaux gérés par le lanceur
         t = threading.Thread(target=self.server.run, name="api", daemon=True)
@@ -595,6 +598,7 @@ class Launcher:
         self.worker = build(settings, encoder=state.encoder)
         if self.worker.surroundings is not None:  # l'assistance sait aussi dire comment va l'IA de cet ordinateur
             self.worker.surroundings = replace(self.worker.surroundings, local_ai=self.local_ai)
+        self.worker.around = discretion.lecture
         w = threading.Thread(target=self.worker.run_forever, name="worker", daemon=True)
         w.start()
         self.threads.append(w)

@@ -6,12 +6,15 @@
 Fabrique des PDF tapés à l'ordinateur et des PDF scannés (des images, sans aucun texte) avec les .md de TEXTES, puis les
 fait lire par l'application, comme un dossier de client. Chaque lot est chronométré depuis l'ajout du dossier jusqu'au
 moment où tous ses documents répondent. Rien n'est simulé : mêmes modèles, même réglage de charge que chez un client.
+
+Un dernier lot se lit pendant qu'un autre logiciel calcule : sous Windows, Ragoria doit passer derrière lui (ADR-0144).
 """
 
 from __future__ import annotations
 
 import os
 import re
+import statistics
 import sys
 import textwrap
 import time
@@ -24,13 +27,42 @@ MOTS_PAR_PAGE = 420  # une page de texte courant, en corps 10
 LOTS = (("tapées à l'ordinateur", 5, 20, False), ("scannées", 2, 10, True))  # (nom, documents, pages chacun, scan)
 
 
-def pages(texte: str, combien: int) -> list[list[str]]:
+DERRIERE, EGALITE = 0x4000, 0x20  # classes de priorité de Windows
+
+
+def priorite(pid: int) -> int:
+    """Classe de priorité d'un programme en marche ; 0 ailleurs que sous Windows."""
+    if os.name != "nt":
+        return 0
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.GetPriorityClass.argtypes = kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    poignee = kernel.OpenProcess(0x1000, False, pid)  # lire quelques informations, rien de plus
+    try:
+        return kernel.GetPriorityClass(poignee)
+    finally:
+        kernel.CloseHandle(poignee)
+
+
+def autre_logiciel(secondes: float = 2.0) -> float:
+    """Un calcul d'un autre logiciel, à priorité normale : combien il en fait par seconde."""
+    fin, tours = time.perf_counter() + secondes, 0
+    while time.perf_counter() < fin:
+        sum(range(2000))
+        tours += 1
+    return tours / secondes
+
+
+def pages(texte: str, combien: int, depart: int = 0) -> list[list[str]]:
     """Des pages différentes, coupées en lignes : des pages identiques seraient lues une seule fois."""
     mots = re.sub(r"[`*#|>\[\]()_]+", " ", texte).split()
     assert len(mots) >= MOTS_PAR_PAGE, "texte trop court"
     sorties = []
     for i in range(combien):
-        debut = (i * MOTS_PAR_PAGE) % max(1, len(mots) - MOTS_PAR_PAGE)
+        debut = ((depart + i) * MOTS_PAR_PAGE) % max(1, len(mots) - MOTS_PAR_PAGE)
         sorties.append([f"Page {i + 1}", "", *textwrap.wrap(" ".join(mots[debut : debut + MOTS_PAR_PAGE]), 88)])
     return sorties
 
@@ -85,6 +117,7 @@ def main() -> int:
     app = App(Path(ressources), Path(donnees), reste)
     assert app.login() == 303, "session refusée"
     print(f"ordinateur : {os.cpu_count()} cœurs logiques")
+    seul = autre_logiciel()
     lus = 0
     for nom, documents, par_document, scan in LOTS:
         total = documents * par_document
@@ -106,7 +139,29 @@ def main() -> int:
             f"mille pages en {1000 * duree / total / 60:.0f} minutes",
             flush=True,
         )
+
+    dossier = Path(donnees).parent / "Mesure à côté"
+    dossier.mkdir()
+    pdf_texte(dossier / "lot.pdf", pages(source, 20, depart=120))
+    app.call("POST", "/desktop/folders", json={"paths": [str(dossier)]})
+    vitesses, vues, fin = [], set(), time.monotonic() + 1800
+    while time.monotonic() < fin:
+        classe = priorite(app.proc.pid)
+        vitesse = autre_logiciel()
+        if classe == priorite(app.proc.pid) == DERRIERE or os.name != "nt":
+            vitesses.append(vitesse)
+        vues.add(classe)
+        etat = app.call("GET", "/admin/entretien").json()
+        if etat["documents"] == lus + 1 and not etat["pending"]:
+            break
+    garde = 100 * statistics.median(vitesses or [0]) / seul
+    print(f"pendant une lecture, un autre logiciel garde {garde:.0f} % de sa vitesse")
+    time.sleep(3)
+    apres = priorite(app.proc.pid)
     app.close()
+    if os.name == "nt" and (DERRIERE not in vues or apres != EGALITE):
+        print(f"ÉCHEC : Ragoria ne passe pas derrière les autres ({[hex(v) for v in vues]}, puis {hex(apres)})")
+        return 1
     return 0
 
 

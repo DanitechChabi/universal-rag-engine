@@ -16,8 +16,8 @@ import threading
 import time
 import uuid
 from collections import deque
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -45,6 +45,7 @@ class Worker:
         self.ingestion = ingestion
         self.surroundings: assistance.Surroundings | None = None  # assistance (ADR-0136) ; ``None`` : fonction éteinte
         self.name = name or new_worker_name()
+        self.around: Callable[[], AbstractContextManager] = nullcontext  # autour de chaque tâche (ADR-0144)
         self._stop = False
         self._last_org: uuid.UUID | None = None
 
@@ -135,7 +136,7 @@ class Worker:
     def _run(self, job: Job) -> None:
         org_id = job.org_id
         try:
-            with self._alive(job):
+            with self.around(), self._alive(job):
                 report = self.handle(job)
         except AuthenticationError as e:
             with self.db.org(org_id) as conn:
