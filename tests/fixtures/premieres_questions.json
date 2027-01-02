@@ -1,0 +1,649 @@
+{
+ "avec": [
+  [
+   "Bail",
+   "Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois.",
+   "Quel est le loyer mensuel ?"
+  ],
+  [
+   "Bail",
+   "Le bail est conclu pour une durée de trois ans, renouvelable.",
+   "Quelle est la durée du bail ?"
+  ],
+  [
+   "Bail",
+   "Le preneur verse un dépôt de garantie de deux mois de loyer.",
+   "Quel est le dépôt de garantie ?"
+  ],
+  [
+   "Bail",
+   "Chaque partie peut partir avec un préavis de trois (3) mois.",
+   "Quel est le préavis ?"
+  ],
+  [
+   "Arrêté",
+   "Cet arrêté entre en vigueur à compter du 1er mars 2026.",
+   "Quand cet arrêté entre-t-il en vigueur ?"
+  ],
+  [
+   "Loi n° 12",
+   "La présente loi entre en vigueur le 4 mai 2024.",
+   "Quand cette loi entre-t-elle en vigueur ?"
+  ],
+  [
+   "Arrêté",
+   "Le marché est ouvert de 6 h à 19 h tous les jours.",
+   "Quels sont les horaires ?"
+  ],
+  [
+   "Arrêté",
+   "Il est strictement interdit de faire du feu dans le marché.",
+   "Qu'est-ce qui est interdit ?"
+  ],
+  [
+   "Marché",
+   "La commission attribue le marché à Bati-Sud pour 48 millions.",
+   "Qui a obtenu le marché ?"
+  ],
+  [
+   "Contrat",
+   "La convention prend fin le 30 juin 2027, sauf accord.",
+   "Quand la convention prend-elle fin ?"
+  ],
+  [
+   "Contrat",
+   "Le salaire brut est de 180 000 francs CFA par mois.",
+   "Quel est le salaire prévu ?"
+  ],
+  [
+   "Contrat",
+   "En cas de litige, les parties saisissent le tribunal.",
+   "Que se passe-t-il en cas de litige ?"
+  ],
+  [
+   "Contrat",
+   "En cas d'accident, il prévient son chef dans la journée.",
+   "Que se passe-t-il en cas d'accident ?"
+  ],
+  [
+   "Procès-verbal",
+   "Le conseil communal approuve le compte administratif.",
+   "Qu'a décidé le conseil communal ?"
+  ],
+  [
+   "Procès-verbal",
+   "Étaient présents : Mme Awa Dossou, M. Koffi Mensah.",
+   "Qui était présent ?"
+  ],
+  [
+   "Lettre",
+   "Les résultats seront publiés le 12 mars 2026 au plus tard.",
+   "Quand les résultats seront-ils publiés ?"
+  ],
+  [
+   "Lettre",
+   "La prime sera versée le 31 décembre 2026 à tout le personnel.",
+   "Quand la prime sera-t-elle versée ?"
+  ],
+  [
+   "Note",
+   "La demande est faite au moins quinze jours avant le départ.",
+   "Combien de temps à l'avance faut-il faire la demande ?"
+  ],
+  [
+   "Note",
+   "Chaque agent a droit à 24 jours ouvrables de congé par an.",
+   "À combien de jours de congé a-t-on droit ?"
+  ],
+  [
+   "Procédure",
+   "En cas de panne, appelez le technicien de garde au poste.",
+   "Que faire en cas de panne ?"
+  ],
+  [
+   "Crédit",
+   "Le taux d'intérêt annuel est de 9,5 % sur le capital restant dû.",
+   "Quel est le taux d'intérêt ?"
+  ],
+  [
+   "Devis",
+   "Le total TTC s'élève à 1.250.000 F CFA pour les deux lots.",
+   "Quel est le total à payer ?"
+  ],
+  [
+   "Vaccins",
+   "La température du réfrigérateur reste entre 2 et 8 °C.",
+   "Quelle température faut-il respecter ?"
+  ],
+  [
+   "Bail",
+   "LE LOYER MENSUEL EST FIXE A 450 000 FCFA.",
+   "Quel est le loyer mensuel ?"
+  ],
+  [
+   "Bail",
+   "Depot de garantie : 300 000 FCFA, rendu un mois apres le depart.",
+   "Quel est le dépôt de garantie ?"
+  ],
+  [
+   "Bail",
+   "Le dépôt de garantie, égal à deux mois de loyer, soit 900 000 FCFA, est versé à la signature.",
+   "Quel est le dépôt de garantie ?"
+  ],
+  [
+   "Bail",
+   "En cas de retard de paiement du loyer, une pénalité de 5 000 FCFA par jour est due.",
+   "Quelle pénalité est prévue ?"
+  ],
+  [
+   "Bail",
+   "Le locataire verse 75 000 FCFA de loyer le premier jour du mois.",
+   "Quel est le loyer ?"
+  ],
+  [
+   "Contrat de travail",
+   "Le salaire mensuel net est de 180 000 francs CFA.",
+   "Quel est le salaire prévu ?"
+  ],
+  [
+   "Contrat de travail",
+   "Le salarié perçoit une prime de 20 000 FCFA en plus de son salaire.",
+   "Quel est le montant de la prime ?"
+  ],
+  [
+   "Contrat de travail",
+   "La période d'essai est de trois mois, renouvelable une fois.",
+   "Combien de temps dure la période d'essai ?"
+  ],
+  [
+   "Contrat de travail",
+   "Le salarié a droit à trente jours de congé payé par an.",
+   "À combien de jours de congé a-t-on droit ?"
+  ],
+  [
+   "Contrat de travail",
+   "Le contrat prend fin le 31 décembre 2026.",
+   "Quand le contrat prend-il fin ?"
+  ],
+  [
+   "Devis",
+   "Total TTC : 1 250 000 FCFA",
+   "Quel est le total à payer ?"
+  ],
+  [
+   "Devis",
+   "Un acompte de 30 %, soit 375 000 FCFA, est versé à la commande.",
+   "Quel est le montant de l'acompte ?"
+  ],
+  [
+   "Devis",
+   "Délai de livraison : 15 jours après la commande.",
+   "Quel est le délai de livraison ?"
+  ],
+  [
+   "Devis",
+   "Cette offre est valable un mois à compter de ce jour.",
+   "Combien de temps cette offre est-elle valable ?"
+  ],
+  [
+   "Facture",
+   "Le délai de paiement est de trente jours.",
+   "Quel est le délai de paiement ?"
+  ],
+  [
+   "Décision",
+   "Le requérant dispose d'un délai d'appel de quinze jours.",
+   "Quel est le délai d'appel ?"
+  ],
+  [
+   "Marché",
+   "Le délai est fixé à trente jours, week-ends compris.",
+   "Quel est le délai ?"
+  ],
+  [
+   "Procès-verbal",
+   "L'assemblée générale approuve les comptes de l'année 2025.",
+   "Qu'a décidé l'assemblée générale ?"
+  ],
+  [
+   "PROCES-VERBAL DE REUNION",
+   "Etaient presents : Mme Awa Dossou, M. Koffi Mensah.",
+   "Qui était présent ?"
+  ],
+  [
+   "Procès-verbal",
+   "La prochaine réunion est fixée au 12 février 2026 à 9 h.",
+   "Quand a lieu la prochaine réunion ?"
+  ],
+  [
+   "Convocation",
+   "La réunion des parents aura lieu le 4 octobre 2026 à l'école.",
+   "Quand a lieu la réunion ?"
+  ],
+  [
+   "Note",
+   "La rentrée est fixée au 15 septembre 2026 pour toutes les classes.",
+   "Quand a lieu la rentrée ?"
+  ],
+  [
+   "ARRETE N° 12",
+   "Le present arrete entre en vigueur le 1er mars 2026.",
+   "Quand cet arrêté entre-t-il en vigueur ?"
+  ],
+  [
+   "Arrêté",
+   "Toute infraction est punie d'une amende de 10 000 FCFA.",
+   "Quelle amende est prévue ?"
+  ],
+  [
+   "Règlement",
+   "La bibliothèque ouvre à 8 h et ferme à 18 h.",
+   "Quels sont les horaires ?"
+  ],
+  [
+   "Règlement",
+   "Le port du badge est obligatoire dans les ateliers.",
+   "Qu'est-ce qui est obligatoire ?"
+  ],
+  [
+   "Lettre",
+   "Cotonou, le 12 mars 2026",
+   "De quand date ce document ?"
+  ],
+  [
+   "Lettre",
+   "Je sollicite un congé de dix jours à partir du 3 mai.",
+   "Que demande cette lettre ?"
+  ],
+  [
+   "Consignes",
+   "En cas d'incendie, appelez le gardien et sortez par la porte arrière.",
+   "Que faire en cas d'incendie ?"
+  ],
+  [
+   "Consignes",
+   "En cas de coupure de courant, vérifiez d'abord le disjoncteur du couloir.",
+   "Que faire en cas de coupure de courant ?"
+  ],
+  [
+   "Budget",
+   "Le budget total du projet est de 84 millions de francs CFA.",
+   "Quel est le budget ?"
+  ],
+  [
+   "Convention",
+   "La subvention de l'État s'élève à 12 000 000 FCFA.",
+   "Quel est le montant du financement ?"
+  ],
+  [
+   "Convention",
+   "Le projet démarre le 1er janvier 2026 et se termine le 31 décembre 2027.",
+   "Quand le projet prend-il fin ?"
+  ],
+  [
+   "Règlement",
+   "La scolarité est de 150 000 FCFA, payable en trois fois.",
+   "Combien coûte la scolarité ?"
+  ],
+  [
+   "Crédit",
+   "Taux d'intérêt annuel : 9 %, fixe pendant toute la durée.",
+   "Quel est le taux d'intérêt ?"
+  ],
+  [
+   "Contrat",
+   "Fait à Parakou, le 5 mars 2026, en deux exemplaires.",
+   "De quand date ce document ?"
+  ],
+  [
+   "Contrat",
+   "Le présent contrat est signé à Parakou le 2 mai 2026.",
+   "De quand date ce document ?"
+  ],
+  [
+   "Attestation",
+   "Les dossiers sont déposés avant le 15 avril 2026 à la mairie.",
+   "Quelle date limite faut-il respecter ?"
+  ],
+  [
+   "Statuts",
+   "Le capital social est fixé à 1 000 000 FCFA, divisé en cent parts.",
+   "Quel est le capital social ?"
+  ],
+  [
+   "Statuts",
+   "Le siège social est fixé à Cotonou, quartier Zongo.",
+   "Où se trouve le siège ?"
+  ],
+  [
+   "Statuts",
+   "L'association a pour objet de soutenir les élèves du quartier.",
+   "Quel est l'objet de l'association ?"
+  ],
+  [
+   "Contrat",
+   "Le présent contrat a pour objet l'entretien des climatiseurs.",
+   "Quel est l'objet du contrat ?"
+  ],
+  [
+   "Contrat",
+   "La durée du contrat est de deux ans, renouvelable.",
+   "Quelle est la durée du contrat ?"
+  ],
+  [
+   "Bail",
+   "En cas de non-paiement du loyer, le bailleur saisit le tribunal.",
+   "Que se passe-t-il en cas de non-paiement ?"
+  ],
+  [
+   "Contrat",
+   "L'intervention a lieu sous quatre heures après l'appel du client.",
+   "En combien de temps se fait l'intervention ?"
+  ],
+  [
+   "Procès-verbal",
+   "Le conseil communal a approuvé le budget de la commune.",
+   "Qu'a décidé le conseil communal ?"
+  ],
+  [
+   "Arrêté",
+   "À compter du 1er mars 2026, le présent arrêté s'applique à tous les marchés.",
+   "Quand cet arrêté entre-t-il en vigueur ?"
+  ],
+  [
+   "Code du travail",
+   "Le travailleur acquiert droit au congé payé, à raison de deux jours ouvrables de congé par mois de service.",
+   "À combien de jours de congé a-t-on droit ?"
+  ],
+  [
+   "Guide",
+   "Pièces à fournir : une copie de l'acte de naissance et deux photos.",
+   "Quelles pièces faut-il fournir ?"
+  ],
+  [
+   "Statuts",
+   "Le siège est à Parakou, quartier Banikanni.",
+   "Où se trouve le siège ?"
+  ],
+  [
+   "Projet",
+   "L'objectif est de réduire de moitié le temps de recherche.",
+   "Quels sont les objectifs ?"
+  ],
+  [
+   "Procès-verbal",
+   "Présents : Mme Awa Dossou, M. Koffi Mensah.",
+   "Qui était présent ?"
+  ],
+  [
+   "Statut du personnel",
+   "L'agent qui démissionne respecte un préavis de trois mois.",
+   "Quel est le préavis ?"
+  ]
+ ],
+ "pas": [
+  [
+   "Bail",
+   "En cas de retard de paiement du loyer, une pénalité de 5 000 FCFA par jour est due.",
+   "Quel est le loyer ?"
+  ],
+  [
+   "Bail",
+   "Une pénalité de 5 000 FCFA par mois de loyer impayé est due au bailleur.",
+   "Quel est le loyer ?"
+  ],
+  [
+   "Bail",
+   "Le dépôt de garantie, égal à deux mois de loyer, soit 900 000 FCFA, est versé à la signature.",
+   "Quel est le loyer ?"
+  ],
+  [
+   "Bail",
+   "Les charges d'eau, soit 15 000 FCFA par mois, s'ajoutent au loyer.",
+   "Quel est le loyer ?"
+  ],
+  [
+   "Bail",
+   "Le preneur qui a payé six mois d'avance donne quand même un préavis au bailleur.",
+   "Quel est le préavis ?"
+  ],
+  [
+   "Code du travail",
+   "Avant douze mois de service, il reçoit l'intégralité du traitement pendant la durée du préavis.",
+   "Quel est le préavis ?"
+  ],
+  [
+   "Bail",
+   "Le bail court jusqu'au 31 décembre 2027.",
+   "Quelle date limite faut-il respecter ?"
+  ],
+  [
+   "Contrat de travail",
+   "Le salarié perçoit une prime de 20 000 FCFA en plus de son salaire.",
+   "Quel est le salaire prévu ?"
+  ],
+  [
+   "Contrat de travail",
+   "Une retenue de 5 000 FCFA est faite sur le salaire pour chaque absence.",
+   "Quel est le salaire prévu ?"
+  ],
+  [
+   "Contrat de travail",
+   "Après dix ans, le salarié a droit à deux jours de congé supplémentaires par an.",
+   "À combien de jours de congé a-t-on droit ?"
+  ],
+  [
+   "Règlement",
+   "Tout salarié embauché avant le 1er janvier 2015 garde son ancienneté.",
+   "Quelle date limite faut-il respecter ?"
+  ],
+  [
+   "Marché",
+   "Une pénalité de 50 000 FCFA par jour de retard est déduite du prix.",
+   "Quel est le prix ?"
+  ],
+  [
+   "Marché",
+   "Le prix comprend la pose et le transport, sauf les frais de douane de 200 000 FCFA.",
+   "Quel est le prix ?"
+  ],
+  [
+   "Devis",
+   "Une remise de 10 000 FCFA est accordée sur le prix pour dix unités.",
+   "Quel est le prix ?"
+  ],
+  [
+   "Facture",
+   "Passé ce délai, un rappel est envoyé au bout de quinze jours.",
+   "Quel est le délai ?"
+  ],
+  [
+   "Procès-verbal",
+   "La séance est ouverte à 9 h 30 par le président.",
+   "Quels sont les horaires ?"
+  ],
+  [
+   "Procès-verbal",
+   "Les offres sont ouvertes à 10 h en présence des candidats.",
+   "Quels sont les horaires ?"
+  ],
+  [
+   "Procès-verbal",
+   "La prochaine réunion est fixée au 12 février 2026 à 9 h.",
+   "Quand a lieu la réunion ?"
+  ],
+  [
+   "Lettre",
+   "Je vous prie d'agréer, Monsieur, l'expression de mes salutations distinguées.",
+   "Que demande cette lettre ?"
+  ],
+  [
+   "Lettre",
+   "Je vous prie de trouver ci-joint le rapport du mois de mars.",
+   "Que demande cette lettre ?"
+  ],
+  [
+   "Convention",
+   "Toute dépense de plus de 500 000 FCFA non prévue au budget est soumise au conseil.",
+   "Quel est le budget ?"
+  ],
+  [
+   "Règlement",
+   "Une remise de 10 000 FCFA est faite sur la scolarité du troisième enfant.",
+   "Combien coûte la scolarité ?"
+  ],
+  [
+   "Acte",
+   "Vu le Traité relatif au droit des affaires, signé à Port-Louis le 17 octobre 1993 ;",
+   "De quand date ce document ?"
+  ],
+  [
+   "Acte",
+   "La Convention signée à Stockholm le 14 juillet 1967 reste applicable.",
+   "De quand date ce document ?"
+  ],
+  [
+   "Crédit",
+   "Les intérêts de retard sont calculés au taux de 2 % par mois.",
+   "Quel est le taux d'intérêt ?"
+  ],
+  [
+   "Tarif",
+   "N° DESIGNATION DE L'ACTE COÛT DE L'ACTE PIECES A FOURNIR DELAI",
+   "Quelles pièces faut-il fournir ?"
+  ],
+  [
+   "Contrat",
+   "La caution est rendue trente jours après le versement de 50 000 FCFA de frais.",
+   "À combien s'élève la caution ?"
+  ],
+  [
+   "Procédure",
+   "En cas d'incendie, appelez le gardien et sortez par la porte arrière.",
+   "Que se passe-t-il en cas d'incendie ?"
+  ],
+  [
+   "Arrêté",
+   "La loi du 12 mars 2020 entre en vigueur dès sa publication.",
+   "Quand cet arrêté entre-t-il en vigueur ?"
+  ],
+  [
+   "Contrat",
+   "Le contrat est signé dans les huit jours qui suivent l'accord.",
+   "Quelle est la durée du contrat ?"
+  ],
+  [
+   "Contrat",
+   "La résiliation intervient trente jours après la lettre.",
+   "En combien de temps se fait l'intervention ?"
+  ],
+  [
+   "Procès-verbal",
+   "La décision est prise à la majorité des membres présents.",
+   "Qui était présent ?"
+  ],
+  [
+   "Lettre",
+   "J'ai l'honneur de vous informer que votre dossier est complet.",
+   "Que demande cette lettre ?"
+  ],
+  [
+   "Statuts",
+   "Toute cession de plus de 500 000 FCFA est soumise à l'assemblée, quel que soit le capital.",
+   "Quel est le capital social ?"
+  ],
+  [
+   "Rapport",
+   "Le montant total des dépenses est de 12 000 000 FCFA.",
+   "Quel est le total à payer ?"
+  ],
+  [
+   "Contrat",
+   "La lettre part avec demande d'avis de réception au moins dix jours avant la visite.",
+   "Combien de temps à l'avance faut-il faire la demande ?"
+  ],
+  [
+   "Accord",
+   "L'Acte remplace, dans la mesure où il s'applique, l'Acte du 24 février 1999.",
+   "Quand cet accord entre-t-il en vigueur ?"
+  ],
+  [
+   "Contrat",
+   "Pendant la durée du préavis, le salarié a deux jours de liberté par semaine.",
+   "Quel est le préavis ?"
+  ],
+  [
+   "Code",
+   "Le droit au congé se prescrit par trois ans à compter du jour du départ.",
+   "À combien de jours de congé a-t-on droit ?"
+  ],
+  [
+   "Contrat",
+   "Un jour de congé est accordé au salarié pour son mariage.",
+   "À combien de jours de congé a-t-on droit ?"
+  ],
+  [
+   "Marché",
+   "Le candidat déclaré attributaire est celui dont l'offre est la mieux notée.",
+   "Qui a obtenu le marché ?"
+  ],
+  [
+   "Barème",
+   "L'allocation est versée en une seule fois lorsque le taux est inférieur à 20 %.",
+   "Quel est le taux ?"
+  ],
+  [
+   "Procès-verbal",
+   "La nullité est écartée lorsque tous les associés étaient présents.",
+   "Qui était présent ?"
+  ],
+  [
+   "Note",
+   "Les frais sont remboursés sur présentation des pièces justificatives.",
+   "Quelles pièces faut-il fournir ?"
+  ],
+  [
+   "Règlement",
+   "Le premier siège est attribué à la liste arrivée en tête.",
+   "Où se trouve le siège ?"
+  ],
+  [
+   "Code du travail",
+   "L'indemnité représentative du préavis est majorée de quinze jours pour les travailleurs payés à l'heure.",
+   "Quel est le préavis ?"
+  ],
+  [
+   "Barème",
+   "La rente est due si le taux d'incapacité est au moins égal à 20 %.",
+   "Quel est le taux ?"
+  ],
+  [
+   "Statuts",
+   "Une réduction du capital de 500 000 FCFA est votée par l'assemblée.",
+   "Quel est le capital social ?"
+  ],
+  [
+   "Note",
+   "Il passe un contrôle dont l'objectif est d'éviter les erreurs.",
+   "Quels sont les objectifs ?"
+  ]
+ ],
+ "sans": [
+  "Le loyer est payable d'avance, entre les mains du bailleur ou de son mandataire.",
+  "Le budget sera voté au cours de la prochaine session, à une date à fixer.",
+  "Le préavis est celui que prévoit la loi, selon l'ancienneté du salarié.",
+  "Les horaires sont affichés à l'entrée du bâtiment et peuvent changer.",
+  "La convention prend fin à la date convenue entre les deux parties.",
+  "The monthly rent is 450,000 CFA francs, payable on the fifth of each month.",
+  "Merci.",
+  "",
+  "Le bailleur réévalue le loyer tous les trois ans, sans dépasser 10 %.",
+  "Le salaire est payé au plus tard le cinq de chaque mois.",
+  "La séance est levée à 12 heures, après lecture du compte rendu.",
+  "Il n'est pas interdit de filmer la cérémonie depuis la salle.",
+  "Le port du badge n'est pas obligatoire pour les visiteurs.",
+  "Étaient absents : M. Koffi Mensah et Mme Awa Dossou.",
+  "J'ai bien reçu votre lettre du 3 février 2026 et je vous en remercie.",
+  "Le prêt est remboursable en 36 mensualités de 250 000 FCFA."
+ ]
+}

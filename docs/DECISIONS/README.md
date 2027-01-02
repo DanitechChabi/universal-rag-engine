@@ -153,5 +153,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0147](ADR-0147-la-preuve-entiere-et-tout-de-suite.md) | Toutes les phrases d'une réponse sont prouvées, les sources numérotées dans l'ordre de lecture, la place des mots d'un scan gardée à la lecture | acceptée |
 | [ADR-0148](ADR-0148-un-papier-dit-ce-qu-on-peut-lui-demander.md) | Un papier lu propose, sans IA, jusqu'à trois questions auxquelles il répond, avec la page ; l'IA reçoit d'abord le passage qui répond | acceptée |
 | [ADR-0149](ADR-0149-une-copie-de-securite-que-l-on-sait-remettre.md) | La base en ligne tient dans un fichier fermé par une phrase écrite sur papier ; on l'ouvre pour le vérifier, et il remet ce qui manque | acceptée |
+| [ADR-0150](ADR-0150-les-questions-du-visiteur-et-la-bonne-somme.md) | Sur le site, le document du visiteur propose ses questions, sans rien envoyer ; mêmes règles que l'application, recopiées ; une valeur n'appartient qu'au mot le plus proche |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

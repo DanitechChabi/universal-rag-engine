@@ -216,7 +216,7 @@ export function avis(langue) {
 export function votre(langue) {
   const T = langue === "en"
     ? { titre: "And with a document of yours?", choisir: "Choose a PDF or a Word file", dit: "Read here, in your browser. Nothing is sent.", bouton: "Choose a file", lacher: "or drop it here" }
-    : { titre: "Et avec un document à vous ?", choisir: "Choisissez un PDF ou un Word", dit: "Lu ici, dans votre navigateur. Rien n’est envoyé.", bouton: "Choisir un fichier", lacher: "ou déposez-le ici" };
+    : { titre: "Et avec un document à vous ?", choisir: "Choisissez un PDF ou un Word", dit: "Il vous dira ce qu’on peut lui demander. Lu ici, dans votre navigateur. Rien n’est envoyé.", bouton: "Choisir un fichier", lacher: "ou déposez-le ici" };
   return `<div class="wrap votre" id="votre" data-script="/votre.js" data-pdf="/lib/pdfjs-6.5.438.min.js" data-ouvrier="/lib/pdfjs-6.5.438-ouvrier.min.js" data-images="/lib/pdfjs-6.5.438/">
     <h2 class="suite-titre">${T.titre}</h2>
     <input class="sr" type="file" id="votre-fichier" accept=".pdf,.docx,.txt" aria-describedby="votre-dit">
