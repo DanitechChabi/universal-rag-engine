@@ -1008,8 +1008,10 @@ def test_34_connexion_externe_google_github(env, database):
     def attempt(p: str, *, tamper: bool = False, query: dict | None = None):
         s = "etat-" + uuid.uuid4().hex
         cookie = oauth._sign(state, {"p": p, "o": org, "s": s, "n": "n", "v": "verif", "exp": int(time.time()) + 60})
+        if tamper:  # toujours autre chose que la vraie fin : une signature sur 256 finit déjà par « 00 »
+            cookie = cookie[:-2] + ("11" if cookie.endswith("00") else "00")
         client = TestClient(c.app)  # navigateur neuf : aucun cookie de session
-        client.cookies.set(oauth.STATE_COOKIE, cookie[:-2] + "00" if tamper else cookie, path=oauth.STATE_PATH)
+        client.cookies.set(oauth.STATE_COOKIE, cookie, path=oauth.STATE_PATH)
         params = {"code": "code-autorisation", "state": s} | (query or {})
         return client, client.get(f"/api/v1/auth/oauth/{p}/callback", params=params, follow_redirects=False)
 
