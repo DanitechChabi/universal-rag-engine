@@ -203,7 +203,7 @@ jobs:
           $nouvelle = (Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           if ([version]$nouvelle -le [version]$ancienne.version) { Write-Host "Version $nouvelle déjà en ligne : rien à essayer."; exit 0 }
           Write-Host "De la $($ancienne.version) à la $nouvelle"
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory -Force essai-maj | Out-Null
           $python = (Resolve-Path "$env:B\python\python.exe").Path
           $dossier = "$env:LOCALAPPDATA\Ragoria"; $data = "$env:LOCALAPPDATA\app.ragoria.desktop"; $log = "$data\logs\backend.log"
@@ -214,35 +214,21 @@ jobs:
             [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $img.Save("essai-maj\$nom.png")
           }
-          function Pret($combien) {
+          # Ragoria a-t-il fini de s'ouvrir ? Chaque ouverture l'écrit une fois dans le journal.
+          function Ouvertures { if (Test-Path $log) { [regex]::Matches((Get-Content $log -Raw), '"step": "ready"').Count } else { 0 } }
+          function Attendre($avant) {
             $fin = (Get-Date).AddMinutes(20)
             while ((Get-Date) -lt $fin) {
               Start-Sleep 5
-              if (-not (Test-Path $log)) { continue }
-              $t = Get-Content $log -Raw
-              if ($t -match "démarrage en échec") { throw "échec du démarrage" }
-              if ([regex]::Matches($t, '"step": "ready"').Count -ge $combien) { return }
+              if ((Test-Path $log) -and ((Get-Content $log -Raw) -match "démarrage en échec")) { throw "échec du démarrage" }
+              if ((Ouvertures) -gt $avant) { return }
             }
             throw "Ragoria n'est pas prêt après 20 minutes"
           }
           # Appuie sur un bouton de l'installateur, quand il apparaît.
           function Appuyer($processus, $nom, $secondes) {
-            $auto = [System.Windows.Automation.AutomationElement]
-            $duProcessus = New-Object System.Windows.Automation.PropertyCondition($auto::ProcessIdProperty, $processus.Id)
-            $unBouton = New-Object System.Windows.Automation.PropertyCondition($auto::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-            $fin = (Get-Date).AddSeconds($secondes)
-            while ((Get-Date) -lt $fin) {
-              foreach ($f in $auto::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $duProcessus)) {
-                foreach ($b in $f.FindAll([System.Windows.Automation.TreeScope]::Descendants, $unBouton)) {
-                  if ($b.Current.Name -match $nom -and $b.Current.IsEnabled) {
-                    $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                    return $true
-                  }
-                }
-              }
-              Start-Sleep -Milliseconds 500
-            }
-            return $false
+            & $python -X utf8 -I tools/fenetres.py $processus.Id $nom $secondes | Out-Host
+            return $LASTEXITCODE -eq 0
           }
 
           # Repartir de rien : ni les fichiers, ni les données de l'essai précédent.
@@ -257,19 +243,23 @@ jobs:
           Start-Process -Wait $vieux -ArgumentList "/S"
           New-Item -ItemType Directory -Force "$data\models" | Out-Null
           Copy-Item -Recurse -Force models-cache\* "$data\models\"
+          # Une vie de client avant la mise à jour : un dossier, un papier déposé, une recherche.
+          & $python -X utf8 -I tools/desktop_maj.py vivre "$dossier\backend" $data "$env:RUNNER_TEMP\Papiers de Zoé"
+          if ($LASTEXITCODE) { Get-Content $log -Tail 60; throw "la version en ligne n'a pas lu ses papiers" }
+          $avant = Ouvertures
           Start-Process "$dossier\ragoria.exe"
-          Pret 1
-          & $python -I tools/desktop_maj.py marquer $data
+          Attendre $avant
+          & $python -X utf8 -I tools/desktop_maj.py marquer $data
           if ($LASTEXITCODE) { throw "la trace n'a pas pu être écrite" }
           Photo "1-ancienne"
 
           # Ragoria reste ouvert : c'est à l'installateur de le fermer, puis d'attendre sa base et sa recherche.
           $exe = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
-          $debut = Get-Date
+          $debut = Get-Date; $avant = Ouvertures
           $p = Start-Process -PassThru $exe.FullName
           Start-Sleep 4; Photo "2-accueil"
           if (-not (Appuyer $p "Suivant" 60)) { Photo "echec"; throw "page d'accueil absente" }
-          if (Appuyer $p "^OK$" 20) { Write-Host "Ragoria était ouvert : fermé après accord" }
+          if (Appuyer $p "OK" 20) { Write-Host "Ragoria était ouvert : fermé après accord" }
           Start-Sleep 2; Photo "3-avancement"
           if (-not (Appuyer $p "Fermer" 600)) { Photo "echec"; throw "l'installateur n'est pas arrivé au bout" }
           Write-Host "Mise à jour en $([int]((Get-Date) - $debut).TotalSeconds) secondes"
@@ -279,13 +269,17 @@ jobs:
             Write-Host "::notice::Ouverture par l'installateur absente sur cette machine (compte administrateur) : lancé à la main."
             Start-Process "$dossier\ragoria.exe"
           }
-          Pret 2
+          Attendre $avant
           Start-Sleep 15; Photo "4-nouvelle"
-          & $python -I tools/desktop_maj.py verifier $data $env:B "$dossier\backend"
+          & $python -X utf8 -I tools/desktop_maj.py verifier $data $env:B "$dossier\backend"
           if ($LASTEXITCODE) { Get-Content $log -Tail 60; throw "la mise à jour n'a pas tout gardé, ou pas tout changé" }
           $v = (Get-Item "$dossier\ragoria.exe").VersionInfo.ProductVersion
           if ($v -notmatch "^$([regex]::Escape($nouvelle))") { throw "version installée : $v" }
           Get-Process ragoria, postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
+          # Les papiers lus par l'ancienne version répondent toujours, et ceux qu'elle lisait mal sont lus en entier.
+          & $python -X utf8 -I tools/desktop_maj.py relire "$dossier\backend" $data
+          if ($LASTEXITCODE) { Get-Content $log -Tail 80; throw "des documents manquent après la mise à jour" }
+          Get-Process postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Captures et journaux de la mise à jour
         if: always()
