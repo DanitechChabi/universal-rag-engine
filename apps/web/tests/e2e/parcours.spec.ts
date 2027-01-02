@@ -1846,6 +1846,12 @@ test("trouver un réglage : la recherche ouvre le bon onglet et met la carte en 
   await expect(search).toHaveValue("");
   await search.press("Escape");
   await expect(page.locator(".reglages-pop")).toHaveCount(0);
+  // Un réglage personnel : la page Paramètres s'ouvre à la bonne partie, et y reste une fois la carte éclairée.
+  await search.fill("thème");
+  await page.getByRole("option", { name: /Thème/ }).first().click();
+  await expect(page.locator("#reglage-theme")).toBeFocused();
+  await expect(page).toHaveURL(/\/parametres\?section=apparence$/);
+  await expect(page.getByRole("button", { name: "Apparence" })).toHaveAttribute("aria-current", "page");
 });
 
 test("aide Ragoria : une question sur l'application montre les fiches rédigées et le bon écran", async ({ page }) => {

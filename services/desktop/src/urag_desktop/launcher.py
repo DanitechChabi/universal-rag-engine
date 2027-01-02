@@ -31,7 +31,7 @@ from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
 from .maintenance import KEPT, Maintenance, dump_date, dumps
 from .poste import Poste, drives, private_folders
-from .services import Postgres, Qdrant, free_port, from_store, move, put_aside
+from .services import Postgres, Qdrant, from_store, kept_port, move, put_aside
 
 log = logging.getLogger("urag.desktop")
 DISK_FLOOR = 300_000_000  # en dessous, une panne au démarrage vient du disque, pas des fichiers
@@ -546,6 +546,7 @@ class Launcher:
             desktop_secret=self.desktop_secret,
             web_dir=self.resources.web_dir,
             refresh_token_ttl_hours=24 * 30,
+            store=from_store(),
         )
 
     def _serve(self, s: profile.ProfileSecrets) -> None:
@@ -561,7 +562,7 @@ class Launcher:
         os.environ.setdefault("URAG_LOCAL_FILES_EXCLUDED", os.pathsep.join(map(str, private_folders(self.data))))
         # Fichiers joints et « Mes documents » (ADR-0038, ADR-0090) : gardés dans le profil, sur ce poste.
         os.environ.setdefault("URAG_UPLOADS_DIR", str(self.data / "depots"))
-        port = self.bind_port or free_port()
+        port = self.bind_port or kept_port(self.data / "port")
         settings = self.settings(s, port)
         box = SecretBox(bytes.fromhex(s.master_key))
         from datetime import timedelta

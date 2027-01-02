@@ -108,6 +108,10 @@ class Settings(BaseSettings):
     # Assistance depuis l'application (ADR-0136) : rien ne part sans l'accord de l'administrateur. ``URAG_ASSISTANCE=0``
     # retire la proposition elle-même de toute l'installation.
     assistance: bool = True
+    # Nouvelles versions de l'application Windows (ADR-0141) : site interrogé au plus une fois par jour. Vide : jamais.
+    # ``store`` : édition du Microsoft Store, que Windows met à jour lui-même.
+    update_site: str = "https://ragoria.vercel.app"
+    store: bool = False
 
     # Courriels automatiques (ADR-0075) : serveur SMTP de l'installation, utilisé quand l'organisation
     # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).

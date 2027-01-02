@@ -210,7 +210,7 @@ export function SettingsSearch() {
  * Met en lumière le réglage demandé par `?reglage=` : attend que la carte soit
  * affichée (données chargées), la fait venir en vue, puis lui donne le focus.
  */
-export function useSpotlight() {
+export function useSpotlight(sectionOf?: (id: string) => string | undefined) {
   const [params, setParams] = useSearchParams();
   const id = params.get("reglage");
   const nonce = params.get("n");
@@ -241,6 +241,8 @@ export function useSpotlight() {
         (p) => {
           p.delete("reglage");
           p.delete("n");
+          const section = sectionOf?.(id); // « Paramètres » : sans cela, la page reviendrait au profil aussitôt
+          if (section) p.set("section", section);
           return p;
         },
         { replace: true },
@@ -264,5 +266,5 @@ export function useSpotlight() {
       window.clearTimeout(settle);
       window.clearTimeout(stop);
     };
-  }, [id, nonce, setParams]);
+  }, [id, nonce, setParams, sectionOf]);
 }

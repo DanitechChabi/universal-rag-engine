@@ -34,6 +34,7 @@ class AppState:
     oauth_transport: Any = None  # tests seulement : faux fournisseur d'identité (httpx.MockTransport)
     share_transport: Any = None  # tests seulement : faux hébergement des pages partagées (ADR-0101)
     assistance_transport: Any = None  # tests seulement : fausse équipe (ADR-0136)
+    update_transport: Any = None  # tests seulement : faux site des versions (ADR-0141)
 
     # IA de cet ordinateur (ADR-0094) : gestionnaire du lanceur (``urag_desktop.local_ai.LocalAI``), poste seulement.
     local_ai: Any = None

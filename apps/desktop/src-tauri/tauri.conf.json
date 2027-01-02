@@ -46,6 +46,8 @@
         ],
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/installateur.bmp",
         "installerHooks": "./installer-hooks.nsh"
       }
     }

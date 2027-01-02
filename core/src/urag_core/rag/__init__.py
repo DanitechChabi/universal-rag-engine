@@ -1425,6 +1425,16 @@ def org_setting(conn, org_id: uuid.UUID, key: str, default):
     return default if value is None else value
 
 
+def merge_setting(conn, org_id: uuid.UUID, key: str, **changes: Any) -> None:
+    """Change seulement les champs donnés d'un réglage de l'organisation : deux écritures ne s'effacent pas."""
+    conn.execute(
+        text("""INSERT INTO settings (org_id, key, value) VALUES (:o, :k, CAST(:v AS jsonb))
+                ON CONFLICT (org_id, key) DO UPDATE
+                SET value = settings.value || EXCLUDED.value, updated_at = now()"""),
+        {"o": org_id, "k": key, "v": json.dumps(changes)},
+    )
+
+
 def log_question_text(conn, org_id: uuid.UUID) -> bool:
     """Décision Q5 : texte des questions journalisé par défaut, désactivable par l'organisation."""
     value = conn.execute(

@@ -32,7 +32,7 @@ export const desktop = {
 };
 
 /** Ce que la fenêtre annonce à la page : fichiers reçus de Windows, raccourci clavier, rappel touché. */
-export const DESKTOP_EVENTS = { opened: "ragoria-ouvrir", question: "ragoria-question", deadlines: "ragoria-echeances" } as const;
+export const DESKTOP_EVENTS = { opened: "ragoria-ouvrir", question: "ragoria-question", deadlines: "ragoria-echeances", updates: "ragoria-mises-a-jour" } as const;
 
 export type OpenedFile = { id: string; name: string; size: number; document_id: string | null };
 export type OpenedFolder = { id: string; name: string; path: string; count: number | null };

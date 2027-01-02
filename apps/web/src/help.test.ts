@@ -38,6 +38,14 @@ describe("aide : recherche web (ADR-0056)", () => {
   });
 });
 
+describe("aide : mises à jour (ADR-0141)", () => {
+  it("sur l'ordinateur, la fiche dit de ne rien désinstaller", () => {
+    const [fiche] = helpFor("Comment mettre à jour Ragoria ?", ["org_admin"], true);
+    expect(fiche!.id).toBe("ordinateur");
+    expect(fiche!.steps.join(" ")).toContain("ne désinstallez rien");
+  });
+});
+
 describe("aide : assistance (ADR-0136)", () => {
   it("joindre l'équipe mène à l'onglet Assistance, pour l'administrateur", () => {
     expect(helpFor("Comment contacter l'assistance ?", ["org_admin"]).map((e) => e.id)).toEqual(["equipe"]);

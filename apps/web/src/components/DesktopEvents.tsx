@@ -65,11 +65,16 @@ export function DesktopEvents() {
       void qc.invalidateQueries({ queryKey: deadlinesQuery.queryKey });
       navigate("/mes-documents");
     }
+    /** « Rechercher des mises à jour », dans le menu près de l'horloge (ADR-0141). */
+    function updates() {
+      navigate(`/parametres?reglage=fenetre&mise-a-jour=${Date.now()}`);
+    }
     void opened();
     const all: [string, () => void][] = [
       [DESKTOP_EVENTS.opened, () => void opened()],
       [DESKTOP_EVENTS.question, question],
       [DESKTOP_EVENTS.deadlines, deadlines],
+      [DESKTOP_EVENTS.updates, updates],
     ];
     for (const [name, run] of all) window.addEventListener(name, run);
     return () => {

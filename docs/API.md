@@ -309,6 +309,9 @@ Ces routes répondent 404 hors de l'application Windows.
 
 | Méthode | Route | Rôles | Contrat |
 |---|---|---|---|
+| GET | `/mises-a-jour` | tous | version de Ragoria (ADR-0141) : `{version, nouveautes[], store, suivie, prevenir, verifie, suivante: {version, taille, nouveautes[], lien} \| null}` ; `nouveautes` n'est rempli qu'après une mise à jour ; `suivie` : application Windows, hors Microsoft Store, pour l'administrateur ; le site est interrogé au plus une fois par jour |
+| POST | `/mises-a-jour/verifier` | OA, application Windows | cherche maintenant ; 503 `update.unreachable`, 404 `update.elsewhere` ailleurs |
+| PUT | `/mises-a-jour` | OA, application Windows | `{prevenir}` : être prévenu ou non |
 | GET | `/admin/entretien` | OA | état de Ragoria (ADR-0095) : `{documents, index: {available, lost, restoring}, failed, pending, away: [{name, reason}], last_backup, disk, database_bytes}` |
 | POST | `/admin/entretien` | OA, application Windows | 202 `{restored, retried, removed}` : remet dans l'index ce qui manque, retente les échecs, retire les restes d'anciens documents |
 | GET | `/admin/assistance` | OA | assistance (ADR-0136) : `{accord, client, poste, envoye, echec, cause, a_retirer, message, apercu, demandes, contact}` ; `apercu` est l'état technique tel qu'il partirait à cet instant ; 404 `assistance.off` si `URAG_ASSISTANCE=0` ou en démonstration |

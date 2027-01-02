@@ -203,9 +203,12 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     last = app.wait("/admin/backups", lambda b: b["items"][0]["status"] not in ("requested", "running"), 120)
     check("sauvegarde faite", last["items"][0]["status"] == "succeeded", last["items"][0])
 
+    address = app.web.base_url
     app.proc.kill()  # arrêt brutal : la base et l'index restent seuls en marche
     app.proc.wait()
     app = App(resources, data, extra)
+    # Le thème, le menu replié, la visite déjà vue : la fenêtre les range sous cette adresse (ADR-0141).
+    check("même adresse à la réouverture", app.web.base_url == address, f"{address} puis {app.web.base_url}")
     app.login()
     state = app.health(documents=3)
     check("relancé après un arrêt brutal, rien de perdu", state["documents"] == 3 and not state["index"]["lost"], state)

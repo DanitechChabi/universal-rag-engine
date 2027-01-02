@@ -38,6 +38,11 @@ def outil(tmp_path, monkeypatch):
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "ORIGINE", str(tmp_path / "public.git"))
     monkeypatch.setattr(module, "MORCEAU", 1000)
+    dit = tmp_path / "nouveautes.json"
+    dit.write_text(
+        json.dumps({"1.2.3": {"tous": ["Plus rapide."], "administrateur": ["Plus simple."]}, "0.11.0": {"tous": ["x"]}})
+    )
+    monkeypatch.setattr(module, "NOUVEAUTES", dit)
     for nom in ("GITHUB_ACTIONS", "JETON_TELECHARGEMENTS"):
         monkeypatch.delenv(nom, raising=False)
     module.public = tmp_path / "public.git"
@@ -83,8 +88,20 @@ def test_installateur_envoye_en_morceaux_et_rassemble_a_l_identique(outil, tmp_p
     assert (tmp_path / "runner-1.2.3" / fichier.name).read_bytes() == fichier.read_bytes()
     assert vus[0]["sha256"] == hashlib.sha256(fichier.read_bytes()).hexdigest()
     assert "fichier=Ragoria_1.2.3_x64-setup.exe" in (tmp_path / "runner-1.2.3/env").read_text()
+    # Ce qu'elle apporte part avec elle : les Ragoria déjà installés le montrent avant de télécharger (ADR-0141).
+    fiche = json.loads(git(outil.public, "show", f"{branche}:publication/version.json"))
+    assert fiche["nouveautes"] == ["Plus rapide.", "Plus simple."] == vus[0]["nouveautes"]
+    assert "- Plus rapide.\n- Plus simple.\n" in git(outil.public, "show", f"{branche}:publication/notes.md")
     # La branche principale du dépôt public ne reçoit jamais l'installateur.
     assert "partie-" not in git(outil.public, "ls-tree", "-r", "--name-only", "main")
+
+
+def test_une_version_qui_ne_dit_pas_ce_qu_elle_apporte_n_est_pas_publiee(outil, tmp_path, monkeypatch):
+    monkeypatch.setattr(outil, "en_ligne", lambda: {"version": "1.2.3"})
+    monkeypatch.setattr(outil.sys, "argv", ["x", str(installateur(tmp_path, "1.3.0"))])
+    with pytest.raises(SystemExit, match=r"Rien n'est dit de la version 1\.3\.0"):
+        outil.main()
+    assert "publication/" not in git(outil.public, "branch", "--list")
 
 
 def test_un_morceau_abime_n_est_pas_publie(outil, tmp_path):

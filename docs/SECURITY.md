@@ -280,6 +280,14 @@ jamais le message d'erreur.
 - IA de cet ordinateur (ADR-0094) : processus séparé sur `127.0.0.1`, clé tirée au hasard, modèles à révision figée et
   empreintes SHA-256 vérifiées avant usage.
 
+### Nouvelles versions de l'application Windows (ADR-0141)
+
+Une fois par jour, `GET https://ragoria.vercel.app/api/telechargement`, sans jeton, sans identifiant et sans numéro de version. La réponse
+est bornée (un numéro au format attendu, une taille, six phrases de 200 signes au plus) et affichée comme du texte. L'adresse proposée est
+reconstruite dans l'application, vers le seul dépôt public `ragoria-telechargements` : un site compromis ne pourrait pas envoyer la
+personne ailleurs. Rien n'est téléchargé ni exécuté par Ragoria. Éteint par le réglage de la personne, par `URAG_UPDATE_SITE` vide, et
+dans l'édition du Microsoft Store.
+
 ---
 
 ## 9. Fichiers temporaires

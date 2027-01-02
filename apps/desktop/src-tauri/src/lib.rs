@@ -334,14 +334,17 @@ fn check_updates(app: AppHandle, manual: bool) {
             app.dialog().message(text).title("Mises à jour de Ragoria").kind(kind).show(|_| {});
         };
         if !UPDATER_ON.load(Ordering::SeqCst) {
-            if manual {
-                let text = if paquet::du_store() {
+            if manual && paquet::du_store() {
+                say(
                     "Le Microsoft Store met Ragoria à jour tout seul. Pour vérifier maintenant : Microsoft Store, puis \
                      Téléchargements."
-                } else {
-                    "Les mises à jour automatiques ne sont pas activées pour cette édition."
-                };
-                say(text.into(), MessageDialogKind::Info);
+                        .into(),
+                    MessageDialogKind::Info,
+                );
+            } else if manual {
+                // La page des réglages cherche, dit ce qui change et donne le fichier (ADR-0141).
+                show(&app);
+                tell_page(&app, "ragoria-mises-a-jour");
             }
             return;
         }

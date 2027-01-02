@@ -1,0 +1,13 @@
+{
+  "0.5.0": {
+    "tous": [
+      "Touchez une source : la vraie page du document s'ouvre, avec la phrase surlignée.",
+      "Un fichier protégé par un mot de passe est reconnu, et Ragoria dit quoi faire."
+    ],
+    "administrateur": [
+      "Un souci ? Administration, Assistance : écrivez à l'équipe, sa réponse s'affiche dans Ragoria.",
+      "Avec une licence, l'IA en ligne reste ouverte jusqu'à l'échéance.",
+      "Ragoria prévient quand une version plus récente est prête, et se met à jour sans rien perdre."
+    ]
+  }
+}

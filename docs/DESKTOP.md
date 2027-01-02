@@ -56,6 +56,15 @@ déposés dans « Mes documents » (`depots\`) n'en font pas partie. Les secrets
 une copie du dossier n'est lisible que par le même compte Windows. La désinstallation conserve
 les données, sauf si la case « supprimer les données de l'application » est cochée.
 
+**Nouvelles versions** (ADR-0141). Ragoria demande au site, une fois par jour, le numéro de la dernière version, sans rien dire de
+l'installation. S'il y en a une plus récente, un mot en haut de l'écran dit ce qu'elle apporte ; le fichier se télécharge dans le
+navigateur et s'installe par-dessus : rien n'est à désinstaller, tout reste en place. « Rechercher des mises à jour » (icône près de
+l'horloge) et Paramètres → Cet ordinateur font la même recherche à la demande. Pour ne jamais demander : le réglage au même endroit, ou
+`URAG_UPDATE_SITE` vide. L'édition du Microsoft Store est mise à jour par Windows.
+
+**Adresse locale** : l'interface garde la même d'une ouverture à l'autre (fichier `port` du dossier des données). La fenêtre range sous
+cette adresse le thème, le menu replié, la visite déjà vue.
+
 **Google Drive personnel** : Paramètres → Connecteurs → « Mes comptes » → **Google Drive**. La page de Google s'ouvre
 dans le navigateur habituel (Google refuse les fenêtres intégrées) ; après l'accord, le navigateur
 affiche « Google Drive connecté » et Ragoria se met à jour seul. Préalable, une fois, par

@@ -32,6 +32,7 @@ PAGE = f"https://github.com/{DEPOT}"
 ORIGINE = os.environ.get("RAGORIA_DEPOT_GIT", f"{PAGE}.git")
 MORCEAU = 45_000_000  # GitHub prévient au-delà de 50 Mo par fichier et refuse au-delà de 100
 ATTENTE = 600
+NOUVEAUTES = Path(__file__).resolve().parents[1] / "core" / "src" / "urag_core" / "nouveautes.json"
 # Dépôt public : adresse masquée fournie par GitHub, jamais une adresse personnelle.
 AUTEUR = "170830430+DanitechChabi@users.noreply.github.com"
 
@@ -70,10 +71,20 @@ def git(dossier: Path, *commande: str) -> None:
     subprocess.run(["git", *qui, *commande], cwd=dossier, env=env, check=True)  # noqa: S603, S607
 
 
+def nouveautes(version: str) -> list[str]:
+    """Ce que cette version apporte : montré dans les Ragoria déjà installés, avant de télécharger (ADR-0141)."""
+    dit = json.loads(NOUVEAUTES.read_text("utf-8")).get(version)
+    if not dit:
+        raise SystemExit(f"Rien n'est dit de la version {version} dans {NOUVEAUTES.name}.")
+    return [*dit.get("tous", []), *dit.get("administrateur", [])]
+
+
 def notes(fiche: dict) -> str:
+    apporte = "".join(f"- {x}\n" for x in fiche.get("nouveautes", []))
     return (
         f"Installateur de Ragoria {fiche['version']} pour Windows 10 et 11, 64 bits "
         f"({fiche['taille'] / 1e6:.0f} Mo).\n\n"
+        f"Ce qui change :\n\n{apporte}\n"
         f"Empreinte SHA-256 :\n\n```\n{fiche['sha256']}\n```\n"
     )
 
@@ -148,6 +159,7 @@ def main() -> None:
         "taille": fichier.stat().st_size,
         "sha256": sha256,
         "date": datetime.now(UTC).strftime("%Y-%m-%d"),
+        "nouveautes": nouveautes(version),
     }
     print(f"Publication de Ragoria {version} ({fiche['taille'] / 1e6:.0f} Mo, sha256 {sha256})", flush=True)
     with tempfile.TemporaryDirectory() as travail:

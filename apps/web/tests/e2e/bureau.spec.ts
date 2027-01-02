@@ -246,3 +246,56 @@ test("fenêtre Windows : l'application reprend le nom déjà encré, sans rejoue
   answer();
   await expect(page.locator("#ouverture")).toHaveCount(0, { timeout: 2_000 });
 });
+
+test("mises à jour : annoncée avec ce qu'elle apporte, téléchargée par le navigateur, puis racontée une fois", async ({ page }) => {
+  await ordinateur(page);
+  const suivante = { version: "9.1.0", taille: 268_000_000, nouveautes: ["La recherche répond deux fois plus vite."], lien: "https://github.com/DanitechChabi/ragoria-telechargements/releases/download/v9.1.0/Ragoria_9.1.0_x64-setup.exe" };
+  const vu = { version: "9.0.0", nouveautes: [] as string[], store: false, suivie: true, prevenir: true, verifie: "2027-01-02T08:00:00+00:00", suivante: suivante as typeof suivante | null };
+  const fait = { cherche: 0, regle: [] as boolean[] };
+  await page.route("**/api/v1/mises-a-jour**", (route) => {
+    const r = route.request();
+    if (r.method() === "POST") fait.cherche++;
+    if (r.method() === "PUT") {
+      vu.prevenir = r.postDataJSON().prevenir;
+      fait.regle.push(vu.prevenir);
+    }
+    return route.fulfill({ json: vu });
+  });
+  const ouvertes: string[] = [];
+  await page.context().route("https://github.com/**", (route) => {
+    ouvertes.push(route.request().url());
+    return route.fulfill({ contentType: "text/html", body: "téléchargement" });
+  });
+  await page.goto("/");
+  const annonce = page.getByRole("complementary", { name: "Ragoria 9.1.0 est prêt" });
+  await expect(annonce).toContainText("La recherche répond deux fois plus vite.");
+  await expect(annonce).toContainText("vos réglages restent en place");
+  await annonce.getByRole("link", { name: "Télécharger (268 Mo)" }).click();
+  await expect.poll(() => ouvertes).toEqual([suivante.lien]);
+  await expect(annonce.getByRole("listitem").filter({ hasText: "Exécuter quand même" })).toBeVisible();
+  await annonce.getByRole("button", { name: "Fermer" }).click();
+  await expect(annonce).toHaveCount(0);
+  await page.reload(); // une semaine de calme
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(annonce).toHaveCount(0);
+
+  // « Rechercher des mises à jour », près de l'horloge : la page des réglages cherche toute seule.
+  vu.suivante = null;
+  await say(page, "ragoria-mises-a-jour");
+  const carte = page.locator("#reglage-fenetre");
+  await expect(carte.getByRole("status")).toHaveText("C'est la dernière version.");
+  await expect(page).toHaveURL(/section=ordinateur/);
+  expect(fait.cherche).toBe(1);
+  await carte.getByRole("switch", { name: /Prévenir quand une version plus récente est prête/ }).click();
+  await expect.poll(() => fait.regle).toEqual([false]);
+
+  // Mis à jour : ce qui a changé se lit une fois.
+  Object.assign(vu, { version: "9.1.0", nouveautes: suivante.nouveautes });
+  await page.goto("/");
+  const raconte = page.getByRole("complementary", { name: "Ragoria a été mis à jour : version 9.1.0" });
+  await expect(raconte).toContainText("La recherche répond deux fois plus vite.");
+  await raconte.getByRole("button", { name: "C'est compris" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(raconte).toHaveCount(0);
+});

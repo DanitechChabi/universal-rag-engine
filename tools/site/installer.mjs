@@ -13,6 +13,8 @@ const lignes = (...l) => `<span class="ec-l">${l.map((w) => `<i style="width:${w
 const fenetre = (titre, corps, classe = "") => `<div class="ec${classe ? ` ${classe}` : ""}"><div class="ec-t"><span>${titre}</span>${croix}</div>${corps}</div>`;
 const btn = (texte, ici = false) => `<span class="ec-btn${ici ? " ec-ici" : ""}">${texte}</span>`;
 const tel = (corps, classe = "") => `<div class="ec-tel${classe ? ` ${classe}` : ""}"><div class="ec-ecran">${corps}</div></div>`;
+/** Le bandeau de l'installateur : l'encre, et la page avec sa phrase surlignée (apps/desktop/src-tauri/icons/installateur.bmp). */
+const cote = (corps) => `<div class="ec-inst"><i class="ec-cote"><u></u><u></u><u class="dit"></u><u></u></i><div class="ec-corps">${corps}</div></div>`;
 const coche = (nom, detail, oui) => `<li class="${oui ? "oui" : ""}"><i>${oui ? ico("i-check") : ""}</i><span><b>${nom}</b><small>${detail}</small></span></li>`;
 
 /** Les dessins. `v` : nom et poids des fichiers en ligne (relus sur la page d'accueil, puis rafraîchis par installer.js). */
@@ -21,8 +23,8 @@ const dessins = (T, v) => ({
   w2: fenetre(T.telechargements, `<ul class="ec-dossier"><li>${ico("i-file")}${lignes(46)}</li><li class="vu">${logo}<b data-fichier>${v.fichier}</b>${souris}</li><li>${ico("i-file")}${lignes(62)}</li></ul>`),
   w3: `<div class="ec-duo"><div class="ec ec-bleu"><b>${T.protege}</b>${lignes(96, 88, 40)}<span class="ec-lien ec-ici">${T.infos}</span><div class="ec-bas">${btn(T.nePas)}</div></div>
       <div class="ec ec-bleu"><b>${T.protege}</b><p>${T.application}<br><span data-fichier>${v.fichier}</span></p><div class="ec-bas">${btn(T.quandMeme, true)}${btn(T.nePas)}</div></div></div>`,
-  w4: `<div class="ec-duo">${fenetre("Installation de Ragoria", `<div class="ec-corps"><b>Bienvenue dans le programme d’installation de Ragoria</b>${lignes(90, 74)}</div><div class="ec-bas">${btn("Suivant &gt;", true)}${btn("Annuler")}</div>`)}
-      ${fenetre("Installation de Ragoria", `<div class="ec-corps"><b>Fin de l’installation de Ragoria</b><p class="ec-case"><i>${ico("i-check")}</i>Lancer Ragoria</p></div><div class="ec-bas">${btn("Fermer", true)}</div>`)}</div>`,
+  w4: `<div class="ec-duo">${fenetre("Installation de Ragoria", `${cote(`<b>Installer Ragoria</b>${lignes(94, 78, 60)}`)}<div class="ec-bas">${btn("Suivant &gt;", true)}${btn("Annuler")}</div>`)}
+      ${fenetre("Installation de Ragoria", `${cote(`<b>Ragoria est prêt</b>${lignes(70)}<p class="ec-case"><i>${ico("i-check")}</i>Ouvrir Ragoria</p>`)}<div class="ec-bas">${btn("Fermer", true)}</div>`)}</div>`,
   w5: fenetre("Ragoria", `<div class="ec-demarre"><span class="ec-mot"><img src="/wordmark-encre.svg" alt="" width="200" height="59" loading="lazy"><img class="encre" src="/wordmark-encre.svg" alt="" width="200" height="59" loading="lazy"></span><p>Téléchargement de ce qui sert à lire vos documents</p><small>Une seule fois</small></div>`),
   w6: fenetre("Ragoria", `<div class="ec-corps"><b class="ec-h">Où sont vos papiers ?</b><ul class="ec-cases">${coche("Documents", "214 papiers, surtout des PDF", true)}${coche("Bureau", "37 papiers, un peu de tout", true)}${coche("Téléchargements", "Plus de 400 papiers", false)}</ul></div><div class="ec-bas ec-g">${btn("Lire ces 2 dossiers", true)}</div>`),
   w7: fenetre("Ragoria", `<div class="ec-corps ec-rep"><p class="mp-q">Quel est le loyer en 2027 ?</p><div class="mp-card"><p><b>495 000 FCFA par mois</b><span class="cite static">1</span></p></div><div class="ec-page"><small>Avenant n° 1, page 1</small><p>À compter du 1er janvier 2027, <mark>le loyer mensuel est porté à 495 000 FCFA</mark>.</p></div></div>`),
@@ -63,7 +65,7 @@ const C = {
       ["Windows demande si vous êtes sûr", () => "Ragoria n’est pas encore signé auprès de Microsoft, alors Windows prévient. Cliquez sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>. Faites-le seulement pour un fichier pris sur ce site.", "",
         ["Windows parle du « contrôle intelligent des applications » ?", "Certains ordinateurs sous Windows 11 bloquent toute application sans signature, et Windows ne prévoit pas d’exception. Laissez cette protection active. En attendant notre version signée, <a class=\"link\" href=\"/#essayer\" data-demo>la démo en ligne</a> s’ouvre dans votre navigateur."],
         ["Pour votre informaticien : vérifier le fichier", "L’empreinte SHA-256 du fichier doit être <code data-sha></code>. La commande <code>Get-FileHash</code> de PowerShell l’affiche.", "sha"]],
-      ["Cliquez sur Suivant jusqu’au bout", () => "Aucun mot de passe d’administrateur n’est demandé. À la fin, laissez la case <b>Lancer Ragoria</b> cochée, puis cliquez sur <b>Fermer</b>."],
+      ["Cliquez sur Suivant jusqu’au bout", () => "Aucun mot de passe d’administrateur n’est demandé. À la fin, laissez la case <b>Ouvrir Ragoria</b> cochée, puis cliquez sur <b>Fermer</b>."],
       ["Laissez-le se préparer", () => "La première fois, Ragoria télécharge 1,3 Go : c’est ce qui lui sert à lire vos documents. Comptez une vingtaine de minutes avec une connexion de 10 mégabits par seconde. Si elle coupe, il reprendra où il en était."],
       ["Montrez-lui vos dossiers", () => "Ragoria a repéré les dossiers où vous rangez vos papiers. Gardez cochés ceux qu’il peut lire, puis cliquez sur <b>Lire ces dossiers</b>. Vos fichiers restent à leur place."],
       ["Posez votre première question", () => "Écrivez comme à un collègue, même si la lecture n’est pas finie. Ragoria répond et montre la page où c’est écrit."],
@@ -74,12 +76,14 @@ const C = {
       ["i-file", "Un clic droit suffit", "Sur un document, choisissez « Demander à Ragoria » : il arrive déjà joint à votre question. Sous Windows 11, passez par « Afficher plus d’options »."],
       ["i-folder", "Les nouveaux papiers se lisent seuls", "Rangez un document dans un dossier choisi : il est lu en quelques minutes, sans rien faire de plus."],
       ["i-clock", "Il vous rappelle les échéances", "Une notification par jour au plus, le matin : trois jours avant, la veille et le jour même."],
+      ["i-up", "Il vous prévient d’une nouvelle version", "Un mot en haut de l’écran dit ce qu’elle apporte. Elle s’installe par-dessus : vos conversations et vos réglages restent en place."],
     ],
     souci: "Quelque chose bloque ?",
     soucis: [
       ["Le premier lancement n’avance plus", "Vérifiez votre connexion, puis rouvrez Ragoria. Le téléchargement reprend où il s’était arrêté."],
       ["Il manque de la place sur le disque", "Ragoria a besoin d’environ 1,3 Go pour se préparer. Faites de la place, puis cliquez sur <b>Réessayer</b>."],
       ["« Ragoria n’a pas pu démarrer »", "Cliquez sur <b>Réessayer</b>. Si le message revient, <b>Ouvrir le journal</b> montre des fichiers à nous envoyer. Ils ne contiennent ni vos documents, ni vos questions."],
+      ["Mettre à jour un Ragoria plus ancien", "Téléchargez Ragoria sur cette page et ouvrez le fichier : il remplace l’ancien sur place. Ne désinstallez rien avant. Tout ce que Ragoria avait lu reste là."],
       ["Comment le désinstaller", "Dans Paramètres, Applications, Applications installées, cherchez Ragoria puis <b>Désinstaller</b>. Vos documents ne bougent pas. Une case permet d’effacer aussi ce que Ragoria en avait retenu."],
       ["Un autre message s’affiche", "Prenez l’écran en photo et envoyez-la à <a class=\"link\" href=\"mailto:read.archicorp@gmail.com?subject=Installation%20de%20Ragoria\">read.archicorp@gmail.com</a>."],
     ],
@@ -128,7 +132,7 @@ const C = {
       ["Windows asks if you are sure", () => "Ragoria is not signed with Microsoft yet, so Windows warns you. Click <b>More info</b>, then <b>Run anyway</b>. Do this only for a file taken from this site.", "",
         ["Windows mentions “Smart App Control”?", "Some Windows 11 computers block every app that has no signature, and Windows allows no exception. Leave that protection on. Until our signed version is ready, <a class=\"link\" href=\"/en/#essayer\" data-demo>the online demo</a> opens in your browser."],
         ["For your IT person: check the file", "The file’s SHA-256 fingerprint must be <code data-sha></code>. The PowerShell command <code>Get-FileHash</code> displays it.", "sha"]],
-      ["Click Suivant (Next) to the end", () => "No administrator password is needed. On the last screen, leave <b>Lancer Ragoria</b> (Start Ragoria) ticked, then click <b>Fermer</b> (Close)."],
+      ["Click Suivant (Next) to the end", () => "No administrator password is needed. On the last screen, leave <b>Ouvrir Ragoria</b> (Open Ragoria) ticked, then click <b>Fermer</b> (Close)."],
       ["Let it get ready", () => "The first time, Ragoria downloads 1.3 GB: this is what it uses to read your documents. Allow about twenty minutes on a 10 megabit connection. If the connection drops, it will pick up where it left off."],
       ["Show it your folders", () => "Ragoria has found the folders where you keep your papers. Leave ticked the ones it may read, then click <b>Lire ces dossiers</b> (Read these folders). Your files stay where they are."],
       ["Ask your first question", () => "Write as you would to a colleague, even if the reading is not finished. Ragoria answers and shows the page where it is written."],
@@ -139,12 +143,14 @@ const C = {
       ["i-file", "A right-click is enough", "On a document, choose “Demander à Ragoria” (Ask Ragoria): it arrives already attached to your question. On Windows 11, go through “Show more options”."],
       ["i-folder", "New papers are read on their own", "Put a document in a folder you chose: it is read within a few minutes, with nothing more to do."],
       ["i-clock", "It reminds you of deadlines", "One notification a day at most, in the morning: three days before, the day before and on the day."],
+      ["i-up", "It tells you about a new version", "A note at the top of the screen says what it brings. It is installed over the old one: your conversations and settings stay in place."],
     ],
     souci: "Something is stuck?",
     soucis: [
       ["The first launch has stopped moving", "Check your connection, then open Ragoria again. The download picks up where it stopped."],
       ["The disk is running out of space", "Ragoria needs about 1.3 GB to get ready. Free some space, then click <b>Réessayer</b> (Try again)."],
       ["“Ragoria n’a pas pu démarrer” (could not start)", "Click <b>Réessayer</b> (Try again). If the message comes back, <b>Ouvrir le journal</b> (Open the log) shows files to send us. They contain neither your documents nor your questions."],
+      ["Updating an older Ragoria", "Download Ragoria from this page and open the file: it replaces the old one in place. Do not uninstall anything first. Everything Ragoria had read stays there."],
       ["How to uninstall it", "In Settings, Apps, Installed apps, find Ragoria and click <b>Uninstall</b>. Your documents stay where they are. A tick box also erases what Ragoria had kept from them."],
       ["Another message appears", "Take a photo of the screen and send it to <a class=\"link\" href=\"mailto:read.archicorp@gmail.com?subject=Installing%20Ragoria\">read.archicorp@gmail.com</a>."],
     ],
@@ -212,7 +218,7 @@ ${c.besoins.map(([i, t, x, mo]) => `    <li>${ico(i, i === "i-windows" ? "i fill
 
 <section class="pg-sec" id="apres"><div class="wrap">
   <h2>${c.apres}</h2>
-  <div class="pg-cards">
+  <div class="pg-cards in-astuces">
 ${c.astuces.map(([i, t, x]) => `    <article class="pg-card">${ico(i)}<h3>${t}</h3><p>${x}</p></article>`).join("\n")}
   </div>
   <div class="in-soucis" id="souci"><h2>${c.souci}</h2>
