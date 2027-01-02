@@ -236,11 +236,16 @@
   function alertes(zone) {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) { zone.innerHTML = '<p class="bloc aide">Ce navigateur ne sait pas prévenir. Ouvrez cette page dans Chrome, sur votre téléphone.</p>'; return; }
     Promise.all([appeler("alertes"), navigator.serviceWorker.register("/equipe/alerte.js", { scope: "/equipe/" })]).then(function (r) {
-      return r[1].pushManager.getSubscription().then(function (a) { dessiner(r[0], r[1], a); });
+      return r[1].pushManager.getSubscription().then(function (a) {
+        dessiner(r[0], r[1], a);
+        // Inscrit avant que les alertes sachent parler des postes : l'appareil donne ses clés, sans rien demander.
+        if (a && r[0].appareils.some(function (x) { return !x.complet; })) inscrire(a).catch(function () {});
+      });
     }).catch(echec);
+    function inscrire(a) { return appeler("alertes", { adresse: a.endpoint, cles: a.toJSON().keys, appareil: appareil() }); }
     function dessiner(etat, sw, abonne) {
       zone.innerHTML = '<div class="bloc"><div class="rang">' + (abonne ? '<button type="button" class="b" data-essai>Essayer l’alerte</button><button type="button" class="b" data-couper>Ne plus me prévenir ici</button>' : '<button type="button" class="b or" data-prevenir>Me prévenir sur ce téléphone</button>') + "</div>" +
-        '<p class="aide">' + (etat.appareils.length ? "Prévenus : " + etat.appareils.map(function (x) { return txt(x.appareil); }).join(" ; ") + "." : "Personne n’est encore prévenu quand un client écrit.") + "</p></div>";
+        '<p class="aide">' + (etat.appareils.length ? "Prévenus : " + etat.appareils.map(function (x) { return txt(x.appareil); }).join(" ; ") + "." : "Personne n’est encore prévenu quand un client écrit, ou quand un poste tombe en panne.") + "</p></div>";
       zone.onclick = function (ev) {
         var b = ev.target.closest("button");
         if (!b) return;
@@ -253,7 +258,7 @@
           return enMarche(sw);
         }).then(function () {
           return sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(etat.cle) });
-        }).then(function (a) { abonne = a; return appeler("alertes", { adresse: a.endpoint, appareil: appareil() }); }).then(function (r) { etat.ici = r.appareils[0].id; dessiner(Object.assign(etat, r), sw, abonne); dire("C’est réglé : vous serez prévenu ici."); });
+        }).then(function (a) { abonne = a; return inscrire(a); }).then(function (r) { etat.ici = r.appareils[0].id; dessiner(Object.assign(etat, r), sw, abonne); dire("C’est réglé : vous serez prévenu ici."); });
         suite.catch(function (x) { echec(x); b.disabled = false; });
       };
     }
@@ -281,6 +286,11 @@
     if (location.hash === vers) ouvrir(); else location.hash = vers;
   });
   window.addEventListener("hashchange", ouvrir);
+  // Une notification touchée alors que la page est déjà ouverte.
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
+    var vers = { "/equipe#demandes": "#demandes", "/equipe#clients": "#clients" }[e.data && e.data.ou];
+    if (vers && location.hash !== vers) location.hash = vers; else if (vers) ouvrir();
+  });
   ouvrir();
   // Rafraîchie quand on y revient, ou toutes les deux minutes si l'on regarde la liste.
   function relire() { if (!document.hidden && !haut.hidden && location.hash.indexOf("/") < 0 && !vue.contains(document.activeElement)) ouvrir(); }

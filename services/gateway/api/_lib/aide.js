@@ -72,7 +72,14 @@ export const ACTIONS = {
   async poste(request, c) {
     const app = application(request, c);
     if (!app) return json({ message: "Réservé aux applications Ragoria." }, 401);
-    return avec(request, (b) => (b.geste ? repondrePoste(b, { ...c, id: app.poste }) : recevoir(b, { ...c, id: app.poste, type: app.type, licence: app.licence })));
+    return avec(request, async (b) => {
+      if (b.geste) return repondrePoste(b, { ...c, id: app.poste });
+      const { vue, panne } = await recevoir(b, { ...c, id: app.poste, type: app.type, licence: app.licence });
+      // Une alerte par poste et par jour, dix en tout : une panne générale ne fait pas sonner le téléphone cent fois.
+      const unJour = { fin: c.maintenant + 86400 };
+      if (panne && (await c.store.ajouter(`alertes/poste/${app.poste}`, unJour)) === 1 && (await c.store.ajouter(`alertes/postes/${Math.floor(c.maintenant / 86400)}`, unJour)) <= 10) await prevenir(c.env, c.store, c, "poste");
+      return vue;
+    });
   },
 };
 

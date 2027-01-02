@@ -59,7 +59,8 @@ export function alertesDe(e, derniere, maintenant) {
   return l.filter((x, i) => l.findIndex((y) => y.code === x.code) === i);
 }
 
-/** Le poste envoie son état. Il reçoit le message que l'équipe a laissé pour lui, s'il y en a un. */
+/** Le poste envoie son état. Il reçoit `vue` : le message que l'équipe a laissé pour lui, s'il y en a un. `panne` : il vient de
+ *  tomber en panne, l'équipe est à prévenir. */
 export async function recevoir(b, { store, maintenant, id, type, licence }) {
   if (b?.accord !== true) throw new Refus(400, "L'accord de l'administrateur est nécessaire.");
   const avant = await store.lire(cleDe(id), { sur: true }), etat = etatPropre(b), le = iso(maintenant);
@@ -73,7 +74,8 @@ export async function recevoir(b, { store, maintenant, id, type, licence }) {
   };
   if (f.message && !f.message.recu) f.message.recu = le;
   if (!(await store.ecrire(cleDe(id), f, { fin: maintenant + GARDE_S }))) throw new Refus(503, "stockage");
-  return { id, message: aLire(f) };
+  const casse = (x, d) => alertesDe(x, d, maintenant)[0]?.niveau === "panne";
+  return { vue: { id, message: aLire(f) }, panne: casse(etat, le) && !(avant && casse(avant.etat, avant.derniere)) };
 }
 /** Le message de l'équipe, tant que l'administrateur ne l'a pas lu. */
 const aLire = (f) => (f?.message && !f.message.lu ? { le: f.message.le, texte: f.message.texte } : null);
