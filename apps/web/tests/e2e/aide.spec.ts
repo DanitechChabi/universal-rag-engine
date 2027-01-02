@@ -32,7 +32,8 @@ async function ringed(page: Page, selector: string) {
 test("aide : trouver une réponse, puis se faire montrer l'endroit, étape par étape", async ({ page }) => {
   const asked: string[] = [];
   await login(page, "admin");
-  page.on("request", (r) => /\/(chat|search|assist)/.test(r.url()) && asked.push(r.url()));
+  // Une question part en POST ; les relèves de l'écran (GET) peuvent encore arriver juste après la connexion.
+  page.on("request", (r) => r.method() === "POST" && /\/(chat|search|assist)/.test(r.url()) && asked.push(r.url()));
   await page.getByRole("complementary", { name: "Ouvrir le menu" }).getByRole("button", { name: "Aide", exact: true }).click();
   await expect(help(page).getByRole("heading", { name: "Sur cet écran" })).toBeVisible();
   await expect(help(page).getByRole("button", { name: "Utiliser Ragoria en 4 gestes" })).toBeVisible();

@@ -1124,6 +1124,16 @@ dialog.permission h2 { margin-top: 0; }
   transition: border-color .15s, background .15s; }
 .ix-card:hover { background: var(--sb-active); border-color: var(--text-3); }
 .ix-card:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+/* Sur batterie (ADR-0151) : la carte ne tourne pas, rien n'avance ; le choix est juste dessous. */
+.ix-box { display: grid; gap: 6px; }
+.ix-power { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgb(227 179 65 / 18%); color: var(--warn); }
+.ix-power svg { width: 16px; height: 16px; }
+.ix-file.whole { white-space: normal; line-height: 1.35; }
+.ix-go { min-height: 32px; padding: 5px 10px; border-radius: var(--radius); border: 1px solid var(--sb-line); background: none;
+  color: var(--sb-text); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s; }
+.ix-go:hover { background: var(--sb-hover); border-color: var(--text-3); }
+.ix-go:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.ix-go:disabled { opacity: .6; cursor: default; }
 .ix-body { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .ix-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .ix-title { font-size: 13px; font-weight: 640; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1147,7 +1157,7 @@ dialog.permission h2 { margin-top: 0; }
 @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
 @keyframes ix-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: none; } }
 .shell.collapsed .ix-card { padding: 9px; justify-content: center; }
-.shell.collapsed .ix-body { display: none; }
+.shell.collapsed .ix-body, .shell.collapsed .ix-go { display: none; }
 /* Téléphone : pastille dans la barre du haut (la colonne latérale est fermée). */
 .ix-pill { display: none; }
 @media (max-width: 900px) {

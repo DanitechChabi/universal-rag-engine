@@ -9,6 +9,8 @@ Ce qui passe avant quoi, du plus pressé au moins pressé (ADR-0145) :
 - ``NEW`` : les documents nouveaux, lus une première fois ;
 - ``DEEP`` : ce qui est long (pages scannées, sens des passages) ;
 - ``BETTER`` : les documents déjà lus, à mieux lire.
+
+À partir de ``DEEP``, tout peut attendre le courant quand l'ordinateur est sur batterie (ADR-0151).
 """
 
 from __future__ import annotations
@@ -120,21 +122,23 @@ def ask_sync(conn: Connection, org_id: uuid.UUID, source_id: uuid.UUID | str, mo
     ).scalar_one_or_none()
 
 
-def take(conn: Connection, worker: str, kinds: tuple[str, ...] | None = None) -> Job | None:
-    """Prend la prochaine tâche prête de l'organisation courante, sans bloquer les autres workers."""
+def take(conn: Connection, worker: str, kinds: tuple[str, ...] | None = None, spare: bool = False) -> Job | None:
+    """Prend la prochaine tâche prête de l'organisation courante, sans bloquer les autres workers. ``spare`` : les
+    longues lectures attendent (ordinateur sur batterie)."""
     row = conn.execute(
         text("""
         WITH next AS (
             SELECT id FROM jobs
             WHERE status = 'queued' AND run_after <= now()
               AND (CAST(:kinds AS text[]) IS NULL OR kind = ANY(CAST(:kinds AS text[])))
+              AND (NOT :spare OR priority < :deep)
             ORDER BY priority, run_after, id
             FOR UPDATE SKIP LOCKED LIMIT 1)
         UPDATE jobs SET status = 'running', locked_by = :w, locked_at = now(), heartbeat_at = now(),
                         attempts = attempts + 1
         FROM next WHERE jobs.id = next.id
         RETURNING jobs.id, jobs.org_id, jobs.kind, jobs.payload, jobs.attempts, jobs.max_attempts, jobs.priority"""),
-        {"w": worker, "kinds": list(kinds) if kinds else None},
+        {"w": worker, "kinds": list(kinds) if kinds else None, "spare": spare, "deep": DEEP},
     ).first()
     return Job(*row) if row else None
 

@@ -27,6 +27,7 @@ from pathlib import Path
 import httpx
 
 from . import certificats, models, profile
+from .courant import Courant
 from .discretion import Discretion, Egalite
 from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
@@ -573,7 +574,8 @@ class Launcher:
         state = AppState(settings, Database(settings.database_url), VectorStore(settings.qdrant_url, s.qdrant_api_key),
                          tokens, secrets=box, encoder_override=self.encoder_override,
                          local_ai=self.local_ai,
-                         poste=Poste(self.data) if self.bind_port is None else None)  # fmt: skip
+                         poste=Poste(self.data) if self.bind_port is None else None,
+                         courant=Courant() if self.bind_port is None else None)  # fmt: skip
         self.state = state
         app = create_app(state, warm=self.encoder_override is None)
         discretion = Discretion()
@@ -600,6 +602,8 @@ class Launcher:
             self.worker.surroundings = replace(self.worker.surroundings, local_ai=self.local_ai)
         self.worker.around = discretion.lecture
         self.worker.alone = True
+        if state.courant is not None:
+            self.worker.saving = state.courant.a_garder
         w = threading.Thread(target=self.worker.run_forever, name="worker", daemon=True)
         w.start()
         self.threads.append(w)

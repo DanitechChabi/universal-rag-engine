@@ -1064,6 +1064,12 @@ export const t = typeset({
     refining: "Vous pouvez demander",
     refiningCount: (n: number) => (n > 1 ? `Encore ${n.toLocaleString("fr-FR")} documents à étudier` : "Encore 1 document à étudier"),
     refiningWhy: "Vos documents répondent déjà. Ragoria les étudie encore : bientôt, il les trouvera même si votre question emploie d'autres mots que les leurs.",
+    battery: "Sur batterie",
+    batteryLow: "Batterie faible",
+    batteryWaiting: (n: number) => (n > 1 ? `${n.toLocaleString("fr-FR")} documents attendent le courant` : "1 document attend le courant"),
+    batteryWhy: "Étudier des documents vide vite la batterie. Ragoria le fera dès que l'ordinateur sera branché. Ce que vous ajoutez maintenant est lu tout de suite.",
+    batteryGo: "Étudier quand même",
+    batteryFailed: "Ragoria ne répond pas. Réessayez.",
   },
   roles: {
     org_admin: "Administrateur",
@@ -1685,6 +1691,10 @@ export const t = typeset({
       n > 1
         ? `Ragoria vient de lire ${n} documents et les étudie encore : reposez la question dans quelques minutes, ou reprenez-la avec les mots du document.`
         : "Ragoria vient de lire 1 document et l'étudie encore : reposez la question dans quelques minutes, ou reprenez-la avec les mots du document.",
+    refiningOnBattery: (n: number) =>
+      n > 1
+        ? `Ragoria a lu ${n} documents et attend le courant pour les étudier : branchez l'ordinateur, ou reprenez la question avec les mots du document.`
+        : "Ragoria a lu 1 document et attend le courant pour l'étudier : branchez l'ordinateur, ou reprenez la question avec les mots du document.",
     model: "Modèle de réponse",
     autoModel: (n: string) => `Automatique (${n})`,
     externalWarning: (n: string) =>

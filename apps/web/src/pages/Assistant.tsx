@@ -74,6 +74,7 @@ import { WorkshopNotes } from "../components/Workshop";
 import { Calculation } from "../components/Calculation";
 import { MODES, MODE_ICONS, PRODUCTIONS, isAgentMode, isMode, isProduction, productionFiles, type Mode, type Production, type Task } from "../components/modes";
 import { HelpCard } from "../components/HelpCard";
+import { indexingQuery } from "../components/Indexing";
 import { ActionsCard } from "../components/ActionsCard";
 import { t } from "../i18n";
 import { french, plainSpaces } from "../typography";
@@ -2149,6 +2150,12 @@ function CitePreview({ citation, answer, calcul }: { citation: Citation; answer:
   );
 }
 
+/** La réponse est peut-être dans un document encore à étudier. Sur batterie, attendre ne suffirait pas (ADR-0151). */
+function RefiningNote({ n }: { n: number }) {
+  const { data } = useQuery({ ...indexingQuery, enabled: false });
+  return <div className="msg-note" role="note">{(data?.battery ? a.refiningOnBattery : a.refining)(n)}</div>;
+}
+
 function Answer({
   turn,
   question,
@@ -2356,9 +2363,7 @@ function Answer({
           </div>
         )}
         {done && turn.insufficient && (turn.refining ?? 0) > 0 && (
-          <div className="msg-note" role="note">
-            {a.refining(turn.refining ?? 0)}
-          </div>
+          <RefiningNote n={turn.refining ?? 0} />
         )}
         {done && turn.insufficient && !turn.general && !turn.citations.length && <InsufficientHelp candidates={turn.candidates ?? null} />}
         {done && turn.general && (
