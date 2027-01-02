@@ -1070,6 +1070,7 @@ html, body { overflow-x: clip; }
 .ecrans img { width: 100%; height: auto; }
 .ecran-pc img { border-radius: 14px; border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
 .ecran-tel img { border-radius: 30px; border: 7px solid #17171a; box-shadow: var(--shadow-lg); }
+.ecrans-note { margin-top: 20px; text-align: center; font-size: 15px; color: var(--text-2); }
 
 /* Où sont vos documents */
 .lieux { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
