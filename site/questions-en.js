@@ -4,7 +4,7 @@ window.RAGORIA_QUESTIONS = {
   langue: "en",
   // Topics this site does not cover: better to say so than to answer beside the point.
   absents: "discount discounts coupon president weather hiring internship",
-  ailleurs: /who (?:uses|is using|are your (?:clients|customers))|(?:your|any) (?:clients|customers)|\b(?:a|any) jobs?\b|how long .*\b(?:read|pages?|index)\b/,
+  ailleurs: /who (?:uses|is using|are your (?:clients|customers))|(?:your|any) (?:clients|customers)|\b(?:a|any) jobs?\b/,
   // Ce que l'assistant propose selon la page ouverte ; à défaut, les questions de l'accueil.
   idees: {
     "/": ["What is Ragoria?", "How much does it cost?", "Do my documents leave my premises?", "How do I install Ragoria?"],
@@ -33,7 +33,7 @@ window.RAGORIA_QUESTIONS = {
       r: "Software that reads your documents and answers your questions by showing the page where the answer is.", s: ["/en/", "Frequent questions", "It is software that reads your documents and answers your questions by showing the page where the answer is."] },
     { q: "Is it hard to use?", k: "use using hard difficult difficulty easy easily simple complicated beginner technical",
       r: "You show Ragoria a folder, it reads it, then you type questions as you would to a colleague. The trial at the top of the home page shows how.", s: ["/en/", "Home page", "Write your question as you would to a colleague."] },
-    { q: "How much does it cost?", p: /how much (?:is|does|for)|what does it cost/, k: "cost costs price prices pricing subscription fcfa budget invoice dollar dollars plan plans monthly fee fees licence license",
+    { q: "How much does it cost?", p: /^how much$|how much (?:is|does|for)|what does it cost/, k: "cost costs price prices pricing subscription fcfa budget invoice dollar dollars plan plans monthly fee fees licence license",
       r: "**Free** to discover. After that, **FCFA 12,000 per person per month**, about $20. Installation on a server is by quote.", s: ["/en/tarifs/", "Pricing", "After that, FCFA 12,000 per person per month, updates and support included."] },
     { q: "Can I try it for free?", p: /(?:card|pay) .*\btrial\b|free (?:trial|version)/, k: "trial try test free freely commitment",
       r: "Yes. The trial at the top of the home page needs no sign-up. The app can be tried for **7 days**, with no payment and no card.", s: ["/en/", "Pricing", "You start with a free 7-day trial, with no payment and no card.", "offres"] },
@@ -73,6 +73,8 @@ window.RAGORIA_QUESTIONS = {
       r: "Download the file, open it, then follow the drawn steps. On the first day there is **1.6 GB** to download in all, about twenty minutes on an average connection.", s: ["/en/installer/", "Install", "Every screen you will meet is drawn, with the button to press.", "windows"] },
     { q: "How do I uninstall Ragoria?", k: "uninstall uninstallation uninstalling",
       r: "In Settings, Apps, Installed apps, find Ragoria and click **Uninstall**. Your documents stay where they are.", s: ["/en/installer/", "Install", "Your documents stay where they are.", "souci"] },
+    { q: "How long does it take to read my documents?", p: /(?:how (?:long|fast|quick\w*)|speed).*\b(?:read|reading|pages?|index\w*|scan\w*|process)\b/, k: "time long read reading pages page thousand speed fast slow index",
+      r: "On a four-core computer: **about 30 typed pages a minute, or 10 scanned pages**. It goes on while you work, and you can already ask questions.", s: ["/en/installer/", "Install", "about 30 typed pages a minute, or 10 scanned pages", "souci"] },
     { q: "How do I update Ragoria?", p: /^(?!.*\b(?:pay|free|price|cost|includ)).*\b(?:(?:do|can|should|to|i|we) (?:update|upgrade)|(?:get|install) .*\b(?:new|latest|last) version|lose .*\b(?:updat|upgrad|new version)|(?:update|upgrade) .*\b(?:lose|keep|erase|how))/, k: "update updating upgrade upgrading latest newer version reinstall",
       r: "Ragoria tells you when a new version is ready. Download it and open the file: it **replaces the old one in place**. Do not uninstall anything first, everything stays there.", s: ["/en/installer/", "Install", "it replaces the old one in place. Do not uninstall anything first.", "souci"] },
     { q: "Windows says it protected my PC, what do I do?", k: "protected smartscreen blocked block blocks virus dangerous danger warning alert signed signature antivirus defender message run anyway",

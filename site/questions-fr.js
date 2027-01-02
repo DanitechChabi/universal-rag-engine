@@ -6,7 +6,7 @@ window.RAGORIA_QUESTIONS = {
   langue: "fr",
   // Sujets dont le site ne parle pas : mieux vaut le dire que répondre à côté.
   absents: "remise reduction rabais promotion traduire traduction president meteo recrutez recrutement embauchez stage candidature",
-  ailleurs: /quel temps fait|il fait (?:chaud|beau)|qui (?:utilise|sont vos clients)|(?:vos|des|combien de) clients\b(?! ne)|\bun (?:emploi|travail)\b|combien de temps .*\b(?:lire|pages?|analyser|indexer)\b/,
+  ailleurs: /quel temps fait|il fait (?:chaud|beau)|qui (?:utilise|sont vos clients)|(?:vos|des|combien de) clients\b(?! ne)|\bun (?:emploi|travail)\b/,
   // Ce que l'assistant propose selon la page ouverte ; à défaut, les questions de l'accueil. Écrit dans chaque page par
   // tools/site/pages.mjs : chaque métier trouve d'abord ce qui le préoccupe.
   idees: {
@@ -76,6 +76,8 @@ window.RAGORIA_QUESTIONS = {
       r: "Téléchargez le fichier, ouvrez-le, puis suivez les étapes dessinées. Le premier jour, il faut télécharger **1,6 Go** en tout, soit une vingtaine de minutes avec une connexion moyenne.", s: ["/installer/", "Installer", "Chaque écran que vous allez rencontrer est dessiné, avec le bouton à toucher.", "windows"] },
     { q: "Comment désinstaller Ragoria ?", k: "desinstaller desinstallation desinstalle enlever",
       r: "Dans Paramètres, Applications, Applications installées, cherchez Ragoria puis **Désinstaller**. Vos documents ne bougent pas.", s: ["/installer/", "Installer", "Vos documents ne bougent pas.", "souci"] },
+    { q: "Combien de temps pour lire mes documents ?", p: /(?:combien de temps|en combien de|quelle duree|longtemps|vitesse|rapide).*\b(?:lire|lit|lise|lecture|pages?|analyser|indexer|numeris\w*|scann\w*)\b|\b(?:lire|lit|lecture) .*\b(?:combien de temps|longtemps)\b/, k: "temps duree lire lit lecture pages page mille milliers vitesse rapide lent lente analyser indexer",
+      r: "Sur un ordinateur à quatre cœurs : **environ 30 pages tapées par minute, ou 10 pages scannées**. Cela se fait pendant que vous travaillez, et vous pouvez déjà poser des questions.", s: ["/installer/", "Installer", "environ 30 pages tapées par minute, ou 10 pages scannées", "souci"] },
     { q: "Comment mettre Ragoria à jour ?", p: /^(?!.*\b(?:pay|gratui|prix|compris|inclus|factur)).*\b(?:(?:mettre|mets|met|faire|fais|installer|passer|avoir|prendre) .*\b(?:a jour|mises? a jour|(?:nouvelle|derniere) version)|(?:mises? a jour|nouvelle version) .*\b(?:perd|garde|efface|comment|ou)|perd\w* .*\b(?:mises? a jour|nouvelle version))/, k: "mettre mise mises jour actualiser nouvelle derniere recente version reinstaller",
       r: "Ragoria vous prévient quand une nouvelle version est prête. Téléchargez-la et ouvrez le fichier : il **remplace l’ancien sur place**. Ne désinstallez rien avant, tout reste là.", s: ["/installer/", "Installer", "il remplace l’ancien sur place. Ne désinstallez rien avant.", "souci"] },
     { q: "Windows dit qu’il a protégé mon ordinateur, que faire ?", k: "protege smartscreen bloque bloquer blocage virus danger dangereux avertissement alerte signe signee signature antivirus defender message",

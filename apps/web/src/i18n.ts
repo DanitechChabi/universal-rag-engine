@@ -50,6 +50,8 @@ export const t = typeset({
       "Ragoria se ferme, se met à jour, puis se rouvre avec tout ce qu'il contenait.",
     ],
     updated: (v: string) => `Ragoria a été mis à jour : version ${v}`,
+    more: (n: number) => `Voir ${n} autres nouveautés`,
+    fewer: "Réduire",
     understood: "C'est compris",
     version: (v: string) => `Ragoria ${v}`,
     get: (v: string) => `Passer à la version ${v}`,

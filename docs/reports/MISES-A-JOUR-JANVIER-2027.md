@@ -37,9 +37,10 @@ papiers, puis appuie sur les vrais boutons du nouvel installateur et vérifie qu
 
 | Essai | Résultat |
 |---|---|
-| Suite Python complète | 1 471 réussis, 40 ignorés (services absents ici) |
-| Interface (`vitest`) | 257 réussis |
-| Parcours dans Chromium | 107 réussis |
+| Suite Python complète | 1 479 réussis, 40 ignorés (services absents ici) |
+| Interface (`vitest`) | 331 réussis |
+| Parcours dans Chromium | 112 réussis, dont chaque « Me montrer » sur ordinateur et sur téléphone |
+| Site, passerelle, base du site | 133, 72 et 5 réussis |
 | De la 0.4.0 à la 0.5.0 sur cette machine, douze papiers de sept formats, fermeture normale puis arrêt brutal | tout répond ; quatre papiers que la 0.4.0 lisait mal sont lus en entier |
 | De la 0.3.1 à la 0.5.0, mêmes papiers | tout répond |
 | Installateur sous Wine : première installation, mise à jour, réparation, version plus ancienne refusée | réussi |
@@ -65,7 +66,20 @@ papiers, puis appuie sur les vrais boutons du nouvel installateur et vérifie qu
 
 ## 6. Vrai Windows
 
-À compléter avec la construction de la branche.
+Construction `53273077985` (commit `ed09365`), entièrement verte, captures relues une à une.
+
+| Ce qui a été vécu | Résultat |
+|---|---|
+| Une journée : dossiers lus, recherche, clé USB retirée puis remise, sauvegarde, arrêt brutal, IA sans Internet | réussi |
+| Première installation, fenêtre de 1024 × 720 sur un écran de 1024 × 768 | la fenêtre tient |
+| Lancement avec Windows | aucune fenêtre affichée |
+| La 0.4.0 publiée, installée et remplie de quatre papiers, puis « Suivant », « OK », « Fermer » du nouvel installateur | mise à jour en 76 secondes |
+| Après la mise à jour | les quatre papiers répondent, la conversation est là, la base a été copiée avant, ce qui a changé est annoncé |
+| Paquet du Microsoft Store, installé et ouvert | réussi |
+| Vitesse de lecture sur cet ordinateur à quatre cœurs (`tools/mesurer_lecture.py`) | 30 pages tapées ou 10 pages scannées par minute |
+
+Vu sur la dernière capture et corrigé ensuite : six nouveautés d'un coup cachaient la question sur un petit écran, avec deux barres de
+défilement côte à côte. Trois s'affichent, les autres s'ouvrent d'une touche ; l'accueil n'a plus qu'une barre.
 
 ## 7. Suite
 

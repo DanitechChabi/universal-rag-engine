@@ -303,11 +303,25 @@ test("mises à jour : annoncée avec ce qu'elle apporte, téléchargée par le n
   await expect(page.locator(".tour-hole")).toBeInViewport();
   await page.getByRole("dialog", { name: "Dossi vous montre" }).getByRole("button", { name: "J'ai compris" }).click();
 
-  // Mis à jour : ce qui a changé se lit une fois.
-  Object.assign(vu, { version: "9.1.0", nouveautes: suivante.nouveautes });
+  // Mis à jour : ce qui a changé se lit une fois. Les vraies phrases de la dernière version, toutes : c'est le cas le plus haut.
+  const vraies = Object.values(JSON.parse(readFileSync("../../core/src/urag_core/nouveautes.json", "utf-8")) as Record<string, Record<string, string[]>>).at(-1)!;
+  const toutes = [...vraies.tous!, ...vraies.administrateur!];
+  const suite = toutes.length - 3 >= 2; // trois d'abord, les autres d'une touche
+  Object.assign(vu, { version: "9.1.0", nouveautes: toutes });
   await page.goto("/");
   const raconte = page.getByRole("complementary", { name: "Ragoria a été mis à jour : version 9.1.0" });
-  await expect(raconte).toContainText("La recherche répond deux fois plus vite.");
+  await expect(raconte.getByRole("listitem")).toHaveText(suite ? toutes.slice(0, 3) : toutes);
+  // Sur un petit écran, le mot prend sa place sans coller au menu ni ajouter une deuxième barre de défilement.
+  await page.setViewportSize({ width: 1016, height: 690 });
+  const place = await page.locator("main").evaluate((m) => ({
+    deborde: m.scrollHeight - m.clientHeight,
+    marge: m.querySelector(".team-note")!.getBoundingClientRect().left - m.getBoundingClientRect().left,
+  }));
+  expect(place.deborde).toBeLessThanOrEqual(1);
+  expect(place.marge).toBeGreaterThanOrEqual(12);
+  await expect(page.getByLabel("Posez votre question…")).toBeInViewport();
+  if (suite) await raconte.getByRole("button", { name: `Voir ${toutes.length - 3} autres nouveautés` }).click();
+  await expect(raconte.getByRole("listitem")).toHaveText(toutes);
   await raconte.getByRole("button", { name: "C'est compris" }).click();
   await page.reload();
   await expect(page.getByLabel("Posez votre question…")).toBeVisible();

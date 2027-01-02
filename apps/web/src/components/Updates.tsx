@@ -51,14 +51,27 @@ const useUpdates = (enabled: boolean) =>
 
 const megabytes = (bytes: number) => Math.round(bytes / 1e6).toLocaleString("fr-FR");
 
+const SHOWN = 3;
+
+/** Les trois premières d'abord : six phrases cachaient la question sur un téléphone. */
 function Points({ items }: { items: string[] }) {
-  return items.length ? (
-    <ul className="update-points">
-      {items.map((x) => (
-        <li key={x}>{x}</li>
-      ))}
-    </ul>
-  ) : null;
+  const [all, setAll] = useState(false);
+  const rest = items.length - SHOWN;
+  if (!items.length) return null;
+  return (
+    <>
+      <ul className="update-points">
+        {(all || rest < 2 ? items : items.slice(0, SHOWN)).map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+      {rest >= 2 && (
+        <button type="button" className="link-btn update-more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? u.fewer : u.more(rest)}
+        </button>
+      )}
+    </>
+  );
 }
 
 /** En haut de l'écran : la version qui attend, sinon ce que la dernière mise à jour a changé. */
