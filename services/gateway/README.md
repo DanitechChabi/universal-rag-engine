@@ -123,7 +123,9 @@ Même mot de passe que `/admin`. Pensée pour un téléphone.
 2. **Clients** : les postes dont l'administrateur a donné son accord, ceux qui vont mal en premier, et pour chacun ce qu'il faut faire
    selon la cause. La fiche d'un poste mène aux autres postes du même client et à ses demandes. Un message laissé ici s'affiche chez
    l'administrateur dans les dix minutes si son écran est ouvert, sinon à sa prochaine visite ; la fiche dit quand il est arrivé, puis lu.
-3. **Me prévenir sur ce téléphone** : une notification à chaque demande (Web Push, sans contenu), six appareils au plus. Un rappel part
+3. **Me prévenir sur ce téléphone** : une notification à chaque demande, et quand un poste tombe en panne (une par poste et par jour, dix
+   en tout), six appareils au plus. Elle ne dit ni qui, ni quoi : un seul mot, « demande » ou « poste », chiffré pour l'appareil
+   (Web Push, RFC 8291). Un rappel part
    avec les passages planifiés de `/v1/etat` quand une demande approche de sa limite. Aucune clé à régler : la paire VAPID est tirée une
    fois et gardée chiffrée.
 

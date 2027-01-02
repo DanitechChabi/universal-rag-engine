@@ -25,9 +25,11 @@ trahirait, et le Code du numérique du Bénin exige une information claire et un
    code du programme (« lecture.mot_de_passe »), jamais une phrase, qui pourrait citer un fichier.
 4. **L'équipe voit qui va mal d'abord**, avec ce qu'il faut faire : chaque signe est traduit en une cause et un geste. Trente jours en
    un trait montrent quand les choses ont changé.
-5. **L'équipe peut laisser un message** dans le Ragoria du client, qui s'affiche à l'administrateur. Elle ne peut rien faire d'autre :
+5. **L'équipe est prévenue quand un poste tombe en panne**, sur les téléphones inscrits : une alerte par poste et par jour, dix en tout,
+   pour qu'une panne générale ne fasse pas sonner cent fois. L'alerte dit « un poste », jamais lequel.
+6. **L'équipe peut laisser un message** dans le Ragoria du client, qui s'affiche à l'administrateur. Elle ne peut rien faire d'autre :
    ni ouvrir, ni régler, ni lancer quoi que ce soit à distance.
-6. **Un essai ou une licence terminés gardent droit à l'aide**, pas à l'IA en ligne.
+7. **Un essai ou une licence terminés gardent droit à l'aide**, pas à l'IA en ligne.
 
 ## Mise en œuvre dans l'application
 

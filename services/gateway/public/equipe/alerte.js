@@ -1,13 +1,24 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-// Sur le téléphone de l'équipe (ADR-0135) : une demande arrive, la notification le dit, et s'ouvre sur la page. Elle ne
-// contient rien du client. Ce fichier ne garde aucune page et n'intercepte aucune demande.
+// Sur le téléphone de l'équipe (ADR-0135 et 0136) : une demande arrive, ou un poste tombe en panne. La notification le dit, et
+// s'ouvre au bon endroit. Elle ne contient rien du client. Ce fichier ne garde aucune page et n'intercepte aucune demande.
+const DIT = {
+  demande: ["Un client attend votre réponse", "Touchez pour voir sa demande et le temps qui reste.", "/equipe#demandes"],
+  poste: ["Un poste est en panne chez un client", "Touchez pour voir lequel, et quoi faire.", "/equipe#clients"],
+};
 self.addEventListener("push", (e) => {
-  e.waitUntil(self.registration.showNotification("Un client attend votre réponse", { body: "Touchez pour voir sa demande et le temps qui reste.", tag: "demande", renotify: true, data: "/equipe#demandes" }));
+  let quoi = "demande"; // une alerte vide vient d'une inscription plus ancienne : c'est une demande
+  try { quoi = e.data.json().quoi; } catch { /* alerte vide */ }
+  if (!Object.hasOwn(DIT, quoi)) quoi = "demande";
+  const [titre, body, data] = DIT[quoi];
+  e.waitUntil(self.registration.showNotification(titre, { body, tag: quoi, renotify: true, data }));
 });
 self.addEventListener("notificationclick", (e) => {
+  const ou = e.notification.data;
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => {
     const ouverte = l.find((c) => new URL(c.url).pathname.startsWith("/equipe"));
-    return ouverte ? ouverte.focus() : self.clients.openWindow("/equipe#demandes");
+    if (!ouverte) return self.clients.openWindow(ou);
+    ouverte.postMessage({ ou });
+    return ouverte.focus();
   }));
 });

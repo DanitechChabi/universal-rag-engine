@@ -1,12 +1,12 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Le service client (ADR-0135, 0136) : qui peut appeler, ce qui est gardé, ce que le client et l'équipe voient.
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign, verify } from "node:crypto";
+import { createDecipheriv, createECDH, createHmac, generateKeyPairSync, randomBytes, sign, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { aider } from "../api/_lib/aide.js";
 import { connexion } from "../api/_lib/admin.js";
-import { adresseValide, publiqueDe } from "../api/_lib/alertes.js";
+import { adresseValide, publiqueDe, sceller } from "../api/_lib/alertes.js";
 import { dechiffrer, viderCache } from "../api/_lib/config.js";
 import { numeroWhatsapp } from "../api/_lib/demandes.js";
 import { alertes, demandes, postes } from "../api/_lib/equipe.js";
@@ -263,6 +263,56 @@ test("un poste silencieux, sans place ou dont la licence finit est signalé", as
   m.maintenant += 4 * JOUR;
   await m.entrer();
   assert.deepEqual(await codes(), ["silence", "disque", "licence"]);
+});
+
+/** Ce que fait le navigateur à la réception (RFC 8291) : écrit ici à part, pour ne pas vérifier le code avec lui-même. */
+function ouvrirAlerte(corps, prive, auth) {
+  const e = createECDH("prime256v1"); e.setPrivateKey(prive);
+  const sel = corps.subarray(0, 16), n = corps[20], serveur = corps.subarray(21, 21 + n), scelle = corps.subarray(21 + n);
+  const h = (cle, ...m) => createHmac("sha256", cle).update(Buffer.concat(m.map((x) => Buffer.from(x)))).digest(), un = Buffer.from([1]);
+  const ikm = h(h(auth, e.computeSecret(serveur)), "WebPush: info\0", e.getPublicKey(), serveur, un), prk = h(sel, ikm);
+  const d = createDecipheriv("aes-128-gcm", h(prk, "Content-Encoding: aes128gcm\0", un).subarray(0, 16), h(prk, "Content-Encoding: nonce\0", un).subarray(0, 12));
+  d.setAuthTag(scelle.subarray(-16));
+  const clair = Buffer.concat([d.update(scelle.subarray(0, -16)), d.final()]);
+  assert.equal(clair.at(-1), 2);
+  return clair.subarray(0, -1).toString();
+}
+
+test("le chiffrement des alertes est celui de la norme (RFC 8291, annexe A)", () => {
+  const b = (x) => Buffer.from(x, "base64url");
+  const scelle = sceller("When I grow up, I want to be a watermelon", { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" },
+    { sel: b("DGv6ra1nlYgDCS1FRnbzlw"), ephemere: b("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw") });
+  assert.equal(scelle.toString("base64url"), "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN");
+});
+
+test("un poste qui tombe en panne prévient l'équipe : une fois par jour, sans dire lequel", async () => {
+  const m = monde(), fcm = "https://fcm.googleapis.com/fcm/send/abc", ancien = "https://fcm.googleapis.com/fcm/send/ancien";
+  const navigateur = createECDH("prime256v1"); navigateur.generateKeys();
+  const auth = randomBytes(16), cles = { p256dh: navigateur.getPublicKey("base64url"), auth: auth.toString("base64url") };
+  await m.entrer();
+  await m.equipe(alertes, { adresse: ancien, appareil: "Inscrit avant les clés" });
+  await m.equipe(alertes, { adresse: "https://fcm.googleapis.com/fcm/send/mal", cles: { p256dh: "AAAA", auth: "AA" } });
+  const { appareils } = await (await m.equipe(alertes, { adresse: fcm, cles, appareil: "Téléphone" })).json();
+  assert.deepEqual(appareils.map((a) => a.complet), [true, false, false]);
+  const recues = () => m.appels.filter((a) => a.url === fcm && a.body).map((a) => JSON.parse(ouvrirAlerte(Buffer.from(a.body), navigateur.getPrivateKey(), auth)).quoi);
+  const bon = { ...ETAT, pieces: [{ piece: "base", etat: "ok" }] }, casse = { ...ETAT, pieces: [{ piece: "recherche", etat: "panne", code: "recherche.injoignable" }] };
+  const envoyer = async (etat) => { const r = await m.app("poste", etat, ESSAI()); assert.equal(r.status, 200); return r.json(); };
+  await envoyer(bon);
+  assert.deepEqual(recues(), []);
+  assert.deepEqual(Object.keys(await envoyer(casse)).sort(), ["id", "message"]); // rien de plus pour l'application
+  assert.deepEqual(recues(), ["poste"]);
+  await envoyer(casse); // toujours en panne : l'équipe le sait déjà
+  await envoyer(bon);
+  await envoyer(casse); // retombé le même jour
+  assert.deepEqual(recues(), ["poste"]);
+  m.maintenant += JOUR + 60;
+  await envoyer(bon);
+  await envoyer(casse);
+  assert.deepEqual(recues(), ["poste", "poste"]);
+  await m.site("demande", DEMANDE);
+  assert.deepEqual(recues(), ["poste", "poste", "demande"]);
+  // Un appareil inscrit avant les clés ne sait dire que « une demande » : il ne sonne pas pour un poste.
+  assert.equal(m.appels.filter((a) => a.url === ancien).length, 1);
 });
 
 test("chaque code envoyé par l'application a son explication et son conseil sur la page de l'équipe", () => {
