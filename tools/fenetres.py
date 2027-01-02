@@ -1,11 +1,14 @@
 # © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-"""Appuie sur un bouton d'une fenêtre Windows, comme le ferait une personne : l'essai de l'installateur (ADR-0141).
+"""Les fenêtres vues par Windows lui-même, pour l'essai de l'installateur et de l'application (ADR-0141).
 
-    python -I tools/fenetres.py PROCESSUS BOUTON SECONDES
+    python -I tools/fenetres.py appuyer PROCESSUS BOUTON SECONDES
+    python -I tools/fenetres.py tient PROCESSUS
+    python -I tools/fenetres.py cachee PROCESSUS
 
-Attend, parmi les fenêtres visibles de ce processus, un bouton actif dont le texte commence ainsi, puis l'actionne.
-Sortie 1 s'il n'apparaît pas, avec la liste des boutons vus. Les boutons sont demandés à Windows lui-même : les outils
-d'accessibilité de PowerShell 7 ne reconnaissent pas ceux d'un installateur.
+``appuyer`` attend, parmi les fenêtres visibles de ce processus, un bouton actif dont le texte commence ainsi, puis
+l'actionne ; sortie 1 s'il n'apparaît pas, avec la liste des boutons vus. Les outils d'accessibilité de PowerShell 7 ne
+reconnaissent pas ceux d'un installateur. ``tient`` : une fenêtre est ouverte, et aucune ne déborde de l'écran, ni sous
+la barre des tâches. ``cachee`` : aucune fenêtre n'est montrée (lancement avec Windows).
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from __future__ import annotations
 import ctypes
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from ctypes import wintypes
 
 WM_COMMAND, WM_GETTEXT, IF_IT_ANSWERS = 0x0111, 0x000D, 0x0002
@@ -26,14 +29,18 @@ def listed(walk: Callable, *parent: wintypes.HWND) -> list[wintypes.HWND]:
     return found
 
 
-def buttons(user32, process: int) -> list[tuple[wintypes.HWND, str]]:
-    """Boutons visibles et actifs des fenêtres de ce processus, avec leur texte."""
-    found = []
+def windows(user32, process: int) -> Iterator[wintypes.HWND]:
     for window in listed(user32.EnumWindows):
         owner = wintypes.DWORD()
         user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
-        if owner.value != process or not user32.IsWindowVisible(window):
-            continue
+        if owner.value == process and user32.IsWindowVisible(window):
+            yield window
+
+
+def buttons(user32, process: int) -> list[tuple[wintypes.HWND, str]]:
+    """Boutons visibles et actifs des fenêtres de ce processus, avec leur texte."""
+    found = []
+    for window in windows(user32, process):
         for child in listed(user32.EnumChildWindows, window):
             kind, label = ctypes.create_unicode_buffer(200), ctypes.create_unicode_buffer(200)
             done = wintypes.LPARAM()
@@ -63,5 +70,42 @@ def press(process: int, name: str, seconds: float) -> bool:
     return False
 
 
+class Screen(ctypes.Structure):
+    _fields_ = (
+        ("size", wintypes.DWORD),
+        ("whole", wintypes.RECT),
+        ("room", wintypes.RECT),  # sans la barre des tâches
+        ("flags", wintypes.DWORD),
+    )
+
+
+def hidden(process: int) -> bool:
+    shown = len(list(windows(ctypes.WinDLL("user32"), process)))
+    print(f"{shown} fenêtre(s) montrée(s)", flush=True)
+    return shown == 0
+
+
+def fits(process: int) -> bool:
+    user32, dwm = ctypes.WinDLL("user32"), ctypes.WinDLL("dwmapi")
+    user32.SetProcessDPIAware()  # de vrais pixels, comme ceux de l'écran
+    user32.MonitorFromWindow.restype = wintypes.HMONITOR
+    seen = []
+    for window in windows(user32, process):
+        edge, screen = wintypes.RECT(), Screen(size=ctypes.sizeof(Screen))
+        # Le bord visible : agrandie, une fenêtre déclare quelques pixels hors de l'écran que personne ne voit.
+        if dwm.DwmGetWindowAttribute(window, 9, ctypes.byref(edge), ctypes.sizeof(edge)) != 0:
+            user32.GetWindowRect(window, ctypes.byref(edge))
+        user32.GetMonitorInfoW(wintypes.HMONITOR(user32.MonitorFromWindow(window, 2)), ctypes.byref(screen))
+        here = (edge.left, edge.top, edge.right, edge.bottom)
+        room = (screen.room.left, screen.room.top, screen.room.right, screen.room.bottom)
+        inside = all(a >= b for a, b in zip(here[:2], room[:2], strict=True))
+        inside = inside and all(a <= b for a, b in zip(here[2:], room[2:], strict=True))
+        print(f"fenêtre {here}, place disponible {room} : {'tient' if inside else 'DÉBORDE'}", flush=True)
+        seen.append(inside)
+    return bool(seen) and all(seen)
+
+
 if __name__ == "__main__":
-    sys.exit(0 if press(int(sys.argv[1]), sys.argv[2], float(sys.argv[3])) else 1)
+    action, number, *more = sys.argv[1:]
+    actions = {"appuyer": lambda p: press(p, more[0], float(more[1])), "tient": fits, "cachee": hidden}
+    sys.exit(0 if actions[action](int(number)) else 1)

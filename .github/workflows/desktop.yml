@@ -11,6 +11,7 @@ on:
       - "database/**"
       - "tools/desktop_smoke.py"
       - "tools/desktop_maj.py"
+      - "tools/fenetres.py"
       - "tools/fabriquer_msix.py"
       - "uv.lock"
       - "pnpm-lock.yaml"
@@ -145,6 +146,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $false  # un bouton absent ou une fenêtre trop grande : dit plus bas
           $exe = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
           Start-Process -Wait -FilePath $exe.FullName -ArgumentList "/S"
           $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter ragoria.exe -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -175,6 +177,9 @@ jobs:
           $img.Save("essai-client\ecran.png")
           Copy-Item -Force "$data\logs\*.log" essai-client\ -ErrorAction SilentlyContinue
           Write-Host "État : $etat"
+          $python = (Resolve-Path "$env:B\python\python.exe").Path
+          & $python -X utf8 -I tools/fenetres.py tient $proc.Id
+          $tient = $LASTEXITCODE -eq 0
           # IA en ligne d'Archivexa activée au premier lancement (ADR-0035) : signalée, sans bloquer
           # (la passerelle limite les inscriptions d'essai par adresse IP).
           if ((Get-Content $log -Raw) -match "IA en ligne Archivexa activ") { Write-Host "IA en ligne : activée" }
@@ -182,6 +187,19 @@ jobs:
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
           Get-Process postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
           if ($etat -ne "pret") { Get-Content $log -Tail 80 -ErrorAction SilentlyContinue; throw "Essai client : $etat" }
+          if (-not $tient) { throw "la fenêtre déborde de l'écran" }
+          # Lancé avec Windows, Ragoria reste près de l'horloge : rien ne s'ouvre à l'écran.
+          Start-Sleep 5
+          $avant = [regex]::Matches((Get-Content $log -Raw), '"step": "ready"').Count
+          $proc = Start-Process -FilePath $app.FullName -ArgumentList "--hidden" -PassThru
+          $fin = (Get-Date).AddMinutes(5)
+          while ((Get-Date) -lt $fin -and [regex]::Matches((Get-Content $log -Raw), '"step": "ready"').Count -le $avant) { Start-Sleep 3 }
+          Start-Sleep 5
+          & $python -X utf8 -I tools/fenetres.py cachee $proc.Id
+          $cachee = $LASTEXITCODE -eq 0
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          Get-Process postgres, qdrant, python -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not $cachee) { throw "lancé avec Windows, Ragoria s'est affiché" }
 
       - name: Capture et journaux de l'essai client
         if: always()
@@ -198,6 +216,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $false  # un bouton absent ou une fenêtre trop grande : dit plus bas
           $depot = "https://github.com/DanitechChabi/ragoria-telechargements/releases"
           $ancienne = Invoke-RestMethod "$depot/latest/download/version.json"
           $nouvelle = (Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
@@ -227,7 +246,7 @@ jobs:
           }
           # Appuie sur un bouton de l'installateur, quand il apparaît.
           function Appuyer($processus, $nom, $secondes) {
-            & $python -X utf8 -I tools/fenetres.py $processus.Id $nom $secondes | Out-Host
+            & $python -X utf8 -I tools/fenetres.py appuyer $processus.Id $nom $secondes | Out-Host
             return $LASTEXITCODE -eq 0
           }
 
@@ -271,6 +290,8 @@ jobs:
           }
           Attendre $avant
           Start-Sleep 15; Photo "4-nouvelle"
+          & $python -X utf8 -I tools/fenetres.py tient (Get-Process ragoria | Select-Object -First 1).Id
+          if ($LASTEXITCODE) { throw "la fenêtre déborde de l'écran" }
           & $python -X utf8 -I tools/desktop_maj.py verifier $data $env:B "$dossier\backend"
           if ($LASTEXITCODE) { Get-Content $log -Tail 60; throw "la mise à jour n'a pas tout gardé, ou pas tout changé" }
           $v = (Get-Item "$dossier\ragoria.exe").VersionInfo.ProductVersion

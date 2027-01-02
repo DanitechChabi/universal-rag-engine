@@ -17,12 +17,15 @@ use serde::Serialize;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::NewWindowResponse;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, Manager, PhysicalSize, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_window_state::StateFlags;
 
 static BACKEND: OnceLock<Backend> = OnceLock::new();
 static QUITTING: AtomicBool = AtomicBool::new(false);
@@ -468,6 +471,19 @@ fn contexte() -> tauri::Context {
     context
 }
 
+/// Un écran de portable (1366 × 768, ou plus grand mais agrandi à 150 %) ne contient pas la fenêtre prévue : le bas
+/// passerait sous la barre des tâches. Elle remplit alors l'écran ; réduite ensuite, elle y tient tout entière.
+fn fit(window: &WebviewWindow) {
+    let (Ok(Some(screen)), Ok(size)) = (window.current_monitor(), window.outer_size()) else { return };
+    let room = screen.work_area().size;
+    if window.is_maximized().unwrap_or(false) || (size.width <= room.width && size.height <= room.height) {
+        return;
+    }
+    let _ = window.set_size(PhysicalSize::new(size.width.min(room.width * 9 / 10), size.height.min(room.height * 9 / 10)));
+    let _ = window.center();
+    let _ = window.maximize();
+}
+
 pub fn run() {
     let hidden = std::env::args().any(|a| a == HIDDEN_ARG) || paquet::ouvert_par_windows();
     let app = tauri::Builder::default()
@@ -478,7 +494,12 @@ pub fn run() {
             }
             receive(app, paths_in(&args, &cwd));
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Taille et place, retrouvées à l'ouverture. Pas l'affichage : lancé avec Windows, Ragoria reste près de l'horloge.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -505,12 +526,12 @@ pub fn run() {
                 UPDATER_ON.store(true, Ordering::SeqCst);
             }
             let (opener, tabs) = (handle.clone(), handle.clone());
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Ragoria")
                 .inner_size(1280.0, 820.0)
-                .min_inner_size(900.0, 600.0)
+                .min_inner_size(640.0, 460.0)
                 .center()
-                .visible(!hidden)
+                .visible(false) // montrée plus bas, une fois à sa taille
                 // Sous Windows, sans cela, déposer un fichier dans la page ne fait rien (documentation de Tauri).
                 .disable_drag_drop_handler()
                 .on_navigation(move |url| is_internal(url) || {
@@ -527,6 +548,10 @@ pub fn run() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            fit(&window);
+            if !hidden {
+                show(&handle);
+            }
             build_tray(&handle)?;
             let cwd = std::env::current_dir().unwrap_or_default().to_string_lossy().into_owned();
             WAITING.lock().unwrap().extend(paths_in(&std::env::args().collect::<Vec<_>>(), &cwd));

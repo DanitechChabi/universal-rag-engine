@@ -34,9 +34,12 @@ personne sous cette adresse. Le thème, le menu replié, la visite déjà vue é
    d'une minute, Windows ferme ceux qui le retiennent, et eux seuls.
 6. **La même adresse locale d'une ouverture à l'autre**, gardée dans le dossier des données. Prise par un autre logiciel, une nouvelle est
    tirée, et gardée à son tour.
-7. **Chaque nouvelle version est essayée comme un client la vivra** : la construction Windows installe la version en ligne, l'ouvre, écrit
-   dans sa base, puis passe à la nouvelle avec les vrais boutons de l'installateur. Elle vérifie que la base a suivi, que la trace est là,
-   qu'une copie a été faite avant, et que chaque fichier est celui de la nouvelle version.
+7. **Chaque nouvelle version est essayée comme un client la vivra** : la construction Windows installe la version en ligne, lui fait lire
+   un dossier, l'ouvre, puis passe à la nouvelle avec les vrais boutons de l'installateur. Elle vérifie que la base a suivi, qu'une copie a
+   été faite avant, que chaque fichier est celui de la nouvelle version, et que chaque papier répond toujours (ADR-0142).
+8. **La fenêtre tient dans l'écran, et reste cachée quand elle doit l'être.** Prévue en 1280 × 820, elle passait sous la barre des tâches
+   d'un portable courant (1366 × 768, ou un écran plus grand agrandi à 150 %) : elle le remplit alors. Lancé avec Windows, Ragoria
+   s'affichait si la fenêtre était ouverte au dernier arrêt ; il reste près de l'horloge. L'essai Windows vérifie les deux.
 
 ## Alternatives écartées
 
