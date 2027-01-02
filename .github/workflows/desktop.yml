@@ -11,6 +11,7 @@ on:
       - "database/**"
       - "tools/desktop_smoke.py"
       - "tools/desktop_maj.py"
+      - "tools/mesurer_lecture.py"
       - "tools/fenetres.py"
       - "tools/fabriquer_msix.py"
       - "uv.lock"
@@ -58,6 +59,8 @@ jobs:
         run: pnpm install --frozen-lockfile && pnpm --filter @urag/web build
 
       - name: Python autonome et paquets figés (uv.lock)
+        env:
+          UV_CONCURRENT_BUILDS: "1"  # plusieurs à la fois : uv s'attend lui-même cinq minutes sous Windows, puis échoue
         run: |
           uv python install 3.12
           PYDIR=$(ls -d "$(uv python dir)"/cpython-3.12*-windows-x86_64-none | head -1)
@@ -119,6 +122,13 @@ jobs:
           (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$B/python/python.exe" -I desktop_smoke.py "$GITHUB_WORKSPACE/$B" "$RUNNER_TEMP/ragoria-data" --ia-locale --models-from "$GITHUB_WORKSPACE/models-cache")
           mv "$RUNNER_TEMP/sources-ecartees/"* .
           find "$B/python" -name __pycache__ -path "*urag*" -prune -exec rm -rf {} + || true
+
+      - name: Vitesse de lecture (pages tapées, pages scannées)
+        env:
+          URAG_ONLINE_AI: "0"
+        run: |
+          "$B/python/python.exe" -X utf8 -I tools/mesurer_lecture.py "$B" "$RUNNER_TEMP/mesure/donnees" docs --models-from "$GITHUB_WORKSPACE/models-cache" | tee mesure.txt
+          grep "mille pages" mesure.txt | sed "s/^/::notice::/"
 
       - name: Journal de cette journée (en cas d'échec)
         if: failure()
