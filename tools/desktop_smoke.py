@@ -220,7 +220,21 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     state = app.health(documents=4, seconds=max(60, 420 - (time.monotonic() - added)))
     check(f"nouveau papier lu tout seul ({time.monotonic() - added:.0f} s au plus)", state["documents"] == 4, state)
     shown_page(app)
+    computer(app)
     check("arrêt propre (base arrêtée)", app.close())
+
+
+def computer(app: App) -> None:
+    """Ce que l'assistance saurait de cet ordinateur (ADR-0136) et la recherche d'une nouvelle version (ADR-0141) : des
+    questions que Ragoria pose à Windows, et que seul Windows peut vérifier."""
+    sheet = app.call("GET", "/admin/assistance").json()["apercu"]
+    post, works = sheet["poste"], {p["piece"]: p["etat"] for p in sheet["pieces"]}
+    numbers = [post[k] for k in ("coeurs", "memoire_go", "memoire_libre_go", "disque_libre_go")]
+    known = post["forme"] == "windows" and post["systeme"].startswith("Windows ") and all(numbers)
+    check("ordinateur reconnu", known if os.name == "nt" else all(numbers), post)
+    check("rien en panne vu de l'assistance", "panne" not in works.values() and sheet["documents"]["lus"] == 4, sheet)
+    found = app.call("GET", "/mises-a-jour").json()
+    check("une version plus récente serait annoncée", found["suivie"] and bool(found["verifie"]), found)
 
 
 def write_pdf(path: Path, sentence: str) -> None:
