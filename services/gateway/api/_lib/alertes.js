@@ -72,7 +72,7 @@ export async function abonner(store, { adresse, appareil, cles, retirer }, maint
 
 export const appareils = async (store) => ((await store.lire(ABONNES)) || []).map(vue);
 
-/** Prévient chaque appareil : « demande » ou « poste ». Ne lève jamais : une alerte perdue ne doit pas faire perdre la demande
+/** Prévient chaque appareil : « demande », « poste » ou « copie ». Ne lève jamais : une alerte perdue ne doit pas faire perdre la demande
  *  d'un client. Un appareil inscrit avant les clés ne reçoit qu'une alerte vide, qui veut dire « une demande ». */
 export async function prevenir(env, store, { fetchFn, maintenant }, quoi = "demande") {
   try {

@@ -129,6 +129,11 @@ Même mot de passe que `/admin`. Pensée pour un téléphone.
    avec les passages planifiés de `/v1/etat` quand une demande approche de sa limite. Aucune clé à régler : la paire VAPID est tirée une
    fois et gardée chiffrée.
 
+4. **Copie de sécurité** (ADR-0149), dans Réglages : visiteurs, commandes, demandes, postes et clé des licences, dans un fichier fermé par
+   une phrase de sept mots. « Vérifier une copie » l'ouvre sur le téléphone ; « Remettre ce qui manque » le rend à la base. Un rappel part
+   après trente jours sans copie. Le site (`/api/prospects`, POST) donne sa part, scellée, à cette seule passerelle ;
+   `RAGORIA_SITE_URL` change son adresse au besoin.
+
 Demandes et postes sont rangés chiffrés (`api/_lib/coffre.js`). Changer `PASSERELLE_SECRET` les rend illisibles, comme les clés.
 Réglages facultatifs : `SITE_QUESTIONS_PAR_JOUR` (250) et `SITE_QUESTIONS_PAR_VISITEUR` (25) pour l'assistant du site.
 

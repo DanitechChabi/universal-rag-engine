@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { Refus, texte } from "./demandes.js";
 
 const GARDE_S = 90 * 86400; // un poste qui ne donne plus signe disparaît de lui-même
+export const finPoste = (f) => Math.floor(Date.parse(f.derniere) / 1000) + GARDE_S;
 const SILENCE_S = 3 * 86400;
 const iso = (s) => new Date(s * 1000).toISOString();
 const cleDe = (id) => `postes/${id}`;
@@ -85,7 +86,7 @@ const aLire = (f) => (f?.message && !f.message.lu ? { le: f.message.le, texte: f
 export async function repondrePoste(b, { store, maintenant, id }) {
   if (b.geste === "retirer") { await store.effacer(cleDe(id)); return { efface: true }; }
   const f = await store.lire(cleDe(id), { sur: true }), fait = { message: "recu", lu: "lu" }[b.geste];
-  if (fait && f?.message && !f.message[fait]) { f.message[fait] = iso(maintenant); await store.ecrire(cleDe(id), f, { fin: Math.floor(Date.parse(f.derniere) / 1000) + GARDE_S }); }
+  if (fait && f?.message && !f.message[fait]) { f.message[fait] = iso(maintenant); await store.ecrire(cleDe(id), f, { fin: finPoste(f) }); }
   return b.geste === "message" ? { message: aLire(f) } : { ok: true };
 }
 
@@ -117,6 +118,6 @@ export async function traiterPoste(store, b, maintenant) {
     else f.message = { le: iso(maintenant), texte: t, recu: null, lu: null };
   } else if (b.geste === "oublier") f.message = null;
   else if (b.geste) throw new Refus(400, "Geste inconnu.");
-  if (b.geste && !(await store.ecrire(cleDe(b.id), f, { fin: Math.floor(Date.parse(f.derniere) / 1000) + GARDE_S }))) throw new Refus(503, "stockage");
+  if (b.geste && !(await store.ecrire(cleDe(b.id), f, { fin: finPoste(f) }))) throw new Refus(503, "stockage");
   return { poste: { ...f, alertes: alertesDe(f.etat, f.derniere, maintenant) } };
 }

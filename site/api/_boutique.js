@@ -149,7 +149,10 @@ export async function retrouver(id, email) {
 }
 
 export const lireCommande = (id) => (/^\d{6}-[0-9a-f]{16}$/.test(id) ? lire(`${COMMANDES}${id}`) : Promise.resolve(null));
-export const ecrireCommande = (c) => ecrire(`${COMMANDES}${c.id}`, c, { fin: Date.now() + (c.statut === "payee" ? GARDE_PAYEE_JOURS : GARDE_AUTRE_JOURS) * 86400e3 });
+const gardee = (c, depuis) => depuis + (c.statut === "payee" ? GARDE_PAYEE_JOURS : GARDE_AUTRE_JOURS) * 86400e3;
+export const ecrireCommande = (c) => ecrire(`${COMMANDES}${c.id}`, c, { fin: gardee(c, Date.now()) });
+/** Jusqu'à quand se garde une commande remise depuis une copie de sécurité (ADR-0149). */
+export const finCommande = (c) => gardee(c, Date.parse(c.payee_a || c.cree));
 
 /** Commandes en attente des trois derniers jours (au-delà, la session SasPay a expiré). */
 export async function commandesEnAttente(maintenant = new Date(), max = 30) {

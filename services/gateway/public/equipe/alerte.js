@@ -4,6 +4,7 @@
 const DIT = {
   demande: ["Un client attend votre réponse", "Touchez pour voir sa demande et le temps qui reste.", "/equipe#demandes"],
   poste: ["Un poste est en panne chez un client", "Touchez pour voir lequel, et quoi faire.", "/equipe#clients"],
+  copie: ["Trente jours sans copie de sécurité", "Touchez pour en faire une. Cela prend une minute.", "/equipe#reglages"],
 };
 self.addEventListener("push", (e) => {
   let quoi = "demande"; // une alerte vide vient d'une inscription plus ancienne : c'est une demande

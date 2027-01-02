@@ -1,7 +1,8 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Page d'administration : une seule fonction pour toutes ses actions (/api/admin/session, /fournisseurs, /recherche,
-// /tester, /partages, /stockage, et pour l'équipe : /demandes, /postes, /alertes). Douze fonctions au plus par projet.
+// /tester, /partages, /stockage, et pour l'équipe : /demandes, /postes, /alertes, /copie). Douze fonctions au plus par projet.
 import { connexion, deconnexion, enregistrer, lister, recherche, retirerPartage, stockage, tester } from "../_lib/admin.js";
+import { copie } from "../_lib/copie.js";
 import { alertes, demandes, postes } from "../_lib/equipe.js";
 import { magasin } from "../_lib/magasin.js";
 import { erreurOpenAI } from "../_lib/passerelle.js";
@@ -16,6 +17,7 @@ export const ACTIONS = {
   demandes: { GET: demandes, POST: demandes },
   postes: { GET: postes, POST: postes },
   alertes: { GET: alertes, POST: alertes },
+  copie: { GET: copie, POST: copie },
 };
 
 function repondre(request) {

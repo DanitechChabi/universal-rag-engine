@@ -265,7 +265,8 @@
   }
 
   function reglages() {
-    vue.innerHTML = '<h1>Réglages</h1><p class="bloc"><a class="b" href="/admin">Clés de l’IA, recherche web et stockage</a></p><p class="bloc"><button type="button" class="b rouge" data-sortir>Se déconnecter</button></p>';
+    vue.innerHTML = '<h1>Réglages</h1><section class="bloc" id="copie"><h2>Copie de sécurité</h2><p class="aide">Lecture…</p></section><p class="bloc"><a class="b" href="/admin">Clés de l’IA, recherche web et stockage</a></p><p class="bloc"><button type="button" class="b rouge" data-sortir>Se déconnecter</button></p>';
+    window.RagoriaCopie($("#copie"), { txt: txt, appeler: appeler, dire: dire, echec: echec, date: date, il_y_a: il_y_a, confirmer: confirmer });
     $("[data-sortir]").addEventListener("click", function () { fetch("/api/admin/session", { method: "DELETE", headers: { "x-ragoria-admin": "1" } }).then(function () { suivant = null; entrer(); }); });
   }
 
@@ -288,12 +289,12 @@
   window.addEventListener("hashchange", ouvrir);
   // Une notification touchée alors que la page est déjà ouverte.
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
-    var vers = { "/equipe#demandes": "#demandes", "/equipe#clients": "#clients" }[e.data && e.data.ou];
+    var vers = { "/equipe#demandes": "#demandes", "/equipe#clients": "#clients", "/equipe#reglages": "#reglages" }[e.data && e.data.ou];
     if (vers && location.hash !== vers) location.hash = vers; else if (vers) ouvrir();
   });
   ouvrir();
   // Rafraîchie quand on y revient, ou toutes les deux minutes si l'on regarde la liste.
-  function relire() { if (!document.hidden && !haut.hidden && location.hash.indexOf("/") < 0 && !vue.contains(document.activeElement)) ouvrir(); }
+  function relire() { if (!document.hidden && !haut.hidden && location.hash.indexOf("/") < 0 && location.hash !== "#reglages" && !vue.contains(document.activeElement)) ouvrir(); }
   document.addEventListener("visibilitychange", relire);
   setInterval(relire, 120000);
 })();
