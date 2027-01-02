@@ -11,7 +11,9 @@ import { DOC_ADMIN, useAuth } from "../auth";
 import { openHref } from "../chat";
 import { t } from "../i18n";
 import type { SuggestedDoc } from "../suggestions";
-import { IconChevron, IconGlobe, IconOpen, IconRight, IconSearch, IconUpload } from "./icons";
+import { drawable } from "../pageProof";
+import { IconChevron, IconGlobe, IconOpen, IconPaper, IconRight, IconSearch, IconUpload } from "./icons";
+import { PageReader } from "./PageProof";
 
 const r = t.readable;
 const SHORT = 6; // assez pour situer, sans repousser le reste de l'accueil
@@ -73,6 +75,7 @@ export type Handlers = {
 
 function Row({ doc, open, onToggle, onAsk, onJoin }: { doc: ReadableDoc; open: boolean; onToggle: () => void } & Handlers) {
   const id = useId();
+  const [reading, setReading] = useState(false);
   const it = { id: doc.id, name: doc.title };
   const ready = doc.questions.length ? doc.questions : r.anyQuestions.map((text) => ({ text, place: null }));
   return (
@@ -105,10 +108,17 @@ function Row({ doc, open, onToggle, onAsk, onJoin }: { doc: ReadableDoc; open: b
             <button type="button" className="btn" onClick={() => onAsk(r.summaryQuestion, it, "synthese")}>
               {r.summary}
             </button>
-            <a className="btn" href={openHref(API, doc.id, null)} target="_blank" rel="noreferrer">
-              <IconOpen /> {r.read}
-            </a>
+            {drawable(doc.extension) ? (
+              <button type="button" className="btn" onClick={() => setReading(true)}>
+                <IconPaper /> {r.read}
+              </button>
+            ) : (
+              <a className="btn" href={openHref(API, doc.id, null)} target="_blank" rel="noreferrer">
+                <IconOpen /> {r.read}
+              </a>
+            )}
           </div>
+          {reading && <PageReader documentId={doc.id} title={doc.title} onClose={() => setReading(false)} />}
           {doc.source && (
             <p className="rd-origin">
               {doc.publisher}. {doc.licence}.{" "}

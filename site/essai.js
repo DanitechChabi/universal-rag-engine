@@ -110,7 +110,9 @@
       bonjour: "Bonjour. Posez une question sur ces trois documents, ou touchez une des questions proposées.",
       maison: "Ici, Ragoria ne lit que ces trois documents. Votre question porte sur le logiciel : <a href=\"#faq\">voir la réponse</a>.",
       maisonPage: "Touchez un document pour le lire.",
-      envoyer: "Envoyer cet exemple", envoye: "Lien copié", message: "Un exemple de Ragoria à essayer, sans inscription :"
+      envoyer: "Envoyer cet exemple", envoye: "Lien copié", message: "Un exemple de Ragoria à essayer, sans inscription :",
+      panne: "La lecture n’a pas pu démarrer. Vérifiez votre connexion, puis choisissez le fichier à nouveau.",
+      ancien: "Votre navigateur est trop ancien pour lire un document ici. Essayez avec un autre navigateur."
     },
     en: {
       docs: "Your documents", question: "Your question", reponse: "The answer", preuve: "The page that proves it",
@@ -123,7 +125,9 @@
       bonjour: "Hello. Ask a question about these three documents, or tap one of the suggestions.",
       maison: "Here, Ragoria only reads these three documents. Your question is about the software: <a href=\"#faq\">see the answer</a>.",
       maisonPage: "Tap a document to read it.",
-      envoyer: "Share this example", envoye: "Link copied", message: "A Ragoria example to try, no sign-up:"
+      envoyer: "Share this example", envoye: "Link copied", message: "A Ragoria example to try, no sign-up:",
+      panne: "The reader could not load. Check your connection and choose the file again.",
+      ancien: "Your browser is too old to read a document here. Try another browser."
     }
   };
   var N = "\u00a0";
@@ -371,12 +375,51 @@
   poser(voulu || bloc.getAttribute("data-metier"), posee);
   if (!metiers) global.RAGORIA_PROFIL = m.profil;
 
+  /* ——— « Et avec un document à vous ? » (ADR-0132) : le lecteur n'est chargé que pour qui touche « Choisir un fichier » ou dépose
+     un document. ——— */
+  var votre = document.getElementById("votre"), champ = document.getElementById("votre-fichier"), lecteur = null;
+  function chargerLecteur() {
+    lecteur = lecteur || new Promise(function (ok, non) {
+      var s = document.createElement("script");
+      s.src = votre.getAttribute("data-script"); s.onload = ok; s.onerror = non;
+      document.head.appendChild(s);
+    });
+    return lecteur;
+  }
+  function lireVotre(fichier) {
+    if (!fichier) return;
+    var depot = votre.querySelector(".vo-depot"), etat = votre.querySelector(".vo-etat");
+    function ecrire(texte) { etat.textContent = texte; etat.hidden = false; }
+    function dire(texte) { champ.value = ""; depot.classList.remove("lit"); ecrire(texte); }
+    chargerLecteur();
+    depot.classList.add("lit");
+    ecrire(fichier.name); // sur un réseau lent, le choix se voit tout de suite
+    lecteur.then(function () {
+      if (global.RagoriaVotre) global.RagoriaVotre.prendre(fichier); else dire(D.ancien); // un vieux navigateur n'a pas su lire le script
+    }, function () { lecteur = null; dire(D.panne); });
+  }
+  if (votre && champ) {
+    champ.addEventListener("change", function () { lireVotre(champ.files[0]); });
+    // Le choix du fichier prend quelques secondes : le lecteur arrive pendant ce temps.
+    champ.addEventListener("click", function () { chargerLecteur().then(function () { if (global.RagoriaVotre) global.RagoriaVotre.precharger(); }, function () { lecteur = null; }); }, { once: true });
+    ["dragenter", "dragover", "dragleave", "drop"].forEach(function (nom) {
+      votre.addEventListener(nom, function (e) {
+        if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types, "Files") < 0) return;
+        e.preventDefault();
+        votre.classList.toggle("dessus", nom === "dragenter" || nom === "dragover");
+        if (nom === "drop") lireVotre(e.dataTransfer.files[0]);
+      });
+    });
+  }
+
   var largeur = global.innerWidth;
   global.addEventListener("resize", function () { if (global.innerWidth !== largeur) { largeur = global.innerWidth; if ($(".es-feuille")) { $(".es-feuille").classList.remove("coupee"); cadrer(); } } });
 
   // Une seule fois, quand la carte arrive à l'écran : la première question se pose toute seule, pour montrer le geste.
   function montrerUneFois() {
     if (touche || calme || posee) return;
+    // La carte de l'assistant est devant : l'essai se montre quand elle s'est rangée (assistant.js).
+    if (document.documentElement.classList.contains("as-carte")) { document.addEventListener("ragoria:libre", function () { plusTard(montrerUneFois, 400); }, { once: true }); return; }
     var champ = $("#es-q"), q = fait.q, i = 0, moi = jeton;
     champ.value = "";
     (function lettre() {

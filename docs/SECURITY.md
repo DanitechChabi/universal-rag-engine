@@ -175,6 +175,20 @@ Un changement de droits change le hachage des clés et invalide le cache.
   reste en mémoire le temps de la réponse ; la base et le journal ne gardent que des nombres. Actif par défaut. Les images et les
   enregistrements envoyés pour être lus ne sont pas masqués. C'est une réduction de ce qui sort, pas une anonymisation.
 
+### Ce qui part vers Archivexa pour l'assistance (ADR-0136)
+
+- Éteint par défaut. Seul l'administrateur de l'organisation accepte, après avoir vu la fiche telle qu'elle partira.
+- La fiche ne contient que des nombres, des codes et des noms de logiciels : jamais un document ni son nom, une question, une réponse,
+  une adresse, un nom de personne, un mot de passe. Seuls noms présents : celui du client et celui de l'ordinateur, écrits par
+  l'administrateur, qui peut les vider. L'identifiant d'installation est tiré au hasard.
+- La liste est tenue des deux côtés : l'application ne prépare que ces champs, la passerelle jette tout le reste. Des essais remplissent
+  une installation de noms et d'adresses, et vérifient qu'aucun n'apparaît dans la fiche ni dans ce qui est gardé.
+- Retirer l'accord efface tout chez l'équipe ; sans nouvelle, une fiche disparaît au bout de 90 jours.
+- L'équipe peut laisser un message, affiché en texte simple. Elle ne peut rien ouvrir, régler ni lancer à distance.
+- Les jetons (suivi d'une demande, présentation à la passerelle) sont gardés chiffrés avec la clé maîtresse, et ne sont jamais renvoyés
+  au navigateur.
+- `URAG_ASSISTANCE=0` retire la fonction d'une installation ; la démonstration publique ne l'a pas.
+
 ---
 
 ## 6. Injection de prompt
@@ -222,8 +236,10 @@ non sourcé n'est affiché.
 déconnexions, échecs, création et modification d'utilisateurs et de rôles, ajout et
 suppression de sources, synchronisations, consultations documentaires (ouverture
 d'un document ou d'un extrait), requêtes IA (sans le texte par défaut),
-utilisation d'API externes, modifications de paramètres, sauvegardes et
-restaurations.
+utilisation d'API externes, modifications de paramètres, accord donné ou retiré pour
+l'assistance, demandes écrites à l'équipe (le sujet seulement), sauvegardes et
+restaurations. Une IA qui ne répond pas laisse `ai.failed` avec le code de la cause,
+jamais le message d'erreur.
 
 - **Jamais** de contenu documentaire (réponses, extraits), de mot de passe ou de secret dans `details`.
 - Le **texte des questions est journalisé par défaut** (décision Q5), désactivable

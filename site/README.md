@@ -1,6 +1,7 @@
 # Site vitrine de Ragoria
 
-Pages statiques en français (racine) et en anglais (`en/`), sans bibliothèque ni service externe, distinctes de l'application.
+Pages statiques en français (racine) et en anglais (`en/`), sans service externe, distinctes de l'application. Une seule
+bibliothèque, pdf.js, demandée quand un visiteur touche « Choisir un fichier » (voir plus bas).
 Hébergement : Vercel, projet « ragoria » (équipe archivexa), déployé depuis le dossier `site/`.
 
 - **Contact** : l'adresse des demandes est dans `index.html` et `en/index.html` (`window.RAGORIA_CONTACT = "..."`).
@@ -22,7 +23,7 @@ node tools/site/pages.mjs --verifier   # dit seulement ce qui n'est plus à jour
 | Fichier | Ce qu'il contient |
 |---|---|
 | `tools/site/gabarit.mjs` | en-tête et menus, pied de page, tête du document, dans les deux langues |
-| `tools/site/metiers.mjs` | textes des pages mairies, notaires et avocats, banques, ressources humaines, ONG |
+| `tools/site/metiers.mjs` | textes des pages mairies, notaires et avocats, banques, ressources humaines, écoles, cliniques, ONG |
 | `tools/site/archivistes.mjs`, `tools/site/securite.mjs` | textes de ces deux pages |
 | `tools/site/pictogrammes.html` | tous les pictogrammes ; chaque page ne reçoit que les siens |
 
@@ -36,7 +37,7 @@ retrouve la réponse à partir des mots du visiteur. Rien n'est envoyé. Pour aj
 page et les passages à surligner, puis `node --test site/tests/essai.test.mjs` et `node tools/site/pages.mjs`.
 
 Lien à envoyer à une personne : `https://ragoria.vercel.app/?metier=notaire` (`archives`, `mairie`, `notaire`, `banque`, `rh`,
-`ong`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
+`ong`, `ecole`, `sante`), avec une question facultative : `&question=Quel préavis pour quitter le local`.
 
 Images des liens partagés (WhatsApp, LinkedIn) : `python tools/site/apercus.py`, puis `node tools/site/pages.mjs`.
 
@@ -45,6 +46,19 @@ Film de présentation (ADR-0125) : `python tools/site/film/filmer.py fr film.mp4
 
 Fiches d'une page (ADR-0127) : `python tools/site/fiches.py` après tout changement d'une page de métier, puis
 `node tools/site/pages.mjs`.
+
+## « Et avec un document à vous ? » (ADR-0132)
+
+`votre.js` lit dans le navigateur un PDF, un Word ou un texte choisi par le visiteur, retrouve les passages de sa question et relève
+les dates, les montants et les délais. `essai.js` ne le charge que pour qui touche « Choisir un fichier ». Il n'a le droit d'appeler aucune adresse. Le
+bloc commun aux pages est `votre()` dans `tools/site/gabarit.mjs`, entre les marques `<!-- votre -->`. Essais :
+`node --test site/tests/votre.test.mjs`.
+
+## Dans Safari
+
+`tools/site/safari.py` ouvre toutes les pages dans WebKit, le moteur de Safari, à trois largeurs, puis y lit un document. À lancer après
+un changement de style : Safari dessine les lettres un peu plus larges que Chrome, et un menu qui tient dans l'un passe parfois à la
+ligne dans l'autre. Les commandes sont en tête du fichier.
 
 ## « Posez votre question sur Ragoria » (ADR-0128)
 
@@ -129,9 +143,9 @@ jour), `RAGORIA_DEMO_GROUPE` (« Démonstration »). Un compte par adresse élec
 
 ## Boutique : achat de licence avec SasPay (ADR-0079)
 
-Page `/acheter/` et fonctions `api/boutique.js` (tarif), `api/achat.js` (page de paiement SasPay),
-`api/commande.js` (suivi et licence), `api/saspay-notification.js` (notification signée),
-`api/licence-cle.js` (clé publique de la boutique, à livrer dans `core/src/urag_core/licence_boutique.pub`).
+Page `/acheter/` et fonctions `api/boutique.js` (tarif ; aussi `/api/licence-cle`, la clé publique de la boutique, à livrer dans
+`core/src/urag_core/licence_boutique.pub`), `api/achat.js` (page de paiement SasPay), `api/commande.js` (suivi et licence),
+`api/saspay-notification.js` (notification signée). L'offre gratuite de Vercel accepte douze fonctions par projet : elles sont toutes prises.
 
 Réglages du projet Vercel (jamais dans le code ni dans une conversation) :
 
@@ -149,6 +163,26 @@ Sans clé ni prix, la boutique est fermée (« bientôt disponible »). Dans le 
 
 Le paiement n'est accepté que sur `GET /checkout-sessions/{id}/status/` = `PAID` ; la notification sert
 seulement à déclencher cette vérification. Tests : `node --test site/tests/*.test.mjs`.
+
+## Assistant et assistance (ADR-0135)
+
+Le bouton « Une question ? » est posé sur chaque page par `tools/site/gabarit.mjs`, avec les questions à proposer (`data-idees`). À la
+première page d'une visite, `assistant.js` montre une carte d'accueil, qui se range dès qu'on lit ; sans script, le bouton mène à
+`/assistance/`. L'essai de l'accueil attend qu'elle se soit rangée (événement `ragoria:libre`). Pour ouvrir la fenêtre depuis une page :
+`data-assistant`, `data-assistant="personne"`, avec au besoin `data-question` ou `data-sujet`.
+
+1. Une réponse toute prête (`questions-fr.js`, `questions-en.js`) se trouve sur l'appareil. `idees` donne les questions proposées selon la page.
+2. Sinon, `api/aide.js` cherche dans `api/_savoir.js`, fait rédiger la réponse par la passerelle, puis la contrôle : un passage cité, et
+   aucun nombre absent des passages. Sinon, l'assistant dit qu'il ne sait pas.
+3. Sinon, une demande à l'équipe. `/assistance/#suivi/<numéro>/<clé>` en montre la suite ; l'équipe répond depuis `/equipe` sur la
+   passerelle (`services/gateway/README.md`).
+
+`api/_savoir.js` est écrit par `node tools/site/pages.mjs` à partir des pages : ne jamais le modifier à la main. Une partie à tenir hors du
+savoir (exemple fictif, calculette) porte la classe `sans-savoir`. Sur une version d'essai du site, `/api/aide?essai=<question>|<question>`
+montre les réponses et ce que l'IA avait écrit avant le contrôle ; en ligne, cette adresse n'existe pas.
+
+La page qui prouve une réponse est lue au moment de répondre, dans le site lui-même : `assistant.js` la demande, y retrouve la phrase et en
+montre le passage. Une phrase citée dans `questions-*.js` doit donc rester mot pour mot sur sa page (`site/tests/questions.test.mjs`).
 
 ## Écrire pour le site
 

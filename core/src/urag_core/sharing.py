@@ -26,7 +26,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from sqlalchemy import Connection, text
 
-from .ai.catalog import provider_secret_purpose, read_secret
+from .ai.catalog import provider_key, read_secret
 from .ai.online import PROVIDER_NAME, gateway_url
 from .audit import record
 from .permissions import AccessScope
@@ -149,7 +149,7 @@ def host_for(conn: Connection, org_id: uuid.UUID, box, transport: Any = None) ->
     if row is None or not row.endpoint:
         return ShareHost(gateway_url(), None, transport)
     try:
-        token = read_secret(conn, box, org_id, row.secret_id, provider_secret_purpose(row.id))
+        token = provider_key(conn, box, org_id, row.id, row.endpoint, row.secret_id)
     except InvalidTag:
         token = None  # l'hébergement répondra que Ragoria n'est pas reconnu
     return ShareHost(row.endpoint.rstrip("/"), token, transport)

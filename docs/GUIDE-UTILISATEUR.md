@@ -81,7 +81,8 @@ commencer. Touchez un document pour l'ouvrir :
 - deux questions prêtes, à poser d'un geste. Dans la bibliothèque publique, chacune indique la page où se trouve la réponse :
   vous pouvez vérifier Ragoria dès la première question ;
 - **Poser ma question** joint le document : la réponse ne portera que sur lui ;
-- **Résumer** et **Lire**.
+- **Résumer** ;
+- **Lire** : un PDF ou une image se lit page à page dans Ragoria, sans être téléchargé. Les autres fichiers s'ouvrent comme avant.
 
 « Voir les N documents » déplie la liste et permet de chercher un titre. Un document que vous n'avez pas le droit de lire n'y
 figure pas. La liste complète est aussi dans **Mes documents**.
@@ -270,7 +271,7 @@ d'attention), ses **documents** (certains espaces seulement), son **mode** par d
 **questions de départ**. Un agent ne voit jamais plus que vous : vos droits d'accès s'appliquent
 toujours, et les règles de Ragoria (citer ses sources, ne rien inventer) restent les plus fortes.
 
-- **Agents** (menu de gauche) : vos agents, ceux que l'organisation partage avec vous, et des
+- **Agents IA** (menu de gauche) : vos agents, ceux que l'organisation partage avec vous, et des
   **modèles** prêts à l'emploi (juriste, ressources humaines, conformité, marchés publics,
   archiviste, banque et finance, rédacteur, analyste).
 - **Créer un agent** : écrivez en une phrase ce que vous attendez de lui, par exemple « Répondre aux clients qui
@@ -313,9 +314,11 @@ la période suivante.
 
 ## 4. Lire une réponse et ses sources
 
-- Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre
-  l'**extrait exact** utilisé, son document, sa page, et permet d'**ouvrir le document** d'origine
-  (un PDF s'ouvre directement à la page de l'extrait).
+- Les numéros **[1]**, **[2]**… sont cliquables : le panneau « Sources de la réponse » montre **la vraie page** du
+  document, ouverte à l'endroit de la phrase surlignée : « C'est écrit ici, page 2 ». Touchez la page pour la voir en grand,
+  puis les flèches pour lire les pages voisines. Dessous, l'**extrait exact** utilisé, et **Ouvrir le document** d'origine.
+- **Une page scannée** s'affiche d'abord, puis Ragoria y cherche la phrase, en quelques secondes. Un fichier Word, Excel ou
+  PowerPoint n'a pas de page à montrer : l'extrait suffit.
 - **La phrase qui appuie la réponse est surlignée** dans l'extrait, amenée sous vos yeux. Au survol d'un
   numéro, elle s'affiche seule. Si rien n'est surligné, aucune phrase ne correspond nettement : lisez
   l'extrait en entier avant de vous y fier.
@@ -423,14 +426,7 @@ La colonne de gauche liste vos conversations par période (aujourd'hui, hier, 7 
 Les conversations sans activité sont effacées automatiquement après la durée fixée par
 l'organisation (12 mois par défaut).
 
-## 8. Mon Google Drive (si l'administrateur l'a autorisé)
-
-**Paramètres** → **Connecteurs** → « Connecter mon Google Drive ». La page de Google s'ouvre ; acceptez l'accès en
-**lecture seule**. Vos fichiers sont ensuite lus et **visibles de vous seul** dans les réponses
-(les administrateurs documentaires voient leur liste, jamais leur contenu). « Déconnecter et
-retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
-
-### Mes comptes : vos courriels et vos fichiers, en un clic
+## 8. Mes comptes : vos courriels et vos fichiers, en un clic
 
 **Paramètres** → **Connecteurs** → « Mes comptes » (l'administrateur l'autorise sur un serveur).
 
@@ -441,8 +437,8 @@ retirer de l'index » les enlève de Ragoria ; votre Drive n'est pas touché.
 - **Nextcloud** : tapez son adresse, puis donnez votre accord dans la page qui s'ouvre.
 
 Demandez ensuite « À qui n'ai-je pas encore répondu ? » ou « Quel prix ai-je convenu avec Marie ? ».
-Tout reste **visible de vous seul**, et Ragoria ne fait que lire. La corbeille retire le compte et efface
-ce qui a été lu.
+Tout reste **visible de vous seul**, et Ragoria ne fait que lire. « Retirer » enlève le compte de Ragoria et
+efface ce qui a été lu ; le compte lui-même ne change pas.
 
 ### Dans l'application Windows
 

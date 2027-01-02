@@ -124,6 +124,9 @@ service en cause dans `services`.
 
 ## 8. Avant de contacter le support
 
-Notez : la version (Paramètres → Cet ordinateur → « Pour le dépannage », ou image du serveur), l'heure du problème,
+Le plus simple : Administration → Assistance. « Écrire à l'équipe Ragoria » envoie votre demande et garde la réponse ; « Copier la fiche »
+donne en un geste la version, la mémoire, la place libre et ce qui ne marche pas.
+
+Sinon, notez : la version (Paramètres → Cet ordinateur → « Pour le dépannage », ou image du serveur), l'heure du problème,
 le message exact affiché, et joignez les journaux (§0). **Jamais** de mot de passe, de clé d'API,
 de fichier `.env` ni de clé maîtresse.

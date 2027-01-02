@@ -27,6 +27,7 @@ export type Citation = {
   versions?: number;
   // Comparaison de versions : extrait tiré de la version antérieure ou de la version actuelle.
   version_tag?: "ancienne" | "actuelle";
+  page_image?: boolean; // la page citée peut être montrée en image (ADR-0133)
 };
 
 /** Recherche approfondie (ADR-0061) : plan, puis une recherche par angle. */

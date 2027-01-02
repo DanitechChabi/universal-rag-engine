@@ -84,7 +84,7 @@ Erreurs (format problème RFC 9457 déjà en usage) :
 
 ## 4. Interface
 
-- **Page « Agents »** (menu principal) :
+- **Page « Agents IA »** (menu principal) :
   - trois rangées : « Mes agents », « Partagés avec moi », « Modèles » ;
   - chaque carte montre l'icône colorée, le nom, la description, le mode, le périmètre et le
     badge de partage, avec les boutons « Discuter » et « Modifier ».

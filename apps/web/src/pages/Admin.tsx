@@ -20,6 +20,7 @@ import { ADMIN_TABS, FAMILIES } from "../settingsIndex";
 import { ConnectorLogo } from "../components/Connectors";
 import { LicenseShop } from "../components/LicenseShop";
 import { ApiKeys } from "../components/ApiKeys";
+import { Assistance } from "../components/Assistance";
 
 const m = t.admin;
 const ROLES = ["user", "doc_admin", "org_admin", "auditor"];
@@ -146,6 +147,7 @@ export function Admin() {
       {tab === "sauvegardes" && <Backups />}
       {tab === "licence" && <License />}
       {tab === "api" && <ApiKeys />}
+      {tab === "assistance" && <Assistance />}
       </div>
       </div>
     </div>

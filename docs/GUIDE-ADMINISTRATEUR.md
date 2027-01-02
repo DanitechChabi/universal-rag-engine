@@ -82,7 +82,7 @@ l'éditeur d'agents. Les espaces « Mes documents » de chacun n'apparaissent pa
 propres** (dossiers locaux), et seulement si la source a coché « Les personnes autorisées sur
 l'espace voient les documents de cette source ».
 
-### 5.1 bis Agents partagés (menu Agents, ADR-0060)
+### 5.1 bis Agents partagés (menu Agents IA, ADR-0060)
 
 Chacun peut créer des agents **privés**. Seuls les administrateurs de l'organisation peuvent les
 **partager** : avec des personnes et des groupes choisis, ou avec **toute l'organisation**.
@@ -506,6 +506,28 @@ sécurisée de SasPay, au prix par utilisateur et par mois.
   n'est payé deux fois. Une commande interrompue est reprise à la prochaine ouverture de l'onglet.
 - Votre compte doit avoir une adresse électronique : le reçu y est envoyé.
 
+## 10 bis. Assistance (Administration → Assistance)
+
+Deux gestes, sans lien entre eux.
+
+**Écrire à l'équipe Ragoria.** Choisissez le sujet, décrivez ce que vous avez fait et ce qui s'est affiché, laissez une adresse ou un
+numéro WhatsApp. Une personne répond sous 24 heures. Sa réponse s'annonce en haut de votre écran et se lit dans « Vos demandes » ; dites
+si elle a suffi, ajoutez un message, ou effacez tout, ici et chez l'équipe. N'écrivez jamais de mot de passe.
+
+**Partager l'état de cette installation** (éteint par défaut). Quand quelque chose ne va pas, l'équipe voit ce qui est arrêté et vous dit
+quoi faire, sans vous demander votre version ni la mémoire de l'ordinateur.
+
+- Ce que l'équipe lira est affiché en entier avant que vous acceptiez : version, système, mémoire, place libre, ce qui marche ou non,
+  nombre de documents lus et non lus par raison, licence, sauvegarde, sessions ouvertes (rôle et appareil, jamais qui), dernières erreurs.
+- Ne partent jamais : vos documents et leurs noms, vos questions et les réponses, vos mots de passe, les noms et adresses des personnes.
+- Le nom affiché à l'équipe et celui de l'ordinateur se changent, ou se vident.
+- La fiche part toutes les six heures quand Ragoria est ouvert, et plus tôt si quelque chose change.
+- « Arrêter et tout effacer » : l'équipe n'a plus rien de cette installation.
+- Vous préférez ne rien partager ? « Copier la fiche », puis collez-la dans votre message.
+
+L'équipe ne peut ni ouvrir, ni régler, ni lancer quoi que ce soit chez vous. Pour retirer la fonction de toute l'installation :
+`URAG_ASSISTANCE=0`.
+
 ## 11. Connexion (Administration → Connexion)
 
 ### 11.1 Annuaire de l'entreprise : connexion unique (ADR-0064)
@@ -654,7 +676,7 @@ jugées **à revoir**.
 
 ## 13. Journal d'audit (auditeurs et administrateurs)
 
-Toutes les actions sensibles : connexions, questions, ouvertures de documents (et refus),
+Toutes les actions sensibles : connexions, questions, ouvertures de documents (et refus), pages affichées sous une réponse,
 modifications de sources, de droits, de comptes, sauvegardes, appels aux IA externes (y compris les
 transcriptions vocales, sans contenu), passages suspects écartés (tentatives d'injection dans un
 document). Filtrage par action, par résultat (réussite ou refus) et par période.

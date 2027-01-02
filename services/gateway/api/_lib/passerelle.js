@@ -2,20 +2,25 @@
 // Cœur de la passerelle (ADR-0035) : quotas, relais entre fournisseurs, aucun contenu conservé.
 // Dépendances injectées (stockage des compteurs, fetch, horloge) : testable sans réseau.
 import { createHash } from "node:crypto";
+import { CLE_BOUTIQUE, CLE_EDITEUR } from "./cles.js";
 import { cleRecherche, fournisseurs } from "./config.js";
 import { signerEssai, verifierJeton } from "./jetons.js";
 
 const PERSONNE = /^[0-9a-f]{16,64}$/; // empreinte envoyée par Ragoria (ADR-0059), jamais un identifiant
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ensemble = (v, bas = false) => new Set(String(v || "").split(",").map((s) => (bas ? s.trim().toLowerCase() : s.trim())).filter(Boolean));
+
 export function reglages(env) {
-  return {
+  const r = {
     secret: env.PASSERELLE_SECRET || "",
-    clePubliqueEditeur: env.ARCHIVEXA_CLE_PUBLIQUE || "",
+    clePubliqueEditeur: env.ARCHIVEXA_CLE_PUBLIQUE || CLE_EDITEUR,
+    cleBoutique: env.ARCHIVEXA_CLE_BOUTIQUE || CLE_BOUTIQUE,
+    licencesRetirees: ensemble(env.LICENCES_RETIREES),
     essaiJours: Number(env.ESSAI_JOURS || 7),
-    essaiSansFin: new Set(String(env.ESSAI_INSTALLATIONS_SANS_FIN || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)),
+    essaiSansFin: ensemble(env.ESSAI_INSTALLATIONS_SANS_FIN, true),
     essaiParJour: Number(env.ESSAI_QUESTIONS_PAR_JOUR || 10),
-    licenceParJour: Number(env.LICENCE_QUESTIONS_PAR_JOUR || 10),
+    licenceParJour: Number(env.LICENCE_QUESTIONS_PAR_JOUR || 100),
     // ADR-0059 : quotas par personne ; administrateurs plus larges ; plafond commun à l'installation.
     essaiAdminParJour: Number(env.ESSAI_QUESTIONS_ADMIN_PAR_JOUR || 50),
     licenceAdminParJour: Number(env.LICENCE_QUESTIONS_ADMIN_PAR_JOUR || 200),
@@ -27,6 +32,9 @@ export function reglages(env) {
     licencePagesParJour: Number(env.LICENCE_PAGES_MANUSCRITES_PAR_JOUR || 200),
     essaiRecherchesParJour: Number(env.ESSAI_RECHERCHES_PAR_JOUR || 10),
     licenceRecherchesParJour: Number(env.LICENCE_RECHERCHES_PAR_JOUR || 30),
+    // L'assistant du site (ADR-0135) : un plafond à part, pour que les visiteurs n'épuisent pas l'IA des clients.
+    siteParJour: Number(env.SITE_QUESTIONS_PAR_JOUR || 250),
+    siteParVisiteur: Number(env.SITE_QUESTIONS_PAR_VISITEUR || 25),
     inscriptionsParIpParJour: Number(env.INSCRIPTIONS_PAR_IP_PAR_JOUR || 5),
     maxJetonsReponse: Number(env.MAX_JETONS_REPONSE || 1024),
     // Longueur de réponse visée même si Ragoria demande moins (réglage de son modèle), dans la limite de
@@ -46,6 +54,11 @@ export function reglages(env) {
     licencePartageJours: Number(env.LICENCE_PARTAGE_JOURS || 365),
     partageMaxCaracteres: Number(env.PARTAGE_MAX_CARACTERES || 2_800_000), // 2 Mo une fois écrits en base64
   };
+  // Qui a payé n'a jamais moins que pendant l'essai, même si l'on n'allonge que les limites de l'essai (ADR-0140).
+  for (const k of ["ParJour", "AdminParJour", "InstallationParJour", "AudioParJour", "PagesParJour", "RecherchesParJour", "PartagesParJour", "PartageJours"]) {
+    r[`licence${k}`] = Math.max(r[`licence${k}`], r[`essai${k}`]);
+  }
+  return r;
 }
 
 export const jour = (t) => new Date(t * 1000).toISOString().slice(0, 10);
@@ -61,11 +74,14 @@ export function erreurOpenAI(statut, message, code, enTetes = {}) {
  *  d'installation, pour que l'exploitant puisse prolonger sa propre démonstration (ESSAI_INSTALLATIONS_SANS_FIN). */
 export function identifier(auth, r, maintenant) {
   const qui = verifierJeton(auth.replace(/^Bearer\s+/i, ""), {
-    secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant, sansFin: r.essaiSansFin,
+    secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, cleBoutique: r.cleBoutique, retirees: r.licencesRetirees, maintenant, sansFin: r.essaiSansFin,
   });
   if (qui.code === "essai_termine") console.warn(`essai terminé : installation ${qui.installation}`);
   return qui;
 }
+
+/** Ce que la personne lit quand son jeton n'ouvre pas, ou plus, l'IA en ligne. */
+const refuse = (qui) => erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Pour la garder, activez une licence : Administration, Licence." : qui.erreur, qui.code);
 
 /** Longueur de réponse demandée au fournisseur : jamais moins qu'avant (demande de Ragoria bornée par
  *  MAX_JETONS_REPONSE) ; allongée jusqu'au plancher s'il reste de la place sous la limite par minute,
@@ -98,12 +114,17 @@ export function longueurQuiTient(message, demandee) {
  *  sinon un seul compteur pour l'installation (serveurs plus anciens) ; dans tous les cas, un plafond
  *  commun à l'installation, car le rôle est déclaré par le serveur Ragoria lui-même. */
 async function quotasQuestions(request, qui, r, store, maintenant) {
+  if (qui.type === "site") {
+    const cle = `quota-site/${jour(maintenant)}`, n = (await store.lire(cle)) || 0;
+    return { admin: false, quota: r.siteParJour, plafond: r.siteParJour, cleQuota: cle, utilise: n, utiliseTous: n, restant: Math.max(0, r.siteParJour - n) };
+  }
   const essai = qui.type === "essai";
   const brute = (request.headers.get("x-ragoria-personne") || "").toLowerCase();
   const personne = PERSONNE.test(brute) ? brute : "";
   const admin = Boolean(personne) && request.headers.get("x-ragoria-role") === "admin";
   const quota = admin ? (essai ? r.essaiAdminParJour : r.licenceAdminParJour) : (essai ? r.essaiParJour : r.licenceParJour);
-  const plafond = essai ? r.essaiInstallationParJour : r.licenceInstallationParJour;
+  // Une licence de deux cents personnes n'a pas le plafond d'une licence de cinq : chacune garde au moins la part de l'essai.
+  const plafond = essai ? r.essaiInstallationParJour : Math.max(r.licenceInstallationParJour, (qui.licence?.utilisateurs || 1) * r.essaiParJour);
   const cleQuota = `quota/${jour(maintenant)}/${empreinte(r.secret, personne ? `${qui.sujet}|${personne}` : qui.sujet)}`;
   const clePlafond = `quota-installation/${jour(maintenant)}/${empreinte(r.secret, qui.sujet)}`;
   const [utilise, utiliseTous] = (await Promise.all([store.lire(cleQuota), store.lire(clePlafond)])).map((n) => n || 0);
@@ -157,7 +178,7 @@ export async function lireQuota(request, { env, store, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
   const qui = identifier(auth, r, maintenant);
-  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+  if (qui.erreur) return refuse(qui);
   const q = await quotasQuestions(request, qui, r, store, maintenant);
   return new Response(JSON.stringify({ restant: q.restant, quota: q.quota, recharge: recharge(maintenant) }), {
     status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...enTetesQuota(q.restant, q.quota, maintenant) },
@@ -185,11 +206,11 @@ const ecarter = (store, cle, fin) => store.ecrire(cle, fin, { fin });
 const ATTENTE_COURTE = 90; // secondes : au-delà, mieux vaut dire « plus tard »
 
 /** POST /v1/chat/completions : interface compatible OpenAI, relais vers le premier fournisseur disponible. */
-export async function completer(request, { env, store, fetchFn, maintenant }) {
+export async function completer(request, { env, store, fetchFn, maintenant, qui: connu }) {
   const r = reglages(env);
-  const auth = request.headers.get("authorization") || "";
-  const qui = identifier(auth, r, maintenant);
-  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+  const qui = connu || identifier(request.headers.get("authorization") || "", r, maintenant);
+  const duSite = qui.type === "site";
+  if (qui.erreur) return refuse(qui);
 
   let corps;
   try { corps = await request.json(); } catch { return erreurOpenAI(400, "Requête invalide."); }
@@ -200,10 +221,10 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   // Les fournisseurs sont lus en même temps que les compteurs : un seul aller-retour vers le stockage.
   const [q, tous] = await Promise.all([quotasQuestions(request, qui, r, store, maintenant), fournisseurs(env, store)]);
   const { admin, quota, plafond, cleQuota, clePlafond, utilise, utiliseTous, cleSuites } = q;
-  const code = request.headers.get("x-ragoria-usage") === "code";
+  const code = !duSite && request.headers.get("x-ragoria-usage") === "code";
   // Autre étape d'une même question (reformulation, deuxième lecture, correction d'un code) : pas une question de
   // plus. Le plafond est commun à l'installation, car c'est le serveur Ragoria qui annonce ces étapes.
-  const suites = request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
+  const suites = !duSite && request.headers.get("x-ragoria-suite") === "1" ? (await store.lire(cleSuites)) || 0 : null;
   const suite = suites !== null && suites < plafond * r.suitesParQuestion;
   if (!suite && utiliseTous >= plafond) return erreurOpenAI(429, `Quota du jour de l'installation atteint (${plafond} questions pour toutes les personnes). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
   if (!suite && utilise >= quota) return erreurOpenAI(429, `Quota du jour atteint (${quota} questions${admin ? " pour un administrateur" : ""}). L'IA en ligne revient demain.`, "quota", enTetesQuota(0, quota, maintenant));
@@ -212,12 +233,14 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
   const demande = {
     messages: corps.messages,
     stream: corps.stream !== false,
-    max_tokens: code ? jetonsCode(voulu, taille, r) : jetonsReponse(voulu, taille, r),
+    max_tokens: duSite ? Math.min(voulu, 1200) : code ? jetonsCode(voulu, taille, r) : jetonsReponse(voulu, taille, r),
     ...(typeof corps.temperature === "number" ? { temperature: corps.temperature } : {}),
     ...(corps.stream !== false ? { stream_options: { include_usage: true } } : {}),
   };
   // Pour du code : d'abord les fournisseurs qui ont un modèle de code, puis les autres dans l'ordre du relais.
-  const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : tous;
+  // Le site commence par les petits modèles : chacun a sa propre limite gratuite, et les grands restent aux clients.
+  const petit = (f) => /(?:^|\D)(?:8|20)b\b|instant|mini/i.test(f.modele);
+  const relais = code ? [...tous.filter((f) => f.modeleCode), ...tous.filter((f) => !f.modeleCode)] : duSite ? [...tous.filter(petit), ...tous.filter((f) => !petit(f))] : tous;
   const pauses = await Promise.all(relais.map((f) => store.lire(`pause/${f.nom}`)));
   const reprises = []; // heure où chaque fournisseur écarté peut répondre de nouveau
   for (const [i, f] of relais.entries()) {
@@ -242,7 +265,7 @@ export async function completer(request, { env, store, fetchFn, maintenant }) {
         if (suite) {
           await store.ajouter(cleSuites, duJour(maintenant));
         } else {
-          await Promise.all([cleQuota, clePlafond].map((c) => store.ajouter(c, duJour(maintenant))));
+          await Promise.all([cleQuota, clePlafond].filter(Boolean).map((c) => store.ajouter(c, duJour(maintenant))));
         }
         return new Response(rep.body, {
           status: 200,
@@ -280,7 +303,7 @@ export async function transcrire(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
   const qui = identifier(auth, r, maintenant);
-  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+  if (qui.erreur) return refuse(qui);
 
   const longueur = Number(request.headers.get("content-length") || 0);
   if (longueur > AUDIO_MAX_OCTETS + 64 * 1024) return erreurOpenAI(413, "Enregistrement trop long (60 secondes au plus).");
@@ -344,7 +367,7 @@ export async function lirePage(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
   const qui = identifier(auth, r, maintenant);
-  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+  if (qui.erreur) return refuse(qui);
 
   if (Number(request.headers.get("content-length") || 0) > IMAGE_MAX_OCTETS * 1.4 + 4096) return erreurOpenAI(413, "Page trop lourde.");
   let corps;
@@ -436,7 +459,7 @@ export async function rechercher(request, { env, store, fetchFn, maintenant }) {
   const r = reglages(env);
   const auth = request.headers.get("authorization") || "";
   const qui = identifier(auth, r, maintenant);
-  if (qui.erreur) return erreurOpenAI(401, qui.code === "essai_termine" ? "L'essai de l'IA en ligne est terminé. Contactez Archivexa pour une licence." : qui.erreur, qui.code);
+  if (qui.erreur) return refuse(qui);
 
   let corps;
   try { corps = await request.json(); } catch { return erreurOpenAI(400, "Requête invalide."); }
@@ -519,7 +542,8 @@ export async function etat(env, store) {
     manuscrit: liste.some((f) => f.modeleVision),
     recherche: Boolean(cleWeb),
     code: true, // réponses longues pour le code et exemples techniques (ADR-0100)
-    licences: Boolean(r.clePubliqueEditeur),
+    licences: true, // celles de la boutique ; celles de l'éditeur dès que sa clé publique est connue
+    licence: { questions_par_jour: r.licenceParJour, questions_par_jour_admin: r.licenceAdminParJour, questions_par_jour_installation: r.licenceInstallationParJour },
     essai: { jours: r.essaiJours, questions_par_jour: r.essaiParJour,
              questions_par_jour_admin: r.essaiAdminParJour, questions_par_jour_installation: r.essaiInstallationParJour },
   }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

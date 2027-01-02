@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=ae62044a">
+<link rel="stylesheet" href="/style.css?v=af14e878">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
 <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -40,12 +40,16 @@
     <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6.8" rx="5.5" ry="2.8"/><path d="M3.5 6.8v9.4c0 1.4 2 2.5 4.6 2.8M3.5 11.5c0 1.4 2 2.5 4.6 2.8M14.5 6.8v2.4"/><ellipse cx="15.7" cy="12.8" rx="4.9" ry="2.6"/><path d="M10.8 12.8v5c0 1.4 2.2 2.6 4.9 2.6s4.9-1.2 4.9-2.6v-5"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5c3.5 4.2 6 7.2 6 10.3a6 6 0 0 1-12 0c0-3.1 2.5-6.1 6-10.3z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.4 2.7"/></symbol>
+    <symbol id="i-ecole" viewBox="0 0 24 24"><path d="M2.5 9.2 12 4.5l9.5 4.7L12 13.9z"/><path d="M6.3 11.3v4.9c0 1.6 2.6 3 5.7 3s5.7-1.4 5.7-3v-4.9M21.5 9.2v5.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1"/></symbol>
+    <symbol id="i-sante" viewBox="0 0 24 24"><path d="M12 20.2C7.2 17 3.5 13.6 3.5 9.6a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 4-3.7 7.4-8.5 10.6z"/><path d="M6.8 12.2h2.7l1.5-2.6 2.2 5 1.4-2.4h2.6"/></symbol>
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6.5a3 3 0 0 0 5 0zM19 7l-2.5 6.5a3 3 0 0 0 5 0z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   </defs>
 </svg>
 <header class="nav" id="nav">
@@ -54,9 +58,9 @@
     <nav class="nav-links" aria-label="Navigation principale">
       <button type="button" class="nav-drop active" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-metiers">Votre métier<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <a href="/#offres">Tarifs</a>
+      <a href="/tarifs/">Tarifs</a>
       <a href="/securite/">Sécurité</a>
-      <a href="/#faq">Questions</a>
+      <a href="/assistance/">Assistance</a>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="nav-cta">
@@ -73,8 +77,9 @@
         <ul aria-labelledby="mh-start">
           <li><a href="/#fonctionnement">Comment ça marche</a></li>
           <li><a href="/#essai">Essayer sans inscription</a></li>
+          <li><a href="/#votre">Essayer avec votre document</a></li>
           <li><a href="/#essayer" data-demo>Démo en ligne<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
-          <li><a href="/#offres">Tarifs et essai gratuit</a></li>
+          <li><a href="/tarifs/">Tarifs et essai gratuit</a></li>
         </ul>
         <p class="mega-h" id="mh-apps"><a class="mega-h-link" href="/installer/">Installer</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul aria-labelledby="mh-apps">
@@ -140,6 +145,7 @@
           <li><a href="/archivistes/"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Archivistes</a></li>
           <li><a href="/administrations/"><svg class="i" aria-hidden="true"><use href="#i-bank"/></svg>Mairies et administrations</a></li>
           <li><a href="/notaires-avocats/"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg>Notaires et avocats</a></li>
+          <li><a href="/ecoles-universites/"><svg class="i" aria-hidden="true"><use href="#i-ecole"/></svg>Écoles et universités</a></li>
         </ul>
       </div>
       <div class="mega-col">
@@ -147,6 +153,7 @@
         <ul class="mega-conns" aria-labelledby="mh-org">
           <li><a href="/banques-microfinance/"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg>Banques et microfinance</a></li>
           <li><a href="/ressources-humaines/"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg>Ressources humaines</a></li>
+          <li><a href="/cliniques-sante/"><svg class="i" aria-hidden="true"><use href="#i-sante"/></svg>Cliniques et centres de santé</a></li>
           <li><a href="/ong-projets/"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg>ONG et projets</a></li>
         </ul>
       </div>
@@ -180,7 +187,7 @@
     <div class="mm-slot"></div>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
-    <a href="/#offres">Tarifs</a><a href="/installer/">Télécharger</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions</a>
+    <a href="/tarifs/">Tarifs</a><a href="/installer/">Télécharger</a><a href="/securite/">Sécurité</a><a href="/assistance/">Assistance</a>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo en ligne</a>
@@ -207,7 +214,7 @@
   </div>
 </section><section class="pg-sec"><div class="wrap"><h2>À quoi il sert</h2><div class="pg-cards"><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><h3>Une recherche pour tous les sites</h3><p>Le site du juridique et celui des achats sont interrogés ensemble. Vous n’avez pas à savoir où le document a été rangé.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><h3>Les partages Microsoft</h3><p>Un fichier partagé avec le service juridique ne ressort que pour le service juridique.</p></article><article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>La mise à jour</h3><p>Un fichier modifié est repéré dans le quart d’heure. Une fois par jour, Ragoria refait un contrôle complet.</p></article></div></div></section><section class="pg-sec" id="brancher"><div class="wrap"><h2>Comment le brancher</h2><div class="pg-two"><div class="pg-how"><h3><span class="tag tag-gold">En un clic</span>Le plus simple</h3><ol class="pg-steps"><li>Dans le menu <b>Connecteurs</b>, touchez la carte <b>Microsoft 365</b>, puis <b>En un clic</b>.</li><li>Un administrateur de votre Microsoft 365 accepte les autorisations. Elles sont en lecture seule.</li><li>Ragoria trouve vos sites SharePoint, crée la source et lance la première lecture.</li><li>Si le bandeau dit que l’autorisation n’est pas encore active, réessayez une minute plus tard. Microsoft la propage.</li></ol></div><div class="pg-how"><h3><span class="tag">Manuellement</span>Ajouter SharePoint manuellement</h3><ol class="pg-steps"><li>Dans le centre d’administration Microsoft Entra, inscrivez une application nommée « Ragoria ».</li><li>Donnez-lui les autorisations d’application en lecture <code>Sites.Read.All</code>, <code>Files.Read.All</code>, <code>User.Read.All</code> et <code>GroupMember.Read.All</code>, puis accordez le consentement administrateur.</li><li>Créez un secret client et notez sa date d’expiration.</li><li>Dans Ragoria, saisissez le locataire, l’identifiant de l’application, le secret et les sites à lire. Ragoria ne lit que ce qui est nommé.</li></ol></div></div></div></section><section class="pg-sec"><div class="wrap"><h2>Qui voit quoi</h2><div class="pg-who"><p>Ragoria s’appuie sur l’annuaire Microsoft pour appliquer les partages de chaque fichier. Les liens anonymes sont ignorés, et les liens « toute l’organisation » aussi tant que vous ne cochez pas la case. Un groupe SharePoint se relie à un groupe de l’annuaire depuis la radiographie des droits.</p><a class="pg-more" href="/securite/#droits">La radiographie des droits<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></div></section><section class="pg-sec"><div class="wrap"><h2>Bon à savoir</h2><ul class="pg-ticks"><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Les autorisations demandées à Microsoft sont toutes en lecture.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>« Tester la connexion » affiche les bibliothèques trouvées, sans rien lire.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Avant l’expiration du secret, créez-en un nouveau et saisissez-le dans <b>Modifier</b>.</span></li><li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Sur Ragoria pour Windows, seul l’ajout manuel est proposé.</span></li></ul></div></section><section class="pg-cta"><div class="wrap pg-cta-in">
   <div><h2>Essayer sans rien installer</h2><p>La démo en ligne contient une vingtaine de documents publics, et vous pouvez y déposer deux des vôtres.</p></div>
-  <div class="pg-cta-btns"><a class="btn btn-line" href="/#offres">Voir les tarifs</a><a class="btn btn-gold" href="/#essayer">Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+  <div class="pg-cta-btns"><a class="btn btn-line" href="/tarifs/">Voir les tarifs</a><a class="btn btn-gold" href="/#essayer">Essayer la démo<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
 </div></section>
 </main>
 <footer class="foot">
@@ -217,13 +224,15 @@
       <p>Le logiciel qui répond à partir de vos documents. Édité par Archivexa.</p>
       <a class="foot-mail" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>
     </div>
-    <nav aria-label="Votre métier"><h2>Votre métier</h2><a href="/archivistes/">Archivistes</a><a href="/administrations/">Mairies et administrations</a><a href="/notaires-avocats/">Notaires et avocats</a><a href="/banques-microfinance/">Banques et microfinance</a><a href="/ressources-humaines/">Ressources humaines</a><a href="/ong-projets/">ONG et projets</a></nav>
-    <nav aria-label="Produit"><h2>Produit</h2><a href="/#fonctionnement">Comment ça marche</a><a href="/connecteurs/">Connecteurs</a><a href="/securite/">Sécurité</a><a href="/developpeurs/">Développeurs</a></nav>
-    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/installer/">Installer, étape par étape</a><a href="/#offres">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
+    <nav aria-label="Votre métier"><h2>Votre métier</h2><a href="/archivistes/">Archivistes</a><a href="/administrations/">Mairies et administrations</a><a href="/notaires-avocats/">Notaires et avocats</a><a href="/banques-microfinance/">Banques et microfinance</a><a href="/ressources-humaines/">Ressources humaines</a><a href="/ecoles-universites/">Écoles et universités</a><a href="/cliniques-sante/">Cliniques et centres de santé</a><a href="/ong-projets/">ONG et projets</a></nav>
+    <nav aria-label="Produit"><h2>Produit</h2><a href="/#fonctionnement">Comment ça marche</a><a href="/connecteurs/">Connecteurs</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions fréquentes</a><a href="/developpeurs/">Développeurs</a></nav>
+    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#votre">Essayer avec votre document</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/installer/">Installer, étape par étape</a><a href="/assistance/">Assistance</a><a href="/tarifs/">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
   </div>
-  <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d’Archivexa.</span><a href="/confidentialite/">Confidentialité</a><a href="#top">Haut de page</a></div>
+  <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria est une marque d’Archivexa.</span><nav class="foot-legal" aria-label="Textes légaux"><a href="/mentions-legales/">Mentions légales</a><a href="/conditions/">Conditions d’utilisation</a><a href="/conditions-vente/">Conditions de vente</a><a href="/confidentialite/">Confidentialité</a><a href="/donnees-organisations/">Données des organisations</a></nav><a href="#top">Haut de page</a></div>
+  <a class="aide-btn" id="aide" href="/assistance/" data-idees="Avec quels services se branche-t-il ?|Est-ce compatible avec M-Files ?|Va-t-il modifier ou supprimer mes fichiers ?" data-style="/assistant.css?v=4a1948a0" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=eb376c6d" data-fiches="/questions-fr.js?v=d4788e4b" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=90538a5d" data-dossi="/dossi.js?v=9d6a500f" data-conseil="/conseil.js?v=8cb142e0" data-prenom="Dossi" data-prix="12000"><img src="/dossi.svg?v=a7be6007" alt="" width="40" height="40" decoding="async"><span>Une question ?</span></a>
 </footer>
 <script src="/menu.js?v=74badf10" defer></script>
 <script src="/pages.js?v=7f61718e" defer></script>
+<script src="/assistant.js?v=dab23087" defer></script>
 </body>
 </html>

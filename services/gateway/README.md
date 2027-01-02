@@ -15,12 +15,22 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 | `POST` | `/v1/partages` | page partagée par un lien (ADR-0101) : `{contenu (chiffré, base64url), jours}` → `201 {id, gestion, fin}` |
 | `GET` | `/v1/partages/<id>` | public : `{contenu, fin}` ; `404` inconnu, `410` `fin`, `arrete` ou `retire` |
 | `PUT`, `DELETE` | `/v1/partages/<id>` | avec l'en-tête `x-ragoria-gestion` : nouvelle page ou nouvelle durée ; arrêt (possible même après la fin de l'essai) |
+| `POST` | `/v1/aide/question` | assistant du site (ADR-0135) ; réservé au projet Vercel du site, reconnu à son identité signée |
+| `POST` | `/v1/aide/demande`, `/v1/aide/suivre` | demande à l'équipe, puis son suivi ; le site, ou une application avec son jeton (même terminé) |
+| `POST` | `/v1/aide/poste` | état technique d'une installation, avec l'accord de son administrateur (ADR-0136) → `{id, message}` ; ou un geste : `message` (l'équipe a-t-elle écrit ?), `lu`, `retirer` (tout est effacé) |
 | `GET` | `/v1/etat` | passerelle prête, fournisseurs actifs (aucun secret) |
 | `GET` | `/v1/models` | modèle présenté à Ragoria (jeton exigé) |
 | — | `/admin` | page d'administration des clés (voir plus bas) |
+| — | `/equipe` | page de l'équipe : demandes des clients, état de leurs postes (voir plus bas) |
 
-Jeton de licence : `licence.` suivi du fichier de licence signé (`{payload, signature}`) encodé en
-base64url ; la signature Ed25519 est vérifiée avec `ARCHIVEXA_CLE_PUBLIQUE`.
+Jeton de licence (ADR-0140) : `licence.` suivi du fichier de licence signé (`{payload, signature}`) encodé en
+base64url. La signature Ed25519 est vérifiée avec les clés publiques de `api/_lib/cles.js`, les mêmes que dans
+l'application (`ARCHIVEXA_CLE_BOUTIQUE` et `ARCHIVEXA_CLE_PUBLIQUE` les remplacent au besoin). Une licence de la boutique
+doit avoir une échéance et un nombre de personnes. `LICENCES_RETIREES` : numéros de licences remboursées ou annulées,
+séparés par des virgules ; l'IA en ligne leur est fermée, pas l'assistance.
+
+En-tête `x-ragoria-installation` (avec une licence, sur `/v1/aide/…`) : l'identifiant de l'installation, pour que chaque
+ordinateur garde sa fiche, la même avant et après l'achat.
 
 En-têtes facultatifs de `/v1/chat/completions` (ADR-0100) : `x-ragoria-usage: code` demande une longue réponse et le modèle
 de code du fournisseur ; `x-ragoria-suite: 1` désigne une autre étape de la même demande (reformulation, deuxième lecture,
@@ -37,7 +47,10 @@ par minute), l'en-tête `retry-after` donne l'attente en secondes, et Ragoria pa
 - **Relais** : les fournisseurs de `PASSERELLE_FOURNISSEURS` sont essayés dans l'ordre. Un refus
   pour quota (`429`, `402`) écarte le fournisseur jusqu'au lendemain ; une panne ou une erreur fait
   passer au suivant pour cette question. La bascule a lieu avant le début de la réponse.
-- **Quotas** : par installation (essai) ou par licence, par jour. Une question qui échoue partout
+- **Quotas** : par personne et par jour, avec un plafond par installation (essai) ou par licence. Sous licence :
+  `LICENCE_QUESTIONS_PAR_JOUR` (100), `LICENCE_QUESTIONS_ADMIN_PAR_JOUR` (200), `LICENCE_QUESTIONS_INSTALLATION_PAR_JOUR`
+  (1 000, ou la part de l'essai multipliée par le nombre de personnes si elle est plus grande). Aucune limite d'une
+  licence ne descend sous celle de l'essai, même si l'on n'allonge que l'essai. Une question qui échoue partout
   n'est pas décomptée. Longueur des réponses plafonnée (`MAX_JETONS_REPONSE`).
 - **Code** (ADR-0100) : les fournisseurs dont le « Modèle de code » (`modele_code`) est renseigné passent
   d'abord. Réponse de `MAX_JETONS_CODE` jetons au plus (6 000 par défaut). Les étapes `suite` ne comptent
@@ -100,6 +113,24 @@ mot de passe par adresse et par quart d'heure ; en-tête `x-ragoria-admin` exig�
 modification ; les clés ne sont jamais renvoyées au navigateur (4 derniers caractères seulement) ;
 champ de clé vide = clé inchangée. Changer `ADMIN_MOT_DE_PASSE` ferme les sessions ouvertes ; changer
 `PASSERELLE_SECRET` rend la liste enregistrée illisible (retour à `PASSERELLE_FOURNISSEURS`).
+
+## Page de l'équipe (`/equipe`)
+
+Même mot de passe que `/admin`. Pensée pour un téléphone.
+
+1. **Demandes** : celles qui attendent d'abord, avec le temps restant sur 24 heures. « Répondre par courriel » ou « sur WhatsApp » garde
+   la réponse, puis ouvre votre messagerie avec le texte prêt ; le client la voit aussi sur son suivi.
+2. **Clients** : les postes dont l'administrateur a donné son accord, ceux qui vont mal en premier, et pour chacun ce qu'il faut faire
+   selon la cause. La fiche d'un poste mène aux autres postes du même client et à ses demandes. Un message laissé ici s'affiche chez
+   l'administrateur dans les dix minutes si son écran est ouvert, sinon à sa prochaine visite ; la fiche dit quand il est arrivé, puis lu.
+3. **Me prévenir sur ce téléphone** : une notification à chaque demande (Web Push, sans contenu), six appareils au plus. Un rappel part
+   avec les passages planifiés de `/v1/etat` quand une demande approche de sa limite. Aucune clé à régler : la paire VAPID est tirée une
+   fois et gardée chiffrée.
+
+Demandes et postes sont rangés chiffrés (`api/_lib/coffre.js`). Changer `PASSERELLE_SECRET` les rend illisibles, comme les clés.
+Réglages facultatifs : `SITE_QUESTIONS_PAR_JOUR` (250) et `SITE_QUESTIONS_PAR_VISITEUR` (25) pour l'assistant du site.
+
+## Fournisseurs gratuits
 
 Avant d'ajouter une offre gratuite : vérifier ses conditions (usage commercial, non-entraînement
 sur les données). Une seule inscription par fournisseur.

@@ -1,4 +1,5 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
+import { TeamNote } from "./Assistance";
 import { DesktopEvents } from "./DesktopEvents";
 import { DesktopOnlyNav } from "./DesktopOnly";
 import { VisitBar, VisitLeave } from "./Visit";
@@ -332,6 +333,7 @@ export function Layout() {
         {location.pathname === "/" && !new URLSearchParams(location.search).get("c") && <InstallBanner />}
         <DesktopEvents />
         {VISITE && <VisitBar />}
+        {!VISITE && <TeamNote />}
         <Outlet />
       </main>
     </div>
@@ -392,17 +394,20 @@ function History() {
   return (
     <section aria-label={a.history} data-tour="history">
       <p className="sb-label">{t.nav.conversations}</p>
-      <label className="history-search">
-        <IconSearch />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={a.searchHistory}
-          aria-label={a.searchHistory}
-          maxLength={200}
-        />
-      </label>
+      {/* Rien à chercher tant qu'aucune conversation n'existe : une personne qui arrive n'a pas à se demander à quoi sert ce champ. */}
+      {(search || query || items.length > 0) && (
+        <label className="history-search">
+          <IconSearch />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={a.searchHistory}
+            aria-label={a.searchHistory}
+            maxLength={200}
+          />
+        </label>
+      )}
       <nav className="history-list" aria-label={a.history}>
         {history.data && items.length === 0 && <p className="small muted history-empty">{query ? a.noMatch : a.noHistory}</p>}
         {groups.map(([group, list]) => (

@@ -598,11 +598,19 @@ def passage_warning(warnings: list[str] | None, page_start: int | None, page_end
     return None
 
 
+OLE = bytes.fromhex("d0cf11e0a1b11ae1")
+
+
 def check_archive(path: Path) -> None:
     try:
         with zipfile.ZipFile(path) as z:
             infos = z.infolist()
     except zipfile.BadZipFile as e:
+        with path.open("rb") as f:
+            # Un fichier Office protégé n'est plus une archive, mais un conteneur OLE (MS-OFFCRYPTO §1.3) ; un ancien
+            # format renommé aussi.
+            if f.read(len(OLE)) == OLE:
+                raise ExtractionError("fichier Office protégé par un mot de passe, ou ancien format renommé") from e
         raise ExtractionError(f"fichier Office illisible : {e}") from e
     total = sum(i.file_size for i in infos)
     if total > MAX_UNCOMPRESSED:

@@ -152,6 +152,8 @@ sont créées à la synchronisation et **ne donnent aucun droit** avant confirma
 | DELETE | `/documents/{id}/index` | DA, OA, SA | retire de l'index ; le document original n'est jamais supprimé |
 | GET | `/indexing` | U et + | indicateur d'indexation de l'interface : `{active, scanning, running[{name, progress}] (3 au plus), running_count, queued, done, failed}` ; `done`/`failed` : traitements finis depuis 10 min ; portée : toute l'organisation pour DA/OA, sinon les seuls dépôts « Mes documents » de l'utilisateur (ADR-0038) ; noms de fichiers seulement, jamais de contenu |
 | GET | `/documents/{id}/open` | Tous | **revérifie les droits** puis redirige vers la source (lien fourni par le connecteur) ou sert le fichier relu dans la source, sous CSP `sandbox` ; types actifs (HTML…) en téléchargement ; 404 identique pour absent, supprimé ou interdit ; audit `document.open` / `document.open_denied` |
+| GET | `/documents/{id}/pages/{n}` | U et + | une page d'un PDF ou d'une image, telle qu'elle est : `{page, pages, width, height, words: [[mot, gauche, haut, droite, bas]], image}` ; places en dix-millièmes de la page, image WebP en `data:` ; droits de l'ouverture, revérifiés ; 404 pour une page absente, 415 pour un format sans page, 503 si la machine est occupée ; audit `document.page` (ADR-0133) |
+| GET | `/documents/{id}/pages/{n}/words` | U et + | `{page, words}` d'une page scannée, relue sur la machine ; mêmes droits et mêmes refus |
 | GET | `/documents/{id}/versions` | U et + | versions de contenu du document, la version actuelle en tête : `{document_id, title, items: [{id, label, date, current}]}` ; droits de la recherche (document actuel visible), 404 sinon ; une réindexation n'est pas une version (ADR-0061) |
 
 ### Recherche et conversations
@@ -309,6 +311,14 @@ Ces routes répondent 404 hors de l'application Windows.
 |---|---|---|---|
 | GET | `/admin/entretien` | OA | état de Ragoria (ADR-0095) : `{documents, index: {available, lost, restoring}, failed, pending, away: [{name, reason}], last_backup, disk, database_bytes}` |
 | POST | `/admin/entretien` | OA, application Windows | 202 `{restored, retried, removed}` : remet dans l'index ce qui manque, retente les échecs, retire les restes d'anciens documents |
+| GET | `/admin/assistance` | OA | assistance (ADR-0136) : `{accord, client, poste, envoye, echec, cause, a_retirer, message, apercu, demandes, contact}` ; `apercu` est l'état technique tel qu'il partirait à cet instant ; 404 `assistance.off` si `URAG_ASSISTANCE=0` ou en démonstration |
+| PUT | `/admin/assistance` | OA | `{accord, client, poste}` : accepter (la fiche part aussitôt), changer les noms, ou retirer son accord (l'équipe efface tout ; injoignable, l'effacement est repris) ; audit `assistance.on`, `assistance.off` |
+| POST | `/admin/assistance/envoyer` | OA | envoie la fiche maintenant ; 409 `assistance.no_consent` sans accord |
+| GET | `/admin/assistance/message` | OA | ce que l'équipe a écrit et que personne n'a lu : `{message: {le, texte} \| null, reponses: [{numero, sujet}]}` ; l'équipe est interrogée au plus toutes les cinq minutes |
+| POST | `/admin/assistance/lu` | OA | 204 : le message de l'équipe a été lu |
+| POST | `/admin/assistance/demandes` | OA | `{sujet, message, nom?, courriel?, telephone?}` ⇒ 201 `{numero, sujet, cree, limite, etat, nouvelle}` ; 422 `assistance.message`, `assistance.courriel`, `assistance.telephone` ; 503 si l'équipe est injoignable ; audit `assistance.request` |
+| GET | `/admin/assistance/demandes/{numero}` | OA | la conversation ; 404 si la demande n'a pas été écrite d'ici ; `{efface: true}` si elle n'existe plus chez l'équipe |
+| POST | `/admin/assistance/demandes/{numero}` | OA | `{geste: ajouter \| avis \| fermer \| effacer, texte?, satisfait?}` |
 | GET | `/admin/connect/apps` | OA | applications des connecteurs en un clic : `{items: [{kind, configured, origin, client_id, redirect_uri}]}` ; `origin` ∈ `organisation`, `connexion`, `installation` ; secret jamais renvoyé |
 | PUT | `/admin/connect/apps/{kind}` | OA | `{client_id, client_secret?}` (secret chiffré ; vide = garder l'ancien ; 422 `connect.incomplete` sans secret) ; audit `connect.app_update` |
 | DELETE | `/admin/connect/apps/{kind}` | OA | efface l'application et son secret ; les sources créées restent ; audit `connect.app_delete` |

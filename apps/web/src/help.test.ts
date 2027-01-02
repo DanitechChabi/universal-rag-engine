@@ -38,6 +38,18 @@ describe("aide : recherche web (ADR-0056)", () => {
   });
 });
 
+describe("aide : assistance (ADR-0136)", () => {
+  it("joindre l'équipe mène à l'onglet Assistance, pour l'administrateur", () => {
+    expect(helpFor("Comment contacter l'assistance ?", ["org_admin"]).map((e) => e.id)).toEqual(["equipe"]);
+    expect(helpFor("Ragoria est en panne, qui contacter ?", ["org_admin"]).map((e) => e.id)).toEqual(["equipe"]);
+    expect(helpFor("Comment contacter l'assistance ?", ["user"]).map((e) => e.id)).not.toContain("equipe");
+  });
+  it("un contrat d'assistance reste une question sur les documents", () => {
+    expect(isAboutRagoria("Comment résilier le contrat d'assistance technique ?")).toBe(false);
+    expect(isAboutRagoria("Comment est composée l'équipe du projet ?")).toBe(false);
+  });
+});
+
 describe("aide : à propos", () => {
   it("« ragoria a été créé par qui ? » montre la fiche « Qui fait Ragoria ? » seule", () => {
     expect(helpFor("ragoria a ete crée par qui ?", ["user"]).map((h) => h.id)).toEqual(["a-propos"]);

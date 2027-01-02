@@ -5,6 +5,7 @@ Le texte vient des pages du site, l'exemple vient de l'essai. Rien n'est écrit 
     pip install playwright segno pillow fonttools brotli && playwright install chromium
     node tools/site/pages.mjs               # les pages d'abord : la fiche les relit
     python tools/site/fiches.py             # écrit site/media/fiches/ et tools/site/fiches.json
+    python tools/site/fiches.py cliniques-sante   # seulement les fiches nommées
     node tools/site/pages.mjs               # les pages annoncent le poids des fiches
 """
 
@@ -13,6 +14,7 @@ import html
 import json
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 
@@ -46,7 +48,7 @@ MOTS = {
         ],
         "essayer": "Essayez en une minute, sans inscription",
         "ecrire": "Une question ?",
-        "pied": "Exemple fictif : personnes, lieux et montants sont inventés. Ragoria est un logiciel d’Archivexa. Fiche de décembre 2026.",
+        "pied": "Exemple fictif : personnes, lieux et montants sont inventés. Ragoria est un logiciel d’Archivexa. Fiche de janvier 2027.",
         "accueil": (
             "Pour les équipes qui cherchent dans leurs documents",
             ["administrations", "notaires-avocats", "banques-microfinance"],
@@ -71,7 +73,7 @@ MOTS = {
         ],
         "essayer": "Try it in a minute, without signing up",
         "ecrire": "A question?",
-        "pied": "Fictional example. Ragoria is made by Archivexa. Its screens are in French for now. December 2026.",
+        "pied": "Fictional example. Ragoria is made by Archivexa. Its screens are in French for now. January 2027.",
         "accueil": (
             "For teams who search their documents",
             ["administrations", "notaires-avocats", "banques-microfinance"],
@@ -233,7 +235,9 @@ def fiche(page: str, langue: str, metiers: dict, exemple: tuple, police: str) ->
 
 def main() -> None:
     SORTIE.mkdir(parents=True, exist_ok=True)
-    empreintes = {}
+    choix = sys.argv[1:]
+    registre = RACINE / "tools" / "site" / "fiches.json"
+    empreintes = json.loads(registre.read_text(encoding="utf-8")) if choix else {}
     with sync_playwright() as p, tempfile.TemporaryDirectory() as provisoire:
         police = polices(Path(provisoire))
         navigateur = p.chromium.launch(executable_path=os.environ.get("CHROME"))
@@ -241,6 +245,8 @@ def main() -> None:
         for langue, pages in (("fr", FR), ("en", EN)):
             metiers = {m["id"]: m for m in essai(langue)["metiers"]}
             for page, exemple in pages.items():
+                if choix and page not in choix:
+                    continue
                 nom = f"ragoria-{page}-{langue}".replace("-accueil", "")
                 brouillon = SORTIE / f"{nom}.html"
                 brouillon.write_text(fiche(page, langue, metiers, exemple, police), encoding="utf-8")
@@ -271,7 +277,7 @@ def main() -> None:
                 empreintes[nom] = empreinte(lire(page, langue))
                 print(nom, f"{(SORTIE / f'{nom}.pdf').stat().st_size // 1024} Ko, reste {marge} px")
         navigateur.close()
-    (RACINE / "tools" / "site" / "fiches.json").write_text(json.dumps(empreintes, indent=2) + "\n", encoding="utf-8")
+    registre.write_text(json.dumps(empreintes, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

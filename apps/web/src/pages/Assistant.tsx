@@ -14,7 +14,9 @@ import { agentsQuery, mySpacesQuery, pickableSpaces, scopeLabel, type Agent, typ
 import { AgentAvatar } from "../components/AgentAvatar";
 import { openHref, streamChat, type Analysis, type Citation, type LivrableSummary, type ModelInfo, type VersionRef, type VersionsSummary } from "../chat";
 import { MaskedNote, type MaskReport } from "../components/Masking";
+import { PageProof } from "../components/PageProof";
 import { TableExcerpt } from "../components/TableExcerpt";
+import { proofPassages } from "../pageProof";
 import { citedPages, highlightProof, tableProof } from "../proof";
 import { suggestions, type SuggestedDoc } from "../suggestions";
 import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
@@ -1956,6 +1958,8 @@ function Evidence({
   useEffect(() => {
     if (rank != null) document.getElementById(`source-${rank}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [rank]);
+  // La page de la source touchée ; d'une source unique, sans rien toucher.
+  const shown = rank ?? (turn.citations.length === 1 ? turn.citations[0]!.rank : null);
   return (
     <aside className="sources" aria-label={a.sources}>
       <div className="sources-head">
@@ -2014,6 +2018,7 @@ function Evidence({
               ))}
             </p>
           )}
+          {shown === c.rank && c.page_image && !c.version_tag && <SourcePage citation={c} answer={turn.content} calcul={turn.calcul} />}
           {c.excerpt && <Excerpt text={c.excerpt} answer={turn.content} rank={c.rank} calcul={turn.calcul} />}
           <div className="source-actions">
             {c.web && c.url ? (
@@ -2037,6 +2042,15 @@ function Evidence({
       ))}
     </aside>
   );
+}
+
+/** La vraie page de la source, avec la phrase surlignée dans l'extrait (ADR-0133). */
+function SourcePage({ citation, answer, calcul }: { citation: Citation; answer: string; calcul?: CalcSummary }) {
+  const passages = useMemo(
+    () => proofPassages(citation.excerpt ?? "", answer, citation.rank, calcClaims(calcul, citation.rank)),
+    [citation, answer, calcul],
+  );
+  return <PageProof citation={citation} passages={passages} />;
 }
 
 /** L'extrait de la source, la phrase qui appuie la réponse surlignée et amenée sous les yeux. */

@@ -3,6 +3,7 @@
 // Lancer : node --test site/tests/*.test.mjs
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 import { fiches, repondre } from "./faux-stockage.mjs";
 
@@ -49,7 +50,7 @@ const tarif = (await import("../api/boutique.js")).GET;
 
 const post = (corps, entetes = {}) =>
   new Request("https://ragoria.example/api/x", { method: "POST", headers: { "content-type": "application/json", ...entetes }, body: typeof corps === "string" ? corps : JSON.stringify(corps) });
-const demande = { organisation: "Cabinet Akpo", nom: "Awa Sossou", email: "awa@example.com", utilisateurs: 7, mois: 6 };
+const demande = { organisation: "Cabinet Akpo", nom: "Awa Sossou", email: "awa@example.com", utilisateurs: 7, mois: 6, acheteur: "professionnel", conditions: true };
 
 beforeEach(() => {
   fiches.clear();
@@ -166,4 +167,60 @@ test("SasPay sans enveloppe, session expirée, renouvellement qui commence aprè
 
 test("forme canonique identique au produit (clés triées, accents conservés)", () => {
   assert.equal(B.canonique({ b: 1, a: "Bénin", c: [2, { z: null, y: true }] }), '{"a":"Bénin","b":1,"c":[2,{"y":true,"z":null}]}');
+});
+
+test("sans accord aux conditions, sans dire qui achète ou quand commencer : pas de commande", async () => {
+  for (const [change, champ] of [[{ conditions: undefined }, "conditions"], [{ conditions: "true" }, "conditions"], [{ acheteur: undefined }, "acheteur"], [{ acheteur: "consommateur" }, "depart"]]) {
+    const r = await achat(post({ ...demande, ...change }));
+    assert.equal(r.status, 422);
+    assert.ok((await r.json()).champs[champ], champ);
+  }
+  assert.equal(saspay.appels.length, 0);
+});
+
+test("l'accord est gardé avec la commande : version, empreinte du texte, date", async () => {
+  const { CONDITIONS } = await import("../api/_conditions.js");
+  const texte = readFileSync(new URL(`..${CONDITIONS.texte}`, import.meta.url));
+  assert.equal(crypto.createHash("sha256").update(texte).digest("hex"), CONDITIONS.empreinte);
+  const a = await (await achat(post(demande))).json(), c = fiches.get(`boutique/commandes/${a.commande}`);
+  assert.deepEqual([c.acheteur, c.depart, c.conditions.version, c.conditions.empreinte], ["professionnel", "tout_de_suite", CONDITIONS.version, CONDITIONS.empreinte]);
+  assert.ok(Math.abs(Date.parse(c.conditions.acceptees_le) - Date.now()) < 5000);
+});
+
+test("un consommateur peut attendre la fin du délai : quinze jours ouvrables au moins", async () => {
+  assert.equal(B.finRetractation("2027-01-01"), "2027-01-22"); // un vendredi : trois semaines
+  assert.equal(B.finRetractation("2027-01-02"), "2027-01-22"); // un samedi
+  for (let j = "2027-01-01", n = 0; n < 400; n += 1, j = B.ajouterJours(j, 1)) {
+    let ouvrables = 0;
+    for (let d = B.ajouterJours(j, 1); d <= B.finRetractation(j); d = B.ajouterJours(d, 1)) if (new Date(`${d}T00:00:00Z`).getUTCDay() !== 0) ouvrables += 1;
+    assert.ok(ouvrables >= 15, `${j} : ${ouvrables}`);
+  }
+  const a = await (await achat(post({ ...demande, acheteur: "consommateur", depart: "apres_delai" }))).json();
+  assert.equal(a.debut, B.ajouterJours(B.finRetractation(B.jour()), 1));
+});
+
+test("le reçu porte ce que la loi demande ; le lien perdu se retrouve avec le numéro et le courriel, pas autrement", async () => {
+  const a = await (await achat(post({ ...demande, acheteur: "consommateur", depart: "tout_de_suite" }))).json();
+  const s = [...saspay.sessions.values()][0];
+  s.status = "PAID"; s.paid_at = "2027-01-10T09:30:00Z";
+  const v = await (await commande(post({ commande: a.commande, jeton: a.jeton }))).json();
+  assert.deepEqual([v.recu.paye, v.recu.prix, v.recu.reference, v.recu.nom], ["2027-01-10T09:30:00.000Z", 12000, "TXN-1", "Awa Sossou"]);
+  for (const champ of ["nom", "exploitant", "rccm", "ifu", "adresse", "courriel"]) assert.ok(v.recu.vendeur[champ], champ);
+  assert.equal(v.recu.renoncer_avant, B.finRetractation(B.jour()));
+  for (const faux of [{ commande: a.commande, email: "autre@example.com" }, { commande: "270101-0000000000000000", email: demande.email }, { commande: "../cle-licence", email: demande.email }, { commande: a.commande, email: "" }]) assert.equal((await commande(post(faux))).status, 404);
+  const r = await commande(post({ commande: ` RAG-${a.commande.toUpperCase()} `, email: " AWA@example.com " }));
+  const n = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal((await (await commande(post(n))).json()).statut, "payee");
+  assert.equal((await commande(post({ commande: a.commande, jeton: a.jeton }))).status, 200, "l'ancien lien ne marche plus");
+  for (let i = 0; i < 12; i += 1) await commande(post({ commande: a.commande, email: "x@example.com" }));
+  assert.equal((await commande(post({ commande: a.commande, email: demande.email }))).status, 429);
+});
+
+test("en vrai, la boutique ne s'ouvre pas tant que l'adresse et le téléphone ne sont pas affichés", async () => {
+  const { EDITEUR, peutVendre } = await import("../api/_editeur.js");
+  const vrai = { SASPAY_SECRET_KEY: "sk_live_x", SASPAY_API: "https://api.saspay.me/api/v1", RAGORIA_PRIX_UTILISATEUR_MOIS: "12000" };
+  assert.equal(B.reglagesBoutique(vrai).ouvert, peutVendre());
+  assert.equal(peutVendre({ ...EDITEUR, adresse: "x", telephone: "y" }), true);
+  assert.equal(peutVendre({ ...EDITEUR, adresse: "x", telephone: null }), false);
 });

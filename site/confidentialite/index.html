@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Confidentialité · Ragoria</title>
-<meta name="description" content="Ce que Ragoria lit, ce qui reste sur votre ordinateur, ce qui en sort, et comment faire supprimer vos données.">
+<title>Confidentialité : ce qui reste chez vous, et ce qui en sort</title>
+<meta name="description" content="Vos documents restent chez vous. Ce qui passe par l’IA en ligne, ce qu’Archivexa garde, pendant combien de temps, qui le reçoit, et vos droits.">
 <link rel="canonical" href="https://ragoria.vercel.app/confidentialite/">
 <link rel="alternate" hreflang="fr" href="https://ragoria.vercel.app/confidentialite/">
 <link rel="alternate" hreflang="en" href="https://ragoria.vercel.app/en/confidentialite/">
@@ -15,14 +15,17 @@
 <meta property="og:site_name" content="Ragoria">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://ragoria.vercel.app/confidentialite/">
-<meta property="og:title" content="Confidentialité · Ragoria">
-<meta property="og:description" content="Ce que Ragoria lit, ce qui reste sur votre ordinateur, ce qui en sort, et comment faire supprimer vos données.">
+<meta property="og:title" content="Confidentialité : ce qui reste chez vous, et ce qui en sort">
+<meta property="og:description" content="Vos documents restent chez vous. Ce qui passe par l’IA en ligne, ce qu’Archivexa garde, pendant combien de temps, qui le reçoit, et vos droits.">
 <meta property="og:image" content="https://ragoria.vercel.app/media/apercu/accueil-fr.jpg?v=f0a86727">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=ae62044a">
+<link rel="stylesheet" href="/style.css?v=af14e878">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
+<link rel="stylesheet" href="/juridique.css?v=0a47c133">
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body class="pg">
@@ -34,14 +37,20 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 4l8 5.5zM6.5 9.5v8M10.2 9.5v8M13.8 9.5v8M17.5 9.5v8M5 17.5h14M4 20.5h16"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8.5h16V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M3 4.5h18v4H3zM9.5 12.5h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
     <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6.8" rx="5.5" ry="2.8"/><path d="M3.5 6.8v9.4c0 1.4 2 2.5 4.6 2.8M3.5 11.5c0 1.4 2 2.5 4.6 2.8M14.5 6.8v2.4"/><ellipse cx="15.7" cy="12.8" rx="4.9" ry="2.6"/><path d="M10.8 12.8v5c0 1.4 2.2 2.6 4.9 2.6s4.9-1.2 4.9-2.6v-5"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
     <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5c3.5 4.2 6 7.2 6 10.3a6 6 0 0 1-12 0c0-3.1 2.5-6.1 6-10.3z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.4 2.7"/></symbol>
+    <symbol id="i-ecole" viewBox="0 0 24 24"><path d="M2.5 9.2 12 4.5l9.5 4.7L12 13.9z"/><path d="M6.3 11.3v4.9c0 1.6 2.6 3 5.7 3s5.7-1.4 5.7-3v-4.9M21.5 9.2v5.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M9.5 12.5h6M9.5 16h6"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 7h11M8.5 12h11M8.5 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.4c2.1.7 3.5 2.6 3.5 5.1"/></symbol>
+    <symbol id="i-sante" viewBox="0 0 24 24"><path d="M12 20.2C7.2 17 3.5 13.6 3.5 9.6a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 4-3.7 7.4-8.5 10.6z"/><path d="M6.8 12.2h2.7l1.5-2.6 2.2 5 1.4-2.4h2.6"/></symbol>
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6.5a3 3 0 0 0 5 0zM19 7l-2.5 6.5a3 3 0 0 0 5 0z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   </defs>
 </svg>
 <header class="nav" id="nav">
@@ -50,9 +59,9 @@
     <nav class="nav-links" aria-label="Navigation principale">
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-metiers">Votre métier<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <a href="/#offres">Tarifs</a>
+      <a href="/tarifs/">Tarifs</a>
       <a href="/securite/">Sécurité</a>
-      <a href="/#faq">Questions</a>
+      <a href="/assistance/">Assistance</a>
       <button type="button" class="nav-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </nav>
     <div class="nav-cta">
@@ -69,8 +78,9 @@
         <ul aria-labelledby="mh-start">
           <li><a href="/#fonctionnement">Comment ça marche</a></li>
           <li><a href="/#essai">Essayer sans inscription</a></li>
+          <li><a href="/#votre">Essayer avec votre document</a></li>
           <li><a href="/#essayer" data-demo>Démo en ligne<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li>
-          <li><a href="/#offres">Tarifs et essai gratuit</a></li>
+          <li><a href="/tarifs/">Tarifs et essai gratuit</a></li>
         </ul>
         <p class="mega-h" id="mh-apps"><a class="mega-h-link" href="/installer/">Installer</a><svg class="mega-sq" viewBox="0 0 64 8" aria-hidden="true" focusable="false"><path pathLength="1" d="M2 5q7-5 15 0t15 0 15 0 15 0"/></svg></p>
         <ul aria-labelledby="mh-apps">
@@ -136,6 +146,7 @@
           <li><a href="/archivistes/"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Archivistes</a></li>
           <li><a href="/administrations/"><svg class="i" aria-hidden="true"><use href="#i-bank"/></svg>Mairies et administrations</a></li>
           <li><a href="/notaires-avocats/"><svg class="i" aria-hidden="true"><use href="#i-scale"/></svg>Notaires et avocats</a></li>
+          <li><a href="/ecoles-universites/"><svg class="i" aria-hidden="true"><use href="#i-ecole"/></svg>Écoles et universités</a></li>
         </ul>
       </div>
       <div class="mega-col">
@@ -143,6 +154,7 @@
         <ul class="mega-conns" aria-labelledby="mh-org">
           <li><a href="/banques-microfinance/"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg>Banques et microfinance</a></li>
           <li><a href="/ressources-humaines/"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg>Ressources humaines</a></li>
+          <li><a href="/cliniques-sante/"><svg class="i" aria-hidden="true"><use href="#i-sante"/></svg>Cliniques et centres de santé</a></li>
           <li><a href="/ong-projets/"><svg class="i" aria-hidden="true"><use href="#i-drop"/></svg>ONG et projets</a></li>
         </ul>
       </div>
@@ -176,7 +188,7 @@
     <div class="mm-slot"></div>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-produit">Produit<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
-    <a href="/#offres">Tarifs</a><a href="/installer/">Télécharger</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions</a>
+    <a href="/tarifs/">Tarifs</a><a href="/installer/">Télécharger</a><a href="/securite/">Sécurité</a><a href="/assistance/">Assistance</a>
     <button type="button" class="mm-drop" aria-expanded="false" aria-controls="mega-dev">Développeurs<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="mm-slot"></div>
     <a class="btn btn-ink" href="/#essayer" data-demo>Essayer la démo en ligne</a>
@@ -184,16 +196,75 @@
 </header>
 <main id="contenu">
 <span id="top"></span>
-<section class="pg-hero"><div class="wrap pg-hero-in"><div class="pg-hero-copy">
-<p class="kicker">Confidentialité</p>
-<div class="pg-title"><h1>Ce qui reste chez vous, <span class="pg-gold">et ce qui en sort</span></h1></div>
-<p class="lead">Cette page décrit les données utilisées par Ragoria (Windows, Android, serveur) et par ce site. Ragoria est édité par Archivexa, à Cotonou, au Bénin. Dernière mise à jour : 31 décembre 2026.</p>
-</div></div></section>
-<section class="pg-sec"><div class="wrap"><h2>Ce qui reste sur votre ordinateur</h2><p class="sub">Dans l’application Windows, vos documents, l’index de recherche, vos questions et vos conversations sont enregistrés sur votre ordinateur, dans votre compte Windows. Archivexa n’y a pas accès.</p><p class="sub">Ragoria lit seulement les dossiers et les services que vous choisissez. Il ne déplace ni ne modifie vos fichiers.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>Ce qui sort avec l’IA en ligne</h2><p class="sub">L’IA en ligne d’Archivexa est active par défaut. À chaque question, Ragoria envoie votre question et les extraits utiles à notre service, qui les transmet à un fournisseur d’IA pour rédiger la réponse.</p><p class="sub">Avant l’envoi, Ragoria remplace par des repères les noms, adresses, téléphones, numéros de compte et numéros d’identité qu’il reconnaît. Cette protection ne reconnaît pas tout.</p><p class="sub">Archivexa ne conserve ni la question, ni les extraits, ni la réponse. Pendant l’essai gratuit, certains fournisseurs peuvent conserver ou exploiter les demandes selon leurs propres conditions : n’utilisez pas l’IA en ligne avec des documents sensibles.</p><p class="sub">Pour que rien ne sorte, installez l’IA de cet ordinateur dans Administration, Intelligence artificielle, et désactivez l’IA en ligne.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>Les autres échanges</h2><p class="sub">Une recherche web, si vous l’utilisez, envoie les termes cherchés à notre service, puis à un moteur de recherche. La dictée envoie l’enregistrement à transcrire ; il n’est pas conservé par Archivexa.</p><p class="sub">Si vous reliez Google Drive, SharePoint, OneDrive, Notion ou un autre service, Ragoria échange directement avec lui pour lire ce que vous autorisez. Vous pouvez retirer cet accès à tout moment.</p><p class="sub">Une page que vous partagez par lien est chiffrée avant l’envoi. La clé reste dans le lien : nous ne pouvons pas la lire. Elle est supprimée à sa date de fin.</p><p class="sub">Au premier lancement, Ragoria télécharge ses modèles d’analyse depuis huggingface.co, qui voit alors votre adresse IP.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>Ce qu’Archivexa conserve</h2><p class="sub">Pour appliquer les limites d’usage, notre service garde des compteurs liés à une empreinte de l’installation, de la licence et de l’adresse IP, jamais en clair. Un compteur s’efface le surlendemain.</p><p class="sub">Sur ce site, le formulaire de téléchargement ou de démonstration enregistre votre nom, votre adresse électronique, votre organisation, votre profil, votre pays, votre usage, la ville estimée et le navigateur. Nous nous en servons pour suivre les téléchargements et vous recontacter. Nous ne vendons pas ces informations. Nous les gardons tant qu’elles servent à ce suivi, ou jusqu’à votre demande de suppression.</p><p class="sub">Si vous répondez à « Cette page est-elle claire ? » ou nous envoyez une question restée sans réponse, nous gardons un an ce que vous avez écrit et l’adresse de la page. Votre nom n’est pas demandé. Une empreinte de la connexion, effacée sous deux jours, évite les envois en série.</p><p class="sub">Un achat de licence est encaissé par SasPay. Archivexa ne reçoit pas votre numéro de carte.</p><p class="sub">Ces données sont hébergées par Vercel et Supabase, en dehors du Bénin.</p></div></section>
-<section class="pg-sec"><div class="wrap"><h2>Supprimer vos données</h2><p class="sub">Dans la version du Microsoft Store, désinstaller Ragoria supprime ses données de l’ordinateur. Avec l’installateur classique, cochez la case de suppression pendant la désinstallation.</p><p class="sub">Pour consulter, corriger ou supprimer les informations du formulaire, écrivez à <a href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>. Vous pouvez aussi saisir l’Autorité de Protection des Données à caractère Personnel (APDP) du Bénin.</p></div></section>
+<section class="pg-hero mt-hero ju-hero">
+  <div class="wrap mt-tete">
+    <p class="kicker">Textes légaux</p>
+    <h1>Ce qui reste chez vous, et ce qui en sort</h1>
+    <p class="lead">Cette page décrit les données utilisées par Ragoria, sur ordinateur, téléphone ou serveur, et par ce site.</p>
+    <div class="ju-barre sans-savoir"><div class="ju-vues" role="group" aria-label="Mode de lecture"><button type="button" data-vue="complet" aria-pressed="true">Texte complet</button><button type="button" data-vue="essentiel" aria-pressed="false">L’essentiel</button></div><button type="button" class="ju-imprimer" data-imprimer>Imprimer</button></div>
+    <p class="ju-date">En vigueur depuis le 2 janvier 2027.</p>
+  </div>
+</section>
+
+<section class="pg-sec ju"><div class="wrap">
+    <article class="ju-art" id="chez-vous">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">1</span>Ce qui reste sur votre ordinateur</h2><p class="ju-clair">Vos documents et vos conversations ne nous parviennent pas.</p></div>
+      <div class="ju-texte"><p>Dans l’application Windows, vos documents, l’index de recherche, vos questions et vos conversations sont enregistrés sur votre ordinateur, dans votre compte Windows. Archivexa n’y a pas accès.</p><p>Ragoria lit seulement les dossiers et les services que vous choisissez. Il ne déplace ni ne modifie vos fichiers.</p></div>
+    </article>
+    <article class="ju-art" id="ia">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">2</span>Ce qui sort avec l’IA en ligne</h2><p class="ju-clair">Votre question et quelques extraits, jamais un fichier entier.</p></div>
+      <div class="ju-texte"><p>L’IA en ligne d’Archivexa est active au départ. À chaque question, Ragoria envoie votre question et les extraits utiles à notre service, qui les transmet à un fournisseur d’IA pour rédiger la réponse.</p><p>Avant l’envoi, Ragoria remplace par des repères les noms, adresses, téléphones, numéros de compte et numéros d’identité qu’il reconnaît. Cette protection ne reconnaît pas tout.</p><p>Archivexa ne conserve ni la question, ni les extraits, ni la réponse. Pendant l’essai gratuit, certains fournisseurs peuvent conserver ou exploiter les demandes selon leurs propres conditions : n’utilisez pas l’IA en ligne avec des documents sensibles.</p><p>Pour que rien ne sorte, installez l’IA de cet ordinateur dans Administration, Intelligence artificielle, et désactivez l’IA en ligne.</p></div>
+    </article>
+    <article class="ju-art" id="echanges">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">3</span>Les autres échanges</h2><p class="ju-clair">Seulement quand vous utilisez la fonction.</p></div>
+      <div class="ju-texte"><p>Une recherche web envoie les termes cherchés à notre service, puis à un moteur de recherche. La dictée envoie l’enregistrement à transcrire ; il n’est pas conservé par Archivexa.</p><p>Si vous reliez Google Drive, SharePoint, OneDrive, Notion ou un autre service, Ragoria échange directement avec lui pour lire ce que vous autorisez. Avec la connexion en un clic, votre accord passe par ce site, qui le remet à votre Ragoria et n’en garde rien. Vous pouvez retirer cet accès à tout moment.</p><p>Une page que vous partagez par lien est chiffrée avant l’envoi. La clé reste dans le lien : nous ne pouvons pas la lire.</p><p>Si vous avez une licence, Ragoria la présente à notre service pour garder l’IA en ligne ouverte. C’est le fichier signé que nous vous avons remis.</p><p>Au premier lancement, Ragoria télécharge ses modèles d’analyse depuis huggingface.co, qui voit alors votre adresse IP.</p></div>
+    </article>
+    <article class="ju-art" id="poste">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">4</span>L’état de votre installation</h2><p class="ju-clair">Il ne part que si vous l’acceptez, après l’avoir lu.</p></div>
+      <div class="ju-texte"><p>Pour être aidé plus vite, un administrateur peut partager avec nous l’état technique de son Ragoria, à partir de la version 0.5.0. Ce partage est éteint au départ. La fiche dit la version, le système, la mémoire et la place libre, ce qui marche ou non, le nombre de documents lus et non lus, la licence, la sauvegarde, le type des appareils connectés et les codes des dernières erreurs.</p><p>Elle s’affiche en entier avant l’accord. Elle ne contient ni document, ni nom de fichier, ni question, ni nom d’utilisateur. Elle porte le nom que vous choisissez pour votre organisation, ou aucun. Nous la recevons toutes les six heures, et plus tôt si quelque chose change.</p><p>Pour arrêter, ouvrez Administration, Assistance : ce que nous avions reçu s’efface aussitôt. Sans nouvelle de votre installation, la fiche disparaît au bout de quatre-vingt-dix jours.</p></div>
+    </article>
+    <article class="ju-art" id="gardees">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">5</span>Ce qu’Archivexa garde</h2><p class="ju-clair">Le nécessaire, pour un temps fixé d’avance.</p></div>
+      <div class="ju-texte"><table class="ju-table"><caption class="sr">Ce que nous gardons</caption><thead><tr><th scope="col">Quoi</th><th scope="col">Pour quoi faire</th><th scope="col">Ce qui l’autorise</th><th scope="col">Jusqu’à quand</th></tr></thead><tbody><tr><th scope="row">Formulaire de téléchargement ou de démonstration : nom, courriel, organisation, fonction, pays, usage, ville estimée, navigateur</th><td data-t="Pour quoi faire">Remettre le fichier ou ouvrir la démonstration, vous recontacter au sujet de l’essai</td><td data-t="Ce qui l’autorise">Votre accord</td><td data-t="Jusqu’à quand">Trois ans après votre dernière demande<i class="ju-duree" style="--d:55%" aria-hidden="true"></i></td></tr><tr><th scope="row">Votre choix de recevoir les nouveautés</th><td data-t="Pour quoi faire">Vous écrire quand Ragoria change</td><td data-t="Ce qui l’autorise">Votre accord</td><td data-t="Jusqu’à quand">Jusqu’à votre refus, trois ans au plus<i class="ju-duree" style="--d:55%" aria-hidden="true"></i></td></tr><tr><th scope="row">Compte de démonstration : vos questions, et les deux documents que vous pouvez y déposer</th><td data-t="Pour quoi faire">Vous laisser essayer</td><td data-t="Ce qui l’autorise">Votre demande</td><td data-t="Jusqu’à quand">Sept jours d’accès, puis effacement sur demande<i class="ju-duree" style="--d:9%" aria-hidden="true"></i></td></tr><tr><th scope="row">Demande d’aide : message, contact, réponses</th><td data-t="Pour quoi faire">Vous répondre</td><td data-t="Ce qui l’autorise">Votre demande</td><td data-t="Jusqu’à quand">Un an après le dernier échange<i class="ju-duree" style="--d:30%" aria-hidden="true"></i></td></tr><tr><th scope="row">État d’une installation, sans nom d’utilisateur</th><td data-t="Pour quoi faire">Vous aider plus vite</td><td data-t="Ce qui l’autorise">L’accord de l’administrateur</td><td data-t="Jusqu’à quand">Jusqu’à l’arrêt du partage, 90 jours sans nouvelle au plus<i class="ju-duree" style="--d:18%" aria-hidden="true"></i></td></tr><tr><th scope="row">Commande : organisation, nom, courriel, montant, dates</th><td data-t="Pour quoi faire">Remettre la licence, tenir nos comptes</td><td data-t="Ce qui l’autorise">Le contrat et la loi</td><td data-t="Jusqu’à quand">Dix ans si elle est payée, 90 jours sinon<i class="ju-duree" style="--d:100%" aria-hidden="true"></i></td></tr><tr><th scope="row">Compteurs d’usage, liés à une empreinte</th><td data-t="Pour quoi faire">Appliquer les limites, arrêter les abus</td><td data-t="Ce qui l’autorise">La protection du service</td><td data-t="Jusqu’à quand">Deux jours<i class="ju-duree" style="--d:5%" aria-hidden="true"></i></td></tr><tr><th scope="row">Avis « Cette page est-elle claire ? », sans nom</th><td data-t="Pour quoi faire">Corriger la page</td><td data-t="Ce qui l’autorise">Votre réponse</td><td data-t="Jusqu’à quand">Un an<i class="ju-duree" style="--d:30%" aria-hidden="true"></i></td></tr><tr><th scope="row">Page partagée par lien, illisible pour nous</th><td data-t="Pour quoi faire">La montrer à qui a le lien</td><td data-t="Ce qui l’autorise">Votre demande</td><td data-t="Jusqu’à quand">La date que vous choisissez</td></tr></tbody></table><p>Nous ne vendons aucune de ces informations. Aucune ne sert à décider quoi que ce soit sur vous de manière automatique.</p></div>
+    </article>
+    <article class="ju-art" id="site">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">6</span>Ce site</h2><p class="ju-clair">Aucun traceur, aucune publicité.</p></div>
+      <div class="ju-texte"><p>Ce site ne dépose aucun témoin de connexion pour vous suivre. Il garde sur votre appareil ce qui vous évite de recommencer : un téléchargement déjà demandé, le numéro de vos demandes d’aide, l’adresse de votre Ragoria si vous y reliez un compte en un clic. Vider les données du navigateur l’efface.</p><p>Le document que vous choisissez sous l’essai de l’accueil est lu par votre navigateur. Il n’est ni envoyé, ni gardé. Fermez la page : il n’en reste rien.</p></div>
+    </article>
+    <article class="ju-art" id="assistant">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">7</span>Dossi, l’assistante, et vos demandes d’aide</h2><p class="ju-clair">C’est une IA. Certaines questions passent par un fournisseur.</p></div>
+      <div class="ju-texte"><p>Dossi est une IA, et son badge le dit. Derrière « Écrire à l’équipe », c’est une personne qui répond. Dossi cherche d’abord une réponse toute prête sur votre appareil : rien n’est envoyé. Si elle n’en trouve pas, votre question passe par notre serveur, puis par un fournisseur d’IA, avec les passages du site qui peuvent y répondre. Les adresses et les numéros que vous auriez tapés sont masqués avant le départ. Nous ne gardons ni la question, ni la réponse. La conversation reste dans l’onglet ouvert et disparaît avec lui.</p><p>Son conseil sur la formule et le prix se calcule dans votre navigateur. Vos réponses ne partent que si vous envoyez la demande de devis, que vous relisez d’abord.</p><p>Le haut-parleur lit une réponse avec la voix de votre appareil. Selon le navigateur, ce texte, et lui seul, peut passer par le service de voix de Google, de Microsoft ou d’Apple.</p><p>Quand vous écrivez à l’équipe, nous gardons votre message, votre courriel ou votre numéro, votre nom si vous le donnez, et la conversation avec Dossi si vous la joignez. Tout est chiffré et sert seulement à vous répondre. Vous pouvez l’effacer vous-même, avec « Effacer cette demande » dans votre suivi.</p></div>
+    </article>
+    <article class="ju-art" id="destinataires">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">8</span>Qui nous aide à faire marcher Ragoria</h2><p class="ju-clair">Chaque prestataire reçoit sa part, et rien d’autre.</p></div>
+      <div class="ju-texte"><table class="ju-table"><caption class="sr">Nos prestataires</caption><thead><tr><th scope="col">Prestataire</th><th scope="col">Où</th><th scope="col">Ce qu’il fait</th><th scope="col">Ce qu’il reçoit</th></tr></thead><tbody><tr><th scope="row">Vercel</th><td data-t="Où">États-Unis</td><td data-t="Ce qu’il fait">Héberge le site et les services en ligne</td><td data-t="Ce qu’il reçoit">Ce qui transite, le temps de le traiter</td></tr><tr><th scope="row">Supabase</th><td data-t="Où">Singapour, base à Paris</td><td data-t="Ce qu’il fait">Garde les données du tableau précédent</td><td data-t="Ce qu’il reçoit">Ces données, chiffrées pour les demandes d’aide</td></tr><tr><th scope="row">Groq</th><td data-t="Où">États-Unis</td><td data-t="Ce qu’il fait">Rédige les réponses de l’IA en ligne, transcrit la dictée</td><td data-t="Ce qu’il reçoit">La question et les extraits, l’enregistrement dicté</td></tr><tr><th scope="row">Tavily, groupe Nebius</th><td data-t="Où">États-Unis</td><td data-t="Ce qu’il fait">Cherche sur le web, si vous le demandez</td><td data-t="Ce qu’il reçoit">Les termes de la recherche</td></tr><tr><th scope="row">Altare</th><td data-t="Où">Hors du Bénin</td><td data-t="Ce qu’il fait">Héberge la démonstration</td><td data-t="Ce qu’il reçoit">Ce que vous y écrivez et y déposez</td></tr><tr><th scope="row">SasPay</th><td data-t="Où">Selon votre opérateur</td><td data-t="Ce qu’il fait">Ouvre la page de paiement</td><td data-t="Ce qu’il reçoit">Votre nom, votre courriel et le montant</td></tr><tr><th scope="row">GitHub</th><td data-t="Où">États-Unis</td><td data-t="Ce qu’il fait">Distribue l’installateur Windows</td><td data-t="Ce qu’il reçoit">Votre adresse IP au téléchargement</td></tr></tbody></table><p>La plupart sont hors du Bénin. En remplissant un formulaire, en achetant une licence ou en utilisant l’IA en ligne, vous acceptez que ces informations y soient traitées pour vous rendre le service.</p></div>
+    </article>
+    <article class="ju-art" id="securite">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">9</span>La protection</h2><p class="ju-clair">Chiffré, limité, surveillé.</p></div>
+      <div class="ju-texte"><p>Les échanges sont chiffrés. Les demandes d’aide et les clés le sont aussi dans notre base. Les adresses IP ne sont gardées que sous forme d’empreinte. Seul l’exploitant d’Archivexa a accès aux données gardées.</p><p>Si une fuite touchait vos données, nous préviendrions sans délai l’autorité de protection et les personnes concernées.</p></div>
+    </article>
+    <article class="ju-art" id="droits">
+      <div class="ju-gauche"><h2><span class="ju-n" aria-hidden="true">10</span>Vos droits</h2><p class="ju-clair">Voir, corriger, effacer, refuser : un message suffit.</p></div>
+      <div class="ju-texte"><p>Vous pouvez demander à voir les informations que nous avons sur vous, à les corriger, à les effacer, ou vous opposer à leur usage. Vous pouvez retirer votre accord à tout moment. C’est gratuit.</p><p><a class="link" href="/assistance/" data-assistant="personne" data-sujet="donnees">Écrivez-nous</a> ou envoyez un courriel à <a class="link" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>. La loi nous laisse trente jours pour une opposition, quarante-cinq pour une correction ou un effacement, soixante pour une copie. Nous répondons au plus vite.</p><p>Désinstaller la version du Microsoft Store supprime ses données de l’ordinateur. Avec l’installateur classique, cochez la case de suppression pendant la désinstallation.</p><p>Notre réponse ne vous convient pas ? Vous pouvez saisir l’Autorité de protection des données personnelles (APDP) : rue 6.076, immeuble El Marzouk Joël, Aïdjèdo, 01 BP 04837 Cotonou ; +229 01 69 55 00 00 ; contact@apdp.bj.</p></div>
+    </article>
+    <p class="ju-aide sans-savoir">Une question sur ce texte ? <a class="link" href="/assistance/" data-assistant>Demandez à Dossi</a>.</p>
+</div></section>
+
+<section class="pg-sec tint sans-savoir" id="autres"><div class="wrap">
+  <h2>Les autres textes</h2>
+  <ul class="ju-autres">
+    <li><a href="/mentions-legales/"><svg class="i" aria-hidden="true"><use href="#i-bank"/></svg><b>Mentions légales</b><span>L’entreprise, et comment la joindre.</span></a></li>
+    <li><a href="/conditions/"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg><b>Conditions d’utilisation</b><span>Ce que vous pouvez faire avec Ragoria.</span></a></li>
+    <li><a href="/conditions-vente/"><svg class="i" aria-hidden="true"><use href="#i-coins"/></svg><b>Conditions de vente</b><span>Prix, licence, remboursement.</span></a></li>
+    <li><a href="/donnees-organisations/"><svg class="i" aria-hidden="true"><use href="#i-people"/></svg><b>Données des organisations</b><span>L’accord à joindre à votre dossier.</span></a></li>
+  </ul>
+</div></section>
+<!-- avis --><section class="avis" aria-labelledby="avis-t" data-merci="Merci." data-suite="Merci. Nous allons revoir ce passage." data-panne="L’envoi n’a pas marché. Vous pouvez écrire à read.archicorp@gmail.com."><div class="wrap avis-in">
+  <p class="avis-q" id="avis-t">Cette page est-elle claire ?</p>
+  <div class="avis-choix"><button type="button" class="btn btn-line" data-clair="oui">Oui</button><button type="button" class="btn btn-line" data-clair="non">Pas tout à fait</button></div>
+  <form hidden><label for="avis-texte">Quel mot ou quel passage vous a arrêté ?</label><textarea id="avis-texte" rows="2" maxlength="500"></textarea><input class="dlm-trap" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true"><div><button class="btn btn-ink">Envoyer</button><small>Anonyme : seules votre réponse et la page sont gardées.</small></div></form>
+  <p class="avis-fin" role="status" hidden></p>
+</div></section><!-- /avis -->
 </main>
 <footer class="foot">
   <div class="wrap foot-grid">
@@ -202,13 +273,17 @@
       <p>Le logiciel qui répond à partir de vos documents. Édité par Archivexa.</p>
       <a class="foot-mail" href="mailto:read.archicorp@gmail.com">read.archicorp@gmail.com</a>
     </div>
-    <nav aria-label="Votre métier"><h2>Votre métier</h2><a href="/archivistes/">Archivistes</a><a href="/administrations/">Mairies et administrations</a><a href="/notaires-avocats/">Notaires et avocats</a><a href="/banques-microfinance/">Banques et microfinance</a><a href="/ressources-humaines/">Ressources humaines</a><a href="/ong-projets/">ONG et projets</a></nav>
-    <nav aria-label="Produit"><h2>Produit</h2><a href="/#fonctionnement">Comment ça marche</a><a href="/connecteurs/">Connecteurs</a><a href="/securite/">Sécurité</a><a href="/developpeurs/">Développeurs</a></nav>
-    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/installer/">Installer, étape par étape</a><a href="/#offres">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
+    <nav aria-label="Votre métier"><h2>Votre métier</h2><a href="/archivistes/">Archivistes</a><a href="/administrations/">Mairies et administrations</a><a href="/notaires-avocats/">Notaires et avocats</a><a href="/banques-microfinance/">Banques et microfinance</a><a href="/ressources-humaines/">Ressources humaines</a><a href="/ecoles-universites/">Écoles et universités</a><a href="/cliniques-sante/">Cliniques et centres de santé</a><a href="/ong-projets/">ONG et projets</a></nav>
+    <nav aria-label="Produit"><h2>Produit</h2><a href="/#fonctionnement">Comment ça marche</a><a href="/connecteurs/">Connecteurs</a><a href="/securite/">Sécurité</a><a href="/#faq">Questions fréquentes</a><a href="/developpeurs/">Développeurs</a></nav>
+    <nav aria-label="Démarrer"><h2>Démarrer</h2><a href="/#essai">Essayer sans inscription</a><a href="/#votre">Essayer avec votre document</a><a href="/#essayer" data-demo>Démo en ligne</a><a href="/installer/">Installer, étape par étape</a><a href="/assistance/">Assistance</a><a href="/tarifs/">Tarifs</a><a href="/media/fiches/ragoria-fr.pdf">Ragoria en une page (PDF)</a></nav>
   </div>
-  <div class="wrap foot-base"><span>© 2026 Archivexa. Ragoria est une marque d’Archivexa.</span><a href="/confidentialite/">Confidentialité</a><a href="#top">Haut de page</a></div>
+  <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria est une marque d’Archivexa.</span><nav class="foot-legal" aria-label="Textes légaux"><a href="/mentions-legales/">Mentions légales</a><a href="/conditions/">Conditions d’utilisation</a><a href="/conditions-vente/">Conditions de vente</a><a href="/confidentialite/" aria-current="page">Confidentialité</a><a href="/donnees-organisations/">Données des organisations</a></nav><a href="#top">Haut de page</a></div>
+  <a class="aide-btn" id="aide" href="/assistance/" data-idees="Mes documents sortent-ils de chez moi ?|Que faites-vous de mes données personnelles ?|Comment supprimer mes informations ?" data-style="/assistant.css?v=4a1948a0" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=eb376c6d" data-fiches="/questions-fr.js?v=d4788e4b" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=90538a5d" data-dossi="/dossi.js?v=9d6a500f" data-conseil="/conseil.js?v=8cb142e0" data-prenom="Dossi" data-prix="12000"><img src="/dossi.svg?v=a7be6007" alt="" width="40" height="40" decoding="async"><span>Une question ?</span></a>
 </footer>
 <script src="/menu.js?v=74badf10" defer></script>
 <script src="/pages.js?v=7f61718e" defer></script>
+<script src="/avis.js?v=cf747cda" defer></script>
+<script src="/juridique.js?v=f90d8197" defer></script>
+<script src="/assistant.js?v=dab23087" defer></script>
 </body>
 </html>

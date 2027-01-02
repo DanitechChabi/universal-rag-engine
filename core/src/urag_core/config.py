@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     connect_relay: str = "https://ragoria.vercel.app"
     # Pages partagées par un lien (ADR-0101) : adresse de la page de lecture d'Archivexa. Vide : fonction éteinte.
     share_site: str = "https://ragoria-partage.vercel.app"
+    # Assistance depuis l'application (ADR-0136) : rien ne part sans l'accord de l'administrateur. ``URAG_ASSISTANCE=0``
+    # retire la proposition elle-même de toute l'installation.
+    assistance: bool = True
 
     # Courriels automatiques (ADR-0075) : serveur SMTP de l'installation, utilisé quand l'organisation
     # n'a pas déclaré le sien. Absent : aucun courriel n'est envoyé (fermé par défaut).

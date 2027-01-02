@@ -258,6 +258,130 @@ export const PAGES_METIER = {
     },
   },
 
+  "ecoles-universites": {
+    essai: "ecole",
+    fr: {
+      titre: "Ragoria pour les écoles et les universités",
+      description: "Frais de scolarité, absences, décisions du conseil : la réponse à un parent se trouve dans vos textes. Trois documents fictifs à interroger tout de suite.",
+      pour: "Pour les écoles et les universités",
+      h1: "Répondez aux parents sans fouiller le secrétariat",
+      lead: "Au téléphone, un parent demande un tarif, une date ou une règle. Posez la question à Ragoria : il lit le règlement, les procès-verbaux et les tableaux, puis vous montre la ligne.",
+      avant: [
+        ["Un parent demande combien il doit", "Vous ouvrez le tableau des frais et vous additionnez.", "Le total s’affiche, avec la ligne du tableau."],
+        ["Un professeur conteste une décision", "On relit les procès-verbaux de toute l’année.", "Le passage du conseil apparaît, avec sa date."],
+        ["La rentrée approche", "On réécrit les mêmes notes chaque année.", "Vous repartez du texte de l’an dernier, retrouvé en une question."],
+      ],
+      questions: [
+        ["trouver", "Quels mémoires de la bibliothèque parlent de l’érosion côtière ?"],
+        ["retracer", "Retrace les décisions du conseil depuis la rentrée."],
+        ["relever", "Relève la date et l’objet de chaque circulaire du ministère."],
+        ["comparer", "Compare les frais de cette année et ceux de l’an dernier."],
+        ["verifier", "Le règlement et la note de rentrée donnent-ils les mêmes horaires ?"],
+        ["preparer", "Prépare une lettre aux parents sur les absences."],
+      ],
+      reste: [
+        ["Les notes et les bulletins", "Ragoria ne calcule pas les moyennes et ne remplace pas votre logiciel de scolarité."],
+        ["Les décisions sur un élève", "Passage, sanction, bourse : le conseil décide. Ragoria rappelle la règle écrite."],
+        ["Le lien avec les familles", "Une nouvelle difficile s’annonce en face. Le dossier aide à préparer le rendez-vous."],
+      ],
+      secret: ["Et les dossiers des élèves ?", [
+        "Gardez-les dans un espace fermé, ouvert à la direction et au secrétariat. Un professeur qui pose une question n’en voit aucune page.",
+        "Vos élèves sont souvent mineurs. Avec l’IA installée sur votre ordinateur, rien ne sort de l’établissement.",
+      ]],
+    },
+    en: {
+      titre: "Ragoria for schools and universities",
+      description: "Fees, absences, council decisions: the answer a parent needs is in your own texts. Three fictional documents to question right away.",
+      pour: "For schools and universities",
+      h1: "Answer parents without searching the whole office",
+      lead: "On the phone, a parent asks about a fee, a date or a rule. Ask Ragoria: it reads the rules, the minutes and the spreadsheets, then shows you the line.",
+      avant: [
+        ["A parent asks how much they owe", "You open the fee table and add things up.", "The total appears, with the row of the table."],
+        ["A teacher disputes a decision", "Someone rereads a whole year of minutes.", "The council’s passage appears, with its date."],
+        ["The new term is coming", "The same notices are rewritten every year.", "You start from last year’s text, found with one question."],
+      ],
+      questions: [
+        ["trouver", "Which dissertations in the library deal with coastal erosion?"],
+        ["retracer", "Retrace the council’s decisions since the start of the year."],
+        ["relever", "Extract the date and subject of every ministry circular."],
+        ["comparer", "Compare this year’s fees with last year’s."],
+        ["verifier", "Do the rules and the opening notice give the same hours?"],
+        ["preparer", "Prepare a letter to parents about absences."],
+      ],
+      reste: [
+        ["Marks and school reports", "Ragoria does not calculate averages and does not replace your school management software."],
+        ["Decisions about a pupil", "Moving up, discipline, grants: the council decides. Ragoria recalls the written rule."],
+        ["The link with families", "Difficult news is given in person. The file helps you prepare the meeting."],
+      ],
+      secret: ["And pupil files?", [
+        "Keep them in a closed space, open to the head and the school office. A teacher who asks a question does not see a single page of them.",
+        "Your pupils are often minors. With the AI installed on your computer, nothing leaves the school.",
+      ]],
+    },
+  },
+
+  "cliniques-sante": {
+    essai: "sante",
+    fr: {
+      titre: "Ragoria pour les cliniques et les centres de santé",
+      description: "Coupure de courant, réfrigérateur à vaccins, contrat de maintenance : la consigne au moment où il la faut. Trois documents fictifs à interroger.",
+      pour: "Pour les cliniques et dispensaires",
+      h1: "La consigne sous les yeux, même à trois heures du matin",
+      lead: "Le courant coupe, un frigo chauffe, une inspection s’annonce. La procédure existe, dans un classeur ou un dossier partagé. Posez la question : Ragoria l’ouvre à la bonne page.",
+      avant: [
+        ["Le courant coupe pendant la garde", "On cherche le classeur des procédures.", "La marche à suivre s’affiche, avec les salles à alimenter d’abord."],
+        ["Un appareil tombe en panne", "On appelle le comptable pour retrouver le contrat.", "Le délai d’intervention apparaît, avec l’article du contrat."],
+        ["Une inspection est annoncée", "On rassemble les protocoles pendant deux jours.", "Vous relevez la date de chaque texte et repérez les plus anciens."],
+      ],
+      questions: [
+        ["trouver", "Quelle conduite tenir après une piqûre accidentelle ?"],
+        ["verifier", "Nos deux procédures d’hygiène disent-elles la même chose ?"],
+        ["relever", "Relève chaque appareil, son fournisseur et la fin de sa garantie."],
+        ["retracer", "Retrace les pannes du groupe électrogène depuis un an."],
+        ["resumer", "Résume la procédure d’évacuation en dix lignes à afficher."],
+        ["preparer", "Prépare la liste des documents à montrer à l’inspection."],
+      ],
+      reste: [
+        ["Le soin", "Ragoria retrouve les textes de votre établissement. Le diagnostic et le traitement appartiennent au soignant."],
+        ["Le dossier du patient", "Il ne remplace pas votre logiciel de suivi des patients et n’y écrit rien."],
+        ["La mise à jour des protocoles", "Il montre deux textes qui se contredisent. Le responsable choisit celui qui s’applique."],
+      ],
+      secret: ["Et les informations sur les patients ?", [
+        "Commencez par les documents qui n’en contiennent pas : procédures, contrats, notes de service. C’est déjà là que l’on perd du temps.",
+        "Pour le reste, l’IA installée dans vos murs travaille sans Internet, et un dossier fermé à une personne lui reste fermé dans les réponses. Vérifiez aussi les règles de votre pays sur les données de santé.",
+      ]],
+    },
+    en: {
+      titre: "Ragoria for clinics and health centres",
+      description: "Power cut, vaccine fridge, maintenance contract: the instruction at the moment you need it. Three fictional documents to question right away.",
+      pour: "For clinics and health centres",
+      h1: "The right procedure in front of you, even at three in the morning",
+      lead: "The power goes out, a fridge warms up, an inspection is announced. The procedure exists, in a binder or a shared folder. Ask the question: Ragoria opens it at the right page.",
+      avant: [
+        ["The power goes out during the night shift", "Someone looks for the binder of procedures.", "The steps appear, with the rooms to power first."],
+        ["A device breaks down", "You call the accountant to find the contract.", "The response time appears, with the article of the contract."],
+        ["An inspection is announced", "It takes two days to gather the protocols.", "You extract the date of each text and spot the oldest."],
+      ],
+      questions: [
+        ["trouver", "What should be done after an accidental needle prick?"],
+        ["verifier", "Do our two hygiene procedures say the same thing?"],
+        ["relever", "Extract each device, its supplier and the end of its warranty."],
+        ["retracer", "Retrace the generator failures over the past year."],
+        ["resumer", "Summarise the evacuation procedure in ten lines to post."],
+        ["preparer", "Prepare the list of documents to show the inspectors."],
+      ],
+      reste: [
+        ["Care", "Ragoria finds your establishment’s own texts. Diagnosis and treatment belong to the carer."],
+        ["The patient record", "It does not replace your patient management software and writes nothing in it."],
+        ["Keeping protocols up to date", "It shows two texts that contradict each other. The person in charge chooses which one applies."],
+      ],
+      secret: ["And information about patients?", [
+        "Start with the documents that contain none: procedures, contracts, memos. That is already where time is lost.",
+        "For the rest, the AI installed on your premises works without the internet, and a file closed to someone stays closed to them in the answers. Also check your country’s rules on health data.",
+      ]],
+    },
+  },
+
   "ong-projets": {
     essai: "ong",
     fr: {
@@ -353,14 +477,15 @@ export function blocEssai(langue, metier, intro) {
     <div class="es-carte"><!-- essai:carte --><!-- /essai:carte --></div>
     <p class="es-lien"></p>
     <p class="es-note">${M.note}</p>
-  </div>`;
+  </div>
+  <!-- votre --><!-- /votre -->`;
 }
 
 export function appel(langue, metier) {
   const M = T[langue], b = langue === "en" ? "/en/" : "/";
   return `<section class="pg-cta"><div class="wrap pg-cta-in">
   <div><h2>${M.cta}</h2><p>${M.ctaTexte}</p></div>
-  <div class="pg-cta-btns"><a class="btn btn-line" href="${b}#offres">${M.tarifs}</a><a class="btn btn-gold" href="${b}${metier ? `?metier=${metier}` : ""}#essayer">${M.demo}${ico("i-arrow")}</a></div>
+  <div class="pg-cta-btns"><a class="btn btn-line" href="${b}tarifs/">${M.tarifs}</a><a class="btn btn-gold" href="${b}${metier ? `?metier=${metier}` : ""}#essayer">${M.demo}${ico("i-arrow")}</a></div>
 </div></section>`;
 }
 

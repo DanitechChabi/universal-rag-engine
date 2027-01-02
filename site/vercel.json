@@ -7,6 +7,10 @@
     {
       "source": "/api/connexion",
       "destination": "/api/connexion/services"
+    },
+    {
+      "source": "/api/licence-cle",
+      "destination": "/api/boutique?cle=1"
     }
   ],
   "headers": [

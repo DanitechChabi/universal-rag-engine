@@ -52,6 +52,20 @@ export const magasin = {
     }
   },
 
+  /** Toutes les fiches sous un préfixe, dans l'ordre : [{ cle, valeur }]. Lève StockageFerme si le stockage ne répond pas. */
+  async lister(prefixe) {
+    const tout = [];
+    for (let apres; ;) {
+      const { fiches, suite } = await traiter({ op: "lister", prefixe, apres });
+      tout.push(...fiches);
+      if (!suite) return tout;
+      apres = suite;
+    }
+  },
+
+  /** Enlève une fiche, à la demande d'une personne ou de l'équipe. */
+  effacer: async (cle) => (await traiter({ op: "effacer", cle })).efface,
+
   /** Efface ce qui a pris fin ; appelé chaque jour. */
   menage: () => traiter({ op: "menage" }),
 

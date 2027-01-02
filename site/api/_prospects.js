@@ -3,7 +3,7 @@
 
 export const PROFILS = [
   "Archiviste ou documentaliste", "Avocat ou juriste", "Notaire ou huissier", "Banque ou microfinance", "Assurance",
-  "Administration publique", "Entreprise", "ONG ou institution", "Étudiant ou chercheur", "Autre",
+  "Administration publique", "École ou université", "Clinique ou centre de santé", "Entreprise", "ONG ou institution", "Étudiant ou chercheur", "Autre",
 ];
 export const PAYS = [
   "Bénin", "Burkina Faso", "Cameroun", "Côte d'Ivoire", "Gabon", "Guinée", "Mali", "Niger",
@@ -17,6 +17,9 @@ function texte(v, min, max) {
   const t = v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
   return t.length >= min && t.length <= max ? t : null;
 }
+
+/** Une fiche de visiteur s'efface trois ans après sa dernière demande (page Confidentialité). */
+export const finVisiteur = (depuis = Date.now()) => ({ fin: new Date(depuis).getTime() + 3 * 365 * 86400e3 });
 
 /** Vérifie la saisie ; renvoie { ok, valeur } ou { ok: false, champ, message }. */
 export function valider(b, accord = "Votre accord est nécessaire pour télécharger.") {

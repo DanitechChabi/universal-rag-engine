@@ -537,6 +537,159 @@ window.RAGORIA_ESSAI = {
           r: "The Rivages Foundation funds **70%** of a project worth 84,000,000 FCFA[1]. At the end of September 2026, **eight of the twelve boreholes** are in service[2]. The boreholes line has spent 41,500,000 FCFA out of 60,000,000[3].", src: [["conv", 5, ["a"]], ["rap", 6, ["a"]], ["bud", 1, ["f"]]] }
       ],
       hors: "Who chairs the Rivages Foundation?"
+    },
+    {
+      id: "ecole", nom: "School, university", ico: "i-ecole", lieu: "Rivemar school", profil: "École ou université",
+      page: "/en/ecoles-universites/", lien: "Ragoria for schools and universities",
+      docs: {
+        reg: {
+          t: "School rules", s: "PDF, 12 pages", f: "School_rules.pdf", n: 12, g: "acte",
+          p: { 4: [
+            ["h", "Article 8. Absences"],
+            ["p", "a", "Every absence is explained in writing within two days. After three unexplained absences, the parents are called in."],
+            ["h", "Article 9. Late arrival"],
+            ["p", "b", "The gate closes at 7.30 am. A pupil who is late goes to the supervisor’s office."],
+            ["h", "Article 12. Phones"],
+            ["p", "c", "Phones stay switched off in the bag. If one is confiscated, a parent comes to collect it."]
+          ] }
+        },
+        pv: {
+          t: "Council minutes", s: "Scan, December 2026", f: "Council_minutes_2026-12-11.pdf", n: 3, g: "scan",
+          p: { 2: [
+            ["p", "a", "The pass mark remains set at 10 out of 20."],
+            ["p", "b", "A maths support class opens on 16 January 2027, every Saturday from 9 am to 11 am."],
+            ["p", "c", "School reports will be handed to parents on Friday 5 February 2027."]
+          ] }
+        },
+        fra: {
+          t: "School fees", s: "Excel, 2026-2027", f: "Fees_2026-2027.xlsx", n: 1, g: "tableau",
+          p: { 1: [
+            ["t", ["Year", "Registration (FCFA)", "Tuition (FCFA)"], [
+              ["a", "Years 7 and 8", "10,000", "90,000"],
+              ["b", "Years 9 and 10", "10,000", "105,000"],
+              ["c", "Years 11 to 13", "15,000", "130,000"]
+            ]],
+            ["p", "d", "Tuition is paid in three instalments: October, January and April. A receipt is given for each payment."]
+          ] }
+        }
+      },
+      faits: [
+        { s: 1, q: "How much does Year 9 cost?",
+          c: [["9", "ninth", "10", "tenth"]], b: ["cost", "year", "much", "pay", "price", "fees", "tuition"],
+          calc: 1, r: "**115,000 FCFA**: 105,000 for tuition and 10,000 for registration[1]. Tuition is paid in three instalments[1].", src: [["fra", 1, ["b", "d"]]] },
+        { s: 2, q: "What happens after three absences?",
+          c: [["absence", "absent", "missed", "missing", "skip", "skipping"], ["three", "happens", "happen", "risk", "parent", "consequence", "unexplained", "called"]],
+          b: ["three", "absence", "parent"],
+          r: "**The parents are called in** if the three absences are unexplained[1].", src: [["reg", 4, ["a"]]] },
+        { s: 3, q: "When are school reports handed out?",
+          c: [["report", "reports", "grades", "results"]], b: ["when", "handed", "date", "parents"],
+          r: "**On Friday 5 February 2027**, to the parents[1].", src: [["pv", 2, ["c"]]] },
+        { s: 4, q: "Can pupils use their phone?",
+          c: [["phone", "mobile", "cellphone", "smartphone", "confiscated"]], b: ["pupil", "use", "bag", "allowed"],
+          r: "**No.** It stays switched off in the bag. If it is confiscated, a parent comes to collect it[1].", src: [["reg", 4, ["c"]]] },
+        { q: "How do you explain an absence?",
+          c: [["absence", "absent", "sick", "missed"], ["explain", "justify", "writing", "note", "excuse", "letter", "inform", "sick"]],
+          b: ["explain", "writing", "how"],
+          r: "**In writing**, within two days[1].", src: [["reg", 4, ["a"]]] },
+        { q: "What time does the gate close?",
+          c: [["gate", "late", "morning", "closes", "close", "arrive", "supervisor"]], b: ["gate", "time", "close", "late", "child", "son", "daughter", "kid"],
+          r: "**At 7.30 am**. A pupil who is late goes to the supervisor’s office[1].", src: [["reg", 4, ["b"]]] },
+        { q: "Is there a support class?",
+          c: [["support", "maths", "math", "mathematics", "saturday", "tutoring", "extra"]], w: 1, b: ["class", "time", "help", "lesson", "lessons"],
+          r: "Yes, in maths: **every Saturday from 9 am to 11 am**, from 16 January 2027[1].", src: [["pv", 2, ["b"]]] },
+        { q: "What mark is needed to pass?",
+          c: [["mark", "average", "grade", "score"], ["pass", "passing", "needed", "minimum", "repeat", "move"]],
+          b: ["pass", "mark", "year"],
+          r: "**10 out of 20**[1].", src: [["pv", 2, ["a"]]] },
+        { q: "How much does Year 7 cost?",
+          c: [["7", "seventh", "8", "eighth"]], b: ["cost", "year", "much", "pay", "price", "fees", "tuition"],
+          calc: 1, r: "**100,000 FCFA**: 90,000 for tuition and 10,000 for registration[1].", src: [["fra", 1, ["a"]]] },
+        { q: "How much does Year 12 cost?",
+          c: [["11", "12", "13", "sixth"]], b: ["cost", "year", "much", "pay", "price", "fees", "tuition"],
+          calc: 1, r: "**145,000 FCFA**: 130,000 for tuition and 15,000 for registration[1].", src: [["fra", 1, ["c"]]] },
+        { q: "How many instalments for tuition?",
+          c: [["instalment", "instalments", "installment", "installments", "times", "october", "january", "april", "receipt", "spread"]], w: 1,
+          b: ["pay", "tuition", "many"],
+          r: "**Three**: October, January and April. A receipt is given for each payment[1].", src: [["fra", 1, ["d"]]] },
+        { q: "What are the school fees?",
+          c: [["fees", "fee", "tuition", "price", "registration", "cost"]], b: ["school", "fees", "year"],
+          r: "Tuition ranges from **90,000 to 130,000 FCFA** depending on the year, plus registration[1].", m: [["", "Registration", "Tuition"], ["Years 7 and 8", "10,000", "90,000"], ["Years 9 and 10", "10,000", "105,000"], ["Years 11 to 13", "15,000", "130,000"]],
+          src: [["fra", 1, ["a", "b", "c"]]] },
+        { q: "Summarise these three documents.",
+          c: [["summarise", "summarize", "summary", "overview", "sum"]],
+          r: "The rules cover absences, late arrival and phones[1]. The council keeps the pass mark at 10 out of 20 and opens a support class on Saturdays[2]. Tuition costs from 90,000 to 130,000 FCFA depending on the year, in three instalments[3].", src: [["reg", 4, ["a", "b", "c"]], ["pv", 2, ["a", "b"]], ["fra", 1, ["a", "b", "c", "d"]]] }
+      ],
+      hors: "What is Fatou’s average?"
+    },
+    {
+      id: "sante", nom: "Clinic", ico: "i-sante", lieu: "A neighbourhood clinic", profil: "Clinique ou centre de santé",
+      page: "/en/cliniques-sante/", lien: "Ragoria for clinics and health centres",
+      docs: {
+        cou: {
+          t: "Power cut procedure", s: "PDF, 6 pages", f: "Power_cut_procedure.pdf", n: 6, g: "acte",
+          p: { 2: [
+            ["h", "1. In the first minute"],
+            ["p", "a", "The generator starts by itself in under thirty seconds. If it does not, the guard starts it by hand."],
+            ["h", "2. Priorities"],
+            ["p", "b", "The operating theatre, the delivery room and the vaccine fridge are powered first."],
+            ["h", "3. If the cut lasts"],
+            ["p", "c", "After two hours, the head nurse calls the on-call technician. A full tank lasts eight hours."]
+          ] }
+        },
+        vac: {
+          t: "Vaccine fridge", s: "Posted notice, scan", f: "Vaccine_fridge_notice.pdf", n: 1, g: "scan",
+          p: { 1: [
+            ["p", "a", "The temperature stays between 2 °C and 8 °C."],
+            ["p", "b", "It is read twice a day, at 8 am and 5 pm, then written on the sheet."],
+            ["p", "c", "Above 8 °C, the vials are set aside and the pharmacist decides what happens to them."]
+          ] }
+        },
+        con: {
+          t: "Maintenance contract", s: "Word, 5 pages", f: "Generator_maintenance_contract.docx", n: 5, g: "texte",
+          p: { 3: [
+            ["h", "Article 4. Call-out"],
+            ["p", "a", "The contractor comes within four hours, day or night."],
+            ["h", "Article 5. Servicing"],
+            ["p", "b", "The generator is serviced every three months. The next visit is set for 15 March 2027."],
+            ["h", "Article 6. Price"],
+            ["p", "c", "The yearly fee is 1,200,000 FCFA, parts not included."]
+          ] }
+        }
+      },
+      faits: [
+        { s: 1, q: "What do we do if the power goes out?",
+          c: [["power", "cut", "outage", "electricity", "generator", "blackout", "lights", "dark"]], b: ["do", "goes", "starts", "fails"],
+          r: "The generator starts by itself **in under thirty seconds**. If it does not, **the guard starts it by hand**[1].", src: [["cou", 2, ["a"]]] },
+        { s: 2, q: "Who do we call if the cut lasts?",
+          c: [["call", "technician", "contact", "contractor", "phone", "repair"]], w: 1, b: ["who", "lasts", "cut", "night", "comes"],
+          r: "**The on-call technician**, after two hours[1]. The contract provides for a visit **within four hours**, day or night[2].", src: [["cou", 2, ["c"]], ["con", 3, ["a"]]] },
+        { s: 3, q: "What temperature should vaccines be kept at?",
+          c: [["temperature", "degrees", "cold", "chain"], ["vaccine", "vaccines", "fridge", "refrigerator", "vial", "temperature", "kept"]],
+          b: ["temperature", "vaccine", "store"],
+          r: "**Between 2 °C and 8 °C**[1]. The temperature is read twice a day, at 8 am and 5 pm[1].", src: [["vac", 1, ["a", "b"]]] },
+        { s: 4, q: "When is the next generator service?",
+          c: [["service", "serviced", "servicing", "maintenance", "visit"]], b: ["when", "next", "generator", "date"],
+          r: "**On 15 March 2027**. The generator is serviced every three months[1].", src: [["con", 3, ["b"]]] },
+        { q: "Which rooms are powered first?",
+          c: [["priority", "priorities", "first", "operating", "theatre", "delivery", "rooms", "room"]], b: ["powered", "first", "room"],
+          r: "**The operating theatre, the delivery room and the vaccine fridge**[1].", src: [["cou", 2, ["b"]]] },
+        { q: "What if the fridge gets too warm?",
+          c: [["warm", "hot", "above", "over", "pharmacist", "vials", "vial", "discard", "warming"]], w: 1, b: ["fridge", "vaccine", "temperature", "8"],
+          r: "Above 8 °C, the vials are set aside. **The pharmacist decides** what happens to them[1].", src: [["vac", 1, ["c"]]] },
+        { q: "How long does the generator run?",
+          c: [["run", "running", "tank", "fuel", "autonomy", "diesel"]], w: 1, b: ["long", "generator", "hours", "last"],
+          r: "**Eight hours** on a full tank[1].", src: [["cou", 2, ["c"]]] },
+        { q: "How much does maintenance cost?",
+          c: [["cost", "costs", "price", "fee", "amount", "pay"]], w: 1, b: ["much", "maintenance", "contract", "year", "yearly"],
+          r: "**1,200,000 FCFA a year**, parts not included[1].", src: [["con", 3, ["c"]]] },
+        { q: "How often is the temperature read?",
+          c: [["often", "read", "twice", "times", "record", "check"], ["temperature", "fridge", "refrigerator", "sheet", "vaccine"]], w: 1, b: ["day", "temperature"],
+          r: "**Twice a day**, at 8 am and 5 pm[1].", src: [["vac", 1, ["b"]]] },
+        { q: "Summarise these three documents.",
+          c: [["summarise", "summarize", "summary", "overview", "sum"]],
+          r: "In a power cut, the generator starts by itself and powers the operating theatre first[1]. Vaccines stay between 2 °C and 8 °C[2]. The contractor comes within four hours and services the generator every three months[3].", src: [["cou", 2, ["a", "b"]], ["vac", 1, ["a"]], ["con", 3, ["a", "b"]]] }
+      ],
+      hors: "What paracetamol dose for a child?"
     }
   ]
 };

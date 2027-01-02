@@ -27,6 +27,7 @@ from urag_core.agents import (
 from urag_core.audit import record
 from urag_core.citations import pages_label
 from urag_core.extraction import passage_warning
+from urag_core.page_image import has_page
 from urag_core.permissions import AccessScope
 from urag_core.rag import AgentProfile, web_citation
 from urag_core.retrieval import SearchBusy, SearchFilters
@@ -169,6 +170,18 @@ def _pages(start: int | None, end: int | None) -> str:
     return f"page {start}" if end in (None, start) else f"pages {start}-{end}"
 
 
+def _note_failure(state: AppState, user: CurrentUser, data: dict) -> None:
+    """Question restée sans réponse parce que l'IA n'a pas répondu : sa cause, en un code, au journal (ADR-0136)."""
+    if data.get("code") != "ai.unavailable":
+        return
+    try:
+        with state.db.org(user.org_id) as conn:
+            record(conn, user.org_id, "ai.failed", actor=user.user_id, outcome="failure",
+                   details={"motif": data.get("motif") or "autre"})  # fmt: skip
+    except Exception:  # noqa: BLE001 - la personne lit quand même pourquoi l'IA n'a pas répondu
+        logger.warning("échec de l'IA non noté au journal")
+
+
 def _sse(name: str, data: dict) -> str:
     return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
 
@@ -230,6 +243,8 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
             yield _sse("notice", n)
         try:
             for e in events:
+                if e.name == "error":
+                    _note_failure(state, user, e.data)
                 yield _sse(e.name, e.data)
         except Exception:  # noqa: BLE001 - base ou index indisponible en cours de route : le flux se termine proprement
             logger.exception("réponse interrompue par une erreur interne")
@@ -619,7 +634,7 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
         cites = conn.execute(
             text("""
             SELECT c.message_id, c.rank, c.document_id, c.version_id, c.page_start, c.page_end, c.excerpt, c.also_in,
-                   d.title,
+                   d.title, d.extension,
                    d.source_modified_at, s.name AS source_name, v.warnings,
                    (urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) AND d.acl_status = 'complete'
                     AND d.deleted_at IS NULL) AS accessible
@@ -679,6 +694,8 @@ def conversation_view(state: AppState, user: CurrentUser, conversation_id: uuid.
                     {"document_id": str(d), "title": twins[d]} for d in (c.also_in or ()) if c.accessible and d in twins
                 ],
                 "versions": counts.get(c.document_id, 1) if c.accessible else 1,
+                # Une comparaison cite aussi l'ancienne version, dont le fichier n'est plus à la source.
+                "page_image": c.accessible and c.message_id not in older and has_page(c.extension, c.page_start),
                 **(
                     {"version_tag": "ancienne" if str(c.version_id) == older[c.message_id] else "actuelle"}
                     if c.message_id in older

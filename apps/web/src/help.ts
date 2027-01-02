@@ -42,7 +42,7 @@ export const HELP: HelpEntry[] = [
     id: "citations",
     title: "Lire une réponse et vérifier ses sources",
     steps: [
-      "Chaque affirmation renvoie à un extrait numéroté [1], [2]… Touchez-le pour lire le passage exact.",
+      "Chaque affirmation porte un numéro [1], [2]… Touchez-le : la vraie page du document s'affiche, la phrase surlignée. Touchez la page pour la voir en grand.",
       "« Ouvrir le document » affiche le document d'origine, si vous avez le droit de le lire.",
       "Si les documents ne suffisent pas, Ragoria le dit au lieu d'inventer.",
     ],
@@ -203,7 +203,7 @@ export const HELP: HelpEntry[] = [
     id: "agents",
     title: "Créer et utiliser un agent",
     steps: [
-      "Ouvrez « Agents » dans le menu : vos agents, ceux partagés avec vous, et des modèles prêts à l'emploi.",
+      "Ouvrez « Agents IA » dans le menu : vos agents, ceux partagés avec vous, et des modèles prêts à l'emploi.",
       "« Créer un agent » : dites en une phrase ce que vous attendez de lui. Ragoria prépare son nom, ses consignes et des questions dont il a trouvé le document. Relisez, puis « Créer et essayer ».",
       "« Voir tous les réglages » ou « Utiliser ce modèle » : icône, mode par défaut, questions de départ et espaces auxquels il se limite.",
       "« Discuter » ouvre l'accueil de l'agent ; la conversation garde son agent. Sur l'accueil, la pastille au-dessus du titre change d'agent.",
@@ -349,6 +349,19 @@ export const HELP: HelpEntry[] = [
     roles: ORG_ADMIN,
     link: { to: "/administration?onglet=ia", label: "Ouvrir Intelligence artificielle" },
   },
+  {
+    id: "equipe",
+    title: "Écrire à l'équipe Ragoria et suivre sa réponse",
+    steps: [
+      "Administration → Assistance : choisissez le sujet et décrivez ce qui s'est affiché. Une personne répond sous 24 heures.",
+      "Sa réponse s'annonce en haut de votre écran et se lit dans « Vos demandes ». Dites si elle a suffi, ou ajoutez un message.",
+      "Pour être aidé plus vite, vous pouvez partager l'état de l'installation : version, mémoire, documents non lus par raison. Tout s'affiche avant que vous acceptiez, et vous arrêtez quand vous voulez.",
+      "Ne partent jamais : vos documents et leurs noms, vos questions, vos mots de passe.",
+    ],
+    keywords: ["assistance", "l'assistance", "contacter l'assistance", "joindre l'assistance", "contacter l'equipe", "joindre l'equipe", "ecrire a l'equipe", "equipe ragoria", "qui contacter", "le support", "en panne", "depannage", "bug", "service client", "service apres vente", "sav", "signaler", "reclamation", "remboursement", "devis"],
+    roles: ORG_ADMIN,
+    link: { to: "/administration?onglet=assistance", label: "Ouvrir Assistance" },
+  },
 ];
 
 /** Minuscules sans accents ni ponctuation superflue, pour comparer. */
@@ -367,7 +380,7 @@ export function plain(text: string): string {
 // (« comment… ») portant sur un objet de l'application.
 const HOW = /\b(comment|ou (est|se trouve|trouver)|ou puis je|je n'arrive pas|je ne trouve pas|aide|a quoi sert|c'est quoi)\b/;
 const OBJECTS =
-  /\b(compte|mot de passe|utilisateur|collegue|groupe|droit|acces|source|mes documents|micro|conversation|historique|application|telephone|scanner|mise a jour|exporter|telecharger|ia|mode|synthese|taches?|circuit)\b/;
+  /\b((contacter|joindre|ecrire a|appeler) (l'assistance|l'equipe|le support|le service client)|compte|mot de passe|utilisateur|collegue|groupe|droit|acces|source|mes documents|micro|conversation|historique|application|telephone|scanner|mise a jour|exporter|telecharger|ia|mode|synthese|taches?|circuit)\b/;
 
 export function isAboutRagoria(question: string): boolean {
   const q = plain(question);

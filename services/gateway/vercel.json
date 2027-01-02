@@ -8,7 +8,8 @@
   "rewrites": [
     { "source": "/v1/partages/:id", "destination": "/api/v1/partages?id=:id" },
     { "source": "/v1/:chemin*", "destination": "/api/v1/:chemin*" },
-    { "source": "/admin", "destination": "/admin/index.html" }
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/equipe", "destination": "/equipe/index.html" }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [{ "key": "cache-control", "value": "no-store" }] },
@@ -18,6 +19,16 @@
         { "key": "content-security-policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
         { "key": "x-frame-options", "value": "DENY" },
         { "key": "referrer-policy", "value": "no-referrer" },
+        { "key": "x-robots-tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/equipe(.*)",
+      "headers": [
+        { "key": "content-security-policy", "value": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" },
+        { "key": "x-frame-options", "value": "DENY" },
+        { "key": "referrer-policy", "value": "no-referrer" },
+        { "key": "x-content-type-options", "value": "nosniff" },
         { "key": "x-robots-tag", "value": "noindex, nofollow" }
       ]
     }

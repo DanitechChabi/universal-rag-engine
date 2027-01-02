@@ -1,6 +1,6 @@
 # ADR-0131 — Premiers pas sans obstacle : des mots d'archiviste, une leçon au bon moment, un téléchargement qui tient
 
-- Statut : proposée
+- Statut : acceptée
 - Date : 1er janvier 2027
 - Complète : ADR-0078 (visite guidée), 0112 (ouverture), 0129 (première visite : un document déjà ouvert), 0130 (page « Installer »)
 
@@ -28,6 +28,9 @@ Une archiviste a écrit qu'elle ne comprenait rien à l'application. Relue avec 
    « Connexion perdue : Ragoria réessaie tout seul ». Même chose pour l'IA de l'ordinateur ; « Annuler » répond tout de suite.
 6. Les phrases de l'écran de connexion et du bas de l'accueil reprennent celles du site. L'une d'elles était devenue fausse : l'IA
    en ligne, et non l'IA locale, est active au départ depuis l'ADR-0035.
+7. **Le premier écran relu sous Windows, sur une vraie installation.** Il disait « les documents de Mon espace » : à une personne
+   seule sur son ordinateur, il dit maintenant « vos documents ». Le champ « Rechercher dans l'historique » attend la première
+   conversation pour apparaître. Le menu dit « Agents IA » : dans une administration, les agents sont des gens.
 
 ## Alternatives écartées
 

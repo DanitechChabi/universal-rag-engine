@@ -18,11 +18,13 @@ import uuid
 from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 from sqlalchemy import text
 from urag_connectors_base import AuthenticationError, AwayError, ConnectorError, TransientError, relais
-from urag_core import library, sharing
+from urag_core import assistance, library, sharing
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
@@ -41,6 +43,7 @@ class Worker:
         self.box = box
         self.share_site = share_site
         self.ingestion = ingestion
+        self.surroundings: assistance.Surroundings | None = None  # assistance (ADR-0136) ; ``None`` : fonction éteinte
         self.name = name or new_worker_name()
         self._stop = False
         self._last_org: uuid.UUID | None = None
@@ -219,6 +222,7 @@ class Worker:
         last_stale_check = 0.0
         last_purge = -self.PURGE_EVERY_S  # première purge dès le démarrage
         last_review = -self.REVIEW_EVERY_S
+        last_news = time.monotonic() - self.NEWS_EVERY_S + self.NEWS_FIRST_S  # le temps que tout soit démarré
         while not self._stop:
             self._heartbeat()
             if time.monotonic() - last_stale_check > 60:
@@ -234,6 +238,12 @@ class Worker:
                 except Exception:  # noqa: BLE001 - la revue des liens ne doit jamais arrêter l'indexation
                     log.exception("revue des pages partagées en échec")
                 last_review = time.monotonic()
+            if time.monotonic() - last_news > self.NEWS_EVERY_S:
+                try:
+                    self.tell_team()
+                except Exception:  # noqa: BLE001 - l'assistance ne doit jamais arrêter l'indexation
+                    log.exception("état de l'installation non envoyé")
+                last_news = time.monotonic()
             if time.monotonic() - last_purge > self.PURGE_EVERY_S:
                 try:
                     self.purge_retention()
@@ -268,6 +278,8 @@ class Worker:
     SLICE_S = 30  # entre deux tours : planification, revue des liens partagés, signe de vie
     PURGE_EVERY_S = 24 * 3600
     REVIEW_EVERY_S = 300
+    NEWS_EVERY_S = 1800
+    NEWS_FIRST_S = 120
 
     def review_shares(self, transport=None) -> int:
         """Pages partagées par un lien (ADR-0101) : arrête celles que plus aucun droit ne permet."""
@@ -279,6 +291,27 @@ class Worker:
         if stopped:
             log.info("%s page(s) partagée(s) arrêtée(s)", stopped)
         return stopped
+
+    def tell_team(self, transport=None) -> int:
+        """État technique pour l'équipe Ragoria (ADR-0136), des seules organisations qui l'ont accepté ; et
+        effacement de ce qu'elle gardait de celles qui ont retiré leur accord."""
+        around = self.surroundings
+        if self.box is None or around is None:
+            return 0
+        with self.db.anonymous() as conn:
+            orgs = conn.execute(text("SELECT * FROM urag_orgs_with_assistance()")).scalars().all()
+
+        def seen(org_id: uuid.UUID) -> assistance.Surroundings:
+            try:
+                lost = len(self.ingestion.index_gaps(org_id)[0])
+            except Exception:  # noqa: BLE001 - index injoignable : c'est justement ce qu'il faut dire
+                lost = None
+            return replace(around, lost=lost)
+
+        done = [assistance.turn(self.db, self.box, o, partial(seen, o), transport) for o in orgs]
+        if any(done):
+            log.info("assistance : %s", ", ".join(x for x in done if x))
+        return len([x for x in done if x and x != "echec"])
 
     def purge_retention(self) -> dict[str, int]:
         """Durées de conservation (décisions Q3, Q4) : conversations et audit au-delà de la durée de
@@ -361,7 +394,11 @@ def build(settings: Settings, encoder: Encoder | None = None) -> Worker:
         vision_for=lambda conn, org_id: vision_reader(conn, org_id, box),  # manuscrit (ADR-0046)
         tables=TableReader(settings.pdf_tables_model_dir, settings.pdf_tables, settings.onnx_threads),
     )
-    return Worker(db, ingestion, box=box, share_site=settings.share_site)
+    worker = Worker(db, ingestion, box=box, share_site=settings.share_site)
+    if settings.assistance and not settings.demo:
+        server_model = None if settings.mode == "desktop" else settings.chat_model
+        worker.surroundings = assistance.Surroundings(settings.tmp_dir, None, server_model=server_model)
+    return worker
 
 
 def run() -> None:

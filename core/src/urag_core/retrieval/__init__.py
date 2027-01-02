@@ -72,6 +72,7 @@ class Passage:
     warning: str | None = None  # document illisible ou incomplet (§8.2), à signaler avec le passage
     # Autres documents contenant le même passage (ADR-0083), déjà autorisés : (identifiant, titre).
     also_in: tuple[tuple[uuid.UUID, str], ...] = ()
+    extension: str | None = None  # « .pdf » : sa page peut être montrée (ADR-0133)
 
 
 def rrf(rankings: dict[str, list[uuid.UUID]], k: int = RRF_K) -> list[tuple[uuid.UUID, float, tuple[str, ...]]]:
@@ -306,7 +307,7 @@ class Retriever:
             text("""
             SELECT c.id, c.document_id, c.version_id, c.title, c.source_id, s.name AS source_name, c.text,
                    c.page_start, c.page_end, c.section_path, d.source_version, c.suspicious_reason, v.context,
-                   c.kind = 'navigation' AS navigational, v.warnings
+                   c.kind = 'navigation' AS navigational, v.warnings, d.extension
             FROM searchable_chunks c
             JOIN sources s ON s.id = c.source_id
             JOIN documents d ON d.id = c.document_id
@@ -340,6 +341,7 @@ class Retriever:
                     r.context,
                     r.navigational,
                     passage_warning(r.warnings, r.page_start, r.page_end),
+                    extension=r.extension,
                 )
             )
         return passages

@@ -3,7 +3,7 @@
 // garde la commande. Le jeton remis à l'acheteur (ou à l'application) sert à suivre la commande ;
 // seule son empreinte est conservée.
 import crypto from "node:crypto";
-import { DEVISE, devis, ecrireCommande, empreinte, nouvelleCommande, periode, reglagesBoutique, validerAchat } from "./_boutique.js";
+import { accord, DEVISE, devis, ecrireCommande, empreinte, nouvelleCommande, periode, reglagesBoutique, validerAchat } from "./_boutique.js";
 import { json } from "./_prospects.js";
 import { creerSession } from "./_saspay.js";
 
@@ -31,7 +31,7 @@ export async function POST(request) {
       devise: DEVISE,
       email: valeur.email,
       nom: valeur.nom,
-      description: `Ragoria — ${valeur.organisation} — ${valeur.utilisateurs} utilisateur(s), ${valeur.mois} mois`,
+      description: `Ragoria, ${valeur.organisation}, ${valeur.utilisateurs} utilisateur(s), ${valeur.mois} mois`,
       retour,
       metadata: { commande: id },
     });
@@ -60,6 +60,7 @@ export async function POST(request) {
     session_id: session.id,
     checkout_url: session.checkout_url,
     cree: new Date().toISOString(),
+    ...accord(valeur),
   });
   return json({ commande: id, jeton, checkout_url: session.checkout_url, montant, devise: DEVISE, debut, fin }, 201);
 }

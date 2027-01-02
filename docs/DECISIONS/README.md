@@ -134,6 +134,15 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0128](ADR-0128-le-site-repond-aux-questions-sur-lui-meme.md) | Le site répond aux questions sur Ragoria et ouvre la phrase qui le dit ; réponses écrites d'avance, contrôlées par un test ; ce qui manque peut être envoyé | acceptée |
 | [ADR-0129](ADR-0129-premiere-visite-un-document-deja-ouvert.md) | Première visite de l'application : un document déjà ouvert sur ses questions, et une phrase d'accueil qui dit quoi faire | proposée |
 | [ADR-0130](ADR-0130-page-installer-dessinee.md) | Une page « Installer » où chaque écran est dessiné, avec le bouton à toucher ; elle reconnaît l'appareil et annonce la durée du téléchargement | acceptée |
-| [ADR-0131](ADR-0131-premiers-pas-sans-obstacle.md) | Premiers pas : « lu » et non « indexé », une bulle après la première réponse à la place de la visite imposée, un premier téléchargement qui reprend seul | proposée |
+| [ADR-0131](ADR-0131-premiers-pas-sans-obstacle.md) | Premiers pas : « lu » et non « indexé », une bulle après la première réponse à la place de la visite imposée, un premier téléchargement qui reprend seul | acceptée |
+| [ADR-0132](ADR-0132-essayer-avec-son-propre-document.md) | Sous l'essai du site, un document à soi : lu dans le navigateur, jamais envoyé ; questions, dates, montants et délais avec leur page | acceptée |
+| [ADR-0133](ADR-0133-la-vraie-page-et-sa-phrase.md) | Toucher une source montre la vraie page, la phrase surlignée, même sur un scan ; une image par page, dessinée par un programme à part | acceptée |
+| [ADR-0134](ADR-0134-la-vraie-page-sur-le-site.md) | Sur le site, le PDF choisi s'ouvre en vraie page, phrase surlignée, dessinée dans le navigateur sans rien envoyer | acceptée |
+| [ADR-0135](ADR-0135-assistant-et-service-client.md) | Un assistant sur le site, qui ne dit que ce que disent les pages ; une personne sous 24 heures, avec numéro, lien de suivi et page d'équipe | acceptée |
+| [ADR-0136](ADR-0136-etat-des-postes-avec-accord.md) | L'état technique des postes, visible de l'équipe seulement avec l'accord du client, qui voit ce qui part et peut tout effacer | acceptée |
+| [ADR-0137](ADR-0137-textes-legaux-et-achat.md) | Cinq textes légaux résumés phrase par phrase ; un achat avec accord daté, droit de changer d'avis, reçu, rappel et licence qui se retrouve | acceptée |
+| [ADR-0138](ADR-0138-page-tarifs.md) | Le prix exact calculé sous les yeux, en francs CFA d'abord, et un devis demandé en une touche | acceptée |
+| [ADR-0139](ADR-0139-dossi-assistante-et-conseil.md) | Dossi, l'assistante du site : dessinée, signalée comme IA, elle conseille en quatre questions, calcule le prix exact et prépare le devis | acceptée |
+| [ADR-0140](ADR-0140-la-licence-garde-l-ia-en-ligne.md) | L'application présente sa licence à l'IA en ligne après l'essai ; jamais moins que l'essai ; un poste est une installation | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

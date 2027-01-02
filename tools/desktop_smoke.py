@@ -211,12 +211,33 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     check("relancé après un arrêt brutal, rien de perdu", state["documents"] == 3 and not state["index"]["lost"], state)
 
     added = time.monotonic()
-    (papers / "convocation.txt").write_text("Convocation à la mairie le 8 février 2027 à 9 heures, guichet 4.", "utf-8")
+    write_pdf(papers / "convocation.pdf", "Convocation à la mairie le 8 février 2027 à 9 heures, guichet 4.")
     if local_ai:
         offline(app)
     state = app.health(documents=4, seconds=max(60, 420 - (time.monotonic() - added)))
     check(f"nouveau papier lu tout seul ({time.monotonic() - added:.0f} s au plus)", state["documents"] == 4, state)
+    shown_page(app)
     check("arrêt propre (base arrêtée)", app.close())
+
+
+def write_pdf(path: Path, sentence: str) -> None:
+    from reportlab.pdfgen import canvas
+
+    c = canvas.Canvas(str(path))
+    c.setFont("Helvetica", 12)
+    c.drawString(60, 700, sentence)
+    c.save()
+
+
+def shown_page(app: App) -> None:
+    """La vraie page, dessinée par un programme à part (ADR-0133) : l'interpréteur livré doit savoir le lancer."""
+    paper = next(d for d in app.call("GET", "/documents").json()["items"] if d["title"] == "convocation")
+    start = time.monotonic()
+    page = app.call("GET", f"/documents/{paper['id']}/pages/1").json()
+    said = " ".join(w[0] for w in page.get("words", []))
+    drawn = page.get("image", "").startswith("data:image/webp;base64,")
+    check("page montrée, avec la place de ses mots", drawn and "8 février 2027" in said, str(page)[:300])
+    print(f"     dessinée en {time.monotonic() - start:.1f} s, {len(page.get('image', '')) // 1024} Ko", flush=True)
 
 
 def offline(app: App) -> None:

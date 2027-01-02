@@ -1,7 +1,9 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // Les mots de l'interface (ADR-0131) : ceux de la personne qui l'utilise, pas ceux de la machine.
 import { describe, expect, it } from "vitest";
+import launcher from "../../../services/desktop/src/urag_desktop/launcher.py?raw";
 import { t } from "./i18n";
+import { plainSpaces } from "./typography";
 
 /** Tous les textes de l'interface, y compris ceux que composent les fonctions. */
 function texts(node: unknown, path = ""): [string, string][] {
@@ -25,6 +27,20 @@ describe("vocabulaire de l'interface", () => {
   const all = texts(t);
 
   it("relève bien les textes", () => expect(all.length).toBeGreaterThan(1500));
+
+  it("parle de « vos documents » à la personne seule sur son ordinateur, et nomme l'organisation aux autres", () => {
+    const sub = t.assistant.welcomeSub;
+    expect(plainSpaces(sub("Mon espace"))).toContain("Posez une question sur vos documents, comme à un collègue.");
+    expect(plainSpaces(sub(""))).toContain("sur vos documents");
+    expect(plainSpaces(sub("Cabinet Démo"))).toContain("sur les documents de Cabinet Démo");
+    // Le nom est celui que l'application Windows donne à l'espace d'une seule personne : les deux doivent rester les mêmes.
+    expect(launcher).toContain('org_name: str = "Mon espace"');
+  });
+
+  it("dit « Agents IA » dans le menu : « agents » seul, ce sont les gens qui travaillent là", () => {
+    expect(t.nav.agents).toBe("Agents IA");
+    expect(t.agents.title).toBe("Agents IA");
+  });
 
   it("dit « lu », jamais « indexé » : pour un archiviste, indexer, c'est choisir des mots-clés", () => {
     expect(all.filter(([, s]) => /\b(ré)?index(é|ée|és|ées|er|ation|ations|e|ent)?\b/i.test(s)).map(([k, s]) => `${k} : ${s}`)).toEqual([]);
