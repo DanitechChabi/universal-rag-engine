@@ -31,9 +31,12 @@ def listed(walk: Callable, *parent: wintypes.HWND) -> list[wintypes.HWND]:
 
 def windows(user32, process: int) -> Iterator[wintypes.HWND]:
     for window in listed(user32.EnumWindows):
-        owner = wintypes.DWORD()
+        owner, edge = wintypes.DWORD(), wintypes.RECT()
         user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
-        if owner.value == process and user32.IsWindowVisible(window):
+        user32.GetWindowRect(window, ctypes.byref(edge))
+        # Une fenêtre transparente de quelques pixels sert au programme à recevoir ses messages : personne ne la voit.
+        seen = max(edge.right - edge.left, edge.bottom - edge.top) > 50
+        if owner.value == process and seen and user32.IsWindowVisible(window):
             yield window
 
 
