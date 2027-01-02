@@ -2,6 +2,7 @@
 // Données de la visite (ADR-0115) : une entreprise inventée. Personnes, dossiers et chiffres sont fictifs ;
 // rien ne vient d'un serveur ni d'un client. Les dates suivent le jour de la visite.
 import type { Me } from "./api";
+import type { Data as AssistanceData } from "./assistance";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -223,6 +224,31 @@ const me: Me & { web_search: boolean } = {
   user_id: uid("a.diallo"), login: "a.diallo", display_name: "Awa Diallo", organization: ORG, roles: ["org_admin", "user"], ai_mode: "hybrid", web_search: false, demo: false,
 };
 
+/** Assistance (ADR-0136) : l'écran avant l'accord, avec la fiche que l'équipe lirait. */
+const assistance: AssistanceData = {
+  accord: false, client: ORG, poste: "", envoye: null, echec: null, cause: null, message: null, a_retirer: false, demandes: [],
+  contact: { nom: me.display_name, courriel: "contact@exemple.test" },
+  apercu: {
+    client: ORG,
+    poste: { nom: "", forme: "serveur", version: "0.5.0", systeme: "Debian GNU/Linux 12 (bookworm)", coeurs: 8, memoire_go: 31.3, memoire_libre_go: 14.2, disque_libre_go: 169.5,
+      installe: ago(153 * DAY), demarre: ago(9 * DAY) },
+    pieces: [
+      ...(["base", "recherche", "lecture", "ia", "ia_en_ligne", "sources", "sauvegarde", "disque", "memoire"] as const).map((piece) => ({ piece, etat: "ok" as const, code: null })),
+      { piece: "ia_locale", etat: "coupe", code: null },
+    ],
+    documents: { lus: indexed, attente: 0, erreurs: { mot_de_passe: 1, sans_texte: 1 }, sources: Object.fromEntries(sources.map((s) => [s.kind, 1])) },
+    ia: { mode: "en_ligne", modele: ONLINE, questions_7j: 96, sans_reponse_7j: 7 },
+    sessions: [
+      { role: "administrateur", appareil: "ordinateur", systeme: "Windows, Edge", depuis: ago(5 * DAY), vue: ago(4 * MIN) },
+      { role: "utilisateur", appareil: "telephone", systeme: "Android 14, Ragoria 0.9.1", depuis: ago(12 * DAY), vue: ago(52 * MIN) },
+    ],
+    personnes: { comptes: users.length, actives_7j: 6 },
+    licence: { numero: "EXEMPLE-2026", utilisateurs: 25, fin: ago(-212 * DAY) },
+    sauvegarde: { derniere: backups[0].finished_at, etat: "ok" },
+    erreurs: [{ code: "lecture.mot_de_passe", le: ago(2 * DAY), fois: 1 }],
+  },
+};
+
 const FIXED: Record<string, unknown> = {
   "/auth/me": me,
   "/auth/login-page": { organization: ORG, recovery: { enabled: true, help: null }, oauth: [], sso: null, mail_reset: true },
@@ -265,6 +291,8 @@ const FIXED: Record<string, unknown> = {
     history: [{ license_id: "EXEMPLE-2026", license_type: "server", activated_at: ago(153 * DAY), expires_at: ago(-212 * DAY), status: "active" }], verifiable: true,
   },
   "/admin/license/shop": { enabled: false, active_users: 7, next_start: null, pending: null },
+  "/admin/assistance": assistance,
+  "/admin/assistance/message": { message: null, reponses: [] },
   "/admin/settings": {
     log_question_text: false, context_passages: 8, reconstruction: true, general_knowledge: true,
     installation: { context_passages: 8, retrieval_candidates: 30, rerank_candidates: 20 },

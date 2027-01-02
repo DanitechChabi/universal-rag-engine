@@ -1,4 +1,5 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
+import { TeamNote } from "./Assistance";
 import { DesktopEvents } from "./DesktopEvents";
 import { DesktopOnlyNav } from "./DesktopOnly";
 import { VisitBar, VisitLeave } from "./Visit";
@@ -332,6 +333,7 @@ export function Layout() {
         {location.pathname === "/" && !new URLSearchParams(location.search).get("c") && <InstallBanner />}
         <DesktopEvents />
         {VISITE && <VisitBar />}
+        {!VISITE && <TeamNote />}
         <Outlet />
       </main>
     </div>

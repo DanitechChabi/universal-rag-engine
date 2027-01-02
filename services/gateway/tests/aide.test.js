@@ -2,6 +2,7 @@
 // Le service client (ADR-0135, 0136) : qui peut appeler, ce qui est gardé, ce que le client et l'équipe voient.
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign, verify } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { aider } from "../api/_lib/aide.js";
 import { connexion } from "../api/_lib/admin.js";
@@ -201,15 +202,21 @@ test("l'équipe voit qui va mal, laisse un message ; le client le lit, puis reti
   await m.app("poste", ETAT, ESSAI());
   await m.entrer();
   const { postes: l, resume } = await (await m.equipe(postes)).json();
-  assert.deepEqual([resume.total, resume.clients, resume.panne, l[0].niveau, l[0].alertes[0].code], [1, 1, 1, "panne", "ia_locale"]);
+  assert.deepEqual([resume.total, resume.clients, resume.panne, l[0].niveau, l[0].alertes[0].code, l[0].alertes[0].cause], [1, 1, 1, "panne", "ia_locale", "memoire.insuffisante"]);
   const d = await (await m.app("demande", { ...DEMANDE, origine: "site" }, ESSAI())).json();
   const fiche = await (await m.equipe(postes, { id: l[0].id })).json();
   assert.deepEqual([fiche.demandes[0].numero, fiche.poste.etat.client], [d.numero, "Mairie de Lokossa"]);
   await m.equipe(postes, { id: l[0].id, geste: "message", texte: "Ajoutez 8 Go de mémoire, ou gardez l’IA en ligne." });
+  const message = async () => (await (await m.equipe(postes, { id: l[0].id })).json()).poste.message;
+  assert.equal((await message()).recu, null);
+  assert.match((await (await m.app("poste", { geste: "message" }, ESSAI())).json()).message.texte, /8 Go/); // sans attendre l'état suivant
+  assert.ok((await message()).recu && !(await message()).lu);
   assert.match((await (await m.app("poste", ETAT, ESSAI())).json()).message.texte, /8 Go/);
   await m.app("poste", { geste: "lu" }, ESSAI());
   assert.equal((await (await m.app("poste", ETAT, ESSAI())).json()).message, null);
+  assert.equal((await (await m.app("poste", { geste: "message" }, ESSAI())).json()).message, null);
   await m.app("poste", { geste: "retirer" }, ESSAI());
+  assert.deepEqual(await (await m.app("poste", { geste: "message" }, ESSAI())).json(), { message: null }); // poste inconnu : rien à lire, rien n'est créé
   assert.equal((await (await m.equipe(postes)).json()).resume.total, 0);
 });
 
@@ -238,6 +245,11 @@ test("le même ordinateur garde sa fiche après l'achat ; une licence sur trois 
   await m.entrer();
   const { postes: l } = await (await m.equipe(postes)).json();
   assert.equal(l.length, 3);
+  // La fiche d'un ordinateur mène aux autres ordinateurs du même client ; sans nom de client, on ne devine pas.
+  const autres = async (i) => (await (await m.equipe(postes, { id: i })).json()).autres.map((p) => p.id).sort();
+  assert.deepEqual(await autres(id), l.map((p) => p.id).filter((x) => x !== id).sort());
+  await m.app("poste", { ...ETAT, client: "" }, ESSAI());
+  assert.deepEqual(await autres(id), []);
   // La date de fin montrée à l'équipe vient de la licence signée, pas de ce que l'application déclare.
   assert.deepEqual([...new Set(l.filter((p) => p.type === "licence").map((p) => p.licence_fin))], ["2027-09-30"]);
 });
@@ -251,6 +263,17 @@ test("un poste silencieux, sans place ou dont la licence finit est signalé", as
   m.maintenant += 4 * JOUR;
   await m.entrer();
   assert.deepEqual(await codes(), ["silence", "disque", "licence"]);
+});
+
+test("chaque code envoyé par l'application a son explication et son conseil sur la page de l'équipe", () => {
+  const lu = (chemin) => readFileSync(new URL(chemin, import.meta.url), "utf8"), page = lu("../public/equipe/equipe.js");
+  const motifs = [...lu("../../../core/src/urag_core/motifs.py").matchAll(/^\s+\("([a-z_]+)", r"/gm)].map((m) => m[1]);
+  const pieces = [...lu("../../../core/src/urag_core/assistance.py").matchAll(/_piece\("([a-z_]+)", "(?:attention|panne)", "([a-z_]+)"\)/g)];
+  assert.ok(motifs.length > 12 && pieces.length > 8, "les codes ne sont plus trouvés dans l'application");
+  const raisons = page.slice(page.indexOf("var RAISONS"), page.indexOf("function raison"));
+  for (const c of [...motifs, ...pieces.map((m) => m[2]), "autre", "injoignable", "interrompue", "refusee"]) assert.match(raisons, new RegExp(`\\b${c}: "`), c);
+  const conseils = page.slice(page.indexOf("var QUOI"), page.indexOf("function quoi"));
+  for (const m of pieces) assert.match(conseils, new RegExp(`\\b${m[1]}: \\[|"${m[1]}\\.${m[2]}": \\[`), `${m[1]}.${m[2]}`);
 });
 
 test("alerte sur le téléphone : vide, signée, et seulement vers les services des navigateurs", async () => {

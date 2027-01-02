@@ -145,6 +145,22 @@ def _remplir(m) -> None:
         )
 
 
+def _plus_tard(m) -> None:
+    """Fait comme si la dernière question posée à l'équipe (« du nouveau ? ») datait."""
+    with m.engine.begin() as c:
+        c.execute(
+            text("""UPDATE settings SET value = value || '{"verifie": "2026-01-01T00:00:00+00:00"}'
+                    WHERE org_id = :o AND key = 'assistance.demandes'"""),
+            {"o": m.org},
+        )
+
+
+def _mot(m) -> dict:
+    r = m.client.get("/api/v1/admin/assistance/message", headers=m.admin)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 def test_rien_ne_part_sans_accord_et_personne_d_autre_ne_decide(monde):
     m = monde
     avant = len(m.equipe.dire("/_recus"))
@@ -153,7 +169,7 @@ def test_rien_ne_part_sans_accord_et_personne_d_autre_ne_decide(monde):
     assert vu["contact"] == {"nom": "Koffi Agbodjan", "courriel": ""}
     assert m.worker.tell_team() == 0
     assert m.client.post("/api/v1/admin/assistance/envoyer", headers=m.admin).status_code == 409
-    assert m.client.get("/api/v1/admin/assistance/message", headers=m.admin).json() == {"message": None}
+    assert _mot(m) == {"message": None, "reponses": []}
     _put(m, accord=False)  # enregistrer un nom sans accepter n'envoie rien non plus
     assert len(m.equipe.dire("/_recus")) == avant
     # Un utilisateur et un gestionnaire de documents n'y ont pas accès.
@@ -205,8 +221,9 @@ def test_ce_que_l_ecran_montre_est_ce_que_l_equipe_recoit(monde):
     garde = m.equipe.dire("/_poste", id=ligne["id"])["poste"]["etat"]
     # La passerelle garde tout ce qui est montré : aucun champ n'est jeté en silence, aucun n'est ajouté.
     plat = lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False).replace('""', "null")  # noqa: E731
-    for champ in ("pieces", "ia", "sessions", "personnes", "sauvegarde", "erreurs", "licence"):
+    for champ in ("pieces", "ia", "sessions", "personnes", "sauvegarde", "erreurs"):
         assert plat(garde[champ]) == plat(parti[champ]), champ
+    assert {k: garde["licence"][k] for k in parti["licence"]} == parti["licence"]
     assert garde["documents"] == parti["documents"]
     assert {k: garde[{"nom": "poste"}.get(k, k)] for k in parti["poste"]} == parti["poste"]
     for s in SECRETS:
@@ -242,29 +259,32 @@ def test_le_message_de_l_equipe_arrive_est_lu_puis_ne_revient_pas(monde):
     m = monde
     _put(m)
     [ligne] = _siens(m)
+    message = lambda: m.equipe.dire("/_poste", id=ligne["id"])["poste"]["message"]  # noqa: E731
+    assert _mot(m)["message"] is None
     m.equipe.dire(
         "/_poste", id=ligne["id"], geste="message", texte="Ajoutez 8 Go de mémoire.\nOu gardez l’IA en ligne."
     )
-    vu = m.client.post("/api/v1/admin/assistance/envoyer", headers=m.admin).json()
-    assert vu["message"]["texte"].startswith("Ajoutez 8 Go")
-    attendu = {"message": vu["message"]}
-    assert m.client.get("/api/v1/admin/assistance/message", headers=m.admin).json() == attendu
-    # « J'ai lu » sans réseau : l'écran l'oublie, et l'équipe l'apprend à l'envoi suivant.
+    envois = len(m.equipe.dire("/_recus"))
+    assert _mot(m)["message"] is None and len(m.equipe.dire("/_recus")) == envois  # demandé il y a un instant
+    _plus_tard(m)
+    vu = _mot(m)["message"]  # il arrive sans attendre le prochain envoi de l'état
+    assert vu["texte"].startswith("Ajoutez 8 Go") and message()["recu"] and not message()["lu"]
+    assert m.client.post("/api/v1/admin/assistance/envoyer", headers=m.admin).json()["message"] == vu
+    # « J'ai lu » sans réseau : l'écran l'oublie, et l'équipe l'apprend à l'échange suivant.
     m.equipe.panne(True)
     try:
         assert m.client.post("/api/v1/admin/assistance/lu", headers=m.admin).status_code == 204
+        _plus_tard(m)
+        assert _mot(m) == {"message": None, "reponses": []}  # équipe injoignable : rien de nouveau, et rien ne casse
     finally:
         m.equipe.panne(False)
-    assert m.equipe.dire("/_poste", id=ligne["id"])["poste"]["message"]["lu"] is None
-    assert m.client.post("/api/v1/admin/assistance/envoyer", headers=m.admin).json()["message"] is None
-    assert m.equipe.dire("/_poste", id=ligne["id"])["poste"]["message"]["lu"]
+    assert message()["lu"] is None
+    _plus_tard(m)
+    assert _mot(m)["message"] is None and message()["lu"]
     m.equipe.dire("/_regler", avance=60)  # une minute plus tard, un autre message
     m.equipe.dire("/_poste", id=ligne["id"], geste="message", texte="Merci, tout va bien maintenant.")
-    assert (
-        m.client.post("/api/v1/admin/assistance/envoyer", headers=m.admin)
-        .json()["message"]["texte"]
-        .startswith("Merci")
-    )
+    vu = m.client.post("/api/v1/admin/assistance/envoyer", headers=m.admin).json()
+    assert vu["message"]["texte"].startswith("Merci")
 
 
 def test_retirer_son_accord_efface_tout_meme_si_le_reseau_manque(monde):
@@ -339,15 +359,25 @@ def test_ecrire_a_l_equipe_suivre_la_reponse_dire_si_elle_a_suffi(monde):
     assert "scelle" not in r.json() and "jeton" not in r.json()
     vu = m.client.get("/api/v1/admin/assistance", headers=m.admin).json()
     assert [d["numero"] for d in vu["demandes"]] == [numero] and "scelle" not in vu["demandes"][0]
+    assert (vu["demandes"][0]["etat"], vu["demandes"][0]["nouvelle"]) == ("recue", False)
     assert vu["accord"] is False  # écrire n'est pas accepter de partager l'état
     adresse = f"/api/v1/admin/assistance/demandes/{numero}"
     assert m.client.get(adresse, headers=m.admin).json()["etat"] == "recue"
     m.equipe.dire("/_demande", numero=numero, geste="repondre", texte="Ont-ils un mot de passe ?")
+    # La réponse s'annonce d'elle-même à l'administrateur, où qu'il soit dans Ragoria, jusqu'à ce qu'il l'ouvre.
+    mot = lambda: _mot(m)["reponses"]  # noqa: E731
+    assert mot() == [{"numero": numero, "sujet": "documents"}] == mot()
     suite = m.client.get(adresse, headers=m.admin).json()
+    assert mot() == []
     assert (suite["etat"], suite["echanges"][-1]["texte"]) == ("repondue", "Ont-ils un mot de passe ?")
     suite = m.client.post(adresse, headers=m.admin, json={"geste": "ajouter", "texte": "Oui, tous les trois."}).json()
     assert suite["etat"] == "recue"
+    m.equipe.dire("/_regler", avance=120)
     m.equipe.dire("/_demande", numero=numero, geste="repondre", texte="Retirez-le, puis relancez la lecture.")
+    envois = len(m.equipe.dire("/_recus"))
+    assert mot() == [] and len(m.equipe.dire("/_recus")) == envois  # regardé il y a un instant
+    _plus_tard(m)
+    assert [x["numero"] for x in mot()] == [numero]
     suite = m.client.post(adresse, headers=m.admin, json={"geste": "avis", "satisfait": True}).json()
     assert suite["etat"] == "close" and suite["avis"]["satisfait"] is True
     # Le jeton qui ouvre la demande n'est gardé que chiffré.

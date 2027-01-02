@@ -21,7 +21,7 @@ import re
 import shutil
 import sys
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -371,7 +371,6 @@ def state(conn: Connection, org_id: uuid.UUID, box, around: Surroundings) -> dic
             "disque_libre_go": _go(disk),
             "installe": n.since.isoformat() if n.since else None,
             "demarre": STARTED.isoformat(),
-            "langue": "fr",
         },
         "pieces": [
             _piece("base", "ok"),
@@ -387,12 +386,7 @@ def state(conn: Connection, org_id: uuid.UUID, box, around: Surroundings) -> dic
         "ia": {**ai, "questions_7j": n.asked, "sans_reponse_7j": n.unanswered},
         "sessions": _sessions(conn),
         "personnes": {"comptes": n.accounts, "actives_7j": n.active},
-        "licence": {
-            "type": licence.license_type,
-            "utilisateurs": licence.max_users,
-            "fin": licence.expires_at,
-            "numero": licence.license_id,
-        },
+        "licence": {"numero": licence.license_id, "utilisateurs": licence.max_users, "fin": licence.expires_at},
         "sauvegarde": backup,
         "erreurs": errors,
     }
@@ -523,21 +517,19 @@ def send(db, box, org_id: uuid.UUID, around: Surroundings, transport: Any = None
         with db.org(org_id) as conn:
             _keep(conn, org_id, echec=_now(), cause=e.public)
         raise
-    message = answer.get("message")
-    message = message if isinstance(message, dict) and isinstance(message.get("texte"), str) else None
+    return _receive(db, box, org_id, answer, transport, envoye=_now(), echec=None, cause=None, empreinte=_mark(payload))
+
+
+def _receive(db, box, org_id: uuid.UUID, answer: dict, transport: Any, **changes: Any) -> dict:
+    """Garde le message que l'équipe a laissé. Déjà lu ici sans qu'elle l'ait su, il ne revient pas : on lui redit."""
+    said = answer.get("message")
+    said = said if isinstance(said, dict) and isinstance(said.get("texte"), str) else None
     with db.org(org_id) as conn:
-        again = message is not None and message.get("le") == reading(conn, org_id).get("message_lu")
-        _keep(
-            conn,
-            org_id,
-            envoye=_now(),
-            echec=None,
-            cause=None,
-            empreinte=_mark(payload),
-            message=None if again or message is None else {"le": message.get("le"), "texte": message["texte"][:1200]},
-        )
+        again = said is not None and said.get("le") == reading(conn, org_id).get("message_lu")
+        new = None if again or said is None else {"le": said.get("le"), "texte": said["texte"][:1200]}
+        _keep(conn, org_id, message=new, **changes)
         kept = reading(conn, org_id)
-    if again:  # déjà lu ici, mais l'équipe ne l'a pas su
+    if again:
         _tell(db, box, org_id, {"geste": "lu"}, transport)
     return kept
 
@@ -611,14 +603,25 @@ def turn(db, box, org_id: uuid.UUID, around: Callable[[], Surroundings], transpo
 # --------------------------------------------------------------------- écrire à l'équipe
 
 
+CHECK_EVERY = timedelta(minutes=5)  # l'écran, lui, redemande toutes les dix minutes
+WATCHED = 3  # demandes ouvertes regardées à chaque passage, les plus récentes
+
+
 def requests_of(conn: Connection, org_id: uuid.UUID) -> list[dict]:
-    """Demandes écrites depuis cette application, la plus récente d'abord, sans ce qui les ouvre."""
+    """Demandes écrites depuis cette application, la plus récente d'abord, sans ce qui les ouvre. ``nouvelle`` :
+    l'équipe a répondu, et personne ne l'a encore lu ici."""
+    return [
+        {
+            **{k: x.get(k) for k in ("numero", "sujet", "cree", "limite", "etat")},
+            "nouvelle": bool(x.get("reponse")) and x["reponse"] > (x.get("lue") or ""),
+        }
+        for x in _requests(conn, org_id)
+    ]
+
+
+def _requests(conn: Connection, org_id: uuid.UUID) -> list[dict]:
     kept = org_setting(conn, org_id, REQUESTS, None)
     items = kept.get("liste") if isinstance(kept, dict) else None
-    return [{k: v for k, v in x.items() if k not in ("nonce", "scelle")} for x in _valid(items)]
-
-
-def _valid(items: Any) -> Iterable[dict]:
     return [x for x in items or [] if isinstance(x, dict) and x.get("numero")]
 
 
@@ -627,33 +630,67 @@ def write(db, box, org_id: uuid.UUID, body: dict, actor: uuid.UUID | None, trans
     made = office(db, box, org_id, transport).call("demande", {**body, "langue": "fr"})
     if not made.get("numero") or not made.get("jeton"):
         raise AssistanceError("Réponse incomplète du service. Réessayez dans un instant.")
-    line = {"numero": made["numero"], "sujet": body.get("sujet"), "cree": _now(),
-            "limite": made.get("limite"), **_seal(box, org_id, str(made["jeton"]))}  # fmt: skip
+    line = {
+        "numero": made["numero"], "sujet": body.get("sujet"), "cree": _now(), "limite": made.get("limite"),
+        "etat": "recue", **_seal(box, org_id, str(made["jeton"])),
+    }  # fmt: skip
     with db.org(org_id) as conn:
-        kept = org_setting(conn, org_id, REQUESTS, None) or {}
-        _keep(conn, org_id, REQUESTS, liste=[line, *_valid(kept.get("liste"))][:REQUESTS_KEPT])
+        _keep(conn, org_id, REQUESTS, liste=[line, *_requests(conn, org_id)][:REQUESTS_KEPT], verifie=None)
         record(conn, org_id, "assistance.request", actor=actor, target_type="request", target_id=line["numero"],
                details={"sujet": body.get("sujet")})  # fmt: skip
-    return {k: v for k, v in line.items() if k not in ("nonce", "scelle")}
+        return requests_of(conn, org_id)[0]
 
 
-def follow(db, box, org_id: uuid.UUID, number: str, body: dict, transport: Any = None) -> dict:
-    """Lit une demande, y ajoute un message, dit si la réponse a suffi, la ferme ou l'efface."""
+def follow(db, box, org_id: uuid.UUID, number: str, body: dict, transport: Any = None, read: bool = True) -> dict:
+    """Lit une demande, y ajoute un message, dit si la réponse a suffi, la ferme ou l'efface. ``read`` : quelqu'un la
+    regarde ; sinon, on ne fait que voir si l'équipe a répondu."""
     with db.org(org_id) as conn:
-        kept = org_setting(conn, org_id, REQUESTS, None) or {}
-        line = next((x for x in _valid(kept.get("liste")) if x["numero"] == number), None)
-    key = _unseal(box, org_id, line) if line else None
+        line = next((x for x in _requests(conn, org_id) if x["numero"] == number), None)
     if line is None:
         raise AssistanceError("Cette demande n'a pas été écrite depuis cette installation.", 404)
-    gone = False
+    key = _unseal(box, org_id, line)
     try:
         seen = office(db, box, org_id, transport).call("suivre", {"numero": number, "jeton": key or "", **body})
     except AssistanceError as e:
         if e.status != 404:
             raise
-        gone, seen = True, {"efface": True}  # effacée là-bas, ou gardée un an et supprimée
-    if gone or seen.get("efface"):
-        with db.org(org_id) as conn:
-            kept = org_setting(conn, org_id, REQUESTS, None) or {}
-            _keep(conn, org_id, REQUESTS, liste=[x for x in _valid(kept.get("liste")) if x["numero"] != number])
+        seen = {"efface": True}  # effacée là-bas, ou supprimée un an après le dernier échange
+    with db.org(org_id) as conn:
+        kept = []
+        for x in _requests(conn, org_id):
+            if x["numero"] != number:
+                kept.append(x)
+            elif not seen.get("efface"):
+                answers = [e.get("le") for e in seen.get("echanges") or [] if e.get("de") == "equipe"]
+                last = answers[-1] if answers else None
+                kept.append({**x, "etat": seen.get("etat"), "reponse": last, "lue": last if read else x.get("lue")})
+        _keep(conn, org_id, REQUESTS, liste=kept)
     return seen
+
+
+def news(db, box, org_id: uuid.UUID, transport: Any = None) -> dict:
+    """Ce que l'équipe a écrit et que personne n'a encore lu ici : ``message``, et ``reponses``, les demandes auxquelles
+    elle a répondu. Elle n'est interrogée que s'il peut y avoir du nouveau : état partagé, ou demande ouverte."""
+    with db.org(org_id) as conn:
+        kept = reading(conn, org_id)
+        known = bool(kept["accord"] and kept.get("envoye"))
+        waiting = [x["numero"] for x in _requests(conn, org_id) if x.get("etat") != "close"][:WATCHED]
+        checked = (org_setting(conn, org_id, REQUESTS, None) or {}).get("verifie")
+        late = not checked or datetime.now(UTC) - datetime.fromisoformat(checked) >= CHECK_EVERY
+        due = late and (known or bool(waiting))
+        if due:
+            _keep(conn, org_id, REQUESTS, verifie=_now())
+    if due:
+        try:
+            if known:
+                answer = office(db, box, org_id, transport).call("poste", {"geste": "message"})
+                _receive(db, box, org_id, answer, transport)
+            for number in waiting:
+                follow(db, box, org_id, number, {}, transport, read=False)
+        except AssistanceError as e:
+            log.info("rien de nouveau connu : %s", e.public)  # injoignable : au prochain passage
+    with db.org(org_id) as conn:
+        return {
+            "message": reading(conn, org_id).get("message"),
+            "reponses": [x for x in requests_of(conn, org_id) if x["nouvelle"]],
+        }

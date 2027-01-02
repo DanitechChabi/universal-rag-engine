@@ -107,8 +107,8 @@ def send_now(user: CurrentUser = Admin, state: AppState = Depends(get_state)) ->
 
 @router.get("/message")
 def message(background: BackgroundTasks, user: CurrentUser = Admin, state: AppState = Depends(get_state)) -> dict:
-    """Ce que l'équipe a écrit à cet administrateur, s'il ne l'a pas encore lu. L'état qui date trop repart au passage :
-    si le programme d'arrière-plan s'est arrêté, l'équipe l'apprend quand même."""
+    """Ce que l'équipe a écrit et que personne n'a encore lu ici : son message, ses réponses aux demandes ouvertes.
+    L'état qui date trop repart au passage : si le programme d'arrière-plan s'est arrêté, l'équipe le sait."""
     with state.db.org(user.org_id) as conn:
         kept = assistance.reading(conn, user.org_id)
     sent = kept.get("envoye")
@@ -118,7 +118,8 @@ def message(background: BackgroundTasks, user: CurrentUser = Admin, state: AppSt
             assistance.turn, state.db, state.secrets, user.org_id, lambda: surroundings(state, user.org_id),
             state.assistance_transport,
         )  # fmt: skip
-    return {"message": kept.get("message")}
+    new = assistance.news(state.db, state.secrets, user.org_id, state.assistance_transport)
+    return {**new, "reponses": [{k: x[k] for k in ("numero", "sujet")} for x in new["reponses"]]}
 
 
 @router.post("/lu", status_code=204)
