@@ -246,3 +246,91 @@ test("fenêtre Windows : l'application reprend le nom déjà encré, sans rejoue
   answer();
   await expect(page.locator("#ouverture")).toHaveCount(0, { timeout: 2_000 });
 });
+
+test("mises à jour : annoncée avec ce qu'elle apporte, téléchargée par le navigateur, puis racontée une fois", async ({ page }) => {
+  await ordinateur(page);
+  const suivante = { version: "9.1.0", taille: 268_000_000, nouveautes: ["La recherche répond deux fois plus vite."], lien: "https://github.com/DanitechChabi/ragoria-telechargements/releases/download/v9.1.0/Ragoria_9.1.0_x64-setup.exe" };
+  const vu = { version: "9.0.0", nouveautes: [] as string[], store: false, suivie: true, prevenir: true, verifie: "2027-01-02T08:00:00+00:00", suivante: suivante as typeof suivante | null };
+  const fait = { cherche: 0, regle: [] as boolean[] };
+  await page.route("**/api/v1/mises-a-jour**", (route) => {
+    const r = route.request();
+    if (r.method() === "POST") fait.cherche++;
+    if (r.method() === "PUT") {
+      vu.prevenir = r.postDataJSON().prevenir;
+      fait.regle.push(vu.prevenir);
+    }
+    return route.fulfill({ json: vu });
+  });
+  const ouvertes: string[] = [];
+  await page.context().route("https://github.com/**", (route) => {
+    ouvertes.push(route.request().url());
+    return route.fulfill({ contentType: "text/html", body: "téléchargement" });
+  });
+  await page.goto("/");
+  const annonce = page.getByRole("complementary", { name: "Ragoria 9.1.0 est prêt" });
+  await expect(annonce).toContainText("La recherche répond deux fois plus vite.");
+  await expect(annonce).toContainText("vos réglages restent en place");
+  await annonce.getByRole("link", { name: "Télécharger (268 Mo)" }).click();
+  await expect.poll(() => ouvertes).toEqual([suivante.lien]);
+  await expect(annonce.getByRole("listitem").filter({ hasText: "Exécuter quand même" })).toBeVisible();
+  await annonce.getByRole("button", { name: "Fermer" }).click();
+  await expect(annonce).toHaveCount(0);
+  await page.reload(); // une semaine de calme
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(annonce).toHaveCount(0);
+
+  // « Rechercher des mises à jour », près de l'horloge : la page des réglages cherche toute seule.
+  vu.suivante = null;
+  await say(page, "ragoria-mises-a-jour");
+  const carte = page.locator("#reglage-fenetre");
+  await expect(carte.getByRole("status")).toHaveText("C'est la dernière version.");
+  await expect(page).toHaveURL(/section=ordinateur/);
+  expect(fait.cherche).toBe(1);
+  await carte.getByRole("switch", { name: /Prévenir quand une version plus récente est prête/ }).click();
+  await expect.poll(() => fait.regle).toEqual([false]);
+
+  // « Comment mettre à jour ? » : Dossi répond, puis montre l'endroit, depuis un autre écran (ADR-0143).
+  await page.goto("/mes-documents");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("F1");
+  const aide = page.getByRole("complementary", { name: "Aide" });
+  await aide.getByLabel("Que voulez-vous faire ?").fill("mettre à jour");
+  await aide.getByLabel("Que voulez-vous faire ?").press("Enter");
+  await expect(aide.getByRole("heading", { name: "Mettre Ragoria à jour" })).toBeFocused();
+  await aide.getByRole("button", { name: "Me montrer" }).click();
+  await expect(page).toHaveURL(/section=ordinateur/);
+  await expect(page.getByRole("dialog", { name: "Dossi vous montre" })).toContainText("Chercher une nouvelle version");
+  await expect(page.locator(".tour-hole")).toBeInViewport();
+  await page.getByRole("dialog", { name: "Dossi vous montre" }).getByRole("button", { name: "J'ai compris" }).click();
+
+  // Mis à jour : ce qui a changé se lit une fois. Les vraies phrases de la dernière version, toutes : c'est le cas le plus haut.
+  const vraies = Object.values(JSON.parse(readFileSync("../../core/src/urag_core/nouveautes.json", "utf-8")) as Record<string, Record<string, string[]>>).at(-1)!;
+  const toutes = [...vraies.tous!, ...vraies.administrateur!];
+  const suite = toutes.length - 3 >= 2; // trois d'abord, les autres d'une touche
+  Object.assign(vu, { version: "9.1.0", nouveautes: toutes });
+  await page.goto("/");
+  const raconte = page.getByRole("complementary", { name: "Ragoria a été mis à jour : version 9.1.0" });
+  await expect(raconte.getByRole("listitem")).toHaveText(suite ? toutes.slice(0, 3) : toutes);
+  // Sur un petit écran, le mot prend sa place sans coller au menu ni ajouter une deuxième barre de défilement.
+  await page.setViewportSize({ width: 1016, height: 690 });
+  const place = await page.locator("main").evaluate((m) => {
+    // Un accueil long, avec un mot pour les lecteurs d'écran tout en bas : vu sous Windows avec de vrais documents.
+    const bas = document.createElement("div");
+    bas.style.cssText = "flex: none; height: 1500px; padding-top: 1400px";
+    bas.innerHTML = '<span class="visually-hidden">Fin de la liste</span>';
+    m.querySelector(".welcome")!.append(bas);
+    const marge = m.querySelector(".team-note")!.getBoundingClientRect().left - m.getBoundingClientRect().left;
+    const deborde = m.scrollHeight - m.clientHeight;
+    bas.remove();
+    return { deborde, marge };
+  });
+  expect(place.deborde).toBeLessThanOrEqual(1);
+  expect(place.marge).toBeGreaterThanOrEqual(12);
+  await expect(page.getByLabel("Posez votre question…")).toBeInViewport();
+  if (suite) await raconte.getByRole("button", { name: `Voir ${toutes.length - 3} autres nouveautés` }).click();
+  await expect(raconte.getByRole("listitem")).toHaveText(toutes);
+  await raconte.getByRole("button", { name: "C'est compris" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Posez votre question…")).toBeVisible();
+  await expect(raconte).toHaveCount(0);
+});

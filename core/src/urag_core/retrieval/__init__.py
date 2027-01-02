@@ -4,7 +4,8 @@
 1. Canal dense : Qdrant, filtré par organisation + clés d'accès.
 2. Canal lexical : plein texte PostgreSQL + références exactes, sur
    ``searchable_chunks`` filtré par les mêmes clés.
-3. Fusion par rang réciproque (RRF).
+3. Fusion par rang réciproque (RRF). Un document dont le sens se calcule encore n'est connu que par ses mots : leur
+   rang compte pour les deux canaux (ADR-0145).
 4. Relecture des passages retenus dans ``searchable_chunks`` : revérifie version
    courante, suppression et droits (un retard de Qdrant ne peut qu'exclure).
 5. Revérification auprès de la source (droits effectifs) quand elle le permet.
@@ -26,7 +27,7 @@ import re
 import threading
 import unicodedata
 import uuid
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
@@ -34,6 +35,7 @@ from sqlalchemy import Connection, text
 
 from ..embeddings import Encoder
 from ..extraction import detect_language, passage_warning
+from ..jobs import meaning_coming
 from ..permissions import AccessScope, late_check
 from ..storage import VectorStore
 from .periodes import sub_queries
@@ -75,13 +77,17 @@ class Passage:
     extension: str | None = None  # « .pdf » : sa page peut être montrée (ADR-0133)
 
 
-def rrf(rankings: dict[str, list[uuid.UUID]], k: int = RRF_K) -> list[tuple[uuid.UUID, float, tuple[str, ...]]]:
-    """Fusion déterministe : somme de 1 / (k + rang) sur les canaux."""
+def rrf(
+    rankings: dict[str, list[uuid.UUID]], k: int = RRF_K, by_words: Collection[uuid.UUID] = ()
+) -> list[tuple[uuid.UUID, float, tuple[str, ...]]]:
+    """Fusion déterministe : somme de 1 / (k + rang) sur les canaux. ``by_words`` : passages que le canal du sens ne
+    peut pas encore trouver ; le rang de leurs mots en tient lieu."""
     scores: dict[uuid.UUID, float] = {}
     channels: dict[uuid.UUID, list[str]] = {}
     for name, ids in rankings.items():
         for rank, cid in enumerate(ids, start=1):
-            scores[cid] = scores.get(cid, 0.0) + 1.0 / (k + rank)
+            weight = 2.0 if cid in by_words else 1.0
+            scores[cid] = scores.get(cid, 0.0) + weight / (k + rank)
             channels.setdefault(cid, []).append(name)
     ordered = sorted(scores.items(), key=lambda kv: (-kv[1], str(kv[0])))
     return [(cid, score, tuple(channels[cid])) for cid, score in ordered]
@@ -422,11 +428,15 @@ class Retriever:
                 }
                 rankings |= own
                 groups.append([cid for cid, _, _ in rrf(own)])
-        ranked = rrf(rankings)
+        ranked = rrf(rankings, by_words=self._by_words(conn, rankings))
         if groups:
             head = {cid for cid, _, _ in ranked[:candidates]}
             extra = {ids[0] for ids in groups if ids and ids[0] not in head}
             ranked = ranked[:candidates] + [x for x in ranked[candidates:] if x[0] in extra]
+        if filters.document_ids and len(ranked) < limit:
+            known = {cid for cid, _, _ in ranked}
+            more = self._through(conn, scope, filters.document_ids, limit)
+            ranked += [(cid, 0.0, ("parcours",)) for cid in more if cid not in known]
         passages = self.load(conn, scope, ranked[: candidates + len(groups)])
         if self.late_check and passages:
             allowed = late_check(conn, scope, list(dict.fromkeys(p.document_id for p in passages)))
@@ -440,6 +450,45 @@ class Retriever:
         # Sommaires et index : utiles pour s'orienter, jamais devant un passage de contenu.
         passages = [p for p in passages if not p.navigational] + [p for p in passages if p.navigational]
         return passages[:limit]
+
+    @staticmethod
+    def _by_words(conn: Connection, rankings: dict[str, list[uuid.UUID]]) -> set[uuid.UUID]:
+        """Parmi les passages trouvés, ceux qu'aucune recherche par le sens ne pouvait trouver : leur document vient
+        d'être lu, et son sens se calcule encore. Sans cela, ils passeraient derrière des passages seulement voisins."""
+        by_meaning = {cid for name, ids in rankings.items() if name.startswith("dense") for cid in ids}
+        found = {cid for ids in rankings.values() for cid in ids} - by_meaning
+        if not found:
+            return set()
+        return set(
+            conn.execute(
+                text(f"""SELECT c.id FROM chunks c
+                         WHERE c.id = ANY(CAST(:ids AS uuid[])) AND {meaning_coming("c.version_id")}"""),
+                {"ids": [str(cid) for cid in found]},
+            ).scalars()
+        )
+
+    @staticmethod
+    def _through(
+        conn: Connection, scope: AccessScope, document_ids: tuple[uuid.UUID, ...], limit: int
+    ) -> list[uuid.UUID]:
+        """Document désigné, tout juste lu, dont aucun mot n'est dans la question (« de quoi parle-t-il ? ») : son
+        début, puis des passages pris régulièrement jusqu'à la fin. Une fois son sens calculé, c'est inutile."""
+        return list(
+            conn.execute(
+                text(f"""
+                WITH p AS (
+                    SELECT id, document_id, ordinal,
+                           row_number() OVER (PARTITION BY document_id ORDER BY ordinal) AS n,
+                           count(*) OVER (PARTITION BY document_id) AS total
+                    FROM searchable_chunks
+                    WHERE document_id = ANY(CAST(:docs AS uuid[])) AND kind <> 'navigation'
+                      AND urag_doc_visible(access_keys, deny_keys, CAST(:keys AS text[]))
+                      AND {meaning_coming("version_id")})
+                SELECT id FROM p WHERE n <= 3 OR n % greatest(total / :lim, 1) = 0
+                ORDER BY n > 3, document_id, ordinal LIMIT :lim"""),
+                {"docs": [str(d) for d in document_ids], "keys": list(scope.keys), "lim": limit},
+            ).scalars()
+        )
 
     def rerank(self, query: str, passages: list[Passage]) -> list[Passage]:
         """Reclasse les premiers candidats ; appelé après le filtrage des droits, jamais avant."""

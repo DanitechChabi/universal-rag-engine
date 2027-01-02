@@ -14,9 +14,12 @@ import zipfile
 from dataclasses import dataclass, field
 from importlib.metadata import version as _version
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from . import bureautique
+
+if TYPE_CHECKING:
+    from ..ocr import OcrPage
 
 BlockKind = Literal["heading", "paragraph", "table", "list"]
 
@@ -59,6 +62,19 @@ class ExtractionError(Exception):
 
 class UnsupportedFormatError(ExtractionError):
     pass
+
+
+class PageMemory(Protocol):
+    """Pages scannées déjà reconnues d'un document (ADR-0145) : une lecture interrompue reprend à la suivante.
+
+    ``keep`` reçoit les pages dans l'ordre. ``step`` dit la part du document déjà lue, et si une page de plus vient
+    d'être gardée ; elle peut lever une exception pour interrompre la lecture."""
+
+    def known(self, page: int) -> OcrPage | None: ...
+
+    def keep(self, page: int, read: OcrPage) -> None: ...
+
+    def step(self, share: float, gained: bool) -> None: ...
 
 
 _SPACES = re.compile(r"[ \t ]+")
@@ -115,10 +131,50 @@ def _page_blocks(page, textpage, number: int, finder, previous) -> tuple[list[Bl
     return blocks, last
 
 
-def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
+def _open_pdf(path: Path):
+    import pypdfium2 as pdfium
+
+    try:
+        return pdfium.PdfDocument(str(path))
+    except pdfium.PdfiumError as e:
+        if "password" in str(e).lower():
+            raise UnsupportedFormatError(
+                "PDF protégé par un mot de passe : enregistrez-en une copie sans mot de passe"
+            ) from e
+        raise ExtractionError(f"PDF illisible : {e}") from e
+
+
+def scanned_pages(path: Path) -> int:
+    """Nombre de pages d'un PDF qui n'ont pas de texte : ce qu'il faudra reconnaître, page après page."""
+    pdf = _open_pdf(path)
+    try:
+        count = 0
+        for page in pdf:
+            textpage = page.get_textpage()
+            count += len(clean_text(textpage.get_text_bounded())) < MIN_TEXT_CHARS_PER_PAGE
+            textpage.close()
+            page.close()
+        return count
+    finally:
+        pdf.close()
+
+
+def _keep_rest(pages: PageMemory, pending) -> None:
+    for number, future in pending:
+        if future.cancelled() or future.exception() is not None:
+            return
+        try:
+            pages.keep(number, future.result())
+        except Exception:  # la raison de l'interruption compte davantage : c'est elle qui doit remonter
+            log.exception("page %s lue, mais pas gardée", number)
+            return
+
+
+def extract_pdf(path: Path, ocr=None, tables=None, pages: PageMemory | None = None) -> ExtractedDocument:
     """Texte de chaque page ; les pages sans texte passent par l'OCR.
 
     ``tables`` (``tableaux.TableFinder``) garde les tableaux en colonnes ; absent, la page se lit ligne par ligne.
+    ``pages`` garde chaque page reconnue : une lecture interrompue reprend à la suivante.
 
     Les pages sont rendues une à une dans ce fil (pdfium n'accepte qu'un fil à la fois), puis
     lues par l'OCR en parallèle (``ocr_threads``), au plus quelques images en mémoire à la fois.
@@ -127,18 +183,9 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
     from collections import deque
     from concurrent.futures import ThreadPoolExecutor
 
-    import pypdfium2 as pdfium
-
     from ..ocr import LOW_CONFIDENCE, RENDER_DPI, ocr_threads
 
-    try:
-        pdf = pdfium.PdfDocument(str(path))
-    except pdfium.PdfiumError as e:
-        if "password" in str(e).lower():
-            raise UnsupportedFormatError(
-                "PDF protégé par un mot de passe : enregistrez-en une copie sans mot de passe"
-            ) from e
-        raise ExtractionError(f"PDF illisible : {e}") from e
+    pdf = _open_pdf(path)
     page_blocks: dict[int, list[Block]] = {}
     ocr_results: dict[int, object] = {}  # numéro de page -> OcrPage
     threads = ocr_threads() if ocr is not None else 1
@@ -146,12 +193,28 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
     pending: deque = deque()  # (page, futur) ; au plus 2 × fils images rendues en attente
     finder, last_table = tables, None  # dernier tableau lu : il se poursuit peut-être page suivante
 
+    def got(number: int, result) -> None:
+        ocr_results[number] = result
+        if pages is not None:
+            pages.keep(number, result)
+
+    def read_to(number: int) -> None:
+        if pages is not None:
+            pages.step(number / len(pdf), True)
+
     def collect_oldest() -> None:
+        """La plus ancienne page en attente, et celles qui la suivent si elles sont prêtes aussi."""
         number, future = pending.popleft()
-        ocr_results[number] = future.result()
+        got(number, future.result())
+        while pending and pending[0][1].done():
+            number, future = pending.popleft()
+            got(number, future.result())
+        read_to(number)
 
     try:
         for index in range(len(pdf)):
+            if pages is not None:
+                pages.step((index - len(pending)) / len(pdf), False)
             page = pdf[index]
             textpage = page.get_textpage()
             cleaned = clean_text(textpage.get_text_bounded())
@@ -165,6 +228,8 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
             textpage.close()
             if len(cleaned) >= MIN_TEXT_CHARS_PER_PAGE:
                 page_blocks[index + 1] = found or _paragraphs(cleaned, index + 1)
+            elif ocr is not None and pages is not None and (known := pages.known(index + 1)) is not None:
+                ocr_results[index + 1] = known
             elif _blank(page):  # rien à lire, donc rien à signaler : ni image en grand, ni OCR
                 page_blocks[index + 1] = []
             elif ocr is not None:
@@ -172,7 +237,8 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
                 side = max(*page.get_size(), 1)
                 image = page.render(scale=min(RENDER_DPI / 72, PAGE_MAX_SIDE / side)).to_pil()
                 if pool is None:
-                    ocr_results[index + 1] = ocr.recognize(image)
+                    got(index + 1, ocr.recognize(image))
+                    read_to(index + 1)
                 else:
                     pending.append((index + 1, pool.submit(ocr.recognize, image)))
                     if len(pending) >= 2 * threads:
@@ -190,6 +256,8 @@ def extract_pdf(path: Path, ocr=None, tables=None) -> ExtractedDocument:
         pdf.close()
         if tables is not None:
             tables.release()
+        if pages is not None:  # interrompu : les pages que les autres fils venaient de lire sont gardées aussi
+            _keep_rest(pages, pending)
 
     blocks: list[Block] = []
     empty: list[int] = []
@@ -620,9 +688,12 @@ def check_archive(path: Path) -> None:
             raise UnsupportedFormatError(f"archive suspecte : taux de compression anormal ({i.filename})")
 
 
-def extract(path: Path, ocr=None, tika_url: str | None = None, tables=None) -> ExtractedDocument:
+def extract(
+    path: Path, ocr=None, tika_url: str | None = None, tables=None, pages: PageMemory | None = None
+) -> ExtractedDocument:
     """Extrait un document ; ``ocr`` (moteur OCR) est utilisé pour les pages et images sans texte,
-    ``tika_url`` (service Tika) pour les formats anciens, ``tables`` pour les tableaux des PDF (ADR-0116)."""
+    ``tika_url`` (service Tika) pour les formats anciens, ``tables`` pour les tableaux des PDF (ADR-0116),
+    ``pages`` pour reprendre une longue lecture là où elle s'est arrêtée (ADR-0145)."""
     suffix = path.suffix.lower()
     extractor = EXTRACTORS.get(suffix)
     if suffix in OOXML:
@@ -634,7 +705,7 @@ def extract(path: Path, ocr=None, tika_url: str | None = None, tables=None) -> E
     elif extractor is None:
         raise UnsupportedFormatError(f"format non pris en charge : {path.suffix}")
     elif extractor is extract_pdf:
-        doc = extract_pdf(path, ocr, tables)
+        doc = extract_pdf(path, ocr, tables, pages)
     else:
         doc = extractor(path, ocr) if extractor in OCR_CAPABLE else extractor(path)
     first = "\n".join(b.text for b in doc.blocks if b.page in (None, 1))[:3000]

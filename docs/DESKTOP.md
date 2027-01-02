@@ -35,6 +35,7 @@ fichiers ne sont ni déplacés ni modifiés, et chaque nouveau papier est lu tou
 | Quitter, démarrer avec Windows, mises à jour ; en cas de souci : redémarrer, journal, dossier des données | menu de l'icône de la zone de notification |
 | Version, emplacement des données | Paramètres → Cet ordinateur → « Pour le dépannage » |
 | Une seule fenêtre | relancer Ragoria ramène la fenêtre existante |
+| Taille et place de la fenêtre | retrouvées à l'ouverture ; sur un petit écran, elle le remplit, sans rien laisser sous la barre des tâches |
 
 **Qui répond aux questions ?** (Administration → Intelligence artificielle, ADR-0094) : l'IA en ligne d'Archivexa, ou
 **l'IA de cet ordinateur**, à installer une fois (1,2 ou 2,4 Go). Avec cette dernière, rien ne sort et tout marche sans
@@ -55,6 +56,16 @@ récente. **Ces copies restent sur le même disque** : recopiez ce dossier de te
 déposés dans « Mes documents » (`depots\`) n'en font pas partie. Les secrets du profil sont chiffrés par Windows (DPAPI) :
 une copie du dossier n'est lisible que par le même compte Windows. La désinstallation conserve
 les données, sauf si la case « supprimer les données de l'application » est cochée.
+
+**Nouvelles versions** (ADR-0141). Ragoria demande au site, une fois par jour, le numéro de la dernière version, sans rien dire de
+l'installation. S'il y en a une plus récente, un mot en haut de l'écran dit ce qu'elle apporte ; le fichier se télécharge dans le
+navigateur et s'installe par-dessus : rien n'est à désinstaller, tout reste en place. « Rechercher des mises à jour » (icône près de
+l'horloge) et Paramètres → Cet ordinateur font la même recherche à la demande. Pour ne jamais demander : le réglage au même endroit, ou
+`URAG_UPDATE_SITE` vide. L'édition du Microsoft Store est mise à jour par Windows. Après une mise à jour, les documents que la nouvelle
+version sait mieux lire sont relus en arrière-plan ; ils répondent pendant ce temps (ADR-0142).
+
+**Adresse locale** : l'interface garde la même d'une ouverture à l'autre (fichier `port` du dossier des données). La fenêtre range sous
+cette adresse le thème, le menu replié, la visite déjà vue.
 
 **Google Drive personnel** : Paramètres → Connecteurs → « Mes comptes » → **Google Drive**. La page de Google s'ouvre
 dans le navigateur habituel (Google refuse les fenêtres intégrées) ; après l'accord, le navigateur

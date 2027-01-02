@@ -182,6 +182,10 @@ Points clés :
   exclus même s'ils sont encore dans Qdrant.
 - **Échec isolé** : chaque document est une tâche ; un échec marque ce document
   « échec » avec le message, sans bloquer les autres ; nouvelle tentative possible.
+- **Deux temps** (ADR-0145) : confiée au worker, la première lecture bascule dès que les
+  fragments sont en base, et le document répond par ses mots. Les vecteurs suivent dans une
+  tâche `understand_document`, par tranches. Une page reconnue est gardée aussitôt
+  (`page_readings`) : une longue lecture s'interrompt et reprend à la page suivante.
 
 ### 4.2 Question → réponse
 

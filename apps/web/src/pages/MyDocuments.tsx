@@ -27,7 +27,15 @@ export type MyDocumentsData = {
   max_size_mb: number;
   formats: string[];
   used: number;
-  items: { name: string; size_bytes: number; status: string; detail: string | null; document_id?: string | null }[];
+  items: {
+    name: string;
+    size_bytes: number;
+    status: string;
+    detail: string | null;
+    document_id?: string | null;
+    progress?: number | null; // part déjà lue d'un long document
+    refining?: boolean; // il répond déjà, Ragoria l'étudie encore (ADR-0145)
+  }[];
   source_id: string | null;
   naming_rule: string | null;
 };
@@ -310,7 +318,7 @@ export function MyDocuments() {
                     </span>
                     <span className="small muted upload-size">{size(i.size_bytes)}</span>
                     <span title={i.detail ?? undefined}>
-                      <Status value={i.status} />
+                      <Status value={i.status} part={i.progress} />
                     </span>
                     <button className="icon-btn" type="button" aria-label={m.deleteOf(i.name)} title={m.delete} onClick={() => void remove(i.name)}>
                       <IconTrash />

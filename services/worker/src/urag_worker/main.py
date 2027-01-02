@@ -16,8 +16,8 @@ import threading
 import time
 import uuid
 from collections import deque
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -29,10 +29,59 @@ from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
 from urag_core.ingestion import IngestionService
-from urag_core.jobs import Job, beat, complete, enqueue, fail, new_worker_name, requeue_stale, take
+from urag_core.jobs import (
+    NEW,
+    REGULAR,
+    UNDERSTAND,
+    Job,
+    Later,
+    Paused,
+    advance,
+    beat,
+    complete,
+    enqueue,
+    fail,
+    new_worker_name,
+    put_back,
+    requeue_stale,
+    take,
+    understand_again,
+)
 from urag_core.storage import Database, VectorStore
 
 log = logging.getLogger("urag.worker")
+
+
+class Pace:
+    """Le rythme d'une longue lecture (ADR-0145), donné à la tâche en cours : l'avancement, qui attend, et l'arrêt."""
+
+    EVERY_S = 2.0
+
+    def __init__(self, worker: Worker, job: Job) -> None:
+        self.worker, self.job = worker, job
+        self.deep = bool(job.payload.get("deep"))
+        self._last = time.monotonic()
+        self._gained = False
+
+    def step(self, share: float, gained: bool) -> None:
+        if self.worker._stop:  # Ragoria se ferme : ce qui est gardé reprendra à la prochaine ouverture
+            raise Paused
+        self._gained = self._gained or gained
+        if time.monotonic() - self._last < self.EVERY_S:
+            return
+        self._last = time.monotonic()
+        with self.worker.db.org(self.job.org_id) as conn:
+            waiting = advance(conn, self.job, share, self._gained)
+        if waiting and self._gained:  # jamais sans avoir avancé : une longue lecture finit toujours
+            raise Paused
+
+    def others(self) -> bool:
+        with self.worker.db.org(self.job.org_id) as conn:
+            return conn.execute(
+                text("""SELECT EXISTS (SELECT 1 FROM jobs WHERE status = 'queued' AND run_after <= now()
+                                       AND kind = 'ingest_document' AND priority <= :new AND NOT payload ? 'deep')"""),
+                {"new": NEW},
+            ).scalar_one()
 
 
 class Worker:
@@ -45,6 +94,8 @@ class Worker:
         self.ingestion = ingestion
         self.surroundings: assistance.Surroundings | None = None  # assistance (ADR-0136) ; ``None`` : fonction éteinte
         self.name = name or new_worker_name()
+        self.around: Callable[[], AbstractContextManager] = nullcontext  # autour de chaque tâche (ADR-0144)
+        self.alone = False  # aucun autre travailleur sur cette base : l'application de bureau (ADR-0145)
         self._stop = False
         self._last_org: uuid.UUID | None = None
 
@@ -63,7 +114,7 @@ class Worker:
             log.info("synchronisation %s : %s", payload["source_id"], report)
             return report
         elif job.kind == "ingest_document":
-            report = self.ingestion.ingest_document(job.org_id, uuid.UUID(payload["document_id"]))
+            report = self.ingestion.ingest_document(job.org_id, uuid.UUID(payload["document_id"]), Pace(self, job))
             log.info("document %s : %s", payload["document_id"], report.status)
         elif job.kind == library.JOB:
             try:
@@ -73,9 +124,12 @@ class Worker:
                     if library.installed(conn, job.org_id):  # retirée entre-temps : rien à lire
                         enqueue(conn, job.org_id, "sync_source", {"source_id": payload["source_id"], "mode": "full"},
                                 dedup_key=f"sync:{payload['source_id']}", priority=20)  # fmt: skip
-        elif job.kind == "restore_vectors":
-            n = self.ingestion.restore_vectors(job.org_id, uuid.UUID(payload["document_id"]))
-            log.info("document %s : %s passage(s) remis dans l'index", payload["document_id"], n)
+        elif job.kind in ("restore_vectors", UNDERSTAND):
+            version = payload.get("version_id")
+            n = self.ingestion.restore_vectors(
+                job.org_id, uuid.UUID(payload["document_id"]), version and uuid.UUID(version), Pace(self, job)
+            )
+            log.info("document %s : %s passage(s) compris", payload["document_id"], n)
         else:
             raise ValueError(f"type de tâche inconnu : {job.kind}")
         return None
@@ -135,8 +189,11 @@ class Worker:
     def _run(self, job: Job) -> None:
         org_id = job.org_id
         try:
-            with self._alive(job):
+            with self.around(), self._alive(job):
                 report = self.handle(job)
+        except (Paused, Later) as e:  # a rendu la place : rien n'est perdu, et l'essai n'est pas compté
+            with self.db.org(org_id) as conn:
+                put_back(conn, job, later=isinstance(e, Later))
         except AuthenticationError as e:
             with self.db.org(org_id) as conn:
                 fail(conn, job, f"authentification refusée : {e}", retryable=False)
@@ -219,6 +276,8 @@ class Worker:
     def run_forever(self, idle_sleep: float = 2.0) -> None:
         if threading.current_thread() is threading.main_thread():  # en Desktop : fil du lanceur (ADR-0033)
             signal.signal(signal.SIGTERM, lambda *_: self.stop())
+        if self.alone:  # une tâche « en cours » à l'ouverture ne l'est plus : rien n'attend dix minutes pour reprendre
+            self._resume()
         last_stale_check = 0.0
         last_purge = -self.PURGE_EVERY_S  # première purge dès le démarrage
         last_review = -self.REVIEW_EVERY_S
@@ -330,6 +389,11 @@ class Worker:
                         "retention.purge",
                         details={"conversations": r.purged_conversations, "audit": r.purged_audit},
                     )
+            with self.db.org(r.org) as conn:
+                # Pages d'une lecture jamais finie, et documents dont le sens attend toujours (ADR-0145).
+                conn.execute(text("DELETE FROM page_readings WHERE created_at < now() - interval '30 days'"))
+                if again := understand_again(conn):
+                    log.info("%s document(s) à étudier de nouveau", again)
         log.info("purge de conservation", extra=total)
         return total
 
@@ -346,23 +410,25 @@ class Worker:
                     "sync_source",
                     {"source_id": str(row.source_id), "mode": "full" if row.full_sync else "quick"},
                     dedup_key=f"sync:{row.source_id}",
-                    priority=30,
+                    priority=REGULAR,
                 )
                 queued += job is not None
         return queued
 
-    def _requeue_stale(self) -> int:
+    def _resume(self) -> None:
+        try:
+            self._requeue_stale(0)
+        except Exception:  # noqa: BLE001 - base pas encore prête : le contrôle régulier s'en chargera
+            log.exception("tâches interrompues non reprises à l'ouverture")
+
+    def _requeue_stale(self, after_s: int = STALE_AFTER_S) -> int:
         """Remet en file les tâches abandonnées (worker arrêté en pleine tâche), dans chaque organisation."""
         with self.db.anonymous() as conn:
-            orgs = (
-                conn.execute(text("SELECT * FROM urag_orgs_with_stale_jobs(:s)"), {"s": self.STALE_AFTER_S})
-                .scalars()
-                .all()
-            )
+            orgs = conn.execute(text("SELECT * FROM urag_orgs_with_stale_jobs(:s)"), {"s": after_s}).scalars().all()
         total = 0
         for org_id in orgs:
             with self.db.org(org_id) as conn:
-                total += requeue_stale(conn, self.STALE_AFTER_S)
+                total += requeue_stale(conn, after_s)
         if total:
             log.warning("%s tâche(s) abandonnée(s) remise(s) en file", total)
         return total

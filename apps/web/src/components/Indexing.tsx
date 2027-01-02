@@ -1,6 +1,9 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-// Indexation en cours, visible depuis tous les écrans (GET /indexing) : carte dans la colonne latérale,
+// Lecture en cours, visible depuis tous les écrans (GET /indexing) : carte dans la colonne latérale,
 // anneau dans le panneau réduit, pastille dans la barre du haut sur téléphone.
+//
+// Un document répond dès que ses mots sont lus ; son sens se calcule ensuite (ADR-0145). La carte le dit à la
+// personne : elle peut déjà demander, et n'attend pas la fin.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -16,6 +19,7 @@ export type Indexing = {
   queued: number;
   done: number;
   failed: number;
+  refining?: number;
 };
 
 const x = t.indexing;
@@ -41,12 +45,14 @@ export function useIndexing(enabled: boolean) {
     ...indexingQuery,
     enabled,
     // Suivi serré pendant un traitement, lent au repos (un dépôt relance aussitôt la requête).
-    refetchInterval: (query) => (query.state.data?.active ? 2500 : 20_000),
+    refetchInterval: (query) => (query.state.data?.active ? 2500 : query.state.data?.refining ? 6000 : 20_000),
   });
   const data = q.data;
   const wasActive = useRef(false);
   const lastFinished = useRef<number | null>(null);
   const [finished, setFinished] = useState<Indexing | null>(null);
+  const most = useRef(0); // le plus grand nombre de documents à étudier depuis que le calcul a commencé
+  most.current = data?.refining ? Math.max(most.current, data.refining) : 0;
 
   useEffect(() => {
     if (!data) return;
@@ -67,12 +73,20 @@ export function useIndexing(enabled: boolean) {
     for (const key of ["my-documents", "documents", "document", "dashboard", "sources"]) {
       void qc.invalidateQueries({ queryKey: [key] });
     }
+  }, [data, qc]);
+
+  useEffect(() => {
+    if (!finished) return;
     const timer = window.setTimeout(() => setFinished(null), SHOW_DONE_MS);
     return () => window.clearTimeout(timer);
-  }, [data, qc]);
+  }, [finished]);
 
   if (data?.active) return { phase: "active" as const, data, ...measure(data) };
   if (finished) return { phase: "done" as const, data: finished, ...measure(finished) };
+  if (data?.refining) {
+    const finishedSoFar = most.current - data.refining;
+    return { phase: "refining" as const, data, total: most.current, finished: finishedSoFar, ratio: finishedSoFar / most.current };
+  }
   return null;
 }
 
@@ -80,8 +94,18 @@ type State = NonNullable<ReturnType<typeof useIndexing>>;
 
 function title(s: State): string {
   if (s.phase === "done") return s.data.failed ? x.doneWithFailures(s.data.failed) : x.done;
+  if (s.phase === "refining") return x.refining;
   if (!s.total) return x.scanning;
   return x.running;
+}
+
+/** Ce qui se lit en ce moment ; pour un long document, la part déjà lue. */
+function detail(s: State): string {
+  if (s.phase === "done") return x.doneHint;
+  if (s.phase === "refining") return x.refiningCount(s.data.refining ?? 0);
+  const current = s.data.running[0];
+  if (current) return current.progress ? x.part(current.name, Math.round(current.progress * 100)) : current.name;
+  return s.data.queued ? x.waiting(s.data.queued) : x.scanningHint;
 }
 
 function Ring({ ratio, done, failed }: { ratio: number | null; done?: boolean; failed?: boolean }) {
@@ -106,7 +130,6 @@ export function IndexingCard({ state, to }: { state: State | null; to: string })
   const s = state ?? shown;
   if (!s) return null;
   const isDone = s.phase === "done";
-  const current = s.data.running[0];
   const label = title(s);
   return (
     <div
@@ -115,16 +138,14 @@ export function IndexingCard({ state, to }: { state: State | null; to: string })
         if (!state && e.target === e.currentTarget) setShown(null);
       }}
     >
-      <Link className="ix-card" to={to} title={label} aria-label={`${label} — ${x.open}`}>
+      <Link className="ix-card" to={to} title={s.phase === "refining" ? x.refiningWhy : label} aria-label={`${label} — ${x.open}`}>
         <Ring ratio={isDone ? 1 : s.ratio} done={isDone} failed={isDone && s.data.failed > 0} />
         <span className="ix-body">
           <span className="ix-head">
             <span className="ix-title" role="status" aria-live="polite">{label}</span>
-            {s.total > 0 && <span className="ix-count">{x.count(s.finished, s.total)}</span>}
+            {s.total > 0 && s.phase !== "refining" && <span className="ix-count">{x.count(s.finished, s.total)}</span>}
           </span>
-          <span className="ix-file">
-            {isDone ? x.doneHint : current ? current.name : s.data.queued ? x.waiting(s.data.queued) : x.scanningHint}
-          </span>
+          <span className="ix-file">{detail(s)}</span>
           <span className={`ix-bar ${s.ratio === null && !isDone ? "indeterminate" : ""}`} aria-hidden>
             <span style={{ transform: `scaleX(${isDone ? 1 : (s.ratio ?? 0)})` }} />
           </span>
@@ -136,7 +157,7 @@ export function IndexingCard({ state, to }: { state: State | null; to: string })
 
 /** Pastille de la barre du haut (téléphone), visible sans ouvrir le menu. */
 export function IndexingPill({ state, to }: { state: State | null; to: string }) {
-  if (!state) return null;
+  if (!state || state.phase === "refining") return null; // rien n'est à attendre : la barre du haut reste libre
   const isDone = state.phase === "done";
   const label = title(state);
   return (

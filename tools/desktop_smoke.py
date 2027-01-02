@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -203,21 +204,54 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     last = app.wait("/admin/backups", lambda b: b["items"][0]["status"] not in ("requested", "running"), 120)
     check("sauvegarde faite", last["items"][0]["status"] == "succeeded", last["items"][0])
 
+    # Un long document scanné est en train de se lire quand le courant coupe (ADR-0145).
+    write_scan(papers / "registre scanné.pdf", SCAN_PAGES)
+    app.call("POST", f"/sources/{source}/sync")
+
+    def started(seen: dict) -> bool:
+        return any((r["progress"] or 0) >= 0.2 for r in seen["running"])
+
+    reading = app.wait("/indexing", started, 180)
+    check("avancement visible, page après page", started(reading), reading)
+
+    address = app.web.base_url
     app.proc.kill()  # arrêt brutal : la base et l'index restent seuls en marche
     app.proc.wait()
     app = App(resources, data, extra)
+    # Le thème, le menu replié, la visite déjà vue : la fenêtre les range sous cette adresse (ADR-0141).
+    check("même adresse à la réouverture", app.web.base_url == address, f"{address} puis {app.web.base_url}")
     app.login()
-    state = app.health(documents=3)
-    check("relancé après un arrêt brutal, rien de perdu", state["documents"] == 3 and not state["index"]["lost"], state)
+    state = app.health(documents=4, seconds=400)
+    check("relancé après un arrêt brutal, rien de perdu", state["documents"] == 4 and not state["index"]["lost"], state)
+    kept = re.search(r"(\d+) page\(s\) déjà reconnue", (data / "logs" / "backend.log").read_text("utf-8", "replace"))
+    check("la lecture reprend à la page où elle s'était arrêtée", kept is not None and int(kept[1]) >= 1, kept)
+    if kept:
+        print(f"     {kept[1]} page(s) sur {SCAN_PAGES} n'ont pas été relues", flush=True)
+    hits = app.call("POST", "/search", json={"query": "clôture du registre à Tanguiéta"}).json()["items"]
+    check("la dernière page scannée répond", any(f"{SCAN_PAGES}" in (h["pages"] or "") for h in hits), hits[:2])
 
     added = time.monotonic()
     write_pdf(papers / "convocation.pdf", "Convocation à la mairie le 8 février 2027 à 9 heures, guichet 4.")
     if local_ai:
         offline(app)
-    state = app.health(documents=4, seconds=max(60, 420 - (time.monotonic() - added)))
-    check(f"nouveau papier lu tout seul ({time.monotonic() - added:.0f} s au plus)", state["documents"] == 4, state)
+    state = app.health(documents=5, seconds=max(60, 420 - (time.monotonic() - added)))
+    check(f"nouveau papier lu tout seul ({time.monotonic() - added:.0f} s au plus)", state["documents"] == 5, state)
     shown_page(app)
+    computer(app)
     check("arrêt propre (base arrêtée)", app.close())
+
+
+def computer(app: App) -> None:
+    """Ce que l'assistance saurait de cet ordinateur (ADR-0136) et la recherche d'une nouvelle version (ADR-0141) : des
+    questions que Ragoria pose à Windows, et que seul Windows peut vérifier."""
+    sheet = app.call("GET", "/admin/assistance").json()["apercu"]
+    post, works = sheet["poste"], {p["piece"]: p["etat"] for p in sheet["pieces"]}
+    numbers = [post[k] for k in ("coeurs", "memoire_go", "memoire_libre_go", "disque_libre_go")]
+    known = post["forme"] == "windows" and post["systeme"].startswith("Windows ") and all(numbers)
+    check("ordinateur reconnu", known if os.name == "nt" else all(numbers), post)
+    check("rien en panne vu de l'assistance", "panne" not in works.values() and sheet["documents"]["lus"] == 5, sheet)
+    found = app.call("GET", "/mises-a-jour").json()
+    check("une version plus récente serait annoncée", found["suivie"] and bool(found["verifie"]), found)
 
 
 def write_pdf(path: Path, sentence: str) -> None:
@@ -227,6 +261,34 @@ def write_pdf(path: Path, sentence: str) -> None:
     c.setFont("Helvetica", 12)
     c.drawString(60, 700, sentence)
     c.save()
+
+
+PLACES = ("Adjarra", "Ouidah", "Savè", "Kandi", "Natitingou", "Parakou", "Bohicon", "Sègbana")
+SCAN_PAGES = 16  # de quoi couper le courant au milieu, même sur un ordinateur rapide
+
+
+def write_scan(path: Path, pages: int) -> None:
+    """Un registre numérisé : des images de pages bien remplies, sans aucun texte. Chaque page parle d'un autre lieu."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.truetype("arial.ttf" if os.name == "nt" else "LiberationSans-Regular.ttf", 25)
+    sheets = []
+    for n in range(pages):
+        sheet = Image.new("L", (1240, 1754), 246)
+        draw = ImageDraw.Draw(sheet)
+        place = PLACES[n % len(PLACES)]
+        lines = [f"Registre foncier, feuillet {n + 1}. Les parcelles de {place} sont bornées au nord par la route."]
+        for row in range(30):
+            paid = f"{(n + 2) * (row + 3)} 500 francs"
+            lines.append(
+                f"Ligne {row + 1} : le propriétaire de {place} a payé {paid} au receveur, le {row + 1} mars 1998."
+            )
+        if n == pages - 1:
+            lines.append("Clôture du registre à Tanguiéta, le 30 décembre 1998.")
+        for row, line in enumerate(lines):
+            draw.text((90, 90 + row * 49), line, fill=30, font=font)
+        sheets.append(sheet.rotate(0.3 if n % 2 else -0.2, fillcolor=246, resample=Image.Resampling.BICUBIC))
+    sheets[0].save(path, save_all=True, append_images=sheets[1:], resolution=150, quality=85)
 
 
 def shown_page(app: App) -> None:

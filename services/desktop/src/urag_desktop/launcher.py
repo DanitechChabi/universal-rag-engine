@@ -27,11 +27,12 @@ from pathlib import Path
 import httpx
 
 from . import certificats, models, profile
+from .discretion import Discretion, Egalite
 from .doctor import StartupError, day
 from .local_ai import LocalAI, engine_available
 from .maintenance import KEPT, Maintenance, dump_date, dumps
 from .poste import Poste, drives, private_folders
-from .services import Postgres, Qdrant, free_port, from_store, move, put_aside
+from .services import Postgres, Qdrant, from_store, kept_port, move, put_aside
 
 log = logging.getLogger("urag.desktop")
 DISK_FLOOR = 300_000_000  # en dessous, une panne au démarrage vient du disque, pas des fichiers
@@ -546,6 +547,7 @@ class Launcher:
             desktop_secret=self.desktop_secret,
             web_dir=self.resources.web_dir,
             refresh_token_ttl_hours=24 * 30,
+            store=from_store(),
         )
 
     def _serve(self, s: profile.ProfileSecrets) -> None:
@@ -561,7 +563,7 @@ class Launcher:
         os.environ.setdefault("URAG_LOCAL_FILES_EXCLUDED", os.pathsep.join(map(str, private_folders(self.data))))
         # Fichiers joints et « Mes documents » (ADR-0038, ADR-0090) : gardés dans le profil, sur ce poste.
         os.environ.setdefault("URAG_UPLOADS_DIR", str(self.data / "depots"))
-        port = self.bind_port or free_port()
+        port = self.bind_port or kept_port(self.data / "port")
         settings = self.settings(s, port)
         box = SecretBox(bytes.fromhex(s.master_key))
         from datetime import timedelta
@@ -574,9 +576,11 @@ class Launcher:
                          poste=Poste(self.data) if self.bind_port is None else None)  # fmt: skip
         self.state = state
         app = create_app(state, warm=self.encoder_override is None)
-        config = uvicorn.Config(app, host=self.bind_host, port=port, access_log=False, log_config=None,
-                                lifespan="on", proxy_headers=settings.forwarded_allow_ips != "127.0.0.1",
-                                forwarded_allow_ips=settings.forwarded_allow_ips)  # fmt: skip
+        discretion = Discretion()
+        config = uvicorn.Config(
+            Egalite(app, discretion), host=self.bind_host, port=port, access_log=False, log_config=None, lifespan="on",
+            proxy_headers=settings.forwarded_allow_ips != "127.0.0.1", forwarded_allow_ips=settings.forwarded_allow_ips,
+        )  # fmt: skip
         self.server = uvicorn.Server(config)
         self.server.install_signal_handlers = lambda: None  # signaux gérés par le lanceur
         t = threading.Thread(target=self.server.run, name="api", daemon=True)
@@ -594,6 +598,8 @@ class Launcher:
         self.worker = build(settings, encoder=state.encoder)
         if self.worker.surroundings is not None:  # l'assistance sait aussi dire comment va l'IA de cet ordinateur
             self.worker.surroundings = replace(self.worker.surroundings, local_ai=self.local_ai)
+        self.worker.around = discretion.lecture
+        self.worker.alone = True
         w = threading.Thread(target=self.worker.run_forever, name="worker", daemon=True)
         w.start()
         self.threads.append(w)

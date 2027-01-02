@@ -48,6 +48,7 @@ const SECTION_OF: Record<string, SectionId> = {
   fenetre: "ordinateur",
   etat: "ordinateur",
 };
+const sectionOf = (id: string) => SECTION_OF[id];
 
 // ---------------------------------------------------------------- aperçu vivant
 
@@ -517,7 +518,7 @@ export function Settings() {
   const { can, me } = useAuth();
   const asks = can(...CAN_ASK);
   const [params, setParams] = useSearchParams();
-  useSpotlight();
+  useSpotlight(sectionOf);
   const sections = useMemo(() => {
     const all: { id: SectionId; icon: ReactNode; show: boolean }[] = [
       { id: "profil", icon: <span className="nav-initial">{(me?.display_name ?? "?")[0]}</span>, show: true },

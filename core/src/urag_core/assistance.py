@@ -38,7 +38,7 @@ from .audit import record
 from .licensing import state_from
 from .memoire import free_memory, total_memory
 from .motifs import reason
-from .rag import load_policy, org_setting
+from .rag import load_policy, merge_setting, org_setting
 
 log = logging.getLogger("urag.assistance")
 
@@ -231,7 +231,12 @@ def _reading(conn: Connection) -> tuple[dict, dict]:
     )
 
 
-_TASKS = {"sync_source": "source", "fetch_library": "bibliotheque", "restore_vectors": "index"}
+_TASKS = {
+    "sync_source": "source",
+    "fetch_library": "bibliotheque",
+    "restore_vectors": "index",
+    "understand_document": "index",
+}
 
 
 def _failures(conn: Connection) -> tuple[dict[str, int], list[dict]]:
@@ -407,12 +412,7 @@ def reading(conn: Connection, org_id: uuid.UUID) -> dict:
 
 def _keep(conn: Connection, org_id: uuid.UUID, key: str = SETTING, **changes: Any) -> None:
     """Ne change que les champs donnés : l'écran et l'envoi régulier écrivent chacun les leurs."""
-    conn.execute(
-        text("""INSERT INTO settings (org_id, key, value) VALUES (:o, :k, CAST(:v AS jsonb))
-                ON CONFLICT (org_id, key) DO UPDATE
-                SET value = settings.value || EXCLUDED.value, updated_at = now()"""),
-        {"o": org_id, "k": key, "v": json.dumps(changes)},
-    )
+    merge_setting(conn, org_id, key, **changes)
 
 
 def _now() -> str:

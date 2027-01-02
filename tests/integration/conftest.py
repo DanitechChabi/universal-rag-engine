@@ -71,6 +71,18 @@ def database():
     cli.drop_run_role(ADMIN_URL, APP_ROLE)
 
 
+_states: list = []
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _connexions_rendues():
+    """Chaque état garde quelques connexions à la base : rendues à la fin de chaque fichier d'essais, avant que
+    PostgreSQL n'en manque (100 en tout)."""
+    yield
+    while _states:
+        _states.pop().db.dispose()
+
+
 def make_state(database, tmp_path, encoder, router):
     from urag_api.state import AppState
     from urag_core.config import Settings
@@ -86,7 +98,7 @@ def make_state(database, tmp_path, encoder, router):
         context_passages=6,
     )
     tokens = TokenService(secrets.token_bytes(32), timedelta(minutes=15), timedelta(hours=12))
-    return AppState(
+    state = AppState(
         settings,
         Database(database["app_url"]),
         VectorStore(QDRANT_URL, QDRANT_KEY),
@@ -95,6 +107,8 @@ def make_state(database, tmp_path, encoder, router):
         router_override=router,
         secrets=SecretBox(secrets.token_bytes(32)),
     )
+    _states.append(state)
+    return state
 
 
 def login(client, login_name: str, password: str) -> dict[str, str]:

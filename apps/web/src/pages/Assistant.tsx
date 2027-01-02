@@ -103,6 +103,7 @@ type Turn = {
   aiDown?: boolean; // aucune IA n'a pu répondre : l'application Windows propose celle de l'ordinateur
   messageId?: string;
   unread?: number;
+  refining?: number;
   incomplete?: boolean; // génération arrêtée par la limite de longueur (« done ».reponse_incomplete)
   reworked?: boolean;
   candidates?: number | null;
@@ -182,11 +183,14 @@ function keepChoice(key: string, on: boolean) {
 const isWorkshop = (m: string | null | undefined): m is "site" | "code" => m === "site" || m === "code";
 
 /** Pièce jointe de la question (ADR-0041) : déposée dans « Mes documents », puis indexée. */
-type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string };
+type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string; part?: number | null };
 const MAX_ATTACHMENTS = 5;
 /** Fichiers à joindre et documents déjà lus, reçus avec une nouvelle conversation. */
 type Arrival = { attach?: File[]; documents?: { id: string; name: string }[] };
 const INDEXED = new Set(["indexed", "indexed_with_warning"]);
+const WAITING = new Set(["pending", "processing"]);
+const ATTACH_SILENT_MAX = 10; // relèves sans réponse, trois secondes chacune, avant de dire que Ragoria ne répond plus
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type ConversationDetail = {
   id: string;
@@ -655,6 +659,7 @@ export function Assistant() {
                 insufficient: ev.data.insufficient,
                 general: !!ev.data.generale,
                 unread: ev.data.documents_non_lus ?? 0,
+                refining: ev.data.documents_a_affiner ?? 0,
                 incomplete: !!ev.data.reponse_incomplete,
                 masking: ev.data.masque_ia,
                 webPhase: undefined,
@@ -951,6 +956,8 @@ export function Assistant() {
       androidBridge()?.scan?.();
     } else setScanning(true);
   }
+  const attachedRef = useRef(attachments);
+  attachedRef.current = attachments;
   const attachRef = useRef(attach);
   attachRef.current = attach;
   useEffect(
@@ -996,16 +1003,19 @@ export function Assistant() {
       }
     }
     patchAttachment(name, { status: "indexing" });
-    const deadline = Date.now() + 180_000;
-    while (Date.now() < deadline) {
+    // Un long scan prend le temps qu'il faut : la personne voit où il en est, et peut le retirer.
+    for (let silent = 0; silent < ATTACH_SILENT_MAX; ) {
       let data: MyDocumentsData;
       try {
         data = await api<MyDocumentsData>("/me/documents");
+        silent = 0;
       } catch {
-        break;
+        silent += 1; // réseau coupé un instant : la lecture continue sans nous
+        await pause(3000);
+        continue;
       }
       const item = data.items.find((x) => x.name === name);
-      if (item?.status === "failed") {
+      if (item && !WAITING.has(item.status) && !INDEXED.has(item.status)) {
         patchAttachment(name, { status: "failed", error: item.detail ?? a.attachFailed });
         void queryClient.invalidateQueries({ queryKey: ["my-documents"] });
         return;
@@ -1015,9 +1025,11 @@ export function Assistant() {
         void queryClient.invalidateQueries({ queryKey: ["my-documents"] });
         return;
       }
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      patchAttachment(name, { part: item?.progress });
+      await pause(1200);
+      if (!attachedRef.current.some((x) => x.name === name)) return; // retiré par la personne
     }
-    patchAttachment(name, { status: "failed", error: a.attachTimeout });
+    patchAttachment(name, { status: "failed", error: a.attachLost });
   }
 
   const attachBusy = attachments.some((x) => x.status === "sending" || x.status === "indexing");
@@ -1115,7 +1127,7 @@ export function Assistant() {
               <li key={x.name} className={`attachment attachment-${x.status}`} title={x.error ?? x.name}>
                 {x.status === "sending" || x.status === "indexing" ? <span className="spinner" /> : x.status === "failed" ? <IconAlert /> : <IconFile />}
                 <span className="attachment-name">{x.name}</span>
-                <span className="attachment-state">{a.attachState[x.status]}</span>
+                <span className="attachment-state">{x.status === "indexing" && x.part ? a.attachPart(Math.round(x.part * 100)) : a.attachState[x.status]}</span>
                 <button
                   type="button"
                   className="icon-btn"
@@ -2293,6 +2305,11 @@ function Answer({
         {done && turn.insufficient && (turn.unread ?? 0) > 0 && (
           <div className="alert alert-warn small" role="note">
             {a.unread(turn.unread ?? 0)}
+          </div>
+        )}
+        {done && turn.insufficient && (turn.refining ?? 0) > 0 && (
+          <div className="msg-note" role="note">
+            {a.refining(turn.refining ?? 0)}
           </div>
         )}
         {done && turn.insufficient && !turn.general && !turn.citations.length && <InsufficientHelp candidates={turn.candidates ?? null} />}

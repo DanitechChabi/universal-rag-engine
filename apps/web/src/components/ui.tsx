@@ -17,13 +17,14 @@ const TONE: Record<string, string> = {
   excluded: "",
 };
 
-export function Status({ value }: { value: string }) {
+export function Status({ value, part }: { value: string; part?: number | null }) {
   // En attente / en cours : point pulsé, pour qu'un traitement se voie d'un coup d'œil dans les listes.
   const live = value === "pending" || value === "processing";
   return (
     <span className={`badge ${TONE[value] ?? ""} ${live ? "badge-live" : ""}`}>
       {live && <span className="dot" aria-hidden />}
       {t.status[value] ?? value}
+      {live && part ? ` ${Math.round(part * 100)} %` : ""}
     </span>
   );
 }

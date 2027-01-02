@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { androidAppInfo, androidBridge, CHANGE_SERVER_URL } from "../android";
 import { desktop, type DesktopInfo, type DesktopOption } from "../desktop";
+import { UpdateSettings } from "../components/Updates";
 import { t } from "../i18n";
 
 const m = t.account;
@@ -95,6 +96,7 @@ export function DesktopCard() {
           })}
         </ul>
       )}
+      <UpdateSettings />
       <p className="small muted pc-explorer">{d.explorer}</p>
       <details className="pc-technical">
         <summary>{d.technical}</summary>

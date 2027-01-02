@@ -38,6 +38,30 @@ export const t = typeset({
     openData: "Ouvrir le dossier des données",
     openLogs: "Ouvrir le journal",
   },
+  updates: {
+    ready: (v: string) => `Ragoria ${v} est prêt`,
+    kept: "Vos documents, vos conversations et vos réglages restent en place.",
+    download: (mo: string) => `Télécharger (${mo} Mo)`,
+    again: "Télécharger de nouveau",
+    later: "Plus tard",
+    steps: [
+      "Ouvrez le fichier, dans vos téléchargements.",
+      "Un écran bleu « Windows a protégé votre ordinateur » ? Touchez « Informations complémentaires », puis « Exécuter quand même ».",
+      "Ragoria se ferme, se met à jour, puis se rouvre avec tout ce qu'il contenait.",
+    ],
+    updated: (v: string) => `Ragoria a été mis à jour : version ${v}`,
+    more: (n: number) => `Voir ${n} autres nouveautés`,
+    fewer: "Réduire",
+    understood: "C'est compris",
+    version: (v: string) => `Ragoria ${v}`,
+    get: (v: string) => `Passer à la version ${v}`,
+    look: "Chercher une nouvelle version",
+    looking: "Recherche…",
+    latest: "C'est la dernière version.",
+    store: (v: string) => `Ragoria ${v}. Le Microsoft Store le met à jour tout seul.`,
+    warnTitle: "Prévenir quand une version plus récente est prête",
+    warnHint: "Une fois par jour, Ragoria demande au site d'Archivexa le numéro de la dernière version. Rien d'autre ne part.",
+  },
   folders: {
     title: "Où sont vos papiers ?",
     intro: "Ragoria a regardé dans cet ordinateur. Gardez cochés les dossiers qu'il peut lire.",
@@ -1036,6 +1060,10 @@ export const t = typeset({
     count: (done: number, total: number) => `${done} sur ${total}`,
     short: "Lecture",
     open: "voir les documents",
+    part: (name: string, percent: number) => `${percent} % · ${name}`,
+    refining: "Vous pouvez demander",
+    refiningCount: (n: number) => (n > 1 ? `Encore ${n.toLocaleString("fr-FR")} documents à étudier` : "Encore 1 document à étudier"),
+    refiningWhy: "Vos documents répondent déjà. Ragoria les étudie encore : bientôt, il les trouvera même si votre question emploie d'autres mots que les leurs.",
   },
   roles: {
     org_admin: "Administrateur",
@@ -1617,7 +1645,8 @@ export const t = typeset({
     attachState: { sending: "envoi…", indexing: "lecture…", ready: "joint", failed: "échec" } as Record<string, string>,
     attachFailed: "Le document n'a pas pu être joint.",
     attachRestricted: "Document qui ne vous est plus accessible",
-    attachTimeout: "La lecture du document prend trop de temps : réessayez plus tard depuis « Mes documents ».",
+    attachPart: (percent: number) => `lecture… ${percent} %`,
+    attachLost: "Ragoria ne répond plus. Le document est gardé dans « Mes documents » : joignez-le de nouveau dans un instant.",
     attachWait: "Patientez : le document joint est en cours de lecture",
     dropHere: "Déposez le document ici",
     dropHint: "Je le lis, puis vous posez vos questions dessus. Vous seul le voyez.",
@@ -1650,6 +1679,10 @@ export const t = typeset({
       n > 1
         ? `${n} documents de vos sources n'ont pas pu être lus, ou le seront bientôt : la réponse s'y trouve peut-être.`
         : "1 document de vos sources n'a pas pu être lu, ou le sera bientôt : la réponse s'y trouve peut-être.",
+    refining: (n: number) =>
+      n > 1
+        ? `Ragoria vient de lire ${n} documents et les étudie encore : reposez la question dans quelques minutes, ou reprenez-la avec les mots du document.`
+        : "Ragoria vient de lire 1 document et l'étudie encore : reposez la question dans quelques minutes, ou reprenez-la avec les mots du document.",
     model: "Modèle de réponse",
     autoModel: (n: string) => `Automatique (${n})`,
     externalWarning: (n: string) =>
@@ -2874,7 +2907,7 @@ export const t = typeset({
     created: "Créée",
     finished: "Terminée",
     lastError: "Dernière erreur",
-    jobKinds: { sync_source: "Synchronisation", ingest_document: "Lecture d'un document", restore_vectors: "Remise en place d'un document" } as Record<string, string>,
+    jobKinds: { sync_source: "Synchronisation", ingest_document: "Lecture d'un document", understand_document: "Étude d'un document", restore_vectors: "Remise en place d'un document" } as Record<string, string>,
     jobStatus: { queued: "En attente", running: "En cours", succeeded: "Réussie", failed: "Échec", cancelled: "Annulée" } as Record<string, string>,
   },
   localOffer: {

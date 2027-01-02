@@ -1,10 +1,13 @@
 # © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-"""PostgreSQL et Qdrant embarqués : processus enfants sur 127.0.0.1, ports libres choisis au démarrage."""
+"""PostgreSQL et Qdrant embarqués : processus enfants sur 127.0.0.1, ports libres choisis au démarrage. Seule l'adresse
+de l'interface reste la même d'une ouverture à l'autre."""
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
+import random
 import secrets
 import shutil
 import socket
@@ -59,10 +62,25 @@ def make_empty_base(bin_dir: Path, target: Path) -> Path:
     return target
 
 
-def free_port() -> int:
+def free_port(port: int = 0) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
+        s.bind(("127.0.0.1", port))
         return s.getsockname()[1]
+
+
+def kept_port(place: Path) -> int:
+    """Toujours la même adresse, d'une ouverture à l'autre (ADR-0141) : c'est à elle que la fenêtre attache les choix de
+    la personne (thème, menu replié, visite déjà vue). Sous 49152, Windows ne la donne pas à un autre logiciel ; si l'un
+    l'a prise quand même, une nouvelle est tirée, et gardée à son tour."""
+    with contextlib.suppress(OSError, ValueError, OverflowError):
+        return free_port(int(place.read_text("utf-8")) or -1)
+    for _ in range(50):
+        with contextlib.suppress(OSError):
+            port = free_port(random.randint(20_000, 39_999))  # noqa: S311 - un numéro libre, pas un secret
+            with contextlib.suppress(OSError):  # disque plein : l'adresse changera à la prochaine ouverture
+                place.write_text(str(port), "utf-8")
+            return port
+    return free_port()
 
 
 def _run(args: list[str], env: dict[str, str] | None = None, timeout: float = 300) -> str:

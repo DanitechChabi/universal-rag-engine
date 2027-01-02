@@ -25,7 +25,7 @@
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=af14e878">
 <link rel="stylesheet" href="/pages.css?v=71b0f643">
-<link rel="stylesheet" href="/installer.css?v=dad40333">
+<link rel="stylesheet" href="/installer.css?v=62118bb2">
 <script>document.documentElement.classList.add("js");</script>
 <script>(function(u,c){c.add(/android/i.test(u)?"sur-android":/windows nt/i.test(u)?"sur-windows":/iphone|ipad|ipod|mac os x/i.test(u)?"sur-navigateur":"sur-autre");if(/android|iphone|ipad|ipod/i.test(u))c.add("au-telephone")})(navigator.userAgent,document.documentElement.classList);</script>
 </head>
@@ -236,9 +236,9 @@
       <div class="in-vue" aria-hidden="true"><div class="ec-duo"><div class="ec ec-bleu"><b>Windows protected your PC</b><span class="ec-l"><i style="width:96%"></i><i style="width:88%"></i><i style="width:40%"></i></span><span class="ec-lien ec-ici">More info</span><div class="ec-bas"><span class="ec-btn">Don’t run</span></div></div>
       <div class="ec ec-bleu"><b>Windows protected your PC</b><p>App:<br><span data-fichier>Ragoria_0.4.0_x64-setup.exe</span></p><div class="ec-bas"><span class="ec-btn ec-ici">Run anyway</span><span class="ec-btn">Don’t run</span></div></div></div></div></li>
     <li class="in-etape reveal" id="windows-4"><span class="in-n" aria-hidden="true">4</span>
-      <div class="in-dire"><h3>Click Suivant (Next) to the end</h3><p>No administrator password is needed. On the last screen, leave <b>Lancer Ragoria</b> (Start Ragoria) ticked, then click <b>Fermer</b> (Close).</p></div>
-      <div class="in-vue" aria-hidden="true"><div class="ec-duo"><div class="ec"><div class="ec-t"><span>Installation de Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-corps"><b>Bienvenue dans le programme d’installation de Ragoria</b><span class="ec-l"><i style="width:90%"></i><i style="width:74%"></i></span></div><div class="ec-bas"><span class="ec-btn ec-ici">Suivant &gt;</span><span class="ec-btn">Annuler</span></div></div>
-      <div class="ec"><div class="ec-t"><span>Installation de Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-corps"><b>Fin de l’installation de Ragoria</b><p class="ec-case"><i><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></i>Lancer Ragoria</p></div><div class="ec-bas"><span class="ec-btn ec-ici">Fermer</span></div></div></div></div></li>
+      <div class="in-dire"><h3>Click Suivant (Next) to the end</h3><p>No administrator password is needed. On the last screen, leave <b>Ouvrir Ragoria</b> (Open Ragoria) ticked, then click <b>Fermer</b> (Close).</p></div>
+      <div class="in-vue" aria-hidden="true"><div class="ec-duo"><div class="ec"><div class="ec-t"><span>Installation de Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-inst"><i class="ec-cote"><u></u><u></u><u class="dit"></u><u></u></i><div class="ec-corps"><b>Installer Ragoria</b><span class="ec-l"><i style="width:94%"></i><i style="width:78%"></i><i style="width:60%"></i></span></div></div><div class="ec-bas"><span class="ec-btn ec-ici">Suivant &gt;</span><span class="ec-btn">Annuler</span></div></div>
+      <div class="ec"><div class="ec-t"><span>Installation de Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-inst"><i class="ec-cote"><u></u><u></u><u class="dit"></u><u></u></i><div class="ec-corps"><b>Ragoria est prêt</b><span class="ec-l"><i style="width:70%"></i></span><p class="ec-case"><i><svg class="i" aria-hidden="true"><use href="#i-check"/></svg></i>Ouvrir Ragoria</p></div></div><div class="ec-bas"><span class="ec-btn ec-ici">Fermer</span></div></div></div></div></li>
     <li class="in-etape reveal" id="windows-5"><span class="in-n" aria-hidden="true">5</span>
       <div class="in-dire"><h3>Let it get ready</h3><p>The first time, Ragoria downloads 1.3 GB: this is what it uses to read your documents. Allow about twenty minutes on a 10 megabit connection. If the connection drops, it will pick up where it left off.</p></div>
       <div class="in-vue" aria-hidden="true"><div class="ec"><div class="ec-t"><span>Ragoria</span><svg class="ec-x" viewBox="0 0 54 12"><path d="M2 6h8M23 2h8v8h-8zM44 2l8 8M52 2l-8 8"/></svg></div><div class="ec-demarre"><span class="ec-mot"><img src="/wordmark-encre.svg" alt="" width="200" height="59" loading="lazy"><img class="encre" src="/wordmark-encre.svg" alt="" width="200" height="59" loading="lazy"></span><p>Téléchargement de ce qui sert à lire vos documents</p><small>Une seule fois</small></div></div></div></li>
@@ -254,16 +254,19 @@
 
 <section class="pg-sec" id="apres"><div class="wrap">
   <h2>Once it is installed</h2>
-  <div class="pg-cards">
+  <div class="pg-cards in-astuces">
     <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><h3>A right-click is enough</h3><p>On a document, choose “Demander à Ragoria” (Ask Ragoria): it arrives already attached to your question. On Windows 11, go through “Show more options”.</p></article>
     <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><h3>New papers are read on their own</h3><p>Put a document in a folder you chose: it is read within a few minutes, with nothing more to do.</p></article>
     <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><h3>It reminds you of deadlines</h3><p>One notification a day at most, in the morning: three days before, the day before and on the day.</p></article>
+    <article class="pg-card"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg><h3>It tells you about a new version</h3><p>A note at the top of the screen says what it brings. It is installed over the old one: your conversations and settings stay in place.</p></article>
   </div>
   <div class="in-soucis" id="souci"><h2>Something is stuck?</h2>
     <div class="faq">
       <details><summary>The first launch has stopped moving</summary><p>Check your connection, then open Ragoria again. The download picks up where it stopped.</p></details>
       <details><summary>The disk is running out of space</summary><p>Ragoria needs about 1.3 GB to get ready. Free some space, then click <b>Réessayer</b> (Try again).</p></details>
       <details><summary>“Ragoria n’a pas pu démarrer” (could not start)</summary><p>Click <b>Réessayer</b> (Try again). If the message comes back, <b>Ouvrir le journal</b> (Open the log) shows files to send us. They contain neither your documents nor your questions.</p></details>
+      <details><summary>How long the reading takes</summary><p>A typed document answers within a few seconds. A scanned page takes about six. Measured on Windows: 10 pages a minute on a four-core computer, so 1 h 40 for a thousand pages. You can work and ask your questions in the meantime: Ragoria then takes only half of the computer. If the power goes out, it picks up at the page it had reached.</p></details>
+      <details><summary>Updating an older Ragoria</summary><p>Download Ragoria from this page and open the file: it replaces the old one in place. Do not uninstall anything first. Everything Ragoria had read stays there.</p></details>
       <details><summary>How to uninstall it</summary><p>In Settings, Apps, Installed apps, find Ragoria and click <b>Uninstall</b>. Your documents stay where they are. A tick box also erases what Ragoria had kept from them.</p></details>
       <details><summary>Another message appears</summary><p>Take a photo of the screen and send it to <a class="link" href="mailto:read.archicorp@gmail.com?subject=Installing%20Ragoria">read.archicorp@gmail.com</a>.</p></details>
     </div>
@@ -329,7 +332,7 @@
     <nav aria-label="Get started"><h2>Get started</h2><a href="/en/#essai">Try without signing up</a><a href="/en/#votre">Try with your document</a><a href="/en/#essayer" data-demo>Online demo</a><a href="/en/installer/">Install, step by step</a><a href="/en/assistance/">Support</a><a href="/en/tarifs/">Pricing</a><a href="/media/fiches/ragoria-en.pdf">Ragoria on one page (PDF)</a></nav>
   </div>
   <div class="wrap foot-base"><span>© 2026-2027 Archivexa. Ragoria is a trademark of Archivexa.</span><nav class="foot-legal" aria-label="Legal"><a href="/en/mentions-legales/">Legal notice</a><a href="/en/conditions/">Terms of use</a><a href="/en/conditions-vente/">Terms of sale</a><a href="/en/confidentialite/">Privacy</a><a href="/en/donnees-organisations/">Organisations’ data</a></nav><a href="#top">Back to top</a></div>
-  <a class="aide-btn" id="aide" href="/en/assistance/" data-idees="Windows says it protected my PC, what do I do?|What computer do I need?|Does it work on a phone?|How do I uninstall Ragoria?" data-style="/assistant.css?v=4a1948a0" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=eb376c6d" data-fiches="/questions-en.js?v=950c249a" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=90538a5d" data-dossi="/dossi.js?v=9d6a500f" data-conseil="/conseil.js?v=8cb142e0" data-prenom="Dossi" data-prix="12000"><img src="/dossi.svg?v=a7be6007" alt="" width="40" height="40" decoding="async"><span>Any question?</span></a>
+  <a class="aide-btn" id="aide" href="/en/assistance/" data-idees="Windows says it protected my PC, what do I do?|What computer do I need?|Does it work on a phone?|How do I uninstall Ragoria?" data-style="/assistant.css?v=4a1948a0" data-essai="/essai.js?v=58dcb2db" data-moteur="/questions.js?v=eb376c6d" data-fiches="/questions-en.js?v=e54a5ce7" data-suivi="/assistance.js?v=96ba3441" data-suivi-style="/assistance.css?v=90538a5d" data-dossi="/dossi.js?v=9d6a500f" data-conseil="/conseil.js?v=8cb142e0" data-prenom="Dossi" data-prix="12000"><img src="/dossi.svg?v=a7be6007" alt="" width="40" height="40" decoding="async"><span>Any question?</span></a>
 </footer>
 <!-- formulaire -->
 <!-- Formulaire de téléchargement : tools/site/pages.mjs le reprend dans la page « Installer » -->

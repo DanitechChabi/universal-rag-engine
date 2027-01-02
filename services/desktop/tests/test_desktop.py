@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import sys
 import threading
 from pathlib import Path
@@ -22,6 +23,7 @@ import httpx
 import pytest
 from urag_desktop import models, profile
 from urag_desktop.launcher import Launcher, Resources
+from urag_desktop.services import kept_port
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -288,6 +290,23 @@ def test_demarrage_session_locale_et_arret(tmp_path, resources, monkeypatch):
         assert backup.stat().st_size > 1000
     finally:
         second.stop()
+
+
+def test_meme_adresse_d_une_ouverture_a_l_autre(tmp_path):
+    """Le thème, le menu replié, la visite déjà vue : la fenêtre les range sous l'adresse de l'interface."""
+    place = tmp_path / "port"
+    port = kept_port(place)
+    assert 20_000 <= port < 40_000 and kept_port(place) == port
+    with socket.socket() as busy:  # un autre logiciel l'a prise
+        busy.bind(("127.0.0.1", port))
+        busy.listen()
+        other = kept_port(place)
+        assert other != port
+    assert kept_port(place) == other
+    for unreadable in ("", "abc", "0", "99999999", "-5"):
+        place.write_text(unreadable, "utf-8")
+        assert 20_000 <= kept_port(place) < 40_000
+    assert kept_port(tmp_path / "absent" / "port") > 0  # dossier illisible : Ragoria s'ouvre quand même
 
 
 def test_routes_desktop_absentes_en_server():

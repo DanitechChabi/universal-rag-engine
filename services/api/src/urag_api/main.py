@@ -43,6 +43,7 @@ from .routes import (
     local_ai,
     mail,
     me_documents,
+    mises_a_jour,
     oauth,
     papers,
     recovery,
@@ -214,6 +215,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         tour.router,
         entretien.router,
         assistance.router,
+        mises_a_jour.router,
         api_keys.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

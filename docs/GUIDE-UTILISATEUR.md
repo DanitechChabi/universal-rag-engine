@@ -458,6 +458,9 @@ efface ce qui a été lu ; le compte lui-même ne change pas.
   ordinateur**.
 - **Le matin**, une seule notification rappelle les échéances du jour, du lendemain ou dans trois jours.
 - **Une clé USB retirée** ne fait rien oublier : ses documents restent consultables.
+- **Une version plus récente ?** Un mot en haut de l'écran dit ce qu'elle apporte. Touchez « Télécharger », puis ouvrez le
+  fichier : Ragoria se ferme, se met à jour et se rouvre. Ne désinstallez rien ; vos documents, vos conversations et vos
+  réglages restent en place. Vous pouvez aussi la chercher vous-même dans **Cet ordinateur**.
 - **Un doute ?** « État de Ragoria », dans **Cet ordinateur**, dit en une phrase si tout va bien. « Réparer » remet en
   place ce qui manque, sans rien supprimer.
 

@@ -53,3 +53,16 @@ téléchargeable non plus). Médiane de 3 essais.
 `core/tests/test_indexation_rapide.py` (6 tests). Suite hors intégration : 329 réussis ;
 `test_rapidocr_lit_aussi_le_scan` échoue faute d'accès réseau aux modèles (préexistant).
 Intégration (Qdrant, Ollama) non lancée : services absents de la machine de test.
+
+## Mesuré depuis sur un vrai Windows (2 janvier 2027)
+
+`tools/mesurer_lecture.py`, lancé par la construction Windows sur les ressources de l'installateur, avec les vrais modèles et le même
+réglage de charge que chez un client. Ordinateur à quatre cœurs logiques :
+
+| Lot | Temps | Par minute | Mille pages |
+|---|---|---|---|
+| 100 pages tapées (5 PDF de 20 pages, 420 mots par page) | 197 s | 30 pages | 33 minutes |
+| 20 pages scannées (2 PDF de 10 pages, 200 points par pouce) | 118 s | 10 pages | 99 minutes |
+
+Pour le texte tapé, c'est le calcul du sens qui prend le temps, pas la lecture du fichier. La mesure est refaite à chaque construction :
+une version qui lirait nettement moins vite se verrait avant d'être publiée.

@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_connector_local_files import UPLOAD_EXTENSIONS, uploads_dir, user_upload_root
 from urag_core.audit import record
-from urag_core.jobs import enqueue
+from urag_core.jobs import enqueue, meaning_coming
 
 from ..deps import CAN_ASK, ORG_ADMIN, CurrentUser, get_state, problem, require
 from ..state import AppState
@@ -203,8 +203,11 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
         rule = conn.execute(text("SELECT name FROM naming_rules WHERE is_default")).scalar_one_or_none()
         if mine is not None:
             for r in conn.execute(
-                text("""SELECT id, filename, status::text AS status, status_detail FROM documents
-                        WHERE source_id = :s AND deleted_at IS NULL"""),
+                text(f"""SELECT d.id, d.filename, d.status::text AS status, d.status_detail,
+                                (SELECT max(j.progress) FROM jobs j WHERE j.status = 'running'
+                                   AND j.dedup_key = 'ingest:' || d.id) AS progress,
+                                {meaning_coming("d.current_version_id")} AS refining
+                         FROM documents d WHERE d.source_id = :s AND d.deleted_at IS NULL"""),
                 {"s": mine.id},
             ):
                 known[r.filename] = r
@@ -219,6 +222,8 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
                     "status": doc.status if doc else "pending",
                     "detail": doc.status_detail if doc else None,
                     "document_id": str(doc.id) if doc else None,
+                    "progress": doc.progress if doc else None,  # part déjà lue d'un long document
+                    "refining": bool(doc and doc.refining),  # il répond déjà ; son sens se calcule encore (ADR-0145)
                 }
             )
     return {

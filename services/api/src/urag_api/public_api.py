@@ -38,6 +38,7 @@ from urag_core.api_plans import (
 )
 from urag_core.audit import record
 from urag_core.citations import pages_label
+from urag_core.jobs import meaning_coming
 from urag_core.permissions import AccessScope
 from urag_core.retrieval import SearchBusy, SearchFilters
 
@@ -270,6 +271,10 @@ class Document(BaseModel):
     space: Space | None
     status: str = Field(description="indexed, indexed_with_warning, pending, processing, failed…")
     ready: bool = Field(description="Vrai si le document peut être cité")
+    refining: bool = Field(
+        default=False,
+        description="Vrai juste après la lecture : le document est trouvé par ses mots, son sens se calcule encore",
+    )
     version: str | None
     modified_at: datetime | None
     updated_at: datetime
@@ -810,9 +815,9 @@ class _Run:
                     give_back(conn, self.key.id, "questions", self.month)
 
 
-DOC_COLUMNS = """d.id, d.title, d.filename, d.mime_type, d.size_bytes, d.status::text AS status, d.source_version,
+DOC_COLUMNS = f"""d.id, d.title, d.filename, d.mime_type, d.size_bytes, d.status::text AS status, d.source_version,
     d.source_modified_at, d.updated_at, s.name AS source_name, sp.id AS space_id, sp.name AS space_name,
-    sp.kind::text AS space_kind"""
+    sp.kind::text AS space_kind, {meaning_coming("d.current_version_id")} AS refining"""
 
 
 def _document(r) -> dict:
@@ -826,6 +831,7 @@ def _document(r) -> dict:
         "space": {"id": str(r.space_id), "name": r.space_name, "kind": r.space_kind} if r.space_id else None,
         "status": r.status,
         "ready": r.status in ("indexed", "indexed_with_warning"),
+        "refining": r.refining,
         "version": r.source_version,
         "modified_at": r.source_modified_at,
         "updated_at": r.updated_at,

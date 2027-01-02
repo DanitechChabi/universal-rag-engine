@@ -107,7 +107,7 @@ Renvoie les passages autorisés avec leur document, pages, extrait et score.
 |---|---|
 | `GET /spaces` | Espaces que la clé peut interroger |
 | `GET /documents?q=&space_id=&ready=&limit=&cursor=` | Documents lisibles, les plus récents d'abord ; `next_cursor` pour la page suivante |
-| `GET /documents/{id}` | Métadonnées (titre, source, espace, état, version, dates) |
+| `GET /documents/{id}` | Métadonnées (titre, source, espace, état, version, dates). `ready` : il peut être cité. `refining` : il vient d'être lu, et n'est encore trouvé que par ses mots ; son sens se calcule |
 | `GET /documents/{id}/content` | Le fichier, ou une redirection vers la source ; droits revérifiés |
 | `GET /conversations/{id}` | Questions et réponses d'une conversation de cette clé |
 | `GET /me`, `GET /usage` | La clé, son compte, son offre et la consommation du mois |
