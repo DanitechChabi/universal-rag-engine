@@ -44,7 +44,7 @@ export async function alertes(request, c) {
     if (b?.geste === "essayer") return json({ prevenus: await prevenir(env, store, c) });
     if (b?.geste === "retirer" && /^[0-9a-f]{16}$/.test(b.id)) return json({ appareils: await abonner(store, { retirer: b.id }, maintenant) });
     if (!adresseValide(b?.adresse)) return json({ message: "Ce navigateur n'est pas reconnu." }, 400);
-    return json({ appareils: await abonner(store, { adresse: b.adresse, appareil: b.appareil }, maintenant) });
+    return json({ appareils: await abonner(store, { adresse: b.adresse, appareil: b.appareil, cles: b.cles }, maintenant) });
   } catch (e) {
     console.error("équipe, alertes :", e.message);
     return json({ message: "Le stockage ne répond pas. Réessayez dans un instant." }, 503);
