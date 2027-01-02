@@ -39,6 +39,12 @@ describe("Dossi trouve la bonne fiche (ADR-0143)", () => {
     ["qui a consulté ce document", "journal"],
     ["télécharger en pdf", "exporter"],
     ["confier une tâche", "taches"],
+    ["combien de temps pour lire mes documents", "lecture"],
+    ["est-ce que je dois attendre la fin de la lecture", "lecture"],
+    ["ragoria est lent à lire", "lecture"],
+    ["poser une question pendant la lecture", "lecture"],
+    ["le courant a coupé pendant la lecture", "lecture"],
+    ["puis-je éteindre l'ordinateur", "lecture"],
   ])("« %s »", (query, id) => {
     expect(ids(query)[0]).toBe(id);
   });

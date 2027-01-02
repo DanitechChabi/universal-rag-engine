@@ -599,6 +599,7 @@ class Launcher:
         if self.worker.surroundings is not None:  # l'assistance sait aussi dire comment va l'IA de cet ordinateur
             self.worker.surroundings = replace(self.worker.surroundings, local_ai=self.local_ai)
         self.worker.around = discretion.lecture
+        self.worker.alone = True
         w = threading.Thread(target=self.worker.run_forever, name="worker", daemon=True)
         w.start()
         self.threads.append(w)

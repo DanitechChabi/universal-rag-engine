@@ -4,10 +4,12 @@
     python -I tools/mesurer_lecture.py RESSOURCES DONNEES TEXTES [--models-from DOSSIER]
 
 Fabrique des PDF tapés à l'ordinateur et des PDF scannés (des images, sans aucun texte) avec les .md de TEXTES, puis les
-fait lire par l'application, comme un dossier de client. Chaque lot est chronométré depuis l'ajout du dossier jusqu'au
-moment où tous ses documents répondent. Rien n'est simulé : mêmes modèles, même réglage de charge que chez un client.
+fait lire par l'application, comme un dossier de client. Chaque lot est chronométré deux fois, depuis son ajout :
+jusqu'à ce que tous ses documents répondent par leurs mots, puis jusqu'à ce que leur sens soit calculé (ADR-0145). Rien
+n'est simulé : mêmes modèles, même réglage de charge que chez un client.
 
-Un dernier lot se lit pendant qu'un autre logiciel calcule : sous Windows, Ragoria doit passer derrière lui (ADR-0144).
+Deux derniers lots se lisent pendant qu'un autre logiciel calcule (ADR-0144) : l'un sans personne devant l'ordinateur,
+l'autre pendant que quelqu'un s'en sert. Sous Windows, Ragoria doit alors n'en garder que la moitié.
 """
 
 from __future__ import annotations
@@ -30,21 +32,33 @@ LOTS = (("tapées à l'ordinateur", 5, 20, False), ("scannées", 2, 10, True))  
 DERRIERE, EGALITE = 0x4000, 0x20  # classes de priorité de Windows
 
 
-def priorite(pid: int) -> int:
-    """Classe de priorité d'un programme en marche ; 0 ailleurs que sous Windows."""
+def place(pid: int) -> tuple[int, int]:
+    """Priorité d'un programme en marche, et nombre de processeurs qu'il peut prendre ; (0, 0) hors de Windows."""
     if os.name != "nt":
-        return 0
+        return 0, 0
     import ctypes
     from ctypes import wintypes
 
-    kernel = ctypes.WinDLL("kernel32")
+    kernel, masque = ctypes.WinDLL("kernel32"), ctypes.c_size_t
     kernel.OpenProcess.restype = wintypes.HANDLE
     kernel.GetPriorityClass.argtypes = kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    kernel.GetProcessAffinityMask.argtypes = (wintypes.HANDLE, ctypes.POINTER(masque), ctypes.POINTER(masque))
     poignee = kernel.OpenProcess(0x1000, False, pid)  # lire quelques informations, rien de plus
+    ici, tous = masque(), masque()
     try:
-        return kernel.GetPriorityClass(poignee)
+        kernel.GetProcessAffinityMask(poignee, ctypes.byref(ici), ctypes.byref(tous))
+        return kernel.GetPriorityClass(poignee), ici.value.bit_count()
     finally:
         kernel.CloseHandle(poignee)
+
+
+def bouger_la_souris() -> None:
+    """Un aller et retour d'un point : pour Windows, quelqu'un se sert de l'ordinateur."""
+    if os.name == "nt":
+        import ctypes
+
+        for d in (1, -1):
+            ctypes.windll.user32.mouse_event(0x0001, ctypes.c_ulong(d & 0xFFFFFFFF), 0, 0, 0)
 
 
 def autre_logiciel(secondes: float = 2.0) -> float:
@@ -116,53 +130,82 @@ def main() -> int:
     source = "\n".join(f.read_text("utf-8") for f in sorted(Path(textes).glob("*.md")))
     app = App(Path(ressources), Path(donnees), reste)
     assert app.login() == 303, "session refusée"
-    print(f"ordinateur : {os.cpu_count()} cœurs logiques")
+    coeurs = os.cpu_count() or 1
+    print(f"ordinateur : {coeurs} cœurs logiques")
     seul = autre_logiciel()
     lus = 0
+
+    def ajouter(nom: str) -> Path:
+        dossier = Path(donnees).parent / nom
+        dossier.mkdir()
+        return dossier
+
     for nom, documents, par_document, scan in LOTS:
         total = documents * par_document
-        dossier = Path(donnees).parent / f"Mesure {'scans' if scan else 'textes'}"
-        dossier.mkdir()
+        dossier = ajouter(f"Mesure {'scans' if scan else 'textes'}")
         contenu, fabriquer = pages(source, total), pdf_scan if scan else pdf_texte
         for d in range(documents):
             fabriquer(dossier / f"lot {d + 1}.pdf", contenu[d * par_document : (d + 1) * par_document])
         debut = time.monotonic()
         app.call("POST", "/desktop/folders", json={"paths": [str(dossier)]})
-        etat = app.health(documents=lus + documents, seconds=3600)
-        duree = time.monotonic() - debut
         lus += documents
-        if etat["documents"] != lus or etat["failed"]["count"]:
-            print("ÉCHEC", nom, etat)
+        etat = app.wait("/admin/entretien", lambda h: h["documents"] + h["failed"]["count"] >= lus, 3600)  # noqa: B023
+        mots = time.monotonic() - debut
+        # Les mots suffisent : une phrase du dernier document se trouve déjà, sa page avec elle.
+        phrase = " ".join(contenu[-1][5].split()[:9])
+        trouves = app.call("POST", "/search", json={"query": phrase}).json()["items"]
+        en_route = app.call("GET", "/indexing").json()["refining"]
+        etat = app.health(documents=lus, seconds=3600)
+        duree = time.monotonic() - debut
+        if etat["failed"]["count"] or not any(t["title"].startswith("lot") for t in trouves):
+            print("ÉCHEC", nom, etat, phrase, [t["title"] for t in trouves])
             return 1
         print(
-            f"{total} pages {nom} : {duree:.0f} s, soit {total / duree * 60:.0f} pages par minute ; "
+            f"{total} pages {nom} : elles répondent après {mots:.0f} s ({en_route} document(s) encore à étudier), "
+            f"étudiées en {duree:.0f} s, soit {total / duree * 60:.0f} pages par minute ; "
             f"mille pages en {1000 * duree / total / 60:.0f} minutes",
             flush=True,
         )
 
-    dossier = Path(donnees).parent / "Mesure à côté"
-    dossier.mkdir()
-    pdf_texte(dossier / "lot.pdf", pages(source, 20, depart=120))
-    app.call("POST", "/desktop/folders", json={"paths": [str(dossier)]})
-    vitesses, vues, fin = [], set(), time.monotonic() + 1800
-    while time.monotonic() < fin:
-        classe = priorite(app.proc.pid)
-        vitesse = autre_logiciel()
-        if classe == priorite(app.proc.pid) == DERRIERE or os.name != "nt":
-            vitesses.append(vitesse)
-        vues.add(classe)
-        etat = app.call("GET", "/admin/entretien").json()
-        if etat["documents"] == lus + 1 and not etat["pending"]:
-            break
-    garde = 100 * statistics.median(vitesses or [0]) / seul
-    print(f"pendant une lecture, un autre logiciel garde {garde:.0f} % de sa vitesse")
+    fautes = []
+    for depart, servi in ((120, False), (150, True)):
+        dossier = ajouter("Mesure à côté" if servi else "Mesure sans personne")
+        pdf_texte(dossier / "lot.pdf", pages(source, 20, depart=depart))
+        if servi:
+            bouger_la_souris()
+        elif os.name == "nt":
+            time.sleep(61)  # le temps que Windows tienne l'ordinateur pour libre
+        app.call("POST", "/desktop/folders", json={"paths": [str(dossier)]})
+        lus += 1
+        vitesses, vues, debut = [], set(), time.monotonic()
+        while time.monotonic() - debut < 1800:
+            if servi:
+                bouger_la_souris()
+            avant = place(app.proc.pid)
+            vitesse = autre_logiciel(1.0)
+            if avant == place(app.proc.pid) and (avant[0] == DERRIERE or os.name != "nt"):
+                vitesses.append(vitesse)
+                vues.add(avant[1])
+            etat = app.call("GET", "/admin/entretien").json()
+            if etat["documents"] == lus and not etat["pending"]:
+                break
+        garde = 100 * statistics.median(vitesses or [0]) / seul
+        print(
+            f"pendant une lecture, {'quelqu’un se sert de l’ordinateur' if servi else 'sans personne devant'} : "
+            f"un autre logiciel garde {garde:.0f} % de sa vitesse ; 20 pages en {time.monotonic() - debut:.0f} s ; "
+            f"Ragoria prend {' ou '.join(map(str, sorted(vues)))} cœurs sur {coeurs}",
+            flush=True,
+        )
+        if os.name == "nt" and (not vues or (servi and vues != {max(1, coeurs // 2)})):
+            fautes.append("avec quelqu'un" if servi else "sans personne")
     time.sleep(3)
-    apres = priorite(app.proc.pid)
+    apres = place(app.proc.pid)
     app.close()
-    if os.name == "nt" and (DERRIERE not in vues or apres != EGALITE):
-        print(f"ÉCHEC : Ragoria ne passe pas derrière les autres ({[hex(v) for v in vues]}, puis {hex(apres)})")
-        return 1
-    return 0
+    if os.name == "nt" and apres != (EGALITE, coeurs):
+        fautes.append(f"la lecture finie ({apres})")
+    if fautes:
+        print("ÉCHEC : Ragoria n'a pas pris la place attendue,", " ; ".join(fautes))
+    return int(bool(fautes))
 
 
 if __name__ == "__main__":

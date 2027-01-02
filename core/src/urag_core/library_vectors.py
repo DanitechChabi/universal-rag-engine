@@ -95,6 +95,15 @@ def load(path: Path) -> Prepared | None:
     )
 
 
+def ready(encoder: Encoder, texts: Sequence[str]) -> list[list[float]] | None:
+    """Vecteurs de textes tous livrés avec Ragoria ; ``None`` s'il en reste un seul à calculer."""
+    prepared = load(FILE)
+    if prepared is None or not prepared.fits(encoder):
+        return None
+    vectors = [prepared.get(t) for t in texts]
+    return None if None in vectors else vectors
+
+
 def encode(encoder: Encoder, texts: Sequence[str]) -> list[list[float]]:
     """Vecteurs dans l'ordre des textes : repris quand le passage est livré, calculés sinon."""
     prepared = load(FILE)

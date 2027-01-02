@@ -174,10 +174,21 @@ export const HELP: HelpEntry[] = typeset<HelpEntry[]>([
     steps: [
       "Ouvrez « Mes documents » dans le menu.",
       "Ajoutez un PDF, un fichier Word ou une photo ; sur téléphone, « Scanner » photographie un courrier et en fait un PDF.",
-      "Ces documents ne sont visibles que de vous. Attendez la fin de la lecture, puis posez vos questions.",
+      "Ces documents ne sont visibles que de vous. Dès que l'un d'eux est lu, vous pouvez poser vos questions.",
     ],
     keywords: ["importer", "televerser", "deposer", "mes documents", "ajouter un papier", "papier", "courrier", "ajouter un document", "ajouter des documents", "ajouter un fichier", "scanner", "photo", "pdf"],
     link: { to: "/mes-documents", label: "Ouvrir Mes documents" },
+  },
+  {
+    id: "lecture",
+    title: "Poser une question pendant que Ragoria lit",
+    steps: [
+      "Oui, tout de suite : un document répond dès que ses mots sont lus. Une carte, en bas du menu, dit où Ragoria en est.",
+      "Il étudie ensuite chaque document, pour le trouver même si votre question emploie d'autres mots que les siens. En attendant, reprenez les mots du document.",
+      "Les pages scannées sont les plus longues à lire : elles passent après les documents tapés. Celui que vous venez d'ajouter passe devant.",
+      "Vous pouvez fermer Ragoria ou éteindre l'ordinateur : il reprendra à la page où il en était.",
+    ],
+    keywords: ["lecture", "lit", "lire", "en cours", "attendre", "attente", "longtemps", "combien de temps", "duree", "lent", "vite", "pendant", "etudier", "etudie", "scanne", "coupure", "courant", "eteindre", "fermer", "reprendre", "reprise"],
   },
   {
     id: "ordinateur",

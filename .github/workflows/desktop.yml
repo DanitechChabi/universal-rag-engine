@@ -128,7 +128,7 @@ jobs:
           URAG_ONLINE_AI: "0"
         run: |
           "$B/python/python.exe" -X utf8 -I tools/mesurer_lecture.py "$B" "$RUNNER_TEMP/mesure/donnees" docs --models-from "$GITHUB_WORKSPACE/models-cache" | tee mesure.txt
-          grep "mille pages" mesure.txt | sed "s/^/::notice::/"
+          grep "mille pages\|pendant une lecture" mesure.txt | sed "s/^/::notice::/"
 
       - name: Journal de cette journée (en cas d'échec)
         if: failure()

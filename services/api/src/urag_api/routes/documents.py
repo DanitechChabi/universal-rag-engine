@@ -26,7 +26,7 @@ from starlette.background import BackgroundTask
 from urag_connectors_base import ConnectorError, DocumentRef, NotFoundError
 from urag_core.audit import record
 from urag_core.extraction import EXTRACTORS
-from urag_core.jobs import enqueue
+from urag_core.jobs import ASKED, enqueue
 from urag_core.page_image import PageImageError, can_draw, page_image, scanned_words
 from urag_core.permissions import AccessScope, late_check
 from urag_core.sources import open_connector, personal_sql
@@ -436,7 +436,7 @@ def reindex(
             "ingest_document",
             {"document_id": str(document_id)},
             dedup_key=f"ingest:{document_id}",
-            priority=30,
+            priority=ASKED,
         )
         record(
             conn,
@@ -479,7 +479,7 @@ def _set_excluded(state: AppState, user: CurrentUser, document_id: uuid.UUID, ex
                 "ingest_document",
                 {"document_id": str(document_id)},
                 dedup_key=f"ingest:{document_id}",
-                priority=30,
+                priority=ASKED,
             )
         record(
             conn,

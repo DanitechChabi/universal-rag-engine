@@ -166,7 +166,7 @@ def remove(conn: Connection, org_id: uuid.UUID, actor: uuid.UUID | None = None) 
         return None
     conn.execute(text("DELETE FROM jobs WHERE payload->>'source_id' = :s"), {"s": here["source_id"]})
     conn.execute(
-        text("""DELETE FROM jobs WHERE kind = 'ingest_document' AND payload->>'document_id' IN
+        text("""DELETE FROM jobs WHERE kind IN ('ingest_document', 'understand_document') AND payload->>'document_id' IN
                 (SELECT id::text FROM documents WHERE source_id = CAST(:s AS uuid))"""),
         {"s": here["source_id"]},
     )

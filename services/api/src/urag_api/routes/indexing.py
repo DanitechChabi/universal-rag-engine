@@ -1,6 +1,8 @@
 # © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 """Indexation en cours, vue par l'utilisateur connecté (indicateur de l'interface).
 
+``refining`` : documents déjà lus, donc déjà dans les réponses, dont le sens se calcule encore (ADR-0145).
+
 Administrateurs documentaires : toute l'organisation. Autres utilisateurs : leurs seuls dépôts
 « Mes documents » (ADR-0038). Ne renvoie que des noms de fichiers que l'utilisateur peut déjà voir
 dans « Documents » ou « Mes documents », jamais de contenu.
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
+from urag_core.jobs import UNDERSTAND
 from urag_core.sources import personal_sql
 
 from ..deps import CAN_ASK, DOC_ADMIN, CurrentUser, get_state, require
@@ -48,6 +51,14 @@ def indexing_status(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppSt
                 WHERE j.kind = 'sync_source' AND j.status IN ('queued', 'running') AND ({scope})"""),  # noqa: S608
             params,
         ).scalar_one()
+        refining = conn.execute(
+            text(f"""
+                SELECT count(*) FROM jobs j
+                JOIN documents d ON d.id = (j.payload->>'document_id')::uuid
+                JOIN sources s ON s.id = d.source_id
+                WHERE j.kind = :kind AND j.status IN ('queued', 'running') AND ({scope})"""),  # noqa: S608
+            {**params, "kind": UNDERSTAND},
+        ).scalar_one()
     running = [r for r in docs if r.status == "running"]
     queued = sum(r.status == "queued" for r in docs)
     done = sum(r.status == "succeeded" for r in docs)
@@ -60,4 +71,5 @@ def indexing_status(user: CurrentUser = Depends(require(*CAN_ASK)), state: AppSt
         "queued": queued,
         "done": done,
         "failed": failed,
+        "refining": refining,
     }

@@ -231,7 +231,12 @@ def _reading(conn: Connection) -> tuple[dict, dict]:
     )
 
 
-_TASKS = {"sync_source": "source", "fetch_library": "bibliotheque", "restore_vectors": "index"}
+_TASKS = {
+    "sync_source": "source",
+    "fetch_library": "bibliotheque",
+    "restore_vectors": "index",
+    "understand_document": "index",
+}
 
 
 def _failures(conn: Connection) -> tuple[dict[str, int], list[dict]]:

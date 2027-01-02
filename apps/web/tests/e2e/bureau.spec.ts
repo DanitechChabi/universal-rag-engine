@@ -313,10 +313,17 @@ test("mises à jour : annoncée avec ce qu'elle apporte, téléchargée par le n
   await expect(raconte.getByRole("listitem")).toHaveText(suite ? toutes.slice(0, 3) : toutes);
   // Sur un petit écran, le mot prend sa place sans coller au menu ni ajouter une deuxième barre de défilement.
   await page.setViewportSize({ width: 1016, height: 690 });
-  const place = await page.locator("main").evaluate((m) => ({
-    deborde: m.scrollHeight - m.clientHeight,
-    marge: m.querySelector(".team-note")!.getBoundingClientRect().left - m.getBoundingClientRect().left,
-  }));
+  const place = await page.locator("main").evaluate((m) => {
+    // Un accueil long, avec un mot pour les lecteurs d'écran tout en bas : vu sous Windows avec de vrais documents.
+    const bas = document.createElement("div");
+    bas.style.cssText = "flex: none; height: 1500px; padding-top: 1400px";
+    bas.innerHTML = '<span class="visually-hidden">Fin de la liste</span>';
+    m.querySelector(".welcome")!.append(bas);
+    const marge = m.querySelector(".team-note")!.getBoundingClientRect().left - m.getBoundingClientRect().left;
+    const deborde = m.scrollHeight - m.clientHeight;
+    bas.remove();
+    return { deborde, marge };
+  });
   expect(place.deborde).toBeLessThanOrEqual(1);
   expect(place.marge).toBeGreaterThanOrEqual(12);
   await expect(page.getByLabel("Posez votre question…")).toBeInViewport();

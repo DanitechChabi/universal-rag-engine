@@ -624,4 +624,17 @@ SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_assistance()) = 1, 'as
 UPDATE settings SET value = '{"accord": "true", "a_retirer": false}' WHERE key = 'assistance';
 SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_assistance()) = 0, 'assistance : un accord mal écrit ne compte pas');
 
+-- §31 Pages déjà reconnues d'un document en cours de lecture (ADR-0145)
+INSERT INTO page_readings (org_id, document_id, sha256, engine, page, text, confidence)
+  SELECT d.org_id, d.id, sha256('scan'), 'moteur', 1, 'Première page', 0.9
+  FROM documents d WHERE d.org_id = 'a0000000-0000-0000-0000-000000000001' LIMIT 1;
+SELECT pg_temp.check((SELECT count(*) FROM page_readings) = 1, 'page reconnue : gardée');
+SELECT pg_temp.check((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE relname = 'page_readings'),
+    'pages reconnues : isolées par organisation');
+SELECT pg_temp.expect_error($$INSERT INTO page_readings SELECT * FROM page_readings$$, '23505');
+SELECT pg_temp.expect_error($$UPDATE page_readings SET page = 0$$, '23514');
+SELECT pg_temp.expect_error($$UPDATE page_readings SET org_id = gen_random_uuid()$$, '23503');
+DELETE FROM documents WHERE id = (SELECT document_id FROM page_readings);
+SELECT pg_temp.check((SELECT count(*) FROM page_readings) = 0, 'document supprimé : ses pages aussi');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

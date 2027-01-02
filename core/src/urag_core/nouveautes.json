@@ -2,13 +2,13 @@
   "0.5.0": {
     "tous": [
       "Touchez une source : la vraie page du document s'ouvre, avec la phrase surlignée.",
+      "Vos papiers répondent presque tout de suite, avant que Ragoria ait fini de les étudier. Après une coupure de courant, il reprend à la page où il en était.",
       "Une question sur Ragoria ? Touchez Aide : Dossi vous répond, puis vous montre le bouton sur votre écran.",
       "Les documents sont lus plus en entier : tableaux des PDF case par case, Word, Excel, PowerPoint, et maintenant LibreOffice et les courriels (.eml)."
     ],
     "administrateur": [
       "Les noms, téléphones et comptes que Ragoria reconnaît sont cachés avant toute question à l'IA en ligne, puis remis dans la réponse.",
-      "Un souci ? Administration, Assistance : écrivez à l'équipe, sa réponse s'affiche dans Ragoria.",
-      "Ragoria prévient quand une version plus récente est prête, et se met à jour sans rien perdre."
+      "Un souci ? Administration, Assistance : écrivez à l'équipe, sa réponse s'affiche dans Ragoria. Il prévient aussi quand une version plus récente est prête."
     ]
   }
 }

@@ -147,6 +147,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0141](ADR-0141-mises-a-jour-sans-rien-perdre.md) | Une nouvelle version s'annonce avec ce qu'elle apporte, s'installe par-dessus sans poser de question, et chaque passage est essayé comme un client le vivra | acceptée |
 | [ADR-0142](ADR-0142-relire-sans-perdre.md) | Un fichier mieux lu par une nouvelle version est relu tout seul, et répond pendant ce temps ; une relecture manquée ne retire rien | acceptée |
 | [ADR-0143](ADR-0143-dossi-dans-l-application.md) | « Aide » dans le menu de chaque écran : Dossi répond avec les fiches rédigées, sans IA, et montre le vrai bouton | acceptée |
-| [ADR-0144](ADR-0144-lire-sans-ralentir-l-ordinateur.md) | Pendant une lecture, Ragoria passe derrière les autres logiciels ; une question le remet à égalité le temps de répondre ; vérifié sous Windows | acceptée |
+| [ADR-0144](ADR-0144-lire-sans-ralentir-l-ordinateur.md) | Pendant une lecture, Ragoria passe derrière les autres logiciels, et ne garde que la moitié des cœurs si quelqu'un se sert de l'ordinateur ; une question lui rend toute la place | acceptée |
+| [ADR-0145](ADR-0145-repondre-avant-d-avoir-fini-de-lire.md) | Un document répond dès que ses mots sont lus, son sens vient ensuite ; une lecture coupée reprend à sa page ; ce qu'on vient de déposer passe devant | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

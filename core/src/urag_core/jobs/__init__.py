@@ -1,5 +1,15 @@
 # © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-"""File de tâches PostgreSQL (ADR-0003) : SKIP LOCKED, priorités, reprises, déduplication."""
+"""File de tâches PostgreSQL (ADR-0003) : SKIP LOCKED, priorités, reprises, déduplication.
+
+Ce qui passe avant quoi, du plus pressé au moins pressé (ADR-0145) :
+
+- 15, 20 : ce qu'une personne vient de demander (bibliothèque, lecture d'un dossier, dépôt) ;
+- ``REGULAR`` : les passages réguliers dans les sources ;
+- ``ASKED`` : un document qu'une personne vient de déposer, puis son sens (``ASKED_MEANING``) ;
+- ``NEW`` : les documents nouveaux, lus une première fois ;
+- ``DEEP`` : ce qui est long (pages scannées, sens des passages) ;
+- ``BETTER`` : les documents déjà lus, à mieux lire.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +22,54 @@ from sqlalchemy import Connection, text
 from sqlalchemy.exc import IntegrityError
 
 INTERRUPTED = "lecture interrompue à chaque essai : ce fichier est peut-être abîmé"
+REGULAR, ASKED, ASKED_MEANING, NEW, DEEP, BETTER = 30, 40, 45, 50, 60, 80
+UNDERSTAND = "understand_document"  # second temps de la lecture : le sens des passages (ADR-0145)
+
+
+def understand_later(
+    conn: Connection, org_id: uuid.UUID, document_id: uuid.UUID, version_id: uuid.UUID, priority: int
+) -> None:
+    """Une seule tâche par version, quoi qu'il arrive au document entre-temps. Ses essais s'étalent sur des heures : le
+    document répond déjà par ses mots, et un service d'encodage arrêté finit par revenir."""
+    payload = {"document_id": str(document_id), "version_id": str(version_id)}
+    key = f"understand:{version_id}"
+    enqueue(conn, org_id, UNDERSTAND, payload, dedup_key=key, priority=priority, max_attempts=12)
+
+
+def understand_again(conn: Connection) -> int:
+    """Remet en file les documents dont le sens n'a pas pu être calculé, même en douze essais. Sans cela, ils ne
+    seraient plus jamais trouvés que par leurs mots, et personne ne le saurait."""
+    return conn.execute(
+        text("""
+        UPDATE jobs SET status = 'queued', attempts = 0, run_after = now(), finished_at = NULL, locked_by = NULL
+        WHERE id IN (
+            SELECT DISTINCT ON (j.dedup_key) j.id FROM jobs j
+            JOIN documents d ON d.id = (j.payload->>'document_id')::uuid
+            WHERE j.kind = :k AND j.status = 'failed' AND d.deleted_at IS NULL
+              AND d.current_version_id = (j.payload->>'version_id')::uuid
+              AND NOT EXISTS (SELECT 1 FROM jobs a
+                              WHERE a.dedup_key = j.dedup_key AND a.status IN ('queued', 'running'))
+            ORDER BY j.dedup_key, j.id DESC)"""),
+        {"k": UNDERSTAND},
+    ).rowcount
+
+
+def meaning_coming(version: str) -> str:
+    """Condition SQL : le sens de cette version (colonne uuid) est en route, une tâche s'en charge. Ses mots répondent
+    déjà ; ses passages absents de l'index ne sont pas perdus."""
+    return (
+        "EXISTS (SELECT 1 FROM jobs m WHERE m.status IN ('queued', 'running')"
+        f" AND m.dedup_key = 'understand:' || {version})"
+    )
+
+
+class Paused(Exception):
+    """Une longue tâche rend la place. Ce qu'elle a déjà fait est gardé ; elle reprendra là, sans qu'un essai soit
+    compté."""
+
+
+class Later(Exception):
+    """Ce document sera long à lire : les courts passent d'abord, il reprendra parmi les lectures longues."""
 
 
 @dataclass(frozen=True)
@@ -22,6 +80,7 @@ class Job:
     payload: dict[str, Any]
     attempts: int
     max_attempts: int
+    priority: int = 100
 
 
 def enqueue(
@@ -74,7 +133,7 @@ def take(conn: Connection, worker: str, kinds: tuple[str, ...] | None = None) ->
         UPDATE jobs SET status = 'running', locked_by = :w, locked_at = now(), heartbeat_at = now(),
                         attempts = attempts + 1
         FROM next WHERE jobs.id = next.id
-        RETURNING jobs.id, jobs.org_id, jobs.kind, jobs.payload, jobs.attempts, jobs.max_attempts"""),
+        RETURNING jobs.id, jobs.org_id, jobs.kind, jobs.payload, jobs.attempts, jobs.max_attempts, jobs.priority"""),
         {"w": worker, "kinds": list(kinds) if kinds else None},
     ).first()
     return Job(*row) if row else None
@@ -101,6 +160,38 @@ def fail(conn: Connection, job: Job, error: str, retryable: bool = True) -> None
         WHERE id = :i"""),
         {"s": "failed" if final else "queued", "e": error, "d": delay, "final": final, "i": job.id},
     )
+
+
+def put_back(conn: Connection, job: Job, later: bool = False) -> None:
+    """Remet en file une tâche qui a rendu la place : l'essai n'est pas compté. Elle garde son rang, sauf si elle est
+    longue (``later``) : elle passe alors derrière les courtes, et le saura la prochaine fois."""
+    conn.execute(
+        text("""
+        UPDATE jobs SET status = 'queued', locked_by = NULL, attempts = greatest(attempts - 1, 0),
+               priority = CASE WHEN :later THEN greatest(priority, :deep) ELSE priority END,
+               run_after = CASE WHEN :later THEN now() ELSE run_after END,
+               payload = CASE WHEN :later THEN payload || '{"deep": true}'::jsonb ELSE payload END
+        WHERE id = :i AND status = 'running'"""),
+        {"i": job.id, "later": later, "deep": DEEP},
+    )
+
+
+def advance(conn: Connection, job: Job, share: float, gained: bool) -> bool:
+    """Note où en est une longue tâche (part faite, de 0 à 1). Vrai si une autre, plus pressée, attend son tour. Les
+    passages réguliers dans les sources, eux, peuvent attendre la fin.
+
+    ``gained`` : du travail a été gardé pendant cet essai. Ses essais sont alors comptés à nouveau : cinq coupures de
+    courant pendant un long document ne veulent pas dire qu'il est abîmé. Cinq arrêts au même endroit, si."""
+    conn.execute(
+        text("""UPDATE jobs SET progress = :p, heartbeat_at = now(), attempts = CASE WHEN :g THEN 1 ELSE attempts END
+                WHERE id = :i AND status = 'running'"""),
+        {"i": job.id, "p": min(max(share, 0.0), 1.0), "g": gained},
+    )
+    return conn.execute(
+        text("""SELECT EXISTS (SELECT 1 FROM jobs WHERE status = 'queued' AND run_after <= now()
+                               AND priority < :p AND priority <> :regular)"""),
+        {"p": job.priority, "regular": REGULAR},
+    ).scalar_one()
 
 
 def requeue_stale(conn: Connection, stale_after_seconds: int = 600) -> int:

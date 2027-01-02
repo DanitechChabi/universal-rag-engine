@@ -156,6 +156,20 @@ class VectorStore:
         cond = qm.FieldCondition(key="version_id", match=qm.MatchValue(value=str(version_id)))
         return self.client.count(collection, count_filter=self._org_filter(org_id, cond), exact=True).count
 
+    def version_points(self, collection: str, org_id: uuid.UUID, version_id: uuid.UUID) -> set[uuid.UUID]:
+        """Passages d'une version déjà dans l'index : une remise en état interrompue ne recalcule que le reste."""
+        cond = qm.FieldCondition(key="version_id", match=qm.MatchValue(value=str(version_id)))
+        found: set[uuid.UUID] = set()
+        page = None
+        while True:
+            points, page = self.client.scroll(
+                collection, scroll_filter=self._org_filter(org_id, cond), limit=1000, offset=page,
+                with_payload=False, with_vectors=False,
+            )  # fmt: skip
+            found |= {uuid.UUID(str(p.id)) for p in points}
+            if page is None:
+                return found
+
     def version_counts(self, collection: str, org_id: uuid.UUID, limit: int = 1_000_000) -> dict[str, int]:
         """Nombre de points par version de document : dit d'un coup ce qui manque à l'index (ADR-0095)."""
         found = self.client.facet(

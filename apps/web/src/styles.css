@@ -414,6 +414,9 @@ a.user:hover, a.user.active { background: var(--surface-2); }
   min-height: 52px; border-bottom: 1px solid transparent;
 }
 .thread-title { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+/* « relative » : les mots réservés aux lecteurs d'écran restent dans la zone qui défile. Sans cela, ceux du bas de la liste
+   ajoutaient une deuxième barre de défilement à côté de la première. */
+.messages, .welcome { position: relative; }
 .messages { flex: 1; overflow: auto; padding: 8px clamp(16px, 4vw, 40px) 24px; }
 .messages-inner { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
 

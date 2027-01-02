@@ -44,6 +44,7 @@ from ..citations import (
     validate,
 )
 from ..extraction import detect_language
+from ..jobs import meaning_coming
 from ..motifs import reason
 from ..page_image import has_page
 from ..papiers import PAPER_FORM
@@ -2218,7 +2219,7 @@ class RagOrchestrator:
                 0,
                 True,
                 len(excluded_ids),
-                extra={"documents_non_lus": self._unread(org_id, user_id)},
+                extra=self._not_ready(org_id, user_id),
             )
             return
 
@@ -2393,7 +2394,7 @@ class RagOrchestrator:
             validated.insufficient,
             len(excluded_ids),
             extra={
-                **({"documents_non_lus": self._unread(org_id, user_id)} if validated.insufficient else {}),
+                **(self._not_ready(org_id, user_id) if validated.insufficient else {}),
                 **({"analyse": analysis} if analysis and analysis["type"] in ("calcul", "sans_source") else {}),
             },
             analysis=analysis,
@@ -2557,7 +2558,7 @@ class RagOrchestrator:
             0,
             True,
             excluded,
-            extra={"generale": True, "documents_non_lus": self._unread(org_id, user_id)},
+            extra={"generale": True, **self._not_ready(org_id, user_id)},
             analysis=dict(GENERAL_ANALYSIS),
         )
 
@@ -2709,7 +2710,7 @@ class RagOrchestrator:
                 0,
                 True,
                 excluded,
-                extra={"documents_non_lus": self._unread(org_id, user_id), "web": state},
+                extra={**self._not_ready(org_id, user_id), "web": state},
             )
 
         search = self._web_searcher(org_id)
@@ -2843,20 +2844,24 @@ class RagOrchestrator:
             passages = [p for p in passages if p.document_id in allowed]
         return (prev.content, passages) if passages else None
 
-    def _unread(self, org_id: uuid.UUID, user_id: uuid.UUID) -> int:
-        """Documents accessibles à l'utilisateur mais non lus (illisibles, en échec ou pas encore indexés) :
-        la réponse s'y trouve peut-être (§8.2). Compté seulement quand les documents ne suffisent pas."""
+    def _not_ready(self, org_id: uuid.UUID, user_id: uuid.UUID) -> dict[str, int]:
+        """Documents accessibles à l'utilisateur où la réponse se trouve peut-être (§8.2) : non lus (illisibles, en
+        échec ou pas encore lus), ou lus dont le sens se calcule encore (ADR-0145) : une question posée avec d'autres
+        mots que les leurs ne les trouve pas encore. Compté seulement quand les documents ne suffisent pas."""
         with self.db.org(org_id) as conn:
             scope = AccessScope.for_user(conn, org_id, user_id)
             if not scope.keys:
-                return 0
-            return conn.execute(
-                text("""SELECT count(*) FROM documents d
-                        WHERE d.deleted_at IS NULL AND NOT d.excluded AND d.acl_status = 'complete'
-                          AND d.status::text IN ('failed', 'pending', 'processing')
-                          AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))"""),
+                return {"documents_non_lus": 0, "documents_a_affiner": 0}
+            row = conn.execute(
+                text(f"""SELECT count(*) FILTER (WHERE d.status::text IN ('failed', 'pending', 'processing')) AS unread,
+                                count(*) FILTER (WHERE d.status::text IN ('indexed', 'indexed_with_warning')
+                                                   AND {meaning_coming("d.current_version_id")}) AS refining
+                         FROM documents d
+                         WHERE d.deleted_at IS NULL AND NOT d.excluded AND d.acl_status = 'complete'
+                           AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[]))"""),
                 {"keys": list(scope.keys)},
-            ).scalar_one()
+            ).one()
+        return {"documents_non_lus": row.unread, "documents_a_affiner": row.refining}
 
     def _discuss(self, org_id, user_id, conversation_id, message, model_id, filters=None) -> Iterator[Event]:
         """Discussion libre (ADR-0058) : conversation suivie avec le modèle autorisé par la politique.

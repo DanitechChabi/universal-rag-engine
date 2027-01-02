@@ -1244,6 +1244,22 @@ CREATE FUNCTION urag_metrics() RETURNS TABLE (metric text, label text, value dou
         WHERE action = 'auth.login' AND outcome = 'failure' AND created_at > now() - interval '1 hour'
 $$;
 
+-- Pages scannées déjà reconnues d'un document dont la lecture n'est pas finie (ADR-0145, migration 0044) : une coupure de
+-- courant, une fermeture ou un document plus pressé n'en font perdre aucune. Effacées dès que le document est lu.
+CREATE TABLE page_readings (
+    org_id       uuid NOT NULL,
+    document_id  uuid NOT NULL,
+    sha256       bytea NOT NULL CHECK (length(sha256) = 32),   -- contenu lu : un fichier modifié repart de zéro
+    engine       text NOT NULL,                                -- moteur de reconnaissance : jamais deux lectures mêlées
+    page         integer NOT NULL CHECK (page >= 1),
+    text         text NOT NULL,
+    confidence   real NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+    read_online  boolean NOT NULL DEFAULT false,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (document_id, sha256, engine, page),
+    FOREIGN KEY (org_id, document_id) REFERENCES documents(org_id, id) ON DELETE CASCADE
+);
+
 -- -----------------------------------------------------------------------------
 -- Row Level Security : isolation stricte par organisation
 -- -----------------------------------------------------------------------------
@@ -1259,7 +1275,7 @@ BEGIN
         'naming_rules', 'rename_batches', 'rename_proposals', 'agents', 'agent_scopes', 'agent_grants',
         'workflows', 'tasks', 'task_events', 'user_identities', 'scim_tokens', 'sign_in_tickets',
         'api_keys', 'api_usage', 'api_rate', 'api_idempotency', 'shared_pages',
-        'site_images'
+        'site_images', 'page_readings'
     ] LOOP
         EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
         EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);

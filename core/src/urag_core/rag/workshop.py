@@ -1077,7 +1077,7 @@ class Workshop(TailoredSite):
             len(self.excluded),
             extra={
                 "analyse": analysis,
-                **({"documents_non_lus": self.rag._unread(self.org_id, self.user_id)} if insufficient else {}),
+                **(self.rag._not_ready(self.org_id, self.user_id) if insufficient else {}),
             },
             analysis=analysis,
         )
@@ -1102,7 +1102,7 @@ class Workshop(TailoredSite):
             0,
             True,
             len(self.excluded),
-            extra={"documents_non_lus": self.rag._unread(self.org_id, self.user_id)},
+            extra=self.rag._not_ready(self.org_id, self.user_id),
         )
 
 

@@ -7,6 +7,9 @@
 - ``ingest_document`` : télécharge, calcule l'empreinte, extrait, découpe, encode,
   écrit la version et les fragments, publie les vecteurs, puis bascule la version
   courante de façon atomique. Un échec ne concerne que ce document.
+
+Confiée au travailleur, la première lecture se fait en deux temps (ADR-0145) : les mots d'abord, et le document répond
+aussitôt ; le sens de chaque passage ensuite (tâche ``jobs.UNDERSTAND``), quand plus aucun document n'attend ses mots.
 """
 
 from __future__ import annotations
@@ -34,12 +37,32 @@ from urag_connectors_base import (
 from .. import library_vectors
 from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
-from ..extraction import FAITHFUL, WITH_TABLES, ExtractionError, UnsupportedFormatError, detect_language, extract
+from ..extraction import (
+    FAITHFUL,
+    WITH_TABLES,
+    ExtractionError,
+    UnsupportedFormatError,
+    detect_language,
+    extract,
+    scanned_pages,
+)
 from ..injection import suspicious_reason
-from ..jobs import enqueue
+from ..jobs import (
+    ASKED,
+    ASKED_MEANING,
+    BETTER,
+    DEEP,
+    NEW,
+    Later,
+    Paused,
+    enqueue,
+    meaning_coming,
+    understand_later,
+)
 from ..ocr import LocalRereadEngine, OcrEngine, OnlineVisionEngine
 from ..permissions import document_keys
 from ..storage import Database, VectorPoint, VectorStore
+from .rythme import Gone, Pace, ScannedPages
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +75,8 @@ PIPELINE_VERSION = 3
 # Dossiers de fichiers sans droits par document : seule la liste compte pour savoir si quelque chose a changé.
 FILE_SHARES = ("local_files", "webdav")
 PICTURES = ("png", "jpg", "jpeg", "tif", "tiff")
+SLICE = 16  # passages compris d'un trait : un arrêt ne fait perdre que la tranche en cours
+LONG_SCAN = 3  # pages à reconnaître à partir desquelles un document laisse passer les plus courts
 
 
 @dataclass
@@ -425,6 +450,7 @@ class IngestionService:
                 .scalars()
                 .all()
             )
+            self._forget_pages(conn, gone)
             for doc_id in gone:
                 self.vectors.delete_where(profile.collection, org_id, "document_id", doc_id)
             report.deleted = len(gone)
@@ -476,6 +502,7 @@ class IngestionService:
                             {"s": source_id, "x": change.ref.external_id},
                         ).scalar()
                         if gone is not None:
+                            self._forget_pages(conn, [gone])
                             self.vectors.delete_where(profile.collection, org_id, "document_id", gone)
                             report.deleted += 1
                     conn.execute(
@@ -612,7 +639,11 @@ class IngestionService:
                     "ingest_document",
                     {"document_id": str(row.id)},
                     dedup_key=f"ingest:{row.id}",
-                    priority=80 if answers and row.old_version == doc.ref.version else 50,
+                    priority=BETTER
+                    if answers and row.old_version == doc.ref.version
+                    else ASKED
+                    if source.kind == "user_upload"  # une personne attend ce document : il passe devant le reste
+                    else NEW,
                 )
                 is not None
             ):
@@ -632,7 +663,7 @@ class IngestionService:
                 {"st": status, "d": detail, "i": document_id},
             )
 
-    def _not_read(self, org_id: uuid.UUID, document_id: uuid.UUID, status: str, detail: str) -> bool:
+    def _not_read(self, org_id: uuid.UUID, document_id: uuid.UUID, status: str, detail: str | None) -> bool:
         """Lecture manquée. Faux si le document avait déjà été lu et n'a pas changé : sa lecture d'avant est encore
         juste, et continue de répondre."""
         with self.db.org(org_id) as conn:
@@ -656,20 +687,26 @@ class IngestionService:
             {"i": document_id},
         )
 
-    def _nothing_better(self, org_id: uuid.UUID, document_id: uuid.UUID, same: Any, extractor: str) -> IngestReport:
+    def _nothing_better(
+        self, org_id: uuid.UUID, document_id: uuid.UUID, same: Any, extractor: str, pace: Pace | None
+    ) -> IngestReport:
         """Relu sans rien y gagner : la lecture d'avant reste, et c'est noté pour ne pas recommencer."""
         with self.db.org(org_id) as conn:
             conn.execute(
                 text("UPDATE document_versions SET extractor = :x WHERE id = :v"), {"x": extractor, "v": same.id}
             )
-        return self._unchanged(org_id, document_id, same)
+        return self._unchanged(org_id, document_id, same, pace)
 
-    def _unchanged(self, org_id: uuid.UUID, document_id: uuid.UUID, same: Any) -> IngestReport:
+    def _unchanged(self, org_id: uuid.UUID, document_id: uuid.UUID, same: Any, pace: Pace | None) -> IngestReport:
         """Rien à refaire, sauf si l'index a perdu ses passages : ceux d'un document retiré puis remis à sa place."""
         with self.db.org(org_id) as conn:
             profile = self.profile(conn)
         if self.vectors.version_count(profile.collection, org_id, same.id) < same.chunk_count:
-            self.restore_vectors(org_id, document_id)
+            if pace is None:
+                self.restore_vectors(org_id, document_id)
+            else:  # ses mots répondent déjà
+                with self.db.org(org_id) as conn:
+                    understand_later(conn, org_id, document_id, same.id, DEEP)
         return IngestReport(document_id, "unchanged", same.chunk_count)
 
     def _same_passages(self, org_id: uuid.UUID, version_id: uuid.UUID, drafts: list[Any]) -> bool:
@@ -679,10 +716,30 @@ class IngestionService:
             )
             return [(r.kind, r.text) for r in rows] == [(d.kind, d.text) for d in drafts]
 
-    def ingest_document(self, org_id: uuid.UUID, document_id: uuid.UUID) -> IngestReport:
+    def ingest_document(self, org_id: uuid.UUID, document_id: uuid.UUID, pace: Pace | None = None) -> IngestReport:
+        """Lit un document. Avec ``pace`` (donné par le travailleur), la première lecture se fait en deux temps et une
+        longue lecture peut être interrompue : ``Paused`` et ``Later`` remontent alors au travailleur."""
+        report = self._read(org_id, document_id, pace)
+        with self.db.org(org_id) as conn:  # lu, ou illisible : il n'y a plus rien à reprendre
+            self._forget_pages(conn, [document_id])
+        return report
+
+    @staticmethod
+    def _forget_pages(conn: Connection, document_ids: list[uuid.UUID]) -> None:
+        conn.execute(
+            text("DELETE FROM page_readings WHERE document_id = ANY(CAST(:ids AS uuid[]))"),
+            {"ids": [str(i) for i in document_ids]},
+        )
+
+    def _read(self, org_id: uuid.UUID, document_id: uuid.UUID, pace: Pace | None) -> IngestReport:
         work_dir = self.tmp_dir / f"ingest-{uuid.uuid4().hex}"
         try:
-            return self._ingest(org_id, document_id, work_dir)
+            return self._ingest(org_id, document_id, work_dir, pace)
+        except (Paused, Later):
+            self._not_read(org_id, document_id, "pending", None)
+            raise
+        except Gone:
+            return IngestReport(document_id, "deleted", detail="retiré pendant sa lecture")
         except (UnsupportedError, UnsupportedFormatError, AccessDeniedError) as e:
             self._set_status(org_id, document_id, "excluded", str(e))
             return IngestReport(document_id, "excluded", detail=str(e))
@@ -698,7 +755,9 @@ class IngestionService:
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)  # fichiers temporaires toujours supprimés
 
-    def _ingest(self, org_id: uuid.UUID, document_id: uuid.UUID, work_dir: Path) -> IngestReport:
+    def _ingest(
+        self, org_id: uuid.UUID, document_id: uuid.UUID, work_dir: Path, pace: Pace | None = None
+    ) -> IngestReport:
         with self.db.org(org_id) as conn:
             doc = conn.execute(
                 text("""
@@ -748,6 +807,7 @@ class IngestionService:
                 AND status IN ('indexed', 'indexed_with_warning')"""),
                 {"cur": doc.current_version_id, "h": digest, "p": profile.id},
             ).first()
+            answers = same is not None
             if same is not None:  # même contenu : la lecture d'avant répond jusqu'à ce qu'une meilleure soit prête
                 self._still_good(conn, document_id)
                 if same.pipeline_version != PIPELINE_VERSION:
@@ -772,32 +832,40 @@ class IngestionService:
             )
             better_read_possible = better_read_possible or (same is not None and _partly_read(same.extractor))
         if same is not None and not ocr_now_possible and not better_read_possible:
-            return self._unchanged(org_id, document_id, same)
+            return self._unchanged(org_id, document_id, same, pace)
 
         only_better = better_read_possible and not ocr_now_possible
+        pages = None
+        if pace is not None and ocr is not None:
+            if not answers and not pace.deep and pace.others() and self._long(doc, fetched.path):
+                raise Later
+            pages = ScannedPages(self.db, org_id, document_id, digest, ocr.name, pace)
         try:
-            extracted = extract(fetched.path, ocr, self.tika_url, finder)
-        except TransientError:
+            extracted = extract(fetched.path, ocr, self.tika_url, finder, pages)
+        except (TransientError, Paused, Gone):
             raise
         except Exception as e:
             if not only_better:
                 raise
             log.warning("document %s : relecture sans succès, la lecture d'avant est gardée (%s)", document_id, e)
             read_by = FAITHFUL if _partly_read(same.extractor) else WITH_TABLES
-            return self._nothing_better(org_id, document_id, same, f"{same.extractor}{read_by}")
-        if isinstance(ocr, OnlineVisionEngine) and (ocr.sent or ocr.failed):
-            # Pages envoyées à l'IA de vision en ligne : tracées, jamais leur contenu (ADR-0046).
-            from ..audit import record
+            return self._nothing_better(org_id, document_id, same, f"{same.extractor}{read_by}", pace)
+        finally:
+            if isinstance(ocr, OnlineVisionEngine) and (ocr.sent or ocr.failed):
+                # Pages envoyées à l'IA de vision en ligne : tracées, jamais leur contenu (ADR-0046), même si la
+                # lecture s'arrête ensuite.
+                from ..audit import record
 
-            with self.db.org(org_id) as conn:
-                record(
-                    conn,
-                    org_id,
-                    "ai.external_ocr",
-                    target_type="document",
-                    target_id=str(document_id),
-                    details={"pages_lues": ocr.sent, "pages_en_echec": ocr.failed, "moteur": "IA en ligne Archivexa"},
-                )
+                details = {"pages_lues": ocr.sent, "pages_en_echec": ocr.failed, "moteur": "IA en ligne Archivexa"}
+                with self.db.org(org_id) as conn:
+                    record(
+                        conn,
+                        org_id,
+                        "ai.external_ocr",
+                        target_type="document",
+                        target_id=str(document_id),
+                        details=details,
+                    )
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)
@@ -805,7 +873,7 @@ class IngestionService:
         as_before = same is not None and reader == (same.extractor, same.ocr_engine)
         if as_before or (only_better and (not drafts or self._same_passages(org_id, same.id, drafts))):
             # Ni tableau, ni texte oublié : rien à recalculer.
-            return self._nothing_better(org_id, document_id, same, extracted.extractor)
+            return self._nothing_better(org_id, document_id, same, extracted.extractor, pace)
         if not drafts and self.ocr is not None and doc.kind != "user_upload" and doc.extension in PICTURES:
             # Logo ou photo rangé dans la GED : lu, sans texte. Ce n'est pas une panne à signaler ; une photo déposée
             # par une personne, elle, reste signalée (elle attend une réponse dessus).
@@ -823,7 +891,11 @@ class IngestionService:
             lost = self._not_read(org_id, document_id, "failed", detail)
             return IngestReport(document_id, "failed" if lost else "unchanged", detail=detail)
         language = detect_language(extracted.text)
-        vectors = library_vectors.encode(self.encoder, [d.embedding_text(doc.title, extracted.context) for d in drafts])
+        texts = [d.embedding_text(doc.title, extracted.context) for d in drafts]
+        # Première lecture : les mots répondent dès maintenant, le sens suit (ADR-0145). Une relecture attend d'avoir
+        # les deux, puisque la lecture d'avant répond encore.
+        reading = library_vectors.encode if pace is None or answers else library_vectors.ready
+        vectors = reading(self.encoder, texts)
         low_ocr = any("qualité OCR insuffisante" in w for w in extracted.warnings)
         status = "indexed_with_warning" if extracted.pages_without_text or low_ocr else "indexed"
 
@@ -903,11 +975,12 @@ class IngestionService:
             "deny_keys": list(doc.deny_keys or []),
         }
         try:
-            self.vectors.upsert(
-                profile.collection,
-                org_id,
-                [VectorPoint(cid, vec, payload_base) for cid, vec in zip(chunk_ids, vectors, strict=True)],
-            )
+            if vectors is not None:
+                self.vectors.upsert(
+                    profile.collection,
+                    org_id,
+                    [VectorPoint(cid, vec, payload_base) for cid, vec in zip(chunk_ids, vectors, strict=True)],
+                )
         except Exception as e:
             with self.db.org(org_id) as conn:
                 conn.execute(
@@ -944,13 +1017,24 @@ class IngestionService:
                     "det": "; ".join(extracted.warnings) or None,
                 },
             ).one()
+            if vectors is None:  # avec la bascule : un document lu par ses mots a toujours la suite en route
+                priority = ASKED_MEANING if doc.kind == "user_upload" else DEEP
+                understand_later(conn, org_id, document_id, version_id, priority)
             granted = (list(now.access_keys or []), list(now.deny_keys or []))
-            if granted != (payload_base["access_keys"], payload_base["deny_keys"]):
+            if vectors is not None and granted != (payload_base["access_keys"], payload_base["deny_keys"]):
                 # Droits changés par une synchronisation pendant la lecture du document.
                 self.vectors.set_access_keys(profile.collection, org_id, document_id, *granted)
         if doc.current_version_id is not None:
             self.vectors.delete_where(profile.collection, org_id, "version_id", doc.current_version_id)
         return IngestReport(document_id, status, len(drafts))
+
+    @staticmethod
+    def _long(doc: Any, path: Path) -> bool:
+        """Document long à reconnaître, et qu'il ne coûte rien de rouvrir : un fichier de l'ordinateur. Celui d'un
+        service en ligne serait téléchargé deux fois."""
+        if doc.kind not in FILE_SHARES or doc.extension not in ("pdf", *PICTURES):
+            return False
+        return doc.extension in PICTURES or scanned_pages(path) >= LONG_SCAN
 
     # -------------------------------------------------------------- remise en état de l'index (ADR-0095)
 
@@ -967,30 +1051,42 @@ class IngestionService:
         present = self.vectors.version_counts(profile.collection, org_id)
         with self.db.org(org_id) as conn:
             rows = conn.execute(
-                text("""SELECT d.id, v.id AS version_id, count(c.id) AS n
+                text(
+                    """SELECT d.id, v.id AS version_id, count(c.id) AS n
                         FROM documents d JOIN document_versions v ON v.id = d.current_version_id
                         JOIN chunks c ON c.version_id = v.id
                         WHERE d.deleted_at IS NULL AND v.embedding_profile_id = :p
                           AND d.status IN ('indexed', 'indexed_with_warning')
-                        GROUP BY d.id, v.id"""),
+                          AND NOT """
+                    + meaning_coming("v.id")
+                    + """
+                        GROUP BY d.id, v.id"""
+                ),
                 {"p": profile.id},
             ).all()
             known = {str(v) for v in conn.execute(text("SELECT id FROM document_versions")).scalars()}
         lost = [r.id for r in rows if present.get(str(r.version_id), 0) < r.n]
         return lost, [uuid.UUID(v) for v in present if v not in known]
 
-    def restore_vectors(self, org_id: uuid.UUID, document_id: uuid.UUID) -> int:
-        """Recalcule les vecteurs d'un document à partir de ses passages en base, à l'identique : même version,
-        mêmes passages, mêmes droits. Renvoie le nombre de passages remis."""
+    def restore_vectors(
+        self,
+        org_id: uuid.UUID,
+        document_id: uuid.UUID,
+        version_id: uuid.UUID | None = None,
+        pace: Pace | None = None,
+    ) -> int:
+        """Calcule les vecteurs qui manquent à un document, à partir de ses passages en base : même version, mêmes
+        passages, mêmes droits. Par tranches, gardées une à une : un arrêt ne fait perdre que la dernière.
+        ``version_id`` : rien à faire si le document en a changé depuis. Renvoie le nombre de passages remis."""
         with self.db.org(org_id) as conn:
             profile = self.profile(conn)
             doc = conn.execute(
-                text("""SELECT d.title, d.source_id, d.doc_class, d.access_keys, d.deny_keys, s.space_id,
-                               v.id AS version_id, v.context, v.language
+                text("""SELECT d.title, d.source_id, d.doc_class, s.space_id, v.id AS version_id, v.context, v.language
                         FROM documents d JOIN document_versions v ON v.id = d.current_version_id
                         JOIN sources s ON s.id = d.source_id
-                        WHERE d.id = :d AND d.deleted_at IS NULL AND v.embedding_profile_id = :p"""),
-                {"d": document_id, "p": profile.id},
+                        WHERE d.id = :d AND d.deleted_at IS NULL AND v.embedding_profile_id = :p
+                          AND v.id = coalesce(CAST(:v AS uuid), v.id)"""),
+                {"d": document_id, "p": profile.id, "v": version_id},
             ).first()
             if doc is None:
                 return 0
@@ -998,9 +1094,8 @@ class IngestionService:
                 text("SELECT id, ordinal, text, kind, section_path FROM chunks WHERE version_id = :v ORDER BY ordinal"),
                 {"v": doc.version_id},
             ).all()
-        drafts = [ChunkDraft(c.ordinal, c.text, c.kind, tuple(c.section_path or ()), None, None) for c in chunks]
-        texts = [d.embedding_text(doc.title, doc.context) for d in drafts]
-        vectors = library_vectors.encode(self.encoder, texts) if texts else []
+        there = self.vectors.version_points(profile.collection, org_id, doc.version_id)
+        missing = [c for c in chunks if c.id not in there]
         payload = {
             "org_id": str(org_id),
             "document_id": str(document_id),
@@ -1009,12 +1104,43 @@ class IngestionService:
             "space_id": str(doc.space_id),
             "doc_class": doc.doc_class or "",
             "language": doc.language,
-            "access_keys": list(doc.access_keys or []),
-            "deny_keys": list(doc.deny_keys or []),
         }
-        points = [VectorPoint(c.id, v, payload) for c, v in zip(chunks, vectors, strict=True)]
-        self.vectors.upsert(profile.collection, org_id, points)
-        return len(points)
+        written: list[dict[str, list[str]]] = []  # droits écrits avec chaque tranche
+        for start in range(0, len(missing), SLICE):
+            part = missing[start : start + SLICE]
+            drafts = [ChunkDraft(c.ordinal, c.text, c.kind, tuple(c.section_path or ()), None, None) for c in part]
+            vectors = library_vectors.encode(self.encoder, [d.embedding_text(doc.title, doc.context) for d in drafts])
+            rights = self._rights(org_id, document_id, doc.version_id)
+            if rights is None:  # retiré ou remplacé pendant le calcul
+                break
+            written.append(rights)
+            points = [VectorPoint(c.id, v, {**payload, **rights}) for c, v in zip(part, vectors, strict=True)]
+            self.vectors.upsert(profile.collection, org_id, points)
+            if pace is not None:
+                pace.step((len(there) + start + len(part)) / len(chunks), True)
+        if not missing:
+            return 0
+        now = self._rights(org_id, document_id, doc.version_id, settled=True)
+        if now is None:
+            self.vectors.delete_where(profile.collection, org_id, "version_id", doc.version_id)
+            return 0
+        if any(rights != now for rights in written):  # droits changés en cours de route
+            self.vectors.set_access_keys(profile.collection, org_id, document_id, now["access_keys"], now["deny_keys"])
+        return len(missing)
+
+    def _rights(
+        self, org_id: uuid.UUID, document_id: uuid.UUID, version_id: uuid.UUID, settled: bool = False
+    ) -> dict[str, list[str]] | None:
+        """Droits du document à cet instant ; ``None`` s'il a été retiré, ou si cette version n'est plus la sienne.
+        ``settled`` : attend la fin d'un changement de droits commencé ailleurs et pas encore enregistré."""
+        with self.db.org(org_id) as conn:
+            row = conn.execute(
+                text(f"""SELECT access_keys, deny_keys FROM documents
+                         WHERE id = :d AND deleted_at IS NULL AND current_version_id = :v
+                         {"FOR SHARE" if settled else ""}"""),  # noqa: S608 - aucun texte extérieur
+                {"d": document_id, "v": version_id},
+            ).first()
+        return row and {"access_keys": list(row.access_keys or []), "deny_keys": list(row.deny_keys or [])}
 
     def repair(self, org_id: uuid.UUID) -> dict[str, int]:
         """Met en file ce qui manque : passages absents de l'index, documents dont la lecture a échoué.
