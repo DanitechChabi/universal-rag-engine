@@ -205,7 +205,7 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     check("sauvegarde faite", last["items"][0]["status"] == "succeeded", last["items"][0])
 
     # Un long document scanné est en train de se lire quand le courant coupe (ADR-0145).
-    write_scan(papers / "registre scanné.pdf", 8)
+    write_scan(papers / "registre scanné.pdf", SCAN_PAGES)
     app.call("POST", f"/sources/{source}/sync")
 
     def started(seen: dict) -> bool:
@@ -221,14 +221,14 @@ def day(resources: Path, data: Path, extra: list[str], local_ai: bool) -> None:
     # Le thème, le menu replié, la visite déjà vue : la fenêtre les range sous cette adresse (ADR-0141).
     check("même adresse à la réouverture", app.web.base_url == address, f"{address} puis {app.web.base_url}")
     app.login()
-    state = app.health(documents=4, seconds=240)
+    state = app.health(documents=4, seconds=400)
     check("relancé après un arrêt brutal, rien de perdu", state["documents"] == 4 and not state["index"]["lost"], state)
     kept = re.search(r"(\d+) page\(s\) déjà reconnue", (data / "logs" / "backend.log").read_text("utf-8", "replace"))
     check("la lecture reprend à la page où elle s'était arrêtée", kept is not None and int(kept[1]) >= 1, kept)
     if kept:
-        print(f"     {kept[1]} page(s) sur 8 n'ont pas été relues", flush=True)
-    hits = app.call("POST", "/search", json={"query": "parcelle de Sègbana"}).json()["items"]
-    check("la dernière page scannée répond", any(h["pages"] == "page 8" for h in hits), hits[:2])
+        print(f"     {kept[1]} page(s) sur {SCAN_PAGES} n'ont pas été relues", flush=True)
+    hits = app.call("POST", "/search", json={"query": "clôture du registre à Tanguiéta"}).json()["items"]
+    check("la dernière page scannée répond", any(f"{SCAN_PAGES}" in (h["pages"] or "") for h in hits), hits[:2])
 
     added = time.monotonic()
     write_pdf(papers / "convocation.pdf", "Convocation à la mairie le 8 février 2027 à 9 heures, guichet 4.")
@@ -264,23 +264,29 @@ def write_pdf(path: Path, sentence: str) -> None:
 
 
 PLACES = ("Adjarra", "Ouidah", "Savè", "Kandi", "Natitingou", "Parakou", "Bohicon", "Sègbana")
+SCAN_PAGES = 16  # de quoi couper le courant au milieu, même sur un ordinateur rapide
 
 
 def write_scan(path: Path, pages: int) -> None:
-    """Un registre numérisé : des images de pages, sans aucun texte. Chaque page parle d'un autre lieu."""
+    """Un registre numérisé : des images de pages bien remplies, sans aucun texte. Chaque page parle d'un autre lieu."""
     from PIL import Image, ImageDraw, ImageFont
 
-    font = ImageFont.truetype("arial.ttf" if os.name == "nt" else "LiberationSans-Regular.ttf", 30)
+    font = ImageFont.truetype("arial.ttf" if os.name == "nt" else "LiberationSans-Regular.ttf", 25)
     sheets = []
     for n in range(pages):
         sheet = Image.new("L", (1240, 1754), 246)
         draw = ImageDraw.Draw(sheet)
         place = PLACES[n % len(PLACES)]
-        draw.text((110, 110), f"Registre foncier, feuillet {n + 1}", fill=30, font=font)
-        draw.text((110, 190), f"La parcelle de {place} est bornée au nord par la route.", fill=30, font=font)
-        for line in range(18):
-            text = f"Ligne {line + 1} : le propriétaire de {place} a payé {(n + 2) * (line + 3)} 500 francs."
-            draw.text((110, 280 + line * 62), text, fill=30, font=font)
+        lines = [f"Registre foncier, feuillet {n + 1}. Les parcelles de {place} sont bornées au nord par la route."]
+        for row in range(30):
+            paid = f"{(n + 2) * (row + 3)} 500 francs"
+            lines.append(
+                f"Ligne {row + 1} : le propriétaire de {place} a payé {paid} au receveur, le {row + 1} mars 1998."
+            )
+        if n == pages - 1:
+            lines.append("Clôture du registre à Tanguiéta, le 30 décembre 1998.")
+        for row, line in enumerate(lines):
+            draw.text((90, 90 + row * 49), line, fill=30, font=font)
         sheets.append(sheet.rotate(0.3 if n % 2 else -0.2, fillcolor=246, resample=Image.Resampling.BICUBIC))
     sheets[0].save(path, save_all=True, append_images=sheets[1:], resolution=150, quality=85)
 

@@ -51,7 +51,8 @@ export function useHelp() {
 
   const showing = useRef(show);
   showing.current = show;
-  useEffect(() => {
+  // Avant l'affichage : F1 répond dès que l'écran se voit.
+  useLayoutEffect(() => {
     const asked = (e: Event) => {
       const { id: sheet, show: point } = (e as CustomEvent<{ id?: string; show: boolean }>).detail;
       if (sheet && point) return showing.current(sheet);

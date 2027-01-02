@@ -197,11 +197,19 @@ def extract_pdf(path: Path, ocr=None, tables=None, pages: PageMemory | None = No
         ocr_results[number] = result
         if pages is not None:
             pages.keep(number, result)
+
+    def read_to(number: int) -> None:
+        if pages is not None:
             pages.step(number / len(pdf), True)
 
     def collect_oldest() -> None:
+        """La plus ancienne page en attente, et celles qui la suivent si elles sont prêtes aussi."""
         number, future = pending.popleft()
         got(number, future.result())
+        while pending and pending[0][1].done():
+            number, future = pending.popleft()
+            got(number, future.result())
+        read_to(number)
 
     try:
         for index in range(len(pdf)):
@@ -230,6 +238,7 @@ def extract_pdf(path: Path, ocr=None, tables=None, pages: PageMemory | None = No
                 image = page.render(scale=min(RENDER_DPI / 72, PAGE_MAX_SIDE / side)).to_pil()
                 if pool is None:
                     got(index + 1, ocr.recognize(image))
+                    read_to(index + 1)
                 else:
                     pending.append((index + 1, pool.submit(ocr.recognize, image)))
                     if len(pending) >= 2 * threads:

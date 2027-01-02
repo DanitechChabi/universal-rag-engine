@@ -95,8 +95,7 @@ test("aide sur téléphone : le menu s'ouvre pour montrer, et un dépôt fermé 
 test("aide : une personne sans droits d'administration ne voit que ce qui la concerne", async ({ page }) => {
   await login(page, "alice");
   await page.keyboard.press("F1");
-  // Premier F1 de la session : l'aide se charge à ce moment-là.
-  await expect(help(page)).toContainText("La personne qui gère Ragoria chez vous peut écrire à notre équipe.", { timeout: 20_000 });
+  await expect(help(page)).toContainText("La personne qui gère Ragoria chez vous peut écrire à notre équipe.");
   await expect(help(page).getByRole("link", { name: /Écrire à l'équipe/ })).toHaveCount(0);
   await help(page).getByLabel("Que voulez-vous faire ?").fill("créer un utilisateur");
   await expect(help(page).getByRole("button", { name: "Créer le compte d'un collègue" })).toHaveCount(0);
