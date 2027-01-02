@@ -132,7 +132,7 @@ def main() -> int:
         if not safari.execute_script(ENCRE, ".vo-papier i"):
             defauts.append("la vraie page du PDF n'est pas dessinée, ou sa phrase n'est pas surlignée")
         # L'assistant : sa carte à l'arrivée, qui se range dès qu'on lit ; une question et la phrase de la page ; l'équipe.
-        safari.get(plein + "/assistance/")
+        safari.get(plein + "/securite/")
         safari.execute_script("sessionStorage.clear()")
         safari.refresh()
         time.sleep(3)
@@ -141,6 +141,11 @@ def main() -> int:
             "return !!r && r.height > 150 && r.height < innerHeight * .55 && r.bottom <= innerHeight"
         ):
             defauts.append("la carte de l'assistant ne se montre pas à l'arrivée")
+        if not safari.execute_script(
+            "const v = document.querySelector('.as.bref .as-portrait svg'), r = v && v.getBoundingClientRect();"
+            "return !!r && r.width > 90 && r.top < document.querySelector('.as').getBoundingClientRect().top"
+        ):
+            defauts.append("Dossi n'est pas dessinée dans la carte")
         safari.execute_script("scrollTo({top: 500, behavior: 'instant'})")
         time.sleep(1)
         if safari.execute_script("return !!document.querySelector('.as[open]')"):
@@ -154,6 +159,13 @@ def main() -> int:
             "return !!m && m.textContent.length > 8 && !!b"
         ):
             defauts.append("l'assistant n'ouvre pas la page qui prouve sa réponse")
+        # Un prix : Dossi le calcule et tend sa feuille.
+        safari.execute_script("RagoriaAssistant.ouvrir({question: 'Nous sommes 12, combien pour un an ?'})")
+        time.sleep(2)
+        if "144 000 FCFA" not in safari.execute_script(
+            "return (document.querySelector('.co-feuille')?.textContent || '').replace(/\\s/g, ' ')"
+        ):
+            defauts.append("Dossi ne donne pas le prix pour douze personnes")
         safari.find_element(By.ID, "as-o1").click()
         time.sleep(0.5)
         if not safari.execute_script(

@@ -48,7 +48,7 @@
 
   function txt(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function gras(s) { return txt(s).replace(/ ([?!:;»])/g, "\u00a0$1").replace(/(\d) (?=\d{3}|Go|FCFA|GB)/g, "$1\u00a0").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); }
-  function argent(x, langue) { return langue === "en" ? "FCFA " + x.toLocaleString("en-GB") : x.toLocaleString("fr-FR").replace(/\s/g, "\u202f") + "\u00a0FCFA"; }
+  function argent(x, langue) { return langue === "en" ? "FCFA " + x.toLocaleString("en-GB") : x.toLocaleString("fr-FR").replace(/\s/g, "\u00a0") + "\u00a0FCFA"; }
   function dire(modele, v) { return modele.replace(/\{(\w+)\}/g, function (t, k) { return v[k] === undefined ? "" : v[k]; }); }
   function gens(T, n) { return n > 1 ? dire(T.des, { n: n }) : T.une; }
   function duree(T, m) { return m + " " + T.mois[m > 1 ? 1 : 0]; }
@@ -150,12 +150,12 @@
   function parle(r, langue) { var T = TEXTES[langue]; return r.n > 1 ? dire(T.equipe, { p: gens(T, r.n) }) : T.seul; }
   /** La feuille de prix. Changer la durée refait le calcul sous les yeux. */
   function feuille(hote, r, o) {
-    var T = TEXTES[o.langue], seul = r.n === 1, base = o.langue === "en" ? "/en" : "", x = argent(o.prix * r.n, o.langue), voir = PAGES.indexOf(r.metier) >= 0 && o.chemin !== "/" + r.metier + "/";
+    var T = TEXTES[o.langue], seul = r.n === 1, base = o.langue === "en" ? "/en" : "", x = argent(o.prix * r.n, o.langue), voir = PAGES.indexOf(r.metier) >= 0 && o.chemin !== "/" + r.metier + "/", liste = points(r, T, x);
     hote.className += " co-feuille";
     hote.innerHTML = '<div class="co-titre"><div><p class="co-pour">' + gras(dire(T.pour, { p: gens(T, r.n) })) + (r.metier && r.metier !== "autre" ? "<small>" + txt(T.metiers[r.metier][0]) + "</small>" : "") + '</p><p class="co-prix"><strong>' + (seul ? argent(0, o.langue) : x) + "</strong> <span>" + (seul ? T.zero : T.parMois) + "</span></p></div>" + '<span class="co-elle" aria-hidden="true"></span></div>' +
       (seul ? '<p class="co-soit">' + gras(dire(T.ensuite, { x: x })) + "</p>" : '<div class="co-mois" role="group" aria-label="' + T.duree + '">' + MOIS.map(function (m) { return '<button type="button" data-mois="' + m + '">' + duree(T, m) + "</button>"; }).join("") + '</div><p class="co-soit" aria-live="polite"></p>') +
       '<div class="co-btns">' + (seul ? '<a class="btn btn-gold" href="' + base + '/installer/">' + T.essayer + '</a><button type="button" class="btn btn-line" data-equipe data-sujet="devis">' + T.unDevis + "</button>" : '<button type="button" class="btn btn-gold" data-equipe data-sujet="devis">' + T.devis + '</button><a class="btn btn-line" href="' + base + '/installer/">' + T.essayerAvant + "</a>") + "</div>" +
-      "<ul>" + points(r, T, x).map(function (p) { return '<li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>' + gras(p) + "</span></li>"; }).join("") + "</ul>" +
+      (liste.length ? "<ul>" + liste.map(function (p) { return '<li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>' + gras(p) + "</span></li>"; }).join("") + "</ul>" : "") +
       (voir ? '<a class="co-voir" href="' + base + "/" + r.metier + '/">' + T.voir + "</a>" : "");
     function poser() {
       hote.querySelector("[data-equipe]").setAttribute("data-message", message(r, o.langue, o.prix));

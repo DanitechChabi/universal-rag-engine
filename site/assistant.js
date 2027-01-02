@@ -409,8 +409,9 @@
       '<div class="as-onglets" role="tablist">' + T.onglets.map(function (t, i) { return '<button type="button" role="tab" id="as-o' + i + '" aria-controls="as-p' + i + '">' + t + "</button>"; }).join("") + "</div>" +
       '<div class="as-fil" id="as-p0" role="tabpanel" aria-labelledby="as-o0" aria-live="polite" tabindex="-1"></div><div class="as-equipe" id="as-p1" role="tabpanel" aria-labelledby="as-o1" tabindex="-1" hidden></div>' +
       '<form class="as-pied"><div class="as-champ"><textarea rows="1" maxlength="400" enterkeyhint="send" aria-label="' + T.champ + '" placeholder="' + T.champ + '"></textarea><button class="as-go" aria-label="' + T.envoyer + '">' + ico("i-up") + '</button></div><button type="button" class="as-vers" data-equipe>' + ico("i-people") + "<span>" + T.onglets[1] + "<small>" + T.court + "</small></span>" + ico("i-arrow") + "</button><p>" + T.note[0] + " <span>" + T.note[1] + '</span> <a href="' + T.confidentialite + '#assistant">' + T.plus + "</a></p></form>";
-    // Sans son script, elle garde un visage fixe ; sans sa mise en page, la fenêtre ne s'ouvre pas.
-    var pret = Promise.all([style(lien.getAttribute("data-style")), script(lien.getAttribute("data-dossi")).then(vivre, function () { /* son image suffit */ })]);
+    // Sans sa mise en page, la fenêtre ne s'ouvre pas. Son script, lui, ne la retarde pas plus d'une seconde : son image fixe suffit.
+    var vivante = script(lien.getAttribute("data-dossi")).then(vivre, function () { /* elle garde son image */ });
+    var pret = style(lien.getAttribute("data-style")).then(function () { return Promise.race([vivante, new Promise(function (ok) { setTimeout(ok, 1000); })]); });
     document.body.appendChild(boite);
     fil = boite.querySelector(".as-fil"); eq = boite.querySelector(".as-equipe"); form = boite.querySelector(".as-pied"); champ = form.querySelector("textarea");
     form.addEventListener("submit", function (e) { e.preventDefault(); demander(champ.value); });
@@ -593,11 +594,11 @@
     lien.classList.toggle("petit", y > avantY && y > 160 && !lien.classList.contains("nouveau")); avantY = y;
   }, { passive: true });
 
-  /* ——— L'arrivée : une fois par visite, et jamais devant une page déjà commencée, un achat ou une demande qu'on suit ——— */
+  /* ——— L'arrivée : une fois par visite, et jamais devant une page déjà commencée, un achat, l'assistance ou une demande qu'on suit ——— */
   function accueillir() {
     nouvelles();
     if (large() && lire(sessionStorage, "ragoria-fenetre")) { ouvrir({ reprise: true }); return; }
-    if (lire(sessionStorage, "ragoria-vu") || CHEMIN.indexOf("/acheter/") === 0 || /[?&](?:demander|commande)=|#suivi\//.test(location.href) || window.pageYOffset > 200 || window.innerHeight < 520) return;
+    if (lire(sessionStorage, "ragoria-vu") || lire(sessionStorage, "ragoria-aide") || /^\/(?:acheter|assistance)\//.test(CHEMIN) || /[?&](?:demander|commande)=|#suivi\//.test(location.href) || window.pageYOffset > 200 || window.innerHeight < 520) return;
     racine.classList.add("as-carte");
     (window.RagoriaApresOuverture || function (f) { f(); })(function () {
       setTimeout(function () {

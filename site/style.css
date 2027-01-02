@@ -681,8 +681,8 @@ body.dlm-lock { overflow: hidden; }
 @media (max-width: 1239px) {
   .hero-copy { position: relative; }
   .doodle-doc, .doodle-lens { width: 84px; top: -6px; }
-  .doodle-doc { left: max(8px, 50% - 420px); }
-  .doodle-lens { right: max(8px, 50% - 420px); }
+  .doodle-doc { left: max(8px, 50% - 575px); }
+  .doodle-lens { right: max(8px, 50% - 575px); }
   .hero-doodles .doodle path { stroke-width: 3.6; }
   .hero-doodles .doodle path.thick { stroke-width: 10; }
 }

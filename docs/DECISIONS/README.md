@@ -142,5 +142,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0136](ADR-0136-etat-des-postes-avec-accord.md) | L'état technique des postes, visible de l'équipe seulement avec l'accord du client, qui voit ce qui part et peut tout effacer | acceptée |
 | [ADR-0137](ADR-0137-textes-legaux-et-achat.md) | Cinq textes légaux résumés phrase par phrase ; un achat avec accord daté, droit de changer d'avis, reçu, rappel et licence qui se retrouve | acceptée |
 | [ADR-0138](ADR-0138-page-tarifs.md) | Le prix exact calculé sous les yeux, en francs CFA d'abord, et un devis demandé en une touche | acceptée |
+| [ADR-0139](ADR-0139-dossi-assistante-et-conseil.md) | Dossi, l'assistante du site : dessinée, signalée comme IA, elle conseille en quatre questions, calcule le prix exact et prépare le devis | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.
