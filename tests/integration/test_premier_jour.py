@@ -469,6 +469,22 @@ def test_des_droits_retires_pendant_le_calcul_valent_pour_tous_les_passages(env,
     assert len(found) == long_text.chunks and {tuple(p["access_keys"]) for p in found} == {(someone,)}
 
 
+def test_des_droits_changes_pendant_un_arret_valent_aussi_pour_ce_qui_etait_deja_calcule(env, long_text, monkeypatch):
+    with monkeypatch.context() as m:
+        _during(env, m, 3, _cut)
+        with pytest.raises(Cut):
+            _all(env, env["worker"])
+    someone = f"sp:{uuid.uuid4()}"
+    with env["worker"].db.org(_org(env)) as conn:
+        conn.execute(
+            text("UPDATE documents SET access_keys = ARRAY[CAST(:k AS text)] WHERE id = :d"),
+            {"k": someone, "d": long_text.id},
+        )
+    _power_back(env)
+    _all(env, env["worker"])
+    assert {tuple(p["access_keys"]) for p in _payloads(env, long_text.version)} == {(someone,)}
+
+
 def test_un_document_remplace_pendant_le_calcul_ne_laisse_rien_derriere_lui(env, long_text, monkeypatch):
     def replace() -> None:
         (env["corpus"] / "reglement.txt").write_text("Article unique. Le lot 9 est vendu.", "utf-8")

@@ -1032,7 +1032,7 @@ class IngestionService:
     def _long(doc: Any, path: Path) -> bool:
         """Document long à reconnaître, et qu'il ne coûte rien de rouvrir : un fichier de l'ordinateur. Celui d'un
         service en ligne serait téléchargé deux fois."""
-        if doc.kind not in FILE_SHARES or doc.extension not in ("pdf", *PICTURES):
+        if doc.kind != "local_files" or doc.extension not in ("pdf", *PICTURES):
             return False
         return doc.extension in PICTURES or scanned_pages(path) >= LONG_SCAN
 
@@ -1118,13 +1118,11 @@ class IngestionService:
             self.vectors.upsert(profile.collection, org_id, points)
             if pace is not None:
                 pace.step((len(there) + start + len(part)) / len(chunks), True)
-        if not missing:
-            return 0
         now = self._rights(org_id, document_id, doc.version_id, settled=True)
         if now is None:
             self.vectors.delete_where(profile.collection, org_id, "version_id", doc.version_id)
             return 0
-        if any(rights != now for rights in written):  # droits changés en cours de route
+        if there or any(rights != now for rights in written):  # droits changés en cours de route, ou pendant un arrêt
             self.vectors.set_access_keys(profile.collection, org_id, document_id, now["access_keys"], now["deny_keys"])
         return len(missing)
 
