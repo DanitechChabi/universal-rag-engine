@@ -26,8 +26,8 @@ from urag_core.ai.catalog import (
     code_model,
     load_masker,
     masking_setting,
+    provider_key,
     provider_secret_purpose,
-    read_secret,
 )
 from urag_core.ai.masking import counts as mask_counts
 from urag_core.ai.online import PROVIDER_NAME
@@ -582,7 +582,7 @@ def test_model(
         ).first()
         if r is None:
             raise problem(404, "ai.model_not_found", "Modèle introuvable")
-        key = read_secret(conn, state.secrets, user.org_id, r.secret_id, provider_secret_purpose(r.provider_id))
+        key = provider_key(conn, state.secrets, user.org_id, r.provider_id, r.endpoint, r.secret_id)
     try:
         adapter = build_adapter(r.kind, r.endpoint, key)
         ok = adapter.health()

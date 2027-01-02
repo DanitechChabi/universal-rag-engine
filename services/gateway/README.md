@@ -23,8 +23,14 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 | — | `/admin` | page d'administration des clés (voir plus bas) |
 | — | `/equipe` | page de l'équipe : demandes des clients, état de leurs postes (voir plus bas) |
 
-Jeton de licence : `licence.` suivi du fichier de licence signé (`{payload, signature}`) encodé en
-base64url ; la signature Ed25519 est vérifiée avec `ARCHIVEXA_CLE_PUBLIQUE`.
+Jeton de licence (ADR-0140) : `licence.` suivi du fichier de licence signé (`{payload, signature}`) encodé en
+base64url. La signature Ed25519 est vérifiée avec les clés publiques de `api/_lib/cles.js`, les mêmes que dans
+l'application (`ARCHIVEXA_CLE_BOUTIQUE` et `ARCHIVEXA_CLE_PUBLIQUE` les remplacent au besoin). Une licence de la boutique
+doit avoir une échéance et un nombre de personnes. `LICENCES_RETIREES` : numéros de licences remboursées ou annulées,
+séparés par des virgules ; l'IA en ligne leur est fermée, pas l'assistance.
+
+En-tête `x-ragoria-installation` (avec une licence, sur `/v1/aide/…`) : l'identifiant de l'installation, pour que chaque
+ordinateur garde sa fiche, la même avant et après l'achat.
 
 En-têtes facultatifs de `/v1/chat/completions` (ADR-0100) : `x-ragoria-usage: code` demande une longue réponse et le modèle
 de code du fournisseur ; `x-ragoria-suite: 1` désigne une autre étape de la même demande (reformulation, deuxième lecture,
@@ -41,7 +47,10 @@ par minute), l'en-tête `retry-after` donne l'attente en secondes, et Ragoria pa
 - **Relais** : les fournisseurs de `PASSERELLE_FOURNISSEURS` sont essayés dans l'ordre. Un refus
   pour quota (`429`, `402`) écarte le fournisseur jusqu'au lendemain ; une panne ou une erreur fait
   passer au suivant pour cette question. La bascule a lieu avant le début de la réponse.
-- **Quotas** : par installation (essai) ou par licence, par jour. Une question qui échoue partout
+- **Quotas** : par personne et par jour, avec un plafond par installation (essai) ou par licence. Sous licence :
+  `LICENCE_QUESTIONS_PAR_JOUR` (100), `LICENCE_QUESTIONS_ADMIN_PAR_JOUR` (200), `LICENCE_QUESTIONS_INSTALLATION_PAR_JOUR`
+  (1 000, ou la part de l'essai multipliée par le nombre de personnes si elle est plus grande). Aucune limite d'une
+  licence ne descend sous celle de l'essai, même si l'on n'allonge que l'essai. Une question qui échoue partout
   n'est pas décomptée. Longueur des réponses plafonnée (`MAX_JETONS_REPONSE`).
 - **Code** (ADR-0100) : les fournisseurs dont le « Modèle de code » (`modele_code`) est renseigné passent
   d'abord. Réponse de `MAX_JETONS_CODE` jetons au plus (6 000 par défaut). Les étapes `suite` ne comptent

@@ -2,7 +2,9 @@
 // Passerelle IA (ADR-0035) contre de faux fournisseurs : jetons, quotas, relais, licences, confidentialité.
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { CLE_BOUTIQUE, CLE_EDITEUR } from "../api/_lib/cles.js";
 import { canonique } from "../api/_lib/jetons.js";
 import { viderCache } from "../api/_lib/config.js";
 import { completer, demander, etat, extraitTechnique, inscrireEssai, jetonsCode, jetonsReponse, lirePage, lireQuota, longueurQuiTient, modeles, rechercher, reglages, transcrire } from "../api/_lib/passerelle.js";
@@ -187,10 +189,52 @@ test("licence signée par Archivexa acceptée ; signature falsifiée ou licence 
   assert.equal((await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${expiree}` }), ctx)).status, 401);
 });
 
+/** Une boutique d'essai : sa clé privée signe, la passerelle n'a que la clé publique. */
+function boutique() {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const jeton = (change = {}) => {
+    const payload = { license_id: "RAG-C1", organization: "Étude Dossou", license_type: "server", issuer: "boutique", issued_at: "2026-12-01", starts_at: "2026-12-01", expires_at: "2027-06-30", max_users: 5, ...change };
+    return `licence.${Buffer.from(JSON.stringify({ payload, signature: sign(null, Buffer.from(canonique(payload)), privateKey).toString("base64") })).toString("base64url")}`;
+  };
+  return { jeton, env: (e = {}) => env({ ARCHIVEXA_CLE_BOUTIQUE: publicKey.export({ type: "spki", format: "pem" }), ...e }) };
+}
+
+test("licence achetée en ligne : l'IA continue après l'essai, sans réglage de plus dans la passerelle", async () => {
+  const b = boutique(), store = memoire(), f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  const poser = async (jeton, e = {}, t = T0) => (await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${jeton}` }), { env: b.env(e), store, fetchFn: f.fn, maintenant: t }));
+  assert.equal((await poser(b.jeton())).status, 200);
+  // Les clés de la passerelle sont celles que l'application contient : ce que l'une accepte, l'autre l'accepte aussi.
+  const livree = (nom) => { const u = new URL(`../../../core/src/urag_core/${nom}.pub`, import.meta.url); return existsSync(u) ? readFileSync(u, "utf8").trim() : ""; };
+  assert.deepEqual([CLE_BOUTIQUE.trim(), CLE_EDITEUR.trim()], [livree("licence_boutique"), livree("licence_editeur")]);
+  assert.equal(reglages({}).cleBoutique, CLE_BOUTIQUE);
+  // La boutique ne signe que des licences bornées : une clé volée ne ferait pas une licence sans fin.
+  for (const change of [{ expires_at: undefined }, { expires_at: "jamais" }, { max_users: undefined }, { max_users: 0 }, { issuer: undefined }, { license_type: "entreprise" }, { license_id: "" }])
+    assert.equal((await poser(b.jeton(change))).status, 401, JSON.stringify(change));
+  const finie = await poser(b.jeton(), {}, Date.parse("2027-07-01T00:00:00Z") / 1000);
+  assert.deepEqual([finie.status, (await finie.json()).error.code], [401, "licence_expiree"]);
+  const rendue = await poser(b.jeton(), { LICENCES_RETIREES: "RAG-X, RAG-C1" });
+  assert.deepEqual([rendue.status, (await rendue.json()).error.code], [401, "licence_retiree"]);
+  for (const faux of ["licence.", "licence.e30", `licence.${Buffer.from("[]").toString("base64url")}`, `licence.${Buffer.from('{"payload":[],"signature":""}').toString("base64url")}`]) assert.equal((await poser(faux)).status, 401);
+});
+
+test("qui a payé n'a jamais moins que pendant l'essai, et le plafond suit le nombre de personnes", async () => {
+  const r = reglages({ ESSAI_QUESTIONS_PAR_JOUR: "150", LICENCE_RECHERCHES_PAR_JOUR: "1", ESSAI_PARTAGE_JOURS: "400" });
+  assert.deepEqual([r.licenceParJour, r.licenceRecherchesParJour, r.licencePartageJours], [150, 10, 400]);
+  const b = boutique(), store = memoire(), e = b.env({ LICENCE_QUESTIONS_PAR_JOUR: "4", LICENCE_QUESTIONS_INSTALLATION_PAR_JOUR: "6", ESSAI_QUESTIONS_INSTALLATION_PAR_JOUR: "6" });
+  const quota = async (n, personne) => (await lireQuota(new Request("https://p/v1/quota", { headers: { authorization: `Bearer ${b.jeton({ max_users: n })}`, "x-ragoria-personne": personne } }), { env: e, store, maintenant: T0 })).json();
+  assert.deepEqual([(await quota(1, "a".repeat(32))).quota, (await quota(1, "a".repeat(32))).restant], [4, 4]);
+  // Six questions déjà posées par d'autres : la licence d'une personne est au plafond, celle de dix personnes non (3 chacune).
+  const f = faux({ "https://un.exemple/v1/chat/completions": { statut: 200 } });
+  for (const p of ["b", "b", "b", "c", "c", "c"]) await completer(req("/v1/chat/completions", question, { authorization: `Bearer ${b.jeton()}`, "x-ragoria-personne": p.repeat(32) }), { env: e, store, fetchFn: f.fn, maintenant: T0 });
+  assert.equal((await quota(1, "a".repeat(32))).restant, 0);
+  assert.equal((await quota(10, "a".repeat(32))).restant, 4);
+});
+
 test("état : sans aucun secret, fournisseurs sans clé ignorés", async () => {
   const r = await (await etat(env(), memoire())).json();
   assert.deepEqual(r.fournisseurs, ["premier", "second"]);
   assert.equal(r.pret, true);
+  assert.deepEqual([r.licences, r.licence.questions_par_jour], [true, 100]);
   assert.doesNotMatch(JSON.stringify(r), /k1|k2|sss/);
 });
 

@@ -19,6 +19,7 @@ const nombre = (v, max = 1e9) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.r
 const quand = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:\d{2}))?$/.test(v) ? v : null);
 // Un code d'erreur est un mot du programme (« lecture.mot_de_passe »), jamais une phrase : elle pourrait citer un fichier.
 const CODE = /^[a-z][a-z0-9_]{1,30}(?:\.[a-z0-9_]{1,40}){0,3}$/;
+const NUMERO_LICENCE = /^[\w-]{3,60}$/;
 const conforme = (v, motif) => (typeof v === "string" && motif.test(v) ? v : null);
 const compte = (o, max = 20) => Object.fromEntries(Object.entries(o && typeof o === "object" && !Array.isArray(o) ? o : {}).filter(([k, v]) => CODE.test(k.replace(/-/g, "_")) && nombre(v) !== null).slice(0, max).map(([k, v]) => [k, nombre(v)]));
 const liste = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
@@ -37,7 +38,7 @@ export function etatPropre(b) {
     // Une session est un rôle sur un appareil : jamais un nom.
     sessions: liste(b?.sessions, 50).map((x) => ({ role: un(x?.role, ["administrateur", "gestionnaire", "utilisateur", "auditeur"]), appareil: un(x?.appareil, ["ordinateur", "telephone", "tablette"]), systeme: mot(x?.systeme, 40), depuis: quand(x?.depuis), vue: quand(x?.vue) })).filter((x) => x.role),
     personnes: { comptes: nombre(b?.personnes?.comptes, 1e6), actives_7j: nombre(b?.personnes?.actives_7j, 1e6) },
-    licence: { type: mot(l.type, 30), utilisateurs: nombre(l.utilisateurs, 1e6), fin: quand(l.fin), numero: conforme(l.numero, /^[\w-]{3,60}$/) },
+    licence: { type: mot(l.type, 30), utilisateurs: nombre(l.utilisateurs, 1e6), fin: quand(l.fin), numero: conforme(l.numero, NUMERO_LICENCE) },
     sauvegarde: { derniere: quand(s.derniere), etat: un(s.etat, ["ok", "echec", "aucune"]) },
     erreurs: liste(b?.erreurs, 30).filter((x) => conforme(x?.code, CODE) && quand(x?.le)).map((x) => ({ code: x.code, le: x.le, fois: nombre(x.fois, 1e6) || 1 })),
   };
@@ -58,9 +59,10 @@ export function alertesDe(e, derniere, maintenant) {
 }
 
 /** Le poste envoie son état. Il reçoit le message que l'équipe a laissé pour lui, s'il y en a un. */
-export async function recevoir(b, { store, maintenant, sujet, type }) {
+export async function recevoir(b, { store, maintenant, id, type, licence }) {
   if (b?.accord !== true) throw new Refus(400, "L'accord de l'administrateur est nécessaire.");
-  const id = idPoste(sujet), avant = await store.lire(cleDe(id), { sur: true }), etat = etatPropre(b), le = iso(maintenant);
+  const avant = await store.lire(cleDe(id), { sur: true }), etat = etatPropre(b), le = iso(maintenant);
+  if (licence) Object.assign(etat.licence, { numero: conforme(licence.id, NUMERO_LICENCE), utilisateurs: licence.utilisateurs, fin: quand(licence.fin) }); // ce que prouve le jeton
   const versions = avant?.versions || [], jour = le.slice(0, 10), jours = (avant?.jours || []).filter((j) => j.jour !== jour);
   if (etat.version && versions[versions.length - 1]?.version !== etat.version) versions.push({ version: etat.version, le });
   const f = {
@@ -74,8 +76,7 @@ export async function recevoir(b, { store, maintenant, sujet, type }) {
 }
 
 /** L'administrateur a lu le message, ou retire son accord : tout ce que nous gardions du poste est effacé. */
-export async function repondrePoste(b, { store, maintenant, sujet }) {
-  const id = idPoste(sujet);
+export async function repondrePoste(b, { store, maintenant, id }) {
   if (b.geste === "retirer") { await store.effacer(cleDe(id)); return { efface: true }; }
   const f = await store.lire(cleDe(id), { sur: true });
   if (f?.message && b.geste === "lu") { f.message.lu = iso(maintenant); await store.ecrire(cleDe(id), f, { fin: maintenant + GARDE_S }); }

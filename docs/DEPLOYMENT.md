@@ -253,12 +253,16 @@ l'installation fonctionne sans limite et est signalée « non activée » ; une 
 signalée mais ne coupe jamais le service ; ses limites (utilisateurs actifs, sources) s'appliquent
 aux ajouts.
 
+Une licence active garde aussi l'IA en ligne d'Archivexa après l'essai (ADR-0140) : l'application la présente à la
+passerelle à la place du jeton d'essai, sans réglage. Elle s'arrête à l'échéance, et reprend au renouvellement.
+
 Côté éditeur (poste de l'éditeur, jamais un serveur client) :
 
 ```bash
 # une seule fois : la clé privée reste HORS du dépôt, la clé publique est livrée avec le produit
 python tools/licences_editeur.py cle --prive ~/secrets/urag-licences.pem \
     --publique core/src/urag_core/licence_editeur.pub
+# puis recopier cette clé publique dans services/gateway/api/_lib/cles.js (CLE_EDITEUR) et publier la passerelle
 # pour chaque client (nom d'organisation exact de l'installation)
 python tools/licences_editeur.py emettre --prive ~/secrets/urag-licences.pem \
     --organisation "Cabinet Exemple" --type server --utilisateurs 30 --sources 5 \

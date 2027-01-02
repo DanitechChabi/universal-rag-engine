@@ -106,5 +106,5 @@ Pour un client sensible, l'administrateur passe en IA locale.
   serveur : `urag-admin ia-en-ligne`, appelé par le script d'installation).
 - Désactivation : `--ia-locale` à l'installation serveur, `URAG_ONLINE_AI=0` partout, ou passage en
   « IA locale uniquement » dans l'administration.
-- Pas encore fait : jeton de licence (en attente de la clé publique d'Archivexa), bascule automatique
+- Jeton de licence : fait le 2 janvier 2027 (ADR-0140). Pas encore fait : bascule automatique
   vers l'IA locale (l'administrateur l'obtient en ajoutant un modèle Ollama au catalogue).

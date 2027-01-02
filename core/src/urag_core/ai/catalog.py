@@ -103,6 +103,18 @@ def read_secret(conn: Connection, box, org_id: uuid.UUID, secret_id, purpose: st
     return box.decrypt(org_id, purpose, row.nonce, row.ciphertext).decode() if row else None
 
 
+def provider_key(
+    conn: Connection, box, org_id: uuid.UUID, provider_id: uuid.UUID, endpoint: str | None, secret_id: uuid.UUID | None
+) -> str | None:
+    """Clé présentée à un fournisseur. À la passerelle d'Archivexa, et à elle seule : la licence de l'organisation si
+    elle en a une (ADR-0140) ; sinon le jeton d'essai enregistré."""
+    from .online import gateway_url, licence_token  # import local : online importe ce module
+
+    if (endpoint or "").rstrip("/") == gateway_url() and (licence := licence_token(conn, org_id)):
+        return licence
+    return read_secret(conn, box, org_id, secret_id, provider_secret_purpose(provider_id))
+
+
 def build_adapter(kind: str, endpoint: str | None, api_key: str | None) -> ProviderAdapter:
     if kind == "ollama":
         if not endpoint:
@@ -156,7 +168,7 @@ def load_router(conn: Connection, org_id: uuid.UUID, box) -> ModelRouter | None:
     for r in rows:
         key = str(r.provider_id)
         if key not in adapters:
-            secret = read_secret(conn, box, org_id, r.secret_id, provider_secret_purpose(r.provider_id))
+            secret = provider_key(conn, box, org_id, r.provider_id, r.endpoint, r.secret_id)
             try:
                 adapters[key] = build_adapter(r.kind, r.endpoint, secret)
             except ValueError:
