@@ -40,6 +40,8 @@ class AppState:
     local_ai: Any = None
     # L'ordinateur de la personne (ADR-0095, ``urag_desktop.poste.Poste``) : ses dossiers, son disque.
     poste: Any = None
+    # Sur secteur ou sur batterie (ADR-0151, ``urag_desktop.courant.Courant``) ; ``None`` : un serveur, branché.
+    courant: Any = None
 
     @cached_property
     def encoder(self) -> Encoder:

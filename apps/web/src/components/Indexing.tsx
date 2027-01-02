@@ -4,12 +4,14 @@
 //
 // Un document répond dès que ses mots sont lus ; son sens se calcule ensuite (ADR-0145). La carte le dit à la
 // personne : elle peut déjà demander, et n'attend pas la fin.
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+//
+// Sur batterie, les longues lectures attendent le courant (ADR-0151). La carte dit combien, et laisse le choix.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api";
 import { t } from "../i18n";
-import { IconAlert, IconCheck } from "./icons";
+import { IconAlert, IconBattery, IconCheck } from "./icons";
 
 export type Indexing = {
   active: boolean;
@@ -20,6 +22,7 @@ export type Indexing = {
   done: number;
   failed: number;
   refining?: number;
+  battery?: { waiting: number; charge: number | null; low: boolean } | null;
 };
 
 const x = t.indexing;
@@ -45,7 +48,7 @@ export function useIndexing(enabled: boolean) {
     ...indexingQuery,
     enabled,
     // Suivi serré pendant un traitement, lent au repos (un dépôt relance aussitôt la requête).
-    refetchInterval: (query) => (query.state.data?.active ? 2500 : query.state.data?.refining ? 6000 : 20_000),
+    refetchInterval: (query) => (query.state.data?.active ? 2500 : query.state.data?.refining || query.state.data?.battery ? 6000 : 20_000),
   });
   const data = q.data;
   const wasActive = useRef(false);
@@ -83,6 +86,7 @@ export function useIndexing(enabled: boolean) {
 
   if (data?.active) return { phase: "active" as const, data, ...measure(data) };
   if (finished) return { phase: "done" as const, data: finished, ...measure(finished) };
+  if (data?.battery) return { phase: "battery" as const, data, total: 0, finished: 0, ratio: null };
   if (data?.refining) {
     const finishedSoFar = most.current - data.refining;
     return { phase: "refining" as const, data, total: most.current, finished: finishedSoFar, ratio: finishedSoFar / most.current };
@@ -94,6 +98,7 @@ type State = NonNullable<ReturnType<typeof useIndexing>>;
 
 function title(s: State): string {
   if (s.phase === "done") return s.data.failed ? x.doneWithFailures(s.data.failed) : x.done;
+  if (s.phase === "battery") return s.data.battery?.low ? x.batteryLow : x.battery;
   if (s.phase === "refining") return x.refining;
   if (!s.total) return x.scanning;
   return x.running;
@@ -102,6 +107,7 @@ function title(s: State): string {
 /** Ce qui se lit en ce moment ; pour un long document, la part déjà lue. */
 function detail(s: State): string {
   if (s.phase === "done") return x.doneHint;
+  if (s.phase === "battery") return x.batteryWaiting(s.data.battery?.waiting ?? 0);
   if (s.phase === "refining") return x.refiningCount(s.data.refining ?? 0);
   const current = s.data.running[0];
   if (current) return current.progress ? x.part(current.name, Math.round(current.progress * 100)) : current.name;
@@ -120,6 +126,20 @@ function Ring({ ratio, done, failed }: { ratio: number | null; done?: boolean; f
   );
 }
 
+/** Sur batterie : la personne peut préférer ses documents à sa batterie. Sous la réserve, la question ne se pose plus. */
+function StudyAnyway() {
+  const qc = useQueryClient();
+  const go = useMutation({
+    mutationFn: () => api<Indexing>("/indexing/battery", { method: "POST" }),
+    onSuccess: (now) => qc.setQueryData(indexingQuery.queryKey, now),
+  });
+  return (
+    <button type="button" className="ix-go" disabled={go.isPending} onClick={() => go.mutate()}>
+      {go.isError ? x.batteryFailed : x.batteryGo}
+    </button>
+  );
+}
+
 /** Carte de la colonne latérale (et anneau seul quand le panneau est réduit). */
 export function IndexingCard({ state, to }: { state: State | null; to: string }) {
   // La carte reste montée le temps de sa sortie animée.
@@ -130,6 +150,7 @@ export function IndexingCard({ state, to }: { state: State | null; to: string })
   const s = state ?? shown;
   if (!s) return null;
   const isDone = s.phase === "done";
+  const onBattery = s.phase === "battery";
   const label = title(s);
   return (
     <div
@@ -138,26 +159,33 @@ export function IndexingCard({ state, to }: { state: State | null; to: string })
         if (!state && e.target === e.currentTarget) setShown(null);
       }}
     >
-      <Link className="ix-card" to={to} title={s.phase === "refining" ? x.refiningWhy : label} aria-label={`${label} — ${x.open}`}>
-        <Ring ratio={isDone ? 1 : s.ratio} done={isDone} failed={isDone && s.data.failed > 0} />
-        <span className="ix-body">
-          <span className="ix-head">
-            <span className="ix-title" role="status" aria-live="polite">{label}</span>
-            {s.total > 0 && s.phase !== "refining" && <span className="ix-count">{x.count(s.finished, s.total)}</span>}
+      <div className="ix-box">
+        <Link className="ix-card" to={to} title={onBattery ? x.batteryWhy : s.phase === "refining" ? x.refiningWhy : label} aria-label={`${label} — ${x.open}`}>
+          {onBattery ? <span className="ix-power" aria-hidden><IconBattery /></span> : <Ring ratio={isDone ? 1 : s.ratio} done={isDone} failed={isDone && s.data.failed > 0} />}
+          <span className="ix-body">
+            <span className="ix-head">
+              <span className="ix-title" role="status" aria-live="polite">{label}</span>
+              {s.total > 0 && s.phase !== "refining" && <span className="ix-count">{x.count(s.finished, s.total)}</span>}
+              {onBattery && typeof s.data.battery?.charge === "number" && <span className="ix-count">{s.data.battery.charge} %</span>}
+            </span>
+            <span className={`ix-file ${onBattery ? "whole" : ""}`}>{detail(s)}</span>
+            {!onBattery && (
+              <span className={`ix-bar ${s.ratio === null && !isDone ? "indeterminate" : ""}`} aria-hidden>
+                <span style={{ transform: `scaleX(${isDone ? 1 : (s.ratio ?? 0)})` }} />
+              </span>
+            )}
           </span>
-          <span className="ix-file">{detail(s)}</span>
-          <span className={`ix-bar ${s.ratio === null && !isDone ? "indeterminate" : ""}`} aria-hidden>
-            <span style={{ transform: `scaleX(${isDone ? 1 : (s.ratio ?? 0)})` }} />
-          </span>
-        </span>
-      </Link>
+        </Link>
+        {state?.phase === "battery" && !s.data.battery?.low && <StudyAnyway />}
+      </div>
     </div>
   );
 }
 
 /** Pastille de la barre du haut (téléphone), visible sans ouvrir le menu. */
 export function IndexingPill({ state, to }: { state: State | null; to: string }) {
-  if (!state || state.phase === "refining") return null; // rien n'est à attendre : la barre du haut reste libre
+  // Rien n'est à attendre : la barre du haut reste libre.
+  if (!state || state.phase === "refining" || state.phase === "battery") return null;
   const isDone = state.phase === "done";
   const label = title(state);
   return (

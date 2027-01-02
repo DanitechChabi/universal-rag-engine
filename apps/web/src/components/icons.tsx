@@ -11,7 +11,7 @@ import {
   PenLine, Scale, Sparkles, Stamp, Users, UsersRound, UserRound,
   History, Split, Telescope,
   ArrowDown, Ban, CalendarDays, Circle, CircleCheck, ClipboardCheck, Flag, Hourglass, ListTodo, MessageCircle,
-  Undo2, WandSparkles, Workflow,
+  BatteryMedium, Undo2, WandSparkles, Workflow,
   AppWindow, Monitor, Eye, FileCode2, FileSpreadsheet, Presentation, MailOpen, SlidersHorizontal, Volume2, Ellipsis, KeyRound, Plug, Power,
   ZoomIn, ZoomOut,
 } from "lucide";
@@ -101,6 +101,7 @@ export const IconAnchor = icon(Anchor);
 export const IconLock = icon(Lock);
 export const IconAlert = icon(TriangleAlert);
 export const IconRefresh = icon(RefreshCw);
+export const IconBattery = icon(BatteryMedium);
 export const IconFile = icon(File);
 export const IconX = icon(X);
 export const IconChevron = icon(ChevronDown);

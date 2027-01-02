@@ -197,8 +197,9 @@ export const HELP: HelpEntry[] = typeset<HelpEntry[]>([
       "Il étudie ensuite chaque document, pour le trouver même si votre question emploie d'autres mots que les siens. En attendant, reprenez les mots du document.",
       "Les pages scannées sont les plus longues à lire : elles passent après les documents tapés. Celui que vous venez d'ajouter passe devant.",
       "Vous pouvez fermer Ragoria ou éteindre l'ordinateur : il reprendra à la page où il en était.",
+      "Sur batterie, les longues lectures attendent le courant, pour garder votre batterie. « Étudier quand même », en bas du menu, les relance. Ce que vous ajoutez est lu tout de suite.",
     ],
-    keywords: ["lecture", "lit", "lire", "en cours", "attendre", "attente", "longtemps", "combien de temps", "duree", "lent", "vite", "pendant", "etudier", "etudie", "scanne", "coupure", "courant", "eteindre", "fermer", "reprendre", "reprise"],
+    keywords: ["batterie", "debranche", "brancher", "secteur", "chargeur", "portable", "lecture", "lit", "lire", "en cours", "attendre", "attente", "longtemps", "combien de temps", "duree", "lent", "vite", "pendant", "etudier", "etudie", "scanne", "coupure", "courant", "eteindre", "fermer", "reprendre", "reprise"],
   },
   {
     id: "ordinateur",

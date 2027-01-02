@@ -250,6 +250,9 @@ def computer(app: App) -> None:
     known = post["forme"] == "windows" and post["systeme"].startswith("Windows ") and all(numbers)
     check("ordinateur reconnu", known if os.name == "nt" else all(numbers), post)
     check("rien en panne vu de l'assistance", "panne" not in works.values() and sheet["documents"]["lus"] == 5, sheet)
+    ask = [app.proc.args[0], "-I", "-c", "from urag_desktop.courant import lire; print(*lire())"]
+    power = subprocess.run(ask, capture_output=True, text=True, timeout=60)  # noqa: S603
+    check("alimentation lue", power.stdout.split()[:1] in (["True"], ["False"]), power.stdout + power.stderr[-300:])
     found = app.call("GET", "/mises-a-jour").json()
     check("une version plus récente serait annoncée", found["suivie"] and bool(found["verifie"]), found)
 

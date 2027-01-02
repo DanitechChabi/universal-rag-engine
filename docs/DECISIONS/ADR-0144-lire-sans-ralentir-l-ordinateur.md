@@ -35,7 +35,6 @@ place, pendant une lecture seulement, et n'est ni gardée ni envoyée.
 - **Baisser aussi la priorité sous Linux** : sur un serveur, c'est le système ou le conteneur qui partage le processeur, et un programme
   ordinaire ne peut pas remonter sa priorité après l'avoir baissée.
 
-## À étudier
+## Suite
 
-- **Sur batterie** : les coupures de courant sont fréquentes chez nos clients, et une longue lecture vide un portable en une heure ou deux.
-  Lire au ralenti, ou attendre le secteur en le disant, demande un mot à l'écran et un choix : à traiter à part.
+- **Sur batterie** : les longues lectures attendent le courant (ADR-0151).

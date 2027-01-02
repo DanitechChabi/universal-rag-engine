@@ -70,3 +70,35 @@ it("fin d'une lecture : « Vos documents » montre aussitôt le nouveau venu", a
   await then({ done: 1 });
   await waitFor(() => expect(client.getQueryState(["readable", ""])?.isInvalidated).toBe(true));
 });
+
+it("sur batterie : dit ce qui attend le courant, et laisse le choix", async () => {
+  const posted: string[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      posted.push(url);
+      now = { ...quiet, refining: 12 };
+    }
+    return new Response(JSON.stringify(now), { status: 200, headers: { "Content-Type": "application/json" } });
+  });
+  now = { ...quiet, battery: { waiting: 12, charge: 63, low: false } };
+  show();
+  expect(await screen.findByText("Sur batterie")).toBeTruthy();
+  expect(screen.getByText("12 documents attendent le courant")).toBeTruthy();
+  expect(screen.getByText("63 %")).toBeTruthy();
+  expect(document.querySelector(".ix-ring, .ix-bar")).toBeNull(); // rien ne tourne : rien n'avance
+  expect(document.querySelector("nav")?.textContent).toBe("");
+  await act(async () => screen.getByRole("button", { name: "Étudier quand même" }).click());
+  expect(posted).toEqual([expect.stringContaining("/indexing/battery")]);
+  expect(await screen.findByText("Encore 12 documents à étudier")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Étudier quand même" })).toBeNull();
+});
+
+it("batterie presque vide : elle est gardée pour la personne, sans question", async () => {
+  now = { ...quiet, battery: { waiting: 1, charge: 14, low: true } };
+  show();
+  expect(await screen.findByText("Batterie faible")).toBeTruthy();
+  expect(screen.getByText("1 document attend le courant")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Étudier quand même" })).toBeNull();
+  await then({ active: true, queued: 1, battery: { waiting: 1, charge: 14, low: true } }); // elle ajoute un papier : il se lit
+  expect(await screen.findByText("Lecture en cours")).toBeTruthy();
+});

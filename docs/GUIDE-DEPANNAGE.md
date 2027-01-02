@@ -117,6 +117,7 @@ service en cause dans `services`.
 | La fenêtre ne s'ouvre pas, Ragoria tourne en arrière-plan | fenêtre fermée : l'application reste dans la zone de notification | icône de la zone de notification → Ouvrir |
 | Service en panne après une mise à jour | migration échouée | une sauvegarde est faite avant chaque mise à jour (`…\backups`, 3 dernières) ; transmettre le Journal au support |
 | « Remettre la sauvegarde du… » au démarrage | la base est abîmée (coupure de courant, disque) | accepter : Ragoria revient à ce jour-là, la base abîmée est mise de côté ; les fichiers ajoutés depuis sont relus seuls |
+| « Sur batterie, N documents attendent le courant » | l'ordinateur est débranché : les longues lectures attendent, pour garder la batterie (ADR-0151) | brancher l'ordinateur, ou « Étudier quand même » au-dessus de 20 % |
 | « Demander à Ragoria » absent du clic droit | Windows 11 le range ailleurs | « Afficher plus d'options », ou Maj + clic droit |
 | Le raccourci clavier ne fait rien | un autre logiciel utilise ces touches | Paramètres → Cet ordinateur l'indique ; fermer l'autre logiciel, puis réactiver le réglage |
 | Des fichiers OneDrive ne sont pas lus | ils sont restés en ligne | clic droit sur le dossier → « Toujours conserver sur cet appareil » |

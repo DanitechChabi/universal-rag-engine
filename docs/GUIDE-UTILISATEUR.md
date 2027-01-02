@@ -459,6 +459,9 @@ efface ce qui a été lu ; le compte lui-même ne change pas.
   ordinateur**.
 - **Le matin**, une seule notification rappelle les échéances du jour, du lendemain ou dans trois jours.
 - **Une clé USB retirée** ne fait rien oublier : ses documents restent consultables.
+- **Le courant coupe ?** Sur batterie, Ragoria lit les documents courts et ce que vous ajoutez, et garde la batterie pour votre
+  travail : les longues lectures attendent le courant. Une carte, en bas du menu, le dit. « Étudier quand même » les relance,
+  tant qu'il reste au moins 20 % de batterie.
 - **Une version plus récente ?** Un mot en haut de l'écran dit ce qu'elle apporte. Touchez « Télécharger », puis ouvrez le
   fichier : Ragoria se ferme, se met à jour et se rouvre. Ne désinstallez rien ; vos documents, vos conversations et vos
   réglages restent en place. Vous pouvez aussi la chercher vous-même dans **Cet ordinateur**.

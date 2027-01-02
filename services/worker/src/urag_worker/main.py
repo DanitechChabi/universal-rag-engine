@@ -28,8 +28,9 @@ from urag_core import assistance, library, page_words, sharing
 from urag_core.audit import record
 from urag_core.config import Settings, get_settings
 from urag_core.embeddings import Encoder, build_encoder
-from urag_core.ingestion import IngestionService
+from urag_core.ingestion import LONG_SCAN, IngestionService
 from urag_core.jobs import (
+    DEEP,
     NEW,
     REGULAR,
     UNDERSTAND,
@@ -61,21 +62,28 @@ class Pace:
         self.worker, self.job = worker, job
         self.deep = bool(job.payload.get("deep"))
         self._last = time.monotonic()
-        self._gained = False
+        self._gained = 0  # pages reconnues ou tranches calculées pendant cet essai, toutes gardées
 
     def step(self, share: float, gained: bool) -> None:
         if self.worker._stop:  # Ragoria se ferme : ce qui est gardé reprendra à la prochaine ouverture
             raise Paused
-        self._gained = self._gained or gained
+        self._gained += gained
         if time.monotonic() - self._last < self.EVERY_S:
             return
         self._last = time.monotonic()
         with self.worker.db.org(self.job.org_id) as conn:
-            waiting = advance(conn, self.job, share, self._gained)
+            waiting = advance(conn, self.job, share, self._gained > 0)
         if waiting and self._gained:  # jamais sans avoir avancé : une longue lecture finit toujours
             raise Paused
+        # Le courant vient de couper (ADR-0151) : une longue lecture l'attend, même partie parmi les courtes.
+        long = 1 if self.job.priority >= DEEP else LONG_SCAN
+        if self.job.priority >= NEW and self._gained >= long and self.worker.saving():
+            raise Later
 
     def others(self) -> bool:
+        """Une longue lecture doit-elle laisser passer ? Oui si des documents courts attendent, ou sur batterie."""
+        if self.job.priority >= NEW and self.worker.saving():
+            return True
         with self.worker.db.org(self.job.org_id) as conn:
             return conn.execute(
                 text("""SELECT EXISTS (SELECT 1 FROM jobs WHERE status = 'queued' AND run_after <= now()
@@ -96,6 +104,7 @@ class Worker:
         self.name = name or new_worker_name()
         self.around: Callable[[], AbstractContextManager] = nullcontext  # autour de chaque tâche (ADR-0144)
         self.alone = False  # aucun autre travailleur sur cette base : l'application de bureau (ADR-0145)
+        self.saving: Callable[[], bool] = lambda: False  # sur batterie, les longues lectures attendent (ADR-0151)
         self._stop = False
         self._last_org: uuid.UUID | None = None
 
@@ -177,7 +186,7 @@ class Worker:
                 break
             org_id = orgs.popleft()
             with self.db.org(org_id) as conn:
-                job = take(conn, self.name)
+                job = take(conn, self.name, spare=self.saving())
             if job is None:
                 continue
             orgs.append(org_id)

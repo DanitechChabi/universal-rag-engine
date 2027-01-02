@@ -1785,7 +1785,7 @@ test("application Android : scanner du téléphone, PDF déposé dans Mes docume
   );
   await expect(page.locator(".scan-sheet")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __appels: string[] }).__appels)).toContain("scanner");
-  await expect(page.getByText(nom, { exact: true })).toBeVisible();
+  await expect(page.locator(".upload-name", { hasText: nom })).toBeVisible(); // la carte de lecture le nomme aussi
   await removeMine(page, nom);
   await context.close();
 });
