@@ -222,6 +222,8 @@ export const CONDITIONS = ${JSON.stringify({ version: VERSION_VENTE, texte: `/te
 `);
   sorties.set("vercel.json", politique(lire("vercel.json"), [...sorties.values()]));
   sorties.set("robots.txt", `User-agent: *\nDisallow: /api/\n\nSitemap: ${ADRESSE}/sitemap.xml\n`);
+  // Dossi aide aussi dans l'application (ADR-0143) : le même dessin, recopié, pour n'en garder qu'un seul.
+  sorties.set("../apps/web/src/dossi.js", lire("dossi.js"));
   return sorties;
 }
 

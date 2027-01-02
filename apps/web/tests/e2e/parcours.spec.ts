@@ -26,11 +26,15 @@ async function ask(page: Page, question: string) {
   return page.locator(".msg-answer").last();
 }
 
-/** Action rangée dans « Plus d'actions » d'une ligne de tableau. */
+/** Action rangée dans « Plus d'actions » d'une ligne de tableau. Un avis vient parfois de s'afficher en haut, et la page
+ *  défile encore : le menu se ferme avec son bouton, et on le rouvre, comme le ferait une personne. */
 async function plus(row: Locator, name: string) {
-  await row.getByRole("button", { name: /Plus d'actions/ }).click();
-  await expect(row.getByRole("menu")).toBeInViewport({ ratio: 1 }); // jamais hors de l'écran, même ouvert vers le haut
-  await row.getByRole("menuitem", { name }).click();
+  const action = row.getByRole("menuitem", { name });
+  await expect(async () => {
+    if (!(await action.isVisible())) await row.getByRole("button", { name: /Plus d'actions/ }).click({ timeout: 3_000 });
+    await expect(row.getByRole("menu")).toBeInViewport({ ratio: 1, timeout: 3_000 }); // jamais hors de l'écran, même ouvert vers le haut
+    await action.click({ timeout: 3_000 });
+  }).toPass({ timeout: 25_000 });
 }
 
 test("connexion : message d'erreur, session par cookie HttpOnly, déconnexion", async ({ page, context }) => {

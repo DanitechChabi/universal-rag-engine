@@ -239,7 +239,7 @@ export function MyDocuments() {
       <UpcomingDeadlines limit={5} />
       {!d.enabled && d.used === 0 ? (
         <>
-          <div className="card card-pad">
+          <div className="card card-pad" data-aide="ouvrir-depot">
             <OpenUploads limits={d} />
           </div>
           {readable}

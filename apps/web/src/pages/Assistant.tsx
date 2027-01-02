@@ -1188,6 +1188,7 @@ export function Assistant() {
             <button
               type="button"
               className={`web-toggle ${webOn ? "is-on" : ""}`}
+              data-aide="web"
               aria-pressed={webOn}
               onClick={toggleWeb}
               title={webOn ? a.webOn : a.webOff}
