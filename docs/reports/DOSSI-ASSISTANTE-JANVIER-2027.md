@@ -10,7 +10,10 @@ Demande du porteur, le 2 janvier à 0 h 27 : « On peut mettre un avatar IA sale
 - « Nous sommes 12, combien pour un an ? » : la feuille de prix tout de suite. Les nombres en lettres sont compris (« une dizaine »,
   « vingt-cinq agents »), et « 10 000 documents » n'est pas pris pour un nombre de personnes.
 - Un haut-parleur lit chaque réponse avec la voix de l'appareil.
-- Cinq réponses de plus par langue : le prix par jour, le temps gagné, comment en parler à sa direction, pourquoi Ragoria, qui est Dossi.
+- Dix-neuf réponses de plus par langue : ce qu'on peut demander, le prix par jour, le temps gagné, comment en parler à sa direction, la loi,
+  l'entraînement des IA, une visite, la numérisation, la fin de l'essai, et six pannes (mot de passe, licence, document, fenêtre, lenteur,
+  limite du jour).
+- Une réponse dont elle n'est pas sûre n'est plus donnée : l'IA lit alors toutes les pages, et la réponse voisine reste proposée.
 
 ## Ce que l'équipe reçoit
 
@@ -27,7 +30,7 @@ de l'organisation.
 
 | Essai | Résultat |
 |---|---|
-| Essais du site | 131 sur 131 |
+| Essais du site, dont une banque de 216 vraies questions | 133 sur 133 |
 | Situations de visiteurs (7 tailles d'écran, clavier, autre page, sans réseau, sans script, connexion lente) | aucun écart |
 | Sa voix, son repos, le mouvement réduit, la feuille de prix, la reprise sur une autre page, le devis | aucun écart |
 | Accessibilité (axe) : 10 étapes, 2 langues, 2 tailles | aucun défaut |
@@ -39,6 +42,9 @@ de l'organisation.
 
 - Entre 1 024 et 1 240 pixels de large, le croquis du document passait sous le titre de l'accueil : il est maintenant à côté.
 - « Combien ça coûte ? » répondait aussi à « C'est trop cher ? » : deux questions, deux réponses.
+- Quelques mots en commun suffisaient à donner une réponse : sur 52 questions jamais vues, une vingtaine tombaient à côté. Une réponse doit
+  maintenant expliquer l'essentiel de la question, ou en reconnaître la tournure. Les 52 sont justes ou laissées à l'IA.
+- « dossier » se réduisait à la racine « dossi » : une question sur des dossiers répondait « Je suis une IA ».
 - La page Assistance et la carte d'arrivée disaient la même chose : la carte ne s'y montre plus.
 
 ## Suite

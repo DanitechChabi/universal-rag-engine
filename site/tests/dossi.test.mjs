@@ -92,3 +92,7 @@ test("elle se présente comme une IA partout où elle parle", () => {
   for (const p of ["en/index.html", "en/assistance/index.html", "en/tarifs/index.html"]) assert.match(lire(p), new RegExp(`${PRENOM}, (?:our|the) AI assistant`), p);
   assert.match(lire("confidentialite/index.html"), /Dossi est une IA, et son badge le dit/);
 });
+
+test("aucun pictogramme ne pointe vers une autre page : il resterait invisible", () => {
+  for (const f of readdirSync(SITE, { recursive: true }).filter((x) => x.endsWith(".html") && !x.includes("node_modules"))) assert.ok(!/<use href="[^#]/.test(lire(f)), f);
+});

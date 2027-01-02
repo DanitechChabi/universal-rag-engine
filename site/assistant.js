@@ -16,7 +16,7 @@
     quatre: "Four questions, and I give you the plan and the exact price.", ecouter: "Listen to the answer", taire: "Stop reading", fermer: "Close", recommencer: "Start again", onglets: ["Ask a question", "Write to the team"],
     champ: "Your question", envoyer: "Ask", sous24: "Reply within 24 hours", court: "Reply within 24 h", note: ["Write nothing confidential.", "A question with no ready answer goes through an online AI."], plus: "Learn more", confidentialite: "/en/confidentialite/",
     ouvrir: "Open the page", voir: "See it on this page", ia: "Written by an AI from the pages of this site", cherche: "Reading the pages of this site", encore: "Just a moment",
-    question: "Does this help?", oui: "Yes", non: "Not yet", ravi: "Good. I am here if another question comes up.", bonjour: "Hello. What would you like to know about Ragoria?", loin: "Look further with the AI", aussi: "See also", achat: "For a purchase already made, the team looks at your order with you.", relais: "The team takes it from here. Write your message, and a person replies within 24 hours.",
+    question: "Does this help?", oui: "Yes", non: "Not yet", ravi: "Good. I am here if another question comes up.", bonjour: "Hello. What would you like to know about Ragoria?", loin: "Look further with the AI", aussi: "See also", proche: "Perhaps you are looking for", achat: "For a purchase already made, the team looks at your order with you.", relais: "The team takes it from here. Write your message, and a person replies within 24 hours.",
     inconnu: "I did not find that on this site. The team can answer you.", demain: "The AI has answered its share of questions for today. The team can answer you.",
     instant: "The AI is not answering right now. Try again in a moment, or write to the team.", horsligne: "There is no connection. Your question is kept here: send it again when you are back online.", reessayer: "Try again",
     f: { titre: "Write to the team", dit: "A person reads your message and replies by ", sujet: "About", message: "Your message", contact: "Your email or WhatsApp number", contactAide: "Add the country code to the number.", commande: "Order number, if you have it", organisation: "Name of your organisation, for the quote", devisPour: "Quote made out to: ", nom: "Your name (optional)", joindre: "Include my conversation with " + NOM, envoyer: "Send", envoi: "Sending…",
@@ -31,7 +31,7 @@
     quatre: "Quatre questions, et je vous donne la formule et le prix exact.", ecouter: "Écouter la réponse", taire: "Arrêter la lecture", fermer: "Fermer", recommencer: "Recommencer", onglets: ["Poser une question", "Écrire à l’équipe"],
     champ: "Votre question", envoyer: "Demander", sous24: "Réponse sous 24 heures", court: "Réponse sous 24 h", note: ["N’écrivez rien de confidentiel.", "Une question sans réponse toute prête passe par une IA en ligne."], plus: "En savoir plus", confidentialite: "/confidentialite/",
     ouvrir: "Ouvrir la page", voir: "Voir sur cette page", ia: "Rédigé par une IA avec les pages de ce site", cherche: "Je lis les pages du site", encore: "Encore un instant",
-    question: "Cela vous aide ?", oui: "Oui", non: "Pas encore", ravi: "Parfait. Je reste là si une autre question vous vient.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?", loin: "Chercher plus loin avec l’IA", aussi: "Voir aussi", achat: "Pour un achat déjà fait, l’équipe regarde votre commande avec vous.", relais: "L’équipe prend la suite. Écrivez votre message, une personne vous répond sous 24 heures.",
+    question: "Cela vous aide ?", oui: "Oui", non: "Pas encore", ravi: "Parfait. Je reste là si une autre question vous vient.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?", loin: "Chercher plus loin avec l’IA", aussi: "Voir aussi", proche: "Vous cherchez peut-être", achat: "Pour un achat déjà fait, l’équipe regarde votre commande avec vous.", relais: "L’équipe prend la suite. Écrivez votre message, une personne vous répond sous 24 heures.",
     inconnu: "Je ne l’ai pas trouvé sur ce site. L’équipe peut vous répondre.", demain: "L’IA a répondu à toutes les questions prévues pour aujourd’hui. L’équipe peut vous répondre.",
     instant: "L’IA ne répond pas en ce moment. Réessayez dans un instant, ou écrivez à l’équipe.", horsligne: "Il n’y a pas de connexion. Votre question reste ici : renvoyez-la quand Internet revient.", reessayer: "Réessayer",
     f: { titre: "Écrivez à l’équipe", dit: "Une personne lit votre message et vous répond au plus tard ", sujet: "À propos de", message: "Votre message", contact: "Votre courriel ou votre numéro WhatsApp", contactAide: "Hors du Bénin, ajoutez l’indicatif du pays.", commande: "Numéro de commande, si vous l’avez", organisation: "Nom de votre organisation, pour le devis", devisPour: "Devis au nom de : ", nom: "Votre nom (facultatif)", joindre: "Joindre ma conversation avec " + NOM, envoyer: "Envoyer", envoi: "Envoi…",
@@ -45,7 +45,7 @@
   var PERSONNE = EN ? /\b(?:(?:talk|speak|chat|write) (?:to|with)|reach|contact|get (?:a|an|the|some)?)\b.{0,25}\b(?:human|person|agent|someone|advisor|support|team)\b|^(?:an? )?(?:real |live )?(?:human|person|agent|advisor|support)\b.{0,12}$|\bcall me\b/i
     : /(?:parler|discuter|échanger|echanger|joindre|contacter|écrire|ecrire)\b.{0,30}(?:humain|agent|conseill|quelqu['’]un|personne|équipe|equipe|support|service client)|(?:avoir|besoin|voir) (?:d['’]|de |à |a )?(?:une? )?(?:vraie? )?(?:humain|agent|conseill|quelqu['’]un|personne)|^(?:une? )?(?:vraie? )?(?:humain|agent|personne|conseill\S*|service client|assistance)\b.{0,12}$|rappele[rz]?[- ]moi/i;
   // « J’ai payé et je n’ai rien reçu » : aucune page ne peut voir une commande, l'équipe si.
-  var ACHAT = EN ? /\b(?:i|we)(?:['’]ve| have)? (?:already )?(?:paid|bought|ordered)\b|\bmy (?:order|payment)\b|\brefund me\b/i : /(?:j['’ ]ai|on a|nous avons) (?:déjà |deja |bien )?(?:pay|achet|command)|(?:mon|notre) paiement|(?:ma|notre) commande|rembourse[rz]?[- ]moi/i;
+  var ACHAT = EN ? /\b(?:i|we)(?:['’]ve| have)? (?:already )?(?:paid|bought|ordered)\b|\bmy (?:order|payment)\b|\brefund me\b|\b(?:not|never|n['’]t) (?:yet )?(?:received?|got|get) (?:my|the) /i : /(?:j['’ ]ai|on a|nous avons) (?:déjà |deja |bien )?(?:pay|achet|command)|(?:mon|notre) paiement|(?:ma|notre) commande|rembourse[rz]?[- ]moi|pas (?:encore |toujours )?re[cç]u (?:ma|mon|la|le) /i;
   var POLI = /^(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|good (?:morning|afternoon|evening))\b[\s.,!?]*|[\s.,!]*\b(?:merci(?: beaucoup| bien| d['’]avance)?|svp|stp|s['’]il (?:vous|te) pla[iî]t|please|thanks?(?: you)?)[\s.,!]*$/gi;
   var SALUT = /^(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|good (?:morning|afternoon|evening))[\s.,!?]*$/i, MERCI = /^(?:merci(?: beaucoup| bien)?|thanks?(?: you)?|ok|d['’]accord|super|parfait|great)[\s.,!?]*$/i;
   // « Nous sommes 12, combien ? », « quelle formule ? » : peut-être une question pour conseil.js, qui tranche.
@@ -186,11 +186,12 @@
       p.scrollIntoView({ block: "nearest" });
     };
   }
-  /** Ni réponse toute prête, ni réponse de l'IA : on le dit, et on passe la main. */
-  function sansReponse(texte, q, encore) {
+  /** Ni réponse toute prête, ni réponse de l'IA : on le dit, on propose ce qui s'en approche, et on passe la main. */
+  function sansReponse(texte, q, encore, proches) {
     echanges.push({ q: q, r: texte, rien: true }); memoriser(); geste("desolee", "repos", 2600);
-    var d = poser('<p class="as-dit">' + texte + '</p><div class="as-suites">' + rang(T.onglets[1], "data-equipe", T.sous24) + (encore ? rang(T.reessayer, "data-encore") : "") + "</div>", "as-bot");
-    if (encore) d.querySelector("[data-encore]").onclick = function () { d.remove(); echanges.pop(); parIA(q); };
+    var d = poser('<p class="as-dit">' + texte + '</p><div class="as-suites">' + rang(T.onglets[1], "data-equipe", T.sous24) + (encore ? rang(T.reessayer, "data-encore") : "") + "</div>" +
+      (proches && proches.length ? '<p class="as-aussi"><span>' + T.proche + "</span>" + proches.map(function (x) { return '<button type="button" data-q="' + txt(x) + '">' + lie(x) + "</button>"; }).join("") + "</p>" : ""), "as-bot");
+    if (encore) d.querySelector("[data-encore]").onclick = function () { d.remove(); echanges.pop(); parIA(q, proches); };
   }
   /** Pendant qu'elle cherche, on la voit lire. */
   function attendre() {
@@ -207,16 +208,16 @@
       montrer(rep);
     });
   }
-  function parIA(q) {
+  function parIA(q, proches) {
     if (occupe) return;
     occupe = true;
     var precedente = echanges.length ? echanges[echanges.length - 1].q : "", attente = attendre();
     appeler({ action: "question", question: q, avant: precedente !== q ? precedente : "" }).then(function (r) {
       if (r.reponse) return donner({ q: q, texte: r.reponse, ia: true, sources: (r.sources || []).map(function (s) { var a = s.adresse.split("#"); return [a[0], s.page, s.phrase || s.partie, a[1]]; }) }, attente);
       attente.remove();
-      if (r.inconnu) sansReponse(T.inconnu, q);
-      else sansReponse(r.indisponible === "demain" ? T.demain : r.message || T.instant, q, r.indisponible !== "demain");
-    }, function () { attente.remove(); sansReponse(navigator.onLine === false ? T.horsligne : T.instant, q, true); }).then(function () { occupe = false; });
+      if (r.inconnu) sansReponse(T.inconnu, q, false, proches);
+      else sansReponse(r.indisponible === "demain" ? T.demain : r.message || T.instant, q, r.indisponible !== "demain", proches);
+    }, function () { attente.remove(); sansReponse(navigator.onLine === false ? T.horsligne : T.instant, q, true, proches); }).then(function () { occupe = false; });
   }
   /** Ce que le visiteur vient de dire ; la conversation commence, ou change de sujet. */
   function entendre(q) {
@@ -276,10 +277,11 @@
     preparer().then(function () {
       var l = R.chercher(Q, q.replace(POLI, "") || q);
       // Une longue question décrit un cas : la réponse toute prête passerait à côté.
-      if (!l.length || q.split(" ").length > 16) { parIA(q); return; }
+      // Une réponse peu sûre non plus : l'IA lit toutes les pages, et ces réponses-là restent proposées si elle ne trouve pas.
+      if (!R.sure(l) || q.split(" ").length > 16) { parIA(q, l.slice(0, 2).map(function (x) { return x.f.q; })); return; }
       occupe = true;
       var f = l[0].f;
-      donner({ q: q, texte: f.r, sources: [f.s.slice()], aussi: l.slice(1, 3).filter(function (x) { return x.note > l[0].note * 0.5; }).map(function (x) { return x.f.q; }) }, attendre()).then(function () { occupe = false; });
+      donner({ q: q, texte: f.r, sources: [f.s.slice()], aussi: R.voisines(l).map(function (x) { return x.f.q; }) }, attendre()).then(function () { occupe = false; });
     }, function () { parIA(q); });
   }
 

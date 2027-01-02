@@ -119,7 +119,7 @@ function formulaire(langue) {
 function forfaits(langue) {
   const h = lire(langue === "en" ? "en/index.html" : "index.html"), i = h.indexOf('<div class="plans">'), j = h.indexOf("</details>", i) + 10, base = langue === "en" ? "/en/" : "/";
   if (i < 0 || j < 10) throw new Error("les forfaits ne sont plus sur l'accueil");
-  return h.slice(i, j).replace(/href="#/g, `href="${base}#`);
+  return h.slice(i, j).replace(/(<a\b[^>]*? href=")#/g, `$1${base}#`); // les liens, pas les pictogrammes
 }
 
 /** Version et poids des applications en ligne, tels que l'accueil les annonce. */

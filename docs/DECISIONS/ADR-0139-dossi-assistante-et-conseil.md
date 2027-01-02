@@ -31,6 +31,11 @@ sommes 12, combien ? » recevait le prix pour une personne.
 8. **Le devis arrive prêt** : le message reprend les réponses, une ligne par information ; le visiteur le relit, ajoute le nom de son
    organisation et l'envoie. Tant qu'il ne l'envoie pas, rien ne sort de la page.
 
+9. **Dans le doute, elle ne répond pas à côté.** Une réponse toute prête doit expliquer l'essentiel de la question (au moins 45 % de ses
+   mots porteurs de sens) ou en reconnaître la tournure. Sinon l'IA lit toutes les pages, et la réponse voisine reste proposée si l'IA ne
+   trouve pas. `site/tests/banque-questions.mjs` garde les vraies questions et la réponse attendue ; une question mal comprise en ligne
+   s'y ajoute.
+
 ## Le nom
 
 « Dossi » est le début de « dossier » : tout le monde en a, quel que soit le métier. « Ria » a été écarté (marque de transfert d'argent
