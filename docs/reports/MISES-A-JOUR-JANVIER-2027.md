@@ -37,9 +37,9 @@ papiers, puis appuie sur les vrais boutons du nouvel installateur et vérifie qu
 
 | Essai | Résultat |
 |---|---|
-| Suite Python complète | 1 479 réussis, 40 ignorés (services absents ici) |
-| Interface (`vitest`) | 331 réussis |
-| Parcours dans Chromium | 112 réussis, dont chaque « Me montrer » sur ordinateur et sur téléphone |
+| Suite Python complète | 1 519 réussis, 40 ignorés (services absents ici) |
+| Interface (`vitest`) | 339 réussis |
+| Parcours dans Chromium | 114 réussis, dont chaque « Me montrer » sur ordinateur et sur téléphone |
 | Site, passerelle, base du site | 133, 72 et 5 réussis |
 | De la 0.4.0 à la 0.5.0 sur cette machine, douze papiers de sept formats, fermeture normale puis arrêt brutal | tout répond ; quatre papiers que la 0.4.0 lisait mal sont lus en entier |
 | De la 0.3.1 à la 0.5.0, mêmes papiers | tout répond |
@@ -66,21 +66,22 @@ papiers, puis appuie sur les vrais boutons du nouvel installateur et vérifie qu
 
 ## 6. Vrai Windows
 
-Construction `53273077985` (commit `ed09365`), entièrement verte, captures relues une à une.
+Construction `53287120394` (commit `b110b2f`), celle qui est publiée, entièrement verte, captures relues une à une.
 
 | Ce qui a été vécu | Résultat |
 |---|---|
 | Une journée : dossiers lus, recherche, clé USB retirée puis remise, sauvegarde, arrêt brutal, IA sans Internet | réussi |
 | Première installation, fenêtre de 1024 × 720 sur un écran de 1024 × 768 | la fenêtre tient |
 | Lancement avec Windows | aucune fenêtre affichée |
-| La 0.4.0 publiée, installée et remplie de quatre papiers, puis « Suivant », « OK », « Fermer » du nouvel installateur | mise à jour en 76 secondes |
-| Après la mise à jour | les quatre papiers répondent, la conversation est là, la base a été copiée avant, ce qui a changé est annoncé |
+| La 0.4.0 publiée, installée et remplie de quatre papiers, puis « Suivant », « OK », « Fermer » du nouvel installateur | mise à jour en 48 secondes |
+| Après la mise à jour | les quatre papiers répondent, la conversation est là, la base a été copiée avant, ce qui a changé est annoncé en trois lignes |
 | Paquet du Microsoft Store, installé et ouvert | réussi |
-| Vitesse de lecture sur cet ordinateur à quatre cœurs (`tools/mesurer_lecture.py`) | 30 pages tapées ou 10 pages scannées par minute |
+| Vitesse de lecture sur cet ordinateur à quatre cœurs (`tools/mesurer_lecture.py`) | de 30 à 98 pages tapées et de 10 à 19 pages scannées par minute, selon la machine reçue |
 
-Vu sur la dernière capture et corrigé ensuite : six nouveautés d'un coup cachaient la question sur un petit écran, avec deux barres de
-défilement côte à côte. Trois s'affichent, les autres s'ouvrent d'une touche ; l'accueil n'a plus qu'une barre.
+Vu sur les captures et corrigé avant de publier : six nouveautés d'un coup cachaient la question sur un petit écran, avec deux barres de
+défilement côte à côte. Trois s'affichent, les autres s'ouvrent d'une touche ; l'accueil n'a plus qu'une barre. Ce qui attendait un
+client le premier jour a été corrigé aussi : [PREMIER-JOUR-JANVIER-2027.md](PREMIER-JOUR-JANVIER-2027.md).
 
 ## 7. Suite
 
-- Publication de la 0.5.0 après accord du porteur, puis mise en ligne des pages Installer et Confidentialité du site.
+- Publication de la 0.5.0, accordée par le porteur du projet le 2 janvier 2027, puis mise en ligne des pages du site qui la décrivent.

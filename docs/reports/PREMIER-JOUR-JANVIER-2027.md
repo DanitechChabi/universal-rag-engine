@@ -27,12 +27,13 @@ réponse pourrait encore s'enrichir.
 
 | Essai | Résultat |
 |---|---|
-| `tests/integration/test_premier_jour.py` : mots avant le sens, dépôt qui passe devant, scan interrompu puis repris, coupures répétées, même page qui fait échouer, fermeture, fichier modifié ou retiré pendant la lecture, droits retirés ou document remplacé pendant le calcul, page envoyée en ligne tracée | 18 réussis |
-| `services/desktop/tests/test_discretion.py` : la personne part, revient, pose une question | 19 réussis |
+| `tests/integration/test_premier_jour.py` : mots avant le sens, dépôt qui passe devant, scan interrompu puis repris, coupures répétées, même page qui fait échouer, fermeture, fichier modifié ou retiré pendant la lecture, droits retirés ou document remplacé pendant le calcul, page envoyée en ligne tracée | 20 réussis |
+| `services/desktop/tests/test_discretion.py` : la personne part, revient, pose une question | 20 réussis |
 | `Indexing.test.tsx`, `premier-jour.spec.ts` (Chromium) | réussis |
-| Application de bureau imitée ici : arrêt brutal au milieu d'un registre de huit pages | trois pages n'ont pas été relues ; la dernière répond |
+| Application de bureau imitée ici : arrêt brutal au milieu d'un registre de seize pages | cinq pages n'ont pas été relues ; la dernière répond |
 | Même application : fermeture au milieu d'un scan de douze pages | fermée en 10 secondes, sept pages gardées, reprise aussitôt |
 | Cent pages tapées, ici | première réponse après 3 secondes |
+| Toute la suite, sur la construction publiée | 1 519 essais Python, 339 de l'interface, 114 parcours dans Chromium |
 | Vrai Windows | voir la section 4 |
 
 ## 3. Anomalies trouvées et corrigées pendant le travail
@@ -43,11 +44,23 @@ réponse pourrait encore s'enrichir.
 - **Le bilan « Lecture terminée » pouvait rester affiché** si une nouvelle arrivait pendant ses quatre secondes.
 - **Une page partie chez l'IA de vision n'était pas tracée** si la lecture échouait ensuite.
 - **Un droit changé pendant le calcul** pouvait ne pas atteindre tous les passages de l'index. La base les refusait déjà à la recherche.
+- **F1 ne faisait rien** si l'on appuyait dans l'instant où l'écran s'affichait.
 - **Une deuxième barre de défilement sur l'accueil**, sous Windows : des mots réservés aux lecteurs d'écran, au bas d'une longue liste.
 
 ## 4. Vrai Windows
 
-À compléter avec la construction.
+Construction `53287120394` (commit `b110b2f`), entièrement verte. Ordinateur d'essai à quatre cœurs.
+
+| Ce qui a été vécu | Résultat |
+|---|---|
+| La journée : dossiers, clé USB, sauvegarde, IA sans Internet, arrêt brutal au milieu d'un registre scanné | 30 vérifications sur 30 ; sept pages sur seize n'ont pas été relues |
+| Cent pages tapées | elles répondent après 4 secondes, et sont étudiées en une minute |
+| Vingt pages scannées | 19 pages par minute ; les premières répondent sans attendre les autres |
+| Un autre logiciel, pendant une lecture, quand quelqu'un se sert de l'ordinateur | il garde 98 % de sa vitesse (23 % avant) ; Ragoria ne prend que deux cœurs |
+| Le même, sans personne devant | Ragoria prend les quatre cœurs et lit deux fois plus vite |
+
+La construction précédente avait échoué, et c'est l'essai qui était en cause : son registre de huit pages était lu avant la coupure. Il en
+compte seize, plus denses.
 
 ## 5. Limites connues
 
