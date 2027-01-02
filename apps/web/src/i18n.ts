@@ -3019,7 +3019,7 @@ export const t = typeset({
     post: "Nom de cet ordinateur",
     server: "Nom de ce serveur",
     postExample: "Accueil, comptabilité…",
-    rules: "Archivexa reçoit cette fiche toutes les six heures quand Ragoria est ouvert, et plus tôt si quelque chose change. Elle est effacée 90 jours après la dernière nouvelle, ou dès que vous arrêtez.",
+    rules: "Archivexa reçoit cette fiche toutes les six heures quand Ragoria est ouvert, et plus tôt si quelque chose change. Entre-temps, Ragoria demande seulement si l'équipe vous a écrit. La fiche est effacée 90 jours après la dernière nouvelle, ou dès que vous arrêtez.",
     accept: "Accepter et partager",
     accepting: "Envoi de la fiche…",
     on: (when: string) => `Partagé. Dernier envoi ${when}.`,

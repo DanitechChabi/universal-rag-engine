@@ -105,8 +105,12 @@ Version minimale : **PostgreSQL 15** (utilise `UNIQUE NULLS NOT DISTINCT`,
 | `jobs` | File de tâches (ADR-0003) : priorité, reprises, battement de cœur, annulation, progression |
 | `audit_log` | Journal d'audit **en ajout seul** (droits + déclencheur) |
 | `licenses` | Licences signées Ed25519 |
-| `settings` | Paramètres par organisation (paramètres RAG, conservation…) |
+| `settings` | Paramètres par organisation (paramètres RAG, conservation…). Assistance (ADR-0136) : `assistance` (accord, noms, dernier envoi, message de l'équipe), `assistance.demandes` (20 au plus, jeton de suivi chiffré), `installation` (identifiant tiré au hasard) |
 | `backups` | Historique des sauvegardes et vérifications |
+
+Le worker parcourt toutes les organisations par des fonctions qui ne rendent que des identifiants
+(`urag_orgs_with_ready_jobs`, `urag_orgs_with_stale_jobs`, `urag_orgs_with_shared_pages`,
+`urag_orgs_with_assistance`), puis travaille dans chacune sous RLS.
 
 ---
 

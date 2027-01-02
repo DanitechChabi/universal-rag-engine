@@ -28,7 +28,7 @@ function fiche(langue) {
 }
 
 // Une durée se compare mieux qu'elle ne se lit : un trait à sa longueur, de deux jours à dix ans.
-const LONGUEURS = [[/^(?:Deux jours|Two days)/, 5], [/^(?:Sept jours|Seven days)/, 9], [/^(?:Un an|One year)/, 30], [/^(?:Trois ans|Three years|Jusqu’à votre refus|Until you refuse)/, 55], [/^(?:Dix ans|Ten years)/, 100]];
+const LONGUEURS = [[/^(?:Deux jours|Two days)/, 5], [/^(?:Sept jours|Seven days)/, 9], [/^(?:Jusqu’à l’arrêt du partage|Until you stop sharing)/, 18], [/^(?:Un an|One year)/, 30], [/^(?:Trois ans|Three years|Jusqu’à votre refus|Until you refuse)/, 55], [/^(?:Dix ans|Ten years)/, 100]];
 const trait = (v) => { const l = LONGUEURS.find(([m]) => m.test(v)); return l ? `<i class="ju-duree" style="--d:${l[1]}%" aria-hidden="true"></i>` : ""; };
 
 function tableau({ titre, colonnes, lignes }) {
