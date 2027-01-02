@@ -1802,6 +1802,7 @@ test("prise en main : « Bien démarrer » suit l'état réel ; administration e
     "Sauvegardes",
     "Licence",
     "API",
+    "Assistance",
   ]);
   await expect(page.locator(".tab-group-label")).toHaveText(["Personnes", "Documents", "Assistant", "Système"]);
   await expect(page.locator(".tab-help")).toContainText("Créez le compte de chaque collègue");
