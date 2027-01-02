@@ -11,6 +11,7 @@ import httpx
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from urag_core.ai.online import PROVIDER_NAME
 from urag_core.audit import record
 from urag_core.licensing import LicenseError, LicenseState, shop_public_key, state_from, vendor_public_key, verify
 from urag_core.sources import personal_sql
@@ -107,6 +108,12 @@ def activate_document(conn, state: AppState, user: CurrentUser, document: str, o
             "f": list(payload.get("features") or []),
         },
     )
+    # L'IA en ligne que la fin de l'essai avait fait marquer « indisponible » revient avec la licence (ADR-0140).
+    conn.execute(
+        text("""UPDATE ai_models m SET available = true FROM ai_providers p
+                WHERE p.id = m.provider_id AND p.name = :n AND NOT m.available"""),
+        {"n": PROVIDER_NAME},
+    )
     details = {"licence": payload["license_id"], "type": payload["license_type"]}
     if order:
         details["commande"] = order
@@ -121,6 +128,7 @@ def activate_license(
     """Activation hors ligne : signature vérifiée localement ; la licence précédente est remplacée."""
     with state.db.org(user.org_id) as conn:
         payload = activate_document(conn, state, user, body.document)
+    state.routers.invalidate(user.org_id)  # la prochaine question présente déjà la licence
     return {"license_id": payload["license_id"]}
 
 
@@ -328,6 +336,7 @@ def shop_check(user: CurrentUser = Depends(require(*ORG_ADMIN)), state: AppState
             else:
                 payload = activate_document(conn, state, user, document, order=order["commande"])
             _forget(conn, user.org_id)
+        state.routers.invalidate(user.org_id)
         return {
             "status": "activated",
             "license_id": payload["license_id"],

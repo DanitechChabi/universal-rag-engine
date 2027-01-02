@@ -28,11 +28,15 @@ async function avec(request, faire) {
   }
 }
 
-/** L'application qui appelle : { sujet, type }, ou null. */
+const INSTALLATION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** L'application qui appelle : { sujet, type, licence?, poste }, ou null. Le poste est l'installation : le même avant et
+ *  après l'achat, et un par ordinateur même quand plusieurs partagent la même licence (ADR-0140). */
 function application(request, c) {
   const r = reglages(c.env);
-  const qui = verifierJeton((request.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, maintenant: c.maintenant, memeFinie: true });
-  return qui.erreur ? null : qui;
+  const qui = verifierJeton((request.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""), { secret: r.secret, clePubliqueEditeur: r.clePubliqueEditeur, cleBoutique: r.cleBoutique, maintenant: c.maintenant, memeFinie: true });
+  if (qui.erreur) return null;
+  const installation = (request.headers.get("x-ragoria-installation") || "").toLowerCase();
+  return { ...qui, poste: idPoste(qui.type === "licence" && INSTALLATION.test(installation) ? `essai:${installation}` : qui.sujet) };
 }
 
 export const ACTIONS = {
@@ -50,7 +54,7 @@ export const ACTIONS = {
     if (!site && !app) return json({ message: "Réservé au site et aux applications Ragoria." }, 401);
     return avec(request, async (b) => {
       const visiteur = site ? request.headers.get("x-ragoria-visiteur") : empreinte(c.env.PASSERELLE_SECRET, app.sujet);
-      const d = await creer({ ...b, origine: site ? "site" : "application", poste: app ? idPoste(app.sujet) : "" }, { ...c, visiteur });
+      const d = await creer({ ...b, origine: site ? "site" : "application", poste: app ? app.poste : "" }, { ...c, visiteur });
       await prevenir(c.env, c.store, c);
       return d;
     });
@@ -68,7 +72,7 @@ export const ACTIONS = {
   async poste(request, c) {
     const app = application(request, c);
     if (!app) return json({ message: "Réservé aux applications Ragoria." }, 401);
-    return avec(request, (b) => (b.geste ? repondrePoste(b, { ...c, sujet: app.sujet }) : recevoir(b, { ...c, sujet: app.sujet, type: app.type })));
+    return avec(request, (b) => (b.geste ? repondrePoste(b, { ...c, id: app.poste }) : recevoir(b, { ...c, id: app.poste, type: app.type, licence: app.licence })));
   },
 };
 

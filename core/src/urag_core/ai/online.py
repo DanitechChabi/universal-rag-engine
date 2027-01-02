@@ -10,11 +10,16 @@ sans contenu (moteur RAG).
 Sans réseau au premier lancement, l'activation reste « en attente » et elle est retentée au
 démarrage suivant ; l'espace fonctionne entre-temps avec l'IA locale. Les installations existantes ne
 changent pas de mode : seule une organisation marquée « en attente » à sa création est concernée.
+
+Une installation qui a une licence la présente à la place du jeton d'essai (ADR-0140) : l'IA en ligne
+continue après l'essai.
 Désactivation : variable d'environnement ``URAG_ONLINE_AI=0`` (aucun appel à la passerelle).
 """
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import os
 import uuid
@@ -72,6 +77,21 @@ def request_trial(base_url: str, installation: str, client: httpx.Client) -> str
     return token
 
 
+def licence_token(conn: Connection, org_id: uuid.UUID) -> str | None:
+    """Licence de l'organisation, telle qu'on la présente à la passerelle (ADR-0140) : « licence. » puis le fichier
+    signé en base64url. Même terminée : la passerelle répond alors par sa date de fin, pas par celle de l'essai."""
+    row = conn.execute(
+        text("""SELECT payload, signature FROM licenses WHERE org_id = :o AND status = 'active'
+                ORDER BY activated_at DESC LIMIT 1"""),
+        {"o": org_id},
+    ).first()
+    if row is None:
+        return None
+    signed = {"payload": row.payload, "signature": base64.b64encode(bytes(row.signature)).decode()}
+    raw = json.dumps(signed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return "licence." + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
 def provision(conn: Connection, box, org_id: uuid.UUID, token: str, base_url: str) -> uuid.UUID:
     """Ajoute le fournisseur et son modèle, et autorise l'IA en ligne avec information de l'utilisateur."""
     _scope(conn, org_id)
@@ -126,13 +146,15 @@ def activate_pending(engine, box, client: httpx.Client | None = None) -> list[uu
     try:
         for row in pending:
             try:
-                token = request_trial(base, row.installation, client)
+                with engine.begin() as conn:  # déjà cliente : rien à demander, la licence suffit (ADR-0140)
+                    token = licence_token(conn, row.org_id)
+                token = token or request_trial(base, row.installation, client)
             except RuntimeError as e:
                 log.warning("IA en ligne non activée pour le moment : %s", e)
                 continue
             with engine.begin() as conn:
                 provision(conn, box, row.org_id, token, base)
-            log.info("IA en ligne Archivexa activée (essai)")
+            log.info("IA en ligne Archivexa activée (%s)", token.partition(".")[0])
             done.append(row.org_id)
     finally:
         if own:

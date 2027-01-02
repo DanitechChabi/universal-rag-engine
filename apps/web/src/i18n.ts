@@ -2621,7 +2621,7 @@ export const t = typeset({
     licenseUnlicensed:
       "Aucune licence n'est activée : l'installation fonctionne sans limite technique, mais son usage commercial suppose une licence.",
     licenseExpired: (d: string) =>
-      `Licence expirée le ${d}. Le service continue de fonctionner ; importez la licence renouvelée.`,
+      `Licence expirée le ${d}. Ragoria continue de chercher dans vos documents. L'IA en ligne reprend dès que vous importez la licence renouvelée.`,
     licenseId: "Identifiant",
     licenseType: "Type",
     licenseTypes: { desktop: "Desktop", server: "Server", entreprise: "Entreprise", evaluation: "Évaluation" } as Record<string, string>,
@@ -2678,7 +2678,7 @@ export const t = typeset({
         cancelled: "Le paiement a été annulé. Vous pouvez recommencer.",
       },
       doneTitle: "Paiement reçu, licence activée",
-      done: (u: number, d: string) => `Merci. Ragoria est couvert pour ${u} utilisateur${u > 1 ? "s" : ""} jusqu'au ${d} inclus.`,
+      done: (u: number, d: string) => `Merci. Ragoria est couvert pour ${u} utilisateur${u > 1 ? "s" : ""} jusqu'au ${d} inclus. L'IA en ligne est comprise.`,
       close: "Fermer",
     },
     backupsIntro:

@@ -38,9 +38,9 @@ function monde(t = T0) {
   };
   const c = () => ({ env: ENV, store: m.store, fetchFn, maintenant: m.maintenant, duSite });
   const duSite = lecteurIdentite();
-  m.site = (action, corps, j = jeton({ exp: m.maintenant + 3600, nbf: m.maintenant - 5 }), visiteur = "v1") =>
-    aider(new Request(`https://p.exemple/v1/aide/${action}`, { method: "POST", body: JSON.stringify(corps), headers: { authorization: `Bearer ${j}`, "x-ragoria-visiteur": visiteur } }), c());
-  m.app = (action, corps, j) => m.site(action, corps, j);
+  m.site = (action, corps, j = jeton({ exp: m.maintenant + 3600, nbf: m.maintenant - 5 }), visiteur = "v1", entetes = {}) =>
+    aider(new Request(`https://p.exemple/v1/aide/${action}`, { method: "POST", body: JSON.stringify(corps), headers: { authorization: `Bearer ${j}`, "x-ragoria-visiteur": visiteur, ...entetes } }), c());
+  m.app = (action, corps, j, installation) => m.site(action, corps, j, undefined, installation ? { "x-ragoria-installation": installation } : {});
   m.equipe = async (faire, corps, { cookie = m.cookie, entete = "1" } = {}) => faire(new Request("https://p.exemple/api/admin/x", { method: corps ? "POST" : "GET", ...(corps ? { body: JSON.stringify(corps) } : {}), headers: { cookie: cookie || "", ...(entete ? { "x-ragoria-admin": entete } : {}) } }), c());
   m.entrer = async () => { m.cookie = (await connexion(new Request("https://p.exemple/x", { method: "POST", body: JSON.stringify({ mot_de_passe: MDP }) }), c())).headers.get("set-cookie").split(";")[0]; };
   m.completer = (r) => completer(r, c());
@@ -223,6 +223,23 @@ test("un essai ou une licence terminés ont encore droit à l'aide, pas à l'IA"
   }
   const fausse = `licence.${b64({ payload: { ...payload, license_id: "RAG-2" }, signature: "AAAA" })}`;
   assert.equal((await m.app("poste", ETAT, fausse)).status, 401);
+});
+
+test("le même ordinateur garde sa fiche après l'achat ; une licence sur trois ordinateurs donne trois fiches", async () => {
+  const m = monde(), installation = "5f0c2f0e-0000-4000-8000-00000000000a", autre = "5f0c2f0e-0000-4000-8000-00000000000b";
+  const payload = { license_id: "RAG-9", max_users: 3, expires_at: "2027-09-30" };
+  const licence = `licence.${b64({ payload, signature: sign(null, Buffer.from(canonique(payload)), editeur).toString("base64") })}`;
+  const { id } = await (await m.app("poste", ETAT, ESSAI())).json();
+  assert.equal((await (await m.app("poste", ETAT, licence, installation.toUpperCase())).json()).id, id, "l'achat a créé un deuxième poste");
+  assert.notEqual((await (await m.app("poste", ETAT, licence, autre)).json()).id, id);
+  await m.app("poste", ETAT, licence, "n'importe quoi"); // en-tête illisible : la licence seule
+  // Avec un jeton d'essai, l'en-tête ne change rien : on n'écrit pas dans la fiche d'un autre.
+  assert.equal((await (await m.app("poste", ETAT, ESSAI(), autre)).json()).id, id);
+  await m.entrer();
+  const { postes: l } = await (await m.equipe(postes)).json();
+  assert.equal(l.length, 3);
+  // La date de fin montrée à l'équipe vient de la licence signée, pas de ce que l'application déclare.
+  assert.deepEqual([...new Set(l.filter((p) => p.type === "licence").map((p) => p.licence_fin))], ["2027-09-30"]);
 });
 
 test("un poste silencieux, sans place ou dont la licence finit est signalé", async () => {
