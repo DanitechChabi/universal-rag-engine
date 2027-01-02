@@ -1,6 +1,6 @@
 # ADR-0133 — La vraie page du document, la phrase surlignée
 
-- Statut : acceptée
+- Statut : acceptée ; point 4 révisé par l'ADR-0147 (la place des mots d'un scan est gardée à la lecture)
 - Date : 1er janvier 2027
 - Complète : ADR-0097 (surligneur de preuve), 0116 (place des mots d'un PDF), 0017 et 0074 (lecture des scans), 0131 (premiers pas)
 

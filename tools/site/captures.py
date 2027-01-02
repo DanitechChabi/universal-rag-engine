@@ -36,7 +36,7 @@ from sqlalchemy.engine import make_url
 LIEU, SOURCE = "Commune de Rivemar", "Papiers de la commune"
 METIERS = ("archives", "mairie")
 # La réponse est celle que l'essai du site donne au même fait.
-QUESTION = "Quelle entreprise a obtenu le marché du dispensaire ?"
+QUESTION = "Qui a obtenu le marché du dispensaire ?"
 FAIT = "Qui a obtenu le marché du dispensaire ?"
 
 
@@ -68,9 +68,6 @@ class Recitant:
         for rang, (cle, page, passages) in enumerate(fait["src"], start=1):
             ou = self._numero(docs[cle]["p"][str(page)], passages, extraits)
             reponse = reponse.replace(f"[{rang}]", f" [{ou}]")
-        # Chaque phrase porte son renvoi, comme le demande la consigne donnée aux vrais modèles.
-        if len(fait["src"]) == 1:
-            reponse = re.sub(r"(?<![\]\d])\. (?=[A-ZÀ-Ý])", f" [{ou}]. ", reponse)
         resultat.tokens_in, resultat.tokens_out, resultat.finish_reason = len(contenu) // 4, len(reponse) // 4, "STOP"
         for mot in re.findall(r"\S+\s*", reponse):
             time.sleep(self.delai)

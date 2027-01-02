@@ -12,6 +12,7 @@ import { IconCamera, IconTrash, IconUpload } from "../components/icons";
 import { OpenUploads } from "../components/OpenUploads";
 import { UpcomingDeadlines } from "../components/PaperCard";
 import { ReadableDocuments } from "../components/ReadableDocuments";
+import type { DocQuestion } from "../suggestions";
 import { ScanSheet } from "../components/ScanSheet";
 import { LoadError, Status } from "../components/ui";
 import { t } from "../i18n";
@@ -35,6 +36,7 @@ export type MyDocumentsData = {
     document_id?: string | null;
     progress?: number | null; // part déjà lue d'un long document
     refining?: boolean; // il répond déjà, Ragoria l'étudie encore (ADR-0145)
+    questions?: DocQuestion[]; // celles auxquelles il répond, trouvées à la lecture (ADR-0148)
   }[];
   source_id: string | null;
   naming_rule: string | null;
@@ -212,7 +214,7 @@ export function MyDocuments() {
     } catch (e) {
       setNotice({ tone: "error", text: e instanceof ApiError ? e.message : String(e) });
     } finally {
-      void qc.invalidateQueries({ queryKey: ["my-documents"] });
+      for (const key of ["my-documents", "indexing"]) void qc.invalidateQueries({ queryKey: [key] }); // son retrait est suivi comme une lecture
     }
   }
 

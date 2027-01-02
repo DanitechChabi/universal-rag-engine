@@ -16,11 +16,11 @@ from fastapi.responses import Response
 from sqlalchemy import text
 from urag_core.audit import record
 from urag_core.papiers import Deadline, alert_level, amounts, deadlines, letter_date, warning_signs
-from urag_core.permissions import AccessScope, late_check
-from urag_core.versions import visible_document
+from urag_core.permissions import AccessScope
 
 from ..deps import CAN_ASK, CurrentUser, get_state, problem, require
 from ..state import AppState
+from .documents import searchable
 
 router = APIRouter(tags=["mes papiers"])
 
@@ -44,16 +44,6 @@ def _text(conn, scope: AccessScope, document_id: uuid.UUID) -> str:
         {"d": document_id, "keys": list(scope.keys), "n": MAX_PASSAGES},
     ).scalars()
     return "\n\n".join(rows)
-
-
-def _visible(conn, state: AppState, user: CurrentUser, document_id: uuid.UUID):
-    scope = AccessScope.for_user(conn, user.org_id, user.user_id)
-    doc = visible_document(conn, scope, document_id, None)
-    if doc is not None and state.settings.late_access_check and not late_check(conn, scope, [doc.id]):
-        doc = None
-    if doc is None:
-        raise problem(404, "document.not_found", "Document introuvable")
-    return scope, doc
 
 
 def _followed(conn, user: CurrentUser, documents: list[uuid.UUID]) -> dict[tuple[str, date], tuple[str, str]]:
@@ -85,7 +75,7 @@ def _item(d: Deadline, today: date, followed: dict, document_id) -> dict:
 def paper(document_id: uuid.UUID, user: CurrentUser = Depends(require(*CAN_ASK)), state: AppState = Depends(get_state)):
     """Relevé d'un papier, établi sans IA : échéances, sommes et signes d'arnaque, avec leurs phrases."""
     with state.db.org(user.org_id) as conn:
-        scope, doc = _visible(conn, state, user, document_id)
+        scope, doc = searchable(conn, state, user, document_id)
         content = _text(conn, scope, document_id)
         signs = warning_signs(content)
         today = date.today()
@@ -215,7 +205,7 @@ def paper_agenda(
 ):
     """L'échéance pour l'agenda du téléphone. La date doit venir du papier : rien d'autre n'est exporté."""
     with state.db.org(user.org_id) as conn:
-        scope, doc = _visible(conn, state, user, document_id)
+        scope, doc = searchable(conn, state, user, document_id)
         found = next((d for d in deadlines(_text(conn, scope, document_id)) if d.date == jour), None)
         if found is None:
             raise problem(404, "papier.date", "Cette date n'est pas une échéance de ce document")

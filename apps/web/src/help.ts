@@ -32,6 +32,16 @@ export const HELP: HelpEntry[] = typeset<HelpEntry[]>([
     keywords: ["utiliser", "fonctionne", "marche", "commencer", "debuter", "aide", "tutoriel", "guide", "prise en main", "c'est quoi", "a quoi sert", "comment ca"],
   },
   {
+    id: "que-demander",
+    title: "Ce qu'un papier peut vous dire",
+    steps: [
+      "Ajoutez un papier avec le trombone : dès qu'il est lu, Ragoria propose des questions auxquelles ce papier répond. Touchez-en une.",
+      "Sur l'accueil, touchez l'un de vos documents : ses questions s'ouvrent, avec la page où se trouve la réponse.",
+      "Écrivez ensuite les vôtres, avec vos mots : « combien », « quand », « qui », « que se passe-t-il si ».",
+    ],
+    keywords: ["que demander", "quoi demander", "quoi ecrire", "quelle question", "quelles questions", "exemple", "exemples", "idee", "idees", "inspiration", "je ne sais pas quoi"],
+  },
+  {
     id: "a-propos",
     title: "Qui fait Ragoria ?",
     steps: [
@@ -174,7 +184,7 @@ export const HELP: HelpEntry[] = typeset<HelpEntry[]>([
     steps: [
       "Ouvrez « Mes documents » dans le menu.",
       "Ajoutez un PDF, un fichier Word ou une photo ; sur téléphone, « Scanner » photographie un courrier et en fait un PDF.",
-      "Ces documents ne sont visibles que de vous. Dès que l'un d'eux est lu, vous pouvez poser vos questions.",
+      "Ces documents ne sont visibles que de vous. Dès que l'un d'eux est lu, il propose des questions auxquelles il répond.",
     ],
     keywords: ["importer", "televerser", "deposer", "mes documents", "ajouter un papier", "papier", "courrier", "ajouter un document", "ajouter des documents", "ajouter un fichier", "scanner", "photo", "pdf"],
     link: { to: "/mes-documents", label: "Ouvrir Mes documents" },

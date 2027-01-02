@@ -186,6 +186,11 @@ Points clés :
   fragments sont en base, et le document répond par ses mots. Les vecteurs suivent dans une
   tâche `understand_document`, par tranches. Une page reconnue est gardée aussitôt
   (`page_readings`) : une longue lecture s'interrompt et reprend à la page suivante.
+- **Place des mots d'un scan** (ADR-0147) : le moteur qui lit une page la connaît ; elle est gardée
+  (`page_words`), liée à l'empreinte du contenu, pour surligner la preuve sans relire la page.
+- **Questions proposées** (ADR-0148) : des règles, sans IA, tirent des passages jusqu'à trois questions
+  dont la réponse est là, avec sa page et le rang du passage (`document_versions.questions`). Posée
+  telle quelle au document, une telle question fait passer ce passage en tête des extraits.
 
 ### 4.2 Question → réponse
 

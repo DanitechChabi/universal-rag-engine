@@ -60,3 +60,13 @@ it("dit qu'on peut demander dès que les mots sont lus, puis se tait quand tout 
   await then({ done: 5 });
   await waitFor(() => expect(document.querySelector(".ix")?.className).toContain("closing"));
 }, 15_000);
+
+it("fin d'une lecture : « Vos documents » montre aussitôt le nouveau venu", async () => {
+  client.setQueryData(["readable", ""], { total: 1 });
+  now = { ...quiet, active: true, queued: 1 };
+  show();
+  await screen.findByText("Lecture en cours");
+  expect(client.getQueryState(["readable", ""])?.isInvalidated).toBe(false);
+  await then({ done: 1 });
+  await waitFor(() => expect(client.getQueryState(["readable", ""])?.isInvalidated).toBe(true));
+});

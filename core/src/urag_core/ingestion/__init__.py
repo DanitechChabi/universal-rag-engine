@@ -34,7 +34,7 @@ from urag_connectors_base import (
     UnsupportedError,
 )
 
-from .. import library_vectors
+from .. import library_vectors, page_words, premieres_questions
 from ..chunking import ChunkDraft, ChunkingProfile, chunk_document
 from ..embeddings import Encoder, collection_name
 from ..extraction import (
@@ -451,6 +451,7 @@ class IngestionService:
                 .all()
             )
             self._forget_pages(conn, gone)
+            page_words.forget(conn, gone)
             for doc_id in gone:
                 self.vectors.delete_where(profile.collection, org_id, "document_id", doc_id)
             report.deleted = len(gone)
@@ -503,6 +504,7 @@ class IngestionService:
                         ).scalar()
                         if gone is not None:
                             self._forget_pages(conn, [gone])
+                            page_words.forget(conn, [gone])
                             self.vectors.delete_where(profile.collection, org_id, "document_id", gone)
                             report.deleted += 1
                     conn.execute(
@@ -722,6 +724,7 @@ class IngestionService:
         report = self._read(org_id, document_id, pace)
         with self.db.org(org_id) as conn:  # lu, ou illisible : il n'y a plus rien à reprendre
             self._forget_pages(conn, [document_id])
+            page_words.keep_current(conn, document_id)
         return report
 
     @staticmethod
@@ -898,6 +901,7 @@ class IngestionService:
         vectors = reading(self.encoder, texts)
         low_ocr = any("qualité OCR insuffisante" in w for w in extracted.warnings)
         status = "indexed_with_warning" if extracted.pages_without_text or low_ocr else "indexed"
+        asked = premieres_questions.to_keep(doc.title, drafts)
 
         # 1. Version et fragments écrits, version pas encore courante (invisible à la recherche).
         with self.db.org(org_id) as conn:
@@ -912,9 +916,9 @@ class IngestionService:
                 text("""
                 INSERT INTO document_versions (org_id, document_id, source_version, sha256, embedding_profile_id,
                     extractor, ocr_engine, ocr_min_confidence, page_count, chunk_count, language, status, warnings,
-                    context, pipeline_version)
+                    context, pipeline_version, questions)
                 VALUES (:o, :d, :sv, :h, :p, :ex, :ocr, :ocrc, :pc, :cc, :lang, 'processing', CAST(:w AS jsonb),
-                    :ctx, :pv)
+                    :ctx, :pv, CAST(:q AS jsonb))
                 RETURNING id"""),
                 {
                     "o": org_id,
@@ -931,6 +935,7 @@ class IngestionService:
                     "w": json.dumps(extracted.warnings),
                     "ctx": extracted.context,
                     "pv": PIPELINE_VERSION,
+                    "q": asked,
                 },
             ).scalar_one()
             # Identifiants choisis ici (comme gen_random_uuid) : tous les fragments partent en un

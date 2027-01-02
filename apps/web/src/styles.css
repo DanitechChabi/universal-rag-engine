@@ -277,7 +277,7 @@ select.input {
 .history-search { display: flex; align-items: center; gap: 8px; border-radius: var(--radius-sm); padding: 2px 10px; color: var(--text-3); }
 .history-search:focus-within { background: var(--surface); box-shadow: 0 0 0 1px var(--border-strong); }
 .history-search svg { width: 16px; height: 16px; flex: none; }
-.history-search input { border: 0; background: transparent; flex: 1; min-width: 0; font-size: 14px; color: var(--text); outline: none; padding: 7px 0; }
+.history-search input { border: 0; background: transparent; box-shadow: none; flex: 1; min-width: 0; font-size: 14px; color: var(--text); outline: none; padding: 7px 0; }
 .history-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .history-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .history-row { position: relative; }
@@ -629,7 +629,7 @@ a.user:hover, a.user.active { background: var(--surface-2); }
 }
 .composer-box:focus-within { border-color: color-mix(in srgb, var(--text) 38%, var(--border-strong)); box-shadow: var(--shadow), 0 0 0 4px rgb(var(--tone) / 4%); }
 .composer-box textarea {
-  border: 0; outline: none; background: transparent; resize: none; width: 100%; min-height: 26px; max-height: 240px;
+  border: 0; outline: none; background: transparent; box-shadow: none; resize: none; width: 100%; min-height: 26px; max-height: 240px;
   font-size: 15.5px; line-height: 1.55; padding: 2px 0; color: var(--text);
 }
 .composer-box textarea::placeholder { color: var(--text-3); }
@@ -1068,6 +1068,21 @@ dialog.permission h2 { margin-top: 0; }
 .attachment-failed svg:first-child { color: var(--danger, #c0392b); }
 .attachment .icon-btn { width: 24px; height: 24px; }
 .msg-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+/* Ce qu'on peut demander à un document tout juste lu (ADR-0148) : des boutons, entre son nom et la zone de texte. */
+.attached-ask { display: grid; gap: 8px; animation: rise .25s ease both; }
+.attached-ask p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-2); overflow-wrap: anywhere; }
+.attached-questions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.attached-questions button {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-height: 38px; padding: 7px 14px; border: 1px solid var(--border);
+  border-radius: 19px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.attached-questions button:hover { border-color: var(--text-3); background: var(--amber-soft); }
+.attached-questions button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.attached-questions em { font-style: normal; font-size: 12.5px; color: var(--text-3); }
+.attached-questions svg { display: none; }
+@media (pointer: coarse) { .attached-questions button { min-height: 44px; padding-block: 10px; } }
+@media (prefers-reduced-motion: reduce) { .attached-ask { animation: none; } }
 
 /* Aide des raccourcis clavier */
 .shortcuts { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 20px 22px; width: min(440px, calc(100vw - 32px)); box-shadow: var(--shadow-lg); }
@@ -1093,6 +1108,7 @@ dialog.permission h2 { margin-top: 0; }
 .follow-up:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .follow-up svg { width: 15px; height: 15px; flex: none; color: var(--text-2); }
 .follow-up span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.follow-up em { flex: none; font-style: normal; font-size: 12.5px; color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .follow-ups { animation: none; } }
 @media (max-width: 640px) { .follow-ups { margin-left: 0; } }
 
@@ -3817,7 +3833,7 @@ details.md-code > summary:focus-visible { outline: 2px solid var(--focus); outli
   .rd-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px; }
   .rd-groups::-webkit-scrollbar { display: none; }
   .rd-start .btn { flex: 1 1 100%; justify-content: center; }
-  .rd-row { grid-template-columns: 34px minmax(0, 1fr) 18px; gap: 10px; }
+  .rd-row { grid-template-columns: 42px minmax(0, 1fr) 18px; gap: 10px; } /* la largeur de « DOCX » */
   .rd-open { padding-left: 14px; }
   .rd-questions button { grid-template-columns: minmax(0, 1fr) 16px; }
   .rd-questions em { grid-row: 2; }

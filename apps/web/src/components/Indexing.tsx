@@ -70,7 +70,7 @@ export function useIndexing(enabled: boolean) {
     // Fin d'un lot : les listes de documents se mettent à jour, le bilan reste affiché un instant.
     wasActive.current = false;
     setFinished(data);
-    for (const key of ["my-documents", "documents", "document", "dashboard", "sources"]) {
+    for (const key of ["my-documents", "readable", "documents", "document", "dashboard", "sources"]) {
       void qc.invalidateQueries({ queryKey: [key] });
     }
   }, [data, qc]);

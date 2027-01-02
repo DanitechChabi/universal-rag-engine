@@ -18,7 +18,7 @@ import logging
 import random
 import re
 import uuid
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from time import sleep
@@ -26,17 +26,19 @@ from typing import Any
 
 from sqlalchemy import text
 
-from .. import agent_express
+from .. import agent_express, premieres_questions
 from ..ai import ChatMessage, ChatResult, DataKind, ModelRouter, Policy, PolicyError, ProviderError, Requester
 from ..ai.masking import counts as mask_counts
 from ..atelier import CODE_TASKS
 from ..audit import record
-from ..calculs import CalculationReader, asks_calculation, calculation_rule
+from ..calculs import CalculationReader, asks_calculation, calculation_rule, renumbered
 from ..citations import (
     INSUFFICIENT,
     Citation,
+    Numbering,
     ValidatedAnswer,
     build_context,
+    in_reading_order,
     neutralize,
     pages_label,
     sanitize,
@@ -599,6 +601,18 @@ def hold_back(stream, *refusals: str, mark: str | None = None) -> Iterator[tuple
             continue
         shown = True
         yield piece, held
+
+
+def written(pieces: Iterable[str], chunks: list[str], passages: int) -> Iterator[Event]:
+    """Le texte qui s'affiche au fil de l'eau, ses renvois déjà dans l'ordre de lecture (ADR-0147) ; ``chunks`` garde
+    celui du modèle."""
+    numbers = Numbering(passages)
+    for piece in pieces:
+        chunks.append(piece)
+        if shown := numbers.show(piece):
+            yield Event("token", {"text": shown})
+    if shown := numbers.rest():
+        yield Event("token", {"text": shown})
 
 
 REWRITE_PROMPT = """Tu reformules la dernière question d'un utilisateur pour une recherche dans des documents.
@@ -1746,6 +1760,16 @@ class RagOrchestrator:
             )
         return prepared
 
+    def _answering(
+        self, org_id: uuid.UUID, user_id: uuid.UUID, filters: SearchFilters, question: str
+    ) -> uuid.UUID | None:
+        """Le passage qui répond à une question proposée par le seul document joint (ADR-0148) ; sinon ``None``."""
+        if len(filters.document_ids) != 1:
+            return None
+        with self.db.org(org_id) as conn:
+            scope = AccessScope.for_user(conn, org_id, user_id)
+            return premieres_questions.answering(conn, scope, filters.document_ids[0], question)
+
     def standalone_question(
         self, org_id: uuid.UUID, user_id: uuid.UUID, conversation_id: uuid.UUID | None, question: str
     ) -> str | None:
@@ -1920,15 +1944,16 @@ class RagOrchestrator:
             # « Plus court », « en anglais » après une réponse générale : rien à relire, la conversation suffit.
             yield from self._discuss(org_id, user_id, conversation_id, question, model_id, filters)
             return
+        # Question proposée par le document lui-même (ADR-0148) : elle se suffit, et on sait quel passage y répond.
+        known = (
+            self._answering(org_id, user_id, filters, question) if attached and task is None and not rework else None
+        )
+        alone = rework or task == "versions" or known is not None
         # La reformulation n'appelle le modèle que pour une question de suite (voir standalone_question).
-        if not rework and task != "versions" and conversation_id is not None and looks_like_follow_up(question):
+        if not alone and conversation_id is not None and looks_like_follow_up(question):
             yield progress("reformulation")
         # Comparaison de versions : le document est désigné, la question n'est pas cherchée.
-        rewritten = (
-            None
-            if rework or task == "versions"
-            else self.standalone_question(org_id, user_id, conversation_id, question)
-        )
+        rewritten = None if alone else self.standalone_question(org_id, user_id, conversation_id, question)
         asked = rewritten or question  # question utilisée pour la recherche et transmise au modèle
         # Périodes recherchées séparément (ADR-0044), montrées à l'utilisateur.
         periods = [m.group(0) for m in periods_in(asked)] if sub_queries(asked) else []
@@ -2059,7 +2084,13 @@ class RagOrchestrator:
                         n_passages = len(found)
                     else:
                         found = self.retriever.search(
-                            conn, scope, asked, limit=n_passages * 2, candidates=self.candidates, filters=filters
+                            conn,
+                            scope,
+                            asked,
+                            limit=n_passages * 2,
+                            candidates=self.candidates,
+                            filters=filters,
+                            first=known,
                         )
                 # Passages contenant des consignes adressées à une IA : jamais envoyés au modèle.
                 suspicious = [p for p in found if p.suspicious]
@@ -2300,13 +2331,17 @@ class RagOrchestrator:
             pieces = itertools.chain([first], stream)
             if reader is not None:
                 pieces = reader.read(pieces)
+            numbers = Numbering(len(passages))
             for piece, shown in hold_back(pieces, INSUFFICIENT) if second_ok else ((x, x) for x in pieces):
                 chunks.append(piece)
                 if reader is not None and (sheet := reader.fresh()):
                     yield Event("calcul", sheet)
-                if shown:
+                if shown := numbers.show(shown):
                     displayed = True
                     yield Event("token", {"text": shown})
+            if shown := numbers.rest():
+                displayed = True
+                yield Event("token", {"text": shown})
         except PolicyError as e:
             yield Event("error", {"code": "ai.policy", "detail": str(e)})
             return
@@ -2358,7 +2393,10 @@ class RagOrchestrator:
             else:
                 yield Event("token", {"text": validated.text})
         elif second_ok and not displayed:
-            yield Event("token", {"text": validated.text})  # réponse retenue jusqu'au bout, finalement sourcée
+            # Réponse retenue jusqu'au bout, finalement sourcée.
+            yield Event("token", {"text": in_reading_order(validated.text, validated.citations)[0]})
+        numbered, sources, new = in_reading_order(validated.text, validated.citations)
+        validated, sheet = dataclasses.replace(validated, text=numbered, citations=sources), renumbered(sheet, new)
         answer = with_warnings(validated.text, validated.citations, validated.insufficient)
         # Une réponse que rien ne rattache à un document ne passe jamais pour une réponse prouvée (ADR-0103).
         # « Les documents n'indiquent pas… » n'avance rien à confirmer.
@@ -2514,6 +2552,7 @@ class RagOrchestrator:
             stream = itertools.chain([first], stream)
             # Une réponse générale se reconnaît à sa première ligne : l'écran l'annonce avant de l'écrire.
             announced = False
+            numbers = Numbering(len(passages))
             read_through = reader.read(stream) if reader is not None else stream
             for piece, shown in hold_back(read_through, INSUFFICIENT, mark=GENERAL_MARK):
                 chunks.append(piece)
@@ -2525,8 +2564,10 @@ class RagOrchestrator:
                     yield Event("generale", {})
                     shown = shown[mark.end() :]
                 announced = True
-                if shown:
+                if shown := numbers.show(shown):
                     yield Event("token", {"text": shown})
+            if shown := numbers.rest():
+                yield Event("token", {"text": shown})
         except (PolicyError, ProviderError) as e:
             logger.info("deuxième lecture abandonnée : %s", type(e).__name__)
             return None
@@ -2770,17 +2811,13 @@ class RagOrchestrator:
                     open_question=asked,
                 )
             )
-            chunks.append(first)
             model = result.model
             info = {"id": model.id, "name": model.name, "locality": model.locality} if model else None
             if meta is not None:
                 yield Event("meta", {**meta, "model": info, "web": True})
             yield Event("web", {"etape": "reponse", "model": info, "resultats": len(results)})
             yield Event("sources", {"candidates": len(results)})
-            yield Event("token", {"text": first})
-            for piece in stream:
-                chunks.append(piece)
-                yield Event("token", {"text": piece})
+            yield from written(itertools.chain([first], stream), chunks, len(passages))
         except PolicyError as e:
             yield Event("error", {"code": "ai.policy", "detail": str(e)})
             return
@@ -2794,16 +2831,17 @@ class RagOrchestrator:
             # Pas de réponse sûre : les pages trouvées restent montrées, citées et ouvrables (ADR-0063).
             answer_text = web_found_list(query, results)
             cited = [Citation(i, p) for i, p in enumerate(passages, start=1)]
+        answer_text, _, new = in_reading_order(answer_text, cited)
         sources = [
             {
-                "rank": c.rank,
+                "rank": new[c.rank],
                 "titre": results[c.rank - 1]["titre"],
                 "url": results[c.rank - 1]["url"],
                 "extrait": results[c.rank - 1]["extrait"][:600],
                 **({"date": results[c.rank - 1]["date"]} if results[c.rank - 1].get("date") else {}),
                 **({"deduite": True} if c.inferred else {}),
             }
-            for c in cited
+            for c in sorted(cited, key=lambda c: new[c.rank])
         ]
         yield Event("citations", {"items": [web_citation(x) for x in sources]})
         yield from self._finish(
@@ -2998,7 +3036,6 @@ class RagOrchestrator:
         chunks: list[str] = []
         try:
             result, first, stream = yield from patiently(ask, thinking)
-            chunks.append(first)
             model = result.model
             yield Event(
                 "meta",
@@ -3011,14 +3048,12 @@ class RagOrchestrator:
                 },
             )
             yield Event("sources", {"candidates": len(used)})
-            yield Event("token", {"text": first})
-            for piece in stream:
-                chunks.append(piece)
-                yield Event("token", {"text": piece})
+            yield from written(itertools.chain([first], stream), chunks, len(used))
         except (PolicyError, ProviderError) as e:
             yield Event("error", unavailable(e))
             return
         reply, citations, removed = discussion_citations(sanitize("".join(chunks).strip(), keep_code=True), used)
+        reply, citations, _ = in_reading_order(reply, citations)
         yield Event(
             "citations",
             {"items": [citation_item(c) for c in citations]},

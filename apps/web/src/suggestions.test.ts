@@ -1,7 +1,7 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { describe, expect, it } from "vitest";
 import type { Citation } from "./chat";
-import { citedDocuments, suggestions } from "./suggestions";
+import { citedDocuments, keepsAsking, suggestions, unasked } from "./suggestions";
 
 const cite = (rank: number, document_id: string, title: string | null, accessible = true): Citation => ({
   rank,
@@ -23,6 +23,17 @@ describe("suggestions « Pour aller plus loin »", () => {
       { id: "a", name: "Avenant" },
       { id: "b", name: "Bail" },
     ]);
+  });
+
+  it("les autres questions du document, jamais celle qu'on vient de poser, même autrement (ADR-0148)", () => {
+    const own = ["Quel est le loyer mensuel ?", "Quelle est la durée du bail ?", "Qu'est-ce qui est interdit ?"].map((text) => ({ text, place: "page 4" }));
+    const left = (...asked: string[]) => unasked(own, asked).map((q) => q.text);
+    expect(left("Quel est le loyer mensuel du bail ?")).toEqual([own[1]!.text, own[2]!.text]);
+    expect(left("quel est le loyer mensuel", "La durée de ce bail ?")).toEqual([own[2]!.text]);
+    expect(left("Qui signe le bail ?")).toHaveLength(3);
+    expect(left()).toHaveLength(3);
+    expect([null, undefined, "synthese", "chronologie"].map(keepsAsking)).toEqual([true, true, true, true]);
+    expect(["papier", "code", "site", "redaction"].some(keepsAsking)).toBe(false);
   });
 
   it("un document : synthèse, extraction, chronologie, sans répéter l'analyse en cours", () => {

@@ -18,7 +18,7 @@ import os
 import re
 import shutil
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -55,16 +55,17 @@ def available_cpus() -> int:
     return cpus
 
 
+# Un mot et sa place, en parts de l'image : gauche, haut, droite, bas. Un moteur local la connaît en lisant ; elle
+# sert à surligner la preuve sur une page scannée (ADR-0133 et 0147).
+Place = tuple[str, float, float, float, float]
+
+
 @dataclass(frozen=True)
 class OcrPage:
     text: str
     confidence: float  # 0 à 1 (moteur local)
     read_online: bool = False  # page lue par l'IA de vision en ligne (ADR-0046)
-
-
-# Un mot et sa place, en parts de l'image : gauche, haut, droite, bas. Les moteurs locaux la donnent avec ``locate``,
-# pour surligner la preuve sur une page scannée (ADR-0133).
-Place = tuple[str, float, float, float, float]
+    places: list[Place] = field(default_factory=list, compare=False, repr=False)
 
 
 class OcrEngine(Protocol):
@@ -98,9 +99,6 @@ class TesseractEngine:
         self.name = f"tesseract/{pytesseract.get_tesseract_version()}/{languages}"
 
     def recognize(self, image) -> OcrPage:
-        return self.locate(image)[0]
-
-    def locate(self, image) -> tuple[OcrPage, list[Place]]:
         data = self._tess.image_to_data(image, lang=self.languages, output_type=self._tess.Output.DICT)
         paragraphs: dict[tuple[int, int], dict[int, list[str]]] = {}
         confidences: list[float] = []
@@ -120,7 +118,7 @@ class TesseractEngine:
             "\n".join(" ".join(words) for _, words in sorted(lines.items())) for _, lines in sorted(paragraphs.items())
         )
         confidence = sum(confidences) / len(confidences) / 100 if confidences else 0.0
-        return OcrPage(text, round(confidence, 3)), places
+        return OcrPage(text, round(confidence, 3), places=places)
 
 
 class RapidOcrEngine:
@@ -137,9 +135,6 @@ class RapidOcrEngine:
         self.name = "rapidocr/PP-OCRv5-latin-mobile"
 
     def recognize(self, image) -> OcrPage:
-        return self.locate(image)[0]
-
-    def locate(self, image) -> tuple[OcrPage, list[Place]]:
         result = self._engine(image)
         texts = list(result.txts or ())
         scores = list(result.scores or ())
@@ -150,7 +145,7 @@ class RapidOcrEngine:
         for text, box in zip(texts, boxes, strict=False):  # quatre coins par ligne
             xs, ys = [float(x) / across for x, _ in box], [float(y) / down for _, y in box]
             places += words_in(text, min(xs), min(ys), max(xs), max(ys))
-        return OcrPage("\n".join(texts), round(float(confidence), 3)), places
+        return OcrPage("\n".join(texts), round(float(confidence), 3), places=places)
 
 
 class LocalRereadEngine:
@@ -195,19 +190,6 @@ class LocalRereadEngine:
                 return second
         return first
 
-    def locate(self, image) -> tuple[OcrPage, list[Place]]:
-        """Même choix que ``recognize`` : la place des mots du texte qui a été gardé."""
-        first, places = self.primary.locate(image)
-        empty = not first.text.strip()
-        if not empty and first.confidence >= LOW_CONFIDENCE:
-            return first, places
-        try:
-            second, again = self._make_second().locate(image)
-        except Exception:  # noqa: BLE001 - modèle absent ou illisible : le texte du moteur principal reste
-            return first, places
-        better = second.text.strip() and (empty or second.confidence > first.confidence)
-        return (second, again) if better else (first, places)
-
 
 VISION_MAX_SIDE = 2000  # pixels : lisible pour le manuscrit, sous la limite de taille de la passerelle
 
@@ -245,7 +227,8 @@ class OnlineVisionEngine:
             self.sent += 1
         if not text.strip():
             return local
-        return OcrPage(text, local.confidence, read_online=True)
+        # La place des mots vient de la lecture faite ici : l'IA de vision ne dit pas où ils sont.
+        return OcrPage(text, local.confidence, read_online=True, places=local.places)
 
 
 def reread_enabled() -> bool:

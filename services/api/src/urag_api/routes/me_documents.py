@@ -21,6 +21,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from urag_connector_local_files import UPLOAD_EXTENSIONS, uploads_dir, user_upload_root
+from urag_core import premieres_questions
 from urag_core.audit import record
 from urag_core.jobs import enqueue, meaning_coming
 
@@ -198,19 +199,22 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
     with state.db.org(user.org_id) as conn:
         s = _settings(conn, user.org_id, state)
         mine = _mine(conn, user.user_id)
-        known = {}
+        known, offered = {}, {}
         # Renommage assisté de ses propres dépôts (ADR-0040) : règle par défaut de l'organisation.
         rule = conn.execute(text("SELECT name FROM naming_rules WHERE is_default")).scalar_one_or_none()
         if mine is not None:
-            for r in conn.execute(
-                text(f"""SELECT d.id, d.filename, d.status::text AS status, d.status_detail,
+            rows = conn.execute(
+                text(f"""SELECT d.id, d.filename, d.title, d.status::text AS status, d.status_detail,
                                 (SELECT max(j.progress) FROM jobs j WHERE j.status = 'running'
                                    AND j.dedup_key = 'ingest:' || d.id) AS progress,
-                                {meaning_coming("d.current_version_id")} AS refining
-                         FROM documents d WHERE d.source_id = :s AND d.deleted_at IS NULL"""),
+                                {meaning_coming("d.current_version_id")} AS refining,
+                                d.current_version_id, v.questions
+                         FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
+                         WHERE d.source_id = :s AND d.deleted_at IS NULL ORDER BY d.created_at DESC"""),
                 {"s": mine.id},
-            ):
-                known[r.filename] = r
+            ).all()
+            known = {r.filename: r for r in rows}
+            offered = premieres_questions.offered(conn, rows)
     items = []
     if s["available"]:
         for p in _files(user_upload_root(user.org_id, user.user_id)):
@@ -224,6 +228,7 @@ def list_my_documents(user: CurrentUser = Depends(require(*CAN_ASK)), state: App
                     "document_id": str(doc.id) if doc else None,
                     "progress": doc.progress if doc else None,  # part déjà lue d'un long document
                     "refining": bool(doc and doc.refining),  # il répond déjà ; son sens se calcule encore (ADR-0145)
+                    "questions": offered.get(doc.current_version_id, []) if doc else [],  # ADR-0148
                 }
             )
     return {

@@ -136,18 +136,21 @@ def test_la_place_des_mots_d_une_ligne_et_du_texte_garde():
     rapid = RapidOcrEngine.__new__(RapidOcrEngine)  # sans ses modèles
     corners = [[[10, 20], [110, 22], [110, 42], [10, 40]]]
     rapid._engine = lambda _: SimpleNamespace(txts=("fixé à",), scores=(0.9,), boxes=corners)
-    read, places = rapid.locate(Image.new("RGB", (200, 100)))
-    assert read == OcrPage("fixé à", 0.9) == rapid.recognize(Image.new("RGB", (200, 100)))
-    assert [w[0] for w in places] == ["fixé", "à"] and places[0][1:3] == (0.05, 0.2) and places[1][3:] == (0.55, 0.42)
+    read = rapid.recognize(Image.new("RGB", (200, 100)))
+    assert read == OcrPage("fixé à", 0.9)
+    assert [w[0] for w in read.places] == ["fixé", "à"]
+    assert read.places[0][1:3] == (0.05, 0.2) and read.places[1][3:] == (0.55, 0.42)
 
     def engine(text, confidence):
-        return SimpleNamespace(name="x", locate=lambda _: (OcrPage(text, confidence), [(text, 0, 0, 1, 1)]))
+        return SimpleNamespace(name="x", recognize=lambda _: OcrPage(text, confidence, places=[(text, 0, 0, 1, 1)]))
 
-    image = Image.new("RGB", (10, 10))
-    assert LocalRereadEngine(engine("net", 0.9), lambda: engine("autre", 0.99), "y").locate(image)[1][0][0] == "net"
-    assert LocalRereadEngine(engine("flou", 0.3), lambda: engine("relu", 0.8), "y").locate(image)[1][0][0] == "relu"
-    assert LocalRereadEngine(engine("flou", 0.3), lambda: engine("pire", 0.2), "y").locate(image)[1][0][0] == "flou"
-    assert LocalRereadEngine(engine("flou", 0.3), lambda: 1 / 0, "y").locate(image)[1][0][0] == "flou"
+    def kept(first, second) -> str:
+        return LocalRereadEngine(first, second, "y").recognize(Image.new("RGB", (10, 10))).places[0][0]
+
+    assert kept(engine("net", 0.9), lambda: engine("autre", 0.99)) == "net"
+    assert kept(engine("flou", 0.3), lambda: engine("relu", 0.8)) == "relu"
+    assert kept(engine("flou", 0.3), lambda: engine("pire", 0.2)) == "flou"
+    assert kept(engine("flou", 0.3), lambda: 1 / 0) == "flou"
 
 
 def test_la_taille_reste_bornee(tmp_path):

@@ -400,7 +400,10 @@ class Retriever:
         limit: int = 10,
         candidates: int = 30,
         filters: SearchFilters | None = None,
+        first: uuid.UUID | None = None,
     ) -> list[Passage]:
+        """``first`` : passage dont on sait déjà qu'il répond (question proposée, ADR-0148) ; il passe devant, et les
+        droits lui sont vérifiés comme aux autres."""
         filters = filters or SearchFilters()
         if not scope.keys or not query.strip():
             return []
@@ -437,6 +440,8 @@ class Retriever:
             known = {cid for cid, _, _ in ranked}
             more = self._through(conn, scope, filters.document_ids, limit)
             ranked += [(cid, 0.0, ("parcours",)) for cid in more if cid not in known]
+        if first is not None:
+            ranked = [(first, 1.0, ("question",)), *(x for x in ranked if x[0] != first)]
         passages = self.load(conn, scope, ranked[: candidates + len(groups)])
         if self.late_check and passages:
             allowed = late_check(conn, scope, list(dict.fromkeys(p.document_id for p in passages)))
@@ -449,6 +454,8 @@ class Retriever:
             passages = cover(passages, groups)
         # Sommaires et index : utiles pour s'orienter, jamais devant un passage de contenu.
         passages = [p for p in passages if not p.navigational] + [p for p in passages if p.navigational]
+        if first is not None:
+            passages.sort(key=lambda p: p.chunk_id != first)
         return passages[:limit]
 
     @staticmethod
