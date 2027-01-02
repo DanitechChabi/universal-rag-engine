@@ -1,5 +1,6 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 import { prevenir } from "../_lib/alertes.js";
+import { rappelerCopie } from "../_lib/copie.js";
 import { pressees } from "../_lib/demandes.js";
 import { coffre } from "../_lib/coffre.js";
 import { magasin } from "../_lib/magasin.js";
@@ -7,11 +8,14 @@ import { etat } from "../_lib/passerelle.js";
 
 /** État public. Appelé aussi trois fois par jour par Vercel (vercel.json, « crons ») : le ménage efface ce qui a pris fin,
  *  et la base reste active, car Supabase met en pause un projet gratuit resté une semaine sans demandes. Au même moment,
- *  l'équipe est prévenue si une demande approche de ses 24 heures (ADR-0135). */
+ *  l'équipe est prévenue si une demande approche de ses 24 heures (ADR-0135), ou si la dernière copie de sécurité a plus de
+ *  trente jours (ADR-0149). */
 export async function GET(request) {
   if ((request.headers.get("user-agent") || "").startsWith("vercel-cron/")) {
     await magasin.menage().catch((e) => console.error("ménage :", e.message));
-    await rappeler(process.env, magasin, { fetchFn: fetch, maintenant: Math.floor(Date.now() / 1000) });
+    const c = { fetchFn: fetch, maintenant: Math.floor(Date.now() / 1000) };
+    await rappeler(process.env, magasin, c);
+    await rappelerCopie(process.env, magasin, c);
   }
   return etat(process.env, magasin);
 }

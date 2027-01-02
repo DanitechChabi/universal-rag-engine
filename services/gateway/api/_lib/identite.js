@@ -1,16 +1,17 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-// Le site parle à la passerelle sans clé (ADR-0135) : Vercel signe l'identité de chaque fonction en ligne (jeton OIDC), et
-// seul le projet du site, dans l'équipe Archivexa, est reconnu. Même contrôle que services/stockage.
+// Le site et la passerelle se parlent sans clé (ADR-0135, ADR-0149) : Vercel signe l'identité de chaque fonction en ligne
+// (jeton OIDC), et seul le projet attendu, dans l'équipe Archivexa, est reconnu. Même contrôle que services/stockage.
+// Ce fichier existe en deux exemplaires identiques (site/api/_identite.js et services/gateway/api/_lib/identite.js).
 const EMETTEUR = "https://oidc.vercel.com";
 const RELIRE_CLES_S = 60;
 // Identifiants publics de Vercel, pas des secrets.
 const EQUIPE = { id: "team_JaiynUp49wj9xbS1dMK1CcbT", slug: "archivexa" };
-const SITE = "prj_ydCDR2azAS2dcb0SJXT4Zuh08KAx";
+const SITE = "prj_ydCDR2azAS2dcb0SJXT4Zuh08KAx", PASSERELLE = "prj_sY4HlAd2fcfUJVfJIXLZqM2nFbki";
 
 const octets = (b64url) => new Uint8Array(Buffer.from(b64url, "base64url"));
 const objet = (b64url) => JSON.parse(Buffer.from(b64url, "base64url").toString("utf8"));
 
-/** Rend une fonction : jeton → « production », « preview », ou null si ce n'est pas le site. */
+/** Rend une fonction : jeton → « production », « preview », ou null si ce n'est pas le projet attendu. */
 export function lecteurIdentite({ equipe = EQUIPE, projet = SITE } = {}) {
   const cles = new Map();
   let lues = -Infinity;
@@ -30,7 +31,7 @@ export function lecteurIdentite({ equipe = EQUIPE, projet = SITE } = {}) {
     return cles.get(kid) ?? null;
   }
 
-  return async function duSite(request, { fetchFn, maintenant }) {
+  return async function reconnaitre(request, { fetchFn, maintenant }) {
     const parties = (request.headers.get("authorization") || "").replace(/^Bearer /, "").split(".");
     if (parties.length !== 3) return null;
     let tete, c;
@@ -47,3 +48,4 @@ export function lecteurIdentite({ equipe = EQUIPE, projet = SITE } = {}) {
 }
 
 export const duSite = lecteurIdentite();
+export const deLaPasserelle = lecteurIdentite({ projet: PASSERELLE });

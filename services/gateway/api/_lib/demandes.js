@@ -16,6 +16,8 @@ const empreinte = (v) => createHash("sha256").update(String(v)).digest("hex");
 const iso = (s) => new Date(s * 1000).toISOString();
 const deuxJours = (t) => ({ fin: (Math.floor(t / 86400) + 2) * 86400 });
 const garder = (t) => ({ fin: t + GARDE_S });
+/** Jusqu'à quand se garde une demande remise depuis une copie de sécurité. */
+export const finDemande = (f) => garder(Math.floor(Date.parse(f.echanges.at(-1).le) / 1000)).fin;
 
 export class Refus extends Error {
   constructor(statut, message, champ) { super(message); this.statut = statut; this.champ = champ; }
