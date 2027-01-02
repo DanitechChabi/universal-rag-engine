@@ -5,10 +5,14 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from urag_core import premieres_questions as pq
+
+# Les mêmes phrases servent à l'essai du site, qui reprend ces règles dans le navigateur (site/tests/votre.test.mjs).
+SENTENCES = json.loads((Path(__file__).parents[2] / "tests/fixtures/premieres_questions.json").read_text("utf-8"))
 
 
 def chunk(
@@ -27,83 +31,18 @@ def asked(title: str, *passages: str | tuple) -> list[str]:
     return [q.text for q in pq.questions(title, told)]
 
 
-@pytest.mark.parametrize(
-    ("title", "sentence", "question"),
-    [
-        (
-            "Bail",
-            "Le loyer mensuel est fixé à 450 000 FCFA, payable le 5 de chaque mois.",
-            "Quel est le loyer mensuel ?",
-        ),
-        ("Bail", "Le bail est conclu pour une durée de trois ans, renouvelable.", "Quelle est la durée du bail ?"),
-        ("Bail", "Le preneur verse un dépôt de garantie de deux mois de loyer.", "Quel est le dépôt de garantie ?"),
-        ("Bail", "Chaque partie peut partir avec un préavis de trois (3) mois.", "Quel est le préavis ?"),
-        (
-            "Arrêté",
-            "Cet arrêté entre en vigueur à compter du 1er mars 2026.",
-            "Quand cet arrêté entre-t-il en vigueur ?",
-        ),
-        ("Loi n° 12", "La présente loi entre en vigueur le 4 mai 2024.", "Quand cette loi entre-t-elle en vigueur ?"),
-        ("Arrêté", "Le marché est ouvert de 6 h à 19 h tous les jours.", "Quels sont les horaires ?"),
-        ("Arrêté", "Il est strictement interdit de faire du feu dans le marché.", "Qu'est-ce qui est interdit ?"),
-        ("Marché", "La commission attribue le marché à Bati-Sud pour 48 millions.", "Qui a obtenu le marché ?"),
-        ("Contrat", "La convention prend fin le 30 juin 2027, sauf accord.", "Quand la convention prend-elle fin ?"),
-        ("Contrat", "Le salaire brut est de 180 000 francs CFA par mois.", "Quel est le salaire prévu ?"),
-        ("Contrat", "En cas de litige, les parties saisissent le tribunal.", "Que se passe-t-il en cas de litige ?"),
-        (
-            "Contrat",
-            "En cas d'accident, il prévient son chef dans la journée.",
-            "Que se passe-t-il en cas d'accident ?",
-        ),
-        ("Procès-verbal", "Le conseil communal approuve le compte administratif.", "Qu'a décidé le conseil communal ?"),
-        ("Procès-verbal", "Étaient présents : Mme Awa Dossou, M. Koffi Mensah.", "Qui était présent ?"),
-        (
-            "Lettre",
-            "Les résultats seront publiés le 12 mars 2026 au plus tard.",
-            "Quand les résultats seront-ils publiés ?",
-        ),
-        (
-            "Lettre",
-            "La prime sera versée le 31 décembre 2026 à tout le personnel.",
-            "Quand la prime sera-t-elle versée ?",
-        ),
-        (
-            "Note",
-            "La demande est faite au moins quinze jours avant le départ.",
-            "Combien de temps à l'avance faut-il faire la demande ?",
-        ),
-        (
-            "Note",
-            "Chaque agent a droit à 24 jours ouvrables de congé par an.",
-            "À combien de jours de congé a-t-on droit ?",
-        ),
-        (
-            "Procédure",
-            "En cas de panne, appelez le technicien de garde au poste.",
-            "Que se passe-t-il en cas de panne ?",
-        ),
-        ("Crédit", "Le taux d'intérêt annuel est de 9,5 % sur le capital restant dû.", "Quel est le taux d'intérêt ?"),
-        ("Devis", "Le total TTC s'élève à 1.250.000 F CFA pour les deux lots.", "Quel est le total à payer ?"),
-        ("Vaccins", "La température du réfrigérateur reste entre 2 et 8 °C.", "Quelle température faut-il respecter ?"),
-    ],
-)
+@pytest.mark.parametrize(("title", "sentence", "question"), SENTENCES["avec"])
 def test_une_phrase_donne_sa_question(title, sentence, question):
     assert question in asked(title, sentence)
 
 
-@pytest.mark.parametrize(
-    "sentence",
-    [
-        "Le loyer est payable d'avance, entre les mains du bailleur ou de son mandataire.",  # sans montant
-        "Le budget sera voté au cours de la prochaine session, à une date à fixer.",
-        "Le préavis est celui que prévoit la loi, selon l'ancienneté du salarié.",
-        "Les horaires sont affichés à l'entrée du bâtiment et peuvent changer.",
-        "La convention prend fin à la date convenue entre les deux parties.",
-        "The monthly rent is 450,000 CFA francs, payable on the fifth of each month.",  # un autre texte que du français
-        "Merci.",
-        "",
-    ],
-)
+@pytest.mark.parametrize(("title", "sentence", "question"), SENTENCES["pas"])
+def test_jamais_la_mauvaise_question(title, sentence, question):
+    """Le mot et une somme sont là, mais c'est la somme d'autre chose : « 5 000 FCFA de pénalité par mois de loyer »."""
+    assert question not in asked(title, sentence)
+
+
+@pytest.mark.parametrize("sentence", SENTENCES["sans"])
 def test_sans_la_reponse_aucune_question(sentence):
     """Le mot seul ne suffit pas : la donnée attendue doit être dans la même phrase."""
     assert asked("Papier", sentence) == []

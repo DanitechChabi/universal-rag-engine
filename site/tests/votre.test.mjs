@@ -133,6 +133,44 @@ test("Word : paragraphes, tableaux, entités et pages", async () => {
   }
 });
 
+const PHRASES = JSON.parse(readFileSync(join(SITE, "../tests/fixtures/premieres_questions.json"), "utf8"));
+/** Les questions d'un document, écrites comme dans l'application. */
+const demandes = (nom, pages) => [...V.premieres({ ...document(pages), nom })].map((o) => o.q.replaceAll("’", "'"));
+
+test("le document propose ses questions : celles de l'application, sur les mêmes phrases", () => {
+  for (const [nom, phrase, question] of PHRASES.avec) assert.ok(demandes(nom, [[phrase]]).includes(question), `${phrase} → ${demandes(nom, [[phrase]])}`);
+  for (const [nom, phrase, question] of PHRASES.pas) assert.ok(!demandes(nom, [[phrase]]).includes(question), `${phrase} → ${question}`);
+  for (const phrase of PHRASES.sans) assert.deepEqual(demandes("Papier", [[phrase]]), [], phrase);
+  assert.ok(PHRASES.avec.length + PHRASES.pas.length + PHRASES.sans.length > 130);
+});
+
+test("chaque question proposée a sa phrase, à sa page ; trois au plus, et de sujets différents", () => {
+  const d = { ...document([["Bail commercial", "Entre les soussignés, il est convenu ce qui suit."], ["Article 2 - Loyer", "Le preneur paie d’avance. Le loyer mensuel est fixé à 450 000 FCFA.", "La caution est de 900 000 FCFA."], ["Article 3 - Durée", "Le bail est conclu pour trois ans.", "Il est interdit de sous-louer."]]), nom: "scan_012.pdf" };
+  const l = [...V.premieres(d)].map((o) => [o.q, o.x.p + 1, o.x.t]);
+  assert.deepEqual(l, [
+    ["Quel est le loyer mensuel ?", 2, "Le preneur paie d’avance. Le loyer mensuel est fixé à 450 000 FCFA."],
+    ["Quelle est la durée du bail ?", 3, "Le bail est conclu pour trois ans."],
+    ["Qu’est-ce qui est interdit ?", 3, "Il est interdit de sous-louer."],
+  ]);
+  assert.equal(V.premieres(d), V.premieres(d), "cherchées deux fois");
+});
+
+test("un long texte : seulement les questions précises, jusqu'à la dernière page", () => {
+  const vague = "Le délai est de trente jours. L’amende est de 50 000 FCFA.", article = "Les parties respectent les règles de la présente section, sans exception aucune, et se préviennent par écrit.";
+  const pages = Array.from({ length: 120 }, () => Array(8).fill(article));
+  assert.deepEqual(demandes("Code", [[vague], ...pages]), []);
+  const d = { ...document([[vague], ...pages, ["Le travailleur a droit à deux jours ouvrables de congé par mois de service.", "Fait à Cotonou, le 27 janvier 1998"]]), nom: "Code du travail.pdf" };
+  assert.deepEqual([...V.premieres(d)].map((o) => [o.q, o.x.p + 1]), [["À combien de jours de congé a-t-on droit ?", 122], ["De quand date ce document ?", 122]]);
+  assert.ok(demandes("Procès-verbal", [["Poste | Prévu | Dépensé", "Forage | 12 000 000 | 9 400 000"]]).includes("Combien a été dépensé ?"));
+});
+
+test("Word : ses titres disent de quoi parle la suite", async () => {
+  const p = (t, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}<w:r><w:t>${t}</w:t></w:r></w:p>`;
+  const xml = `<w:document><w:body>${p("Compromis de vente", "Titre")}${p("Prix", "Titre1")}${p("32 000 000 FCFA.")}${p("Visites", "Heading2")}${p("Le vendeur ouvre la maison aux acheteurs le samedi matin.")}</w:body></w:document>`;
+  const d = await ouvrir("compromis.docx", zip("word/document.xml", xml, true));
+  assert.deepEqual([...V.premieres(d)].map((o) => o.q), ["Quel est le prix ?", "Visites : que dit ce document ?"]);
+});
+
 test("lignes d'un PDF : phrase reprise à la ligne, mot coupé, page scannée de travers", () => {
   const mot = (str, x, y, h = 11) => ({ str, width: str.length * 5.5, height: h, transform: [h, 0, 0, h, x, y] });
   const plat = V.paragraphes([mot("Le salaire minimum interprofessionnel garanti est rele-", 60, 700), mot("vé de quarante mille francs à cinquante-deux mille", 60, 686), mot("Article 2", 60, 650), mot("Toute infraction expose à une amende.", 60, 636)]);
