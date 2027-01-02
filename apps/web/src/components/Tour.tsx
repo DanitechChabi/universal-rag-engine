@@ -7,10 +7,11 @@
 // Elle ne s'impose plus à l'arrivée (ADR-0131) : après la première réponse, seule la dernière étape se montre, sans
 // assombrir l'écran ni prendre la main (« proof »).
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { t } from "../i18n";
+import { usePlace, visible } from "./pointing";
 
 const v = t.tour;
 
@@ -46,19 +47,12 @@ export function tourSeen(userId: string | undefined): boolean {
   }
 }
 
-function visible(el: Element | null): el is HTMLElement {
-  if (!(el instanceof HTMLElement)) return false;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
-}
-
 type Phase = { kind: "step"; index: number } | { kind: "finale" } | { kind: "waiting" } | { kind: "cite" };
 
 export function Tour({ open, proof = false, onClose, onAsk }: { open: boolean; proof?: boolean; onClose: () => void; onAsk: (q: string) => void }) {
   const { me } = useAuth();
   const [steps, setSteps] = useState<Step[]>([]);
   const [phase, setPhase] = useState<Phase | null>(null);
-  const [rect, setRect] = useState<DOMRect | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const docs = useQuery({ queryKey: ["tour"], queryFn: () => api<{ documents: string[] }>("/tour"), enabled: open && !proof });
 
@@ -99,35 +93,8 @@ export function Tour({ open, proof = false, onClose, onAsk }: { open: boolean; p
 
   const target = phase?.kind === "step" ? steps[phase.index]?.target : phase?.kind === "cite" ? CITE : null;
 
-  // Position de l'élément éclairé, suivie au défilement et au redimensionnement.
-  useLayoutEffect(() => {
-    if (!target) {
-      setRect(null);
-      return;
-    }
-    const el = find(target);
-    if (!visible(el)) {
-      setRect(null);
-      return;
-    }
-    if (!proof) el.scrollIntoView({ block: "nearest", inline: "nearest" }); // la bulle, elle, ne déplace pas la lecture
-    // Suivi à chaque image : la réponse finit de s'afficher, la page défile, le clavier s'ouvre…
-    // Mise à jour seulement quand l'élément a bougé (aucun rendu inutile).
-    let frame = 0;
-    let last = "";
-    const place = () => {
-      const now = find(target); // l'élément peut être remplacé par un nouveau rendu
-      const r = (visible(now) ? now : el).getBoundingClientRect();
-      const key = `${r.top}|${r.left}|${r.width}|${r.height}`;
-      if (key !== last) {
-        last = key;
-        setRect(r);
-      }
-      frame = requestAnimationFrame(place);
-    };
-    place();
-    return () => cancelAnimationFrame(frame);
-  }, [target, proof]);
+  // La bulle de la preuve ne déplace pas la lecture ; la visite, elle, amène l'élément en vue.
+  const rect = usePlace(target, find, proof ? undefined : { block: "nearest", inline: "nearest" });
 
   // Après la première question : attendre le premier numéro de source de la réponse.
   useEffect(() => {

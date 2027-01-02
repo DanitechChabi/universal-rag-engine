@@ -146,5 +146,6 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0140](ADR-0140-la-licence-garde-l-ia-en-ligne.md) | L'application présente sa licence à l'IA en ligne après l'essai ; jamais moins que l'essai ; un poste est une installation | acceptée |
 | [ADR-0141](ADR-0141-mises-a-jour-sans-rien-perdre.md) | Une nouvelle version s'annonce avec ce qu'elle apporte, s'installe par-dessus sans poser de question, et chaque passage est essayé comme un client le vivra | acceptée |
 | [ADR-0142](ADR-0142-relire-sans-perdre.md) | Un fichier mieux lu par une nouvelle version est relu tout seul, et répond pendant ce temps ; une relecture manquée ne retire rien | acceptée |
+| [ADR-0143](ADR-0143-dossi-dans-l-application.md) | « Aide » dans le menu de chaque écran : Dossi répond avec les fiches rédigées, sans IA, et montre le vrai bouton | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

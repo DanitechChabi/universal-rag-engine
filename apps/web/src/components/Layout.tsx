@@ -3,6 +3,8 @@ import { TeamNote } from "./Assistance";
 import { UpdateNote } from "./Updates";
 import { DesktopEvents } from "./DesktopEvents";
 import { DesktopOnlyNav } from "./DesktopOnly";
+import { Dossi } from "./Dossi";
+import { MENU_EVENT, useHelp } from "./Help";
 import { VisitBar, VisitLeave } from "./Visit";
 import { VISITE } from "../visite";
 import { IndexingCard, IndexingPill, useIndexing } from "./Indexing";
@@ -169,6 +171,20 @@ export function Layout() {
   const indexingTo = can(...DOC_ADMIN) ? "/documents" : "/mes-documents";
 
   useEffect(() => setDrawer(false), [location.pathname, location.search]);
+
+  // Dossi montre un endroit du menu (ADR-0143) : le menu s'ouvre, et le groupe « Gestion » avec lui.
+  const help = useHelp();
+  useEffect(() => {
+    const reveal = (e: Event) => {
+      const target = (e as CustomEvent<string>).detail;
+      if (managing.some((l) => target.includes(`"${l.to}"`))) setManage(true);
+      const inMenu = target.startsWith(".sidebar") || !!document.querySelector(target)?.closest(".sidebar");
+      setDrawer(inMenu);
+      if (inMenu) setCollapsed(false);
+    };
+    window.addEventListener(MENU_EVENT, reveal);
+    return () => window.removeEventListener(MENU_EVENT, reveal);
+  });
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => (mainRef.current ? watchTables(mainRef.current) : undefined), []);
 
@@ -230,7 +246,7 @@ export function Layout() {
   );
 
   return (
-    <div className={`shell ${collapsed ? "collapsed" : ""} ${drawer ? "drawer" : ""}`}>
+    <div className={`shell ${collapsed ? "collapsed" : ""} ${drawer ? "drawer" : ""} ${help.open ? "with-aide" : ""}`}>
       <TopProgress />
       <header className="topbar">
         <button className="icon-btn" type="button" aria-label={t.nav.menu} onClick={() => setDrawer(true)}>
@@ -238,6 +254,11 @@ export function Layout() {
         </button>
         {brand}
         <IndexingPill state={indexing} to={indexingTo} />
+        {!VISITE && (
+          <button className="icon-btn help-top" type="button" aria-label={t.aide.open} title={t.aide.openTitle} aria-expanded={help.open} onClick={help.toggle}>
+            <Dossi face still />
+          </button>
+        )}
         {asks && (
           <button className="icon-btn" type="button" aria-label={a.newConversation} title={a.newConversation} onClick={newConversation}>
             <IconPlus />
@@ -299,6 +320,12 @@ export function Layout() {
           {asks && <History />}
         </div>
         <IndexingCard state={indexing} to={indexingTo} />
+        {!VISITE && (
+          <button className="help-open" type="button" title={t.aide.openTitle} aria-expanded={help.open} onClick={help.toggle}>
+            <Dossi face still />
+            <span>{t.aide.open}</span>
+          </button>
+        )}
         <div className="sb-foot">
           {VISITE ? (
             <VisitLeave />
@@ -338,6 +365,7 @@ export function Layout() {
         {!VISITE && <TeamNote />}
         <Outlet />
       </main>
+      {!VISITE && help.view}
     </div>
   );
 }
