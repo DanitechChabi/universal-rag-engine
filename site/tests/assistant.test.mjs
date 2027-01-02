@@ -52,9 +52,10 @@ test("la fenêtre n'appelle que l'aide et les pages de ce site, et prévient ava
   const appels = (f) => [...new Set([...lire(f).matchAll(/fetch\(([^,)]+)/g)].map((m) => m[1]))];
   assert.deepEqual(appels("assistance.js"), ['"/api/aide"']);
   assert.deepEqual(appels("assistant.js"), ['"/api/aide"', "chemin"]);
+  for (const f of ["dossi.js", "conseil.js"]) assert.deepEqual(appels(f), [], `${f} n'envoie rien`);
   const s = lire("assistant.js");
   assert.match(s, /!\/\^\\\/\(\?:\[\\w-\]\+\\\/\)\*\$\/\.test\(chemin\)\) return null/, "seule une page du site peut s'ouvrir dans la conversation");
-  for (const mots of ["N’écrivez rien de confidentiel", "passe par une IA en ligne", "Write nothing confidential", "Une IA qui montre ses sources", "An AI that shows its sources", "Rédigé par une IA", "Written by an AI"]) assert.ok(s.includes(mots), mots);
+  for (const mots of ["N’écrivez rien de confidentiel", "passe par une IA en ligne", "Write nothing confidential", "Assistante IA de Ragoria", "Ragoria’s AI assistant", "Rédigé par une IA", "Written by an AI"]) assert.ok(s.includes(mots), mots);
   assert.ok(!/localStorage[^;]*ragoria-aide/.test(s), "la conversation doit disparaître avec l'onglet");
 });
 

@@ -4,6 +4,8 @@
 import { readFileSync, statSync } from "node:fs";
 
 const SITE = "https://ragoria.vercel.app";
+/** Le prénom de l'assistante du site (ADR-0139). Un seul mot à changer : les pages, le chat, son badge et sa voix suivent. */
+export const PRENOM = "Dossi";
 
 const MOTS = {
   fr: {
@@ -157,8 +159,10 @@ ${colonne(groupe("mh-for", M.pourDev, [lien(page("/developpeurs/technologies/"),
 </header>`;
 }
 
-export function pied({ langue, chemin, idees = [] }) {
+export function pied({ langue, chemin, idees = [], prix }) {
   const M = MOTS[langue], { accueil, ancre, page } = liens(langue, chemin);
+  // Là où l'on découvre Ragoria, l'assistante propose d'abord de trouver la bonne formule ; ailleurs, elle aide.
+  const vend = accueil || chemin === "/tarifs/" || Object.keys(METIERS).some((m) => chemin === `/${m}/`);
   const l = (href, t, plus = "") => `<a href="${href}"${plus}>${t}</a>`;
   return `<footer class="foot">
   <div class="wrap foot-grid">
@@ -172,7 +176,7 @@ export function pied({ langue, chemin, idees = [] }) {
     <nav aria-label="${M.demarrer}"><h2>${M.demarrer}</h2>${l(ancre("essai"), M.sansInscription)}${l(ancre("votre"), M.avecLeSien)}${l(ancre("essayer"), M.demo, " data-demo")}${l(page("/installer/"), M.installerRagoria)}${l(page("/assistance/"), M.assistance)}${l(page("/tarifs/"), M.tarifs)}${l(`/media/fiches/ragoria-${langue}.pdf`, M.enUnePage)}</nav>
   </div>
   <div class="wrap foot-base"><span>${M.marque}</span><nav class="foot-legal" aria-label="${M.legal}">${M.legaux.map(([p, t]) => l(page(`/${p}/`), t, chemin === `/${p}/` ? ' aria-current="page"' : "")).join("")}</nav><a href="#top">${M.hautDePage}</a></div>
-  <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-idees="${idees.join("|").replace(/"/g, "&quot;")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js" data-suivi="/assistance.js" data-suivi-style="/assistance.css">${ico("i-aide")}<span>${M.uneQuestion}</span></a>
+  <a class="aide-btn" id="aide" href="${page("/assistance/")}" data-idees="${idees.join("|").replace(/"/g, "&quot;")}" data-style="/assistant.css" data-essai="/essai.js" data-moteur="/questions.js" data-fiches="/questions-${langue}.js" data-suivi="/assistance.js" data-suivi-style="/assistance.css" data-dossi="/dossi.js" data-conseil="/conseil.js" data-prenom="${PRENOM}" data-prix="${prix}"${vend ? " data-vente" : ""}><img src="/dossi.svg" alt="" width="40" height="40" decoding="async"><span>${M.uneQuestion}</span></a>
 </footer>`;
 }
 

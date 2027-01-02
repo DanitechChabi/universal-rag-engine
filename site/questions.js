@@ -5,12 +5,15 @@
   "use strict";
   var O = global.RagoriaEssai.outils;
 
-  /** Les fiches qui répondent à la question, la meilleure d'abord : [{ f, note }]. Vide : le site n'en parle pas. */
+  /** Les fiches qui répondent à la question, la meilleure d'abord : [{ f, dite, note, part }]. Vide : le site n'en parle pas.
+      `dite` : la tournure même de la question la désigne. `part` : ce qu'elle explique de la question, de 0 à 1 ; quelques mots en
+      commun ne suffisent pas à répondre (voir sure). */
   function chercher(Q, question) {
+    question = String(question);
     var langue = Q.langue;
     function mots(t) {
       // « M-Files » est un seul nom ; « on utilise » ne parle pas des utilisateurs ; une lettre seule (« c’est ») ne dit rien.
-      return O.decouper(String(t).replace(/\bm[\s-]?files\b/gi, "mfiles").replace(/\bmots? de passe\b/gi, "motdepasse").replace(/\b(?:on|nous|vous|j[’'])\s*utilis\w+/gi, " "), langue).filter(function (m) { return m.length > 1 && !/^(?:ca|quand|when|depuis|since)$/.test(m); });
+      return O.decouper(String(t).replace(/\bm[\s-]?files\b/gi, "mfiles").replace(/\bmots? de passe\b/gi, "motdepasse").replace(/\b(?:on|nous|vous|j[’'])\s*utilis\w+/gi, " "), langue).filter(function (m) { return m.length > 1 && !/^(?:ca|quand|when|depuis|since|temps|time|fait|faites|faire|fais)$/.test(m); });
     }
     if (!Q.poids) {
       // Un mot qui mène à peu de fiches compte plus qu'un mot qu'on trouve partout.
@@ -26,7 +29,11 @@
       Q.neutres = O.NEUTRES[langue].concat("temps prend minutes heures vieux vieille ancien anciens lente lent marcher beaucoup existe place time take takes minutes hours old slow lot".split(" ")).map(function (m) { return O.racine(m, langue); });
       Q.hors = mots(Q.absents).map(function (m) { return O.racine(m, langue); });
     }
-    var inconnus = 0, racines = {}, demande = mots(question);
+    // Une tournure vaut mieux que des mots : « vous lisez mes documents » ne demande pas quels fichiers Ragoria sait lire.
+    function plat(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9$%œ]+/g, " ").trim(); }
+    var dit = plat(question);
+    if (Q.ailleurs && Q.ailleurs.test(dit)) return [];
+    var inconnus = 0, racines = {}, entier = 0, demande = mots(question);
     if (demande.some(function (m) { return Q.hors.indexOf(O.racine(m, langue)) >= 0; })) return [];
     demande.forEach(function (m) {
       var r = O.racine(m, langue);
@@ -34,14 +41,15 @@
         var proche = Object.keys(Q.ecrits).filter(function (x) { return x[0] === m[0] && O.presque(m, x); })[0];
         if (proche) r = O.racine(proche, langue);
       }
-      if (Q.poids[r]) racines[r] = 1;
-      else if (m.length >= 4 && Q.neutres.indexOf(r) < 0) inconnus++;
+      var neutre = Q.neutres.indexOf(r) >= 0;
+      if (Q.poids[r]) { if (!racines[r]) entier += (racines[r] = Q.poids[r] * (neutre ? 0.35 : 1)); }
+      else if (m.length >= 4 && !neutre) { inconnus++; entier += 3; }
     });
     return Q.fiches.map(function (f) {
-      var note = 0;
-      Object.keys(racines).forEach(function (r) { if (f.mots[r]) note += f.mots[r] * Q.poids[r]; });
-      return { f: f, note: note - 0.9 * inconnus };
-    }).filter(function (x) { return x.note >= (demande.length < 3 ? 1.5 : 1.9); }).sort(function (a, b) { return b.note - a.note; });
+      var dite = Boolean(f.p && f.p.test(dit)) || dit === (f.dit = f.dit || plat(f.q)), note = 0, part = 0;
+      Object.keys(racines).forEach(function (r) { if (f.mots[r]) { note += f.mots[r] * Q.poids[r]; part += f.mots[r] * racines[r]; } });
+      return { f: f, dite: dite, note: note - 0.9 * inconnus, part: dite ? 1 : entier ? part / entier : 0 };
+    }).filter(function (x) { return x.dite || x.note >= (demande.length < 3 ? 1.5 : 1.9); }).sort(function (a, b) { return b.dite - a.dite || b.note - a.note; });
   }
 
   /** L'adresse de la phrase : le navigateur l'ouvre et la surligne. À défaut, la partie de la page. */
@@ -50,15 +58,20 @@
     return s[0] + (surligne ? "#" + (s[3] || "") + ":~:text=" + codee : s[3] ? "#" + s[3] : "");
   }
 
-  global.RagoriaQuestions = { chercher: chercher, adresse: adresse };
+  /** Celles qu'on propose à côté de la réponse : assez proches, deux au plus. */
+  function voisines(l) { return l.slice(1, 3).filter(function (x) { return x.dite || x.note > Math.max(2.2, l[0].note * 0.5); }); }
+  /** Assez sûre pour répondre seule : elle explique au moins la moitié, ou presque, de ce qui est demandé. */
+  function sure(l) { return Boolean(l.length && l[0].part >= 0.45); }
+
+  global.RagoriaQuestions = { chercher: chercher, sure: sure, voisines: voisines, adresse: adresse };
   if (typeof document === "undefined") return;
 
   var form = document.querySelector(".fq"), rep = document.querySelector(".fq-rep");
   if (!form || !rep) return;
   var EN = document.documentElement.lang === "en", champ = form.querySelector("input"), chargement = null;
   var T = EN
-    ? { ici: "It is written here", aussi: "See also", vide: "There is no ready answer to that question.", invite: "The assistant can look through the whole site. The team can answer you too, within 24 hours.", assistant: "Ask the assistant", personne: "Write to the team", aide: "/en/assistance/", panne: "The answers could not be loaded. Check your connection, then try again.", bonjour: "Hello. What would you like to know about Ragoria?" }
-    : { ici: "C’est écrit ici", aussi: "Voir aussi", vide: "Cette question n’a pas de réponse toute prête.", invite: "L’assistant peut chercher dans tout le site. L’équipe peut aussi vous répondre, sous 24 heures.", assistant: "Demander à l’assistant", personne: "Écrire à l’équipe", aide: "/assistance/", panne: "Les réponses ne se sont pas chargées. Vérifiez votre connexion, puis réessayez.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?" };
+    ? { ici: "It is written here", aussi: "See also", vide: "There is no ready answer to that question.", invite: "Dossi, our AI assistant, can look through the whole site. The team can answer you too, within 24 hours.", assistant: "Ask Dossi", personne: "Write to the team", aide: "/en/assistance/", panne: "The answers could not be loaded. Check your connection, then try again.", bonjour: "Hello. What would you like to know about Ragoria?" }
+    : { ici: "C’est écrit ici", aussi: "Voir aussi", vide: "Cette question n’a pas de réponse toute prête.", invite: "Dossi, notre assistante IA, peut chercher dans tout le site. L’équipe peut aussi vous répondre, sous 24 heures.", assistant: "Demander à Dossi", personne: "Écrire à l’équipe", aide: "/assistance/", panne: "Les réponses ne se sont pas chargées. Vérifiez votre connexion, puis réessayez.", bonjour: "Bonjour. Que voulez-vous savoir sur Ragoria ?" };
 
   // Les réponses ne se chargent que si quelqu'un s'approche du champ.
   function charger() {
@@ -76,13 +89,14 @@
   function montrer(question, trouves) {
     rep.hidden = false;
     form.classList.add("fq-pose"); // la réponse vient juste sous le champ
-    if (!trouves.length) {
-      rep.innerHTML = '<p class="fq-r">' + T.vide + "</p><p>" + T.invite + '</p><div class="fq-btns"><a class="btn btn-ink" href="' + T.aide + '" data-assistant data-question="' + O.txt(question) + '">' + T.assistant + '</a><a class="btn btn-line" href="' + T.aide + '" data-assistant="personne">' + T.personne + "</a></div>";
+    function boutons(l) { return l.length ? '<p class="fq-aussi"><span>' + T.aussi + "</span>" + l.map(function (x) { return '<button type="button" data-q="' + O.txt(x.f.q) + '">' + O.txt(x.f.q) + "</button>"; }).join("") + "</p>" : ""; }
+    if (!sure(trouves)) {
+      rep.innerHTML = '<p class="fq-r">' + T.vide + "</p><p>" + T.invite + "</p>" + boutons(trouves.slice(0, 2)) + '<div class="fq-btns"><a class="btn btn-ink" href="' + T.aide + '" data-assistant data-question="' + O.txt(question) + '">' + T.assistant + '</a><a class="btn btn-line" href="' + T.aide + '" data-assistant="personne">' + T.personne + "</a></div>";
       return;
     }
-    var f = trouves[0].f, autres = trouves.slice(1, 3).filter(function (x) { return x.note > trouves[0].note * 0.45; });
+    var f = trouves[0].f;
     rep.innerHTML = '<p class="fq-r">' + gras(f.r) + '</p><a class="fq-page" href="' + O.txt(adresse(f.s, "fragmentDirective" in document)) + '"><span class="fq-ici">' + O.ico("i-ici") + T.ici + "</span><span class=\"fq-feuille\"><small>" + O.txt(f.s[1]) + "</small><mark>" + O.txt(f.s[2]) + "</mark></span></a>" +
-      (autres.length ? '<p class="fq-aussi"><span>' + T.aussi + "</span>" + autres.map(function (x) { return '<button type="button" data-q="' + O.txt(x.f.q) + '">' + O.txt(x.f.q) + "</button>"; }).join("") + "</p>" : "");
+      boutons(voisines(trouves));
   }
   function demander(question, defiler) {
     question = String(question || "").trim().slice(0, 160);

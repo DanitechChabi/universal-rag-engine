@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { BANQUE } from "./banque-questions.mjs";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lire = (f) => readFileSync(join(SITE, f), "utf8");
@@ -14,7 +15,7 @@ function charger(langue) {
   const c = vm.createContext({ window });
   for (const f of [`essai-${langue}.js`, "essai.js", `questions-${langue}.js`, "questions.js"]) vm.runInContext(lire(f), c);
   const Q = window.RAGORIA_QUESTIONS, R = window.RagoriaQuestions;
-  return { Q, R, reponse: (q) => R.chercher(Q, q)[0]?.f.q ?? null };
+  return { Q, R, reponse: (q) => { const l = R.chercher(Q, q); return R.sure(l) ? l[0].f.q : null; } };
 }
 const ENTITES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&nbsp;": " ", "&#39;": "'" };
 const net = (s) => s.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim();
@@ -54,7 +55,7 @@ for (const langue of ["fr", "en"]) {
 
 test("des questions comme on les tape", () => {
   const { reponse } = charger("fr"), attendu = [
-    ["C'est combien ?", "Combien ça coûte ?"], ["ça coute cher ?", "Combien ça coûte ?"], ["prix", "Combien ça coûte ?"],
+    ["C'est combien ?", "Combien ça coûte ?"], ["ça coute cher ?", "Est-ce cher ?"], ["c’est trop cher pour nous", "Est-ce cher ?"], ["tu es un robot ?", "Êtes-vous une vraie personne ?"], ["je dois convaincre mon directeur", "Comment en parler à ma direction ?"], ["pourquoi vous choisir", "Pourquoi choisir Ragoria ?"], ["qu’est ce que je gagne", "Combien de temps peut-on gagner ?"], ["prix", "Combien ça coûte ?"],
     ["je peux payer avec MTN momo ?", "Comment payer ?"], ["comment ca marche", "Ragoria, c’est quoi ?"], ["mes fichiers sont ils en sécurité", "Mes documents sortent-ils de chez moi ?"],
     ["mon patron peut il voir mes documents", "Un collègue peut-il voir mes documents ?"], ["ça marche sur un macbook", "Ça marche sur Mac ?"], ["sur iphone ?", "Y a-t-il une application pour iPhone ?"],
     ["windows bloque l'installation", "Windows dit qu’il a protégé mon ordinateur, que faire ?"], ["les vieux registres manuscrits", "Et si mes documents sont en papier ?"], ["est ce que l'ia invente", "Invente-t-il des réponses ?"],
@@ -84,4 +85,20 @@ test("quand le site n’en parle pas, il ne répond pas à côté", () => {
   const { reponse } = charger("fr"), en = charger("en").reponse;
   for (const q of ["Quel temps fait-il à Cotonou ?", "Qui est le président du Bénin ?", "recette de la sauce gombo", "peut il traduire en fon", "ça existe depuis quand", "???", ""]) assert.equal(reponse(q), null, q);
   for (const q of ["weather in paris", "who is the president", "???"]) assert.equal(en(q), null, q);
+});
+
+test("la banque des vraies questions : chacune trouve la réponse attendue, le conseil, l’équipe ou l’IA", () => {
+  const A = lire("assistant.js"), conseil = {};
+  conseil.window = conseil;
+  vm.runInNewContext(lire("conseil.js"), conseil);
+  const ecarts = [];
+  for (const l of ["fr", "en"]) {
+    const { reponse } = charger(l), motifs = ["PERSONNE", "ACHAT", "POLI"].map((n) => A.match(new RegExp(`var ${n} = [\\s\\S]*?;\\n`))[0]).join("");
+    const { PERSONNE, ACHAT, POLI } = vm.runInNewContext(`(function () { var EN = ${l === "en"}; ${motifs} return { PERSONNE, ACHAT, POLI }; })()`);
+    for (const [attendu, questions] of Object.entries(BANQUE[l])) for (const q of questions) {
+      const r = PERSONNE.test(q) || ACHAT.test(q) ? "equipe" : conseil.RagoriaConseil.comprendre(q) ? "conseil" : reponse(q.replace(POLI, "") || q) ?? "ia";
+      if (r !== attendu) ecarts.push(`${l} : « ${q} » → ${r}, attendu ${attendu}`);
+    }
+  }
+  assert.deepEqual(ecarts, []);
 });
