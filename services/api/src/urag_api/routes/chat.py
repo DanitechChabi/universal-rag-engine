@@ -170,6 +170,18 @@ def _pages(start: int | None, end: int | None) -> str:
     return f"page {start}" if end in (None, start) else f"pages {start}-{end}"
 
 
+def _note_failure(state: AppState, user: CurrentUser, data: dict) -> None:
+    """Question restée sans réponse parce que l'IA n'a pas répondu : sa cause, en un code, au journal (ADR-0136)."""
+    if data.get("code") != "ai.unavailable":
+        return
+    try:
+        with state.db.org(user.org_id) as conn:
+            record(conn, user.org_id, "ai.failed", actor=user.user_id, outcome="failure",
+                   details={"motif": data.get("motif") or "autre"})  # fmt: skip
+    except Exception:  # noqa: BLE001 - la personne lit quand même pourquoi l'IA n'a pas répondu
+        logger.warning("échec de l'IA non noté au journal")
+
+
 def _sse(name: str, data: dict) -> str:
     return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
 
@@ -231,6 +243,8 @@ def chat(body: ChatIn, user: CurrentUser = Depends(require(*CAN_ASK)), state: Ap
             yield _sse("notice", n)
         try:
             for e in events:
+                if e.name == "error":
+                    _note_failure(state, user, e.data)
                 yield _sse(e.name, e.data)
         except Exception:  # noqa: BLE001 - base ou index indisponible en cours de route : le flux se termine proprement
             logger.exception("réponse interrompue par une erreur interne")

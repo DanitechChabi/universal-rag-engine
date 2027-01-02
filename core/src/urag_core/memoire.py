@@ -1,8 +1,10 @@
 # © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
-"""Mémoire encore libre, avant un travail qui en demande beaucoup et qui peut attendre (ADR-0133)."""
+"""Mémoire de l'ordinateur : encore libre, avant un travail qui en demande beaucoup et qui peut attendre (ADR-0133) ;
+en tout, pour savoir quelle IA lui convient et pour l'assistance (ADR-0136)."""
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -10,7 +12,8 @@ from pathlib import Path
 CGROUP, PROC = Path("/sys/fs/cgroup"), Path("/proc/meminfo")
 
 
-def _windows() -> int | None:
+def _windows() -> tuple[int, int] | None:
+    """(mémoire en tout, mémoire libre)"""
     import ctypes
 
     class Status(ctypes.Structure):
@@ -24,7 +27,7 @@ def _windows() -> int | None:
 
     status = Status(dwLength=ctypes.sizeof(Status))
     ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))  # type: ignore[attr-defined]
-    return status.ullAvailPhys if ok else None
+    return (status.ullTotalPhys, status.ullAvailPhys) if ok else None
 
 
 def _container() -> int | None:
@@ -51,6 +54,16 @@ def _machine() -> int | None:
 def free_memory() -> int | None:
     """En octets ; ``None`` si le système ne le dit pas."""
     if sys.platform == "win32":
-        return _windows()
+        return found[1] if (found := _windows()) else None
     known = [n for n in (_container(), _machine()) if n is not None]
     return min(known) if known else None
+
+
+def total_memory() -> int:
+    """Mémoire vive de l'ordinateur, en octets (0 si elle est inconnue)."""
+    if sys.platform == "win32":
+        return found[0] if (found := _windows()) else 0
+    try:
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (ValueError, OSError):
+        return 0

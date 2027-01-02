@@ -44,17 +44,18 @@ export function etatPropre(b) {
   };
 }
 
-/** Ce qui mérite qu'on appelle le client, du plus grave au moins grave : [{ niveau, code }]. */
+/** Ce qui mérite qu'on appelle le client, du plus grave au moins grave : [{ niveau, code, cause? }]. */
 export function alertesDe(e, derniere, maintenant) {
   const l = [], jours = (d) => (Date.parse(d) / 1000 - maintenant) / 86400;
-  for (const p of e.pieces) if (p.etat === "panne") l.push({ niveau: "panne", code: p.piece });
+  const signe = (p, niveau) => ({ niveau, code: p.piece, ...(p.code ? { cause: p.code } : {}) });
+  for (const p of e.pieces) if (p.etat === "panne") l.push(signe(p, "panne"));
   if (maintenant - Date.parse(derniere) / 1000 > SILENCE_S) l.push({ niveau: "attention", code: "silence" });
   if (e.sauvegarde.etat === "echec") l.push({ niveau: "panne", code: "sauvegarde" });
   if (e.disque_libre_go !== null && e.disque_libre_go < 5) l.push({ niveau: e.disque_libre_go < 2 ? "panne" : "attention", code: "disque" });
   if (e.licence.fin && jours(e.licence.fin) < 15) l.push({ niveau: jours(e.licence.fin) < 0 ? "panne" : "attention", code: "licence" });
   const rates = Object.values(e.documents.erreurs).reduce((a, b) => a + b, 0);
   if (rates > 0 && rates > (e.documents.lus || 0) * 0.1) l.push({ niveau: "attention", code: "documents" });
-  for (const p of e.pieces) if (p.etat === "attention" && !l.some((x) => x.code === p.piece)) l.push({ niveau: "attention", code: p.piece });
+  for (const p of e.pieces) if (p.etat === "attention" && !l.some((x) => x.code === p.piece)) l.push(signe(p, "attention"));
   return l.filter((x, i) => l.findIndex((y) => y.code === x.code) === i);
 }
 
@@ -72,15 +73,18 @@ export async function recevoir(b, { store, maintenant, id, type, licence }) {
   };
   if (f.message && !f.message.recu) f.message.recu = le;
   if (!(await store.ecrire(cleDe(id), f, { fin: maintenant + GARDE_S }))) throw new Refus(503, "stockage");
-  return { id, message: f.message && !f.message.lu ? { le: f.message.le, texte: f.message.texte } : null };
+  return { id, message: aLire(f) };
 }
+/** Le message de l'équipe, tant que l'administrateur ne l'a pas lu. */
+const aLire = (f) => (f?.message && !f.message.lu ? { le: f.message.le, texte: f.message.texte } : null);
 
-/** L'administrateur a lu le message, ou retire son accord : tout ce que nous gardions du poste est effacé. */
+/** L'administrateur demande s'il a un message, dit qu'il l'a lu, ou retire son accord : tout ce que nous gardions du
+ *  poste est alors effacé. */
 export async function repondrePoste(b, { store, maintenant, id }) {
   if (b.geste === "retirer") { await store.effacer(cleDe(id)); return { efface: true }; }
-  const f = await store.lire(cleDe(id), { sur: true });
-  if (f?.message && b.geste === "lu") { f.message.lu = iso(maintenant); await store.ecrire(cleDe(id), f, { fin: maintenant + GARDE_S }); }
-  return { ok: true };
+  const f = await store.lire(cleDe(id), { sur: true }), fait = { message: "recu", lu: "lu" }[b.geste];
+  if (fait && f?.message && !f.message[fait]) { f.message[fait] = iso(maintenant); await store.ecrire(cleDe(id), f, { fin: Math.floor(Date.parse(f.derniere) / 1000) + GARDE_S }); }
+  return b.geste === "message" ? { message: aLire(f) } : { ok: true };
 }
 
 const GRAVITE = { panne: 0, attention: 1 };

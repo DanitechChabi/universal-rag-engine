@@ -5,13 +5,22 @@
   "use strict";
   var vue = document.getElementById("vue"), haut = document.querySelector(".haut"), annonce = document.getElementById("annonce"), fin = 0, suivant = null;
   function $(s) { return vue.querySelector(s); }
-  function txt(s) { return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function txt(s) { return String(s === null || s === undefined ? "" : s).replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function dire(t) { annonce.textContent = t; clearTimeout(fin); fin = setTimeout(function () { annonce.textContent = ""; }, 4500); }
 
   var SUJETS = { installation: "Installation", documents: "Documents", reponses: "Réponses", connexion: "Connexion", licence: "Licence et paiement", devis: "Devis", remboursement: "Remboursement", donnees: "Données personnelles", idee: "Idée", autre: "Autre" };
   var ETATS = { recue: "À répondre", en_cours: "En cours", repondue: "Répondue", close: "Fermée" };
   var PIECES = { base: "Base de données", recherche: "Recherche", lecture: "Lecture des documents", ia: "IA", ia_locale: "IA de l’ordinateur", ia_en_ligne: "IA en ligne", sauvegarde: "Sauvegarde", sources: "Dossiers et services reliés", disque: "Place sur le disque", memoire: "Mémoire" };
-  var SOURCES = { dossier: "Dossiers", "google-drive": "Google Drive", google_drive: "Google Drive", sharepoint: "SharePoint", onedrive: "OneDrive", notion: "Notion", nextcloud: "Nextcloud", alfresco: "Alfresco", mfiles: "M-Files" };
+  var SOURCES = { local_files: "Fichiers locaux", user_upload: "Documents déposés", google_drive: "Google Drive", microsoft365: "Microsoft 365", onedrive: "OneDrive", dropbox: "Dropbox", notion: "Notion", slack: "Slack", imap: "Boîte mail", outlook: "Outlook", gmail: "Gmail", webdav: "Nextcloud", alfresco: "Alfresco", mfiles: "M-Files" };
+  // Les codes que l'application envoie (core/src/urag_core/motifs.py et assistance.py), en clair.
+  var TACHES = { lecture: "Lecture d’un document", source: "Lecture d’un dossier ou d’un service", ia: "Réponse de l’IA", bibliotheque: "Bibliothèque", index: "Remise en place", tache: "Tâche" };
+  var RAISONS = {
+    mot_de_passe: "protégé par un mot de passe", abime_ou_protege: "abîmé ou protégé", abime: "fichier abîmé", sans_texte: "aucun texte lisible", ocr_absent: "scan, lecture des images éteinte", format: "format non pris en charge",
+    trop_gros: "trop gros", interrompue: "lecture interrompue", conversion: "conversion impossible", introuvable: "introuvable", injoignable: "ne répond pas", acces_refuse: "accès refusé", disque_plein: "disque plein",
+    memoire: "mémoire insuffisante", quota: "limite du jour atteinte", essai_termine: "essai terminé", licence_finie: "licence arrivée à sa fin", autre: "autre raison", aucune: "aucune pour le moment", refusee: "accès refusé",
+    a_reparer: "des documents lus sont à remettre en place", arretee: "arrêtée", ancienne: "elle date de plus de dix jours", echec: "la dernière a échoué", prudente: "mode prudent", erreur: "en erreur", installation: "installation en cours"
+  };
+  function raison(code) { var c = String(code || "").split(".").pop(); return RAISONS[c] || c.replace(/_/g, " "); }
   // Pour chaque signe : ce que c'est, et quoi faire. C'est la moitié du travail d'assistance.
   var QUOI = {
     silence: ["Plus de nouvelles depuis plus de trois jours", "L’ordinateur est éteint, sans connexion, ou Ragoria n’est plus ouvert. Écrivez au client si cela dure."],
@@ -26,8 +35,20 @@
     recherche: ["La recherche ne répond pas", "Faites redémarrer Ragoria. L’index se répare seul à l’ouverture."],
     lecture: ["La lecture des documents est arrêtée", "Faites redémarrer Ragoria. Les documents en attente reprennent où ils en étaient."],
     sources: ["Un dossier ou un service relié ne répond plus", "Le mot de passe a changé, ou le dossier a été déplacé : Administration, Connecteurs, « Relier de nouveau »."],
-    memoire: ["Peu de mémoire libre", "Conseillez de fermer d’autres programmes, ou de garder l’IA en ligne."]
+    memoire: ["Peu de mémoire libre", "Conseillez de fermer d’autres programmes, ou de garder l’IA en ligne."],
+    // Quand la cause est connue, le conseil est plus précis.
+    "ia_en_ligne.essai_termine": ["Son essai de l’IA en ligne est terminé", "Proposez la licence. En attendant, il peut installer l’IA de son ordinateur : Administration, Intelligence artificielle."],
+    "ia_en_ligne.licence_finie": ["Sa licence est finie : l’IA en ligne s’est arrêtée", "Proposez le renouvellement. Ses documents et ses conversations ne bougent pas."],
+    "ia_en_ligne.refusee": ["L’IA en ligne refuse son installation", "Faites-lui ouvrir Administration, Intelligence artificielle, puis « Tester ». Si le refus revient, regardez sa licence."],
+    "ia_locale.prudente": ["L’IA de l’ordinateur tourne en mode prudent", "Elle s’est arrêtée plusieurs fois, souvent par manque de mémoire. Un modèle plus petit ou l’IA en ligne iront mieux."],
+    "ia.aucune": ["Aucune IA ne répond chez lui", "La recherche marche, mais rien ne rédige. Faites-lui choisir une IA : Administration, Intelligence artificielle."],
+    "recherche.a_reparer": ["Des documents lus ne sont plus retrouvables", "Administration, Activité, « Réparer » : rien n’est à relire, rien n’est supprimé."],
+    "sauvegarde.ancienne": ["La dernière sauvegarde date de plus de dix jours", "Ragoria la fait seul quand il reste ouvert. À la main : Administration, Sauvegardes, « Sauvegarder maintenant »."],
+    "sauvegarde.aucune": ["Aucune sauvegarde pour le moment", "À faire une première fois : Administration, Sauvegardes, « Sauvegarder maintenant »."],
+    "sources.injoignable": ["Un dossier ou un service relié ne répond pas", "Un disque débranché, un partage éteint, ou pas de connexion. Ragoria reprend seul dès qu’il revient."],
+    "sources.refusee": ["Un service relié refuse le mot de passe", "Il a changé, ou l’accès a été retiré : Administration, Connecteurs, « Relier de nouveau »."]
   };
+  function quoi(a) { return QUOI[a.cause] || QUOI[a.code] || [a.code, "Demandez une photo de l’écran au client."]; }
   var MODELES = [
     ["Windows bloque", "Bonjour {nom},\n\nWindows affiche un avertissement parce que Ragoria est un logiciel récent. Touchez « Informations complémentaires », puis « Exécuter quand même ».\n\nToutes les étapes sont dessinées ici : https://ragoria.vercel.app/installer/\n\nSi un autre message apparaît, envoyez-moi une photo de l’écran."],
     ["Document pas lu", "Bonjour {nom},\n\nPouvez-vous me dire de quel type de fichier il s’agit, et s’il s’ouvre avec un mot de passe ? Dans Ragoria, « Vos documents » indique la raison à côté du nom du fichier.\n\nNe m’envoyez pas le document s’il est confidentiel."],
@@ -147,7 +168,12 @@
 
   /* ——— Clients ——— */
   var NIVEAUX = { ok: "Tout va bien", attention: "À surveiller", panne: "En panne" };
+  var APPAREILS = { ordinateur: "ordinateur", telephone: "téléphone", tablette: "tablette" };
   function nomDe(p) { return p.client || "Sans nom"; }
+  function enPhrase(l) { var t = l.filter(Boolean).join(", "); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function lignePoste(p, titre, sous) {
+    return '<li data-mots="' + txt((nomDe(p) + " " + p.poste + " " + p.version).toLowerCase()) + '"><button type="button" class="ligne" data-poste="' + txt(p.id) + '"><span class="tete"><span>' + txt(titre) + "</span>" + etiquette(p.niveau, NIVEAUX[p.niveau]) + "</span><small>" + txt(enPhrase(sous.concat("version " + (p.version || "inconnue")))) + "</small><small>Vu " + il_y_a(p.derniere) + (p.alertes.length ? ". " + txt(quoi(p.alertes[0])[0]) : "") + "</small></button></li>";
+  }
   function clients() {
     vue.innerHTML = '<p class="attente">Lecture des postes…</p>';
     return appeler("postes").then(function (r) {
@@ -156,8 +182,8 @@
       vue.innerHTML = "<h1>Clients et postes</h1>" +
         '<ul class="chiffres"><li><b>' + s.clients + "</b>clients</li><li><b>" + s.total + "</b>postes</li><li" + (s.panne ? ' class="alerte"' : "") + "><b>" + s.panne + "</b>en panne</li><li><b>" + s.attention + "</b>à surveiller</li><li><b>" + s.actifs_24h + "</b>vus depuis hier</li></ul>" +
         (s.total ? '<p class="aide">Versions : ' + versions.map(function (v) { return txt(v) + " (" + s.versions[v] + (s.versions[v] > 1 ? " postes)" : " poste)"); }).join(", ") + '</p><label class="champ"><span>Chercher un client</span><input type="search" id="cherche"></label><ul class="liste">' + r.postes.map(function (p) {
-          return '<li data-mots="' + txt((nomDe(p) + " " + p.poste + " " + p.version).toLowerCase()) + '"><button type="button" class="ligne" data-poste="' + txt(p.id) + '"><span class="tete"><span>' + txt(nomDe(p)) + "</span>" + etiquette(p.niveau, NIVEAUX[p.niveau]) + "</span><small>" + txt([p.poste, p.forme === "serveur" ? "serveur" : p.systeme, "version " + (p.version || "inconnue")].filter(Boolean).join(", ")) + "</small><small>Vu " + il_y_a(p.derniere) + (p.alertes.length ? ". " + txt((QUOI[p.alertes[0].code] || [p.alertes[0].code])[0]) : "") + "</small></button></li>";
-        }).join("") + "</ul>" : '<p class="vide">Aucun poste pour le moment. Un client apparaît ici quand il accepte, dans Ragoria, de partager l’état de son ordinateur : Administration, Assistance.</p>');
+          return lignePoste(p, nomDe(p), [p.poste, p.forme === "serveur" ? "serveur" : p.systeme]);
+        }).join("") + '</ul><p class="aide">Seuls apparaissent les postes dont l’administrateur a accepté de partager l’état.</p>' : '<p class="vide">Aucun poste pour le moment. Un client apparaît ici quand il accepte, dans Ragoria, de partager l’état de son ordinateur : Administration, Assistance.</p>');
       var c = $("#cherche");
       if (c) c.addEventListener("input", function () { var q = c.value.trim().toLowerCase(); vue.querySelectorAll(".liste > li").forEach(function (li) { li.hidden = li.getAttribute("data-mots").indexOf(q) < 0; }); });
     }).catch(echec);
@@ -165,26 +191,27 @@
 
   function poste(id) {
     vue.innerHTML = '<p class="attente">Ouverture…</p>';
-    return appeler("postes", { id: id }).then(function (r) { montrerPoste(r.poste, r.demandes || []); }).catch(echec);
+    return appeler("postes", { id: id }).then(function (r) { montrerPoste(r.poste, r.demandes || [], r.autres || []); }).catch(echec);
   }
   function lignes(l) { return "<dl>" + l.filter(function (x) { return x[1] !== null && x[1] !== undefined && x[1] !== ""; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + txt(x[1]) + "</dd>"; }).join("") + "</dl>"; }
   function go(n) { return n === null ? null : String(n).replace(".", ",") + " Go"; }
   function mots(o, noms) { return Object.keys(o).map(function (k) { return ((noms && noms[k]) || k.replace(/[._]/g, " ")) + " : " + o[k]; }).join(", "); }
-  function montrerPoste(p, l) {
+  function montrerPoste(p, l, autres) {
     var e = p.etat, niveau = p.alertes[0] ? p.alertes[0].niveau : "ok", trente = [];
     for (var i = 29; i >= 0; i--) { var j = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), v = p.jours.filter(function (x) { return x.jour === j; })[0]; trente.push('<i class="' + (v ? v.niveau : "rien") + '" title="' + j + '"></i>'); }
     vue.innerHTML = '<button type="button" class="retour" data-partie="clients">‹ Tous les postes</button><div class="rang"><h1>' + txt(e.client || "Sans nom") + "</h1>" + etiquette(niveau, NIVEAUX[niveau]) + "</div>" +
-      '<p class="aide">' + txt([e.poste, e.forme === "serveur" ? "serveur" : "ordinateur", "version " + (e.version || "inconnue")].filter(Boolean).join(", ")) + ". Dernière nouvelle " + il_y_a(p.derniere) + ".</p>" +
-      p.alertes.map(function (a) { var q = QUOI[a.code] || [a.code, "Demandez une photo de l’écran au client."]; return '<p class="faire ' + a.niveau + '"><b>' + txt(q[0]) + "</b>" + txt(q[1]) + "</p>"; }).join("") +
+      '<p class="aide">' + txt(enPhrase([e.poste, e.forme === "serveur" ? "serveur" : "ordinateur", "version " + (e.version || "inconnue")])) + ". Dernière nouvelle " + il_y_a(p.derniere) + ".</p>" +
+      p.alertes.map(function (a) { var q = quoi(a); return '<p class="faire ' + a.niveau + '"><b>' + txt(q[0]) + "</b>" + txt(q[1]) + "</p>"; }).join("") +
       '<section class="bloc"><h2>Les trente derniers jours</h2><div class="mois" role="img" aria-label="État jour par jour">' + trente.join("") + "</div></section>" +
-      '<section class="bloc"><h2>Ce qui marche</h2>' + (e.pieces.length ? lignes(e.pieces.map(function (x) { return [PIECES[x.piece], { ok: "marche", attention: "à surveiller", panne: "ne répond pas", coupe: "non utilisé" }[x.etat] + (x.code ? " (" + x.code + ")" : "")]; })) : '<p class="aide">Pas encore transmis.</p>') + "</section>" +
-      '<section class="bloc"><h2>L’ordinateur</h2>' + lignes([["Système", e.systeme], ["Processeur", e.coeurs === null ? null : e.coeurs + " cœurs"], ["Mémoire", e.memoire_go === null ? null : go(e.memoire_go) + (e.memoire_libre_go === null ? "" : ", dont " + go(e.memoire_libre_go) + " libres")], ["Place libre", go(e.disque_libre_go)], ["Langue", { fr: "français", en: "anglais" }[e.langue]], ["Installé", e.installe && date(e.installe)], ["Ouvert depuis", e.demarre && date(e.demarre, true)]]) + "</section>" +
-      '<section class="bloc"><h2>Documents et IA</h2>' + lignes([["Documents lus", e.documents.lus], ["En attente", e.documents.attente], ["Non lus", mots(e.documents.erreurs)], ["D’où ils viennent", mots(e.documents.sources, SOURCES)], ["IA", { en_ligne: "en ligne, par Archivexa", locale: "sur l’ordinateur", compte: "son propre compte", aucune: "aucune" }[e.ia.mode]], ["Modèle", e.ia.modele], ["Questions, 7 jours", e.ia.questions_7j], ["Sans réponse, 7 jours", e.ia.sans_reponse_7j]]) + "</section>" +
-      '<section class="bloc"><h2>Sessions ouvertes</h2>' + (e.sessions.length ? lignes(e.sessions.map(function (s) { return [s.role.charAt(0).toUpperCase() + s.role.slice(1), [s.appareil, s.systeme, s.depuis ? "depuis le " + date(s.depuis, true) : "", s.vue ? "actif " + il_y_a(s.vue) : ""].filter(Boolean).join(", ")]; })) : '<p class="aide">Aucune session ouverte.</p>') + lignes([["Comptes", e.personnes.comptes], ["Actifs, 7 jours", e.personnes.actives_7j]]) + "</section>" +
-      '<section class="bloc"><h2>Licence et sauvegarde</h2>' + lignes([["Type", p.type === "licence" ? e.licence.type || "licence" : "essai ou gratuit"], ["Numéro", e.licence.numero], ["Utilisateurs", e.licence.utilisateurs], ["Jusqu’au", e.licence.fin && date(e.licence.fin)], ["Sauvegarde", { ok: "réussie", echec: "en échec", aucune: "jamais faite" }[e.sauvegarde.etat]], ["Dernière", e.sauvegarde.derniere && date(e.sauvegarde.derniere, true)], ["Versions", p.versions.map(function (v) { return v.version + " le " + date(v.le); }).join(", ")]]) + "</section>" +
-      (e.erreurs.length ? '<section class="bloc"><h2>Dernières erreurs</h2>' + lignes(e.erreurs.map(function (x) { return [date(x.le, true), x.code + (x.fois > 1 ? ", " + x.fois + " fois" : "")]; })) + "</section>" : "") +
+      '<section class="bloc"><h2>Ce qui marche</h2>' + (e.pieces.length ? lignes(e.pieces.map(function (x) { return [PIECES[x.piece], { ok: "marche", attention: "à surveiller", panne: "ne répond pas", coupe: "non utilisé" }[x.etat] + (x.code ? " : " + raison(x.code) : "")]; })) : '<p class="aide">Pas encore transmis.</p>') + "</section>" +
+      '<section class="bloc"><h2>L’ordinateur</h2>' + lignes([["Système", e.systeme], ["Processeur", e.coeurs === null ? null : e.coeurs + " cœurs"], ["Mémoire", e.memoire_go === null ? null : go(e.memoire_go) + (e.memoire_libre_go === null ? "" : ", dont " + go(e.memoire_libre_go) + " libres")], ["Place libre", go(e.disque_libre_go)], ["Installé", e.installe && date(e.installe)], ["Ouvert depuis", e.demarre && date(e.demarre, true)]]) + "</section>" +
+      '<section class="bloc"><h2>Documents et IA</h2>' + lignes([["Documents lus", e.documents.lus], ["En attente", e.documents.attente], ["Non lus", mots(e.documents.erreurs, RAISONS)], ["D’où ils viennent", mots(e.documents.sources, SOURCES)], ["IA", { en_ligne: "en ligne, par Archivexa", locale: "sur l’ordinateur", compte: "son propre compte", aucune: "aucune" }[e.ia.mode]], ["Modèle", e.ia.modele], ["Questions, 7 jours", e.ia.questions_7j], ["Sans réponse, 7 jours", e.ia.sans_reponse_7j]]) + "</section>" +
+      '<section class="bloc"><h2>Sessions ouvertes</h2>' + (e.sessions.length ? lignes(e.sessions.map(function (s) { return [s.role.charAt(0).toUpperCase() + s.role.slice(1), [APPAREILS[s.appareil], s.systeme, s.depuis ? "depuis le " + date(s.depuis, true) : "", s.vue ? "actif " + il_y_a(s.vue) : ""].filter(Boolean).join(", ")]; })) : '<p class="aide">Aucune session ouverte.</p>') + lignes([["Comptes", e.personnes.comptes], ["Actifs, 7 jours", e.personnes.actives_7j]]) + "</section>" +
+      '<section class="bloc"><h2>Licence et sauvegarde</h2>' + lignes([["Forfait", e.licence.numero ? "licence" + (p.type === "licence" ? "" : " déclarée, à vérifier") : "essai ou gratuit"], ["Numéro", e.licence.numero], ["Utilisateurs", e.licence.utilisateurs], ["Jusqu’au", e.licence.fin && date(e.licence.fin)], ["Sauvegarde", { ok: "réussie", echec: "en échec", aucune: "jamais faite" }[e.sauvegarde.etat]], ["Dernière", e.sauvegarde.derniere && date(e.sauvegarde.derniere, true)], ["Versions", p.versions.map(function (v) { return v.version + " le " + date(v.le); }).join(", ")]]) + "</section>" +
+      (e.erreurs.length ? '<section class="bloc"><h2>Dernières erreurs</h2>' + lignes(e.erreurs.map(function (x) { return [date(x.le, true), (TACHES[x.code.split(".")[0]] || x.code) + " : " + raison(x.code) + (x.fois > 1 ? ", " + x.fois + " fois" : "")]; })) + "</section>" : "") +
       (l.length ? '<section class="bloc"><h2>Ses demandes</h2><ul class="liste">' + l.map(function (d) { return '<li><button type="button" class="ligne" data-demande="' + txt(d.numero) + '"><span class="tete"><span>' + txt(SUJETS[d.sujet]) + "</span>" + etiquette("", ETATS[d.etat]) + "</span><small>" + txt(d.numero) + ", " + date(d.cree) + "</small></button></li>"; }).join("") + "</ul></section>" : "") +
-      '<section class="bloc"><h2>Écrire dans son Ragoria</h2>' + (p.message ? '<div class="dit nous"><small>' + date(p.message.le, true) + (p.message.lu ? ", lu" : p.message.recu ? ", arrivé" : ", en attente de sa connexion") + "</small>" + txt(p.message.texte) + "</div>" : "") + '<textarea id="message" aria-label="Message à l’administrateur du poste"></textarea><div class="rang"><button type="button" class="b plein" data-geste="message">Envoyer</button>' + (p.message ? '<button type="button" class="b" data-geste="oublier">Retirer le message</button>' : "") + '</div><p class="aide">L’administrateur du poste le voit à l’ouverture de Ragoria. Il peut vous répondre depuis le même endroit.</p></section>' +
+      (autres.length ? '<section class="bloc"><h2>Ses autres postes</h2><ul class="liste">' + autres.map(function (x) { return lignePoste(x, x.poste || "Sans nom", [x.forme === "serveur" ? "serveur" : x.systeme]); }).join("") + "</ul></section>" : "") +
+      '<section class="bloc"><h2>Écrire dans son Ragoria</h2>' + (p.message ? '<div class="dit nous"><small>' + date(p.message.le, true) + (p.message.lu ? ", lu" : p.message.recu ? ", arrivé" : ", pas encore arrivé") + "</small>" + txt(p.message.texte) + "</div>" : "") + '<textarea id="message" aria-label="Message à l’administrateur du poste"></textarea><div class="rang"><button type="button" class="b plein" data-geste="message">Envoyer</button>' + (p.message ? '<button type="button" class="b" data-geste="oublier">Retirer le message</button>' : "") + '</div><p class="aide">Il s’affiche en haut de Ragoria, chez l’administrateur seulement : dans les dix minutes s’il y est, sinon à sa prochaine visite. Il peut vous répondre de là.</p></section>' +
       '<section class="bloc"><h2>Notes, pour vous seul</h2>' + p.notes.map(function (n) { return '<p class="note"><small>' + date(n.le, true) + "</small><br>" + txt(n.texte) + "</p>"; }).join("") + '<label class="champ"><span>Ajouter une note</span><input id="note"></label><div class="rang"><button type="button" class="b" data-geste="noter">Garder la note</button><button type="button" class="b rouge" data-effacer>Effacer ce poste</button></div></section>';
     vue.onclick = function (ev) {
       var b = ev.target.closest("button");
@@ -192,7 +219,7 @@
       var g = b.getAttribute("data-geste");
       if (g) {
         b.disabled = true;
-        appeler("postes", { id: p.id, geste: g, texte: g === "message" ? $("#message").value : g === "noter" ? $("#note").value : undefined }).then(function (r) { dire(g === "message" ? "Message prêt. Il s’affichera à sa prochaine connexion." : "C’est fait."); montrerPoste(r.poste, l); }).catch(function (x) { echec(x); b.disabled = false; });
+        appeler("postes", { id: p.id, geste: g, texte: g === "message" ? $("#message").value : g === "noter" ? $("#note").value : undefined }).then(function (r) { dire(g === "message" ? "Message envoyé. Vous verrez ici quand il sera arrivé, puis lu." : "C’est fait."); montrerPoste(r.poste, l, autres); }).catch(function (x) { echec(x); b.disabled = false; });
       }
       if (b.hasAttribute("data-effacer")) confirmer(b, "Effacer pour toujours ?", function () { appeler("postes", { id: p.id, geste: "effacer" }).then(function () { dire("Poste effacé."); location.hash = "#clients"; }).catch(echec); });
     };

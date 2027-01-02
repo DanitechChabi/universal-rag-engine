@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+from urag_core.memoire import total_memory
 
 from . import models
 from .local_ai_server import CAREFUL
@@ -125,29 +126,6 @@ CHOICES = (
 def engine_available() -> bool:
     """Moteur livré avec cette application ? (absent de l'image hébergée et du développement courant)"""
     return importlib.util.find_spec("openvino_genai") is not None
-
-
-def total_memory() -> int:
-    """Mémoire vive du poste, en octets (0 si elle est inconnue)."""
-    if sys.platform == "win32":
-        import ctypes
-
-        class Status(ctypes.Structure):
-            _fields_ = [
-                ("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
-                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
-                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
-                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
-                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
-            ]  # fmt: skip
-
-        status = Status(dwLength=ctypes.sizeof(Status))
-        ok = ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
-        return status.ullTotalPhys if ok else 0
-    try:
-        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
-    except (ValueError, OSError):
-        return 0
 
 
 def recommend(memory: int) -> str | None:

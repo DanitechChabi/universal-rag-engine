@@ -1153,6 +1153,14 @@ CREATE FUNCTION urag_orgs_with_shared_pages() RETURNS SETOF uuid
     SELECT DISTINCT org_id FROM shared_pages WHERE stopped_at IS NULL
 $$;
 
+-- Organisations dont l'administrateur partage l'état technique avec l'équipe Ragoria, ou dont le retrait reste à
+-- transmettre (ADR-0136, migration 0042) : identifiants seulement, parcourues régulièrement par le worker.
+CREATE FUNCTION urag_orgs_with_assistance() RETURNS SETOF uuid
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    SELECT org_id FROM settings
+    WHERE key = 'assistance' AND (value->'accord' = 'true'::jsonb OR value->'a_retirer' = 'true'::jsonb)
+$$;
+
 -- Sources à synchroniser maintenant, toutes organisations confondues (identifiants seulement) :
 -- intervalle propre à la source (config.sync_minutes) ou 15 min pour Google Drive, Microsoft 365,
 -- M-Files et la boîte mail, 30 min pour Nextcloud / WebDAV et Alfresco, 60 min pour Notion et Slack ;
@@ -1312,5 +1320,7 @@ ALTER FUNCTION urag_sources_due() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_sources_due() FROM PUBLIC;
 ALTER FUNCTION urag_orgs_with_shared_pages() OWNER TO urag_maintenance;
 REVOKE EXECUTE ON FUNCTION urag_orgs_with_shared_pages() FROM PUBLIC;
+ALTER FUNCTION urag_orgs_with_assistance() OWNER TO urag_maintenance;
+REVOKE EXECUTE ON FUNCTION urag_orgs_with_assistance() FROM PUBLIC;
 
 COMMIT;

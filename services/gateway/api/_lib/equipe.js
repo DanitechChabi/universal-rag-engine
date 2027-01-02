@@ -25,11 +25,13 @@ const page = (liste, geste) => async (request, { env, store: magasin, maintenant
 
 export const demandes = page(lister, traiterDemande);
 
-/** Un poste, avec les demandes qui en viennent. */
+/** Un poste, avec les demandes qui en viennent et les autres postes du même client. */
 export const postes = page(listerPostes, async (store, b, maintenant) => {
   const r = await traiterPoste(store, b, maintenant);
-  if (r.poste && !b.geste) r.demandes = (await toutes(store)).filter((d) => d.poste === r.poste.id).map(({ numero, sujet, etat, cree }) => ({ numero, sujet, etat, cree }));
-  return r;
+  if (!r.poste || b.geste) return r;
+  const { id, etat } = r.poste, client = etat.client.toLowerCase(), [d, l] = await Promise.all([toutes(store), client ? listerPostes(store, maintenant) : { postes: [] }]);
+  return { ...r, demandes: d.filter((x) => x.poste === id).map(({ numero, sujet, etat: e, cree }) => ({ numero, sujet, etat: e, cree })),
+           autres: l.postes.filter((x) => x.id !== id && x.client.toLowerCase() === client) };
 });
 
 /** Les téléphones prévenus d'une nouvelle demande. */

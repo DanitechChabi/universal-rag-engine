@@ -44,6 +44,7 @@ from ..citations import (
     validate,
 )
 from ..extraction import detect_language
+from ..motifs import reason
 from ..page_image import has_page
 from ..papiers import PAPER_FORM
 from ..permissions import AccessScope, late_check
@@ -223,10 +224,10 @@ UNAVAILABLE = "Le modèle d'IA ne répond pas pour le moment. Réessayez dans un
 def unavailable(e: Exception) -> dict:
     """Événement d'erreur « modèle indisponible ». La raison lisible donnée par la passerelle Archivexa
     (quota du jour, essai terminé…) est transmise telle quelle ; le détail technique (adresse interne,
-    code HTTP) ne part qu'au journal du serveur, jamais à l'interface."""
+    code HTTP) ne part qu'au journal du serveur, jamais à l'interface. ``motif`` : la cause, en un code."""
     logger.warning("modèle indisponible : %s", str(e) or type(e).__name__)
     public = getattr(e, "public", None)
-    event = {"code": "ai.unavailable", "detail": public or UNAVAILABLE}
+    event = {"code": "ai.unavailable", "detail": public or UNAVAILABLE, "motif": reason(f"{public or ''} {e}")}
     if public:
         event["message"] = public
     quota = getattr(e, "quota", None)

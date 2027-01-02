@@ -19,6 +19,7 @@ import os
 import re
 import secrets
 import signal
+import subprocess
 import sys
 import tempfile
 import threading
@@ -205,6 +206,23 @@ def forward_to(host: str):
     return httpx.MockTransport(handle)
 
 
+def fake_team():
+    """L'équipe Ragoria (ADR-0136) : le vrai code de la passerelle, en mémoire sur ce poste. Rend son processus, son
+    adresse (les essais y jouent l'équipe) et de quoi y conduire l'application."""
+    gateway = subprocess.Popen(
+        ["node", str(ROOT / "tests" / "integration" / "passerelle_de_test.mjs")],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    )  # fmt: skip
+    host = f"http://127.0.0.1:{gateway.stdout.readline().strip()}"
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        headers = {k: v for k, v in request.headers.items() if k in ("authorization", "x-ragoria-installation")}
+        r = httpx.request(request.method, host + request.url.path, content=request.content, headers=headers, timeout=10)
+        return httpx.Response(r.status_code, content=r.content, headers={"content-type": "application/json"})
+
+    return gateway, host, httpx.MockTransport(handle)
+
+
 MONTHS = "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre"
 
 
@@ -388,6 +406,7 @@ def main() -> int:
     from urag_api import cli
     from urag_api.main import create_app
     from urag_api.state import AppState
+    from urag_core import assistance
     from urag_core.ai import ModelRouter, ModelSpec
     from urag_core.config import Settings
     from urag_core.embeddings import HashingEncoder
@@ -441,6 +460,8 @@ def main() -> int:
     state.oauth_transport = fake_directory_transport()
     if args.partage:
         state.share_transport = forward_to(args.partage)
+    gateway, team_host, state.assistance_transport = fake_team()
+    assistance.CHECK_EVERY = timedelta(0)  # une réponse de l'équipe s'annonce tout de suite, sans attendre dix minutes
     # Microsoft 365 (ADR-0066) : faux Microsoft Graph, rien ne sort vers Microsoft.
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "connectors" / "microsoft365"))
     import urag_connector_microsoft365 as m365
@@ -746,6 +767,7 @@ def main() -> int:
                 "notion_code": fake_notion.authorize_any(),
                 "slack_token": fake_slack.token,
                 "smtp_port": smtp.port,
+                "equipe": team_host,
                 "outbox": str(outbox),
             }
         ),
@@ -756,6 +778,7 @@ def main() -> int:
 
     def cleanup(*_):
         stop.set()
+        gateway.stdin.close()
         if state.local_ai is not None:
             state.local_ai.close()
         state.db.dispose()

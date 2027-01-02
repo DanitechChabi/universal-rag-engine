@@ -16,7 +16,7 @@ export const FAMILIES: { id: Family; label: string }[] = [
 ];
 
 /** Onglets de l'administration, rangés par famille (dans l'ordre d'affichage). */
-export const ADMIN_TABS: { id: string; key: "users" | "groups" | "identities" | "signIn" | "spaces" | "settings" | "ai" | "jobs" | "backups" | "license" | "api"; family: Family }[] = [
+export const ADMIN_TABS: { id: string; key: "users" | "groups" | "identities" | "signIn" | "spaces" | "settings" | "ai" | "jobs" | "backups" | "license" | "api" | "assistance"; family: Family }[] = [
   { id: "utilisateurs", key: "users", family: "personnes" },
   { id: "groupes", key: "groups", family: "personnes" },
   { id: "correspondances", key: "identities", family: "personnes" },
@@ -28,6 +28,7 @@ export const ADMIN_TABS: { id: string; key: "users" | "groups" | "identities" | 
   { id: "sauvegardes", key: "backups", family: "systeme" },
   { id: "licence", key: "license", family: "systeme" },
   { id: "api", key: "api", family: "systeme" },
+  { id: "assistance", key: "assistance", family: "systeme" },
 ];
 
 export type Setting = {
@@ -76,6 +77,8 @@ export const SETTINGS: Setting[] = [
   { id: "activer-licence", family: "systeme", tab: "licence", title: "Activer une licence", hint: "Importer le fichier de licence reçu", words: "activer licence fichier importer cle renouveler" },
   { id: "api", family: "systeme", tab: "api", title: "API Ragoria", hint: "Offre, quota du mois et adresse de l'API", words: "api developpeur integration logiciel application quota offre requetes curl rest" },
   { id: "cles-api", family: "systeme", tab: "api", title: "Clés d'API", hint: "Brancher vos propres logiciels, révoquer une clé", words: "cle api token jeton developpeur integration revoquer brancher logiciel application" },
+  { id: "ecrire-equipe", family: "systeme", tab: "assistance", title: "Écrire à l'équipe Ragoria", hint: "Une personne répond sous 24 heures", words: "assistance aide support contact contacter joindre ecrire equipe archivexa service client question probleme panne bug telephone whatsapp courriel demande ticket suivi" },
+  { id: "partage-etat", family: "systeme", tab: "assistance", title: "Partager l'état de l'installation", hint: "L'équipe voit ce qui est arrêté ; éteint par défaut", words: "assistance etat technique partager equipe accord consentement poste ordinateur version memoire suivi surveillance telemetrie confidentialite" },
   { id: "liens-partages", family: "compte", title: "Mes liens partagés", hint: "Copier, prolonger ou arrêter un lien envoyé", words: "lien partage partager site page envoye arreter prolonger copier mes liens" },
   { id: "preferences", family: "compte", title: "Comment l'assistant vous répond", hint: "Longueur, présentation, ton, niveau : pour vous seul", words: "preferences personnalisation personnaliser longueur courte detaillee presentation listes paragraphes ton style chaleureux direct niveau simple expert jargon" },
   { id: "agent-defaut", family: "compte", title: "Mon agent par défaut", hint: "L'agent de chaque nouvelle conversation", words: "agent defaut accueil assistant choisir nouvelle conversation" },

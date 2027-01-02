@@ -614,4 +614,14 @@ SELECT pg_temp.expect_error($$INSERT INTO site_images (org_id, user_id, ref, kin
 SELECT pg_temp.expect_error($$UPDATE site_images SET ref = '../../etc'$$, '23514');
 SELECT pg_temp.expect_error($$UPDATE site_images SET content = ''$$, '23514');
 
+-- §30 Assistance (ADR-0136) : éteinte par défaut ; le retrait reste à transmettre tant qu'il n'a pas abouti
+SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_assistance()) = 0, 'assistance : personne sans accord');
+INSERT INTO settings (org_id, key, value)
+  VALUES ('a0000000-0000-0000-0000-000000000001', 'assistance', '{"accord": true, "client": "Cabinet"}');
+SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_assistance()) = 1, 'assistance : accord donné');
+UPDATE settings SET value = '{"accord": false, "a_retirer": true}' WHERE key = 'assistance';
+SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_assistance()) = 1, 'assistance : retrait à transmettre');
+UPDATE settings SET value = '{"accord": "true", "a_retirer": false}' WHERE key = 'assistance';
+SELECT pg_temp.check((SELECT count(*) FROM urag_orgs_with_assistance()) = 0, 'assistance : un accord mal écrit ne compte pas');
+
 \echo 'TOUS LES TESTS DU SCHÉMA SONT PASSÉS'

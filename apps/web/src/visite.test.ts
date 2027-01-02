@@ -38,7 +38,7 @@ describe("dans la visite", () => {
       "/users", "/groups", "/spaces", "/sources", "/sources/connect", "/connexion/services", "/library", "/indexing", "/documents?limit=50&offset=0", "/renaming/batches?source_id=x",
       "/admin/dashboard", "/admin/entretien", "/admin/jobs", "/admin/backups", "/admin/naming-rules", "/admin/license", "/admin/license/shop", "/admin/settings",
       "/admin/settings/partage", "/admin/settings/recovery", "/admin/settings/retention", "/admin/settings/uploads", "/admin/mail", "/admin/scim", "/admin/auth/providers",
-      "/admin/connect/apps", "/admin/ai", "/admin/ai/choice", "/admin/ai/local", "/admin/api-keys", "/admin/audit?&limit=100&offset=0",
+      "/admin/connect/apps", "/admin/ai", "/admin/ai/choice", "/admin/ai/local", "/admin/api-keys", "/admin/assistance", "/admin/assistance/message", "/admin/audit?&limit=100&offset=0",
     ])
       expect(await api(path), path).toBeTruthy();
     expect(sent).toEqual([]);

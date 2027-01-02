@@ -17,7 +17,7 @@ restent chez Archivexa ; Ragoria ne reçoit qu'un jeton d'essai ou présente sa 
 | `PUT`, `DELETE` | `/v1/partages/<id>` | avec l'en-tête `x-ragoria-gestion` : nouvelle page ou nouvelle durée ; arrêt (possible même après la fin de l'essai) |
 | `POST` | `/v1/aide/question` | assistant du site (ADR-0135) ; réservé au projet Vercel du site, reconnu à son identité signée |
 | `POST` | `/v1/aide/demande`, `/v1/aide/suivre` | demande à l'équipe, puis son suivi ; le site, ou une application avec son jeton (même terminé) |
-| `POST` | `/v1/aide/poste` | état technique d'une installation, avec l'accord de son administrateur (ADR-0136) |
+| `POST` | `/v1/aide/poste` | état technique d'une installation, avec l'accord de son administrateur (ADR-0136) → `{id, message}` ; ou un geste : `message` (l'équipe a-t-elle écrit ?), `lu`, `retirer` (tout est effacé) |
 | `GET` | `/v1/etat` | passerelle prête, fournisseurs actifs (aucun secret) |
 | `GET` | `/v1/models` | modèle présenté à Ragoria (jeton exigé) |
 | — | `/admin` | page d'administration des clés (voir plus bas) |
@@ -120,7 +120,9 @@ Même mot de passe que `/admin`. Pensée pour un téléphone.
 
 1. **Demandes** : celles qui attendent d'abord, avec le temps restant sur 24 heures. « Répondre par courriel » ou « sur WhatsApp » garde
    la réponse, puis ouvre votre messagerie avec le texte prêt ; le client la voit aussi sur son suivi.
-2. **Clients** : les postes dont l'administrateur a donné son accord, ceux qui vont mal en premier, et pour chacun ce qu'il faut faire.
+2. **Clients** : les postes dont l'administrateur a donné son accord, ceux qui vont mal en premier, et pour chacun ce qu'il faut faire
+   selon la cause. La fiche d'un poste mène aux autres postes du même client et à ses demandes. Un message laissé ici s'affiche chez
+   l'administrateur dans les dix minutes si son écran est ouvert, sinon à sa prochaine visite ; la fiche dit quand il est arrivé, puis lu.
 3. **Me prévenir sur ce téléphone** : une notification à chaque demande (Web Push, sans contenu), six appareils au plus. Un rappel part
    avec les passages planifiés de `/v1/etat` quand une demande approche de sa limite. Aucune clé à régler : la paire VAPID est tirée une
    fois et gardée chiffrée.

@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from urag_core import __version__
 from urag_core.config import get_settings
 
 from . import metrics, public_api
@@ -23,6 +24,7 @@ from .routes import (
     agents,
     ai_admin,
     api_keys,
+    assistance,
     audit,
     auth,
     chat,
@@ -134,7 +136,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
     web_dir = state.settings.web_dir
     app = FastAPI(
         title="Universal RAG Engine",
-        version="0.1.0",
+        version=__version__,
         openapi_url=f"{API_PREFIX}/openapi.json" if docs else None,
         docs_url=None,
         redoc_url=None,
@@ -211,6 +213,7 @@ def create_app(state: AppState, warm: bool = False) -> FastAPI:
         sites.router,
         tour.router,
         entretien.router,
+        assistance.router,
         api_keys.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

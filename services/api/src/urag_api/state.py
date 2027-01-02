@@ -33,6 +33,7 @@ class AppState:
     license_shop_key: bytes | None = None  # tests seulement ; sinon la clé de la boutique livrée (ADR-0079)
     oauth_transport: Any = None  # tests seulement : faux fournisseur d'identité (httpx.MockTransport)
     share_transport: Any = None  # tests seulement : faux hébergement des pages partagées (ADR-0101)
+    assistance_transport: Any = None  # tests seulement : fausse équipe (ADR-0136)
 
     # IA de cet ordinateur (ADR-0094) : gestionnaire du lanceur (``urag_desktop.local_ai.LocalAI``), poste seulement.
     local_ai: Any = None

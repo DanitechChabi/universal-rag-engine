@@ -20,7 +20,7 @@ import shutil
 import sys
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -592,6 +592,8 @@ class Launcher:
         self.url = f"http://127.0.0.1:{port}"
 
         self.worker = build(settings, encoder=state.encoder)
+        if self.worker.surroundings is not None:  # l'assistance sait aussi dire comment va l'IA de cet ordinateur
+            self.worker.surroundings = replace(self.worker.surroundings, local_ai=self.local_ai)
         w = threading.Thread(target=self.worker.run_forever, name="worker", daemon=True)
         w.start()
         self.threads.append(w)
