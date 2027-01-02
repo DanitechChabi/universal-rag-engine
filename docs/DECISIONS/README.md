@@ -150,5 +150,7 @@ Une fiche par décision structurante : contexte, décision, alternatives écart�
 | [ADR-0144](ADR-0144-lire-sans-ralentir-l-ordinateur.md) | Pendant une lecture, Ragoria passe derrière les autres logiciels, et ne garde que la moitié des cœurs si quelqu'un se sert de l'ordinateur ; une question lui rend toute la place | acceptée |
 | [ADR-0145](ADR-0145-repondre-avant-d-avoir-fini-de-lire.md) | Un document répond dès que ses mots sont lus, son sens vient ensuite ; une lecture coupée reprend à sa page ; ce qu'on vient de déposer passe devant | acceptée |
 | [ADR-0146](ADR-0146-le-site-montre-la-version-telechargee.md) | Les images de l'application sur le site se refont d'une commande à chaque version, avec les papiers de l'essai | acceptée |
+| [ADR-0147](ADR-0147-la-preuve-entiere-et-tout-de-suite.md) | Toutes les phrases d'une réponse sont prouvées, les sources numérotées dans l'ordre de lecture, la place des mots d'un scan gardée à la lecture | acceptée |
+| [ADR-0148](ADR-0148-un-papier-dit-ce-qu-on-peut-lui-demander.md) | Un papier lu propose, sans IA, jusqu'à trois questions auxquelles il répond, avec la page ; l'IA reçoit d'abord le passage qui répond | acceptée |
 
 Modèle pour une nouvelle fiche : `ADR-XXXX-titre.md` avec les sections Contexte, Décision, Alternatives écartées, Conséquences.

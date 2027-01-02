@@ -15,7 +15,9 @@ from typing import Protocol
 
 from sqlalchemy import text
 
+from .. import page_words
 from ..ocr import OcrPage
+from ..page_image import on_grid
 from ..storage import Database
 
 log = logging.getLogger(__name__)
@@ -74,6 +76,8 @@ class ScannedPages:
                     "r": read.read_online,
                 },
             ).scalar_one_or_none()
+            if there is not None:  # pour surligner la preuve sans relire la page (ADR-0147)
+                page_words.remember(conn, self._key["d"], self._key["h"], page, on_grid(read.places))
         if there is None:
             raise Gone
 

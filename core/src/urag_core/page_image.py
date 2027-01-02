@@ -128,7 +128,8 @@ def _stop(program: subprocess.Popen) -> None:
 # --- Le programme à part ---------------------------------------------------------------------------
 
 
-def _on_grid(words: Iterable[tuple[str, float, float, float, float]]) -> list[list]:
+def on_grid(words: Iterable[tuple[str, float, float, float, float]]) -> list[list]:
+    """La place des mots en dix-millièmes de la page : ce que l'interface attend, et ce que la base garde."""
     return [[text, *(round(min(max(s, 0.0), 1.0) * GRID) for s in sides)] for text, *sides in words][:MAX_WORDS]
 
 
@@ -175,7 +176,7 @@ def draw(path: Path, number: int) -> tuple[dict, bytes]:
         textpage = page.get_textpage()
         if textpage.count_chars() <= MAX_CHARS:
             found = ((w.text, w.box) for w in page_words(page, textpage))
-            words = _on_grid((t, b.x0 / width, b.y0 / height, b.x1 / width, b.y1 / height) for t, b in found)
+            words = on_grid((t, b.x0 / width, b.y0 / height, b.x1 / width, b.y1 / height) for t, b in found)
     else:
         count, picture = _photo(path, number)
         picture.thumbnail((LARGE_SIDE, LARGE_SIDE) if min(picture.size) > SIDE else (SIDE, SIDE))
@@ -199,7 +200,7 @@ def read(path: Path, number: int, engine: str) -> dict:
     else:
         _, picture = _photo(path, number)
         picture.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
-    return {"words": _on_grid(reader.locate(picture)[1])}
+    return {"words": on_grid(reader.recognize(picture).places)}
 
 
 def _limit(reading: bool) -> None:

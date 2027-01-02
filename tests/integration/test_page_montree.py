@@ -106,19 +106,44 @@ def test_les_droits_de_l_ouverture(env):
     assert stranger.get(f"/api/v1/documents/{env['ids']['bail']}/pages/2").status_code == 401
 
 
+def _as_drawn(env, words: list) -> bool:
+    """Les mots du scan tombent là où ils sont sur la même page, avant d'être scannée."""
+    place = {w[0]: w[1:] for w in words}
+    drawn = {w[0]: w[1:] for w in _page(env, "bail", 2).json()["words"]}
+    asked = ("mensuel", "payable")
+    return set(asked) <= set(place) and all(
+        abs(a - b) < 120 for word in asked for a, b in zip(place[word], drawn[word], strict=True)
+    )
+
+
 @pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract absent")
-def test_une_page_scannee_dit_ou_sont_ses_mots(env):
-    """L'image d'abord, sans mots ; puis leur place, relue sur la machine, avec les mêmes droits."""
+def test_une_page_scannee_dit_tout_de_suite_ou_sont_ses_mots(env, monkeypatch):
+    """ADR-0147 : leur place a été gardée à la lecture. Personne n'attend que la page soit relue."""
+    monkeypatch.setattr(documents, "scanned_words", lambda *_: pytest.fail("la page n'est pas relue"))
+    assert _as_drawn(env, _page(env, "scan", 1).json()["words"])
+    path = env["corpus"] / "scan.pdf"
+    kept = path.read_bytes()
+    try:  # fichier modifié depuis sa lecture : rien n'est surligné d'après l'ancien
+        write_scan(path, env["corpus"] / "bail.pdf", 1)
+        assert _page(env, "scan", 1).json()["words"] == []
+    finally:
+        path.write_bytes(kept)
+    assert _page(env, "scan", 1, "carol").status_code == 404
+
+
+@pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract absent")
+def test_un_scan_lu_par_une_version_d_avant_est_relu_une_fois(env, monkeypatch):
+    """Document lu avant l'ADR-0147 : l'image d'abord, puis la place des mots, relue sur la machine et gardée."""
+    with env["db"].begin() as c:
+        assert c.execute(text("DELETE FROM page_words WHERE document_id = :d"), {"d": env["ids"]["scan"]}).rowcount == 1
     assert _page(env, "scan", 1).json()["words"] == []
     url = f"/api/v1/documents/{env['ids']['scan']}/pages/1/words"
-    words = env["client"].get(url, headers=env["bob"]).json()["words"]
-    drawn = _page(env, "bail", 2).json()["words"]  # la même page, avant d'être scannée
-    place = {w[0]: w[1:] for w in words}
-    for word, *sides in drawn:
-        if word in ("mensuel", "payable", "échéance"):
-            assert all(abs(a - b) < 120 for a, b in zip(place[word], sides, strict=True)), (word, place[word], sides)
-    assert {"mensuel", "payable"} <= set(place)
     assert env["client"].get(url, headers=env["carol"]).status_code == 404
+    words = env["client"].get(url, headers=env["bob"]).json()["words"]
+    assert _as_drawn(env, words)
+    monkeypatch.setattr(documents, "scanned_words", lambda *_: pytest.fail("la page n'est pas relue deux fois"))
+    assert _page(env, "scan", 1).json()["words"] == words
+    assert env["client"].get(url.replace("pages/1", "pages/0"), headers=env["bob"]).status_code == 422
 
 
 def test_la_citation_dit_si_une_page_peut_etre_montree():
@@ -181,3 +206,38 @@ def test_fichier_abime_ou_disparu_depuis_sa_lecture(env):
         path.write_bytes(kept)
     assert _page(env, "bail", 2).status_code == 200
     assert list(env["work"].iterdir()) == []
+
+
+def test_la_place_des_mots_part_avec_le_document(env):
+    """Retiré de son dossier, exclu, ou remplacé : ce que Ragoria gardait de ses pages disparaît (ADR-0147)."""
+    from urag_core import page_words
+
+    def left() -> int:
+        with env["db"].connect() as c:
+            return c.execute(
+                text("SELECT count(*) FROM page_words WHERE document_id = :d"), {"d": env["ids"]["scan"]}
+            ).scalar_one()
+
+    state, scan = env["client"].app.state.urag, env["ids"]["scan"]
+    with env["db"].connect() as c:
+        org, source = c.execute(text("SELECT org_id, source_id FROM documents WHERE id = :d"), {"d": scan}).one()
+    with state.db.org(org) as conn:  # un contenu d'avant, oublié par une lecture interrompue
+        page_words.remember(conn, scan, b"v" * 32, 1, [["ancien", 1, 2, 3, 4]])
+    before = left()
+    with state.db.org(org) as conn:
+        page_words.keep_current(conn, scan)
+    assert left() == before - 1  # seul reste celui qui répond
+    with env["db"].begin() as c:
+        c.execute(text("UPDATE documents SET excluded = true WHERE id = :d"), {"d": scan})
+    with state.db.org(org) as conn:
+        page_words.remember(conn, scan, b"w" * 32, 1, [["interdit", 1, 2, 3, 4]])  # exclu : rien ne s'ajoute
+        page_words.tidy(conn)
+    assert left() == 0
+    with env["db"].begin() as c:
+        c.execute(text("UPDATE documents SET excluded = false WHERE id = :d"), {"d": scan})
+    with state.db.org(org) as conn:
+        page_words.remember(conn, scan, b"x" * 32, 1, [["encore", 1, 2, 3, 4]])
+    assert left() == 1
+    (env["corpus"] / "scan.pdf").unlink()
+    state.ingestion.sync_source(org, source)
+    assert left() == 0

@@ -77,7 +77,7 @@ Version minimale : **PostgreSQL 15** (utilise `UNIQUE NULLS NOT DISTINCT`,
 | Table | Rôle |
 |---|---|
 | `documents` | Métadonnées normalisées (section 5.2 du cahier des charges), `metadata` (métier), `source_metadata` (propre à la GED), `access_keys`, `acl_status`, statut d'indexation |
-| `document_versions` | Une ligne par version indexée : empreinte, profil d'embedding, extracteur, OCR et confiance, avertissements, erreurs ; traçabilité des versions remplacées |
+| `document_versions` | Une ligne par version indexée : empreinte, profil d'embedding, extracteur, OCR et confiance, avertissements, erreurs ; questions auxquelles le document répond (ADR-0148) ; traçabilité des versions remplacées |
 | `chunks` | Texte des fragments, pages, titres englobants, type (texte, tableau, liste, OCR), vecteur plein texte généré (français sans accents ou anglais) |
 | `searchable_chunks` (vue) | Fragments interrogeables : version courante, document non supprimé, non exclu, droits complets, indexé |
 | `embedding_profiles` | Modèle, révision, dimension, collection Qdrant ; un seul profil actif (section 9.6) |

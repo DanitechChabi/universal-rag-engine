@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from sqlalchemy import text
 from urag_connectors_base.bibliotheque import library_dir
-from urag_core import library
+from urag_core import library, premieres_questions
 from urag_core.audit import record
 from urag_core.permissions import AccessScope
 
@@ -64,12 +64,16 @@ def readable(
             ranked AS (
                 SELECT *, row_number() OVER (PARTITION BY space_id ORDER BY dated DESC, id) AS place,
                        count(*) OVER (PARTITION BY space_id) AS total FROM found)
-            SELECT r.*, v.page_count AS pages, sp.name, sp.kind::text AS kind
+            SELECT r.*, v.page_count AS pages, v.questions, sp.name, sp.kind::text AS kind
             FROM ranked r JOIN spaces sp ON sp.id = r.space_id
             LEFT JOIN document_versions v ON v.id = r.current_version_id
             WHERE r.place <= :n ORDER BY sp.kind = 'personnel' DESC, lower(sp.name), sp.id, r.place"""),
             {"keys": list(scope.keys), "n": per_space, "words": words},
         ).all()
+        source = (
+            str(here["source_id"]) if here is not None else None
+        )  # la bibliothèque a ses questions, écrites à la main
+        offered = premieres_questions.offered(conn, [r for r in rows if str(r.source_id) != source])
         counts = conn.execute(
             text(f"""SELECT count(*) FILTER (WHERE d.status::text IN ('indexed', 'indexed_with_warning')) AS total,
                             count(*) FILTER (WHERE d.status::text IN ('pending', 'processing')) AS reading
@@ -81,7 +85,7 @@ def readable(
     spaces: dict[str, dict] = {}
     counted: set[uuid.UUID] = set()
     for r in rows:
-        public = here is not None and str(r.source_id) == here["source_id"]
+        public = str(r.source_id) == source
         space = spaces.setdefault(  # dépôt, Drive, boîte mail : pour la personne, ce sont « ses documents »
             "personnel" if r.kind == "personnel" else str(r.space_id),
             {
@@ -98,14 +102,14 @@ def readable(
             space["total"] += r.total
         item = {
             "id": str(r.id), "title": r.title, "extension": r.extension, "pages": r.pages, "date": r.dated,
-            "questions": [],
+            "questions": offered.get(r.current_version_id, []),
         }  # fmt: skip
         known = library.by_name().get(r.filename or "") if public else None
         if known:
             item.update(
                 date=None, year=known["annee"], theme=themes.get(known["theme"]), publisher=known["editeur"],
                 licence=known["licence"], source=known["source"], order=order[known["fichier"]],
-                questions=[{"text": q["texte"], "place": q.get("lieu")} for q in known["questions"]],
+                questions=library.written_questions(r.filename),
             )  # fmt: skip
         space["documents"].append(item)
     for space in spaces.values():

@@ -17,6 +17,9 @@ export const SHOWS: Record<string, Show[]> = typeset<Record<string, Show[]>>({
     { at: HOME, target: "#question", say: "Écrivez votre question ici, puis appuyez sur Entrée." },
     { at: HOME, target: '[data-tour="modes"]', say: "Pour une synthèse, une comparaison ou un tableau, choisissez ici." },
   ],
+  "que-demander": [
+    { at: HOME, target: '[data-tour="attach"]', say: "Ajoutez un papier ici : ses questions s'affichent dès qu'il est lu.", or: { target: ".readable", say: "Touchez l'un de vos documents : ses questions s'ouvrent." } },
+  ],
   "document-introuvable": [{ at: HOME, target: '[data-tour="spaces"]', say: "Touchez « Dans » pour chercher dans tous vos documents." }],
   modes: [{ at: HOME, target: '[data-tour="modes"]', say: "Touchez ici, puis choisissez Synthèse, Comparer, Chronologie ou Extraire." }],
   "analyses-avancees": [{ at: HOME, target: '[data-tour="modes"]', say: "Recherche approfondie et Contradictions sont dans cette liste." }],
@@ -114,7 +117,7 @@ const SCREENS: [RegExp, string[]][] = [
   [/^\/parametres/, ["mot-de-passe", "ordinateur", "telephone"]],
   [/^\/tableau-de-bord/, ["document-en-echec", "sources"]],
   [/^\/\?.*c=/, ["citations", "reponse-a-revoir", "exporter", "taches"]],
-  [/^\//, ["premiers-pas", "mes-documents", "citations", "voix"]],
+  [/^\//, ["premiers-pas", "que-demander", "mes-documents", "citations"]],
 ];
 const OFTEN = ["mes-documents", "sources", "document-introuvable", "reponse-a-revoir", "questions-du-jour", "utilisateur", "mot-de-passe", "productions", "voix"];
 

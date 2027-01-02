@@ -17,8 +17,8 @@ import { MaskedNote, type MaskReport } from "../components/Masking";
 import { PageProof } from "../components/PageProof";
 import { TableExcerpt } from "../components/TableExcerpt";
 import { proofPassages } from "../pageProof";
-import { citedPages, highlightProof, tableProof } from "../proof";
-import { suggestions, type SuggestedDoc } from "../suggestions";
+import { citedPages, highlightProof, reflow, tableProof } from "../proof";
+import { citedDocuments, keepsAsking, suggestions, unasked, type DocQuestion, type SuggestedDoc, type Suggestion } from "../suggestions";
 import { ecouter, ecouterNatif, lecturePossible, lire, lireStop, micPossible, transcrire, voixSurAppareil, type Arret, type Disponibilite } from "../voice";
 import {
   IconAlert,
@@ -67,7 +67,7 @@ import { GettingStarted } from "../components/GettingStarted";
 import { LocalAiOffer } from "../components/LocalAiOffer";
 import { MyFolders, useFirstFolders } from "../components/MyFolders";
 import { Tour, tourSeen } from "../components/Tour";
-import { ReadableDocuments } from "../components/ReadableDocuments";
+import { Questions, ReadableDocuments, ready } from "../components/ReadableDocuments";
 import { ProductionPreview, RUNNABLE_CODE } from "../components/ProductionPreview";
 import { ShareLink } from "../components/ShareLink";
 import { WorkshopNotes } from "../components/Workshop";
@@ -183,7 +183,15 @@ function keepChoice(key: string, on: boolean) {
 const isWorkshop = (m: string | null | undefined): m is "site" | "code" => m === "site" || m === "code";
 
 /** Pièce jointe de la question (ADR-0041) : déposée dans « Mes documents », puis indexée. */
-type Attachment = { name: string; documentId: string | null; status: "sending" | "indexing" | "ready" | "failed"; error?: string; part?: number | null };
+type Attachment = {
+  name: string;
+  documentId: string | null;
+  status: "sending" | "indexing" | "ready" | "failed";
+  error?: string;
+  part?: number | null;
+  /** Ce qu'on peut demander à ce document tout juste lu (ADR-0148), tant qu'aucune question n'est posée. */
+  questions?: DocQuestion[];
+};
 const MAX_ATTACHMENTS = 5;
 /** Fichiers à joindre et documents déjà lus, reçus avec une nouvelle conversation. */
 type Arrival = { attach?: File[]; documents?: { id: string; name: string }[] };
@@ -532,6 +540,7 @@ export function Assistant() {
       ? forcedDocs.map((d) => ({ name: d.name, documentId: d.id }))
       : attachments.filter((x) => x.status === "ready" && x.documentId);
     if (dictee === undefined) setQuestion("");
+    setAttachments((all) => (all.some((x) => x.questions) ? all.map((x) => ({ ...x, questions: undefined })) : all));
     // Pas de recherche web pour une analyse ni avec des documents joints : la question porte sur eux.
     const web = webAvailable && webOn && !task && joined.length === 0;
     // Du code peut être demandé sans choisir le mode : le bouton « Web » décide alors.
@@ -1021,8 +1030,8 @@ export function Assistant() {
         return;
       }
       if (item && INDEXED.has(item.status) && item.document_id) {
-        patchAttachment(name, { status: "ready", documentId: item.document_id });
-        void queryClient.invalidateQueries({ queryKey: ["my-documents"] });
+        patchAttachment(name, { status: "ready", documentId: item.document_id, questions: ready(item.questions ?? []) });
+        for (const key of ["my-documents", "readable"]) void queryClient.invalidateQueries({ queryKey: [key] });
         return;
       }
       patchAttachment(name, { part: item?.progress });
@@ -1033,6 +1042,11 @@ export function Assistant() {
   }
 
   const attachBusy = attachments.some((x) => x.status === "sending" || x.status === "indexing");
+  // Un document vient d'être lu et rien n'est encore écrit : ce qu'on peut lui demander, à portée de doigt.
+  const askable =
+    mode === "question" && !question.trim() && !streaming && !attachBusy
+      ? [...attachments].reverse().find((x) => x.status === "ready" && x.documentId && x.questions)
+      : undefined;
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -1140,6 +1154,17 @@ export function Assistant() {
               </li>
             ))}
           </ul>
+        )}
+        {askable && (
+          <div className="attached-ask">
+            <p>{attachments.length > 1 ? a.askAttachedOne(askable.name) : a.askAttached}</p>
+            <Questions
+              className="attached-questions"
+              title={askable.name}
+              items={askable.questions!}
+              onAsk={(q) => void ask(undefined, q, null, [{ id: askable.documentId!, name: askable.name }])}
+            />
+          </div>
         )}
         <label htmlFor="question" className="visually-hidden">
           {a.placeholder}
@@ -1542,7 +1567,11 @@ export function Assistant() {
                   ),
                 )}
                 {!streaming && turns.length > 0 && turns[turns.length - 1]!.role === "assistant" && (
-                  <FollowUps turn={turns[turns.length - 1]!} onPick={(s) => void ask(undefined, s.question, s.task, s.docs)} />
+                  <FollowUps
+                    turn={turns[turns.length - 1]!}
+                    asked={turns.filter((x) => x.role === "user").map((x) => x.content)}
+                    onPick={(s) => void ask(undefined, s.question, s.task, s.docs)}
+                  />
                 )}
                 {rewindError && (
                   <div className="alert alert-error small" role="alert">
@@ -1667,10 +1696,24 @@ function InsufficientHelp({ candidates }: { candidates: number | null }) {
   );
 }
 
-/** « Pour aller plus loin » : analyses des documents que la réponse vient de citer (voir suggestions.ts). */
-function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof suggestions>[number]) => void }) {
-  if (turn.status !== "done" || turn.insufficient) return null;
-  const items = suggestions(turn.citations, turn.task, 3, !!turn.made?.site);
+/** « Pour aller plus loin » : ce que le document cité dit encore (ADR-0148), puis ses analyses (voir suggestions.ts). */
+function FollowUps({ turn, asked, onPick }: { turn: Turn; asked: string[]; onPick: (s: Suggestion) => void }) {
+  const done = turn.status === "done" && !turn.insufficient;
+  const docs = citedDocuments(turn.citations);
+  const only = done && !turn.made && keepsAsking(turn.task) && docs.length === 1 ? docs[0]! : null;
+  const own = useQuery({
+    queryKey: ["document-questions", only?.id],
+    queryFn: () => api<{ items: DocQuestion[] }>(`/documents/${only!.id}/questions`),
+    enabled: !!only,
+    staleTime: 300_000,
+    retry: false,
+  });
+  if (!done || (only && own.isPending)) return null; // tout arrive ensemble : rien ne bouge sous le doigt
+  const next = only ? unasked(own.data?.items ?? [], asked).slice(0, 2) : [];
+  const items: Suggestion[] = [
+    ...next.map((q) => ({ task: null, label: french(q.text), question: q.text, docs: [only!], place: q.place })),
+    ...suggestions(turn.citations, turn.task, next.length > 0 ? 2 : 3, !!turn.made?.site),
+  ];
   if (items.length === 0) return null;
   return (
     <nav className="follow-ups" aria-label={a.followUps}>
@@ -1679,6 +1722,7 @@ function FollowUps({ turn, onPick }: { turn: Turn; onPick: (s: ReturnType<typeof
         <button key={s.label} type="button" className="follow-up" onClick={() => onPick(s)} title={s.question}>
           {MODE_ICONS[(s.task ?? "question") as Task]}
           <span>{s.label}</span>
+          {s.place && <em>{s.place}</em>}
         </button>
       ))}
     </nav>
@@ -2032,7 +2076,7 @@ function Evidence({
             </p>
           )}
           {shown === c.rank && c.page_image && !c.version_tag && <SourcePage citation={c} answer={turn.content} calcul={turn.calcul} />}
-          {c.excerpt && <Excerpt text={c.excerpt} answer={turn.content} rank={c.rank} calcul={turn.calcul} />}
+          {c.excerpt && <Excerpt text={legible(c)} answer={turn.content} rank={c.rank} calcul={turn.calcul} />}
           <div className="source-actions">
             {c.web && c.url ? (
               <a className="btn btn-ghost small" href={c.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer">
@@ -2057,10 +2101,13 @@ function Evidence({
   );
 }
 
+/** L'extrait tel qu'il se lit : d'un PDF ou d'un scan, sans les coupures du bord de la feuille. Un Word ou un code gardent leurs lignes. */
+const legible = (c: Citation): string => (c.pages?.startsWith("page") ? reflow(c.excerpt ?? "") : (c.excerpt ?? ""));
+
 /** La vraie page de la source, avec la phrase surlignée dans l'extrait (ADR-0133). */
 function SourcePage({ citation, answer, calcul }: { citation: Citation; answer: string; calcul?: CalcSummary }) {
   const passages = useMemo(
-    () => proofPassages(citation.excerpt ?? "", answer, citation.rank, calcClaims(calcul, citation.rank)),
+    () => proofPassages(legible(citation), answer, citation.rank, calcClaims(calcul, citation.rank)),
     [citation, answer, calcul],
   );
   return <PageProof citation={citation} passages={passages} />;
@@ -2085,18 +2132,19 @@ function Excerpt({ text, answer, rank, calcul }: { text: string; answer: string;
 
 function CitePreview({ citation, answer, calcul }: { citation: Citation; answer: string; calcul?: CalcSummary }) {
   const proof = useMemo(() => {
-    if (!citation.excerpt) return undefined;
+    const excerpt = legible(citation);
     const more = calcClaims(calcul, citation.rank);
-    const table = tableProof(citation.excerpt, answer, citation.rank, more);
+    const table = tableProof(excerpt, answer, citation.rank, more);
     if (table) return table.rows.find((r) => r.hit)?.cells.filter(Boolean).join(" · ");
-    return highlightProof(citation.excerpt, answer, citation.rank, more).find((p) => p.hit)?.text;
+    const hits = highlightProof(excerpt, answer, citation.rank, more).filter((p) => p.hit).map((p) => p.text);
+    return hits.slice(0, 2).join(" … ") || undefined; // une bulle : deux phrases au plus, le panneau montre le reste
   }, [citation, answer, calcul]);
   return (
     <span className="cite-pop" role="tooltip">
       <strong>{citation.title ?? a.restricted}</strong>
       {citation.web && citation.source && <span className="muted">{`${a.webSource} · ${citation.source}`}</span>}
       {citation.pages && <span className="muted">{citation.pages}</span>}
-      {citation.excerpt && <span className="cite-pop-excerpt">{proof ? <mark>{proof}</mark> : citation.excerpt}</span>}
+      {citation.excerpt && <span className="cite-pop-excerpt">{proof ? <mark>{proof}</mark> : legible(citation)}</span>}
     </span>
   );
 }

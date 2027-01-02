@@ -78,17 +78,62 @@ export function terms(text: string): Map<string, number> {
   return out;
 }
 
-/** Ce que la réponse affirme avec le renvoi [rank] : la phrase qui le porte, sans mise en forme. */
-export function claims(answer: string, rank: number): string[] {
-  const out: string[] = [];
+const CITED = /\[\d[\d,;\s]*\]/;
+
+/** Les phrases qui portent le renvoi [rank], sans mise en forme, et celles d'avant, dans le paragraphe, qui n'en portent aucun. */
+function said(answer: string, rank: number): { own: string[]; before: string[] } {
+  const own: string[] = [];
+  const before: string[] = [];
   const ref = new RegExp(`\\[(?:\\d+\\s*[,;]\\s*)*${rank}(?:\\s*[,;]\\s*\\d+)*\\]`);
   for (const line of answer.split("\n")) {
     if (!ref.test(line)) continue;
     // Un renvoi placé après le point appartient à la phrase qui précède.
     const sentences = line.replace(/([.!?…])((?:\s*\[[\d,;\s]+\])+)/g, "$2$1").split(/(?<=[.!?…])\s+(?=\S)/);
-    for (const s of sentences) if (ref.test(s)) out.push(s.replace(/\[[\d,;\s]+\]/g, " ").replace(/[*_`#>|]/g, " ").trim());
+    let waiting: string[] = []; // phrases sans renvoi, la plus proche en tête
+    for (const s of sentences) {
+      const plain = s.replace(/\[[\d,;\s]+\]/g, " ").replace(/[*_`#>|]/g, " ").trim();
+      if (ref.test(s)) {
+        own.push(plain);
+        before.push(...waiting);
+      }
+      waiting = CITED.test(s) ? [] : [plain, ...waiting];
+    }
   }
-  return out.filter(Boolean);
+  return { own: own.filter(Boolean), before: before.filter(Boolean) };
+}
+
+/** Ce que la réponse affirme avec le renvoi [rank] : la phrase qui le porte. */
+export const claims = (answer: string, rank: number): string[] => said(answer, rank).own;
+
+/** Les phrases qui attendent ce renvoi (ADR-0147) : une IA en met souvent un seul au bout de deux ou trois phrases. */
+export const earlier = (answer: string, rank: number): string[] => said(answer, rank).before;
+
+/** Une puce (ou tout autre signe), un numéro, un titre ouvrent leur propre ligne. */
+const OPENS =
+  /^\s*(?:[^\p{L}\p{N}\s"'«“(]|\(?\w{1,3}[.)]\s|X\s|(?:titre|livre|partie|chapitre|section|sous-section|paragraphe|article|art\.|annexe)\s)/iu;
+/** Un mot, ou une virgule, qui appelle la suite : aucune ligne ne finit là par choix. */
+const CALLS =
+  /(?:,|(?:^|[\s'’])(?:de|du|des|d['’]|la|le|les|l['’]|à|au|aux|et|ou|en|par|pour|sur|dans|avec|sous|une?|cet?|cette|ces|sa|son|ses|leurs?|que|qui|dont|présente?s?|autres?|même?s?|dite?s?))$/i;
+/** Un mot qui commence une phrase : après un nom propre, c'est elle qui débute. */
+const STARTS =
+  /^\s*(?:l[ae]s?|l['’]|une?|des|du|cet?|cette|ces|ils?|elles?|en|aux?|à|dans|pour|par|sur|si|tou[ts]|toutes?|sont|est|chaque|lorsqu\w*|nul|après|avant|toutefois|the|an?|this|these|in|if|it|all|each|any)(?![\p{L}-])/iu;
+/**
+ * Un PDF ou un scan coupe ses phrases au bord de la feuille (ADR-0147). La lecture en recolle la plupart ; restent les noms propres en
+ * début de ligne (« l'entreprise Sèdjro ⏎ Bâtiment ») et les lignes d'un scan prises pour des paragraphes. Ces retours-là deviennent
+ * des espaces, pour que la phrase se lise d'un trait. La longueur ne change pas : les positions à surligner non plus. Un titre, une
+ * liste, un tableau gardent leurs lignes ; dans le doute, la ligne reste.
+ */
+export function reflow(text: string): string {
+  if (/^[^\n]*\|/m.test(text)) return text;
+  return text.replace(/\n+/g, (breaks, at: number) => {
+    const line = text.slice(text.lastIndexOf("\n", at - 1) + 1, at).trim();
+    const next = text.slice(at + breaks.length);
+    if (/[.:;!?…]["»”]?$/.test(line) || OPENS.test(next)) return breaks;
+    const name = line.length >= 45 && /(?:^|[\s'’])\p{Lu}[\p{L}'’-]+$/u.test(line) && !STARTS.test(next); // « Comité de Politique ⏎ Monétaire »
+    const split = breaks.length > 1 && line.length >= 25 && /^\s*[a-zß-ÿœ]/.test(next); // un paragraphe ne commence pas par une minuscule
+    const goesOn = CALLS.test(line) ? breaks.length === 1 || /^\s*\p{Ll}/u.test(next) : split || (breaks.length === 1 && name);
+    return goesOn ? " ".padEnd(breaks.length, "\u200b") : breaks;
+  });
 }
 
 /** Phrases de l'extrait, avec leur position. Un retour à la ligne en plein milieu d'une phrase (PDF) ne coupe pas. */
@@ -119,9 +164,8 @@ function sentencesOf(text: string): [number, number][] {
   return out;
 }
 
-/** Phrases ou lignes qui appuient ces affirmations (au plus quatre), par leur rang. */
-function supporting(found: Map<string, number>[], said: string[]): number[] {
-  const chosen = new Set<number>();
+/** Phrases ou lignes qui appuient ces affirmations (au plus quatre), par leur rang ; `chosen` : déjà retenues. */
+function supporting(found: Map<string, number>[], said: string[], chosen = new Set<number>()): number[] {
   for (const claim of said) {
     const wanted = terms(claim);
     const total = [...wanted.values()].reduce((x, y) => x + y, 0);
@@ -145,10 +189,16 @@ function supporting(found: Map<string, number>[], said: string[]): number[] {
   return [...chosen].sort((x, y) => x - y);
 }
 
-/** Positions de l'extrait à surligner pour ces affirmations. */
-export function proofs(excerpt: string, said: string[]): [number, number][] {
+const WHOLE = 25; // signes : en dessous, un intertitre (« Article 2 - Loyer. »), qui ne prouve pas une phrase sans renvoi
+const NONE = new Map<string, number>();
+
+/** Positions de l'extrait à surligner : ce qui appuie `own`, puis ce qui appuie `before`, les phrases qui attendaient le renvoi. */
+export function proofs(excerpt: string, own: string[], before: string[] = []): [number, number][] {
   const sentences = sentencesOf(excerpt);
-  return supporting(sentences.map(([a, b]) => terms(excerpt.slice(a, b))), said).map((i) => sentences[i]);
+  const found = sentences.map(([a, b]) => terms(excerpt.slice(a, b)));
+  const first = supporting(found, own);
+  const all = supporting(found.map((words, i) => (sentences[i][1] - sentences[i][0] < WHOLE ? NONE : words)), before, new Set(first));
+  return all.map((i) => sentences[i]);
 }
 
 /** Passage tiré d'un tableau (Word, Excel ou PDF) : ses cases, et celles qui prouvent la réponse (ADR-0116). */
@@ -162,7 +212,7 @@ export function tableProof(excerpt: string, answer: string, rank: number, more: 
   const first = lines.findIndex((l) => l.includes("|"));
   if (first < 0 || first > 1 || lines.length - first < 2 || lines.slice(first).some((l) => !l.includes("|"))) return null;
   const [head, ...body] = lines.slice(first).map(cells);
-  const said = [...claims(answer, rank), ...more];
+  const said = [...claims(answer, rank), ...more, ...earlier(answer, rank)];
   const wanted = new Set(said.flatMap((c) => [...terms(c).keys()]));
   const chosen = new Set(supporting(body.map((r) => terms(r.join(" \n "))), said));
   const rows = body.map((r, i) => {
@@ -177,7 +227,7 @@ export function tableProof(excerpt: string, answer: string, rank: number, more: 
 export function highlightProof(excerpt: string, answer: string, rank: number, more: string[] = []): Piece[] {
   const out: Piece[] = [];
   let at = 0;
-  for (const [a, b] of proofs(excerpt, [...claims(answer, rank), ...more])) {
+  for (const [a, b] of proofs(excerpt, [...claims(answer, rank), ...more], earlier(answer, rank))) {
     if (a > at) out.push({ text: excerpt.slice(at, a), hit: false });
     out.push({ text: excerpt.slice(a, b), hit: true });
     at = b;

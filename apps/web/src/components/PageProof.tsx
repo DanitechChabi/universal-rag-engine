@@ -1,8 +1,8 @@
 // © 2026 Archivexa. Ragoria, logiciel propriétaire : copie et réutilisation interdites sans accord écrit. Voir LICENSE.
 // La vraie page du document, la phrase surlignée (ADR-0133). Sous une source, une fenêtre sur la page, à l'endroit de la
 // preuve ; au toucher, la page en grand, puis les pages voisines. Le serveur n'envoie que l'image de la page demandée :
-// rien à télécharger, et le même écran dans tous les navigateurs, sous Windows et sur Android. Une page scannée s'affiche
-// d'abord, puis Ragoria la relit pour y trouver la phrase.
+// rien à télécharger, et le même écran dans tous les navigateurs, sous Windows et sur Android. Une page scannée arrive avec la
+// place de ses mots, gardée à la lecture (ADR-0147) ; lue par une version d'avant, elle s'affiche d'abord, puis Ragoria la relit.
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { API, api } from "../api";

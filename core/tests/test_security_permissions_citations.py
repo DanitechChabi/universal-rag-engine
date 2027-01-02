@@ -444,3 +444,33 @@ def test_renvois_entre_crochets_d_une_autre_notation():
     for said in ("La croissance était de 7,6 %【1】.", "La croissance était de 7,6 % 【1†L3-L5】."):
         checked = validate(said, [tableau])
         assert checked.text == "La croissance était de 7,6 % [1]." and len(checked.citations) == 1
+
+
+def test_les_sources_sont_numerotees_dans_l_ordre_ou_on_les_lit():
+    """ADR-0147 : une réponse tirée du quatrième extrait montre « 1 », pas un « 4 » dont on cherche les trois autres."""
+    from urag_core.citations import Citation, Numbering, in_reading_order
+
+    found = [_passage(n, f"Extrait {n}") for n in range(1, 7)]
+    cited = [Citation(4, found[3]), Citation(2, found[1]), Citation(6, found[5], inferred=True)]
+    code = "```python\nx = liste[4]\n```"
+    text, sources, new = in_reading_order(f"Le loyer est fixé [4]. Il est payable le 5 [2][4].\n{code}", cited)
+    assert text == f"Le loyer est fixé [1]. Il est payable le 5 [2][1].\n{code}"
+    assert new == {4: 1, 2: 2, 6: 3}
+    assert [(c.rank, c.passage.text, c.inferred) for c in sources] == [
+        (1, "Extrait 4", False),
+        (2, "Extrait 2", False),
+        (3, "Extrait 6", True),
+    ]
+    assert in_reading_order("Rien à citer.", []) == ("Rien à citer.", [], {})
+
+    def typed(*pieces: str, passages: int = 6) -> str:
+        numbers = Numbering(passages)
+        return "".join([*map(numbers.show, pieces), numbers.rest()])
+
+    # Au fil de l'écriture, le même numéro tout de suite, même quand le renvoi arrive en morceaux.
+    assert typed("Le loyer est fixé [", "4", "]. Il est payable", " le 5 [2, ", "4].") == (
+        "Le loyer est fixé [1]. Il est payable le 5 [2, 1]."
+    )
+    assert typed("Voir [9] et [3].") == "Voir [9] et [1]."  # aucun neuvième extrait : la validation le retirera
+    assert typed("``", "`py\nliste[4]\n`", "``\nFin [4].") == "```py\nliste[4]\n```\nFin [1]."
+    assert typed("Article [12") == "Article [12"  # rien ne se perd quand le texte s'arrête là

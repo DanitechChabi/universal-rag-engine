@@ -378,7 +378,8 @@ TIFF = {".tif", ".tiff"}
 PICTURES = ("JPEG", "PNG", "TIFF", "WEBP", "GIF", "BMP")
 
 
-def extract_image(path: Path, ocr=None) -> ExtractedDocument:
+def extract_image(path: Path, ocr=None, pages: PageMemory | None = None) -> ExtractedDocument:
+    """Une photo, ou toutes les pages d'un TIFF de numérisation ; ``pages`` : comme pour ``extract_pdf``."""
     from PIL import Image, ImageOps, ImageSequence
 
     from ..ocr import LOW_CONFIDENCE
@@ -389,12 +390,20 @@ def extract_image(path: Path, ocr=None) -> ExtractedDocument:
     try:
         with Image.open(path, formats=PICTURES) as im:
             # Un TIFF de numérisation contient souvent toutes les pages d'un dossier.
-            for frame in ImageSequence.Iterator(im) if path.suffix.lower() in TIFF else (im,):
+            frames = ImageSequence.Iterator(im) if path.suffix.lower() in TIFF else (im,)
+            count = getattr(im, "n_frames", 1) if path.suffix.lower() in TIFF else 1
+            for number, frame in enumerate(frames, start=1):
+                if pages is not None and (known := pages.known(number)) is not None:
+                    results.append(known)
+                    continue
                 # Photo de téléphone : remise à l'endroit (l'appareil note la rotation à part), taille ramenée à celle
                 # d'une page bien numérisée.
                 photo = ImageOps.exif_transpose(frame).convert("RGB")
                 photo.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
                 results.append(ocr.recognize(photo))
+                if pages is not None:
+                    pages.keep(number, results[-1])
+                    pages.step(number / count, True)
     except Image.DecompressionBombError as e:
         raise UnsupportedFormatError("image démesurée : trop de pixels pour être lue sans risque") from e
     except (OSError, SyntaxError) as e:  # SyntaxError : réponse de Pillow à un en-tête abîmé
@@ -585,7 +594,6 @@ EXTRACTORS = {
     ".odp": extract_odf,
     ".eml": extract_eml,
 }
-OCR_CAPABLE = {extract_pdf, extract_image}
 
 
 LEGACY_FORMATS = {
@@ -706,8 +714,10 @@ def extract(
         raise UnsupportedFormatError(f"format non pris en charge : {path.suffix}")
     elif extractor is extract_pdf:
         doc = extract_pdf(path, ocr, tables, pages)
+    elif extractor is extract_image:
+        doc = extract_image(path, ocr, pages)
     else:
-        doc = extractor(path, ocr) if extractor in OCR_CAPABLE else extractor(path)
+        doc = extractor(path)
     first = "\n".join(b.text for b in doc.blocks if b.page in (None, 1))[:3000]
     doc.context = document_context(doc.meta_title, first)
     return doc

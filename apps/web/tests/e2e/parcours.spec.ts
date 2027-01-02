@@ -750,7 +750,7 @@ test("historique : tant qu'il n'y a pas de conversation, aucun champ pour en che
   await login(page, "alice");
   await expect(page.getByText("Aucune conversation pour l'instant.")).toBeVisible();
   await expect(page.getByLabel("Rechercher dans l'historique")).toHaveCount(0);
-  await expect(page.locator(".welcome-sub")).toContainText("les documents de Cabinet Démo");
+  await expect(page.locator(".welcome-sub")).toContainText("les documents de votre organisation");
 });
 
 test("export d'une réponse en PDF et en Word, avec ses sources (§10.4)", async ({ page }) => {
@@ -1408,6 +1408,45 @@ test("pièce jointe : joindre un document à la question, la réponse ne s'appui
   // Elle reste dans « Mes documents ».
   await page.getByRole("link", { name: "Mes documents" }).click();
   await expect(page.getByText("Bail entrepot Kapokier.txt")).toBeVisible();
+});
+
+test("papier tout juste lu : il dit ce qu'on peut lui demander, et la réponse vient de lui (ADR-0148)", async ({ page }) => {
+  await login(page, "doc_admin");
+  const box = page.getByLabel("Posez votre question…");
+  await page.locator('.composer input[type="file"]').setInputFiles({
+    name: "Bail boutique Zogbo.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      "Bail de la boutique de Zogbo.\n\nLe loyer mensuel de la boutique est de 70 000 FCFA.\n\nLe bail est conclu pour une durée de deux ans.",
+    ),
+  });
+  const offered = page.getByRole("list", { name: "Questions sur « Bail boutique Zogbo.txt »" });
+  await expect(offered.getByRole("button")).toHaveText(["Quel est le loyer mensuel ?", "Quelle est la durée du bail ?"], { timeout: 30_000 });
+  await expect(page.locator(".composer")).toContainText("Vous pouvez demander :");
+  // La personne écrit sa propre question : les boutons s'effacent, et reviennent si elle y renonce.
+  await box.fill("Qui");
+  await expect(offered).toHaveCount(0);
+  await box.fill("");
+  await offered.getByRole("button", { name: "Quel est le loyer mensuel ?" }).click();
+  const answer = page.locator(".msg-answer").last();
+  await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(answer).toContainText("70 000 FCFA");
+  await expect(page.locator(".msg-user").last().locator(".doc-chip")).toContainText("Bail boutique Zogbo.txt");
+  // Une question est posée : le document reste joint, et la réponse propose l'autre question, pas la même.
+  await expect(offered).toHaveCount(0);
+  await expect(page.locator(".attachment")).toContainText("Bail boutique Zogbo.txt");
+  const next = page.getByRole("navigation", { name: "Pour aller plus loin" });
+  await expect(next.getByRole("button").first()).toHaveText("Quelle est la durée du bail ?");
+  await expect(next.getByRole("button", { name: "Quel est le loyer mensuel ?" })).toHaveCount(0);
+  await next.getByRole("button").first().click();
+  await expect(page.locator(".msg-answer")).toHaveCount(2);
+  await expect(page.locator(".msg-answer").last().locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".msg-answer").last()).toContainText("deux ans");
+  // Les mêmes questions l'attendent dans « Mes documents ».
+  await page.getByRole("link", { name: "Mes documents" }).click();
+  const block = page.getByRole("region", { name: "Tout ce que vous pouvez questionner" });
+  await block.getByRole("button", { name: /Bail boutique Zogbo/ }).click();
+  await expect(block.getByRole("button", { name: "Quelle est la durée du bail ?" })).toBeVisible();
 });
 
 test("démonstration : fonctions de l'application de bureau montrées grisées (ADR-0047)", async ({ page }) => {
@@ -3103,10 +3142,14 @@ test("accueil : une personne voit les documents qu'elle a et les questionne en d
   const name = (await first.locator("strong").first().textContent())!;
   const row = first.getByRole("button").first();
   if ((await row.getAttribute("aria-expanded")) !== "true") await row.click(); // déjà ouvert à la première visite (ADR-0129)
-  await first.getByRole("button", { name: "De quoi parle ce document ?" }).click();
+  // Ses questions à lui (ADR-0148), et au moins deux.
+  const questions = first.locator(".rd-questions button");
+  expect(await questions.count()).toBeGreaterThan(1);
+  const asked = (await questions.first().locator("span").textContent())!;
+  await questions.first().click();
   const answer = page.locator(".msg-answer").last();
   await expect(answer.locator(".answer-foot")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".msg-user").last()).toContainText("De quoi parle ce document ?");
+  await expect(page.locator(".msg-user").last()).toContainText(asked);
   await expect(page.locator(".msg-user").last()).toContainText(name); // la réponse porte sur ce seul document
   // « Poser ma question » joint le document et place le curseur dans la zone de saisie.
   await page.goto("/");

@@ -307,23 +307,24 @@ def _power_back(env) -> None:
     worker._resume()
 
 
-def test_apres_une_coupure_de_courant_la_lecture_reprend_a_la_page_suivante(env, scanner):
-    scan(env["corpus"] / "actes.pdf", 6, mark=70)
+@pytest.mark.parametrize("filename", ["actes.pdf", "actes.tiff"])  # un TIFF contient souvent tout un dossier
+def test_apres_une_coupure_de_courant_la_lecture_reprend_a_la_page_suivante(env, scanner, filename):
+    scan(env["corpus"] / filename, 6, mark=70)
     worker, first = scanner({4: _cut})
     _ask_sync(env)
     with pytest.raises(Cut):
         _all(env, worker)
-    doc = _doc(env, "actes.pdf")
-    assert doc.status == "processing" and _job(env, doc.id).status == "running" and _kept(env, "actes.pdf") == 3
+    doc = _doc(env, filename)
+    assert doc.status == "processing" and _job(env, doc.id).status == "running" and _kept(env, filename) == 3
     assert _job(env, doc.id).progress == pytest.approx(0.5)
     now = _indexing(env)
-    assert now["active"] and now["running"][0] == {"name": "actes.pdf", "progress": pytest.approx(0.5)}
+    assert now["active"] and now["running"][0] == {"name": filename, "progress": pytest.approx(0.5)}
     _power_back(env)
     worker, second = scanner()
     _all(env, worker)
     assert first.read == [1, 2, 3, 4] and second.read == [4, 5, 6]
-    doc = _doc(env, "actes.pdf")
-    assert doc.status == "indexed" and _kept(env, "actes.pdf") == 0 and _in_index(env, doc.version) == doc.chunks
+    doc = _doc(env, filename)
+    assert doc.status == "indexed" and _kept(env, filename) == 0 and _in_index(env, doc.version) == doc.chunks
     assert "page 1" in [h["pages"] for h in search(env, "bob", "parcelle d'Adjarra") if h["title"] == "actes"]
 
 
