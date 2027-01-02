@@ -77,15 +77,20 @@ def _out(state: AppState, conn, org_id: uuid.UUID, row, scope: AccessScope | Non
 
 
 def _changed(conn, scope: AccessScope, documents: list[dict]) -> list[str]:
-    """Titres des documents de la page qui ont une version plus récente que celle qui a servi."""
-    sent = {d["document"]: d.get("version") for d in documents}
-    rows = conn.execute(
-        text("""SELECT d.id, d.title, d.current_version_id FROM documents d
-                WHERE d.id = ANY(CAST(:ids AS uuid[])) AND d.deleted_at IS NULL AND d.acl_status = 'complete'
-                  AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) ORDER BY d.title"""),
-        {"ids": sorted(sent), "keys": list(scope.keys)},
+    """Titres des documents de la page dont le contenu n'est plus celui qui a servi. Le même fichier, mieux lu depuis,
+    n'a pas changé."""
+    return list(
+        conn.execute(
+            text("""SELECT DISTINCT d.title FROM documents d
+                    JOIN jsonb_to_recordset(CAST(:sent AS jsonb)) AS s(document uuid, version uuid) ON s.document = d.id
+                    LEFT JOIN document_versions used ON used.id = s.version
+                    LEFT JOIN document_versions now ON now.id = d.current_version_id
+                    WHERE s.version IS NOT NULL AND used.sha256 IS DISTINCT FROM now.sha256
+                      AND d.deleted_at IS NULL AND d.acl_status = 'complete'
+                      AND urag_doc_visible(d.access_keys, d.deny_keys, CAST(:keys AS text[])) ORDER BY d.title"""),
+            {"sent": json.dumps(documents), "keys": list(scope.keys)},
+        ).scalars()
     )
-    return [r.title for r in rows if sent[str(r.id)] and str(r.current_version_id) != sent[str(r.id)]]
 
 
 def _refusal(e: sharing.ShareError):

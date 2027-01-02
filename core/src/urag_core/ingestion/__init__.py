@@ -603,6 +603,8 @@ class IngestionService:
             report.access_changed += 1
             self.vectors.set_access_keys(profile.collection, org_id, row.id, keys.keys, keys.deny)
         if changed and not row.excluded:  # exclu par un administrateur : jamais réindexé automatiquement
+            # Un document déjà lu, seulement à mieux lire, passe après les nouveaux : il répond déjà.
+            answers = row.old_deleted is None and row.status in ("indexed", "indexed_with_warning")
             if (
                 enqueue(
                     conn,
@@ -610,7 +612,7 @@ class IngestionService:
                     "ingest_document",
                     {"document_id": str(row.id)},
                     dedup_key=f"ingest:{row.id}",
-                    priority=50,
+                    priority=80 if answers and row.old_version == doc.ref.version else 50,
                 )
                 is not None
             ):
@@ -630,16 +632,45 @@ class IngestionService:
                 {"st": status, "d": detail, "i": document_id},
             )
 
+    def _not_read(self, org_id: uuid.UUID, document_id: uuid.UUID, status: str, detail: str) -> bool:
+        """Lecture manquée. Faux si le document avait déjà été lu et n'a pas changé : sa lecture d'avant est encore
+        juste, et continue de répondre."""
+        with self.db.org(org_id) as conn:
+            return bool(
+                conn.execute(
+                    text("""
+                    UPDATE documents SET status = CAST(:st AS index_status), status_detail = :d, updated_at = now()
+                    WHERE id = :i AND status NOT IN ('indexed', 'indexed_with_warning')"""),
+                    {"st": status, "d": detail, "i": document_id},
+                ).rowcount
+            )
+
     @staticmethod
-    def _still_good(conn: Connection, document_id: uuid.UUID, status: str, digest: bytes) -> None:
-        """Rien de nouveau dans le document : il reprend l'état de sa version courante."""
+    def _still_good(conn: Connection, document_id: uuid.UUID) -> None:
+        """Rien de nouveau dans le document : il reprend l'état de sa version courante, et répond de nouveau."""
         conn.execute(
-            text(
-                "UPDATE documents SET status = CAST(:st AS index_status), sha256 = :h, updated_at = now() "
-                "WHERE id = :i AND status = 'processing'"
-            ),
-            {"st": status, "h": digest, "i": document_id},
+            text("""
+            UPDATE documents d SET status = v.status, sha256 = v.sha256, updated_at = now(), status_detail =
+                (SELECT string_agg(w, '; ') FROM jsonb_array_elements_text(v.warnings) w)
+            FROM document_versions v WHERE d.id = :i AND d.status = 'processing' AND v.id = d.current_version_id"""),
+            {"i": document_id},
         )
+
+    def _nothing_better(self, org_id: uuid.UUID, document_id: uuid.UUID, same: Any, extractor: str) -> IngestReport:
+        """Relu sans rien y gagner : la lecture d'avant reste, et c'est noté pour ne pas recommencer."""
+        with self.db.org(org_id) as conn:
+            conn.execute(
+                text("UPDATE document_versions SET extractor = :x WHERE id = :v"), {"x": extractor, "v": same.id}
+            )
+        return self._unchanged(org_id, document_id, same)
+
+    def _unchanged(self, org_id: uuid.UUID, document_id: uuid.UUID, same: Any) -> IngestReport:
+        """Rien à refaire, sauf si l'index a perdu ses passages : ceux d'un document retiré puis remis à sa place."""
+        with self.db.org(org_id) as conn:
+            profile = self.profile(conn)
+        if self.vectors.version_count(profile.collection, org_id, same.id) < same.chunk_count:
+            self.restore_vectors(org_id, document_id)
+        return IngestReport(document_id, "unchanged", same.chunk_count)
 
     def _same_passages(self, org_id: uuid.UUID, version_id: uuid.UUID, drafts: list[Any]) -> bool:
         with self.db.org(org_id) as conn:
@@ -659,11 +690,11 @@ class IngestionService:
             self._set_status(org_id, document_id, "deleted", "introuvable dans la source")
             return IngestReport(document_id, "deleted", detail=str(e))
         except TransientError as e:  # réseau, service occupé : la tâche est reprise un peu plus tard (ADR-0120)
-            self._set_status(org_id, document_id, "pending", f"nouvel essai dans un instant : {e}"[:500])
+            self._not_read(org_id, document_id, "pending", f"nouvel essai dans un instant : {e}"[:500])
             raise
         except (ExtractionError, ConnectorError) as e:
-            self._set_status(org_id, document_id, "failed", str(e))
-            return IngestReport(document_id, "failed", detail=str(e))
+            lost = self._not_read(org_id, document_id, "failed", str(e))
+            return IngestReport(document_id, "failed" if lost else "unchanged", detail=str(e))
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)  # fichiers temporaires toujours supprimés
 
@@ -681,8 +712,14 @@ class IngestionService:
             if doc is None or doc.deleted_at is not None:
                 return IngestReport(document_id, "deleted")
             profile = self.profile(conn)
+            # Relu sans avoir changé à la source (Ragoria lit mieux qu'avant) : il répond pendant ce temps-là.
             conn.execute(
-                text("UPDATE documents SET status = 'processing', updated_at = now() WHERE id = :i"), {"i": document_id}
+                text("""
+                UPDATE documents d SET status = 'processing', updated_at = now() WHERE d.id = :i AND NOT (
+                    d.status IN ('indexed', 'indexed_with_warning') AND EXISTS (
+                        SELECT 1 FROM document_versions v
+                        WHERE v.id = d.current_version_id AND v.source_version = d.source_version))"""),
+                {"i": document_id},
             )
             from ..sources import open_connector
 
@@ -705,12 +742,16 @@ class IngestionService:
         with self.db.org(org_id) as conn:
             same = conn.execute(
                 text("""
-                SELECT id, chunk_count, status::text AS status, ocr_engine, extractor,
-                       jsonb_array_length(warnings) > 0 AS has_warnings FROM document_versions
-                WHERE id = :cur AND sha256 = :h AND embedding_profile_id = :p AND pipeline_version = :pv
+                SELECT id, chunk_count, status::text AS status, ocr_engine, extractor, pipeline_version
+                FROM document_versions
+                WHERE id = :cur AND sha256 = :h AND embedding_profile_id = :p
                 AND status IN ('indexed', 'indexed_with_warning')"""),
-                {"cur": doc.current_version_id, "h": digest, "p": profile.id, "pv": PIPELINE_VERSION},
+                {"cur": doc.current_version_id, "h": digest, "p": profile.id},
             ).first()
+            if same is not None:  # même contenu : la lecture d'avant répond jusqu'à ce qu'une meilleure soit prête
+                self._still_good(conn, document_id)
+                if same.pipeline_version != PIPELINE_VERSION:
+                    same = None
             # Même contenu déjà indexé : rien à faire, sauf si des pages sans texte peuvent
             # maintenant être lues par un moteur OCR qui n'avait pas été utilisé.
             # (ou par l'IA de vision en ligne, activée depuis la dernière lecture : ADR-0046).
@@ -730,11 +771,20 @@ class IngestionService:
                 same is not None and finder is not None and _without_tables(same.extractor, same.ocr_engine)
             )
             better_read_possible = better_read_possible or (same is not None and _partly_read(same.extractor))
-            if same is not None and not ocr_now_possible and not better_read_possible:
-                self._still_good(conn, document_id, same.status, digest)
-                return IngestReport(document_id, "unchanged", same.chunk_count)
+        if same is not None and not ocr_now_possible and not better_read_possible:
+            return self._unchanged(org_id, document_id, same)
 
-        extracted = extract(fetched.path, ocr, self.tika_url, finder)
+        only_better = better_read_possible and not ocr_now_possible
+        try:
+            extracted = extract(fetched.path, ocr, self.tika_url, finder)
+        except TransientError:
+            raise
+        except Exception as e:
+            if not only_better:
+                raise
+            log.warning("document %s : relecture sans succès, la lecture d'avant est gardée (%s)", document_id, e)
+            read_by = FAITHFUL if _partly_read(same.extractor) else WITH_TABLES
+            return self._nothing_better(org_id, document_id, same, f"{same.extractor}{read_by}")
         if isinstance(ocr, OnlineVisionEngine) and (ocr.sent or ocr.failed):
             # Pages envoyées à l'IA de vision en ligne : tracées, jamais leur contenu (ADR-0046).
             from ..audit import record
@@ -751,15 +801,11 @@ class IngestionService:
         if extracted.context and suspicious_reason(extracted.context):
             extracted.context = None  # contexte piégé (consignes adressées à une IA) : jamais transmis
         drafts = chunk_document(extracted, self.chunking)
-        if better_read_possible and not ocr_now_possible and self._same_passages(org_id, same.id, drafts):
-            # Relu pour rien de nouveau (pas de tableau, pas de texte oublié) : rien à recalculer, seulement à noter.
-            with self.db.org(org_id) as conn:
-                conn.execute(
-                    text("UPDATE document_versions SET extractor = :x WHERE id = :v"),
-                    {"x": extracted.extractor, "v": same.id},
-                )
-                self._still_good(conn, document_id, same.status, digest)
-            return IngestReport(document_id, "unchanged", same.chunk_count)
+        reader = (extracted.extractor, extracted.ocr_engine)
+        as_before = same is not None and reader == (same.extractor, same.ocr_engine)
+        if as_before or (only_better and (not drafts or self._same_passages(org_id, same.id, drafts))):
+            # Ni tableau, ni texte oublié : rien à recalculer.
+            return self._nothing_better(org_id, document_id, same, extracted.extractor)
         if not drafts and self.ocr is not None and doc.kind != "user_upload" and doc.extension in PICTURES:
             # Logo ou photo rangé dans la GED : lu, sans texte. Ce n'est pas une panne à signaler ; une photo déposée
             # par une personne, elle, reste signalée (elle attend une réponse dessus).
@@ -774,8 +820,8 @@ class IngestionService:
                 if extracted.pages_without_text
                 else ""
             )
-            self._set_status(org_id, document_id, "failed", detail)
-            return IngestReport(document_id, "failed", detail=detail)
+            lost = self._not_read(org_id, document_id, "failed", detail)
+            return IngestReport(document_id, "failed" if lost else "unchanged", detail=detail)
         language = detect_language(extracted.text)
         vectors = library_vectors.encode(self.encoder, [d.embedding_text(doc.title, extracted.context) for d in drafts])
         low_ocr = any("qualité OCR insuffisante" in w for w in extracted.warnings)
