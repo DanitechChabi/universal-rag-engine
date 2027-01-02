@@ -18,6 +18,8 @@ on:
       - "pnpm-lock.yaml"
       - ".github/workflows/desktop.yml"
       - "!apps/web/tests/**"  # essais seuls : rien à refabriquer (minutes payantes)
+      - "!services/gateway/**"  # services en ligne d'Archivexa : l'application n'en embarque rien
+      - "!services/stockage/**"
   # Pas de déclencheur pull_request : le push sur la branche suffit (travail Windows long, une seule fois).
   workflow_dispatch:
 
